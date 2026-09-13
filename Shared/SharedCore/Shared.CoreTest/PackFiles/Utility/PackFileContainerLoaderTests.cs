@@ -251,5 +251,53 @@ namespace Shared.CoreTest.PackFiles.Utility
             Assert.That(container.IsReadOnly, Is.True);
             _dialogs.Verify(d => d.ShowDialogBox(It.Is<string>(m => m.Contains("PFH6")), "Opened read-only"), Times.Once);
         }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LoadPackFromDifferentPfhVersion_ShowsGameMismatch(bool loadAsReadOnly)
+        {
+            var loader = CreateLoader();
+
+            loader.CreateFromPackFile(
+                PackFileContainerType.Normal,
+                PathHelper.GetDataFile("EncryptionTests/pfh4_32_bit_keystream.pack"),
+                loadAsReadOnly);
+
+            _dialogs.Verify(d => d.ShowDialogBox(
+                It.Is<string>(message => message.Contains("does not appear to be for the active game in the settings (Warhammer III)")),
+                "Error"), Times.Once);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LoadEncryptedPackWithDifferentKeystream_ShowsGameMismatch(bool loadAsReadOnly)
+        {
+            _settingsService.CurrentSettings.CurrentGame = GameTypeEnum.Warhammer;
+            var loader = CreateLoader();
+
+            loader.CreateFromPackFile(
+                PackFileContainerType.Normal,
+                PathHelper.GetDataFile("EncryptionTests/pfh4_32_bit_keystream.pack"),
+                loadAsReadOnly);
+
+            _dialogs.Verify(d => d.ShowDialogBox(
+                It.Is<string>(message => message.Contains("does not appear to be for the active game in the settings (Warhammer)")),
+                "Error"), Times.Once);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LoadCompatibleEncryptedPack_DoesNotShowGameMismatch(bool loadAsReadOnly)
+        {
+            _settingsService.CurrentSettings.CurrentGame = GameTypeEnum.Attila;
+            var loader = CreateLoader();
+
+            loader.CreateFromPackFile(
+                PackFileContainerType.Normal,
+                PathHelper.GetDataFile("EncryptionTests/pfh4_32_bit_keystream.pack"),
+                loadAsReadOnly);
+
+            _dialogs.Verify(d => d.ShowDialogBox(It.Is<string>(message => message.Contains("does not appear to be for")), "Error"), Times.Never);
+        }
     }
 }

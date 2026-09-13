@@ -6,6 +6,7 @@ using System.Windows;
 using Shared.Core.Games;
 using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Models.Containers;
+using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Serialization.CacheDatabase;
 using Shared.Core.PackFiles.Serialization;
@@ -115,6 +116,11 @@ namespace Shared.Core.PackFiles.Utility
                 if (loadAsReadOnly == false)
                     OpenReadOnlyIfUnsavable(packFileContainer, duplicates.Duplicates);
             }
+
+            // For all supported games, packs with the HasEncryptedData flag set contain only encrypted files
+            if (container is PackFileContainer { Header.HasEncryptedData: true } packContainer)
+                ValidateGameCompatibility(packContainer, game, packFilePath);
+
             container.PackFileSettings.GameVersion = game;
             container.SaveSettings();
             return container;
@@ -133,6 +139,57 @@ namespace Shared.Core.PackFiles.Utility
             container.IsReadOnly = true;
             _logger.Here().Warning($"Opened '{container.SystemFilePath}' read-only: {reason}");
             _messageDialogs.ShowDialogBox($"'{container.Name}' was opened read-only because AssetEditor can't save it safely: {reason}.", "Opened read-only");
+        }
+
+        private void ValidateGameCompatibility(PackFileContainer packContainer, GameTypeEnum game, string packFilePath)
+        {
+            var gameInformation = GameInformationDatabase.GetGameById(game);
+            var appearsCompatible = true;
+
+            if (packContainer.Header.Version != gameInformation.PackFileVersion)
+                appearsCompatible = false;
+            else
+            {
+                // Because the keystream cannot be derived from the pack and has to be figured out manually
+                // encrypted packs may not be loaded correctly if the loaded pack does not match the active game.
+                // This may work fine coincidentally if both the active game and the game the pack is intended for
+                // share the same encryption keystream, however if they don't e.g. the active game is Attila
+                // (32-bit keystream) but the pack is intended for Warhammer III (64-bit keystream), then the
+                // encrypted files will not decrypt correctly.
+                appearsCompatible = HasValidEncryptedContent(packContainer);
+            }
+
+            if (appearsCompatible)
+                return;
+
+            _messageDialogs.ShowDialogBox(
+                $"{Path.GetFileName(packFilePath)} does not appear to be for the active game in the settings " +
+                $"({gameInformation.DisplayName}). Set the active game to the game the pack file is intended for.");
+        }
+
+        private static bool HasValidEncryptedContent(IPackFileContainer container)
+        {
+            foreach (var (path, file) in container.GetAllFiles())
+            {
+                if (file.DataSource is not PackedFileSource { IsEncrypted: true } source)
+                    continue;
+
+                if (source.IsCompressed && source.CompressionFormat == CompressionFormat.None)
+                    return false;
+
+                try
+                {
+                    var bytes = source.ReadData();
+                    if (FileEncryption.TryValidateDecryptedContent(path, bytes, out var error) && error != null)
+                        return false;
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         public IPackFileContainer? CreateFromGameEnum(PackFileContainerType type, GameTypeEnum gameEnum)
