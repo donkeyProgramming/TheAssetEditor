@@ -94,10 +94,14 @@ namespace Shared.Core.PackFiles.Models.Containers
             var unsaved = FileList.Where(x => isReadFromThisPack(x.Value) == false).ToList();
             var unsavedPaths = unsaved.Select(x => x.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+            var game = PackFileSettings.GameVersion
+                ?? GetPackedFileSourceParents().Select(x => (GameTypeEnum?)x.GameType).FirstOrDefault()
+                ?? throw new InvalidOperationException("Cannot reload a pack without its game version.");
+
             PackFileContainer fresh;
             using (var stream = File.OpenRead(SystemFilePath))
             using (var reader = new BinaryReader(stream, System.Text.Encoding.ASCII))
-                fresh = PackFileSerializerLoader.Load(SystemFilePath, stream.Length, reader, new RecordingDuplicateFileResolver());
+                fresh = PackFileSerializerLoader.Load(SystemFilePath, stream.Length, reader, new RecordingDuplicateFileResolver(), game);
 
             var reloaded = new Dictionary<string, PackFile>(fresh.FileList.Count + unsaved.Count);
             foreach (var (path, freshFile) in fresh.FileList)

@@ -8,6 +8,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
     public class PackedFileSourceParent
     {
         public required string FilePath { get; set; }
+        public required GameTypeEnum GameType { get; set; }
 
         // The pack as AE last loaded or saved it. Null for packs that are never checked (CA packs).
         public PackFileStamp? ExpectedStamp { get; set; }
@@ -72,7 +73,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
             knownStream.ReadExactly(data, 0, (int)Size);
 
             if (IsEncrypted)
-                data = FileEncryption.Decrypt(data);
+                data = FileEncryption.Decrypt(data, Parent.GameType);
 
             if (IsCompressed)
             {
@@ -104,7 +105,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
                     stream.ReadExactly(data);
 
                     if (IsEncrypted)
-                        data = FileEncryption.Decrypt(data);
+                        data = FileEncryption.Decrypt(data, Parent.GameType);
 
                     if (IsCompressed)
                     {
@@ -130,7 +131,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
             }
 
             if (IsEncrypted)
-                data = FileEncryption.Decrypt(data);
+                data = FileEncryption.Decrypt(data, Parent.GameType);
 
             return data;
         }

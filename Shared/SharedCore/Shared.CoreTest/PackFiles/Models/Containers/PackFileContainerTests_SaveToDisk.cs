@@ -41,7 +41,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using var stream = File.OpenRead(_packPath);
             using var reader = new BinaryReader(stream);
-            var loaded = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver());
+            var loaded = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver(), GameTypeEnum.Warhammer3);
             foreach (var file in TestFiles)
             {
                 var saved = loaded.FindFile(file.RelativePath);
@@ -85,7 +85,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using var stream = File.OpenRead(_packPath);
             using var reader = new BinaryReader(stream);
-            var loaded = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver());
+            var loaded = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver(), GameTypeEnum.Warhammer3);
             foreach (var (path, bytes) in files)
             {
                 var saved = loaded.FindFile(path);

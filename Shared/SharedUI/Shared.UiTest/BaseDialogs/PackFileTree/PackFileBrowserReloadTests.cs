@@ -46,7 +46,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             PackFileContainer pack;
             using (var stream = File.OpenRead(_packPath))
             using (var reader = new BinaryReader(stream, Encoding.ASCII))
-                pack = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver());
+                pack = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver(), GameTypeEnum.Warhammer3);
             pack.TrackChangesOnDisk();
             return pack;
         }

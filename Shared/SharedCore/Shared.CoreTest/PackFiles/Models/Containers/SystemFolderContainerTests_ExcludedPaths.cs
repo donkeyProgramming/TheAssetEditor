@@ -1,7 +1,6 @@
 using Moq;
-using Shared.Core.Games;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
@@ -61,11 +60,11 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             try
             {
                 using (var container = Open())
-                    container.SaveToDisk(output, false, GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3));
+                    container.SaveToDisk(output, false, TestPackFileService.PackGame);
 
                 using var stream = File.OpenRead(output);
                 using var reader = new BinaryReader(stream);
-                var pack = PackFileSerializerLoader.Load(output, stream.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()));
+                var pack = PackFileSerializerLoader.Load(output, stream.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()), TestPackFileService.PackGame.Type);
                 Assert.That(pack.FindFile(@"db\units.tsv"), Is.Not.Null);
                 Assert.That(pack.GetAllFiles().Keys.Where(x => x.StartsWith(@".git\")), Is.Empty);
             }

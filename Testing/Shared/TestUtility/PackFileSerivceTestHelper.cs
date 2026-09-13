@@ -1,10 +1,10 @@
 ﻿using System.Runtime.CompilerServices;
 using Moq;
+using Shared.Core.Events;
 using Shared.Core.Games;
-using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Serialization.CacheDatabase;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Events;
+using Shared.Core.PackFiles;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Test.TestingUtility.TestUtility;
@@ -59,6 +59,9 @@ namespace Shared.TestUtility
     // PackFileService is internal, so this is too; the test projects that use it are named at the top of the file
     internal static class TestPackFileService
     {
+        // The game used for pack I/O fixtures whose assertions are independent of the game.
+        public static GameInformation PackGame => GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+
         // Without messageDialogs, a message box fails the test
         public static PackFileService Create(IGlobalEventHub? globalEventHub = null, bool enforceGameFilesMustBeLoaded = true, IMessageDialogs? messageDialogs = null) =>
             new(globalEventHub, messageDialogs ?? new FailingMessageDialogs()) { EnforceGameFilesMustBeLoaded = enforceGameFilesMustBeLoaded };

@@ -118,7 +118,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var blobPath = Path.Combine(_dir, "blob.bin");
             var luaContent = new string('S', 600);
             File.WriteAllText(blobPath, luaContent);
-            var blobParent = new PackedFileSourceParent { FilePath = blobPath };
+            var blobParent = new PackedFileSourceParent { FilePath = blobPath, GameType = GameTypeEnum.Warhammer3 };
             pack.AddOrUpdateFile(@"script\mymod.lua", new PackFile("mymod.lua", new PackedFileSource(blobParent, 0, luaContent.Length, false, false, CompressionFormat.None, 0)));
 
             pack.AddOrUpdateFile(@"script\edited.lua", PackFile.CreateFromASCII("edited.lua", new string('E', 600)));
@@ -168,7 +168,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             PackFileContainer pack;
             using (var stream = File.OpenRead(packPath))
             using (var reader = new BinaryReader(stream, Encoding.ASCII))
-                pack = PackFileSerializerLoader.Load(packPath, stream.Length, reader, new CaPackDuplicateFileResolver());
+                pack = PackFileSerializerLoader.Load(packPath, stream.Length, reader, new CaPackDuplicateFileResolver(), GameTypeEnum.Warhammer3);
 
             if (trackChanges)
                 pack.TrackChangesOnDisk();

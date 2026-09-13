@@ -1,8 +1,8 @@
 ﻿using System.Collections.Concurrent;
 using System.Diagnostics;
 using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore;
 using Shared.Core.Games;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Serialization.CacheDatabase;
@@ -293,9 +293,9 @@ namespace Shared.Core.PackFiles.Models.Containers
             string? dbFilePath = null,
             string systemFilePath = "",
             string? sourcePackFilePath = null,
-            GameTypeEnum? gameVersion = null)
+            GameTypeEnum gameVersion = GameTypeEnum.Warhammer3)
         {
-            var packParent = new PackedFileSourceParent { FilePath = sourcePackFilePath ?? @"c:\game\data\pack1.pack" };
+            var packParent = new PackedFileSourceParent { FilePath = sourcePackFilePath ?? @"c:\game\data\pack1.pack", GameType = gameVersion };
 
             var source = PackFileContainer.CreateReadOnlyPackFile(containerName, systemFilePath);
             source.PackFileSettings.GameVersion = gameVersion;
@@ -465,6 +465,13 @@ namespace Shared.Core.PackFiles.Models.Containers
             }
         }
 
+        // A cache is only ever saved with the game it was built for (see Save above), and a load
+        // missing that value is rejected as stale by PackFileContainerLoader before reaching here --
+        // so this should never actually throw. It exists to fail loudly if that invariant is ever
+        // broken, rather than let decryption silently guess a keystream.
+        private GameTypeEnum RequireGameVersion() =>
+            PackFileSettings.GameVersion ?? throw new InvalidOperationException($"Cached container '{Name}' has no GameVersion recorded; it should have been treated as a stale cache and rebuilt.");
+
         public Dictionary<string, PackFile> GetAllFiles()
         {
             var time = Stopwatch.StartNew();
@@ -482,7 +489,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             {
                 if (!parentCache.TryGetValue(entry.SourcePackFilePath, out var parent))
                 {
-                    parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath };
+                    parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath, GameType = RequireGameVersion() };
                     parentCache[entry.SourcePackFilePath] = parent;
                 }
 
@@ -517,9 +524,9 @@ namespace Shared.Core.PackFiles.Models.Containers
             }
         }
 
-        private static PackFile CreatePackFile(CachedFileEntity entry)
+        private PackFile CreatePackFile(CachedFileEntity entry)
         {
-            var parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath };
+            var parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath, GameType = RequireGameVersion() };
             var source = new PackedFileSource(
                 parent, entry.Offset, entry.Size,
                 entry.IsEncrypted, entry.IsCompressed,

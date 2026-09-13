@@ -1,15 +1,15 @@
-﻿using Shared.Core.Games;
-using Shared.TestUtility;
-using Moq;
+﻿using Moq;
 using Shared.Core.Events;
-using Shared.Core.PackFiles;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Events;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.PackFiles;
 using Shared.Core.Services;
+using Shared.TestUtility;
 using Test.TestingUtility.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
@@ -94,7 +94,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var watcher = new Mock<IFileSystemWatcher>();
             File.WriteAllText(Path.Combine(_tempDir, "data.txt"), "content");
             var outputPath = Path.Combine(_tempDir, "mymod.pack");
-            var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+            var gameInfo = TestPackFileService.PackGame;
 
             var container = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
             container.SaveToDisk(outputPath, false, gameInfo);
@@ -108,7 +108,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             PackFileContainer savedPack;
             using (var fs = File.OpenRead(outputPath))
             using (var reader = new BinaryReader(fs))
-                savedPack = PackFileSerializerLoader.Load(outputPath, fs.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()));
+                savedPack = PackFileSerializerLoader.Load(outputPath, fs.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()), gameInfo.Type);
 
             Assert.That(savedPack.FindFile("data.txt"), Is.Not.Null);
             Assert.That(savedPack.FindFile("mymod.pack"), Is.Null);
@@ -148,7 +148,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             using (var fs = File.OpenRead(karlPackPath))
             using (var reader = new BinaryReader(fs))
             {
-                karlContainer = PackFileSerializerLoader.Load(karlPackPath, fs.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()));
+                karlContainer = PackFileSerializerLoader.Load(karlPackPath, fs.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()), GameTypeEnum.Warhammer3);
             }
             karlContainer.IsCaPackFile = true;
             karlContainer.IsReadOnly = true;
@@ -158,7 +158,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var watcher = new Mock<IFileSystemWatcher>();
 
             var projectContainer = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
-            projectContainer.PackFileSettings.GameVersion = GameTypeEnum.Warhammer3;
+            projectContainer.PackFileSettings.GameVersion = TestPackFileService.PackGame.Type;
 
             var pfs = TestPackFileService.Create(eventHub.Object);
             pfs.AllowPacksWithoutGameFiles();
@@ -193,11 +193,11 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             using (var outFs = File.OpenRead(outputPackPath))
             using (var outReader = new BinaryReader(outFs))
             {
-                reloadedPack = PackFileSerializerLoader.Load(outputPackPath, outFs.Length, outReader, new CaPackDuplicateFileResolver());
+                reloadedPack = PackFileSerializerLoader.Load(outputPackPath, outFs.Length, outReader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
             }
 
-            // Assert: version comes from project settings (Warhammer3 -> PFH5)
-            var expectedVersion = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3).PackFileVersion;
+            // Assert: version comes from the project settings
+            var expectedVersion = TestPackFileService.PackGame.PackFileVersion;
             Assert.That(reloadedPack.Header.Version, Is.EqualTo(expectedVersion));
 
             // Assert: copied files and root file are present, ignored file is excluded
@@ -242,7 +242,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             using (var fs = File.OpenRead(sourcePackPath))
             using (var reader = new BinaryReader(fs))
             {
-                sourcePack = PackFileSerializerLoader.Load(sourcePackPath, fs.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()));
+                sourcePack = PackFileSerializerLoader.Load(sourcePackPath, fs.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()), GameTypeEnum.Warhammer3);
             }
 
             var projectDir = Path.Combine(_tempDir, "project_from_pack");
@@ -258,7 +258,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var fileSystem = CreateRealFileSystemAccess();
             var watcher = new Mock<IFileSystemWatcher>();
             var projectContainer = new SystemFolderContainer(projectDir, fileSystem, watcher.Object);
-            projectContainer.PackFileSettings.GameVersion = GameTypeEnum.Warhammer3;
+            projectContainer.PackFileSettings.GameVersion = TestPackFileService.PackGame.Type;
 
             var pfs = TestPackFileService.Create(eventHub.Object);
             pfs.AllowPacksWithoutGameFiles();
@@ -291,9 +291,9 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             // Reload and verify
             using var outFs = File.OpenRead(outputPackPath);
             using var outReader = new BinaryReader(outFs);
-            var loaded = PackFileSerializerLoader.Load(outputPackPath, outFs.Length, outReader, new CaPackDuplicateFileResolver());
+            var loaded = PackFileSerializerLoader.Load(outputPackPath, outFs.Length, outReader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
 
-            var expectedVersion = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3).PackFileVersion;
+            var expectedVersion = TestPackFileService.PackGame.PackFileVersion;
             Assert.That(loaded.Header.Version, Is.EqualTo(expectedVersion));
 
             Assert.That(loaded.ContainsFile(deletedPath), Is.False, "Deleted file should not be in saved pack");
@@ -339,12 +339,12 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Act
             var outputPackPath = Path.Combine(_tempDir, "ignore_normalization.pack");
-            var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+            var gameInfo = TestPackFileService.PackGame;
             pfs.SavePackContainer(container, outputPackPath, false, gameInfo);
 
             using var fs = File.OpenRead(outputPackPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(outputPackPath, fs.Length, reader, new CaPackDuplicateFileResolver());
+            var loaded = PackFileSerializerLoader.Load(outputPackPath, fs.Length, reader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
 
             // Assert
             Assert.That(loaded.ContainsFile(@"foldera\mixedcase.txt"), Is.False);
@@ -366,7 +366,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var fileSystem = CreateRealFileSystemAccess();
             var watcher = new Mock<IFileSystemWatcher>();
             var container = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
-            container.PackFileSettings.GameVersion = GameTypeEnum.Warhammer3;
+            container.PackFileSettings.GameVersion = TestPackFileService.PackGame.Type;
 
             var saveDir = Path.Combine(_tempDir, "save-target");
             Directory.CreateDirectory(saveDir);
@@ -388,10 +388,10 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using var fs = File.OpenRead(overridePackPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(overridePackPath, fs.Length, reader, new CaPackDuplicateFileResolver());
+            var loaded = PackFileSerializerLoader.Load(overridePackPath, fs.Length, reader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
 
             Assert.That(loaded.ContainsFile(@"data\seed.txt"), Is.True);
-            var expectedVersion = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3).PackFileVersion;
+            var expectedVersion = TestPackFileService.PackGame.PackFileVersion;
             Assert.That(loaded.Header.Version, Is.EqualTo(expectedVersion));
         }
 
@@ -413,7 +413,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             pfs.AddContainer(container, true);
 
             var outputPackPath = Path.Combine(_tempDir, "locked_output.pack");
-            var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+            var gameInfo = TestPackFileService.PackGame;
             var beforeCount = container.GetFileCount();
 
             // Hold an exclusive lock on one project file during save
@@ -431,7 +431,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using var fs = File.OpenRead(outputPackPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(outputPackPath, fs.Length, reader, new CaPackDuplicateFileResolver());
+            var loaded = PackFileSerializerLoader.Load(outputPackPath, fs.Length, reader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
             Assert.That(loaded.ContainsFile(@"locked\file.txt"), Is.True);
         }
 
@@ -476,7 +476,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Save as pack
             var packPath = Path.Combine(_tempDir, "output.pack");
-            var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+            var gameInfo = TestPackFileService.PackGame;
             pfs.SavePackContainer(container, packPath, false, gameInfo);
 
             Assert.That(File.Exists(packPath), Is.True);
@@ -484,7 +484,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             // Verify the pack file is valid and contains only the added file
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver());
+            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
             Assert.That(loaded.GetFileCount(), Is.EqualTo(1));
             Assert.That(loaded.FindFile(@"scripts\added.bin"), Is.Not.Null);
 
@@ -585,12 +585,12 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Save to pack and verify content
             var packPath = Path.Combine(_tempDir, "result.pack");
-            var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+            var gameInfo = TestPackFileService.PackGame;
             pfs.SavePackContainer(container, packPath, false, gameInfo);
 
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver());
+            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
             Assert.That(loaded.GetFileCount(), Is.EqualTo(1));
             Assert.That(loaded.FindFile("renamed.txt"), Is.Not.Null);
         }
@@ -654,13 +654,13 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             pfs.CopyFileFromOtherPackFile(source, @"data\added_file.bin", target);
 
             var packPath = Path.Combine(_tempDir, "output.pack");
-            var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+            var gameInfo = TestPackFileService.PackGame;
             pfs.SavePackContainer(target, packPath, false, gameInfo);
 
             // Assert: load the saved pack and verify both files are present
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver());
+            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
 
             // The two files, plus the three corruption-detection files every saved pack gets
             Assert.That(loaded.GetFileCount(), Is.EqualTo(2 + 3));
@@ -704,7 +704,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             foreach (var path in filePaths)
                 packContainer.AddOrUpdateFile(path, PackFile.CreateFromASCII(Path.GetFileName(path), $"content of {path}"));
 
-            var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+            var gameInfo = TestPackFileService.PackGame;
 
             // Save SystemFolderContainer
             var sysPackPath = Path.Combine(_tempDir, "sys_output.pack");
@@ -721,11 +721,11 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             // Load both and compare file order
             using var sysFs = File.OpenRead(sysPackPath);
             using var sysReader = new BinaryReader(sysFs);
-            var loadedSys = PackFileSerializerLoader.Load(sysPackPath, sysFs.Length, sysReader, new CaPackDuplicateFileResolver());
+            var loadedSys = PackFileSerializerLoader.Load(sysPackPath, sysFs.Length, sysReader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
 
             using var normFs = File.OpenRead(normalPackPath);
             using var normReader = new BinaryReader(normFs);
-            var loadedNorm = PackFileSerializerLoader.Load(normalPackPath, normFs.Length, normReader, new CaPackDuplicateFileResolver());
+            var loadedNorm = PackFileSerializerLoader.Load(normalPackPath, normFs.Length, normReader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
 
             // Both should have the same files in the same order
             var sysKeys = loadedSys.GetAllFiles().Keys.ToList();
@@ -785,12 +785,12 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             pfs.AddContainer(container);
 
             var packPath = Path.Combine(_tempDir, "sorted_output.pack");
-            var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+            var gameInfo = TestPackFileService.PackGame;
             pfs.SavePackContainer(container, packPath, false, gameInfo);
 
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver());
+            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
             var savedOrder = loaded.GetAllFiles().Keys.ToList();
 
             Assert.That(searchOrder, Is.EqualTo(savedOrder),
@@ -884,12 +884,12 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Save and reload — structure and content preserved
             var packPath = Path.Combine(_tempDir, "edgecases.pack");
-            var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+            var gameInfo = TestPackFileService.PackGame;
             pfs.SavePackContainer(container, packPath, false, gameInfo);
 
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver());
+            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
 
             Assert.That(loaded.FindFile(@"other folder\sub folder\renamed file.txt"), Is.Not.Null);
             Assert.That(loaded.FindFile(@"my folder\renamed file.txt"), Is.Null);
