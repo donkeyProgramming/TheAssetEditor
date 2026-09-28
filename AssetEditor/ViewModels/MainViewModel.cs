@@ -122,7 +122,9 @@ namespace AssetEditor.ViewModels
             }
 
             // Editing a .pack in place: say so, which game's rules a save follows, and when there is no backup
-            var gameType = container.PackFileSettings.GameVersion ?? _settingsService.CurrentSettings.CurrentGame;
+            var gameType = container.PackFileSettings.GameVersion != GameTypeEnum.Unknown
+                ? container.PackFileSettings.GameVersion
+                : _settingsService.CurrentSettings.CurrentGame;
             var gameName = GameInformationDatabase.GetGameById(gameType).DisplayName;
             var text = string.Format(_localizationManager.Get("MainWindow.StatusBar.DirectPack"), container.Name, gameName);
             if (_settingsService.CurrentSettings.BackupPacksOnFirstSave == false)

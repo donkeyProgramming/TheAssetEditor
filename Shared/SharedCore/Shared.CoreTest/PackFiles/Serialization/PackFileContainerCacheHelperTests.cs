@@ -62,7 +62,8 @@ namespace Shared.CoreTest.PackFiles.Serialization
 
         private static void SaveCache(string fingerprint, PackFileContainer container, DbContextOptions<CacheDbContext> dbOptions)
         {
-            container.PackFileSettings.GameVersion ??= TestPackFileService.PackGame.Type;
+            if (container.PackFileSettings.GameVersion == GameTypeEnum.Unknown)
+                container.PackFileSettings.GameVersion = TestPackFileService.PackGame.Type;
             using var cached = new CachedPackFileContainer(container.Name, dbOptions);
             cached.Save(fingerprint, container);
         }

@@ -94,9 +94,11 @@ namespace Shared.Core.PackFiles.Models.Containers
             var unsaved = FileList.Where(x => isReadFromThisPack(x.Value) == false).ToList();
             var unsavedPaths = unsaved.Select(x => x.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            var game = PackFileSettings.GameVersion
-                ?? GetPackedFileSourceParents().Select(x => (GameTypeEnum?)x.GameType).FirstOrDefault()
-                ?? throw new InvalidOperationException("Cannot reload a pack without its game version.");
+            var game = PackFileSettings.GameVersion;
+            if (game == GameTypeEnum.Unknown)
+                game = GetPackedFileSourceParents().Select(x => x.GameType).FirstOrDefault(x => x != GameTypeEnum.Unknown, GameTypeEnum.Unknown);
+            if (game == GameTypeEnum.Unknown)
+                throw new InvalidOperationException("Cannot reload a pack without its game version.");
 
             PackFileContainer fresh;
             using (var stream = File.OpenRead(SystemFilePath))
@@ -349,8 +351,8 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         public virtual void SaveToDisk(string path, bool createBackup, GameInformation gameInformation)
         {
-            var effectiveGameInformation = PackFileSettings.GameVersion.HasValue
-                ? GameInformationDatabase.GetGameById(PackFileSettings.GameVersion.Value)
+            var effectiveGameInformation = PackFileSettings.GameVersion != GameTypeEnum.Unknown
+                ? GameInformationDatabase.GetGameById(PackFileSettings.GameVersion)
                 : gameInformation;
 
             if (Header.Version != effectiveGameInformation.PackFileVersion)

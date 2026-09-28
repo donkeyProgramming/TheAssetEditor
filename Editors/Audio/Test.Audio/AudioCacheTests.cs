@@ -326,7 +326,9 @@ namespace Test.Audio
             Assert.That(AudioCacheHelper.FindAudioDataFiles(CreateSubstringMatchingContainer(true)).Select(x => x.Path), Is.EqualTo(new[] { @"audio\wwise\test.bnk" }));
         }
 
-        [TestCaseSource(typeof(GameInformationDatabase), nameof(GameInformationDatabase.GetSupportedGames))]
+        private static IEnumerable<GameTypeEnum> SupportedGames() => GameInformationDatabase.Games.Keys;
+
+        [TestCaseSource(nameof(SupportedGames))]
         public void ComputeFingerprint_MissingBackingFile(GameTypeEnum game)
         {
             var packParent = new PackedFileSourceParent { FilePath = Path.Combine(_tempDir, "missing.pack"), GameType = game };

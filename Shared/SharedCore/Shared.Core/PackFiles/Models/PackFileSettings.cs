@@ -18,7 +18,7 @@ namespace Shared.Core.PackFiles.Models
         };
 
         private string? _saveLocationPath;
-        private GameTypeEnum? _gameVersion;
+        private GameTypeEnum _gameVersion = GameTypeEnum.Unknown;
         private bool _enablePackFileCorruptionDetection;
         private ObservableCollection<string> _ignoredFilesWhenSerializing = new();
 
@@ -42,7 +42,8 @@ namespace Shared.Core.PackFiles.Models
             }
         }
 
-        public GameTypeEnum? GameVersion
+        [JsonConverter(typeof(GameVersionJsonConverter))]
+        public GameTypeEnum GameVersion
         {
             get => _gameVersion;
             set
@@ -145,6 +146,15 @@ namespace Shared.Core.PackFiles.Models
                 settings.SaveLocationPath = legacyOutputPath.GetString();
 
             return settings;
+        }
+
+        private sealed class GameVersionJsonConverter : JsonConverter<GameTypeEnum>
+        {
+            public override GameTypeEnum Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+                reader.TokenType == JsonTokenType.Null ? GameTypeEnum.Unknown : JsonSerializer.Deserialize<GameTypeEnum>(ref reader, options);
+
+            public override void Write(Utf8JsonWriter writer, GameTypeEnum value, JsonSerializerOptions options) =>
+                JsonSerializer.Serialize(writer, value, options);
         }
 
         private static List<string> NormalizeIgnoredFiles(IEnumerable<string>? ignoredFiles)

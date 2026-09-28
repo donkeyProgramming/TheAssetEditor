@@ -57,7 +57,7 @@ namespace AssetEditor.UiCommands
             var folderPack = _systemFolderContainerFactory.Create(window.SelectedFolderPath);
             folderPack.PackFileSettings.SaveLocationPath = outputPath;
             folderPack.PackFileSettings.EnablePackFileCorruptionDetection = window.EnablePackFileCorruptionDetection;
-            if (folderPack.PackFileSettings.GameVersion == null)
+            if (folderPack.PackFileSettings.GameVersion == GameTypeEnum.Unknown)
                 folderPack.PackFileSettings.GameVersion = _applicationSettingsService.CurrentSettings.CurrentGame;
             folderPack.SaveSettings();
             // Refused, e.g. already open or no game packs loaded: don't make a project that isn't loaded the editable pack

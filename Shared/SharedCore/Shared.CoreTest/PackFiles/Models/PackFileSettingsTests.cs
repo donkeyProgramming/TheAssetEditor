@@ -78,6 +78,21 @@ namespace Shared.CoreTest.PackFiles.Models
             Assert.That(loaded.SerializeToDisk, Is.False);
         }
 
+        [TestCase("""{"SaveLocationPath":"c:\\output\\legacy.pack"}""")]
+        [TestCase("""{"SaveLocationPath":"c:\\output\\legacy.pack","GameVersion":null}""")]
+        public void Load_WhenGameVersionIsMissingOrNull_DefaultsToUnknown(string json)
+        {
+            var fileSystem = new Mock<IFileSystemAccess>();
+            fileSystem.Setup(x => x.FileReadAllBytes(@"c:\project\aeproject.json"))
+                .Returns(Encoding.UTF8.GetBytes(json));
+
+            var loaded = PackFileSettings.Load(@"c:\project\aeproject.json", fileSystem.Object);
+
+            Assert.That(loaded, Is.Not.Null);
+            Assert.That(loaded!.GameVersion, Is.EqualTo(GameTypeEnum.Unknown));
+            Assert.That(loaded.SaveLocationPath, Is.EqualTo(@"c:\output\legacy.pack"));
+        }
+
         [Test]
         public void Load_ReadsLegacyOutputPackFilePath()
         {
