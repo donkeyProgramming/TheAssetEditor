@@ -31,6 +31,7 @@
     {
         Unsupported = 0,
         Warhammer3 = 2361,
+        PharaohDynasties = 13601,
     }
 
     public enum PackFileVersion
@@ -59,24 +60,16 @@
         SixtyFourBitComplement,
     }
 
-    public class GameInformation(
-        GameTypeEnum gameType,
-        string displayName,
-        PackFileVersion packFileVersion,
-        GameBnkVersion bankGeneratorVersion,
-        WwiseProjectId wwiseProjectId,
-        WsModelVersion wsModelVersion,
-        List<CompressionFormat> compressionFormats,
-        EncryptionKeystream encryptionKeystream)
+    public class GameInformation
     {
-        public GameTypeEnum Type { get; } = gameType;
-        public string DisplayName { get; } = displayName;
-        public PackFileVersion PackFileVersion { get; } = packFileVersion;
-        public GameBnkVersion BankGeneratorVersion { get; } = bankGeneratorVersion;
-        public WwiseProjectId WwiseProjectId { get; } = wwiseProjectId;
-        public WsModelVersion WsModelVersion { get; } = wsModelVersion;
-        public List<CompressionFormat> CompressionFormats { get; } = compressionFormats;
-        public EncryptionKeystream EncryptionKeystream { get; } = encryptionKeystream;
+        public required GameTypeEnum Type { get; init; }
+        public required string DisplayName { get; init; }
+        public required PackFileVersion PackFileVersion { get; init; }
+        public List<CompressionFormat> CompressionFormats { get; init; } = [CompressionFormat.None];
+        public EncryptionKeystream EncryptionKeystream { get; init; } = EncryptionKeystream.None;
+        public WsModelVersion? WsModelVersion { get; init; }
+        public GameBnkVersion BankGeneratorVersion { get; init; } = GameBnkVersion.Unsupported;
+        public WwiseProjectId WwiseProjectId { get; init; } = WwiseProjectId.Unsupported;
     }
 
     public static class GameInformationDatabase
@@ -85,113 +78,120 @@
 
         static GameInformationDatabase()
         {
-            var warhammer = new GameInformation(
-                GameTypeEnum.Warhammer,
-                "Warhammer",
-                PackFileVersion.PFH4,
-                GameBnkVersion.Unsupported,
-                WwiseProjectId.Unsupported,
-                WsModelVersion.Unknown,
-                [CompressionFormat.None],
-                EncryptionKeystream.SixtyFourBitComplement);
+            var rome2 = new GameInformation
+            {
+                Type = GameTypeEnum.Rome2,
+                DisplayName = "Rome II",
+                PackFileVersion = PackFileVersion.PFH4,
+                EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement,
+            };
 
-            var warhammer2 = new GameInformation(
-                GameTypeEnum.Warhammer2,
-                "Warhammer II",
-                PackFileVersion.PFH5,
-                GameBnkVersion.Unsupported,
-                WwiseProjectId.Unsupported,
-                WsModelVersion.Version1,
-                [CompressionFormat.Lzma1],
-                EncryptionKeystream.SixtyFourBitComplement);
+            var attila = new GameInformation
+            {
+                Type = GameTypeEnum.Attila,
+                DisplayName = "Attila",
+                PackFileVersion = PackFileVersion.PFH4,
+                EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement,
+                BankGeneratorVersion = GameBnkVersion.Attila,
+            };
 
-            var warhammer3 = new GameInformation(
-                GameTypeEnum.Warhammer3,
-                "Warhammer III",
-                PackFileVersion.PFH5,
-                GameBnkVersion.Warhammer3,
-                WwiseProjectId.Warhammer3,
-                WsModelVersion.Version3,
-                [CompressionFormat.Lzma1, CompressionFormat.Lz4, CompressionFormat.Zstd],
-                EncryptionKeystream.SixtyFourBitComplement);
+            var warhammer = new GameInformation
+            {
+                Type = GameTypeEnum.Warhammer,
+                DisplayName = "Warhammer",
+                PackFileVersion = PackFileVersion.PFH4,
+                EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
+                WsModelVersion = WsModelVersion.Unknown,
+            };
 
-            var troy = new GameInformation(
-                GameTypeEnum.Troy,
-                "Troy",
-                PackFileVersion.PFH5,
-                GameBnkVersion.Unsupported,
-                WwiseProjectId.Unsupported,
-                WsModelVersion.Unknown,
-                [CompressionFormat.Lzma1],
-                EncryptionKeystream.SixtyFourBitComplement);
+            var warhammer2 = new GameInformation
+            {
+                Type = GameTypeEnum.Warhammer2,
+                DisplayName = "Warhammer II",
+                PackFileVersion = PackFileVersion.PFH5,
+                CompressionFormats = [CompressionFormat.Lzma1],
+                EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
+                WsModelVersion = WsModelVersion.Version1,
+            };
 
-            var threeKingdoms = new GameInformation(
-                GameTypeEnum.ThreeKingdoms,
-                "Three Kingdoms",
-                PackFileVersion.PFH5,
-                GameBnkVersion.Unsupported,
-                WwiseProjectId.Unsupported,
-                WsModelVersion.Version1,
-                [CompressionFormat.Lzma1],
-                EncryptionKeystream.None);
+            var thronesOfBritannia = new GameInformation
+            {
+                Type = GameTypeEnum.ThronesOfBritannia,
+                DisplayName = "Thrones of Britannia",
+                PackFileVersion = PackFileVersion.PFH4,
+                EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement,
+            };
 
-            var rome2 = new GameInformation(
-                GameTypeEnum.Rome2,
-                "Rome II",
-                PackFileVersion.PFH4,
-                GameBnkVersion.Unsupported,
-                WwiseProjectId.Unsupported,
-                WsModelVersion.Unknown,
-                [CompressionFormat.None],
-                EncryptionKeystream.ThirtyTwoBitComplement);
+            var threeKingdoms = new GameInformation
+            {
+                Type = GameTypeEnum.ThreeKingdoms,
+                DisplayName = "Three Kingdoms",
+                PackFileVersion = PackFileVersion.PFH5,
+                CompressionFormats = [CompressionFormat.Lzma1],
+                WsModelVersion = WsModelVersion.Version1,
+            };
 
-            var attila = new GameInformation(
-                GameTypeEnum.Attila,
-                "Attila",
-                PackFileVersion.PFH4,
-                GameBnkVersion.Attila,
-                WwiseProjectId.Unsupported,
-                WsModelVersion.Unknown,
-                [CompressionFormat.None],
-                EncryptionKeystream.ThirtyTwoBitComplement);
+            var troy = new GameInformation
+            {
+                Type = GameTypeEnum.Troy,
+                DisplayName = "Troy",
+                PackFileVersion = PackFileVersion.PFH5,
+                CompressionFormats = [CompressionFormat.Lzma1],
+                EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
+                WsModelVersion = WsModelVersion.Unknown,
+            };
 
-            var pharaoh = new GameInformation(
-                GameTypeEnum.Pharaoh,
-                "Pharaoh",
-                PackFileVersion.PFH5,
-                GameBnkVersion.Unsupported,
-                WwiseProjectId.Unsupported,
-                WsModelVersion.Unknown,
-                [CompressionFormat.Lzma1],
-                EncryptionKeystream.SixtyFourBitComplement);
+            var warhammer3 = new GameInformation
+            {
+                Type = GameTypeEnum.Warhammer3,
+                DisplayName = "Warhammer III",
+                PackFileVersion = PackFileVersion.PFH5,
+                CompressionFormats = [CompressionFormat.Lzma1, CompressionFormat.Lz4, CompressionFormat.Zstd],
+                EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
+                WsModelVersion = WsModelVersion.Version3,
+                BankGeneratorVersion = GameBnkVersion.Warhammer3,
+                WwiseProjectId = WwiseProjectId.Warhammer3,
+            };
 
-            var pharaohDynasties = new GameInformation(
-                GameTypeEnum.PharaohDynasties,
-                "Pharaoh Dynasties",
-                PackFileVersion.PFH5,
-                GameBnkVersion.Unsupported,
-                WwiseProjectId.Unsupported,
-                WsModelVersion.Unknown,
-                [CompressionFormat.Lzma1],
-                EncryptionKeystream.SixtyFourBitComplement);
+            var pharaoh = new GameInformation
+            {
+                Type = GameTypeEnum.Pharaoh,
+                DisplayName = "Pharaoh",
+                PackFileVersion = PackFileVersion.PFH5,
+                CompressionFormats = [CompressionFormat.Lzma1],
+                EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
+                WsModelVersion = WsModelVersion.Unknown,
+            };
+
+            var pharaohDynasties = new GameInformation
+            {
+                Type = GameTypeEnum.PharaohDynasties,
+                DisplayName = "Pharaoh Dynasties",
+                PackFileVersion = PackFileVersion.PFH5,
+                CompressionFormats = [CompressionFormat.Lzma1],
+                EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
+                WsModelVersion = WsModelVersion.Unknown,
+                WwiseProjectId = WwiseProjectId.PharaohDynasties,
+            };
 
             Games = new Dictionary<GameTypeEnum, GameInformation>
             {
-                { GameTypeEnum.Warhammer, warhammer },
-                { GameTypeEnum.Warhammer2, warhammer2 },
-                { GameTypeEnum.Warhammer3, warhammer3 },
-                { GameTypeEnum.Troy, troy },
-                { GameTypeEnum.ThreeKingdoms, threeKingdoms },
                 { GameTypeEnum.Rome2, rome2 },
                 { GameTypeEnum.Attila, attila },
+                { GameTypeEnum.Warhammer, warhammer },
+                { GameTypeEnum.Warhammer2, warhammer2 },
+                { GameTypeEnum.ThronesOfBritannia, thronesOfBritannia },
+                { GameTypeEnum.ThreeKingdoms, threeKingdoms },
+                { GameTypeEnum.Troy, troy },
+                { GameTypeEnum.Warhammer3, warhammer3 },
                 { GameTypeEnum.Pharaoh, pharaoh },
                 { GameTypeEnum.PharaohDynasties, pharaohDynasties }
             };
         }
 
-        public static GameInformation GetGameById(GameTypeEnum type)
+        public static GameInformation GetGameById(GameTypeEnum game)
         {
-            return Games[type];
+            return Games[game];
         }
 
 

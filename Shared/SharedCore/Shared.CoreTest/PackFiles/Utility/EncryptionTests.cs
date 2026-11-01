@@ -20,11 +20,13 @@ namespace Shared.CoreTest.PackFiles.Utility
         {
             [GameTypeEnum.Attila] = "EncryptionTests/pfh4_32_bit_keystream.pack",
             [GameTypeEnum.Rome2] = "EncryptionTests/pfh4_32_bit_keystream.pack",
+            [GameTypeEnum.ThronesOfBritannia] = "EncryptionTests/pfh4_32_bit_keystream.pack",
             [GameTypeEnum.Warhammer] = "EncryptionTests/pfh4_64_bit_keystream.pack",
             [GameTypeEnum.Warhammer2] = "EncryptionTests/pfh5_64_bit_keystream.pack",
             [GameTypeEnum.Warhammer3] = "EncryptionTests/pfh5_64_bit_keystream.pack",
             [GameTypeEnum.Troy] = "EncryptionTests/pfh5_64_bit_keystream.pack",
             [GameTypeEnum.Pharaoh] = "EncryptionTests/pfh5_64_bit_keystream.pack",
+            [GameTypeEnum.PharaohDynasties] = "EncryptionTests/pfh5_64_bit_keystream.pack",
         };
 
         private static readonly Dictionary<string, string> s_fileContent = new(StringComparer.OrdinalIgnoreCase)
