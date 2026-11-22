@@ -57,7 +57,12 @@ namespace AssetEditor.UiCommands
                 container.PackFileSettings.GameVersion = _applicationSettingsService.CurrentSettings.CurrentGame;
                 container.SaveSettings();
             }
-            _packFileService.AddContainer(container);
+            // Refused, e.g. already open or no game packs loaded: don't make a project that isn't loaded the editable pack
+            if (_packFileService.AddContainer(container) == null)
+            {
+                (container as IDisposable)?.Dispose();
+                return;
+            }
             _packFileService.SetEditablePack(container);
         }
     }
