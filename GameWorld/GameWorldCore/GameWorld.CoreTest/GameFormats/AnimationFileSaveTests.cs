@@ -48,6 +48,34 @@ namespace GameWorld.Core.Test.GameFormats
             Assert.That(reloaded.AnimationParts.Single().DynamicFrames[2].Transforms[0].X, Is.EqualTo(2));
         }
 
+        // A pose has only a static frame. Converting it used to leave no frames: v5-v7 saved an empty clip and v8 refused it.
+        [TestCase(7u)]
+        [TestCase(8u)]
+        public void ConvertingAPose_HoldsItForItsDeclaredLength(uint version)
+        {
+            var skeleton = TwoBoneFile(7);
+            var pose = TwoBoneFile(7);
+            var part = pose.AnimationParts.Single();
+            part.TranslationMappings = [new(10000), new(-1)];   // child's translation comes from the skeleton
+            part.RotationMappings = [new(10000), new(10001)];
+            part.StaticFrame = new AnimationFile.Frame
+            {
+                Transforms = [new RmvVector3(5, 6, 7)],
+                Quaternion = [new RmvVector4(0, 1, 0, 0), new RmvVector4(1, 0, 0, 0)],
+            };
+            part.DynamicFrames.Clear();
+            part.DeclaredFrameCount = 4;
+
+            pose.ConvertToVersion(version, skeleton, null!);
+            var reloaded = AnimationFile.Create(new ByteChunk(AnimationFile.ConvertToBytes(pose))).AnimationParts.Single();
+
+            Assert.That(reloaded.DynamicFrames, Has.Count.EqualTo(4));
+            var last = reloaded.DynamicFrames[3];
+            Assert.That((last.Transforms[0].X, last.Transforms[0].Y, last.Transforms[0].Z), Is.EqualTo((5f, 6f, 7f)));
+            Assert.That((last.Transforms[1].X, last.Transforms[1].Y, last.Transforms[1].Z), Is.EqualTo((0f, 1f, 0f)));
+            Assert.That(last.Quaternion[1].X, Is.EqualTo(1).Within(1e-4));
+        }
+
         [Test]
         public void Version7Flags_RoundTrip_WithTheirRealCount()
         {

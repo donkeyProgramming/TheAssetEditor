@@ -578,7 +578,11 @@ namespace Shared.GameFormats.Animation
                 var newDynamicFrames = new List<Frame>();
 
                 var boneCount = aninmationPart.RotationMappings.Count;
+                // A part with only a static frame (a pose) is held for its declared length; walking the dynamic frames
+                // alone left it with no frames at all.
                 var frameCount = aninmationPart.DynamicFrames.Count;
+                if (frameCount == 0 && aninmationPart.StaticFrame != null)
+                    frameCount = Math.Max(1, aninmationPart.DeclaredFrameCount ?? 1);
 
                 for (var frameIndex = 0; frameIndex < frameCount; frameIndex++)
                 {
