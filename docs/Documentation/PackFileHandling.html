@@ -113,6 +113,14 @@
 
     <h3>Best practises</h3>
     <p>It is recommended to use a version control system like GIT to keep track of changes in your project. This allows you to easily revert changes, collaborate with others, and maintain a history of your project.Its easy to configure and makes the modding process much safer and enjoyable. </p>
+    <p>
+        A project is a normal folder, so any git tool works on it: run <code>git init</code> in the project folder, or add it in GitHub Desktop or TortoiseGit.
+        AssetEditor leaves the <code>.git</code> folder out of the project, so it doesn't show in the packfile explorer and isn't put into the generated packfile.
+        This is set by <code>ExcludedPaths</code> in the project's <code>aeproject.json</code>, which is <code>[".git"]</code> unless you change it.
+    </p>
+    <p>
+        Before restoring a file with git, close it in AssetEditor. An editor that already has the file open keeps its own copy, and saving it later would write that copy back over the restored file.
+    </p>
 
 
     <h3>Troubleshooting</h3>
