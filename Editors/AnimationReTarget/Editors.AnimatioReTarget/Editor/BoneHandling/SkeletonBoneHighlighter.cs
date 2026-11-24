@@ -5,16 +5,16 @@ namespace Editors.AnimatioReTarget.Editor.BoneHandling
 {
     class SkeletonBoneHighlighter : ISkeletonBoneHighlighter
     {
-        private readonly SceneObject _source;
-        private readonly SceneObject _target;
-        public SkeletonBoneHighlighter(SceneObject source, SceneObject target)
+        private readonly SceneObject _mesh;
+        private readonly SceneObject _parent;
+        public SkeletonBoneHighlighter(SceneObject mesh, SceneObject parent)
         {
-            _source = source;
-            _target = target;
+            _mesh = mesh;
+            _parent = parent;
         }
 
-        public void SelectSourceSkeletonBone(int index) => _source.SelectedBoneIndex(index);
-        public void SelectTargetSkeletonBone(int index) => _target.SelectedBoneIndex(index);
+        public void SelectMeshSkeletonBone(int index) => _mesh.SelectedBoneIndex(index);
+        public void SelectParentSkeletonBone(int index) => _parent.SelectedBoneIndex(index);
     }
 }
 

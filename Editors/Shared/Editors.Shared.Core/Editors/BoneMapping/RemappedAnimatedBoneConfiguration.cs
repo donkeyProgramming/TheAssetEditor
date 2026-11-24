@@ -17,9 +17,13 @@ namespace Shared.Ui.Editors.BoneMapping
         public ISkeletonBoneHighlighter SkeletonBoneHighlighter { get; set; }
     }
 
+    /// <summary>Highlights bones in the 3D view while bones are picked in the mapping window.</summary>
     public interface ISkeletonBoneHighlighter
     {
-        public void SelectTargetSkeletonBone(int index);
-        public void SelectSourceSkeletonBone(int index);
+        /// <summary>A bone of the skeleton being mapped (<see cref="RemappedAnimatedBoneConfiguration.MeshBones"/>).</summary>
+        public void SelectMeshSkeletonBone(int index);
+
+        /// <summary>A bone of the skeleton it is mapped onto (<see cref="RemappedAnimatedBoneConfiguration.ParentModelBones"/>).</summary>
+        public void SelectParentSkeletonBone(int index);
     }
 }
