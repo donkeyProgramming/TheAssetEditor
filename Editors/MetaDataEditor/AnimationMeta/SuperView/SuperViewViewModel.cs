@@ -267,8 +267,8 @@ namespace Editors.AnimationMeta.SuperView
             assetViewModel.Data.AnimationChanged += OnAnimationChanged;
 
             // New, delete, move and paste rebuild an editor's Tags
-            PersistentMetaEditor.Tags.CollectionChanged += OnTagsChanged;
-            MetaEditor.Tags.CollectionChanged += OnTagsChanged;
+            PersistentMetaEditor.TagsRebuilt += OnPersistentTagsRebuilt;
+            MetaEditor.TagsRebuilt += OnAnimationTagsRebuilt;
             Player.TimelineItemClicked += OnTimelineItemClicked;
 
             _asset = assetViewModel;
@@ -387,13 +387,12 @@ namespace Editors.AnimationMeta.SuperView
         }
 
         void OnAnimationChanged(GameWorld.Core.Animation.AnimationClip? clip) => RebuildTimeline();
-        void OnTagsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        // Tags added, deleted, moved or pasted: the document's 3D undo steps may point at tags no longer in it.
+        void OnPersistentTagsRebuilt() => OnTagsRebuilt(PersistentMetaEditor);
+        void OnAnimationTagsRebuilt() => OnTagsRebuilt(MetaEditor);
+        void OnTagsRebuilt(MetaDataEditorViewModel editor)
         {
-            // Tags added, deleted, moved or pasted: the document's 3D undo steps may point at tags no longer in it.
-            if (ReferenceEquals(sender, PersistentMetaEditor.Tags))
-                _editSession.ResetDocument(PersistentMetaEditor);
-            else if (ReferenceEquals(sender, MetaEditor.Tags))
-                _editSession.ResetDocument(MetaEditor);
+            _editSession.ResetDocument(editor);
             RebuildTimeline();
         }
 
@@ -594,8 +593,8 @@ namespace Editors.AnimationMeta.SuperView
             GameWorld?.RemoveComponent(_gizmo);
             _eventHub?.UnRegister(this);
             Player.TimelineItemClicked -= OnTimelineItemClicked;
-            PersistentMetaEditor.Tags.CollectionChanged -= OnTagsChanged;
-            MetaEditor.Tags.CollectionChanged -= OnTagsChanged;
+            PersistentMetaEditor.TagsRebuilt -= OnPersistentTagsRebuilt;
+            MetaEditor.TagsRebuilt -= OnAnimationTagsRebuilt;
             _asset.Data.AnimationChanged -= OnAnimationChanged;
             _asset.FragAndSlotSelection.PropertyChanged -= OnSlotSelectionChanged;
             _globalEventHub.UnRegister(this);

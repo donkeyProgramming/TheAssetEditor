@@ -25,6 +25,10 @@ namespace Editors.AnimationMeta.Presentation
         // Tags added, deleted, moved or pasted since the file was loaded or saved; edited values are tracked by each field.
         bool _hasStructuralChanges;
 
+        /// <summary>Tags was rebuilt (load, new, delete, move, paste). Raised once per rebuild; Tags' own
+        /// CollectionChanged fires once per tag.</summary>
+        public event Action? TagsRebuilt;
+
         public bool HasUnsavedChanges
         {
             get 
@@ -108,6 +112,12 @@ namespace Editors.AnimationMeta.Presentation
         }
 
         public void UpdateView()
+        {
+            BuildTags();
+            TagsRebuilt?.Invoke();
+        }
+
+        void BuildTags()
         {
             if (ParsedFile != null && !Tags.Select(x => (object)x._input).SequenceEqual(ParsedFile.Attributes))
                 _hasStructuralChanges = true;

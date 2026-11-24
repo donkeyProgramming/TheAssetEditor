@@ -224,6 +224,25 @@ namespace Test.AnimationMeta
             Assert.That(Markers.Any(x => ReferenceEquals(x.Item.Source, tag._input)), Is.False);
         }
 
+        // Rebuilding the tags used to rebuild the timeline (and problem list) once per tag added back.
+        [Test]
+        public void DeletingATag_RebuildsTheTimelineOnce()
+        {
+            var tag = _superView.MetaEditor.Tags.First(x => ParsedMetadataTimeRange.TryCreate(x._input, out _));
+            var rebuilds = 0;
+            _superView.Player.TimelineItems.CollectionChanged += (_, e) =>
+            {
+                if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+                    rebuilds++;
+            };
+
+            _superView.MetaEditor.ParsedFile!.Attributes.Remove(tag._input);
+            _superView.MetaEditor.UpdateView();
+
+            Assert.That(_superView.MetaEditor.Tags, Has.Count.GreaterThan(1));
+            Assert.That(rebuilds, Is.EqualTo(1));
+        }
+
         [Test]
         public void WholeAnimationMarkers_SpanTheClip()
         {
