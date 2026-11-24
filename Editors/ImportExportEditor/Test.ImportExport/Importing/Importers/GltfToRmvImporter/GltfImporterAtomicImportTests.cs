@@ -118,6 +118,47 @@ public class GltfImporterAtomicImportTests
         }
     }
 
+    // A re-imported AE export names a game skeleton (//skeleton//humanoid01). With no CA packs loaded it can't be
+    // found, and a skeleton built from the skin under that name would replace the game's for every unit using it.
+    [Test]
+    public void Import_UnknownSkeletonMarkerWithoutCaPacks_FailsAndWritesNoSkeleton()
+    {
+        var glbPath = CreateAnimatedSkinnedGlb();
+        try
+        {
+            var destination = PackFileContainer.CreatePackFile("test");
+            var packFileService = new PackFileService(null) { EnforceGameFilesMustBeLoaded = false };
+            packFileService.AddContainer(destination);
+            var importer = new GltfImporter(
+                packFileService,
+                Mock.Of<ISkeletonAnimationLookUpHelper>(),
+                new RmvMaterialBuilder());
+
+            var result = importer.Import(new GltfImporterSettings(
+                glbPath,
+                "models",
+                destination,
+                GameTypeEnum.Warhammer3,
+                true,
+                false,
+                false,
+                false,
+                false,
+                20));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Succeeded, Is.False);
+                Assert.That(result.Errors, Has.Some.Contains("no CA pack files are loaded"));
+                Assert.That(destination.FileList, Is.Empty);
+            });
+        }
+        finally
+        {
+            File.Delete(glbPath);
+        }
+    }
+
     [Test]
     public void Import_InvalidAnimationRateAfterSkeletonAndMeshBuild_ReturnsFailureAndLeavesPackUnchanged()
     {
@@ -508,6 +549,9 @@ public class GltfImporterAtomicImportTests
                 TestData.InputPack);
             var destination = PackFileContainer.CreatePackFile("test");
             var packFileService = new Mock<IPackFileService>();
+            packFileService
+                .Setup(service => service.GetAllPackfileContainers())
+                .Returns(innerPackFileService.GetAllPackfileContainers);
             packFileService
                 .Setup(service => service.AddFilesToPack(
                     destination,

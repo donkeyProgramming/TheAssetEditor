@@ -320,6 +320,11 @@ namespace Editors.ImportExport.Importing.Importers.GltfToRmv
             if (skeletonAnimFile != null)
                 return new SkeletonData(skeletonName, skeletonAnimFile, false, false);
 
+            // Without the game's packs a game skeleton can't be told from a new one, and building one named like a game
+            // skeleton (humanoid01) would put a copy in the mod that replaces it for every unit using it.
+            if (!_packFileService.GetAllPackfileContainers().Any(x => x.IsCaPackFile))
+                throw new InvalidDataException($"Can't find the skeleton \"{skeletonName}\" and no CA pack files are loaded. Have you selected the correct game and loaded all CA pack files?");
+
             if (modelRoot.LogicalSkins.Count > 0)
             {
                 var importedSkeleton = GltfSkeletonImporter.Build(modelRoot, skeletonName, mirrorMesh: true);
