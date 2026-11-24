@@ -95,6 +95,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         public void ExternalFileDeleted_PublishesFilesRemovedEvent()
         {
             // Simulate deletion of the existing file
+            File.Delete(Path.Combine(_tempDir, "existing.txt"));
             _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(WatcherChangeTypes.Deleted, _tempDir, "existing.txt"));
 
             _container.ProcessPendingEvents(null);
@@ -109,9 +110,9 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void ExternalFileRenamed_PublishesRemovedAndAddedEvents()
         {
-            // Create the renamed file on disk
+            // Rename the file on disk
             var renamedPath = Path.Combine(_tempDir, "renamed.txt");
-            File.WriteAllText(renamedPath, "seed");
+            File.Move(Path.Combine(_tempDir, "existing.txt"), renamedPath);
 
             // Simulate rename event
             var args = new RenamedEventArgs(WatcherChangeTypes.Renamed, _tempDir, "renamed.txt", "existing.txt");
@@ -261,6 +262,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             Assert.That(_container.GetFileCount(), Is.EqualTo(3));
 
             // Simulate folder deletion event — watcher fires a single event for the folder
+            Directory.Delete(subDir, true);
             _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(WatcherChangeTypes.Deleted, _tempDir, "scripts"));
 
             _container.ProcessPendingEvents(null);
@@ -372,6 +374,8 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             _container = CreateContainer();
 
             // Simulate rapid deletes
+            File.Delete(file1);
+            File.Delete(file2);
             _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(WatcherChangeTypes.Deleted, _tempDir, "a.txt"));
             _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(WatcherChangeTypes.Deleted, _tempDir, "b.txt"));
 
@@ -392,6 +396,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             File.WriteAllText(newFile, "new");
 
             // Simulate: existing file deleted + new file created in same debounce window
+            File.Delete(Path.Combine(_tempDir, "existing.txt"));
             _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(WatcherChangeTypes.Deleted, _tempDir, "existing.txt"));
             _mockWatcher.Raise(w => w.Created += null, new FileSystemEventArgs(WatcherChangeTypes.Created, _tempDir, "added.txt"));
 
@@ -440,6 +445,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         public void B10_DuplicateDeleteEvents_RemovedFilePublishedOnce()
         {
             // Watcher commonly raises the same Deleted event more than once.
+            File.Delete(Path.Combine(_tempDir, "existing.txt"));
             _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(WatcherChangeTypes.Deleted, _tempDir, "existing.txt"));
             _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(WatcherChangeTypes.Deleted, _tempDir, "existing.txt"));
 
@@ -485,6 +491,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             _container = CreateContainer();
 
             // Both a folder delete and the child file delete arrive in the same batch.
+            Directory.Delete(subDir, true);
             _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(WatcherChangeTypes.Deleted, _tempDir, "folder"));
             _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(WatcherChangeTypes.Deleted, subDir, "child.txt"));
 
@@ -514,6 +521,41 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             Assert.DoesNotThrow(() => _container.ProcessPendingEvents(null));
             _mockEventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFilesAddedEvent>()), Times.Never);
+        }
+
+        // git restore, git checkout -- and git reset --hard replace a file by deleting it and creating it again,
+        // so both events land in one debounce batch
+        [Test]
+        public void ExternalFileDeletedAndRecreated_InSameBatch_StaysInProject()
+        {
+            var path = Path.Combine(_tempDir, "existing.txt");
+            var openFile = _container.FindFile("existing.txt");
+            File.Delete(path);
+            File.WriteAllText(path, "restored, longer");
+
+            _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(WatcherChangeTypes.Deleted, _tempDir, "existing.txt"));
+            _mockWatcher.Raise(w => w.Created += null, new FileSystemEventArgs(WatcherChangeTypes.Created, _tempDir, "existing.txt"));
+            _container.ProcessPendingEvents(null);
+
+            // Same PackFile, so an editor that has it open still saves into the project
+            Assert.That(_container.FindFile("existing.txt"), Is.SameAs(openFile));
+            Assert.That(openFile!.DataSource.Size, Is.EqualTo(new FileInfo(path).Length));
+            _mockEventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFilesRemovedEvent>()), Times.Never);
+        }
+
+        [Test]
+        public void ExternalFileRenamedOverTrackedFile_KeepsTrackedFile()
+        {
+            // Save-to-temp-then-rename, as many editors do
+            var path = Path.Combine(_tempDir, "existing.txt");
+            var openFile = _container.FindFile("existing.txt");
+            File.WriteAllText(path, "saved by another program");
+
+            _mockWatcher.Raise(w => w.Renamed += null, new RenamedEventArgs(WatcherChangeTypes.Renamed, _tempDir, "existing.txt", "existing.txt.tmp"));
+            _container.ProcessPendingEvents(null);
+
+            Assert.That(_container.FindFile("existing.txt"), Is.SameAs(openFile));
+            Assert.That(openFile!.DataSource.Size, Is.EqualTo(new FileInfo(path).Length));
         }
     }
 }

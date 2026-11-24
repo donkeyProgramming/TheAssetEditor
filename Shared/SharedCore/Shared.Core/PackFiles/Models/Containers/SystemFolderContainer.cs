@@ -642,8 +642,20 @@ namespace Shared.Core.PackFiles.Models.Containers
             if (IsProjectSettingsFilePath(normalizedPath))
                 return;
 
-            if (_fileList.ContainsKey(normalizedPath))
-                return; // Already tracked
+            // Already tracked: the file was replaced (git and many tools delete or rename over a file instead of writing into it).
+            // Keep the same PackFile, so editors holding it stay attached, and re-read its size from disk.
+            if (_fileList.TryGetValue(normalizedPath, out var existing))
+            {
+                try
+                {
+                    existing.DataSource = new FileSystemSource(absolutePath);
+                }
+                catch (Exception ex)
+                {
+                    _logger.Here().Warning($"Failed to refresh externally replaced file '{absolutePath}': {ex.Message}");
+                }
+                return;
+            }
 
             try
             {
@@ -666,10 +678,12 @@ namespace Shared.Core.PackFiles.Models.Containers
             if (IsProjectSettingsFilePath(normalizedPath))
                 return;
 
-            // Check if this is an exact file match
+            // A file that is back on disk by the time the batch runs was replaced, not deleted: git restore, checkout and
+            // reset delete a file and create it again, so both events usually land in one batch. Keep it.
             if (_fileList.ContainsKey(normalizedPath))
             {
-                keysToRemove.Add(normalizedPath);
+                if (!File.Exists(absolutePath))
+                    keysToRemove.Add(normalizedPath);
                 return;
             }
 
@@ -677,6 +691,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             var folderPrefix = normalizedPath + "\\";
             var matchingKeys = _fileList.Keys
                 .Where(k => k.StartsWith(folderPrefix, StringComparison.InvariantCultureIgnoreCase))
+                .Where(k => !File.Exists(Path.Combine(SystemFilePath!, k)))
                 .ToList();
 
             keysToRemove.AddRange(matchingKeys);
