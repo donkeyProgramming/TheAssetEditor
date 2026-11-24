@@ -333,7 +333,9 @@ namespace Editors.AnimationMeta.SuperView.Visualisation
             var animationPath = string.IsNullOrWhiteSpace(animationName) ? null : _packFileService.FindFile(animationName);
             if (animationPath == null && !string.IsNullOrWhiteSpace(animationName))
                 Problem(tag, "SuperView.Problems.MissingPropAnimation", animationName);
-            var propPlayer = _animationsContainerComponent.RegisterAnimationPlayer(new AnimationPlayer(), propName + Guid.NewGuid());
+            // Registered only once the prop is built: Guard drops a prop that throws, and a player registered before that
+            // would be left running, one more on every rebuild.
+            var propPlayer = new AnimationPlayer();
 
             // Configure the mesh
             var loadedNode = _complexMeshLoader.Load(meshPath, new GroupNode(propName), propPlayer, true, true); 
@@ -387,6 +389,7 @@ namespace Editors.AnimationMeta.SuperView.Visualisation
             propPlayer.Refresh();
 
             // Add to scene
+            _animationsContainerComponent.RegisterAnimationPlayer(propPlayer, propName + Guid.NewGuid());
             root.AddObject(loadedNode);
 
             var instance = new AnimatedPropInstance(loadedNode, propPlayer, binding, rootSkeleton, placedByAnimation);

@@ -4,6 +4,7 @@ using Editors.AnimationMeta.SuperView.Timeline;
 using Editors.AnimationMeta.SuperView.Visualisation;
 using Editors.Shared.Core.Common;
 using Editors.Shared.Core.Common.BaseControl;
+using GameWorld.Core.Components;
 using GameWorld.Core.Vfx;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.ToolCreation;
@@ -80,6 +81,25 @@ namespace Test.AnimationMeta
             Assert.That(_builder.Problems.Select(x => (x.Source, x.ReasonKey, x.Detail)),
                 Does.Contain(((object)prop._input, "SuperView.Problems.MissingPropAnimation", @"animations\nothing\missing.anim")));
             Assert.That(Drawn, Has.Count.EqualTo(before));
+        }
+
+        // A prop that throws while it is built used to leave its animation player registered and running, one more on every
+        // rebuild. A file that isn't an animation makes the prop throw after its model is loaded.
+        [Test]
+        public void APropThatFailsToBuild_LeavesNoAnimationPlayerRunning()
+        {
+            var players = _runner.GetRequiredServiceInCurrentEditorScope<AnimationsContainerComponent>().Players;
+            int Live() => players.Count(x => !x.MarkedForRemoval);
+            var prop = Tag("ANIMATED_PROP_14", 1);
+            var model = prop.Variables.Single(x => x.FieldName == "Model Name").ValueAsString;
+            var before = Live();
+
+            Set(prop, "Animation Name", model);
+            Assert.That(_builder.Problems.Where(x => x.Source == prop._input).Select(x => x.ReasonKey), Is.EqualTo(new[] { "SuperView.Problems.PreviewFailed" }));
+            Set(prop, "Scale", "2");
+            Set(prop, "Scale", "3");
+
+            Assert.That(Live(), Is.EqualTo(before - 1));
         }
 
         // A corridor 0 wide used to throw out of the rebuild and leave the scene half built.
