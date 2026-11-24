@@ -9,6 +9,7 @@
         event FileSystemEventHandler? Created;
         event FileSystemEventHandler? Deleted;
         event RenamedEventHandler? Renamed;
+        event FileSystemEventHandler? Changed;
     }
 
     public class FileSystemWatcherWrapper : IFileSystemWatcher
@@ -18,10 +19,14 @@
         public FileSystemWatcherWrapper()
         {
             _watcher = new FileSystemWatcher();
-            _watcher.NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName;
+            _watcher.NotifyFilter = NotifyFilters.FileName | NotifyFilters.DirectoryName | NotifyFilters.LastWrite | NotifyFilters.Size;
+            // Writes report several events each, and a git command in the project also reports everything under .git.
+            // The default 8 KB buffer drops events when it overflows; 64 KB is the most Windows allows for network drives.
+            _watcher.InternalBufferSize = 64 * 1024;
             _watcher.Created += (s, e) => Created?.Invoke(s, e);
             _watcher.Deleted += (s, e) => Deleted?.Invoke(s, e);
             _watcher.Renamed += (s, e) => Renamed?.Invoke(s, e);
+            _watcher.Changed += (s, e) => Changed?.Invoke(s, e);
         }
 
         public string Path { get => _watcher.Path; set => _watcher.Path = value; }
@@ -31,6 +36,7 @@
         public event FileSystemEventHandler? Created;
         public event FileSystemEventHandler? Deleted;
         public event RenamedEventHandler? Renamed;
+        public event FileSystemEventHandler? Changed;
 
         public void Dispose() => _watcher.Dispose();
     }

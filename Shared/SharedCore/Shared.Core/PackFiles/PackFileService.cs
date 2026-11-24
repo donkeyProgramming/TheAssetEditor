@@ -101,6 +101,7 @@ namespace Shared.Core.PackFiles
             {
                 systemFolderContainer.FilesAddedExternally += OnSystemFolderContainerFilesAddedExternally;
                 systemFolderContainer.FilesRemovedExternally += OnSystemFolderContainerFilesRemovedExternally;
+                systemFolderContainer.FilesChangedExternally += OnSystemFolderContainerFilesChangedExternally;
             }
 
             var notCaPacksLoaded = _packFileContainers.Count(x => !x.IsCaPackFile);
@@ -197,6 +198,7 @@ namespace Shared.Core.PackFiles
             {
                 systemFolderContainer.FilesAddedExternally -= OnSystemFolderContainerFilesAddedExternally;
                 systemFolderContainer.FilesRemovedExternally -= OnSystemFolderContainerFilesRemovedExternally;
+                systemFolderContainer.FilesChangedExternally -= OnSystemFolderContainerFilesChangedExternally;
             }
 
             _packFileContainers.Remove(container);
@@ -235,6 +237,17 @@ namespace Shared.Core.PackFiles
         {
             if (sender is IPackFileContainer container)
                 _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, e.Files));
+        }
+
+        // Editors with one of the files open reload it (ChangedOnDisk); anything showing them refreshes (FilesUpdated)
+        private void OnSystemFolderContainerFilesChangedExternally(object? sender, SystemFolderContainerFilesChangedEventArgs e)
+        {
+            if (sender is not IPackFileContainer container)
+                return;
+
+            _logger.Here().Information($"{e.Files.Count} file(s) in '{DescribeContainer(container)}' changed on disk: {string.Join(", ", e.Files.Take(5).Select(x => DescribeFile(container, x)))}");
+            _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesChangedOnDiskEvent(container, e.Files));
+            _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesUpdatedEvent(container, e.Files));
         }
 
         public List<(string FileName, PackFile Pack)> FindAllWithExtention(string extention, IPackFileContainer? pf = null)
