@@ -62,7 +62,9 @@
 
         <br />
 
-        The project can be edited inside AssetEditor, but it is also possible to edit the project directly on disk. When a file is changed on disk, AssetEditor will detect the change and update the file in the packfile explorer. If a file is deleted on disk, it will be removed from the packfile explorer. If a file is added on disk, it will be added to the packfile explorer.
+        The project can be edited inside AssetEditor, but it is also possible to edit the project directly on disk. When a file is changed on disk, AssetEditor will detect the change and update the file in the packfile explorer. If a file is deleted on disk, it will be removed from the packfile explorer. If a file is added on disk, it will be added to the packfile explorer.<br />
+        If the file is open in an editor, the editor reloads it. If you have unsaved changes in that editor, AssetEditor asks first;
+        keeping them means your next save in AssetEditor writes over the other program's version.
     </p>
 
     <h3>Ignorable files</h3>
@@ -96,6 +98,7 @@
         If the pack is saved in RPFM while it is open in AssetEditor, AssetEditor notices when you switch back to it and offers to reload it.
         Your unsaved edits in AssetEditor are kept on top of the new version; renames and deletions you haven't saved are undone.
         Until it is reloaded, AssetEditor won't open or save files from that pack. You can also reload at any time: right-click the pack &rarr; <b>Reload from disk</b>.<br />
+        Editors that have a file open which RPFM changed reload it too, and ask first if they have unsaved changes.<br />
         If RPFM also has the pack open, reload it there after saving in AssetEditor, so RPFM doesn't later save its older copy over your changes.
     </p>
 
@@ -119,7 +122,7 @@
         This is set by <code>ExcludedPaths</code> in the project's <code>aeproject.json</code>, which is <code>[".git"]</code> unless you change it.
     </p>
     <p>
-        Before restoring a file with git, close it in AssetEditor. An editor that already has the file open keeps its own copy, and saving it later would write that copy back over the restored file.
+        Restoring or switching files with git while AssetEditor is running is fine: files git restores stay in the project, and editors that have them open reload them as described above.
     </p>
 
 
