@@ -95,6 +95,31 @@ internal class AnimationClipBoneMappingTests
             Is.EqualTo(new[] { new Vector3(1, 2, 3), new Vector3(2, 4, 6) }));
     }
 
+    [Test]
+    public void Constructor_BoneNamesInAnotherCase_StillMatch()
+    {
+        var source = CreateFile("Root", "Left", "Right");
+        var skeleton = new GameSkeleton(CreateFile("root", "right", "left"), new AnimationPlayer());
+
+        var clip = new AnimationClip(source, skeleton);
+
+        Assert.That(clip.DynamicFrames[0].Position[1], Is.EqualTo(new Vector3(3, 6, 9)));
+        Assert.That(clip.DynamicFrames[0].Position[2], Is.EqualTo(new Vector3(2, 4, 6)));
+    }
+
+    // An animation for a skeleton with other bone names used to drop every track and play in bind pose.
+    [Test]
+    public void Constructor_NoBoneNameInTheSkeleton_FollowsBoneOrder()
+    {
+        var source = CreateFile("bone_a", "bone_b");
+        var skeleton = new GameSkeleton(CreateFile("root", "left"), new AnimationPlayer());
+
+        var clip = new AnimationClip(source, skeleton);
+
+        Assert.That(clip.DynamicFrames[0].Position,
+            Is.EqualTo(new[] { new Vector3(1, 2, 3), new Vector3(2, 4, 6) }));
+    }
+
     private static AnimationFile CreateFile(params string[] names)
     {
         var file = new AnimationFile

@@ -103,14 +103,24 @@ namespace GameWorld.Core.Animation
             PlayTimeInSec = file.Header.AnimationTotalPlayTimeInSec;
         }
 
-        // For each of the file's bones, the skeleton bone with the same name (-1 if it has none), so a track lands on
-        // its own bone even when the file's bone order differs from the skeleton's. Null when the file's bones have
-        // no names to go by; tracks then follow bone order, as before.
+        // For each of the file's bones, the skeleton bone with the same name, ignoring case (-1 if it has none), so a
+        // track lands on its own bone even when the file's bone order differs from the skeleton's. Null when the file's
+        // bones have no names to go by, or none of them is in the skeleton (an animation for a skeleton with other
+        // bone names); tracks then follow bone order, as before.
         static int[]? MatchBonesByName(AnimationFile file, GameSkeleton skeleton)
         {
             if (file.Bones == null || file.Bones.Length == 0 || file.Bones.Any(bone => string.IsNullOrEmpty(bone.Name)))
                 return null;
-            return file.Bones.Select(bone => skeleton.GetBoneIndexByName(bone.Name)).ToArray();
+
+            var skeletonBones = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (var i = 0; i < skeleton.BoneCount; i++)
+            {
+                if (skeleton.BoneNames[i] != null)
+                    skeletonBones.TryAdd(skeleton.BoneNames[i], i);
+            }
+
+            var matches = file.Bones.Select(bone => skeletonBones.TryGetValue(bone.Name, out var index) ? index : -1).ToArray();
+            return matches.Any(x => x >= 0) ? matches : null;
         }
 
         // Every frame has one entry per skeleton bone. Bones the file has no track for keep the skeleton's bind pose.
