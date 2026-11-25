@@ -48,6 +48,9 @@ public class GltfExternalAnimationImportTests
             var destination = PackFileContainer.CreatePackFile("test");
             var packFileService = new Mock<IPackFileService>();
             packFileService
+                .Setup(service => service.GetAllPackfileContainers())
+                .Returns(innerPackFileService.GetAllPackfileContainers);
+            packFileService
                 .Setup(service => service.AddFilesToPack(
                     destination,
                     It.IsAny<List<NewPackFileEntry>>()))
@@ -61,6 +64,7 @@ public class GltfExternalAnimationImportTests
                 new RmvMaterialBuilder());
 
             var result = importer.Import(CreateSettings(glbPath, destination));
+            Assert.That(result.Succeeded, Is.True, string.Join(Environment.NewLine, result.Errors));
 
             var baseName = Path.GetFileNameWithoutExtension(glbPath).ToLowerInvariant();
             var idlePath = $@"animations\{baseName}_idle_pose.anim";
