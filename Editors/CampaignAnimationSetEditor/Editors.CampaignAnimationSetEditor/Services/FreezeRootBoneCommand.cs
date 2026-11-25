@@ -37,11 +37,9 @@ namespace Editors.CampaignAnimationSetEditor.Services
                 }
             }
 
-            // Some rigs hold a fixed axis swap on the root for the whole clip: vanilla war machines (carriage01,
-            // corpsecart01, the campaign doomwheel/war altar/blood cauldron...) and rigs exported from Blender.
-            // Zeroing it would tip the model over by 90 degrees. CA's own campaign animations for those rigs keep
-            // that rotation on animroot (e.g. cam_wm_bloodcauldron01_walk_01), so it is kept; only movement and a
-            // changing heading are removed.
+            // Some rigs hold a fixed axis swap on the root for the whole clip (vanilla war machines such as corpsecart01,
+            // Blender exports); zeroing it would tip the model over. CA's own campaign animations keep it on animroot
+            // (cam_wm_bloodcauldron01_walk_01), so only movement and a changing heading are removed.
             var keptRotation = (skeleton != null ? GetFixedAxisSwap(animationCopy, skeleton, rootBoneIndex) : null) ?? Quaternion.Identity;
 
             foreach (var frame in animationCopy.DynamicFrames)
