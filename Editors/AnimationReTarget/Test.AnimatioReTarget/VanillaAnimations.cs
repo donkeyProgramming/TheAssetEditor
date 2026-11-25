@@ -12,6 +12,32 @@ namespace Test.AnimatioReTarget
     {
         static AssetEditorTestRunner? s_runner;
 
+        public static readonly string[] HumanoidRigs = ["humanoid01", "humanoid01b", "humanoid01c", "humanoid01d", "humanoid01e"];
+
+        // Walks, attacks, an idle and a canter on three humanoid rigs, each onto every other rig, with and without relative scale
+        public static IEnumerable<TestCaseData> HumanoidActionCases()
+        {
+            var paths = new[]
+            {
+                "humanoid01c/2handed_axe/locomotion/hu1c_2ha_walk_01.anim",
+                "humanoid01c/2handed_axe/attacks/hu1c_2ha_attack_01.anim",
+                "humanoid01d/2handed_axe/locomotion/hu1d_2ha_walk_01.anim",
+                "humanoid01d/2handed_axe/stand/hu1d_2ha_stand_idle_01.anim",
+                "humanoid01e/celestial_general/locomotion/hu1e_celestial_general_walk_01.anim",
+                "humanoid01e/celestial_general/attacks/hu1e_celestial_general_attack_01.anim",
+                "humanoid01e/rider/warhorse/sword_lord/locomotion/hu1e_hr1_sword_lord_canter_01.anim",
+            };
+            foreach (var path in paths)
+            {
+                var source = path.Split('/')[0];
+                foreach (var target in HumanoidRigs.Where(rig => rig != source))
+                {
+                    foreach (var relativeScale in new[] { false, true })
+                        yield return new TestCaseData(path, target, relativeScale);
+                }
+            }
+        }
+
         public static AnimationFile Load(string path)
         {
             var runner = Runner();

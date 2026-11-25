@@ -12,32 +12,7 @@ namespace Test.AnimatioReTarget;
 
 public class AnimationRemapperUpstreamCompatibilityTests
 {
-    private static readonly string[] Rigs =
-        ["humanoid01", "humanoid01b", "humanoid01c", "humanoid01d", "humanoid01e"];
-
-    private static IEnumerable<TestCaseData> AnimationCases()
-    {
-        var paths = new[]
-        {
-            "humanoid01c/2handed_axe/locomotion/hu1c_2ha_walk_01.anim",
-            "humanoid01c/2handed_axe/attacks/hu1c_2ha_attack_01.anim",
-            "humanoid01d/2handed_axe/locomotion/hu1d_2ha_walk_01.anim",
-            "humanoid01d/2handed_axe/stand/hu1d_2ha_stand_idle_01.anim",
-            "humanoid01e/celestial_general/locomotion/hu1e_celestial_general_walk_01.anim",
-            "humanoid01e/celestial_general/attacks/hu1e_celestial_general_attack_01.anim",
-            "humanoid01e/rider/warhorse/sword_lord/locomotion/hu1e_hr1_sword_lord_canter_01.anim",
-        };
-        foreach (var path in paths)
-        {
-            foreach (var target in Rigs.Where(rig => rig != path.Split('/')[0]))
-            {
-                foreach (var scale in new[] { false, true })
-                    yield return new TestCaseData(path, target, scale);
-            }
-        }
-    }
-
-    [TestCaseSource(nameof(AnimationCases))]
+    [TestCaseSource(typeof(VanillaAnimations), nameof(VanillaAnimations.HumanoidActionCases))]
     public void ReMapAnimation_RealActions_MatchesUpstream045ForEveryBone(
         string animationPath, string targetName, bool relativeScale)
     {
@@ -47,7 +22,7 @@ public class AnimationRemapperUpstreamCompatibilityTests
         var target = new GameSkeleton(targetFile, new AnimationPlayer());
         var animation = new AnimationClip(file, source);
         var bones = SkeletonBoneNodeHelper.Build(targetFile);
-        foreach (var bone in Flatten(bones))
+        foreach (var bone in SkeletonBoneNodeHelper.Flatten(bones))
         {
             bone.MappedIndex = source.GetBoneIndexByName(bone.BoneName);
             bone.HasMapping = bone.MappedIndex >= 0;
@@ -156,16 +131,6 @@ public class AnimationRemapperUpstreamCompatibilityTests
                         Is.LessThan(tolerance), $"{target.BoneNames[index]}, frame {frame}: upstream world orientation");
                 }
             }
-        }
-    }
-
-    private static IEnumerable<SkeletonBoneNode_new> Flatten(IEnumerable<SkeletonBoneNode_new> nodes)
-    {
-        foreach (var node in nodes)
-        {
-            yield return node;
-            foreach (var child in Flatten(node.Children))
-                yield return child;
         }
     }
 

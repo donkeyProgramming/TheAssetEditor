@@ -100,7 +100,7 @@ namespace Editors.AnimatioReTarget.Editor.BoneHandling
             {
                 Bones = SkeletonBoneNodeHelper.Build(_targetSkeleton.Data);
             }
-            FlatBones = Flatten(Bones).ToList();
+            FlatBones = SkeletonBoneNodeHelper.Flatten(Bones).ToList();
             SelectedBone = Bones.FirstOrDefault();
             _activeConfig = null;
         }
@@ -149,16 +149,6 @@ namespace Editors.AnimatioReTarget.Editor.BoneHandling
 
                     SkeletonBoneHighlighter = _skeletonBoneHighlighter
                 };
-            }
-        }
-
-        static IEnumerable<SkeletonBoneNode_new> Flatten(IEnumerable<SkeletonBoneNode_new> nodes)
-        {
-            foreach (var node in nodes)
-            {
-                yield return node;
-                foreach (var child in Flatten(node.Children))
-                    yield return child;
             }
         }
 

@@ -25,6 +25,17 @@ namespace Editors.AnimatioReTarget.Editor.BoneHandling
             return output;
         }
 
+        // Every node of the tree, parents before their children
+        public static IEnumerable<SkeletonBoneNode_new> Flatten(IEnumerable<SkeletonBoneNode_new> nodes)
+        {
+            foreach (var node in nodes)
+            {
+                yield return node;
+                foreach (var child in Flatten(node.Children))
+                    yield return child;
+            }
+        }
+
         public static void ApplyMapping(ObservableCollection<SkeletonBoneNode_new> skeletonNodes, RemappedAnimatedBoneConfiguration mappingConfiguration)
         {
             foreach (var boneNode in skeletonNodes)
