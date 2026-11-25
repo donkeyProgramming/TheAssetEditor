@@ -19,6 +19,7 @@ using SharpGLTF.Geometry;
 using SharpGLTF.Geometry.VertexTypes;
 using SharpGLTF.Materials;
 using SharpGLTF.Schema2;
+using static Test.ImportExport.Importing.Importers.GltfImporterTest.GltfTestHelpers;
 
 namespace Test.ImportExport.Importing.Importers.GltfImporterTest;
 
@@ -500,37 +501,6 @@ public class GltfPbrMaterialImportTests
             CreateVertex(xOffset + 1, 0),
             CreateVertex(xOffset, 1));
         scene.CreateNode(nodeName).WithMesh(modelRoot.CreateMesh(geometry));
-    }
-
-    private static VertexBuilder<
-        VertexPositionNormalTangent,
-        VertexTexture1,
-        VertexJoints4> CreateVertex(float x, float y)
-    {
-        var vertex = new VertexBuilder<
-            VertexPositionNormalTangent,
-            VertexTexture1,
-            VertexJoints4>();
-        vertex.Geometry.Position = new Vector3(x, y, 0);
-        vertex.Geometry.Normal = Vector3.UnitZ;
-        vertex.Geometry.Tangent = new Vector4(1, 0, 0, 1);
-        vertex.Material.TexCoord = new Vector2(x, y);
-        vertex.Skinning.SetBindings((0, 1), (0, 0), (0, 0), (0, 0));
-        return vertex;
-    }
-
-    private static string CreatePng(
-        string directory,
-        string fileName,
-        Color color,
-        PixelFormat pixelFormat = PixelFormat.Format32bppArgb)
-    {
-        var path = Path.Combine(directory, fileName);
-        using var bitmap = new Bitmap(4, 4, pixelFormat);
-        using var graphics = Graphics.FromImage(bitmap);
-        graphics.Clear(color);
-        bitmap.Save(path, ImageFormat.Png);
-        return path;
     }
 
     private static string CreateFixtureDirectory()
