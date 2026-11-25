@@ -8,8 +8,7 @@ using Test.TestingUtility.TestUtility;
 
 namespace Test.AnimationMeta
 {
-    // Closing a pack that has a file open in an editor asks first; answering No used to keep the pack loaded but close its
-    // editors anyway.
+    // Closing a pack that has a file open in an editor asks first; answering No keeps the pack and its editors open
     public class ClosingAPackWithOpenEditorsTests
     {
         [TestCase(false)]

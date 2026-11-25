@@ -3,7 +3,6 @@ using Editors.Ipc;
 
 namespace Test.Ipc
 {
-    // Ported from Szy-Cathay/TheAssetEditor-CN (bounded IPC reads)
     public class IpcRequestReadingTests
     {
         static Task<string?> Read(string text, int maxChars = 100) =>

@@ -32,7 +32,7 @@ namespace GameWorld.Core.Test.GameFormats
             return file;
         }
 
-        // Ported from Szy-Cathay/TheAssetEditor-CN 08d0ed5dc: the writer put flags in v6, which the reader doesn't read
+        // Flags are written only where the reader reads them, from v7 on
         [TestCase(5u)]
         [TestCase(6u)]
         [TestCase(7u)]
@@ -48,7 +48,7 @@ namespace GameWorld.Core.Test.GameFormats
             Assert.That(reloaded.AnimationParts.Single().DynamicFrames[2].Transforms[0].X, Is.EqualTo(2));
         }
 
-        // A pose has only a static frame. Converting it used to leave no frames: v5-v7 saved an empty clip and v8 refused it.
+        // A pose has only a static frame; converting it keeps that frame
         [TestCase(7u)]
         [TestCase(8u)]
         public void ConvertingAPose_HoldsItForItsDeclaredLength(uint version)

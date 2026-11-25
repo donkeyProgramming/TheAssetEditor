@@ -73,8 +73,7 @@ namespace Test.AnimationMeta
             Assert.That(Drawn, Has.Count.EqualTo(before));
         }
 
-        // A static model has no skeleton for the prop's animation to play on. Looking for one used to throw, so the prop
-        // was not drawn at all.
+        // A static model has no skeleton for the prop's animation to play on; the prop is still drawn
         [Test]
         public void AStaticPropModelWithAnAnimation_IsDrawnWithoutTheAnimation()
         {
@@ -91,8 +90,8 @@ namespace Test.AnimationMeta
             Assert.That(Drawn, Has.Count.EqualTo(before));
         }
 
-        // A prop that throws while it is built used to leave its animation player registered and running, one more on every
-        // rebuild. A file that isn't an animation makes the prop throw after its model is loaded.
+        // A prop that throws while it is built leaves no animation player running. A file that isn't an animation makes
+        // the prop throw after its model is loaded.
         [Test]
         public void APropThatFailsToBuild_LeavesNoAnimationPlayerRunning()
         {
@@ -110,7 +109,7 @@ namespace Test.AnimationMeta
             Assert.That(Live(), Is.EqualTo(before - 1));
         }
 
-        // A corridor 0 wide used to throw out of the rebuild and leave the scene half built.
+        // A corridor 0 wide must not throw out of the rebuild and leave the scene half built
         [Test]
         public void ASplashAttackThatCannotBeDrawn_IsAProblem_NotAnException()
         {

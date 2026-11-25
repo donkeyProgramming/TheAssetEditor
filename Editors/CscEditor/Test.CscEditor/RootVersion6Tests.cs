@@ -3,7 +3,6 @@ using Shared.GameFormats.Esf;
 
 namespace Test.CscEditor
 {
-    // Ported from Szy-Cathay/TheAssetEditor-CN (ROOT v6 support in RootStructureDetector)
     public class RootVersion6Tests
     {
         // The v6 header as every vanilla v6 file has it, then no element groups and no attach groups

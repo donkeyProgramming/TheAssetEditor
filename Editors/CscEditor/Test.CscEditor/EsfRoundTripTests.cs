@@ -71,8 +71,8 @@ namespace Test.CscEditor
             Assert.That(output.ToArray(), Is.EqualTo(EmptyCscBytes));
         }
 
-        // Ported from Szy-Cathay/TheAssetEditor-CN: the reader swallows an optional trailing 0x9C after a
-        // type-26 value (Three Kingdoms "Eight Princes"), so it has to stay in the value to be written back
+        // The reader swallows an optional trailing 0x9C after a type-26 value (Three Kingdoms "Eight Princes"),
+        // so it has to stay in the value to be written back
         [Test]
         public void Unknown26_with_trailing_0x9C_round_trips()
         {

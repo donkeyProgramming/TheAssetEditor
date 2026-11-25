@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.RigidModel.Transforms;
 
-// Ported from Szy-Cathay/TheAssetEditor-CN a55a3c253 (tracks matched by bone name; the fork's hierarchy rebasing is not ported)
+// Tracks are matched to skeleton bones by name
 namespace GameWorld.Core.Test.Animation;
 
 [TestFixture]
@@ -107,7 +107,7 @@ internal class AnimationClipBoneMappingTests
         Assert.That(clip.DynamicFrames[0].Position[2], Is.EqualTo(new Vector3(2, 4, 6)));
     }
 
-    // An animation for a skeleton with other bone names used to drop every track and play in bind pose.
+    // An animation for a skeleton with other bone names keeps its tracks, in bone order
     [Test]
     public void Constructor_NoBoneNameInTheSkeleton_FollowsBoneOrder()
     {

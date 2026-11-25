@@ -8,7 +8,6 @@ namespace GameWorld.Core.Test.GameFormats
 {
     public class AnimationPackSerializerTests
     {
-        // Ported from Szy-Cathay/TheAssetEditor-CN 959607d6f
         [Test]
         public void ChildThatFailsToParse_KeepsOnlyItsOwnBytes()
         {

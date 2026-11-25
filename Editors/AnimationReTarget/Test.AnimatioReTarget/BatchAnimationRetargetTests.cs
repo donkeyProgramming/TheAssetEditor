@@ -13,8 +13,7 @@ using Test.TestingUtility.TestUtility;
 
 namespace Test.AnimatioReTarget
 {
-    // Ported from Szy-Cathay/TheAssetEditor-CN 08d0ed5dc (BatchAnimationRetargetServiceTests). Output goes to the
-    // editable pack rather than the fork's folder project
+    // Output goes to the editable pack
     public class BatchAnimationRetargetTests
     {
         const string SourceAnimationPath = "animations\\battle\\humanoid01\\2handed_hammer\\stand\\hu1_2hh_stand_idle_01.anim";

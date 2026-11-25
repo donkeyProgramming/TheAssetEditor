@@ -11,7 +11,6 @@ using Test.TestingUtility.TestUtility;
 
 namespace Test.AnimationMeta
 {
-    // Classification ported from Szy-Cathay/TheAssetEditor-CN MetaDataInspectionIndexTests.
     public class MetaDataInspectionIndexTests
     {
         static FirePos_v10 FirePos(float start, float end) => new() { Name = "FIRE_POS", Version = 10, StartTime = start, EndTime = end };
@@ -42,8 +41,7 @@ namespace Test.AnimationMeta
             Assert.That(item.TimeRange!.Value.StartTime, Is.EqualTo(0.5f));
         }
 
-        // EFFECT v1 keeps its times as float32 bits in its two base ints (the fork's reading), and re-saves unchanged.
-        // Ported from Szy-Cathay/TheAssetEditor-CN EffectVersionOneTimeTests.
+        // EFFECT v1 keeps its times as float32 bits in its two base ints, and re-saves unchanged
         [TestCase(.25f, 1.75f)]
         [TestCase(-.5f, 2.25f)]
         [TestCase(0f, 0f)]
@@ -214,7 +212,7 @@ namespace Test.AnimationMeta
             Assert.That(Markers.Any(x => ReferenceEquals(x.Item.Source, tag._input)), Is.False);
         }
 
-        // Rebuilding the tags used to rebuild the timeline (and problem list) once per tag added back.
+        // One rebuild of the tags rebuilds the timeline (and problem list) once, not once per tag
         [Test]
         public void DeletingATag_RebuildsTheTimelineOnce()
         {

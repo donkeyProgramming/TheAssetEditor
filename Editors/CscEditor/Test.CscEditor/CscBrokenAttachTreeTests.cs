@@ -3,9 +3,8 @@ using Shared.GameFormats.Esf;
 
 namespace Test.CscEditor
 {
-    /// <summary>Every vanilla .csc lists each element once in its attach groups. A broken one can list an element twice,
-    /// or an id it doesn't have, in another's place: it used to open but never save, and every edit said it couldn't be
-    /// undone (undo snapshots are saves).</summary>
+    /// <summary>Every vanilla .csc lists each element once in its attach groups. A broken one that lists an element twice,
+    /// or an id it doesn't have, in another's place must still open and save (undo snapshots are saves).</summary>
     public class CscBrokenAttachTreeTests
     {
         // Two locators; the attach section lists the first, then attachedSecond in the second's place.

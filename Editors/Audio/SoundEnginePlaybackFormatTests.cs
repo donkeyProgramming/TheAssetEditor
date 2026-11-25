@@ -5,7 +5,6 @@ using NAudio.Wave;
 
 namespace Test.Audio
 {
-    // Ported from Szy-Cathay/TheAssetEditor-CN 59246da4a
     public class SoundEnginePlaybackFormatTests
     {
         const int SampleRate = 48000;
