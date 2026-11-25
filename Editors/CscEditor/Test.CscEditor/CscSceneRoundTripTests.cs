@@ -6,7 +6,7 @@ namespace Test.CscEditor
     public class CscSceneRoundTripTests
     {
         /// <summary>A ROOT v5 document with no elements, no attach entries and no tail.</summary>
-        static byte[] BuildEmptySceneBytes()
+        internal static byte[] BuildEmptySceneBytes()
         {
             var fields = new List<EsfNode>
             {
@@ -26,17 +26,48 @@ namespace Test.CscEditor
                 EsfNode.Leaf(EsfNodeKind.U32, 0u, optimized: true),
             };
 
+            return WriteRoot(fields);
+        }
+
+        /// <summary>A ROOT v5 document holding these fields.</summary>
+        internal static byte[] WriteRoot(List<EsfNode> rootFields)
+        {
             var doc = new EsfDocument
             {
                 Signature = EsfSignature.Caab,
                 Unknown1 = 0,
                 CreationDate = 123456,
-                Root = EsfNode.NewRecord("ROOT", 5, EsfRecordFlags.IsRecordNode, [fields]),
+                Root = EsfNode.NewRecord("ROOT", 5, EsfRecordFlags.IsRecordNode, [rootFields]),
             };
 
             using var stream = new MemoryStream();
             EsfWriter.Write(doc, stream);
             return stream.ToArray();
+        }
+
+        /// <summary>The scene's header and element groups, then one attach group at the top level listing these ids.</summary>
+        internal static List<EsfNode> RootFieldsWithTopLevelAttach(CscScene scene, IReadOnlyList<int> childIds)
+        {
+            var fields = new List<EsfNode>(scene.HeaderFields)
+            {
+                EsfNode.Leaf(EsfNodeKind.U32, (uint)scene.Elements.Count, optimized: true),
+            };
+            foreach (var element in scene.Elements)
+            {
+                fields.Add(EsfNode.Leaf(EsfNodeKind.Ascii, element.GroupLabel));
+                fields.AddRange(element.Records);
+            }
+
+            fields.Add(EsfNode.Leaf(EsfNodeKind.U32, 1u, optimized: true));                       // attach group count
+            fields.Add(EsfNode.Leaf(EsfNodeKind.U32, unchecked((uint)-1), optimized: true));     // parent -1
+            fields.Add(EsfNode.Leaf(EsfNodeKind.U32, (uint)childIds.Count, optimized: true));    // child count
+            foreach (var id in childIds)
+            {
+                fields.Add(EsfNode.Leaf(EsfNodeKind.U32, (uint)id, optimized: true));
+                fields.Add(EsfNode.NewRecord("ATTACH_TO_PARAMETERS", 0, EsfRecordFlags.IsRecordNode,
+                    [[EsfNode.Leaf(EsfNodeKind.U32, unchecked((uint)-1), optimized: true)]]));
+            }
+            return fields;
         }
 
         [Test]
@@ -145,25 +176,7 @@ namespace Test.CscEditor
             for (var i = 0; i < elementCount; i++)
                 scratch.AddElement(CscElementFactory.Create(scratch, CscElementKind.Locator));
 
-            var fields = new List<EsfNode>(scratch.HeaderFields)
-            {
-                EsfNode.Leaf(EsfNodeKind.U32, (uint)elementCount, optimized: true),
-            };
-            foreach (var element in scratch.Elements)
-            {
-                fields.Add(EsfNode.Leaf(EsfNodeKind.Ascii, element.GroupLabel));
-                fields.AddRange(element.Records);
-            }
-
-            fields.Add(EsfNode.Leaf(EsfNodeKind.U32, 1u, optimized: true));                       // attach group count
-            fields.Add(EsfNode.Leaf(EsfNodeKind.U32, unchecked((uint)-1), optimized: true));     // parent -1
-            fields.Add(EsfNode.Leaf(EsfNodeKind.U32, (uint)elementCount, optimized: true));      // child count
-            foreach (var element in scratch.Elements)
-            {
-                fields.Add(EsfNode.Leaf(EsfNodeKind.U32, (uint)element.Id, optimized: true));
-                fields.Add(EsfNode.NewRecord("ATTACH_TO_PARAMETERS", 0, EsfRecordFlags.IsRecordNode,
-                    [[EsfNode.Leaf(EsfNodeKind.U32, unchecked((uint)-1), optimized: true)]]));
-            }
+            var fields = RootFieldsWithTopLevelAttach(scratch, scratch.Elements.Select(x => x.Id).ToList());
 
             // Each locator has one unnamed group with 4 channels (position 3, orientation 3,
             // scale 1, weight 1 sub-components), all zero keyframes.
@@ -201,17 +214,7 @@ namespace Test.CscEditor
 
             fields.Add(EsfNode.NewRecord("COMPOSITE_SCENE", 0, EsfRecordFlags.IsRecordNode, [manifest]));
 
-            var doc = new EsfDocument
-            {
-                Signature = EsfSignature.Caab,
-                Unknown1 = 0,
-                CreationDate = 123456,
-                Root = EsfNode.NewRecord("ROOT", 5, EsfRecordFlags.IsRecordNode, [fields]),
-            };
-
-            using var stream = new MemoryStream();
-            EsfWriter.Write(doc, stream);
-            return stream.ToArray();
+            return WriteRoot(fields);
         }
 
 
