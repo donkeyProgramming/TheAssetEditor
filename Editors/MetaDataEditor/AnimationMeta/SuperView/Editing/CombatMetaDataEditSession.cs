@@ -49,30 +49,18 @@ public sealed class CombatMetaDataEditSession
     public event Action<CombatMetaDataEditChange>? ValueChanged;
     public event Action? HistoryChanged;
 
-    public bool CanUndo =>
-        _currentOwner != null &&
-        _histories.TryGetValue(_currentOwner, out var history) &&
-        history.Undo.Count != 0;
+    public bool CanUndo => CurrentHistory?.Undo.Count > 0;
+    public bool CanRedo => CurrentHistory?.Redo.Count > 0;
 
-    public bool CanRedo =>
-        _currentOwner != null &&
-        _histories.TryGetValue(_currentOwner, out var history) &&
-        history.Redo.Count != 0;
+    private DocumentHistory? CurrentHistory =>
+        _currentOwner != null && _histories.TryGetValue(_currentOwner, out var history) ? history : null;
 
-    public bool IsGestureActive => _gestureActive;
     public Vector3? CurrentPosition => _target?.Get();
     public Quaternion? CurrentOrientation => _target?.GetOrientation();
     public Vector3? CurrentWorldPosition => _target?.GetWorldPosition();
-    public Quaternion? CurrentWorldOrientation =>
-        _target?.GetWorldOrientation();
+    public Quaternion? CurrentWorldOrientation => _target?.GetWorldOrientation();
     public bool CanRotate => _target?.CanRotate == true;
-    public CombatMetaDataPoint? CurrentPoint => _target?.Point;
     public ParsedMetadataAttribute? CurrentSource => _target?.Source;
-
-    public static bool CanEdit(ParsedMetadataAttribute source) =>
-        PointAccessor.TryCreate(source, CombatMetaDataPoint.Position) != null ||
-        PointAccessor.TryCreate(source, CombatMetaDataPoint.SplashStart) != null ||
-        PointAccessor.TryCreate(source, CombatMetaDataPoint.SplashEnd) != null;
 
     public bool SetTarget(
         object owner,
@@ -198,30 +186,18 @@ public sealed class CombatMetaDataEditSession
         PublishChange(CombatMetaDataEditChangeKind.Cancelled);
     }
 
-    public bool Undo()
+    public bool Undo() => Step(history => history.Undo, history => history.Redo, edit => edit.Undo());
+
+    public bool Redo() => Step(history => history.Redo, history => history.Undo, edit => edit.Redo());
+
+    private bool Step(Func<DocumentHistory, Stack<Edit>> from, Func<DocumentHistory, Stack<Edit>> to, Action<Edit> apply)
     {
-        if (_currentOwner == null || _gestureActive)
-            return false;
-        if (!_histories.TryGetValue(_currentOwner, out var history) || history.Undo.Count == 0)
+        if (_gestureActive || CurrentHistory is not { } history || from(history).Count == 0)
             return false;
 
-        var edit = history.Undo.Pop();
-        history.Redo.Push(edit);
-        edit.Undo();
-        HistoryChanged?.Invoke();
-        return true;
-    }
-
-    public bool Redo()
-    {
-        if (_currentOwner == null || _gestureActive)
-            return false;
-        if (!_histories.TryGetValue(_currentOwner, out var history) || history.Redo.Count == 0)
-            return false;
-
-        var edit = history.Redo.Pop();
-        history.Undo.Push(edit);
-        edit.Redo();
+        var edit = from(history).Pop();
+        to(history).Push(edit);
+        apply(edit);
         HistoryChanged?.Invoke();
         return true;
     }
@@ -343,23 +319,12 @@ public sealed class CombatMetaDataEditSession
                     new(source, point, () => value.StartPosition, position => value.StartPosition = position),
                 (SplashAttack_v10 value, CombatMetaDataPoint.SplashEnd) =>
                     new(source, point, () => value.EndPosition, position => value.EndPosition = position),
-                (IEffectMeta value, CombatMetaDataPoint.Position) =>
-                    new(
-                        source,
-                        point,
-                        () => value.Position,
-                        position => value.Position = position,
-                        () => new Quaternion(value.Orientation),
-                        orientation => value.Orientation = orientation.ToVector4()),
                 _ => null
             };
 
-            if (accessor != null ||
-                point != CombatMetaDataPoint.Position ||
-                !SpatialMetaDataCatalog.TryCreate(source, out var binding))
-            {
+            // Effects, props and the other tags the catalog knows
+            if (accessor != null || point != CombatMetaDataPoint.Position || !SpatialMetaDataCatalog.TryCreate(source, out var binding))
                 return accessor;
-            }
 
             return new PointAccessor(
                 source,

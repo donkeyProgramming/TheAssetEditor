@@ -7,9 +7,8 @@ using Shared.GameFormats.AnimationMeta.Parsing;
 
 namespace Editors.AnimationMeta.SuperView.Visualisation.Instances
 {
-    // A PROP or ANIMATED_PROP tag's model on its bone. A prop with its own animation is placed by the CopyRootTransform
-    // rule on its player; one without is placed here, on every update. Either way the place is read from the tag, so the
-    // model follows a drag in the viewport before it is rebuilt.
+    // A PROP or ANIMATED_PROP tag's model on its bone, placed from the tag's values so it follows a drag in the viewport.
+    // A prop with its own animation is placed by the CopyRootTransform rule on its player, one without here.
     public class AnimatedPropInstance : IMetaDataInstance, IMetaDataMarkerPreview
     {
         private readonly SceneNode _node;
@@ -29,8 +28,7 @@ namespace Editors.AnimationMeta.SuperView.Visualisation.Instances
             _placedByAnimation = placedByAnimation;
         }
 
-        // The tag's position and orientation, in its bone's frame.
-        Matrix Local => _binding == null ? Matrix.Identity : Matrix.CreateFromQuaternion(_binding.Orientation ?? Quaternion.Identity) * Matrix.CreateTranslation(_binding.Position);
+        Matrix Local => _binding?.LocalTransform ?? Matrix.Identity;
 
         Matrix Bone
         {
