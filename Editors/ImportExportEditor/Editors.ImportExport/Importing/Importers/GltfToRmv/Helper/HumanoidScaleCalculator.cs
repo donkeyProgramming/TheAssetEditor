@@ -111,7 +111,7 @@ internal static class HumanoidScaleCalculator
         if (anchors.Any(anchor => anchor.IsAmbiguous))
         {
             var ambiguousRoles = string.Join(
-                "、",
+                ", ",
                 anchors.Where(anchor => anchor.IsAmbiguous).Select(anchor => anchor.Role));
             throw new InvalidDataException(string.Format("{0} has more than one candidate for a humanoid anchor: {1}. Keep a single anchor in the source file, or turn off automatic humanoid scaling.",
                 skeletonLabel,
@@ -121,7 +121,7 @@ internal static class HumanoidScaleCalculator
         if (matchedCount != anchors.Length)
         {
             var missingRoles = string.Join(
-                "、",
+                ", ",
                 anchors.Where(anchor => anchor.Index == null).Select(anchor => anchor.Role));
             throw new InvalidDataException(string.Format("Only some humanoid anchors were found on {0}; missing: {1}. Fix the bone names, or turn off automatic humanoid scaling.",
                 skeletonLabel,

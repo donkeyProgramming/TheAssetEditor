@@ -329,7 +329,7 @@ public class AnimationBuilder
                 throw new InvalidDataException(
                     string.Format("glTF animation \"{0}\" targets nodes that don't belong to the same skeleton: {1}.",
                         GetAnimationName(animation),
-                        string.Join("、", targetNames)));
+                        string.Join(", ", targetNames)));
             }
 
             return new SkinAnimationRetargeter(skeleton, selected.Skin, animation);
