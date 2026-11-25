@@ -103,10 +103,8 @@ namespace GameWorld.Core.Animation
             PlayTimeInSec = file.Header.AnimationTotalPlayTimeInSec;
         }
 
-        // For each of the file's bones, the skeleton bone with the same name, ignoring case (-1 if it has none), so a
-        // track lands on its own bone even when the file's bone order differs from the skeleton's. Null when the file's
-        // bones have no names to go by, or none of them is in the skeleton (an animation for a skeleton with other
-        // bone names); tracks then follow bone order, as before.
+        // For each file bone, the skeleton bone of the same name ignoring case (-1 if none), so tracks land on their own
+        // bones when the bone orders differ. Null when the file's bones are unnamed or none match: tracks follow bone order.
         static int[]? MatchBonesByName(AnimationFile file, GameSkeleton skeleton)
         {
             if (file.Bones == null || file.Bones.Length == 0 || file.Bones.Any(bone => string.IsNullOrEmpty(bone.Name)))
@@ -173,9 +171,8 @@ namespace GameWorld.Core.Animation
 
         public AnimationFile ConvertToFileFormat(GameSkeleton skeleton) => ConvertToFileFormat(skeleton, 7);
 
-        // Version 7 or 8. For 8, source is the file the clip was loaded from, if there is one. Its header word,
-        // unknown_v8 and flags are kept and, while it has the same bones, so are its parts, its static/dynamic choices
-        // and its packing, so an unedited clip saves back as it was read. unknownValueV8 and flagVariables override the source.
+        // Version 7 or 8. For 8, source is the file the clip was loaded from: its header values are kept and, while it has
+        // the same bones, its parts and packing, so an unedited clip saves back as read. unknownValueV8 and flagVariables win over it.
         public AnimationFile ConvertToFileFormat(GameSkeleton skeleton, uint version, uint? unknownValueV8 = null, IReadOnlyList<string>? flagVariables = null, AnimationFile? source = null)
         {
             if (version is not 7 and not 8)
@@ -324,42 +321,32 @@ namespace GameWorld.Core.Animation
             int staticTranslations = 0, staticRotations = 0, dynamicTranslations = 0, dynamicRotations = 0;
             for (var bone = 0; bone < boneCount; bone++)
             {
-                switch (translationKinds[bone])
-                {
-                    case TrackKind.Static:
-                        part.TranslationMappings.Add(new AnimationBoneMapping(StaticMappingOffset + staticTranslations++));
-                        part.StaticFrame!.Transforms.Add(frames[0].Transforms[bone]);
-                        break;
-                    case TrackKind.Dynamic:
-                        part.TranslationMappings.Add(new AnimationBoneMapping(dynamicTranslations++));
-                        for (var f = 0; f < frames.Count; f++)
-                            part.DynamicFrames[f].Transforms.Add(frames[f].Transforms[bone]);
-                        break;
-                    default:
-                        part.TranslationMappings.Add(new AnimationBoneMapping(-1));
-                        break;
-                }
-
-                switch (rotationKinds[bone])
-                {
-                    case TrackKind.Static:
-                        part.RotationMappings.Add(new AnimationBoneMapping(StaticMappingOffset + staticRotations++));
-                        part.StaticFrame!.Quaternion.Add(frames[0].Quaternion[bone]);
-                        break;
-                    case TrackKind.Dynamic:
-                        part.RotationMappings.Add(new AnimationBoneMapping(dynamicRotations++));
-                        for (var f = 0; f < frames.Count; f++)
-                            part.DynamicFrames[f].Quaternion.Add(frames[f].Quaternion[bone]);
-                        break;
-                    default:
-                        part.RotationMappings.Add(new AnimationBoneMapping(-1));
-                        break;
-                }
+                AddTrack(translationKinds[bone], bone, part.TranslationMappings, f => f.Transforms, ref staticTranslations, ref dynamicTranslations);
+                AddTrack(rotationKinds[bone], bone, part.RotationMappings, f => f.Quaternion, ref staticRotations, ref dynamicRotations);
             }
 
             // The file's rates and ranges; the writer refits a range only where the values left it
             part.V8Packing = source?.V8Packing;
             return part;
+
+            void AddTrack<T>(TrackKind kind, int bone, List<AnimationBoneMapping> mappings, Func<Frame, List<T>> channel, ref int staticCount, ref int dynamicCount)
+            {
+                switch (kind)
+                {
+                    case TrackKind.Static:
+                        mappings.Add(new AnimationBoneMapping(StaticMappingOffset + staticCount++));
+                        channel(part.StaticFrame!).Add(channel(frames[0])[bone]);
+                        break;
+                    case TrackKind.Dynamic:
+                        mappings.Add(new AnimationBoneMapping(dynamicCount++));
+                        for (var f = 0; f < frames.Count; f++)
+                            channel(part.DynamicFrames[f]).Add(channel(frames[f])[bone]);
+                        break;
+                    default:
+                        mappings.Add(new AnimationBoneMapping(-1));
+                        break;
+                }
+            }
         }
 
         static TrackKind ChooseKind(AnimationBoneMapping? source, bool still, bool atBindPose)
