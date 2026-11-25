@@ -264,7 +264,7 @@ namespace Editors.AnimationMeta.SuperView.Editing
             if (_mouse.IsMouseButtonPressed(MouseButton.Left) && _gizmo.IsHandleHovered && (owner == null || _gizmo.IsDragActive) &&
                 _interaction.TryTakeDoubleClickPress(gameTime.TotalGameTime, position, out var doubleClicked))
             {
-                _gizmo.EndDrag();
+                _gizmo.InterruptDrag();
                 _mouse.MouseOwner = this;
                 _hovered = null;
                 _focus?.Invoke(doubleClicked!);

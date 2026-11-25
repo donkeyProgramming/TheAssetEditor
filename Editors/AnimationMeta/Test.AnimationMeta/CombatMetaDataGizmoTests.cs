@@ -98,13 +98,13 @@ namespace Test.AnimationMeta
         }
 
         [Test]
-        public void EndDrag_KeepsWhatTheDragDid_AndIgnoresTheRest()
+        public void InterruptDrag_KeepsWhatTheDragDid_AndIgnoresTheRest()
         {
             var h = new Harness();
 
             h.Invoke("OnDragStart");
             h.Translate(new Vector3(1, 0, 0));
-            h.Gizmo.EndDrag();
+            h.Gizmo.InterruptDrag();
             h.Translate(new Vector3(1, 0, 0));
             h.Invoke("OnDragStart"); // the button is still held: no new drag starts
 

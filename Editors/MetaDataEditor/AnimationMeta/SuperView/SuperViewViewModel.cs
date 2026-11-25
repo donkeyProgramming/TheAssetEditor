@@ -478,7 +478,7 @@ namespace Editors.AnimationMeta.SuperView
             if (_editSession == null || PersistentMetaEditor == null || MetaEditor == null)
                 return;
 
-            _gizmo.EndDrag();
+            _gizmo.InterruptDrag();
             var editor = CurrentEditor;
             var source = editor.SelectedAttribute;
             var point = source is SplashAttack_v3 or SplashAttack_v10 ? _splashPoint : CombatMetaDataPoint.Position;
@@ -574,7 +574,7 @@ namespace Editors.AnimationMeta.SuperView
         public override void Close()
         {
             _markerPicker.Disconnect();
-            _gizmo.EndDrag();
+            _gizmo.InterruptDrag();
             _editSession.ValueChanged -= OnEditValueChanged;
             _editSession.HistoryChanged -= NotifyEditState;
             GameWorld?.RemoveComponent(_markerPicker);
