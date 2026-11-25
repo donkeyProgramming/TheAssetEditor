@@ -243,9 +243,6 @@ namespace Shared.GameFormats.Animation
             return original?.Length == width ? original : null;
         }
 
-        // Rounded, and clamped after scaling: a stored -32768 reads back as -1.00003 and must write back as -32768
-        static short QuaternionComponentToShort(float value) => (short)Math.Clamp(Math.Round(value * 32767.0f, MidpointRounding.ToEven), short.MinValue, short.MaxValue);
-
         static void WriteFloats(BinaryWriter writer, params float[] values)
         {
             foreach (var value in values)

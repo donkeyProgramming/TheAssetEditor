@@ -526,7 +526,7 @@ namespace Shared.GameFormats.Animation
         }
 
 
-        internal static void WriteFrame(BinaryWriter writer, Frame frame)
+        static void WriteFrame(BinaryWriter writer, Frame frame)
         {
             for (var i = 0; i < frame.Transforms.Count(); i++)
             {
@@ -537,12 +537,15 @@ namespace Shared.GameFormats.Animation
 
             for (var i = 0; i < frame.Quaternion.Count(); i++)
             {
-                writer.Write((short)(frame.Quaternion[i].X * short.MaxValue));
-                writer.Write((short)(frame.Quaternion[i].Y * short.MaxValue));
-                writer.Write((short)(frame.Quaternion[i].Z * short.MaxValue));
-                writer.Write((short)(frame.Quaternion[i].W * short.MaxValue));
+                writer.Write(QuaternionComponentToShort(frame.Quaternion[i].X));
+                writer.Write(QuaternionComponentToShort(frame.Quaternion[i].Y));
+                writer.Write(QuaternionComponentToShort(frame.Quaternion[i].Z));
+                writer.Write(QuaternionComponentToShort(frame.Quaternion[i].W));
             }
         }
+
+        // Rounded, and clamped after scaling: a stored -32768 reads back as -1.00003 and must write back as -32768
+        internal static short QuaternionComponentToShort(float value) => (short)Math.Clamp(Math.Round(value * 32767.0f, MidpointRounding.ToEven), short.MinValue, short.MaxValue);
 
         static Frame ReadFrame(ByteChunk chunk, uint positions, uint rotations)
         {
