@@ -34,9 +34,7 @@ namespace Shared.GameFormats.Csc;
 ///   v4 (255 files):  + F32, Ascii, U32                                                    (7 fields)
 ///   v5 (738 files):  + Coord3d, Coord3d, F32                                              (10 fields)
 ///   v6 (329 files, newer than the counts above): + F32, Bool                              (12 fields)
-///     The two new fields' meaning is unknown: the F32 is 1 and the Bool false in 313 of 329 vanilla
-///     files (0.75/true and 1/true in 8 each). They are kept as read; the field kinds are checked so a
-///     later layout isn't mistaken for this one.
+///     Meaning unknown (1/false in 313 files), kept as read. The kinds are checked so a later layout isn't taken for it.
 ///
 /// ElementGroup's ELEMENT record carries its own leading U32 as a per-ROOT element id (field
 /// index 0, all versions) - confirmed by cross-referencing the attachment tree below, where

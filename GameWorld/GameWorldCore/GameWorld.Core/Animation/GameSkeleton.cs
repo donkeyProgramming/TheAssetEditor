@@ -195,8 +195,7 @@ namespace GameWorld.Core.Animation
             return _worldTransform[boneIndex];
         }
 
-        /// <summary>True while an animation frame is applied, so the animated transforms are that frame's (with any
-        /// animation rules it was sampled with) rather than the bind pose.</summary>
+        /// <summary>True while an animation frame is applied, so the animated transforms are that frame's, not the bind pose.</summary>
         public bool HasAnimationFrame => _frame != null;
 
         public Matrix GetAnimatedWorldTranform(int boneIndex)

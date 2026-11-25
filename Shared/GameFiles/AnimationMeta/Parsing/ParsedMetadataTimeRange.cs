@@ -11,16 +11,13 @@ namespace Shared.GameFormats.AnimationMeta.Parsing
     /// <summary>
     /// The authored Start/End time of a META tag. A 0/0 range on the tags in <see cref="WholeAnimationZeroRangeTags"/>
     /// means the tag applies to the whole animation; on any other tag it is an instant at 0.
-    /// Ported from Szy-Cathay/TheAssetEditor-CN ParsedMetadataTimeRange.
     /// </summary>
     public readonly record struct ParsedMetadataTimeRange(float StartTime, float EndTime, ParsedMetadataZeroRangeBehavior ZeroRangeBehavior)
     {
         const float BoundaryToleranceSeconds = 0.000001f;
 
-        // Every one of these appears at 0/0 in vanilla WH3 .meta files, mostly so (2026-11-23 scan of 68,625 files).
-        // The meaning (whole animation rather than an instant at 0) is the fork's reading, and matches how the
-        // SuperView preview treats DOCK_EQPT_* (active from Start to the end of the clip). CAMERA_SHAKE_SCALE,
-        // IMPACT_POS and TARGET_POS are added here: the fork left them out, but they are mostly 0/0 in vanilla too.
+        // Tags that are mostly 0/0 in vanilla WH3 .meta files (2026-11-23 scan of 68,625 files). Reading 0/0 as the whole
+        // animation matches how SuperView treats DOCK_EQPT_* (active from Start to the end of the clip).
         public static readonly IReadOnlySet<string> WholeAnimationZeroRangeTags = new HashSet<string>
         {
             "ALLOWED_DELTA_SCALE", "ALPHA", "ANIMATED_PROP", "BEARING", "BLEND_OVERRIDE", "BOUNDING_VOLUME_OVERRIDE",

@@ -138,7 +138,7 @@ namespace GameWorld.Core.SceneNodes
                     output.Add(modelNode.GetMeshNodes(0).FirstOrDefault()?.Geometry.SkeletonName);
             }
 
-            // A static model has a blank skeleton name: blank when no model has one
+            // Blank when no model has one, as for a static model
             return output.FirstOrDefault(x => string.IsNullOrWhiteSpace(x) == false) ?? "";
         }
 

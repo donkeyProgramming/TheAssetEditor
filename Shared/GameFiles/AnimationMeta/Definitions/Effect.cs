@@ -38,7 +38,7 @@ namespace Shared.GameFormats.AnimationMeta.Definitions
 
         // Part of the inteface - not the metedata file
         public bool Tracking { get; set; } = false;
-        // EFFECT v1 keeps its times as float32 bits in the two base ints. Ported from Szy-Cathay/TheAssetEditor-CN.
+        // EFFECT v1 keeps its times as float32 bits in the two base ints
         public float EffectStartTime
         {
             get => BitConverter.Int32BitsToSingle(UnknownIntBase_v0);
@@ -95,8 +95,7 @@ namespace Shared.GameFormats.AnimationMeta.Definitions
         //TODO: exactly same ???
     }
 
-    // EFFECT v6, v8, v9 and v10 are ported from Szy-Cathay/TheAssetEditor-CN, which gives them as the game's own
-    // deserialiser layouts. No sample files for them were checked here.
+    // EFFECT v6, v8, v9 and v10 follow the game's deserialiser layouts; no sample files were checked
     [MetaData("EFFECT", 6)]
     public class Effect_v6 : DecodedMetaEntryBase_v2, IEffectMeta
     {

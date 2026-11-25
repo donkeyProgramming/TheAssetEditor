@@ -297,8 +297,7 @@ public static class EsfReader
         {
             var checkpoint = r.BaseStream.Position;
             var lastByte = r.ReadByte();
-            // Keep the 0x9C in the value: the writer emits the value's bytes as they are, so dropping
-            // it here would lose it on every save
+            // The 0x9C stays in the value, which the writer emits as is
             if (lastByte == 0x9C)
                 data.Add(lastByte);
             else
