@@ -159,6 +159,92 @@ public class GltfImporterAtomicImportTests
         }
     }
 
+    // A game model taken into Blender has an armature named after its skeleton, and Blender names the skin after the
+    // armature. With no //skeleton// marker the new skeleton takes that name, and written to the mod it would replace
+    // the game's skeleton for every unit using it.
+    [TestCase("humanoid01")]
+    [TestCase(null)]
+    public void Import_NewSkeletonNamedLikeAGameSkeleton_FailsAndWritesNothing(string? newSkeletonName)
+    {
+        var glbPath = CreateSkinnedGlbWithoutMarker("humanoid01");
+        try
+        {
+            var (packFileService, destination) = CreatePacksWithCaSkeleton("humanoid01");
+            var importer = new GltfImporter(packFileService, Mock.Of<ISkeletonAnimationLookUpHelper>(), new RmvMaterialBuilder());
+
+            var result = importer.Import(new GltfImporterSettings(glbPath, "models", destination, GameTypeEnum.Warhammer3,
+                true, false, false, false, false, 20, NewSkeletonName: newSkeletonName, AutoScaleHumanoid: false));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Succeeded, Is.False);
+                Assert.That(result.Errors, Has.Some.Contains("already has a skeleton named \"humanoid01\""));
+                Assert.That(destination.FileList, Is.Empty);
+            });
+        }
+        finally
+        {
+            File.Delete(glbPath);
+        }
+    }
+
+    [Test]
+    public void Import_NewSkeletonWithItsOwnName_WritesTheSkeleton()
+    {
+        var glbPath = CreateSkinnedGlbWithoutMarker("humanoid01");
+        try
+        {
+            var (packFileService, destination) = CreatePacksWithCaSkeleton("humanoid01");
+            var importer = new GltfImporter(packFileService, Mock.Of<ISkeletonAnimationLookUpHelper>(), new RmvMaterialBuilder());
+
+            var result = importer.Import(new GltfImporterSettings(glbPath, "models", destination, GameTypeEnum.Warhammer3,
+                true, false, false, false, false, 20, NewSkeletonName: "my_rig", AutoScaleHumanoid: false));
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.Succeeded, Is.True, string.Join("; ", result.Errors));
+                Assert.That(destination.FileList.Keys, Has.Member(@"animations\skeletons\my_rig.anim"));
+            });
+        }
+        finally
+        {
+            File.Delete(glbPath);
+        }
+    }
+
+    static (PackFileService PackFileService, PackFileContainer Destination) CreatePacksWithCaSkeleton(string skeletonName)
+    {
+        var game = PackFileContainer.CreatePackFile("data");
+        game.IsCaPackFile = true;
+        game.FileList[$@"animations\skeletons\{skeletonName}.anim"] = new PackFile($"{skeletonName}.anim", new MemorySource([1, 2, 3]));
+        var destination = PackFileContainer.CreatePackFile("test");
+        var packFileService = new PackFileService(null) { EnforceGameFilesMustBeLoaded = false };
+        packFileService.AddContainer(game);
+        packFileService.AddContainer(destination);
+        return (packFileService, destination);
+    }
+
+    // A skinned triangle with no //skeleton// marker, its skin and armature node named the way Blender's exporter names them.
+    static string CreateSkinnedGlbWithoutMarker(string armatureName)
+    {
+        var geometry = new MeshBuilder<VertexPositionNormalTangent, VertexTexture1, VertexJoints4>("mesh");
+        geometry.UsePrimitive(new MaterialBuilder("material").WithMetallicRoughness()).AddTriangle(
+            CreateVertex(0, 0),
+            CreateVertex(1, 0),
+            CreateVertex(0, 1));
+
+        var modelRoot = ModelRoot.CreateModel();
+        var mesh = modelRoot.CreateMesh(geometry);
+        var scene = modelRoot.UseScene("default");
+        var root = scene.CreateNode(armatureName).CreateNode("root");
+        var meshNode = scene.CreateNode("mesh_node").WithSkinnedMesh(mesh, (root, Matrix4x4.Identity));
+        meshNode.Skin.Name = armatureName;
+
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.glb");
+        modelRoot.SaveGLB(path);
+        return path;
+    }
+
     [Test]
     public void Import_InvalidAnimationRateAfterSkeletonAndMeshBuild_ReturnsFailureAndLeavesPackUnchanged()
     {
