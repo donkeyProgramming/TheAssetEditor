@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using Editors.AnimationMeta.SuperView.Editing;
 using Editors.AnimationMeta.SuperView.Visualisation;
 using Editors.AnimationMeta.SuperView.Visualisation.Instances;
 using Editors.Shared.Core.Common;
@@ -108,6 +109,35 @@ namespace Test.AnimationMeta
 
             fire.Position = new Vector3(4, 5, 6);
             Assert.That(instance.HitTargets.Single(), Is.EqualTo(new MetaDataMarkerHitTarget(new Vector3(4, 5, 6), MetaDataMarkerPoint.Default)));
+        }
+
+        // A TRANSFORM tag moves its target bone by its Position and Orientation (TransformBoneRule on the main player).
+        // Its marker is where the tag puts the bone, and dragging it moves the bone, and so the marker, by the drag.
+        [Test]
+        public void TransformMarker_IsWhereTheTagMovesItsBone_AndFollowsADrag()
+        {
+            var tag = new Transform_v10 { TargetNode = 1, Position = new Vector3(0, 0.5f, 0), Orientation = new Vector4(0, 0, 0, 1) };
+            var instance = (IMetaDataMarkerPreview)Build(null, Meta(tag)).Single();
+            _player.Refresh();
+
+            // Frame 0: the fx bone is at (0, 1, 0), and the tag lifts it to (0, 1.5, 0).
+            Assert.That(_skeleton.Skeleton.GetAnimatedWorldTranform(1).Translation, Is.EqualTo(new Vector3(0, 1.5f, 0)).Using<Vector3>(Vector3Tolerance));
+            Assert.That(instance.FocusPosition, Is.EqualTo(new Vector3(0, 1.5f, 0)).Using<Vector3>(Vector3Tolerance));
+
+            var session = new CombatMetaDataEditSession();
+            session.SetTarget(this, tag, CombatMetaDataPoint.Position, () => instance.ReferenceWorldTransform);
+            session.BeginGesture();
+            session.Translate(new Vector3(0.1f, 0, 0));
+            session.EndGesture();
+            _player.Refresh();
+
+            Assert.That(_skeleton.Skeleton.GetAnimatedWorldTranform(1).Translation, Is.EqualTo(new Vector3(0.1f, 1.5f, 0)).Using<Vector3>(Vector3Tolerance));
+            Assert.That(instance.FocusPosition, Is.EqualTo(new Vector3(0.1f, 1.5f, 0)).Using<Vector3>(Vector3Tolerance));
+
+            // On the bind pose no rule has run: the bone is where it was, and the marker shows where the tag puts it.
+            _player.Stop();
+            Assert.That(_skeleton.Skeleton.GetAnimatedWorldTranform(1).Translation, Is.EqualTo(new Vector3(0, 1, 0)).Using<Vector3>(Vector3Tolerance));
+            Assert.That(instance.FocusPosition, Is.EqualTo(new Vector3(0.1f, 1.5f, 0)).Using<Vector3>(Vector3Tolerance));
         }
 
         [Test]

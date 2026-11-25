@@ -23,6 +23,8 @@ namespace Editors.AnimationMeta.SuperView.Visualisation.Instances
         public ParsedMetadataAttribute Source { get; }
 
         private SkeletonBoneAnimationResolver? _animationResolver;
+        private ISkeletonProvider? _boneSkeleton;
+        private bool _tagMovesItsBone;
 
         public DrawableMetaInstance(ParsedMetadataAttribute source, SceneNode node, Func<IReadOnlyList<MetaDataMarkerHitTarget>> localPoints, Func<Matrix>? localTransform = null)
         {
@@ -34,10 +36,15 @@ namespace Editors.AnimationMeta.SuperView.Visualisation.Instances
                 _node.ModelMatrix = _localTransform();
         }
 
-        public void FollowBone(ISkeletonProvider skeleton, int boneIndex)
+        /// <param name="tagMovesItsBone">The tag's own values move the bone (TRANSFORM, through TransformBoneRule on the
+        /// main player), so the frame its values are in is the bone before that move.</param>
+        public void FollowBone(ISkeletonProvider skeleton, int boneIndex, bool tagMovesItsBone = false)
         {
-            if (boneIndex != -1)
-                _animationResolver = new SkeletonBoneAnimationResolver(skeleton, boneIndex);
+            if (boneIndex == -1)
+                return;
+            _animationResolver = new SkeletonBoneAnimationResolver(skeleton, boneIndex);
+            _boneSkeleton = skeleton;
+            _tagMovesItsBone = tagMovesItsBone;
         }
 
         public bool IsHitTestVisible => _node.IsVisible && _node.Parent != null;
@@ -45,7 +52,19 @@ namespace Editors.AnimationMeta.SuperView.Visualisation.Instances
         public bool FollowsTagLive => _localTransform != null;
 
         // The bone it follows, if any, inside the node it is drawn under.
-        public Matrix ReferenceWorldTransform => (_animationResolver?.GetWorldTransform() ?? Matrix.Identity) * MetaDataPreviewMath.WorldOf(_node.Parent);
+        public Matrix ReferenceWorldTransform => BoneWorld() * MetaDataPreviewMath.WorldOf(_node.Parent);
+
+        // The bone the tag's values are in. A rule only runs on a sampled frame: on the bind pose the bone has not moved.
+        Matrix BoneWorld()
+        {
+            if (_animationResolver == null)
+                return Matrix.Identity;
+
+            var bone = _animationResolver.GetWorldTransform();
+            if (_tagMovesItsBone && _localTransform != null && _boneSkeleton?.Skeleton?.HasAnimationFrame == true)
+                return Matrix.Invert(_localTransform()) * bone;
+            return bone;
+        }
 
         public IReadOnlyList<MetaDataMarkerHitTarget> HitTargets
         {
@@ -66,7 +85,7 @@ namespace Editors.AnimationMeta.SuperView.Visualisation.Instances
             try
             {
                 if (_localTransform != null)
-                    _node.ModelMatrix = _localTransform() * (_animationResolver?.GetWorldTransform() ?? Matrix.Identity);
+                    _node.ModelMatrix = _localTransform() * BoneWorld();
                 else if (_animationResolver != null)
                     _node.ModelMatrix = _animationResolver.GetWorldTransform();
             }

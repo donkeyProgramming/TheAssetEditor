@@ -438,7 +438,7 @@ namespace Editors.AnimationMeta.SuperView.Visualisation
             var instance = new DrawableMetaInstance(binding.Source, node, () => [new(binding.Position, MetaDataMarkerPoint.Default)], Local);
             var bone = binding.BoneIndex ?? -1;
             if (binding.AttachToBone && bone >= 0 && bone < (skeleton.Skeleton?.BoneCount ?? 0))
-                instance.FollowBone(skeleton, bone);
+                instance.FollowBone(skeleton, bone, tagMovesItsBone: binding.Kind == SpatialMetaDataKind.Transform);
             instance.Update(0);
             return instance;
         }
