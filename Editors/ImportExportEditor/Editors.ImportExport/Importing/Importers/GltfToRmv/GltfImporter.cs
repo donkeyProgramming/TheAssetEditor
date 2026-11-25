@@ -310,9 +310,8 @@ namespace Editors.ImportExport.Importing.Importers.GltfToRmv
                 {
                     var importedSkeleton = GltfSkeletonImporter.BuildExternal(modelRoot, settings.InputGltfFile, settings.NewSkeletonName, mirrorMesh: true);
                     var newSkeletonName = importedSkeleton.Header.SkeletonName;
-                    // The name defaults to the skin's, and Blender names a skin after its armature: a game model brought
-                    // into Blender has an armature named after the game skeleton. A new skeleton under that name would
-                    // replace the game's for every unit using it.
+                    // The name defaults to the skin's, which Blender takes from the armature: for a game model, the game
+                    // skeleton's name. A new skeleton under it would replace the game's for every unit using it.
                     if (IsCaSkeleton(newSkeletonName))
                         throw new InvalidDataException($"The game already has a skeleton named \"{newSkeletonName}\", and a new one under that name would replace it for every unit that uses it. Enter another name under \"New skeleton name\", or add a node named //skeleton//{newSkeletonName} to the glTF to use the game's skeleton.");
                     return new SkeletonData(newSkeletonName, importedSkeleton, true, true);

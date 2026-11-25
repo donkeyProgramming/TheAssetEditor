@@ -69,15 +69,15 @@ namespace Editors.ImportExport.Importing.Importers.GltfToRmv.Helper
             var importedTexturePaths = new Dictionary<TextureCacheKey, string>();
             var maskedMaterials = new HashSet<MaskedMaterialImportSummary>();
             var skippedSemantics = new HashSet<SkippedMaterialSemantic>();
+            void Report(int index, int completed) => progress?.Report(new ImportProgress(
+                string.Format("Converting materials and textures {0:N0}/{1:N0}...", index + 1, meshSources.Count),
+                meshSources[index].ModelName,
+                completed,
+                meshSources.Count));
+
             for (int i = 0; i < meshSources.Count; i++)
             {
-                progress?.Report(new ImportProgress(
-                    string.Format("Converting materials and textures {0:N0}/{1:N0}...",
-                        i + 1,
-                        meshSources.Count),
-                    meshSources[i].ModelName,
-                    i,
-                    meshSources.Count));
+                Report(i, i);
                 BuildRmvModelMaterial(
                     settings,
                     meshSources[i],
@@ -87,13 +87,7 @@ namespace Editors.ImportExport.Importing.Importers.GltfToRmv.Helper
                     maskedMaterials,
                     skippedSemantics
                 );
-                progress?.Report(new ImportProgress(
-                    string.Format("Converting materials and textures {0:N0}/{1:N0}...",
-                        i + 1,
-                        meshSources.Count),
-                    meshSources[i].ModelName,
-                    i + 1,
-                    meshSources.Count));
+                Report(i, i + 1);
             }
 
             rmvFile.RecalculateOffsets();
@@ -182,44 +176,29 @@ namespace Editors.ImportExport.Importing.Importers.GltfToRmv.Helper
             if (settings.SelectedGame != GameTypeEnum.Warhammer3)
                 return;
 
-            AddNeutralTextureIfMissing(
-                settings,
-                source.ModelName,
-                rmvModel,
-                textureEntries,
-                importedTexturePaths,
-                assignedTextureTypes,
-                TextureType.BaseColour,
-                "base_colour",
-                alphaThreshold);
-            AddNeutralTextureIfMissing(
-                settings,
-                source.ModelName,
-                rmvModel,
-                textureEntries,
-                importedTexturePaths,
-                assignedTextureTypes,
-                TextureType.Normal,
-                "normal");
-            AddNeutralTextureIfMissing(
-                settings,
-                source.ModelName,
-                rmvModel,
-                textureEntries,
-                importedTexturePaths,
-                assignedTextureTypes,
-                TextureType.MaterialMap,
-                "material_map");
-            AddNeutralTextureIfMissing(
-                settings,
-                source.ModelName,
-                rmvModel,
-                textureEntries,
-                importedTexturePaths,
-                assignedTextureTypes,
-                TextureType.Mask,
-                "mask");
+            foreach (var (textureType, postFix) in s_neutralTextures)
+            {
+                AddNeutralTextureIfMissing(
+                    settings,
+                    source.ModelName,
+                    rmvModel,
+                    textureEntries,
+                    importedTexturePaths,
+                    assignedTextureTypes,
+                    textureType,
+                    postFix,
+                    textureType == TextureType.BaseColour ? alphaThreshold : 0.5f);
+            }
         }
+
+        // The WH3 textures a material gets a neutral stand-in for when the glTF doesn't supply them
+        static readonly (TextureType Type, string PostFix)[] s_neutralTextures =
+        [
+            (TextureType.BaseColour, "base_colour"),
+            (TextureType.Normal, "normal"),
+            (TextureType.MaterialMap, "material_map"),
+            (TextureType.Mask, "mask"),
+        ];
 
         private static bool ShouldReportSkippedSemantic(MaterialChannel channel) =>
             channel.Texture != null ||
