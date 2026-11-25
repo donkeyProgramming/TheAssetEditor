@@ -16,7 +16,6 @@ namespace Shared.Ui.Common.Timeline
     /// <summary>
     /// Places timeline items into rows. Items are grouped by <see cref="ITimelineItem.Lane"/>, lanes are drawn
     /// top to bottom in ascending order, and inside a lane each item takes the first row it doesn't overlap.
-    /// The packing is ported from Szy-Cathay/TheAssetEditor-CN MetaDataTimelinePanel.CreateLayout.
     /// </summary>
     public static class TimelineLayout
     {

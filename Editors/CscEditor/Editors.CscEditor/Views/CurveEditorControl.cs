@@ -278,14 +278,15 @@ namespace Editors.CscEditor.Views
 
             var range = ValueRange();
             var timeRange = TimeRange();
+            var axis = new TimeAxis(timeRange.Min, timeRange.Max, ActualWidth);
             if (ViewStart != timeRange.Min)
                 SetValue(ViewStartPropertyKey, timeRange.Min);
             if (ViewEnd != timeRange.Max)
                 SetValue(ViewEndPropertyKey, timeRange.Max);
-            DrawGrid(dc, range, timeRange);
+            DrawGrid(dc, range, axis);
             DrawOutOfBoundsShading(dc, timeRange);
             DrawAliveWindowShading(dc);
-            DrawRuler(dc, timeRange, ActualWidth);
+            axis.DrawRuler(dc);
 
             foreach (var series in VisibleSeries())
                 DrawSeries(dc, series, range, series == SelectedSeries);
@@ -294,27 +295,25 @@ namespace Editors.CscEditor.Views
                 DrawTangentHandles(dc, _selectedKeySeries, _selectedKey, range);
 
             // Timeline cursor.
-            Axis().DrawPlayhead(dc, CurrentTime, ActualHeight, Brushes.OrangeRed);
+            axis.DrawPlayhead(dc, CurrentTime, ActualHeight, Brushes.OrangeRed);
         }
 
-        void DrawGrid(DrawingContext dc, (double Min, double Max) range, (double Min, double Max) timeRange)
+        void DrawGrid(DrawingContext dc, (double Min, double Max) range, TimeAxis axis)
         {
             var gridPen = new Pen(new SolidColorBrush(Color.FromRgb(55, 55, 60)), 1);
             var textBrush = new SolidColorBrush(Color.FromRgb(140, 140, 150));
 
-            var valueStep = NiceStep(range.Max - range.Min, 6);
+            var valueStep = TimeAxis.NiceStep(range.Max - range.Min, 6);
             for (var v = Math.Ceiling(range.Min / valueStep) * valueStep; v <= range.Max; v += valueStep)
             {
                 var y = ValueToY(v, range);
                 dc.DrawLine(gridPen, new Point(0, y), new Point(ActualWidth, y));
-                DrawText(dc, v.ToString("0.###"), textBrush, new Point(3, y - 14), 10);
+                TimeAxis.DrawText(dc, v.ToString("0.###"), textBrush, new Point(3, y - 14), 10);
             }
 
-            var timeStep = NiceStep(timeRange.Max - timeRange.Min, 10);
-            var startTime = Math.Floor(timeRange.Min / timeStep) * timeStep;
-            for (var t = startTime; t <= timeRange.Max + 0.001; t += timeStep)
+            foreach (var t in axis.Ticks())
             {
-                var x = TimeToX(t);
+                var x = axis.TimeToX(t);
                 dc.DrawLine(gridPen, new Point(x, RulerHeight), new Point(x, ActualHeight));
             }
 
@@ -379,9 +378,6 @@ namespace Editors.CscEditor.Views
                 dc.DrawLine(boundaryPen, new Point(durationX, RulerHeight), new Point(durationX, ActualHeight));
             }
         }
-
-        static void DrawRuler(DrawingContext dc, (double Min, double Max) timeRange, double width) =>
-            new TimeAxis(timeRange.Min, timeRange.Max, width).DrawRuler(dc);
 
         void DrawSeries(DrawingContext dc, CurveSeries series, (double Min, double Max) range, bool isSelected)
         {
@@ -491,11 +487,6 @@ namespace Editors.CscEditor.Views
             geometry.Freeze();
             return geometry;
         }
-
-        static void DrawText(DrawingContext dc, string text, Brush brush, Point origin, double size) =>
-            TimeAxis.DrawText(dc, text, brush, origin, size);
-
-        static double NiceStep(double span, int targetSteps) => TimeAxis.NiceStep(span, targetSteps);
 
         // ---------------------------------------------------------------------
         // Interaction

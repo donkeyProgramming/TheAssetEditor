@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
@@ -7,7 +8,6 @@ namespace Shared.Ui.Common.Timeline
 {
     /// <summary>
     /// Time to pixel mapping, ruler and playhead drawing shared by the timeline and the CSC curve editor.
-    /// Lifted from CurveEditorControl so both controls draw the same axis.
     /// </summary>
     public readonly struct TimeAxis
     {
@@ -41,10 +41,16 @@ namespace Shared.Ui.Common.Timeline
             dc.DrawRectangle(rulerBrush, null, new Rect(0, 0, Width, RulerHeight));
 
             var textBrush = new SolidColorBrush(Color.FromRgb(170, 170, 180));
-            var timeStep = NiceStep(Span, 10);
-            var startTime = Math.Floor(Min / timeStep) * timeStep;
-            for (var t = startTime; t <= Max + 0.001; t += timeStep)
+            foreach (var t in Ticks())
                 DrawText(dc, t.ToString("0.##", CultureInfo.InvariantCulture), textBrush, new Point(TimeToX(t) + 2, 2), 10);
+        }
+
+        /// <summary>The times the ruler labels, about ten across the span.</summary>
+        public IEnumerable<double> Ticks()
+        {
+            var step = NiceStep(Span, 10);
+            for (var t = Math.Floor(Min / step) * step; t <= Max + 0.001; t += step)
+                yield return t;
         }
 
         public void DrawPlayhead(DrawingContext dc, double time, double height, Brush brush)
