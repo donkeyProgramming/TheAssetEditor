@@ -228,9 +228,8 @@ namespace Editors.CscEditor.Data
                 }
             }
 
-            // Every vanilla file lists each element once. A broken one that lists another element twice, or an id it doesn't
-            // have, in an element's place still opens: the left-out element goes to the top level, and the repeat is
-            // dropped, so the scene can be saved (and edits undone, as undo snapshots are saves).
+            // Every vanilla file lists each element once. In a broken one that repeats an element or names a missing id,
+            // the repeat is dropped and a left-out element goes to the top level, so the scene can still be saved.
             foreach (var element in scene.Elements.Where(e => !attached.Contains(e)))
                 scene.RootElements.Add(element);
 
