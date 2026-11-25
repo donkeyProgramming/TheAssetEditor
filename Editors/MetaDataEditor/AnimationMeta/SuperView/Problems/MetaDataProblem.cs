@@ -14,10 +14,8 @@ namespace Editors.AnimationMeta.SuperView.Problems
     {
         /// <summary>
         /// The problems in both META files, in file order: fields that do not hold a valid value, times that are not numbers,
-        /// and what the preview could not draw.
-        /// After Szy-Cathay/TheAssetEditor-CN MetaDataInspectionIndex.CreateProblems (c55241a5b). Unlike the fork, negative,
-        /// reversed and past-the-clip times are not problems: vanilla has 941 tags authored a few milliseconds before 0 and
-        /// one reversed SPLICE.
+        /// and what the preview could not draw. Negative, reversed and past-the-clip times are not problems: vanilla has 941
+        /// tags a few milliseconds before 0 and one reversed SPLICE.
         /// </summary>
         public static List<MetaDataProblem> Create(IEnumerable<MetaDataEntry> persistentTags, IEnumerable<MetaDataEntry> animationTags,
             IReadOnlyList<MetaDataBuildProblem> buildProblems, LocalizationManager localization)

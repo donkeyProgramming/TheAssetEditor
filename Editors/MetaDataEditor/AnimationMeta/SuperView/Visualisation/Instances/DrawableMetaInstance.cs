@@ -7,10 +7,9 @@ using Shared.GameFormats.AnimationMeta.Parsing;
 
 namespace Editors.AnimationMeta.SuperView.Visualisation.Instances
 {
-    // A tag drawn as lines and labels: IMPACT_POS, TARGET_POS, FIRE_POS and SPLASH_ATTACK, drawn where their values put
-    // them, and the markers for BLOOD, CREW_LOCATION and the like, drawn in the tag's own frame and placed from its values
-    // on every update. Its points are read from the tag each time they are asked for, so they follow an edit before the
-    // drawing is rebuilt.
+    // A tag drawn as lines and labels: IMPACT_POS, TARGET_POS, FIRE_POS and SPLASH_ATTACK where their values put them, and
+    // the markers for BLOOD, CREW_LOCATION and the like in the tag's own frame, placed on every update. Its points are read
+    // from the tag each time, so they follow an edit before the drawing is rebuilt.
     public class DrawableMetaInstance : IMetaDataInstance, IMetaDataMarkerPreview
     {
         private readonly ILogger _logger = Logging.Create<MetaDataBuilder>();
