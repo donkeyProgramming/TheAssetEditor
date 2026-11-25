@@ -70,10 +70,9 @@ namespace Editors.AnimatioReTarget.Editor
                 {
                     var parent = copyToSkeleton.GetParentBoneIndex(index);
                     var parentWorld = parent < 0 ? Matrix.Identity : targetWorlds[parent];
-                    var mappedIndex = BoneHelper_new.GetMappedIndex(_bones, index);
-                    if (mappedIndex != null && mappedIndex.Value >= 0 && mappedIndex.Value < copyFromSkeleton.BoneCount)
+                    if (MappedSourceBone(index, copyFromSkeleton) is { } sourceBone)
                     {
-                        var localTransform = sourcePose.GetSkeletonAnimatedWorld(copyFromSkeleton, mappedIndex.Value);
+                        var localTransform = sourcePose.GetSkeletonAnimatedWorld(copyFromSkeleton, sourceBone);
                         if (parent >= 0)
                             localTransform *= Matrix.Invert(parentWorld);
                         localTransform.Decompose(out _, out var rotation, out var position);
@@ -120,15 +119,14 @@ namespace Editors.AnimatioReTarget.Editor
             for (var index = 0; index < copyToSkeleton.BoneCount; index++)
             {
                 var settings = BoneHelper_new.GetBoneFromId(_bones, index);
-                var mappedIndex = BoneHelper_new.GetMappedIndex(_bones, index);
-                if (mappedIndex == null || settings?.ApplyTranslation != true)
+                if (MappedSourceBone(index, copyFromSkeleton) is not { } sourceBone || settings?.ApplyTranslation != true)
                     continue;
-                var sourceParent = copyFromSkeleton.GetParentBoneIndex(mappedIndex.Value);
+                var sourceParent = copyFromSkeleton.GetParentBoneIndex(sourceBone);
                 var targetParent = copyToSkeleton.GetParentBoneIndex(index);
                 if (sourceParent < 0 || targetParent < 0)
                     continue;
 
-                var sourceLength = Vector3.Distance(copyFromSkeleton.GetWorldTransform(mappedIndex.Value).Translation, copyFromSkeleton.GetWorldTransform(sourceParent).Translation);
+                var sourceLength = Vector3.Distance(copyFromSkeleton.GetWorldTransform(sourceBone).Translation, copyFromSkeleton.GetWorldTransform(sourceParent).Translation);
                 var targetLength = Vector3.Distance(copyToSkeleton.GetWorldTransform(index).Translation, copyToSkeleton.GetWorldTransform(targetParent).Translation);
                 if (sourceLength == 0 || targetLength == 0)
                     continue;
@@ -157,6 +155,24 @@ namespace Editors.AnimatioReTarget.Editor
             Matrix.CreateFromQuaternion(Quaternion.Normalize(frame.Rotation[boneIndex])) *
             Matrix.CreateTranslation(frame.Position[boneIndex]);
 
+        // Sets a bone's local values so it lands at the given world transform under its parent's current pose
+        static void SetFromWorld(GameSkeleton skeleton, AnimationClip.KeyFrame frame, int boneIndex, int parentIndex, Matrix desiredWorld, bool setRotation = true)
+        {
+            var local = desiredWorld * Matrix.Invert(GetAnimatedWorldTransform(skeleton, frame, parentIndex));
+            local.Decompose(out _, out var rotation, out var position);
+            if (setRotation)
+                frame.Rotation[boneIndex] = rotation;
+            frame.Position[boneIndex] = position;
+        }
+
+        // The source bone a target bone is mapped to, when it is one of the source skeleton's
+        int? MappedSourceBone(int targetBone, GameSkeleton source) =>
+            BoneHelper_new.GetMappedIndex(_bones, targetBone) is { } index && index >= 0 && index < source.BoneCount ? index : null;
+
+        static (Vector3 Rotation, Vector3 Translation) OffsetsOf(SkeletonBoneNode_new settings) =>
+            (new Vector3((float)settings.RotationOffset.X.Value, (float)settings.RotationOffset.Y.Value, (float)settings.RotationOffset.Z.Value),
+             new Vector3((float)settings.TranslationOffset.X.Value, (float)settings.TranslationOffset.Y.Value, (float)settings.TranslationOffset.Z.Value));
+
         void SnapBonesToWorld(GameSkeleton copyFromSkeleton, GameSkeleton copyToSkeleton, AnimationClip animationToScale, AnimationClip animationToCopy)
         {
             var frameCount = animationToScale.DynamicFrames.Count;
@@ -173,23 +189,14 @@ namespace Editors.AnimatioReTarget.Editor
                     if (boneSettings.ForceSnapToWorld == false)
                         continue;
 
-                    var mappedIndex = BoneHelper_new.GetMappedIndex(_bones, i);
-                    if (mappedIndex == null || mappedIndex.Value < 0 || mappedIndex.Value >= copyFromSkeleton.BoneCount)
+                    if (MappedSourceBone(i, copyFromSkeleton) is not { } sourceBone)
                         continue;
 
                     var fromParentBoneIndex = copyToSkeleton.GetParentBoneIndex(i);
                     if (fromParentBoneIndex == -1)
                         continue;
 
-                    var desiredBonePosWorld = copyFromFrame.GetSkeletonAnimatedWorld(copyFromSkeleton, mappedIndex.Value);
-                    var parentWorld = GetAnimatedWorldTransform(copyToSkeleton, targetFrame, fromParentBoneIndex);
-
-                    var bonePositionLocalSpace = desiredBonePosWorld * Matrix.Invert(parentWorld);
-                    bonePositionLocalSpace.Decompose(out var _, out var boneRotation, out var bonePosition);
-
-                    // Apply the values to the animation
-                    targetFrame.Rotation[i] = boneRotation;
-                    targetFrame.Position[i] = bonePosition;
+                    SetFromWorld(copyToSkeleton, targetFrame, i, fromParentBoneIndex, copyFromFrame.GetSkeletonAnimatedWorld(copyFromSkeleton, sourceBone));
                 }
             }
         }
@@ -210,21 +217,14 @@ namespace Editors.AnimatioReTarget.Editor
                     if (boneSettings == null)
                         continue;
 
-                    var rotationOffset = new Vector3((float)boneSettings.RotationOffset.X.Value, (float)boneSettings.RotationOffset.Y.Value, (float)boneSettings.RotationOffset.Z.Value);
-                    var translationOffset = new Vector3((float)boneSettings.TranslationOffset.X.Value, (float)boneSettings.TranslationOffset.Y.Value, (float)boneSettings.TranslationOffset.Z.Value);
+                    var (rotationOffset, translationOffset) = OffsetsOf(boneSettings);
                     if (rotationOffset == Vector3.Zero && translationOffset == Vector3.Zero)
                         continue;
 
                     var desiredBonePosWorld = MathUtil.CreateRotation(rotationOffset) *
                         GetAnimatedWorldTransform(copyToSkeleton, targetFrame, i) *
                         Matrix.CreateTranslation(translationOffset);
-
-                    var parentWorld = GetAnimatedWorldTransform(copyToSkeleton, targetFrame, fromParentBoneIndex);
-                    var bonePositionLocalSpace = desiredBonePosWorld * Matrix.Invert(parentWorld);
-                    bonePositionLocalSpace.Decompose(out var _, out var boneRotation, out var bonePosition);
-
-                    targetFrame.Rotation[i] = boneRotation;
-                    targetFrame.Position[i] = bonePosition;
+                    SetFromWorld(copyToSkeleton, targetFrame, i, fromParentBoneIndex, desiredBonePosWorld);
 
                     if (boneSettings.IsLocalOffset)
                     {
@@ -252,40 +252,27 @@ namespace Editors.AnimatioReTarget.Editor
                     if (boneSettings == null)
                         continue;
 
-                    var mappedIndex = BoneHelper_new.GetMappedIndex(_bones, i);
-                    if (boneSettings.SelectedRelativeBone == null || mappedIndex == null)
+                    if (boneSettings.SelectedRelativeBone == null || MappedSourceBone(i, copyFromSkeleton) is not { } sourceAttachment)
                         continue;
 
-                    // self attach - The attachment point to move | copyToSkeleton -> boneIndex i
-                    // target attach - the attachment point to move to |  copyFromSkeleton -> boneIndex mappedIndex
-                    // self hand - Reference point | copyToSkeleton -> boneIndex SelectedRelativeBone.index
-                    // target hand-  reference point | copyFromSkeleton -> boneIndex self hand mapping index
+                    // The attachment point i and its hand (SelectedRelativeBone) on the target; their mapped bones on the source
                     var fromParentBoneIndex = copyToSkeleton.GetParentBoneIndex(i);
                     var boneIndexHandSelf = boneSettings.SelectedRelativeBone.BoneIndex;
-                    if (fromParentBoneIndex == -1 || boneIndexHandSelf == i || boneIndexHandSelf < 0 || boneIndexHandSelf >= copyToSkeleton.BoneCount ||
-                        mappedIndex.Value < 0 || mappedIndex.Value >= copyFromSkeleton.BoneCount)
+                    if (fromParentBoneIndex == -1 || boneIndexHandSelf == i || boneIndexHandSelf < 0 || boneIndexHandSelf >= copyToSkeleton.BoneCount)
+                        continue;
+                    if (MappedSourceBone(boneIndexHandSelf, copyFromSkeleton) is not { } sourceHand)
                         continue;
 
-                    var boneIndexHandSource = BoneHelper_new.GetMappedIndex(_bones, boneIndexHandSelf);
-                    if (boneIndexHandSource == null || boneIndexHandSource.Value < 0 || boneIndexHandSource.Value >= copyFromSkeleton.BoneCount)
-                        continue;
-
-                    var self = copyFromFrame.GetSkeletonAnimatedWorld(copyFromSkeleton, mappedIndex.Value);
-                    var hand = copyFromFrame.GetSkeletonAnimatedWorld(copyFromSkeleton, boneIndexHandSource.Value);
+                    var self = copyFromFrame.GetSkeletonAnimatedWorld(copyFromSkeleton, sourceAttachment);
+                    var hand = copyFromFrame.GetSkeletonAnimatedWorld(copyFromSkeleton, sourceHand);
                     (self * Matrix.Invert(hand)).Decompose(out var _, out var _, out var offsetInHandSpace);
 
                     var desiredBonePosWorld = Matrix.CreateTranslation(offsetInHandSpace) * GetAnimatedWorldTransform(copyToSkeleton, targetFrame, boneIndexHandSelf);
 
                     // Reapply offsets
-                    desiredBonePosWorld = MathUtil.CreateRotation(new Vector3((float)boneSettings.RotationOffset.X.Value, (float)boneSettings.RotationOffset.Y.Value, (float)boneSettings.RotationOffset.Z.Value)) *
-                        desiredBonePosWorld *
-                        Matrix.CreateTranslation(new Vector3((float)boneSettings.TranslationOffset.X.Value, (float)boneSettings.TranslationOffset.Y.Value, (float)boneSettings.TranslationOffset.Z.Value));
-
-                    var parentWorld = GetAnimatedWorldTransform(copyToSkeleton, targetFrame, fromParentBoneIndex);
-                    var bonePositionLocalSpace = desiredBonePosWorld * Matrix.Invert(parentWorld);
-                    bonePositionLocalSpace.Decompose(out var _, out var _, out var bonePosition);
-
-                    targetFrame.Position[i] = bonePosition;
+                    var (rotationOffset, translationOffset) = OffsetsOf(boneSettings);
+                    desiredBonePosWorld = MathUtil.CreateRotation(rotationOffset) * desiredBonePosWorld * Matrix.CreateTranslation(translationOffset);
+                    SetFromWorld(copyToSkeleton, targetFrame, i, fromParentBoneIndex, desiredBonePosWorld, setRotation: false);
                 }
             }
         }
