@@ -124,7 +124,7 @@ namespace GameWorld.Core.SceneNodes
 
         public static string GetSkeletonName(ISceneNode result)
         {
-            var output = new List<string>();
+            var output = new List<string?>();
 
             var nodeQueue = new Queue<ISceneNode>();
             nodeQueue.Enqueue(result);
@@ -135,13 +135,11 @@ namespace GameWorld.Core.SceneNodes
                     nodeQueue.Enqueue(child);
 
                 if (item is Rmv2ModelNode modelNode)
-                    output.Add(modelNode.GetMeshNodes(0).First().Geometry.SkeletonName);
+                    output.Add(modelNode.GetMeshNodes(0).FirstOrDefault()?.Geometry.SkeletonName);
             }
 
-            var potentialSkeletons = output.Where(x => string.IsNullOrWhiteSpace(x) == false);
-            if (output.Count == 0)
-                return "";
-            return potentialSkeletons.First();
+            // A static model has a blank skeleton name: blank when no model has one
+            return output.FirstOrDefault(x => string.IsNullOrWhiteSpace(x) == false) ?? "";
         }
 
         public static bool AreAllNodesVisible(Rmv2ModelNode searchStart)

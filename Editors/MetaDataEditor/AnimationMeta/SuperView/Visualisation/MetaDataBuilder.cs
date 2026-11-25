@@ -329,7 +329,8 @@ namespace Editors.AnimationMeta.SuperView.Visualisation
                 return null;
             }
 
-            // A prop whose animation or skeleton is missing is still drawn, at the tag, without its own animation.
+            // A prop whose animation or skeleton is missing, or whose model has no skeleton, is still drawn, at the tag,
+            // without its own animation.
             var animationPath = string.IsNullOrWhiteSpace(animationName) ? null : _packFileService.FindFile(animationName);
             if (animationPath == null && !string.IsNullOrWhiteSpace(animationName))
                 Problem(tag, "SuperView.Problems.MissingPropAnimation", animationName);
@@ -342,6 +343,12 @@ namespace Editors.AnimationMeta.SuperView.Visualisation
 
             // Configure animation
             var skeletonName = animationPath == null ? null : SceneNodeHelper.GetSkeletonName(loadedNode);
+            if (skeletonName == "")
+            {
+                Problem(tag, "SuperView.Problems.StaticPropAnimation", modelName);
+                skeletonName = null;
+                animationPath = null;
+            }
             var skeletonFile = skeletonName == null ? null : _skeletonAnimationLookUpHelper.GetSkeletonFileFromName(skeletonName);
             if (skeletonName != null && skeletonFile == null)
             {

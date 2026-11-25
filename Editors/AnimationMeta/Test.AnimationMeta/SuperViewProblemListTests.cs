@@ -83,6 +83,24 @@ namespace Test.AnimationMeta
             Assert.That(Drawn, Has.Count.EqualTo(before));
         }
 
+        // A static model has no skeleton for the prop's animation to play on. Looking for one used to throw, so the prop
+        // was not drawn at all.
+        [Test]
+        public void AStaticPropModelWithAnAnimation_IsDrawnWithoutTheAnimation()
+        {
+            const string staticModel = @"variantmeshes\wh_variantmodels\hu1\emp\emp_props\emp_karl_franz_hammer_2h_01.rigid_model_v2";
+            _runner.LoadPackFile(PathHelper.GetDataFile("Karl_and_celestialgeneral.pack"), false);
+            var before = Drawn.Count;
+            var prop = Tag("ANIMATED_PROP_14", 1);
+            Assert.That(prop.Variables.Single(x => x.FieldName == "Animation Name").ValueAsString, Is.Not.Empty);
+
+            Set(prop, "Model Name", staticModel);
+
+            Assert.That(_builder.Problems.Where(x => x.Source == prop._input).Select(x => (x.ReasonKey, x.Detail)),
+                Is.EqualTo(new[] { ("SuperView.Problems.StaticPropAnimation", staticModel) }));
+            Assert.That(Drawn, Has.Count.EqualTo(before));
+        }
+
         // A prop that throws while it is built used to leave its animation player registered and running, one more on every
         // rebuild. A file that isn't an animation makes the prop throw after its model is loaded.
         [Test]
