@@ -3,10 +3,6 @@ const documentationPages = [
     { title: 'Getting Started', fileName: 'GettingStarted.html' },
     { title: 'Camera Control', fileName: 'CameraControl.html' },
     { title: 'PackFile Handling', fileName: 'PackFileHandling.html' },
-    { title: 'glTF/GLB Export', fileName: 'GltfExport.html' },
-    { title: 'Music Project Editor', fileName: 'MusicProjectEditor.html' },
-    { title: 'BMD Editor', fileName: 'BmdEditor.html' },
-    { title: 'Rider Animation Editor', fileName: 'RiderAnimationEditor.html' },
     {
         title: 'Kitbashing',
         children: [
@@ -14,6 +10,30 @@ const documentationPages = [
             { title: 'Mesh Fitter', fileName: 'Kitbash_MeshFitter.html' },
             { title: 'Pin Tool', fileName: 'Kitbash_PinTool.html' },
             { title: 'Photo Studio', fileName: 'Kitbash_PhotoStudio.html' }
+        ]
+    },
+    {
+        title: 'Animation',
+        children: [
+            { title: 'Rider Animation Editor', fileName: 'RiderAnimationEditor.html' }
+        ]
+    },
+    {
+        title: 'Audio',
+        children: [
+            { title: 'Music Project Editor', fileName: 'MusicProjectEditor.html' }
+        ]
+    },
+    {
+        title: 'Maps and Scenes',
+        children: [
+            { title: 'BMD Editor', fileName: 'BmdEditor.html' }
+        ]
+    },
+    {
+        title: 'Import and Export',
+        children: [
+            { title: 'glTF/GLB Export', fileName: 'GltfExport.html' }
         ]
     }
 ];
