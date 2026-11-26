@@ -512,7 +512,6 @@
     "MountAnimationCreator.Reset.Confirm":  "Recommencer avec un éditeur d'animations de cavalier vide ? Tout ce qui n'est pas enregistré est perdu.",
     "TextureEditor.Buttons.ImageDetails":  "Image Details",
     "TextureEditor.Labels.ImagePath":  "Image Path:",
-    "TextureEditor.Labels.UvChannels":  "Uv Channels",
     "TextureEditor.Labels.Format":  "Format",
     "TextureEditor.Labels.Width":  "Width",
     "TextureEditor.Labels.Height":  "Height",
