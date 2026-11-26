@@ -15,6 +15,7 @@ const documentationPages = [
     {
         title: 'Animation',
         children: [
+            { title: 'SuperView and META files', fileName: 'SuperView.html' },
             { title: 'Rider Animation Editor', fileName: 'RiderAnimationEditor.html' }
         ]
     },
