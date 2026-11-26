@@ -28,6 +28,7 @@ const documentationPages = [
         title: 'Audio',
         children: [
             { title: 'Audio Editor', fileName: 'AudioEditor.html' },
+            { title: 'Audio Explorer', fileName: 'AudioExplorer.html' },
             { title: 'Music Project Editor', fileName: 'MusicProjectEditor.html' }
         ]
     },

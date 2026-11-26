@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="DocumentationShared.css">
+    <script src="DocumentationShared.js" defer></script>
+</head>
+<body>
+    <h1>Audio Explorer</h1>
+
+    <h2>What it's for</h2>
+    <p>The game's sound banks (<code>.bnk</code>) can't be read as they are: they hold Wwise objects that refer to each
+    other by number. An event points to actions, actions to containers, containers to sounds, and the sounds to
+    <code>.wem</code> audio files. Voice lines are chosen through a tree of States.</p>
+    <p>The Audio Explorer reads the sound banks in the loaded packs and shows any event as that tree, down to the sounds,
+    which you can play and export. Use it to find which sound an event plays, hear a voice line, see how vanilla sets up
+    an event before you make your own with the <a href="AudioEditor.html">Audio Editor</a>, or check that a mod's
+    banks loaded as you expect.</p>
+
+    <h2>Opening it</h2>
+    <ul>
+        <li>Load the game's packs, and any mod packs whose audio you want to see.</li>
+        <li>Open it from <b>Tools &rarr; Audio Explorer</b>.</li>
+    </ul>
+    <p>Sound effects are always loaded. Voice lines are per language: under <b>Languages</b>, tick the ones you want and
+    select <b>Load Languages</b>.</p>
+
+    <h2>Finding an event</h2>
+    <p>Pick what to search by:</p>
+    <ul>
+        <li><b>Search by Action Event</b> - events triggered by name, such as <code>Play_...</code> events.</li>
+        <li><b>Search by Dialogue Event</b> - voice line events.</li>
+        <li><b>Search by VO__Actor</b> - voice actors. Picking one shows every Dialogue Event, cut down to that actor's
+        lines.</li>
+        <li><b>Search by ID</b> - any Wwise object, by its id.</li>
+    </ul>
+    <p>Then type in the box to filter the list, and pick an entry. Events are listed with the bank they are in, for
+    example <code>Play_... (battle_individual_magic.bnk)</code>, so an event that more than one bank holds shows up once
+    per bank. The Music Script Viewer can also send an event name here: right-click a string in its <b>Strings</b>
+    tab.</p>
+
+    <h2>The Wwise object tree</h2>
+    <p><b>Wwise Object Hierarchy Graph</b> shows the picked event and everything under it: actions, containers, and the
+    sounds at the end of each branch. For a Dialogue Event, the branches are the States that pick each line.</p>
+    <ul>
+        <li>Select a node to see its data under <b>Wwise Object Data</b>. For a sound, this also shows the containers above
+        it. If the sound's <code>.wem</code> isn't in the loaded packs, the data starts with a line saying so.</li>
+        <li>Selecting a sound shows its waveform. Select <b>Play</b> to hear it, or double-click the sound.</li>
+        <li>Right-click a sound and select <b>Export as .wav...</b> or <b>Export as .wem...</b> to save its audio to your
+        computer.</li>
+        <li>Double-click any other node to expand or collapse it.</li>
+    </ul>
+</body>
+</html>
