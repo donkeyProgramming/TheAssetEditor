@@ -20,6 +20,7 @@ using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
+using Shared.Core.ToolCreation;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.AnimationPack;
 using Shared.Ui.Common;
@@ -33,7 +34,7 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
         public static string Mount => "Mount";
     }
 
-    public class AnimationKeyframeEditorViewModel : EditorHostBase, IDisposable
+    public class AnimationKeyframeEditorViewModel : EditorHostBase, ISaveableEditor, IDisposable
     {
         public override Type EditorViewModelType => typeof(EditorView);
         private readonly AnimationPlayerViewModel _animationPlayerViewModel;
@@ -105,6 +106,9 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
         public NotifyAttr<bool> PasteRotation { get; set; } = new(true);
 
         public NotifyAttr<bool> IsDirty { get; set; } = new(false);
+
+        // Closing the editor asks first while this is set
+        public bool HasUnsavedChanges { get => IsDirty.Value; set => IsDirty.Value = value; }
 
         // The editing sections are greyed out until the model has an animation
         public NotifyAttr<bool> HasAnimation { get; set; } = new(false);
@@ -261,6 +265,7 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
 
             _gizmoToolbox = new(this);
             _eventHub.Register<SelectionChangedEvent>(this, OnSelectionStateChanged);
+            _eventHub.Register<CommandStackChangedEvent>(this, OnCommandStackChanged);
             UpdateSelectedBonesText();
             _copyPastePose = new(this);
             _copyPasteClipboardPose = new(this);
@@ -358,6 +363,13 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
         {
             _gizmoToolbox.HookState(e.NewState);
             UpdateSelectedBonesText();
+        }
+
+        // Every edit to the frames is an undoable command. Selecting bones is one too, but not a mutation
+        private void OnCommandStackChanged(CommandStackChangedEvent e)
+        {
+            if (e.IsMutation)
+                IsDirty.Value = true;
         }
 
         // Bone selection keeps the animation and skeleton it started with; a new one makes it stale
@@ -760,6 +772,12 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
             var bytes = AnimationFile.ConvertToBytes(animFile);
             _packFileSaveService.SaveAs(".anim", bytes);
             IsDirty.Value = false;
+        }
+
+        bool ISaveableEditor.Save()
+        {
+            Save();
+            return !IsDirty.Value;
         }
 
         // Every bone selection change, undo included, comes through SelectionChangedEvent

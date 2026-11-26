@@ -49,8 +49,6 @@ namespace AnimationEditor.AnimationKeyframeEditor
 
         private void OnModifiedBonesEvent(BoneSelectionState state)
         {
-            _parent.IsDirty.Value = _parent.CommandManager.CanUndo();
-
             if (_modifiedFrameNr == state.CurrentFrame)
             {
                 _modifiedBones = _modifiedBones.Union(state.ModifiedBones).ToList();
@@ -66,8 +64,6 @@ namespace AnimationEditor.AnimationKeyframeEditor
 
         private void OnSelectionChanged(ISelectionState state, bool sendEvent)
         {
-            _parent.IsDirty.Value = _parent.CommandManager.CanUndo();
-
             if (state is BoneSelectionState boneSelectionState)
             {
                 if (_previousSelectedBones == null || boneSelectionState.SelectedBones.Count > 0)
