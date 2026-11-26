@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="DocumentationShared.css">
+    <script src="DocumentationShared.js" defer></script>
+</head>
+<body>
+    <h1>Audio Editor</h1>
+
+    <h2>What it's for</h2>
+    <p>Warhammer 3 plays its sounds through Wwise. The audio itself is in <code>.wem</code> files, and sound banks
+    (<code>.bnk</code>) hold the events the game triggers and what each event plays. There are two kinds of events:</p>
+    <ul>
+        <li><b>Action Events</b> are triggered by name: an ability's sound, a movie's audio, a quest battle speech. Each
+        one plays its audio.</li>
+        <li><b>Dialogue Events</b> are the voice lines (VO) units and characters speak, such as the line a lord says when
+        ordered to attack. One Dialogue Event holds the lines of every voice in the game. The game picks a line by
+        States: which voice actor is speaking, their culture, and so on.</li>
+    </ul>
+    <p>The Audio Editor lets you add events and voice lines without Wwise. You build an Audio Project
+    (<code>.aproj</code>): which events your mod adds, and which <code>.wav</code> files each one plays. Compiling the
+    project writes the sound banks, the <code>.wem</code> files and the event data the game needs into your mod. A
+    typical use is giving a new lord or unit their own voice.</p>
+    <p>For a culture's music, use the <a href="MusicProjectEditor.html">Music Project Editor</a> instead.</p>
+    <p>Workflow:
+        <br>
+        <b>Create a project => Add wavs to the editable pack => Add events and voice lines => Compile => Ship the editable pack</b>
+    </p>
+
+    <h2>Before you start</h2>
+    <ul>
+        <li>Load the game's packs. The editor reads the vanilla sound banks from them.</li>
+        <li>Select an editable pack. The project and everything Compile makes are saved into it.</li>
+        <li>Add your <code>.wav</code> files to the editable pack. The editor only lists wavs from the editable pack.</li>
+        <li>Open the editor from <b>Tools &rarr; Audio Editor</b>.</li>
+    </ul>
+
+    <h2>Projects</h2>
+    <p>The editor's <b>File</b> menu:</p>
+    <ul>
+        <li><b>New Audio Project</b> - asks for a <b>Name</b>, a <b>Location</b> in the pack (<code>audio\audio_projects</code>
+        by default) and the game <b>Language</b> the voice lines are for.</li>
+        <li><b>Open Audio Project</b> - picks an <code>.aproj</code> from the loaded packs.</li>
+        <li><b>Save Audio Project</b> - saves the project to the editable pack.</li>
+        <li><b>Compile Audio Project</b> - saves, then compiles. See <a href="#compiling">Compiling</a>.</li>
+        <li><b>Refresh Source Ids</b> - gives every audio file in the project a new id that no loaded sound bank uses, then
+        saves. Use it if your audio clashes with another mod's.</li>
+    </ul>
+
+    <h2>The editor window</h2>
+    <p>Left side:</p>
+    <ul>
+        <li><b>Audio Project Explorer</b> - the project as a tree: each sound bank, with its Action Events and Dialogue
+        Events, and the State Groups. Select an item here to work on it. The search box and the filters narrow the
+        tree: by Dialogue Event type or profile, <b>Show Edited Items Only</b>, and showing or hiding Action Events and
+        Dialogue Events.</li>
+        <li><b>Audio Files Explorer</b> - the <code>.wav</code> files in the editable pack.</li>
+        <li>The waveform of the selected audio file, with <b>Play</b> and <b>Pause</b>.</li>
+    </ul>
+    <p>Right side:</p>
+    <ul>
+        <li><b>Audio Project Editor</b> - the row you are making: an event name, or a State for each column.</li>
+        <li><b>Settings</b> - the audio files the row plays, and how they are played.</li>
+        <li><b>Audio Project Viewer</b> - the rows already in the project for the selected item.</li>
+    </ul>
+
+    <h2>Adding a row</h2>
+    <ol>
+        <li>Select an item in the Audio Project Explorer: an Action Event group such as <b>Battle Abilities</b>, a Dialogue
+        Event, or a State Group.</li>
+        <li>Fill in the row in the Audio Project Editor. See below for what each kind of row holds.</li>
+        <li>Select wavs in the Audio Files Explorer, then <b>Set Audio Files</b> to use them, or <b>Add to Audio Files</b>
+        to add them to the ones already set.</li>
+        <li>Check the <a href="#settings">Settings</a>.</li>
+        <li>Select <b>Add Row</b> (Ctrl+Q). The row moves to the Audio Project Viewer.</li>
+    </ol>
+
+    <h3>Action Events</h3>
+    <p>The row is the event's name. It always starts with <code>Play_</code>: the editor puts the prefix back if it is
+    removed. The game finds the event by this name, so use the name your mod's database or script triggers.</p>
+    <p>The groups are <b>Battle Abilities</b>, <b>Battle Magic</b>, <b>Battle Advice</b>, <b>Diplomacy Lines</b>,
+    <b>Movies</b>, <b>Music</b> and <b>Quest Battle Speech</b>, each listed under the sound bank it goes into.</p>
+    <p>A <b>Movies</b> row has a <b>Browse Movie</b> button: pick the <code>.ca_vp8</code> movie, and the event is named
+    after its path. That name can't be edited, because the game finds a movie's audio by the movie's path.</p>
+
+    <h3>Dialogue Events</h3>
+    <p>The row has a column for each State Group the Dialogue Event uses. Pick a State in each one; <b>Any</b> matches
+    every State. For example, a line for your new lord picks your voice actor in the actor column and leaves the rest at
+    Any. <b>Show Modded States Only</b> lists only the States your project adds.</p>
+
+    <h3>State Groups</h3>
+    <p>The row is the name of a new State, such as your own voice actor. Once added, it can be picked in Dialogue Event
+    rows.</p>
+
+    <h2 id="settings">Settings</h2>
+    <p><b>Audio Files</b> lists the files the row plays, with their names and paths. Select files and press Delete or
+    <b>Remove Audio Files</b> to take them out.</p>
+    <p>With more than one file, the row becomes a container, and the <b>Hirc Settings</b> become available to say how it
+    picks and plays them. Hover each setting for what it does. The main ones:</p>
+    <ul>
+        <li><b>Container Type</b> - <b>Random</b> or <b>Sequence</b>.</li>
+        <li><b>Random Type</b> - <b>Standard</b>, or <b>Shuffle</b>, which plays every file once before repeating one.</li>
+        <li><b>Repetition Interval</b> - how many other files must play before one can repeat.</li>
+        <li><b>Play Mode</b> - <b>Step</b> plays one file per trigger, <b>Continuous</b> the whole list.</li>
+        <li><b>Looping Type</b>, <b>Number of Loops</b>, <b>Transition Type</b> and <b>Transition Duration</b> - looping
+        and crossfades.</li>
+    </ul>
+    <p><b>Set Recommended VO Settings</b> (Ctrl+R) sets them to what suits voice lines. <b>Reset Settings</b> puts them
+    back to the defaults.</p>
+    <p>With <b>Show Settings from Audio Project Viewer</b> ticked, selecting a row in the viewer shows that row's
+    settings.</p>
+
+    <h2>Changing rows</h2>
+    <ul>
+        <li><b>Edit Row</b> (Ctrl+E) - takes the selected row out of the project and puts it back in the Audio Project
+        Editor. Add it again when you are done.</li>
+        <li><b>Remove Row</b> (Delete or Backspace) - removes the selected rows.</li>
+        <li>Copy (Ctrl+C) and Paste (Ctrl+V), also on the right-click menu - copy Dialogue Event rows, and paste them into
+        another Dialogue Event that uses the same State Groups.</li>
+    </ul>
+
+    <h2 id="compiling">Compiling</h2>
+    <p><b>Compile Audio Project</b> saves the project, then writes into the editable pack, under
+    <code>audio\wwise\&lt;language&gt;</code> (music under <code>audio\wwise</code>):</p>
+    <ul>
+        <li>a <code>.bnk</code> for each sound bank the project uses</li>
+        <li>the wavs, encoded to <code>.wem</code></li>
+        <li>an event data <code>.dat</code></li>
+    </ul>
+    <p>For Dialogue Events it writes two more banks for each sound bank, because every voice mod adds to the same vanilla
+    Dialogue Events, and the game only uses one copy of each:</p>
+    <ul>
+        <li><code>..._1_&lt;project&gt;_for_testing.bnk</code> - your Dialogue Events merged with vanilla's. Use it to test
+        your mod on its own.</li>
+        <li><code>..._for_merging.bnk</code> - your Dialogue Events alone, to give to whoever makes the merged bank that
+        players use with several voice mods.</li>
+    </ul>
+
+    <h2>Tools</h2>
+    <p>The editor's <b>Tools</b> menu:</p>
+    <ul>
+        <li><b>Dialogue Event Merger</b> - merges the Dialogue Events of the <code>_for_merging</code> banks in the loaded
+        packs with vanilla's, into one bank per sound bank, named <code>..._0_&lt;suffix&gt;.bnk</code>. Enter the
+        <b>SoundBank Suffix</b> and tick the modded banks to merge. Banks load so that this one is used over each mod's
+        testing bank.</li>
+        <li><b>Audio Project Merger</b> - merges one Audio Project (<b>Merging Audio Project Path</b>) into another
+        (<b>Base Audio Project Path</b>), and saves the result under a new name.</li>
+        <li><b>Audio Project Converter</b> - makes an Audio Project out of the Dialogue Events in existing
+        <code>.bnk</code> files on your computer. It searches them for the voice actors whose keys contain the <b>VO Actor
+        Substring</b> (several can be given, separated by commas), and needs a folder of the <code>.wem</code> files they
+        use. For banks made in a Wwise project, tick <b>Converting Soundbanks from Wwise Project</b> and give the
+        project's <code>SoundbanksInfo.xml</code>. Hover each field for more.</li>
+    </ul>
+</body>
+</html>
