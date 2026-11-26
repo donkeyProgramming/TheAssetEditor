@@ -597,7 +597,6 @@
 
   "ImportWindow.Title": "ImportWindow",
   "ImportWindow.SelectedFile": "Selected File",
-  "ImportWindow.CreateImportProject": "Create Import project",
   "ImportWindow.AvailableImporters": "Available Importers",
   "ImportWindow.ImporterSettings": "Importer Settings:",
   "ImportWindow.ImportButton": "Import",
@@ -629,7 +628,6 @@
   "ExportWindow.Title": "Export",
   "ExportWindow.SystemPath": "System Path",
   "ExportWindow.Browse": "Browse",
-  "ExportWindow.CreateImportProject": "Create Import project",
   "ExportWindow.AvailableExporters": "Available Exporters",
   "ExportWindow.ExportButton": "Export",
 

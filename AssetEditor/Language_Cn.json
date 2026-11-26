@@ -597,7 +597,6 @@
 
   "ImportWindow.Title": "导入",
   "ImportWindow.SelectedFile": "选中文件",
-  "ImportWindow.CreateImportProject": "创建导入项目",
   "ImportWindow.AvailableImporters": "可用导入器",
   "ImportWindow.ImporterSettings": "导入器设置:",
   "ImportWindow.ImportButton": "导入",
@@ -629,7 +628,6 @@
   "ExportWindow.Title": "导出",
   "ExportWindow.SystemPath": "系统路径",
   "ExportWindow.Browse": "浏览",
-  "ExportWindow.CreateImportProject": "创建导入项目",
   "ExportWindow.AvailableExporters": "可用导出器",
   "ExportWindow.ExportButton": "导出",
 

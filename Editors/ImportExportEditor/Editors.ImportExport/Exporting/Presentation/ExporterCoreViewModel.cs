@@ -27,7 +27,6 @@ namespace Editors.ImportExport.Exporting.Presentation
         [ObservableProperty] ObservableCollection<IExporterViewModel> _possibleExporters = [];
         [ObservableProperty] IExporterViewModel? _selectedExporter;
         [ObservableProperty] string _systemPath = "";
-        [ObservableProperty] bool _createImportProject = true;
 
         public ExporterCoreViewModel(IEnumerable<IExporterViewModel> exporterViewModels)
         {
