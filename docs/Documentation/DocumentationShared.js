@@ -43,7 +43,8 @@ const documentationPages = [
     {
         title: 'Import and Export',
         children: [
-            { title: 'glTF/GLB Export', fileName: 'GltfExport.html' }
+            { title: 'glTF/GLB Export', fileName: 'GltfExport.html' },
+            { title: 'glTF/GLB Import', fileName: 'GltfImport.html' }
         ]
     }
 ];

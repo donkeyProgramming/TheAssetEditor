@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="DocumentationShared.css">
+    <script src="DocumentationShared.js" defer></script>
+</head>
+<body>
+    <h1>Importing models from glTF and GLB</h1>
+
+    <h2>What it's for</h2>
+    <p>glTF (<code>.gltf</code>) and GLB (<code>.glb</code>) are the standard formats for exchanging 3D models, and
+    Blender and most other 3D programs can export them. The glTF importer turns one into game files: an
+    <code>.rigid_model_v2</code> model, its textures as <code>.dds</code>, and its animations as <code>.anim</code>
+    files. Use it to bring a model you made or edited in Blender into your mod.</p>
+    <p>The usual round trip is to export a game model with <a href="GltfExport.html">glTF/GLB Export</a>, edit it in
+    Blender, then import it again. Models from outside the game can be imported too.</p>
+
+    <h2>Import a model</h2>
+    <ol>
+        <li>Load the game's packs. The importer needs the game's skeletons.</li>
+        <li>In the PackFile explorer, right-click the folder in your own pack where the model should go.</li>
+        <li>Select <b>Import &gt; Advanced Import</b>.</li>
+        <li>Pick the <code>.gltf</code> or <code>.glb</code> file on your computer.</li>
+        <li>Check the settings (see below) and select <b>Import</b>.</li>
+    </ol>
+    <p>Everything is made first and written to the pack in one go, so an import that fails or is cancelled leaves the
+    pack untouched. When it is done, a list shows what it had to change, if anything.</p>
+
+    <h2>What is written</h2>
+    <ul>
+        <li><code>&lt;file name&gt;.rigid_model_v2</code> in the folder you clicked.</li>
+        <li>The textures, as <code>.dds</code>, in a <code>tex</code> folder under it.</li>
+        <li>One <code>.anim</code> per animation in the file, named <code>&lt;file name&gt;_&lt;animation name&gt;.anim</code>.</li>
+        <li>For a model from outside the game, a new skeleton in <code>animations\skeletons</code>. See
+        <a href="#skeletons">Skeletons</a>.</li>
+    </ul>
+
+    <h2>Settings</h2>
+    <ul>
+        <li><b>Import Meshes</b> - turns every mesh in the file into a mesh of the model.</li>
+        <li><b>Import Materials</b> - turns the textures the materials use into <code>.dds</code> files.
+            <ul>
+                <li><b>Convert Material Map From Blender To TW format</b> - rearranges the channels of a Blender
+                metallic/roughness texture into the game's material map layout.</li>
+                <li><b>Convert Normal Map From Blue To Orange Type</b> - turns a blue normal map, as Blender and Substance
+                Painter make, into the orange two-channel kind Total War uses.</li>
+            </ul>
+        </li>
+        <li><b>Import Animations</b> - makes an <code>.anim</code> of every animation in the file.
+            <ul>
+                <li><b>Detect animation frame rate</b> - uses the frame rate of the file's evenly spaced keys, so animations
+                Blender baked at the scene's rate aren't resampled again. When it can't tell, it uses <b>Number of Key
+                Samples Per Second</b>.</li>
+                <li><b>Number of Key Samples Per Second</b> - how many frames a second the animations get. 20 by
+                default.</li>
+            </ul>
+        </li>
+        <li><b>New skeleton name</b> - see <a href="#skeletons">Skeletons</a>.</li>
+        <li><b>Source front direction</b> - which way the model faces in the file. Standard glTF faces +Z; Unreal and PSK
+        models face +X. The importer doesn't guess.</li>
+        <li><b>Scale to humanoid01 size</b> - for a model that gets a new skeleton: measures its head and feet and scales
+        the model, skeleton and animations to the size of the game's <code>humanoid01</code>. Off, the file's own size
+        is kept.</li>
+        <li><b>Overwrite existing files</b> - replaces files the import writes that are already in the pack. Off, the
+        import stops and writes nothing if any of them exist.</li>
+    </ul>
+
+    <h2 id="skeletons">Skeletons</h2>
+    <p>A model exported by AssetEditor has a node named <code>//skeleton//</code> followed by the name of the game
+    skeleton it uses. The importer skins the model to that game skeleton, so it plays the game's animations for it. Keep
+    that node when you edit the model.</p>
+    <p>A skinned model without that node, for example one made from scratch, gets a new skeleton built from its own
+    armature. It is named after <b>New skeleton name</b>; left empty, the name comes from the file's skin, armature or
+    file name. A model with neither the node nor a skin is imported as a static model.</p>
+    <p>If the node names a skeleton that isn't in the loaded packs, a skinned model gets a new skeleton of that name,
+    and a model without a skin can't be imported. Check that the right game is selected and its packs are loaded.</p>
+
+    <h2>Limits and changes</h2>
+    <ul>
+        <li>A mesh with more than 65,536 vertices is split into several meshes.</li>
+        <li>A vertex can only be weighted to 4 bones. Extra weights are dropped, and the list at the end says how many
+        vertices lost how much.</li>
+        <li>The game has no true transparency. If any material uses glTF's BLEND mode, no materials or textures are
+        imported; the rest of the file still is.</li>
+    </ul>
+</body>
+</html>
