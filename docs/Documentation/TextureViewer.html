@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="DocumentationShared.css">
+    <script src="DocumentationShared.js" defer></script>
+</head>
+<body>
+    <h1>Texture Viewer</h1>
+
+    <h2>What it's for</h2>
+    <p>Total War's textures are <code>.dds</code> files. Most of them pack several things into one image: a normal map
+    keeps its directions in particular channels, and a material map holds different surface properties in its red,
+    green, blue and alpha channels. Looking at the colour image alone often tells you little.</p>
+    <p>The Texture Viewer shows a texture, each of its colour channels on its own, and its format, size and mipmap count.
+    Use it to check what a texture holds, or whether yours was saved in the right format, before you look further. It
+    only views textures; to edit one, export it, edit it in an image editor, and convert it back.</p>
+
+    <h2>Opening a texture</h2>
+    <p>Double-click a <code>.dds</code>, <code>.png</code> or <code>.jpeg</code> in the PackFile explorer.</p>
+
+    <h2>The viewer</h2>
+    <ul>
+        <li>The texture fills the left side. <b>Image Path</b> under it shows where it is in the packs.</li>
+        <li>On the right are its <b>Format</b> (the pixel format it decodes to, such as <code>Rgba32</code>),
+        <b>Width</b>, <b>Height</b> and <b>Num MipMaps</b>.</li>
+        <li>Below them are small previews of the texture as a whole (RGBA) and of its red, green and blue channels. Pick
+        one to show it large.</li>
+        <li><b>Image Details</b> opens a window with everything the file's header holds, such as bits per pixel, whether
+        it is compressed, and for a <code>.dds</code> its pixel format, including the FourCC compression code (such as
+        <code>DXT5</code>), and its DXGI format.</li>
+    </ul>
+
+    <h2>Exporting a texture as PNG</h2>
+    <p>Right-click a <code>.dds</code> in the PackFile explorer and select <b>Export &gt; Advanced Export</b>, then pick an
+    exporter:</p>
+    <ul>
+        <li><b>Dds_to_Png</b> - the texture as it is.</li>
+        <li><b>Dds_to_MaterialPng</b> - for a material map: can rearrange its channels into the metallic/roughness layout
+        Blender uses.</li>
+        <li><b>Dds_to_NormalPng</b> - for a normal map: rebuilds the full direction from the game's two channels and saves
+        an ordinary blue normal map.</li>
+    </ul>
+    <p>The glTF importer converts these back when you bring a model in. See
+    <a href="GltfImport.html">glTF/GLB Import</a>.</p>
+</body>
+</html>
