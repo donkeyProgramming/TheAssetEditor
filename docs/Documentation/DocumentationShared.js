@@ -19,6 +19,7 @@ const documentationPages = [
             { title: 'Animation Pack Editor', fileName: 'AnimationPackEditor.html' },
             { title: 'Campaign Animation Set Editor', fileName: 'CampaignAnimationSetEditor.html' },
             { title: 'Skeleton Tool', fileName: 'SkeletonTool.html' },
+            { title: 'Animation ReTarget Tool', fileName: 'AnimationRetargetTool.html' },
             { title: 'Rider Animation Editor', fileName: 'RiderAnimationEditor.html' }
         ]
     },
