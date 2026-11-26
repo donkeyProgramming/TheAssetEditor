@@ -33,9 +33,10 @@ const documentationPages = [
         ]
     },
     {
-        title: 'Maps and Scenes',
+        title: 'Maps, Scenes and Effects',
         children: [
-            { title: 'BMD Editor', fileName: 'BmdEditor.html' }
+            { title: 'BMD Editor', fileName: 'BmdEditor.html' },
+            { title: 'VFX Editor', fileName: 'VfxEditor.html' }
         ]
     },
     {
