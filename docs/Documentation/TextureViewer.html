@@ -45,5 +45,24 @@
     </ul>
     <p>The glTF importer converts these back when you bring a model in. See
     <a href="GltfImport.html">glTF/GLB Import</a>.</p>
+
+    <h2>Converting a PNG back to DDS</h2>
+    <ol>
+        <li>In the PackFile explorer, right-click the folder in your own pack where the texture should go.</li>
+        <li>Select <b>Import &gt; Advanced Import</b>, and pick the <code>.png</code> (or <code>.jpg</code>) on your
+        computer. The <b>Png_to_Dds</b> importer is picked for it.</li>
+        <li>Check the settings and select <b>Import</b>. The texture is written to that folder with the same name, as a
+        <code>.dds</code> with mipmaps.</li>
+    </ol>
+    <ul>
+        <li><b>Texture type</b> - <code>base_colour</code>, <code>material_map</code>, <code>normal</code> or
+        <code>mask</code>. It sets the compression the game uses for that kind of texture. It is guessed from the file
+        name, so a file named like the game's textures gets the right one.</li>
+        <li><b>Convert from Blender's layout</b> - for a material map or normal map: converts it back from the layout
+        <b>Dds_to_MaterialPng</b> and <b>Dds_to_NormalPng</b> export, and Blender uses. Turn it off for an image already
+        in the game's layout, such as one exported with <b>Dds_to_Png</b>.</li>
+        <li><b>Overwrite existing file</b> - replace the <code>.dds</code> if it is already in the pack. When off, the
+        import stops and writes nothing.</li>
+    </ul>
 </body>
 </html>
