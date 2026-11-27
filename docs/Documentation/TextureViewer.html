@@ -22,8 +22,9 @@
     <h2>The viewer</h2>
     <ul>
         <li>The texture fills the left side. <b>Image Path</b> under it shows where it is in the packs.</li>
-        <li>On the right are its <b>Format</b> (the pixel format it decodes to, such as <code>Rgba32</code>),
-        <b>Width</b>, <b>Height</b> and <b>Num MipMaps</b>.</li>
+        <li>On the right are its <b>Format</b>, <b>Width</b>, <b>Height</b> and <b>Num MipMaps</b>. Format is how the
+        file is stored: for a compressed <code>.dds</code> its compression, such as <code>DXT5</code> or
+        <code>BC1_UNORM_SRGB</code>; for anything else its pixel format, such as <code>Rgba32</code>.</li>
         <li>Below them are small previews of the texture as a whole (RGBA) and of its red, green, blue and alpha (A)
         channels. Pick one to show it large. The alpha preview is inverted: fully opaque is black, fully transparent is
         white.</li>

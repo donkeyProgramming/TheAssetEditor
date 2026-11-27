@@ -68,10 +68,27 @@ namespace GameWorld.Core.Utility
             }
         }
 
+        // The format the file is stored in, such as DXT5 or BC7_UNORM, rather than the one it decodes to (Format).
+        // An uncompressed or non-DDS image is stored as it decodes.
+        public string StoredFormat
+        {
+            get
+            {
+                if (!IsDdsImage)
+                    return Format.ToString();
+                if (Header_PixelFormat.FourCC == CompressionAlgorithm.DX10)
+                    return Header10_DxgiFormat.ToString().Replace("DXGI_FORMAT_", "");
+                if (Header_PixelFormat.FourCC != CompressionAlgorithm.None)
+                    return Header_PixelFormat.FourCC.ToString().Replace("D3DFMT_", "");
+                return Format.ToString();
+            }
+        }
+
         public string GetAsText()
         {
             var sb = new StringBuilder();
-            sb.AppendLine($"Format: '{Format}' ");
+            sb.AppendLine($"Stored format: '{StoredFormat}' ");
+            sb.AppendLine($"Decoded format: '{Format}' ");
             sb.AppendLine($"Width: '{Width}' ");
             sb.AppendLine($"Height: '{Height}' ");
             sb.AppendLine($"BitsPerPixel: '{BitsPerPixel}' ");
