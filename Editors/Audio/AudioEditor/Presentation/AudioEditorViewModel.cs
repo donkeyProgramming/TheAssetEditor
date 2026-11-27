@@ -4,7 +4,9 @@ using CommunityToolkit.Mvvm.Input;
 using Editors.Audio.AudioEditor.Commands.Dialogs;
 using Editors.Audio.AudioEditor.Core;
 using Editors.Audio.AudioEditor.Events;
+using Editors.Audio.AudioEditor.Events.AudioProjectEditor.Enablement;
 using Editors.Audio.AudioEditor.Events.AudioProjectExplorer;
+using Editors.Audio.AudioEditor.Events.AudioProjectViewer.Table;
 using Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer;
 using Editors.Audio.AudioEditor.Presentation.AudioProjectEditor;
 using Editors.Audio.AudioEditor.Presentation.AudioProjectExplorer;
@@ -17,7 +19,7 @@ using Shared.Core.ToolCreation;
 
 namespace Editors.Audio.AudioEditor.Presentation
 {
-    public partial class AudioEditorViewModel : ObservableObject, IEditorInterface
+    public partial class AudioEditorViewModel : ObservableObject, IEditorInterface, ISaveableEditor
     {
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly IEventHub _eventHub;
@@ -29,6 +31,10 @@ namespace Editors.Audio.AudioEditor.Presentation
 
         [ObservableProperty] private bool _isAudioProjectLoaded = false;
         [ObservableProperty] private bool _isSettingsBorderVisible = false;
+
+        // The project as it was last loaded or saved. Edits are spread over many commands and windows, so instead of
+        // flagging each one, the project is compared with this.
+        private string _savedAudioProjectJson;
 
         public AudioEditorViewModel(
             IUiCommandFactory uiCommandFactory,
@@ -62,6 +68,11 @@ namespace Editors.Audio.AudioEditor.Presentation
 
             _eventHub.Register<AudioProjectLoadedEvent>(this, OnAudioProjectLoaded);
             _eventHub.Register<AudioProjectExplorerNodeSelectedEvent>(this, OnAudioProjectExplorerNodeSelected);
+
+            // Adding, editing or removing rows is what changes a project; refresh the tab's unsaved marker after each.
+            _eventHub.Register<ViewerTableRowAddRequestedEvent>(this, _ => OnPropertyChanged(nameof(HasUnsavedChanges)));
+            _eventHub.Register<ViewerTableRowRemoveRequestedEvent>(this, _ => OnPropertyChanged(nameof(HasUnsavedChanges)));
+            _eventHub.Register<EditorAddRowButtonEnablementUpdateRequestedEvent>(this, _ => OnPropertyChanged(nameof(HasUnsavedChanges)));
         }
 
         public AudioProjectExplorerViewModel AudioProjectExplorerViewModel { get; }
@@ -73,7 +84,27 @@ namespace Editors.Audio.AudioEditor.Presentation
 
         public string DisplayName { get; set; } = "Audio Editor";
 
-        private void OnAudioProjectLoaded(AudioProjectLoadedEvent e) => IsAudioProjectLoaded = true;
+        public bool HasUnsavedChanges
+        {
+            get
+            {
+                var audioProject = _audioEditorStateService.AudioProject;
+                return audioProject != null && AudioEditorFileService.ToJson(audioProject) != _savedAudioProjectJson;
+            }
+            set { }
+        }
+
+        private void OnAudioProjectLoaded(AudioProjectLoadedEvent e)
+        {
+            IsAudioProjectLoaded = true;
+            MarkSaved();
+        }
+
+        private void MarkSaved()
+        {
+            _savedAudioProjectJson = AudioEditorFileService.ToJson(_audioEditorStateService.AudioProject);
+            OnPropertyChanged(nameof(HasUnsavedChanges));
+        }
 
         private void OnAudioProjectExplorerNodeSelected(AudioProjectExplorerNodeSelectedEvent e)
         {
@@ -85,11 +116,17 @@ namespace Editors.Audio.AudioEditor.Presentation
 
         [RelayCommand] public void NewAudioProject() => _uiCommandFactory.Create<OpenNewAudioProjectWindowCommand>().Execute();
 
-        [RelayCommand] public void SaveAudioProject()
+        [RelayCommand] public void SaveAudioProject() => Save();
+
+        public bool Save()
         {
             var fileName = _audioEditorStateService.AudioProjectFileName;
             var filePath = _audioEditorStateService.AudioProjectFilePath;
-            _audioEditorFileService.Save(_audioEditorStateService.AudioProject, fileName, filePath);
+            if (!_audioEditorFileService.Save(_audioEditorStateService.AudioProject, fileName, filePath))
+                return false;
+
+            MarkSaved();
+            return true;
         }
 
         [RelayCommand] public void LoadAudioProject() => _audioEditorFileService.LoadFromDialog();
