@@ -1013,6 +1013,8 @@
     "AudioFilesExplorer.Tooltips.CollapseExpandTree":  "Collapse / expand the tree.",
     "AudioFilesExplorer.Tooltips.SetAudioFiles":  "Set the selected audio files as the audio files in the Settings.",
     "AudioFilesExplorer.Tooltips.AddToAudioFiles":  "Add the selected audio files to the audio files already set in the Settings.",
+    "AudioFilesExplorer.ImportWavFiles":  "Import .wav files",
+    "AudioFilesExplorer.Tooltips.ImportWavFiles":  "Copy .wav files from your computer into the editable pack, under audio\\wavs, so they appear here.",
     "AudioProjectViewer.EditRow":  "Edit Row",
     "AudioProjectViewer.RemoveRow":  "Remove Row",
     "AudioProjectViewer.ContextMenu.Copy":  "Copy",

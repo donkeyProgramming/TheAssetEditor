@@ -1075,6 +1075,8 @@
   "AudioFilesExplorer.Tooltips.CollapseExpandTree": "折叠/展开树。",
   "AudioFilesExplorer.Tooltips.SetAudioFiles": "将选中的音频文件设置为设置中的音频文件。",
   "AudioFilesExplorer.Tooltips.AddToAudioFiles": "将选中的音频文件添加到设置中已有的音频文件。",
+  "AudioFilesExplorer.ImportWavFiles": "导入 .wav 文件",
+  "AudioFilesExplorer.Tooltips.ImportWavFiles": "将电脑上的 .wav 文件复制到可编辑 Pack 的 audio\\wavs 下，使其显示在此处。",
 
   "AudioProjectViewer.EditRow": "编辑行",
   "AudioProjectViewer.RemoveRow": "移除行",
