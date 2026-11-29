@@ -36,6 +36,10 @@ namespace Shared.Core.PackFiles.Models.Containers
         // it was opened or reloaded) is the first one, the one that keeps a backup.
         private (string Path, PackFileStamp? Stamp)? _lastSave;
 
+        // Deletions, renames and moves since the last save or reload. The files keep reading from this
+        // pack, so GetUnsavedFiles can't see them.
+        private bool _hasUnsavedLayoutChanges;
+
         protected PackFileContainer(string name, PackFileVersion version)
         {
             Name = name;
@@ -64,6 +68,8 @@ namespace Shared.Core.PackFiles.Models.Containers
             var isReadFromThisPack = CreateIsReadFromThisPack();
             return FileList.Values.Where(x => isReadFromThisPack(x) == false).ToList();
         }
+
+        internal bool HasUnsavedChanges() => _hasUnsavedLayoutChanges || GetUnsavedFiles().Count > 0;
 
         private Func<PackFile, bool> CreateIsReadFromThisPack()
         {
@@ -120,6 +126,7 @@ namespace Shared.Core.PackFiles.Models.Containers
 
             // The other program's version is now the one to keep on the next save
             _lastSave = null;
+            _hasUnsavedLayoutChanges = false;
 
             return unsaved.Select(x => x.Value).ToList();
         }
@@ -290,6 +297,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             if (key == null)
                 return null;
             FileList.Remove(key);
+            _hasUnsavedLayoutChanges = true;
             return file;
         }
 
@@ -309,6 +317,8 @@ namespace Shared.Core.PackFiles.Models.Containers
 
             foreach (var item in filesToDelete)
                 FileList.Remove(item);
+            if (filesToDelete.Count > 0)
+                _hasUnsavedLayoutChanges = true;
         }
 
         public virtual PackFile? FindFile(string path)
@@ -345,6 +355,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             var key = FileList.FirstOrDefault(x => x.Value == file).Key;
             FileList.Remove(key);
             FileList[newFullPath] = file;
+            _hasUnsavedLayoutChanges = true;
         }
 
         public virtual string RenameDirectory(string currentNodeName, string newName)
@@ -373,6 +384,8 @@ namespace Shared.Core.PackFiles.Models.Containers
 
                 FileList[newPath.ToLower()] = file;
             }
+            if (files.Count > 0)
+                _hasUnsavedLayoutChanges = true;
 
             return newNodePath;
         }
@@ -386,6 +399,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             file.Name = newName;
             var newPath = BuildPackPath(dir, file.Name);
             FileList[newPath] = file;
+            _hasUnsavedLayoutChanges = true;
         }
 
         public virtual void SaveFileData(PackFile file, byte[] data)
@@ -455,6 +469,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             SystemFilePath = path;
             OriginalLoadByteSize = new FileInfo(path).Length;
             _lastSave = (Path.GetFullPath(path), PackFileStamp.Read(path));
+            _hasUnsavedLayoutChanges = false;
 
             _logger.Here().Information("SaveToDisk completed");
         }

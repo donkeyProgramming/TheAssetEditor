@@ -106,6 +106,26 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         }
 
         [Test]
+        public void HasUnsavedChanges_AfterDeleteOrRename_IsTrueUntilSaved()
+        {
+            var pfs = new PackFileService(null) { EnforceGameFilesMustBeLoaded = false };
+            var pack = LoadFromDisk(_packPath);
+            pfs.AddContainer(pack);
+            Assert.That(pfs.HasUnsavedChanges(pack), Is.False);
+
+            pack.DeleteFile(pack.FindFile(@"folder\a.txt")!);
+            Assert.That(pfs.HasUnsavedChanges(pack), Is.True);
+            pack.SaveToDisk(_packPath, false, s_wh3);
+            Assert.That(pfs.HasUnsavedChanges(pack), Is.False);
+
+            pack.RenameFile(pack.FindFile(@"folder\b.txt")!, "renamed.txt");
+            Assert.That(pfs.HasUnsavedChanges(pack), Is.True);
+            File.SetLastWriteTimeUtc(_packPath, DateTime.UtcNow.AddMinutes(++_saves));
+            pack.ReloadFromDisk();
+            Assert.That(pfs.HasUnsavedChanges(pack), Is.False);
+        }
+
+        [Test]
         public void HasUnsavedChanges_AfterSave_IsFalse()
         {
             var pfs = new PackFileService(null) { EnforceGameFilesMustBeLoaded = false };
