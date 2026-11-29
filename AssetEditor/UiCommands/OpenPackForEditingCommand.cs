@@ -1,3 +1,4 @@
+using System.IO;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
@@ -44,6 +45,13 @@ namespace AssetEditor.UiCommands
         {
             if (_settingsService.CurrentSettings.EnableDirectPackEditing == false)
                 return;
+
+            // The loader skips a missing file, which would give an empty pack that saves over the old path
+            if (File.Exists(packPath) == false)
+            {
+                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("OpenPackForEditingCommand.NotFound"), packPath), _localizationManager.Get("OpenPackForEditingCommand.Title"));
+                return;
+            }
 
             // Checked before loading, so an open pack isn't read a second time just to be refused
             if (_packFileService.IsPackFileLoaded(packPath))

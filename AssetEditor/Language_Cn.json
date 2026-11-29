@@ -160,6 +160,7 @@
   "OpenProjectCommand.ProjectSettingsFileMissing": "所选文件夹不包含 aeproject.json，因此不是 AssetEditor 项目。",
   "OpenPackForEditingCommand.Title": "打开 Pack",
   "OpenPackForEditingCommand.AlreadyOpen": "此 pack 已经打开：\n\n{0}",
+  "OpenPackForEditingCommand.NotFound": "此 pack 已不存在：\n\n{0}",
   "SavePackFileContainerCommand.BackupFailedTitle": "备份失败",
   "SavePackFileContainerCommand.BackupFailed": "AssetEditor 无法在覆盖保存之前将当前的“{0}”保留为“{1}”：\n\n{2}\n\n尚未保存任何内容。要在没有备份的情况下保存吗？",
   "CreateNewPackCommand.Title": "新 pack 名称",

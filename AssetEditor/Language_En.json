@@ -160,6 +160,7 @@
   "OpenProjectCommand.ProjectSettingsFileMissing": "The selected folder does not contain aeproject.json and is not an AssetEditor project.",
   "OpenPackForEditingCommand.Title": "Open Pack",
   "OpenPackForEditingCommand.AlreadyOpen": "This pack is already open:\n\n{0}",
+  "OpenPackForEditingCommand.NotFound": "This pack no longer exists:\n\n{0}",
   "SavePackFileContainerCommand.BackupFailedTitle": "Backup failed",
   "SavePackFileContainerCommand.BackupFailed": "AssetEditor couldn't keep the current '{0}' as '{1}' before saving over it:\n\n{2}\n\nNothing has been saved. Save without a backup?",
   "CreateNewPackCommand.Title": "New pack name",
