@@ -1675,6 +1675,8 @@ namespace MeshDecimator.Algorithms
 
                 // Constraint checks (same as Forstmann, checked at collapse time)
                 if (vertices[i0].border != vertices[i1].border) continue;
+                // A seam vertex merged into one off the seam gives the far island's triangles this island's UVs
+                if (vertices[i0].seam != vertices[i1].seam) continue;
                 if (base.PreserveBorders && vertices[i0].border) continue;
                 if (preserveSeams && vertices[i0].seam) continue;
                 if (preserveFoldovers && vertices[i0].foldover) continue;
