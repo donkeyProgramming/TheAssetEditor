@@ -83,7 +83,12 @@ namespace AssetEditor.UiCommands
             systemContainer.PackFileSettings.SaveLocationPath = outputPackPath;
             systemContainer.PackFileSettings.EnablePackFileCorruptionDetection = window.EnablePackFileCorruptionDetection;
             systemContainer.SaveSettings();
-            _packFileService.AddContainer(systemContainer);
+            // Refused, e.g. already open or no game packs loaded: don't make a project that isn't loaded the editable pack
+            if (_packFileService.AddContainer(systemContainer) == null)
+            {
+                (systemContainer as IDisposable)?.Dispose();
+                return;
+            }
             _packFileService.SetEditablePack(systemContainer);
 
         }

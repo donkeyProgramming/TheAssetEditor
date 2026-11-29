@@ -57,7 +57,12 @@ namespace AssetEditor.UiCommands
             if (folderPack.PackFileSettings.GameVersion == null)
                 folderPack.PackFileSettings.GameVersion = _applicationSettingsService.CurrentSettings.CurrentGame;
             folderPack.SaveSettings();
-            _packFileService.AddContainer(folderPack);
+            // Refused, e.g. already open or no game packs loaded: don't make a project that isn't loaded the editable pack
+            if (_packFileService.AddContainer(folderPack) == null)
+            {
+                (folderPack as IDisposable)?.Dispose();
+                return;
+            }
             _packFileService.SetEditablePack(folderPack);
         }
     }
