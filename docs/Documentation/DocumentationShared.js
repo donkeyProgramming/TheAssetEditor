@@ -3,10 +3,6 @@ const documentationPages = [
     { title: 'Getting Started', fileName: 'GettingStarted.html' },
     { title: 'Camera Control', fileName: 'CameraControl.html' },
     { title: 'PackFile Handling', fileName: 'PackFileHandling.html' },
-    { title: 'glTF/GLB Export', fileName: 'GltfExport.html' },
-    { title: 'Music Project Editor', fileName: 'MusicProjectEditor.html' },
-    { title: 'BMD Editor', fileName: 'BmdEditor.html' },
-    { title: 'Rider Animation Editor', fileName: 'RiderAnimationEditor.html' },
     {
         title: 'Kitbashing',
         children: [
@@ -14,6 +10,42 @@ const documentationPages = [
             { title: 'Mesh Fitter', fileName: 'Kitbash_MeshFitter.html' },
             { title: 'Pin Tool', fileName: 'Kitbash_PinTool.html' },
             { title: 'Photo Studio', fileName: 'Kitbash_PhotoStudio.html' }
+        ]
+    },
+    {
+        title: 'Animation',
+        children: [
+            { title: 'SuperView and META files', fileName: 'SuperView.html' },
+            { title: 'Animation Pack Editor', fileName: 'AnimationPackEditor.html' },
+            { title: 'Campaign Animation Set Editor', fileName: 'CampaignAnimationSetEditor.html' },
+            { title: 'Skeleton Tool', fileName: 'SkeletonTool.html' },
+            { title: 'Animation ReTarget Tool', fileName: 'AnimationRetargetTool.html' },
+            { title: 'Keyframe Editor', fileName: 'KeyframeEditor.html' },
+            { title: 'Rider Animation Editor', fileName: 'RiderAnimationEditor.html' }
+        ]
+    },
+    {
+        title: 'Audio',
+        children: [
+            { title: 'Audio Editor', fileName: 'AudioEditor.html' },
+            { title: 'Audio Explorer', fileName: 'AudioExplorer.html' },
+            { title: 'Music Project Editor', fileName: 'MusicProjectEditor.html' }
+        ]
+    },
+    {
+        title: 'Maps, Scenes and Effects',
+        children: [
+            { title: 'BMD Editor', fileName: 'BmdEditor.html' },
+            { title: 'CSC Editor', fileName: 'CscEditor.html' },
+            { title: 'VFX Editor', fileName: 'VfxEditor.html' }
+        ]
+    },
+    {
+        title: 'Import and Export',
+        children: [
+            { title: 'glTF/GLB Export', fileName: 'GltfExport.html' },
+            { title: 'glTF/GLB Import', fileName: 'GltfImport.html' },
+            { title: 'Texture Viewer', fileName: 'TextureViewer.html' }
         ]
     }
 ];

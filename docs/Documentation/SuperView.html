@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="DocumentationShared.css">
+    <script src="DocumentationShared.js" defer></script>
+</head>
+<body>
+    <h1>SuperView and the META Editor</h1>
+
+    <h2>What it's for</h2>
+    <p>In Total War an animation is more than bones moving. Each slot in a unit's animation bin also names a META file
+    (<code>.anm.meta</code>): a list of timed tags that tell the game what happens while the animation plays. For example,
+    when and where an attack's impact lands (<code>IMPACT_POS</code>), where a projectile is spawned (<code>FIRE_POS</code>),
+    which particle effects play on which bone (<code>EFFECT</code>), which prop is shown in a hand (<code>PROP</code>,
+    <code>ANIMATED_PROP</code>), the area of a splash attack (<code>SPLASH_ATTACK</code>), when a weapon is moved to the hand
+    or back (<code>DOCK_EQUIPMENT_...</code>), and sounds (<code>SOUND_TRIGGER</code>). The bin also names a persistent META
+    file, whose tags apply to every slot in the bin.</p>
+    <p>SuperView plays a unit's animation in 3D with the tags of both META files drawn on it, and lets you edit the tags,
+    either in a list or by dragging their markers in the 3D view. Use it to make a new attack hit at the right moment, put
+    a VFX on a weapon, or find out why an effect doesn't show.</p>
+    <p>Double-clicking a <code>.meta</code>, <code>.anm.meta</code> or <code>.snd.meta</code> file in the PackFile explorer
+    opens the same tag editor on its own, without the 3D view. It is described in <a href="#tags">Editing tags</a>.</p>
+
+    <h2>Before you start</h2>
+    <ul>
+        <li>Load the game's packs. SuperView reads the models, animation bins, animations, META files and VFX from them.</li>
+        <li>Select an editable pack. Saved META files go into it.</li>
+        <li>Open SuperView from <b>Tools &rarr; SuperView</b>.</li>
+    </ul>
+
+    <h2>Loading a unit</h2>
+    <p>The <b>Scene content</b> panel on the right holds the unit:</p>
+    <ul>
+        <li><b>Mesh</b> - <b>Browse</b> picks a model (<code>.variantmeshdefinition</code>, <code>.wsmodel</code> or
+        <code>.rigid_model_v2</code>). Its skeleton loads with it. Expand <b>Skeleton</b> to see its bones.</li>
+        <li><b>Fragment</b> - the animation bins made for that skeleton. Type to filter the list. <b>Open</b> opens the
+        selected bin in its editor.</li>
+        <li><b>Slot</b> - the slots in the bin. Picking one loads its animation and its META files.</li>
+        <li><b>Animation File</b> - <b>Browse</b> picks any animation for the skeleton, including ones that are not in a bin.
+        This clears the slot and its META file. The bin's persistent META stays.</li>
+        <li><b>Meta File</b> and <b>Persist Meta File</b> - the META files the slot and the bin name.</li>
+    </ul>
+    <p>The check boxes show or hide the mesh, the skeleton, or the whole model.</p>
+    <p>The animation player under the viewport plays the animation: first and last frame, step back and forward,
+    play and pause, and <b>Loop</b>. Its scrub bar has a marker for every timed tag in both META files. Click a marker to
+    open its tag and jump to its start time.</p>
+
+    <h2>The toolbar</h2>
+    <ul>
+        <li><b>Refresh</b> - rebuilds the scene from the model.</li>
+        <li><b>Show VFX</b> - draws the particles of <code>EFFECT</code> tags. Off, only their locators are drawn.</li>
+        <li><b>VFX filter</b> - the unit's <code>vfx_filter_id</code> in <code>battle_entities</code>. An <code>EFFECT</code>
+        tag whose id is neither 0 nor this id does not play on the unit. A unit and its Regiment of Renown often share one
+        META file, with id 1 for one and id 2 for the other. The list offers the ids the META files use.</li>
+        <li><b>Select</b>, <b>Move</b> and <b>Rotate</b> - what a click in the 3D view does. See
+        <a href="#3d">Editing tags in the 3D view</a>.</li>
+        <li><b>Undo</b> and <b>Redo</b> - undo and redo moves and turns made in the 3D view.</li>
+        <li><b>Focus</b> - centres the camera on the selected tag.</li>
+    </ul>
+
+    <h2>The Persistent and Animation tabs</h2>
+    <p>Each META file has its own tab: <b>Persistent</b> for the bin's persistent META, <b>Animation</b> for the slot's
+    META. Each tab is a full tag editor, described below, with its own <b>Save</b> button.</p>
+    <p>The persistent tags are used with every slot, unless the slot's META has a <code>DISABLE_PERSISTENT</code> tag.
+    <code>DISABLE_PERSISTENT_VFX</code> drops only the persistent <code>EFFECT</code> tags. SuperView draws what the game
+    would use.</p>
+    <p>If a slot names a META file that is not in any loaded pack, its tab says so and offers <b>Create empty META file</b>.
+    This writes an empty META file at that path in the editable pack, so tags can be added to it. If the slot names no META
+    file at all, the tab says so.</p>
+
+    <h2 id="tags">Editing tags</h2>
+    <p>The left side of the editor lists the file's tags. The header shows the file's version, for example
+    <b>Meta Data (v2) Entries</b>. Selecting a tag shows its description and its fields on the right.</p>
+    <ul>
+        <li>Hover a field to see what it holds and its value type.</li>
+        <li>Positions are X, Y, Z. Orientations are shown as X, Y, Z angles in degrees.</li>
+        <li>The first field, the tag's version, can't be changed.</li>
+        <li>A field holding a value that isn't valid for its type gets a red <b>!</b>. The file can't be saved until it is
+        fixed.</li>
+        <li>A tag shown in red is one AssetEditor can't decode. It has no fields, but it is kept as it is when the file
+        is saved.</li>
+    </ul>
+    <p>The buttons under the list:</p>
+    <ul>
+        <li><b>New</b> - opens a list of every tag type AssetEditor knows, one entry per version, such as
+        <code>EFFECT_11</code>. Double-click one to add it, with default values, at the end of the list.</li>
+        <li><b>Delete</b> - deletes the selected tags.</li>
+        <li><b>Up</b> and <b>Down</b> - move the selected tags up or down the list.</li>
+        <li><b>Copy</b> and <b>Paste</b> - copy the selected tags, and paste them at the end of the list. You can paste
+        into another tab or another META file.</li>
+        <li><b>Save</b> - saves the file. See <a href="#saving">Saving</a>.</li>
+    </ul>
+    <p>Ctrl-click or Shift-click selects several tags. Delete, Up, Down and Copy work on all of them.</p>
+
+    <h2>What is drawn</h2>
+    <table>
+        <thead>
+            <tr><th>Tags</th><th>Drawn as</th></tr>
+        </thead>
+        <tbody>
+            <tr><td><code>PROP</code>, <code>ANIMATED_PROP</code></td><td>The prop's model on its bone, playing its animation if it has one.</td></tr>
+            <tr><td><code>EFFECT</code></td><td>The particle effect, with a locator. Only the locator if the VFX file isn't in the loaded packs, or <b>Show VFX</b> is off.</td></tr>
+            <tr><td><code>IMPACT_POS</code>, <code>TARGET_POS</code>, <code>FIRE_POS</code></td><td>A locator at the position.</td></tr>
+            <tr><td><code>SPLASH_ATTACK</code></td><td>The area of effect, from its start point to its end point.</td></tr>
+            <tr><td><code>BLOOD</code>, <code>CAMERA_SHAKE_POS</code>, <code>CREW_LOCATION</code>, <code>SOUND_TRIGGER</code>, <code>SOUND_BUILDING</code></td><td>A marker at the tag's position, on its bone if it names one.</td></tr>
+            <tr><td><code>TRANSFORM</code></td><td>A marker, and the bone the tag names is offset by the tag's position and orientation.</td></tr>
+            <tr><td><code>DOCK_EQUIPMENT_...</code></td><td>From the tag's start time, the weapon follows the bone it docks to, held as it is in the first frame of the slot the tag names. This needs an animation bin with that slot.</td></tr>
+        </tbody>
+    </table>
+    <p>The selected tag's marker or locator is drawn in red.</p>
+
+    <h2 id="3d">Editing tags in the 3D view</h2>
+    <p>Hovering a marker draws an orange ring on it. Clicking a marker selects its tag, opening its tab if needed. Clicking
+    empty space clears the selection. With the <b>Select</b> tool, double-clicking a marker centres the camera on it, as
+    <b>Focus</b> does.</p>
+    <ul>
+        <li><b>Move</b> - puts a gizmo on the selected tag. Drag its handles to move the tag.</li>
+        <li><b>Rotate</b> - turns the selected tag. Only tags that store an orientation can be turned, such as
+        <code>EFFECT</code> tags; for other tags the button is disabled.</li>
+        <li>Press <b>Esc</b> during a drag to put the tag back where it was.</li>
+        <li>A <code>SPLASH_ATTACK</code> has two points: click its start or its end to move that point.</li>
+    </ul>
+    <p>The tag's fields follow the drag.</p>
+    <p><b>Undo</b> and <b>Redo</b> only cover moves and turns made in the 3D view, and only in the open tab's file. The
+    history is cleared when tags are added, deleted, moved or pasted, or the file is loaded again.</p>
+
+    <h2>Effect preview</h2>
+    <p>The <b>Effect preview</b> section holds things the game supplies while a unit plays. They only change the preview,
+    and are never written into the META file.</p>
+    <ul>
+        <li><b>As a distant unit</b> - hides <code>EFFECT</code> tags marked <b>Distance Culled</b>, as the game does for a
+        unit far from the camera.</li>
+        <li><b>Spell wind-up, body</b> - cast animations carry <code>EFFECT</code> tags of type <b>ability_aura</b> (1) as
+        placeholders. The game plays the spell's <code>wind_up_aura_vfx</code> (from <code>special_ability_displays</code>)
+        there instead. Pick a VFX here to see it in their place.</li>
+        <li><b>Spell wind-up, hand</b> - the same for the <b>ability_weapon</b> (2) placeholders and the spell's
+        <code>wind_up_weapon_vfx</code>, in the caster's hand or staff. This is not the unit's weapon effects.</li>
+    </ul>
+    <p>Left empty, the placeholders play the VFX they name. <b>...</b> picks a VFX file from the packs and <b>Clear</b>
+    empties the box.</p>
+
+    <h2>Problems</h2>
+    <p>When something is wrong in either META file, a <b>Problems</b> list appears at the bottom. Click a line to open its
+    tag. Red lines stop the file from saving, for example a field that doesn't hold a valid value. The others are things
+    the preview can't show, for example:</p>
+    <ul>
+        <li>a model, animation or VFX file a tag names that isn't in the loaded packs</li>
+        <li>a <code>DOCK_EQUIPMENT_...</code> tag when no animation bin is picked, or the bin has no animation in the slot
+        it names, or the skeleton has none of its bones</li>
+    </ul>
+
+    <h2 id="saving">Saving</h2>
+    <p><b>Save</b> writes that tab's file to the editable pack, at the same path. Saving a vanilla META file this way puts
+    your edited copy in your mod.</p>
+    <p>Save only the tab you changed. The persistent META is shared by every animation in the bin, so saving it without
+    changes puts an unchanged copy of the vanilla file in your mod. Closing SuperView with unsaved changes asks first.</p>
+</body>
+</html>

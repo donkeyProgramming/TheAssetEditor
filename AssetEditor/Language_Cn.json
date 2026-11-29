@@ -537,7 +537,6 @@
 
   "TextureEditor.Buttons.ImageDetails": "图像详情",
   "TextureEditor.Labels.ImagePath": "图像路径:",
-  "TextureEditor.Labels.UvChannels": "UV 通道",
   "TextureEditor.Labels.Format": "格式",
   "TextureEditor.Labels.Width": "宽度",
   "TextureEditor.Labels.Height": "高度",
@@ -601,7 +600,6 @@
 
   "ImportWindow.Title": "导入",
   "ImportWindow.SelectedFile": "选中文件",
-  "ImportWindow.CreateImportProject": "创建导入项目",
   "ImportWindow.AvailableImporters": "可用导入器",
   "ImportWindow.ImporterSettings": "导入器设置:",
   "ImportWindow.ImportButton": "导入",
@@ -629,11 +627,16 @@
   "RmvToGltfImporter.Tooltips.KeySamplesPerSecond": "动画每秒采样的关键帧数，必须大于 0。",
   "RmvToGltfImporter.OverwriteExisting": "覆盖已有文件",
   "RmvToGltfImporter.Tooltips.OverwriteExisting": "替换 Pack 中已存在的同名导入文件。关闭时，只要有任一文件已存在，导入就会停止且不写入任何文件。",
+  "PngToDdsImporter.TextureType": "纹理类型",
+  "PngToDdsImporter.Tooltips.TextureType": "纹理的用途。它决定游戏所需的 .dds 压缩格式。根据文件名自动推测。",
+  "PngToDdsImporter.ConvertFromBlender": "从 Blender 布局转换",
+  "PngToDdsImporter.Tooltips.ConvertFromBlender": "用于以 Dds_to_MaterialPng 或 Dds_to_NormalPng 导出、或在 Blender 中制作的材质贴图或法线贴图：将其转换回游戏的布局。若图像已是游戏布局，请关闭此项。",
+  "PngToDdsImporter.OverwriteExisting": "覆盖已有文件",
+  "PngToDdsImporter.Tooltips.OverwriteExisting": "若 Pack 中已存在该 .dds 则替换它。关闭时，若文件已存在，导入会停止且不写入任何文件。",
 
   "ExportWindow.Title": "导出",
   "ExportWindow.SystemPath": "系统路径",
   "ExportWindow.Browse": "浏览",
-  "ExportWindow.CreateImportProject": "创建导入项目",
   "ExportWindow.AvailableExporters": "可用导出器",
   "ExportWindow.ExportButton": "导出",
 
@@ -1075,6 +1078,8 @@
   "AudioFilesExplorer.Tooltips.CollapseExpandTree": "折叠/展开树。",
   "AudioFilesExplorer.Tooltips.SetAudioFiles": "将选中的音频文件设置为设置中的音频文件。",
   "AudioFilesExplorer.Tooltips.AddToAudioFiles": "将选中的音频文件添加到设置中已有的音频文件。",
+  "AudioFilesExplorer.ImportWavFiles": "导入 .wav 文件",
+  "AudioFilesExplorer.Tooltips.ImportWavFiles": "将电脑上的 .wav 文件复制到可编辑 Pack 的 audio\\wavs 下，使其显示在此处。",
 
   "AudioProjectViewer.EditRow": "编辑行",
   "AudioProjectViewer.RemoveRow": "移除行",

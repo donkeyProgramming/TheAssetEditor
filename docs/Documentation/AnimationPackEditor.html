@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="DocumentationShared.css">
+    <script src="DocumentationShared.js" defer></script>
+</head>
+<body>
+    <h1>Animation Pack Editor</h1>
+
+    <h2>What it's for</h2>
+    <p>A unit doesn't list its animations one by one. It uses an animation set: a table that says which animation plays
+    in each slot, such as <code>STAND</code>, <code>RUN_1</code> or <code>ATTACK_1</code>, together with
+    the META file and the sound META file that go with each animation. In Warhammer 3 an animation set is a
+    <code>.bin</code> file, also called an animation bin or fragment. Bins are stored inside <code>.animpack</code> files
+    under <code>animations/database/battle/bin</code>.</p>
+    <p>The Animation Pack Editor opens an <code>.animpack</code>, lists the files inside it, and shows each animation set as
+    XML that you can edit. Use it to give a unit new animations, add a slot, or make a new set for your own unit. Your own
+    sets can go in your own <code>.animpack</code>; you don't need to copy a vanilla one.</p>
+    <p>The <a href="#batch-exporter">Animation Batch Exporter</a>, which converts animations to another
+    <code>.anim</code> version, is described at the end of this page.</p>
+
+    <h2>Opening an animpack</h2>
+    <ul>
+        <li>Double-click an <code>.animpack</code> in the PackFile explorer.</li>
+        <li>Or select <b>Open</b> next to <b>Fragment</b> in SuperView or another animation tool. It opens the animpack
+        that holds the selected set in a window of its own.</li>
+        <li>To start a new one, use <b>File &rarr; New AnimPack (Warhammer III)</b> or <b>New AnimPack (Three Kingdoms)</b>
+        in the main menu. It asks for a name and adds an empty
+        <code>animations/database/battle/bin/&lt;name&gt;.animpack</code> to the editable pack.</li>
+    </ul>
+
+    <h2>The editor window</h2>
+    <ul>
+        <li><b>File list</b> (left): the files inside the animpack. The box above it filters the list, and takes a regular
+        expression. It turns red while the expression isn't valid. A <b>*</b> marks a file with changes that aren't saved
+        into the animpack yet.</li>
+        <li><b>Text</b> (right): the selected file as XML. The save button above the text puts your edits back into the
+        animpack. See <a href="#editing">Editing a set</a>.</li>
+    </ul>
+    <p>Files shown in red can't be shown as text, for example matched combat files and trigger databases. They are kept
+    as they are when the animpack is saved.</p>
+    <p>Right-click a file to <b>Rename</b> it, <b>Remove</b> it from the animpack, or <b>Copy Full Path</b>.</p>
+
+    <h2 id="editing">Editing a set</h2>
+    <ol>
+        <li>Select the set in the file list.</li>
+        <li>Edit the XML.</li>
+        <li>Select the save button above the text. The text is checked, then put back into the animpack, and the file is
+        marked with a <b>*</b>.</li>
+        <li>Select <b>File &rarr; Save</b> in the editor to write the animpack. See <a href="#saving">Saving</a>.</li>
+    </ol>
+    <p>If the text can't be read, the line with the problem is highlighted and a message says what is wrong. Selecting
+    another file with edits that haven't been put back asks first, because they would be lost.</p>
+
+    <h3>The XML of a Warhammer 3 set</h3>
+    <p>The <b>GeneralBinData</b> section describes the set:</p>
+    <table>
+        <thead>
+            <tr><th>Field</th><th>What it holds</th></tr>
+        </thead>
+        <tbody>
+            <tr><td><b>TableVersion</b></td><td>4 for Warhammer 3, 2 for Three Kingdoms.</td></tr>
+            <tr><td><b>TableSubVersion</b></td><td>3 for Warhammer 3.</td></tr>
+            <tr><td><b>Name</b></td><td>The set's name. It has to be the file's name without <code>.bin</code>.</td></tr>
+            <tr><td><b>MountBin</b></td><td>For a rider's set, the name of its mount's set. Empty otherwise.</td></tr>
+            <tr><td><b>SkeletonName</b></td><td>The skeleton the animations are made for, for example <code>humanoid01</code>.</td></tr>
+            <tr><td><b>LocomotionGraph</b></td><td>The locomotion graph, for example <code>animations/locomotion_graphs/entity_locomotion_graph.xml</code>.</td></tr>
+            <tr><td><b>UnknownValue1_RelatedToFlight</b></td><td>Not known. Copy it from a similar vanilla set.</td></tr>
+        </tbody>
+    </table>
+    <p>Each <b>Animation</b> element is one entry in the table:</p>
+    <table>
+        <thead>
+            <tr><th>Field</th><th>What it holds</th></tr>
+        </thead>
+        <tbody>
+            <tr><td><b>Slot</b></td><td>The slot name, for example <code>ATTACK_1</code>. It has to be a slot the game has: see <a href="#slots">Slot lists</a>.</td></tr>
+            <tr><td><b>BlendId</b></td><td>The blend-in time.</td></tr>
+            <tr><td><b>SelectionWeight</b></td><td>The entry's selection weight.</td></tr>
+            <tr><td><b>WeaponBone</b></td><td>Six weapon flags, written <code>True</code> or <code>False</code> and separated by commas.</td></tr>
+            <tr><td><b>Unk</b></td><td>Not known.</td></tr>
+            <tr><td><b>Instance</b></td><td>One or more files for the slot: <b>File</b> is the <code>.anim</code>, <b>Meta</b> the <code>.anm.meta</code> and <b>Sound</b> the <code>.snd.meta</code>. Meta and Sound can be empty.</td></tr>
+        </tbody>
+    </table>
+    <p>The simplest way to make a set is to copy a vanilla set made for the same skeleton and change what you need.</p>
+
+    <h3>What is checked</h3>
+    <p>When you put a Warhammer 3 set back into the animpack, it is checked, and a list of what was found is shown.
+    <b>Errors</b> stop it from going back in:</p>
+    <ul>
+        <li>a TableVersion or TableSubVersion other than the ones above</li>
+        <li>a skeleton or locomotion graph that isn't in the loaded packs</li>
+        <li>an empty Name, or a Name that isn't the file's name</li>
+        <li>a slot the game doesn't have</li>
+    </ul>
+    <p><b>Warnings</b> don't stop it. They include animation, META and sound files that aren't in the loaded packs or
+    aren't the right kind of file, animation paths with spaces in them (which can make the unit T-pose), animations
+    whose version doesn't match the versions in their META files, and rider animations whose version, length or frame
+    count doesn't match the mount's animation for the same slot.</p>
+
+    <h2>Adding a new set</h2>
+    <p><b>File &rarr; New AnimationSet (Wh3/3K)</b> asks for a name and adds
+    <code>animations/database/battle/bin/&lt;name&gt;.bin</code> to the animpack. It holds two slots to start from,
+    <code>STAND</code> and <code>ATTACK_1</code>, using vanilla <code>humanoid01</code> sword and shield animations.</p>
+
+    <h2 id="saving">Saving</h2>
+    <p><b>File &rarr; Save</b> in the editor writes the whole animpack to the editable pack, at the same path. Edits that
+    are still only in the text, and haven't been put back with the save button above it, are not included; the editor
+    asks before saving without them.</p>
+
+    <h2 id="slots">Slot lists</h2>
+    <p><b>File &rarr; Export animation slots (Wh3)</b> and <b>Export animation slots (Wh2)</b> write every slot the game
+    has, with its id, to a text file you choose.</p>
+
+    <h2>Other games</h2>
+    <p>Three Kingdoms sets use the same XML as Warhammer 3. Warhammer 2 animpacks hold fragments (<code>.frg</code>) and
+    an animation database <code>.bin</code>; both are shown and edited as XML in the same way, with their own fields.</p>
+
+    <h2 id="batch-exporter">Animation Batch Exporter</h2>
+    <p>The Animation Batch Exporter converts every animation in one or more packs to another <code>.anim</code> version,
+    for example to use animations from another game. Open it from <b>Tools &rarr; Animation Batch Exporter</b>.</p>
+    <ol>
+        <li>Select an editable pack. The converted animations are saved into it.</li>
+        <li>Under <b>Packfiles to convert</b>, tick the packs to convert. Every loaded pack except the editable one is
+        listed, and all of them start ticked: untick the ones you don't want, or every animation in the game will be
+        converted into your mod.</li>
+        <li>Pick the <b>Output format</b>: the <code>.anim</code> version to write, 5 to 8. Warhammer 3 uses 7.</li>
+        <li>Select <b>Apply</b> and confirm.</li>
+    </ol>
+    <p>Each animation is saved at the same path in the editable pack, replacing any file already there. The packs'
+    <code>.bone_inv_trans_mats</code> files are copied along with them. When it is done, a list shows the animations that
+    couldn't be converted and why.</p>
+</body>
+</html>

@@ -84,6 +84,47 @@ namespace Test.AnimationVisualEditors
         }
 
         [Test]
+        public void SelectingBonesIsNotAnUnsavedChange()
+        {
+            var (editor, _, _) = Open();
+            Assert.That(editor, Is.InstanceOf<ISaveableEditor>(), "closing only asks about unsaved changes in an ISaveableEditor");
+
+            editor.EnterSelectMode();
+            editor.CommandFactory.CreateWithBuilder<BoneSelectionCommand>().Configure(x => x.Configure([7], false, false)).BuildAndExecute();
+            Assert.That(((ISaveableEditor)editor).HasUnsavedChanges, Is.False);
+        }
+
+        [Test]
+        public void EditingFramesIsAnUnsavedChange()
+        {
+            var edits = new Dictionary<string, Action<AnimationKeyframeEditorViewModel>>
+            {
+                ["Duplicate frame"] = x =>
+                {
+                    x.Rider.Player.CurrentFrame = 2;
+                    x.DuplicateFrame();
+                },
+                ["Apply to current frame"] = x =>
+                {
+                    x.Rider.Player.CurrentFrame = 0;
+                    x.SelectFrameAInterpolation();
+                    x.Rider.Player.CurrentFrame = 10;
+                    x.SelectFrameBInterpolation();
+                    x.Rider.Player.CurrentFrame = 5;
+                    x.InterpolationValue = 0.5f;
+                    x.ApplyInterpolationOnCurrentFrame();
+                },
+            };
+
+            foreach (var (name, edit) in edits)
+            {
+                var (editor, _, _) = Open();
+                edit(editor);
+                Assert.That(((ISaveableEditor)editor).HasUnsavedChanges, Is.True, name);
+            }
+        }
+
+        [Test]
         public void TheMountOnlyShowsUpWhenAskedFor()
         {
             var (editor, rider, controls) = Open();

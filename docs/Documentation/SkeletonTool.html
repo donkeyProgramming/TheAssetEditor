@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="DocumentationShared.css">
+    <script src="DocumentationShared.js" defer></script>
+</head>
+<body>
+    <h1>Skeleton Tool</h1>
+
+    <h2>What it's for</h2>
+    <p>Every animated model in Total War is skinned to a skeleton: a tree of named bones, such as <code>root</code>,
+    <code>bn_spine</code> or <code>bn_hand_l</code>. A skeleton is stored as a one-frame <code>.anim</code> file, usually
+    under <code>animations/skeletons</code> (for example <code>humanoid01.anim</code>), with a
+    <code>.bone_inv_trans_mats</code> file of the same name next to it. Animations are made for one skeleton and name it
+    in their header.</p>
+    <p>Some models also have a tech skeleton in a <code>tech</code> folder next to their meshes. It is the model's
+    skeleton with extra bones added, such as the attach points a rider sits on.</p>
+    <p>The Skeleton Tool shows a skeleton in 3D, lets you add, remove, rename and move bones, and saves the result. Use it
+    to add an attach bone to a tech skeleton, or to make a variant of a skeleton for a new creature.</p>
+
+    <h2>Opening a skeleton</h2>
+    <ul>
+        <li>Double-click a skeleton <code>.anim</code> under <code>animations/skeletons</code> or in a <code>tech</code>
+        folder in the PackFile explorer. The <b>Tool Selector</b> asks which editor to use: <b>VisualSkeletonEditor</b>
+        is first in the list and already selected, so select <b>Open</b>. (<b>XML_Anim_Editor</b> shows the file as
+        text instead.)</li>
+        <li>Or open the tool from <b>Tools &rarr; Skeleton Tool</b> and select <b>Load</b> next to <b>Skeleton</b>.</li>
+    </ul>
+    <p><b>Load</b> next to <b>Ref Mesh</b> adds a model (<code>.variantmeshdefinition</code>, <code>.wsmodel</code> or
+    <code>.rigid_model_v2</code>), so you can see the bones against it. The check boxes show or hide the skeleton and the
+    mesh.</p>
+
+    <h2>The bone list</h2>
+    <p>The tree lists every bone with its index. Selecting a bone highlights it in the 3D view. The buttons under it:</p>
+    <ul>
+        <li><b>New</b> - adds a new bone as a child of the selected bone.</li>
+        <li><b>Duplicate</b> - adds a copy of the selected bone under the same parent, named with <code>_cpy</code> at the
+        end. The root bone can't be duplicated.</li>
+        <li><b>Delete</b> - deletes the selected bone and every bone under it. The other bones keep their order.</li>
+        <li><b>Copy</b> and <b>Paste</b> - copy the selected bone, then paste it, with every bone under it, as a child of
+        the bone selected when you paste. You can paste into another skeleton open in another tab. The pasted bone is put
+        at the new parent's position and keeps its rotation.</li>
+    </ul>
+
+    <h2>Editing the selected bone</h2>
+    <ul>
+        <li><b>Name</b> - renames the bone.</li>
+        <li><b>Translation</b> and <b>Rotation</b> - the bone's position, and its rotation in degrees. With <b>World
+        transforms</b> ticked, they are in model space; unticked, they are relative to the parent bone.</li>
+        <li><b>Length Scale</b> - scales the bone. A scaled skeleton can't be saved until the scale is baked: select
+        <b>Bake</b> to apply it to the bone positions.</li>
+    </ul>
+
+    <h2>Settings</h2>
+    <ul>
+        <li><b>Source Skeleton</b> - the skeleton name written into the saved file's header. It starts as the loaded
+        skeleton's name.</li>
+        <li><b>Selected Bone Scale</b> - how big the selected bone is drawn. This only changes the view.</li>
+        <li><b>Focus selected bone</b> - centres the camera on the selected bone.</li>
+        <li><b>World transforms</b> - see above.</li>
+        <li><b>Is Tech skeleton</b> - draws the skeleton mirrored along Z. It is ticked by itself when the skeleton's path
+        contains <code>tech</code>. This only changes the view.</li>
+    </ul>
+
+    <h2>Saving</h2>
+    <p><b>Save</b> writes the skeleton <code>.anim</code> to the editable pack, at the path it was loaded from, and a new
+    <code>.bone_inv_trans_mats</code> next to it. If a bone is scaled, it asks you to bake the scale first.</p>
+    <div class="warning">
+        Models skinned to a skeleton, and animations made for it, refer to its bones by index. New bones are always
+        added at the end of the list, which leaves the existing indices alone. Deleting a bone moves every bone after it
+        up one index, which breaks the models and animations that use the skeleton. There is no undo, so keep a copy
+        of the original.
+    </div>
+</body>
+</html>

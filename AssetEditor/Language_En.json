@@ -537,7 +537,6 @@
 
   "TextureEditor.Buttons.ImageDetails": "Image Details",
   "TextureEditor.Labels.ImagePath": "Image Path:",
-  "TextureEditor.Labels.UvChannels": "Uv Channels",
   "TextureEditor.Labels.Format": "Format",
   "TextureEditor.Labels.Width": "Width",
   "TextureEditor.Labels.Height": "Height",
@@ -601,7 +600,6 @@
 
   "ImportWindow.Title": "ImportWindow",
   "ImportWindow.SelectedFile": "Selected File",
-  "ImportWindow.CreateImportProject": "Create Import project",
   "ImportWindow.AvailableImporters": "Available Importers",
   "ImportWindow.ImporterSettings": "Importer Settings:",
   "ImportWindow.ImportButton": "Import",
@@ -629,11 +627,16 @@
   "RmvToGltfImporter.Tooltips.KeySamplesPerSecond": "Key frames sampled per second of animation. Must be greater than 0.",
   "RmvToGltfImporter.OverwriteExisting": "Overwrite existing files",
   "RmvToGltfImporter.Tooltips.OverwriteExisting": "Replace files the import writes that already exist in the pack. When off, the import stops and writes nothing if any of them exist.",
+  "PngToDdsImporter.TextureType": "Texture type",
+  "PngToDdsImporter.Tooltips.TextureType": "What the texture is. It sets the .dds compression the game expects for it. Guessed from the file name.",
+  "PngToDdsImporter.ConvertFromBlender": "Convert from Blender's layout",
+  "PngToDdsImporter.Tooltips.ConvertFromBlender": "For a material map or normal map exported with Dds_to_MaterialPng or Dds_to_NormalPng, or made in Blender: converts it back to the game's layout. Turn it off for an image already in the game's layout.",
+  "PngToDdsImporter.OverwriteExisting": "Overwrite existing file",
+  "PngToDdsImporter.Tooltips.OverwriteExisting": "Replace the .dds if it already exists in the pack. When off, the import stops and writes nothing if it exists.",
 
   "ExportWindow.Title": "Export",
   "ExportWindow.SystemPath": "System Path",
   "ExportWindow.Browse": "Browse",
-  "ExportWindow.CreateImportProject": "Create Import project",
   "ExportWindow.AvailableExporters": "Available Exporters",
   "ExportWindow.ExportButton": "Export",
 
@@ -1075,6 +1078,8 @@
   "AudioFilesExplorer.Tooltips.CollapseExpandTree": "Collapse / expand the tree.",
   "AudioFilesExplorer.Tooltips.SetAudioFiles": "Set the selected audio files as the audio files in the Settings.",
   "AudioFilesExplorer.Tooltips.AddToAudioFiles": "Add the selected audio files to the audio files already set in the Settings.",
+  "AudioFilesExplorer.ImportWavFiles": "Import .wav files",
+  "AudioFilesExplorer.Tooltips.ImportWavFiles": "Copy .wav files from your computer into the editable pack, under audio\\wavs, so they appear here.",
 
   "AudioProjectViewer.EditRow": "Edit Row",
   "AudioProjectViewer.RemoveRow": "Remove Row",

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="DocumentationShared.css">
+    <script src="DocumentationShared.js" defer></script>
+</head>
+<body>
+    <h1>CSC Editor</h1>
+
+    <h2>What it's for</h2>
+    <p>A composite scene (<code>.csc</code>, under <code>composite_scene/</code>) is a small animated scene: models, VFX,
+    sounds, lights, cameras and animations, placed in 3D and timed on a timeline, with keyframed movement. The game uses
+    them wherever several things have to play together. For example, the 3D characters framed in the UI are composite
+    scenes under <code>composite_scene/porthole</code>, and maps place composite scenes through their BMDs (see the
+    <a href="BmdEditor.html">BMD Editor</a>). One scene can also include another.</p>
+    <p>The CSC Editor plays a composite scene in 3D, and lets you move, time and animate its elements, add new ones and
+    save the result.</p>
+
+    <h2>Opening a scene</h2>
+    <p>Double-click a <code>.csc</code> in the PackFile explorer. The scene loads with its models, VFX and the scenes it
+    includes from the loaded packs.</p>
+    <p>A few vanilla scenes, such as some porthole scenes, hold elements inside other elements. These open and play, but
+    elements can't be added, deleted or moved between parents in them, and keyframes can be moved but not added or
+    removed. The status line says so when you try.</p>
+
+    <h2>The editor window</h2>
+    <ul>
+        <li><b>Toolbar</b> (top): <b>Save</b>, <b>Undo</b> (Ctrl+Z), <b>Redo</b> (Ctrl+Y), <b>Add</b>, <b>Delete</b>, the
+        gizmo modes, <b>Focus</b>, <b>Look through camera</b> and <b>Reset view</b>. <b>Unsaved changes</b> shows while
+        there are any.</li>
+        <li><b>3D view</b>: the scene. Click an element to select it.</li>
+        <li><b>Components</b>: the scene's elements as a tree, under <b>Root</b>.</li>
+        <li><b>Details</b>: the selected element's fields, or the scene's own fields when <b>Root</b> is selected.</li>
+        <li><b>Timeline</b> (bottom): <b>Play</b>, <b>Pause</b> and <b>Stop</b>, the time, a bar for each element showing
+        when it is active, and the curve editor.</li>
+    </ul>
+
+    <h2>Components and parents</h2>
+    <p>An element attached to another moves with it. To change an element's parent, drag it onto another element in
+    <b>Components</b>. Drop it on <b>Root</b> or on empty space to make it top-level, or right-click it and select
+    <b>Detach (make top-level)</b>. The right-click menu also has <b>Delete</b> and <b>Focus in 3D view</b>.</p>
+    <p>A scene included in this one shows its own elements under it. They are display-only: edit the included
+    <code>.csc</code> itself to change them.</p>
+
+    <h2>Moving elements</h2>
+    <p>Pick a gizmo mode: <b>Move</b>, <b>Rotate</b>, <b>Scale</b>, or <b>Gizmo off (selection only)</b>. Dragging the
+    gizmo moves the element's whole animation: every keyframe of its transform curves shifts together. <b>Focus</b>
+    centres the camera on the selected element.</p>
+
+    <h2>The Details panel</h2>
+    <p>Every element has:</p>
+    <ul>
+        <li><b>Timing</b> - <b>Begin</b> and <b>End</b> times in seconds, and the timing mode: <code>duration</code> (active
+        from Begin to End), <code>infinite</code> (active from Begin on) or <code>pulse</code>. The second list is how the
+        element sits on the ground: <code>free</code>, <code>map_zero_y_to_terrain</code>,
+        <code>map_zero_y_to_terrain_and_align</code> or <code>align_to_terrain</code>.</li>
+        <li><b>Period</b> - when the element has one: <b>Speed×</b> plays the element faster or slower, and <b>Offset s</b>
+        shifts it in time, in seconds.</li>
+        <li><b>Transform (channels)</b> - the element's position (<b>Pos X</b>, Y, Z), rotation in degrees (<b>Rot X°</b>,
+        Y°, Z°) and <b>Scale</b>. On a channel with keyframes, changing the value shifts the whole curve by the
+        difference.</li>
+        <li><b>Base placement</b> - a fixed position and rotation applied under the animated transform.</li>
+        <li><b>Attach bone index (-1 = origin)</b> - for an element attached to a model: which bone of its parent it
+        follows.</li>
+    </ul>
+    <p>The rest depends on the element's type:</p>
+    <table>
+        <thead>
+            <tr><th>Element</th><th>Fields</th></tr>
+        </thead>
+        <tbody>
+            <tr><td>Model, variant model, VFX, prefab</td><td>The file or name it uses.</td></tr>
+            <tr><td>SFX</td><td>The Wwise events it starts and stops (<b>Event 1 (stop)</b>, <b>Event 2 (start)</b>, <b>Event 2 (stop)</b>).</td></tr>
+            <tr><td>Point light, spot light</td><td><b>Intensity</b> and <b>Range/Len</b>; a spot light also has its <b>Inner°</b> and <b>Outer°</b> cone angles.</td></tr>
+            <tr><td>Camera</td><td><b>FOV°</b>, <b>Roll°</b>, and the <b>Near</b> and <b>Far</b> clip distances.</td></tr>
+            <tr><td>Animation</td><td><b>Splice</b>: plays the <code>.anim</code> on the given <b>Bone id</b> of its parent model and the bones under it. Or <b>Node Transform</b>: the element's transform curves move the named bone instead of the element.</td></tr>
+            <tr><td>Composite scene</td><td>The included scene's own settings, read-only.</td></tr>
+        </tbody>
+    </table>
+    <p>Fields whose meaning isn't known yet are labelled so, for example <b>Trailing flag (meaning unconfirmed)</b>.
+    They are kept as they are unless you change them.</p>
+    <p>With <b>Root</b> selected, the panel shows the scene's own fields: <b>Duration (s)</b>, <b>Focus point</b>,
+    <b>Radius/distance</b> and, when the scene has one, <b>Weather/environment</b>.</p>
+
+    <h2>Animating with curves</h2>
+    <p>The curve editor under the timeline shows the selected element's curves; the list next to it shows or hides each
+    one. Select a curve in the list, then:</p>
+    <ul>
+        <li>drag a keyframe to change its time and value</li>
+        <li>double-click on the curve area to add a keyframe to the selected curve</li>
+        <li>right-click a keyframe to delete it</li>
+        <li>drag in the time ruler at the top to scrub through the scene</li>
+    </ul>
+    <p>Clicking an element's bar in the timeline selects it.</p>
+
+    <h2>Adding and deleting elements</h2>
+    <p>Use the <b>Add</b> menu. A new element goes under the selected element, or at the top level when nothing is
+    selected.</p>
+    <ul>
+        <li><b>Model...</b> - browse for a <code>.rigid_model_v2</code> or <code>.wsmodel</code>.</li>
+        <li><b>Variant model...</b> - browse for a <code>.variantmeshdefinition</code>.</li>
+        <li><b>VFX...</b> - type the effect's name, for example <code>campaign_actions_dust</code>.</li>
+        <li><b>SFX...</b> - type the Wwise event that starts the sound, for example <code>Play_My_Sound</code>.</li>
+        <li><b>Animation...</b> - browse for an <code>.anim</code>.</li>
+        <li><b>Point light</b>, <b>Spot light</b>, <b>Camera</b>, <b>Group (empty)</b> - added directly.</li>
+        <li><b>Composite scene...</b> - browse for a <code>.csc</code> to include.</li>
+        <li><b>Prefab...</b> - browse for a <code>.bmd</code>.</li>
+    </ul>
+    <p><b>Delete</b> deletes the selected element and the elements under it, after asking.</p>
+
+    <h2>Cameras</h2>
+    <p>Select a camera element and select <b>Look through camera</b> to see the scene through it as it plays. The camera's
+    roll and clip distances are applied. <b>Reset view</b> goes back to the free camera.</p>
+
+    <h2>Saving</h2>
+    <p><b>Save</b> writes the scene to the editable pack, at the same path. Everything the editor doesn't edit is written
+    back as it was. Closing the editor with unsaved changes asks first.</p>
+</body>
+</html>

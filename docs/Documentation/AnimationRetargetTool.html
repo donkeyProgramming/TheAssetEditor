@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="DocumentationShared.css">
+    <script src="DocumentationShared.js" defer></script>
+</head>
+<body>
+    <h1>Animation ReTarget Tool</h1>
+
+    <h2>What it's for</h2>
+    <p>An animation only works on the skeleton it was made for. A human sword attack can't be played by a dwarf as it is:
+    the dwarf's skeleton has different proportions, and may have different bones. Retargeting makes a copy of the
+    animation for another skeleton, by telling each bone of the new skeleton which bone of the old one to follow.</p>
+    <p>The Animation ReTarget Tool does this. You load the model that should get the animation and the model the
+    animation was made for, map the bones between their skeletons, preview the result, and save it as a new
+    <code>.anim</code>. It can also retarget many animations at once.</p>
+    <p>Workflow:
+        <br>
+        <b>Load both models => Map the bones => Apply Settings and check the result => Save</b>
+    </p>
+
+    <h2>Before you start</h2>
+    <ul>
+        <li>Load the game's packs, and any mod packs with the models, skeletons and animations you need.</li>
+        <li>Select an editable pack. Saved animations go into it.</li>
+        <li>Open the tool from <b>Tools &rarr; Animation ReTarget Tool</b>.</li>
+    </ul>
+
+    <h2>Loading the models</h2>
+    <p>The <b>Scene content</b> panel has three entries:</p>
+    <ul>
+        <li><b>Target</b> - the model that gets the animation, for example a dwarf. Use <b>Browse</b> next to
+        <b>Mesh</b>.</li>
+        <li><b>Source</b> - the model the animation was made for, for example a human. Load its mesh, then pick the
+        animation: a <b>Fragment</b> and <b>Slot</b>, or <b>Browse</b> next to <b>Animation File</b> for any animation
+        made for its skeleton.</li>
+        <li><b>Generated</b> - the result: the target's mesh playing the retargeted animation. It is filled in by
+        <b>Apply Settings</b>.</li>
+    </ul>
+    <p>The three models are drawn side by side. <b>Offset spacing</b> under <b>Render Settings</b> sets how far apart they
+    are, and the <b>Generated Mesh</b> and <b>Generated Skeleton</b> check boxes show or hide the result.</p>
+
+    <h2>Mapping the bones</h2>
+    <p>Select <b>Open Bone Mapping Window</b>. It has two lists:</p>
+    <ul>
+        <li><b>Current model bones</b> (left) - the target's skeleton, the one that gets the animation.</li>
+        <li><b>Target model bones</b> (right) - the source's skeleton, the one the animation was made for.</li>
+    </ul>
+    <p>Select a bone on the left, then click the bone on the right it should follow. The buttons work on the bone
+    selected on the left:</p>
+    <ul>
+        <li><b>Auto map based on name</b> - maps the bone and every bone under it to the right-hand bones with the same
+        names. Select the root bone to map the whole skeleton. Skeletons of the same family share most bone names, so
+        this does most of the work.</li>
+        <li><b>Auto map based on hierarchy</b> - select a bone in both lists first. Maps the two branches to each other by
+        their structure, for bones whose names differ.</li>
+        <li><b>Delete self</b> and <b>Delete self and children</b> - remove the mapping.</li>
+        <li><b>Copy to all children</b> - copies the bone's mapping to every bone under it.</li>
+    </ul>
+    <p>The filter boxes and <b>Only show used bones</b> narrow the lists. Select <b>OK</b> to keep the mapping.</p>
+    <p>Back in the tool, the <b>Bone settings</b> tree lists the target's bones. Bones without a mapping are shown in
+    red.</p>
+
+    <h2>Settings for a bone</h2>
+    <p>Select a bone in the <b>Bone settings</b> tree to change how it follows its source bone:</p>
+    <ul>
+        <li><b>Translation offset</b> and <b>Rotation offset</b> - move and turn the bone by this much on every frame. The
+        rotation is in degrees.</li>
+        <li><b>Bone length Mult</b> - multiplies the bone's position on every frame, making it longer or shorter.</li>
+        <li><b>Freeze position</b> - sets the bone's position to 0, 0, 0.</li>
+        <li><b>Freeze Rotation</b> - sets the bone's rotation to 0, 0, 0.</li>
+        <li><b>Freeze Rotation Z</b> - keeps the bone's twist around Z as it is on the first frame.</li>
+        <li><b>Snap worldspace</b> - puts the bone exactly where the source bone is in the world, without any
+        correction.</li>
+        <li><b>Apply translation</b> and <b>Apply Rotation</b> - whether the bone takes the source bone's position and
+        rotation. Both are on by default.</li>
+        <li><b>Is Relative to</b> - for a bone that should stay at the same offset from another bone, such as a weapon
+        bone and its hand. The bone keeps the source's offset from that bone, turning with it. <b>Clear</b> removes
+        it.</li>
+        <li><b>Clear selected bone settings</b> - puts the bone's settings back to their defaults. Its mapping is
+        kept.</li>
+    </ul>
+
+    <h2>Animation settings</h2>
+    <ul>
+        <li><b>Skeleton Scale</b> - scales the skeleton from its root bone, on every frame. The mesh will look stretched
+        unless it is scaled to match.</li>
+        <li><b>Animation speed mult</b> - multiplies the animation's length. 2 makes it twice as long, so it plays at half
+        speed; 0.5 makes it play twice as fast.</li>
+        <li><b>Zero unmapped bones</b> - puts every bone without a mapping at 0.</li>
+        <li><b>Apply Relative scale</b> - scales the movement of each bone by how much longer or shorter it is than its
+        source bone. Use it when the skeletons have different proportions.</li>
+    </ul>
+    <p>Select <b>Apply Settings</b> to make the animation with the current mapping and settings. The <b>Generated</b>
+    model plays it, and becomes the main animation in the player under the viewport. Change settings and apply again
+    until it looks right.</p>
+
+    <h2>Saving</h2>
+    <p><b>Save</b> opens the save window:</p>
+    <ul>
+        <li><b>Save Prefix</b> - put in front of the file name. <b>prefix_</b> by default.</li>
+        <li><b>Format</b> - the <code>.anim</code> version to save, 5 to 8. Warhammer 3 uses 7.</li>
+        <li><b>Save</b> - saves the animation made by the last <b>Apply Settings</b> to the editable pack. It goes at the
+        source animation's path, with the source skeleton's name in the path replaced by the target's, and the prefix
+        added to the file name. If the file exists, you are asked first.</li>
+    </ul>
+
+    <h3>Batch retarget</h3>
+    <p>The <b>Batch retarget</b> section retargets several of the source skeleton's animations with the current bone
+    mapping, settings and format, and saves them to the editable pack.</p>
+    <ol>
+        <li>Choose where they go:
+            <ul>
+                <li><b>Save to the source path, with the skeleton name swapped</b> - as a single save does.</li>
+                <li><b>Save to a chosen folder</b> - <b>Browse</b> for a folder. Each file keeps only the folder that
+                holds it: <code>...\stand\idle.anim</code> is saved as <code>&lt;folder&gt;\stand\&lt;prefix&gt;idle.anim</code>.</li>
+            </ul>
+        </li>
+        <li>Tick <b>Overwrite existing files</b> to replace files that are already in the editable pack. Off, they are
+        skipped.</li>
+        <li>Select <b>Batch retarget...</b>, and tick the animations to retarget. Every animation made for the source
+        skeleton is listed.</li>
+    </ol>
+    <p>While it runs, <b>Cancel</b> stops it. A list then shows each animation as saved, skipped (the file exists, or two
+    animations would be saved to the same path), failed with the reason, or not processed.</p>
+</body>
+</html>

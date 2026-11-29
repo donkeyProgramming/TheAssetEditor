@@ -20,7 +20,6 @@ namespace Editors.ImportExport.Importing.Presentation
         [ObservableProperty] ObservableCollection<IImporterViewModel> _possibleImporters = [];
         [ObservableProperty] IImporterViewModel? _selectedImporter;
         [ObservableProperty] string _systemPath = "";
-        [ObservableProperty] bool _createImportProject = true;
 
         [ObservableProperty, NotifyCanExecuteChangedFor(nameof(CancelImportCommand))] bool _isOperationActive;
         [ObservableProperty] string _progressStatus = "";

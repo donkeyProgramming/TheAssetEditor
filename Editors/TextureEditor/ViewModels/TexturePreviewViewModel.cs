@@ -51,7 +51,7 @@ namespace Editors.TextureEditor.ViewModels
             _information = imageInformation;
             Width.Value = _information.Width;
             Height.Value = _information.Height;
-            Format.Value = _information.Format.ToString();
+            Format.Value = _information.StoredFormat;
             NumMipMaps.Value = _information.Header_MipMapCount;
         }
 

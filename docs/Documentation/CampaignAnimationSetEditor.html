@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="DocumentationShared.css">
+    <script src="DocumentationShared.js" defer></script>
+</head>
+<body>
+    <h1>Campaign Animation Set Editor</h1>
+
+    <h2>What it's for</h2>
+    <p>On the campaign map, a lord or hero doesn't use their battle animation set. They use a campaign animation set: a
+    <code>.bin</code> file under <code>animations/campaign/database/bin</code>, usually named after the battle set with
+    <code>cam_</code> in front, for example <code>cam_hu1_sword_and_shield</code>. It says which animations the character
+    plays while standing on the map, when selected, while moving, in each campaign stance, on the pre-battle screen, and so
+    on.</p>
+    <p>A lord or hero with a new battle animation set needs a campaign set to go with it. The Campaign Animation Set
+    Editor opens and edits these files, and can generate a complete set from the battle animation set.</p>
+
+    <h2>Before you start</h2>
+    <ul>
+        <li>Load the game's packs, and any mod packs that hold the battle animation set you want to start from.</li>
+        <li>Select an editable pack. Saved sets, and any animations made for them, go into it.</li>
+    </ul>
+
+    <h2>Opening a set</h2>
+    <ul>
+        <li>Double-click a <code>.bin</code> under <code>animations/campaign/database</code> in the PackFile explorer.</li>
+        <li>Or open the editor from <b>Tools &rarr; Campaign Animation Set Editor</b>, then select <b>Open</b> to pick a set
+        from the loaded packs, or <b>Generate from Battle Animation Set</b> to make a new one.</li>
+    </ul>
+    <p>A file that can't be read shows a message instead of its contents. It may use a version the editor doesn't
+    support.</p>
+
+    <h2>Generating a set from a battle set</h2>
+    <ol>
+        <li>Select <b>Generate from Battle Animation Set</b>.</li>
+        <li>Pick the unit's battle animation set. <b>Filter by path</b> narrows the list.</li>
+        <li>Set the options, then select <b>Generate</b>:
+            <ul>
+                <li><b>Force ground animations (ignore flying)</b> - a set with flying animations (<code>FLY_STAND</code>
+                and so on) uses them by default. Tick this to make a flying unit walk on the campaign map instead.</li>
+                <li><b>Freeze root bone for rider animations</b> - only for riders. Some older mount rigs have the mount's
+                movement in every animation, and need the root bone zeroed in all of them to sit still on the map. Most
+                Warhammer 3 rider rigs don't, so this is off by default.</li>
+            </ul>
+        </li>
+        <li>Check the result, then <b>Save</b>. The editor asks for a file name, starting with
+        <code>cam_</code> and the battle set's name.</li>
+    </ol>
+    <p>The editor finds riders (a set with a mount) and flyers (a set with <code>FLY_STAND</code>) by itself, and picks
+    their slots. The animations are taken from the battle set's slots: standing and idle animations for the idle
+    statuses, <code>RUN_1</code> (or <code>WALK_1</code>) for moving, the docking slots for weapon docks, the
+    <code>PERSISTENT_METADATA_ALIVE</code> overlay, and so on. <b>status_battle</b> also gets the actions vanilla puts
+    there (<code>battle_fatality</code>, <code>battle_draw</code> and their responses), made from the attack, defend
+    and death slots. Units without a moving animation, such as siege engines, don't get the stance and deploy
+    statuses.</p>
+    <p>The moving animation has its root bone zeroed so it plays in place, as campaign animations do. That copy is saved
+    next to the original in a <code>campaign</code> folder with <code>cam_</code> in front of its name, for example
+    <code>.../locomotion/campaign/cam_bi2_walk_01.anim</code>. It is written when you save the set, not when you
+    generate it.</p>
+    <p>Generating replaces everything in the editor, so it asks first if a set is open.</p>
+
+    <h2>The editor window</h2>
+    <ul>
+        <li><b>Reference</b> - the name stored inside the file. It is set to the file's name when you save.</li>
+        <li><b>Skeleton</b> - the skeleton the animations are made for. It comes from the battle set, or from the file
+        you opened.</li>
+        <li><b>Statuses</b> (left) - the statuses in the set. Hover one to see what it is used for. <b>Add</b> adds a
+        status: pick a known vanilla one or type your own name. <b>Remove</b> removes the selected one.</li>
+        <li>The right side shows the selected status's animations, in sections.</li>
+    </ul>
+
+    <h3>Statuses</h3>
+    <ul>
+        <li><b>global</b> - not an animation status. It holds what every other status shares: persistent metadata, hand
+        poses and weapon docks.</li>
+        <li><b>status_normal</b> - the default on the campaign map. Without it the character T-poses.</li>
+        <li><b>status_battle</b> - the pre-battle deployment and loading screen.</li>
+        <li><b>status_stance_...</b> - used instead of status_normal while the army is in that stance (march, ambush,
+        raid and so on). In vanilla they usually repeat status_normal's idle.</li>
+    </ul>
+
+    <h3>Sections</h3>
+    <p>The <b>global</b> status has <b>Persistent metadata</b>, <b>Poses</b> and <b>Docks</b>. Every other status has
+    <b>Idle</b>, <b>Selection</b>, <b>Locomotion</b>, <b>Transitions</b>, <b>Action</b>, <b>Porthole</b> and
+    <b>Unknown</b>. Each section is a table with <b>Add</b> and <b>Remove</b> buttons. Double-click a cell to edit it.</p>
+    <p>Every row has an <b>Animation</b>, its META file, its sound META file and a <b>Blend time</b>. Paths are shown by
+    their last part; the full path is in the cell when you edit it. Some sections have more columns:</p>
+    <table>
+        <thead>
+            <tr><th>Column</th><th>What it holds</th></tr>
+        </thead>
+        <tbody>
+            <tr><td><b>Type</b></td><td>Which status the animation was first made for. A row in status_battle often says <code>status_normal</code>, meaning it reuses status_normal's animation. Vanilla only uses <code>global</code> and <code>status_normal</code> here.</td></tr>
+            <tr><td><b>Pose id</b></td><td>The hand or face pose slot the row fills. Pick one from the list.</td></tr>
+            <tr><td><b>Dock</b></td><td>The weapon dock, for example <code>DOCK_EQPT_RHAND</code>.</td></tr>
+            <tr><td><b>Action type</b></td><td>Actions only: pick a known vanilla action or type your own.</td></tr>
+            <tr><td><b>Model scale</b></td><td>Locomotion only. Always 1 in vanilla.</td></tr>
+            <tr><td><b>Distance</b>, <b>Min distance</b></td><td>Locomotion only. How the game uses them isn't known. 5 and 0 are the most common values in vanilla, and what Generate uses.</td></tr>
+        </tbody>
+    </table>
+    <p>For the other columns, such as <b>Weight</b> and <b>Transition to</b>, copy the values from a similar vanilla
+    set.</p>
+
+    <h2>Saving</h2>
+    <ul>
+        <li><b>Save</b> - saves the set to the editable pack, at the same path. A set that hasn't been saved yet asks for
+        a name, like Save As.</li>
+        <li><b>Save As</b> - asks for a file name. The file always goes in <code>animations/campaign/database/bin</code>.
+        If the name is taken in the editable pack, it asks before overwriting.</li>
+    </ul>
+    <p>Saving checks the set and lists what it finds, but never stops the save. It reports a set with no animations,
+    animation, META and sound files that aren't in the loaded packs, a skeleton that doesn't exist, a missing
+    <code>status_normal</code> (the character will T-pose), a missing <code>global</code> status, and no weapon
+    docks.</p>
+    <p>Opening another set, or closing the editor, with unsaved changes asks first.</p>
+
+    <h2>Freeze Animroot in .anim</h2>
+    <p><b>Freeze Animroot in .anim</b> works on a single animation, separately from the open set. Pick an
+    <code>.anim</code>: its animroot bone is zeroed on every frame so it plays in place, and you choose where to save the
+    result in the editable pack. Use it to make a campaign version of an animation by hand.</p>
+</body>
+</html>

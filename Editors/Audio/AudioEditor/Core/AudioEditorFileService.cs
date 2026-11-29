@@ -17,7 +17,7 @@ namespace Editors.Audio.AudioEditor.Core
 {
     public interface IAudioEditorFileService
     {
-        void Save(AudioProjectFile audioProject, string fileName, string filePath);
+        bool Save(AudioProjectFile audioProject, string fileName, string filePath);
         void Load(AudioProjectFile audioProject, string fileName, string filePath, bool isNotLoadedFromDialog = true);
         void LoadFromDialog();
     }
@@ -39,19 +39,21 @@ namespace Editors.Audio.AudioEditor.Core
         private readonly IAudioEditorIntegrityService _audioEditorIntegrityService = audioEditorIntegrityService;
         private readonly ApplicationSettingsService _applicationSettingsService = applicationSettingsService;
 
-        public void Save(AudioProjectFile audioProject, string fileName, string filePath)
+        public bool Save(AudioProjectFile audioProject, string fileName, string filePath)
         {
-            var cleanedAudioProject = audioProject.Clean();
+            var packFile = PackFile.CreateFromASCII(fileName, ToJson(audioProject));
+            return _fileSaveService.Save(filePath, packFile.DataSource.ReadData(), false) != null;
+        }
 
+        // The project as it is written to the .aproj, so two of these can be compared to tell whether it has changed.
+        public static string ToJson(AudioProjectFile audioProject)
+        {
             var options = new JsonSerializerOptions
             {
                 DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
                 WriteIndented = true
             };
-            var audioProjectJson = JsonSerializer.Serialize(cleanedAudioProject, options);
-
-            var packFile = PackFile.CreateFromASCII(fileName, audioProjectJson);
-            _fileSaveService.Save(filePath, packFile.DataSource.ReadData(), false);
+            return JsonSerializer.Serialize(audioProject.Clean(), options);
         }
 
         public void LoadFromDialog()

@@ -105,12 +105,16 @@ namespace GameWorld.Core.Utility
             if (imageContent == null)
                 return null;
 
-            if (Path.GetExtension(fileName).ToLower() == ".png")
+            // Pfim only reads DDS and TGA
+            var extension = Path.GetExtension(fileName).ToLower();
+            if (extension is ".png" or ".jpeg" or ".jpg")
             {
                 using var stream = new MemoryStream(imageContent);
-                if (graphicsResourceCreator == null)
-                    return Texture2D.FromStream(device, stream);
-                return graphicsResourceCreator.CreateTextureFromStream(stream);
+                var texture = graphicsResourceCreator == null
+                    ? Texture2D.FromStream(device, stream)
+                    : graphicsResourceCreator.CreateTextureFromStream(stream);
+                out_imageInfo = new ImageInformation() { Format = ImageFormat.Rgba32, Width = texture.Width, Height = texture.Height, BitsPerPixel = 32 };
+                return texture;
             }
 
             var image = LoadImageFromBytes(imageContent, out out_imageInfo);

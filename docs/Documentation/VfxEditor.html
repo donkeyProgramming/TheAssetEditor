@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="DocumentationShared.css">
+    <script src="DocumentationShared.js" defer></script>
+</head>
+<body>
+    <h1>VFX Editor</h1>
+
+    <h2>What it's for</h2>
+    <p>Warhammer 3's particle effects, such as spell effects, fire, smoke, muzzle flashes, projectile trails and auras,
+    are XML files under <code>vfx/</code>. An effect is made of emitters. Each emitter has:</p>
+    <ul>
+        <li>a <b>behaviour chain</b>: a list of modifiers that spawn particles and change their size, colour, speed and so
+        on over their life</li>
+        <li>a <b>render stack</b>: how the particles are drawn, as textured quads or as models</li>
+    </ul>
+    <p>An effect can also include other effects, as references. The behaviour chains have a separate block for each
+    quality setting, so an effect can draw less on lower settings.</p>
+    <p>The VFX Editor opens an effect as a tree, lets you change every value, including curves, add emitters, modifiers
+    and properties the way vanilla writes them, and plays the effect in a preview as you edit. Only what you change is
+    rewritten: the rest of the file stays exactly as it was. Effects are used by META files' <code>EFFECT</code> tags (see
+    <a href="SuperView.html">SuperView</a>), by abilities and by other effects.</p>
+
+    <h2>Opening an effect</h2>
+    <ul>
+        <li>Double-click a <code>.xml</code> under <code>vfx\</code> in the PackFile explorer. The <b>Tool Selector</b> asks
+        which editor to use: pick <b>Vfx_Editor</b>. (<b>XML_Editor</b> opens the file as text.)</li>
+        <li>Or open the editor from <b>Tools &rarr; VFX Editor</b>, then select <b>Open</b> to pick an effect from the
+        loaded packs, or <b>New</b> for an empty effect.</li>
+    </ul>
+
+    <h2>The editor window</h2>
+    <ul>
+        <li><b>Toolbar</b> (top): <b>New</b>, <b>Open</b>, <b>Save</b>, <b>Save As</b>, <b>Undo</b>, <b>Redo</b>, and the
+        <b>Quality</b> tier shown.</li>
+        <li><b>Tree</b> (left): the effect's parts.</li>
+        <li><b>Properties</b> (middle): the values of the part selected in the tree.</li>
+        <li><b>Preview</b> (right): the effect playing.</li>
+    </ul>
+
+    <h3>The tree</h3>
+    <ul>
+        <li><b>Effect</b> - the effect's own properties.</li>
+        <li><b>Emitters</b> - each emitter, named by its id and type. Under it are its <b>Behaviour chain</b>, with one entry
+        per modifier, and its <b>Render stack</b>.</li>
+        <li><b>References</b> - the other effects this one includes, each with its overrides: which of its emitters are
+        on or off.</li>
+        <li><b>Shader library</b> and <b>Editor data</b> - shown for reference. The editor keeps the editor data in step
+        as you add, rename and remove emitters and references.</li>
+    </ul>
+
+    <h2>Editing values</h2>
+    <ul>
+        <li>Type a new value in a property's box. A value that isn't a number where one is needed is marked, and the file
+        keeps its old value.</li>
+        <li>A property that names a file (a texture, a model) has <b>Browse</b>, to pick a file from the loaded packs, and
+        <b>Open</b>, to open the file in AssetEditor.</li>
+        <li><b>Add property</b> adds a property vanilla uses on this part and the part doesn't have yet, written the way
+        vanilla most often writes it. <b>Remove</b> removes a property.</li>
+    </ul>
+
+    <h3>Quality tiers</h3>
+    <p>Pick the tier to edit under <b>Quality</b>: <b>Ultra</b>, <b>High</b> or <b>Medium</b>.</p>
+    <ul>
+        <li>With <b>This tier only</b> off, an edit also changes every other tier that held the same value. On, only the
+        tier shown changes.</li>
+        <li>A behaviour chain with no modifiers at the tier shown draws nothing there. <b>Copy Ultra's block here</b> fills
+        it with a copy of the Ultra tier's modifiers.</li>
+        <li>If another tier's block has a different number of the same modifier, it can't tell which one matches, so it
+        leaves that tier alone and says so in the status line.</li>
+    </ul>
+
+    <h3>Curves</h3>
+    <p>A value that changes over a particle's life is a curve. Its editor shows a graph of every channel, and the keys of
+    the channel picked under <b>Channel</b>:</p>
+    <ul>
+        <li>Each key has a <b>Time</b>, a <b>Value</b>, <b>In</b> and <b>Out</b> interpolation, tangents (<b>Tan in X/Y</b>,
+        <b>Tan out X/Y</b>) and a <b>Flag</b>.</li>
+        <li><b>Add key</b> copies the picked key to a time halfway to the next one. <b>Delete key</b> removes it.</li>
+        <li><b>Copy channel</b> copies the picked channel to the end of the list. <b>Remove channel</b> removes it, but not
+        while the mapping uses it.</li>
+        <li><b>Mapping</b> says which channels make each output: <code>output,random;min,max</code> for each output,
+        joined by <code>|</code>. <code>min</code> and <code>max</code> are channel numbers counted from 0; random 1 picks a
+        value between them, 0 uses <code>min</code>. To use a copied channel, point the mapping at it.</li>
+    </ul>
+
+    <h2>Adding and removing parts</h2>
+    <ul>
+        <li><b>New emitter</b> - adds an emitter, its behaviour chain at every tier and its render stack, holding what at
+        least half of vanilla's emitters of that type have. Pick the <b>Type</b>: <code>continuous_mesh</code> draws
+        quads, <code>continuous_rigid</code> draws models. Vanilla uses no other type.</li>
+        <li><b>Duplicate emitter</b> - copies the emitter, its behaviour chain and its render stack under a new id.</li>
+        <li><b>Rename</b> - gives the emitter, its chain and its stack a new id. Another file that refers to this effect's
+        emitter by name keeps the old name.</li>
+        <li><b>Remove emitter</b>.</li>
+        <li><b>Add modifier</b> - adds a modifier to the behaviour chain, with the properties vanilla most often gives it.
+        <b>Remove modifier</b> removes the selected one.</li>
+        <li><b>Add reference</b> and <b>Remove reference</b> - include another effect, or stop including it.</li>
+        <li><b>Add override</b>, <b>Remove override</b>, <b>All on</b> and <b>All off</b> - turn a referenced effect's
+        emitters on or off.</li>
+    </ul>
+    <p>An edit that would break the file is refused, with the reason in the status line.</p>
+
+    <h2>The preview</h2>
+    <p>The preview plays the effect at the centre of the view, as it is in the editor, unsaved edits included. It replays
+    shortly after each edit.</p>
+    <ul>
+        <li><b>Play</b> - plays or pauses. The slider and the time next to it scrub through the loop.</li>
+        <li><b>Loop at</b> - replays the effect after this many seconds.</li>
+        <li><b>Speed</b> - the playback speed.</li>
+        <li><b>Grid</b> - the ground grid and its axis lines.</li>
+        <li><b>Projectile</b> - flies the effect in a straight line, crossing the centre halfway through each loop, to see
+        a projectile trail. <b>Velocity</b> is in metres a second, as <code>muzzle_velocity</code> in
+        <code>projectiles_tables</code>: vanilla's median is 67, arrows 54, muskets 100, the fastest 300. <b>Axis</b> is
+        the effect's local axis it flies along. With <b>Static</b> ticked, the view follows the projectile and the trail
+        streams back behind it.</li>
+        <li><b>Model...</b> - puts a <code>.rigid_model_v2</code> where the effect is, as a guide, for example the
+        projectile's own model. It is only for the preview. <b>Clear</b> removes it.</li>
+        <li><b>Lighting...</b> - the Kitbash editor's render settings: the light's intensity, colour and direction, which
+        lit particles take as models do.</li>
+        <li><b>Screenshot</b> - saves the next frame at twice the view's size, in the folder the Kitbash editor's Photo
+        Studio uses, and opens that folder.</li>
+    </ul>
+    <p>A list under the preview says what it couldn't find, such as a missing texture or model, and what it leaves
+    out.</p>
+
+    <h2>Saving</h2>
+    <ul>
+        <li><b>Save</b> (Ctrl+S) - saves the effect to the editable pack, at its own path. A new effect asks where it
+        goes.</li>
+        <li><b>Save As</b> - saves it at a path you choose.</li>
+        <li><b>Undo</b> (Ctrl+Z) and <b>Redo</b> (Ctrl+Y) undo and redo edits.</li>
+    </ul>
+    <p>An effect you didn't change saves byte for byte as it was. Closing the editor with unsaved changes asks first.
+    SuperView and other open previews pick up a saved effect without being reopened.</p>
+</body>
+</html>

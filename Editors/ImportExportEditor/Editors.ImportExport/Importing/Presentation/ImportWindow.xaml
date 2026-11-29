@@ -23,7 +23,6 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="25"/>
             <RowDefinition Height="25"/>
-            <RowDefinition Height="25"/>
             <RowDefinition Height="auto"/>
             <RowDefinition Height="auto"/>
             <RowDefinition Height="25"/>
@@ -33,20 +32,15 @@
         <TextBlock Grid.Row="0" Grid.Column="1" Text=": "/>
         <TextBox Grid.Row="0" Grid.Column="2" Text="{Binding SystemPath}" HorizontalContentAlignment="Left" IsReadOnly="True"/>
 
-        <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Loc ImportWindow.CreateImportProject}" HorizontalAlignment="Left"/>
+        <TextBlock Grid.Row="1" Grid.Column="0" HorizontalAlignment="Left" Text="{loc:Loc ImportWindow.AvailableImporters}"/>
         <TextBlock Grid.Row="1" Grid.Column="1" Text=": "/>
-        <CheckBox Grid.Row="1" Grid.Column="2" HorizontalAlignment="Left" IsChecked="{Binding CreateImportProject, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                  IsEnabled="{Binding IsOperationActive, Converter={StaticResource InvBoolConverter}}"/>
-
-        <TextBlock Grid.Row="2" Grid.Column="0" HorizontalAlignment="Left" Text="{loc:Loc ImportWindow.AvailableImporters}"/>
-        <TextBlock Grid.Row="2" Grid.Column="1" Text=": "/>
-        <ComboBox Grid.Row="2" Grid.Column="2"  HorizontalContentAlignment="Left"
+        <ComboBox Grid.Row="1" Grid.Column="2"  HorizontalContentAlignment="Left"
             ItemsSource="{Binding PossibleImporters, UpdateSourceTrigger=PropertyChanged}"
             SelectedValue="{Binding SelectedImporter, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
             IsEnabled="{Binding IsOperationActive, Converter={StaticResource InvBoolConverter}}"
             DisplayMemberPath = "DisplayName"/>
 
-        <Expander Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Header="{loc:Loc ImportWindow.ImporterSettings}" IsExpanded="True"  HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+        <Expander Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3" Header="{loc:Loc ImportWindow.ImporterSettings}" IsExpanded="True"  HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
             <Border BorderBrush="Gray" BorderThickness="2" Margin="2">
                 <ContentControl BorderThickness="2"
                           IsEnabled="{Binding IsOperationActive, Converter={StaticResource InvBoolConverter}}"
@@ -55,7 +49,7 @@
             </Border>
         </Expander>
 
-        <StackPanel Grid.Row="4" Grid.ColumnSpan="4" Margin="2,6,2,4"
+        <StackPanel Grid.Row="3" Grid.ColumnSpan="4" Margin="2,6,2,4"
                     Visibility="{Binding IsOperationActive, Converter={StaticResource BoolToCollapsedConverter}}">
             <TextBlock Text="{Binding ProgressStatus}" TextTrimming="CharacterEllipsis"/>
             <TextBlock Text="{Binding ProgressDetail}" TextTrimming="CharacterEllipsis" Margin="0,2,0,2" Opacity="0.8"/>
@@ -65,7 +59,7 @@
             </DockPanel>
         </StackPanel>
 
-        <Button Grid.Row="5" Grid.ColumnSpan="4" Content="{loc:Loc ImportWindow.ImportButton}" Click="ImportButton_Click"
+        <Button Grid.Row="4" Grid.ColumnSpan="4" Content="{loc:Loc ImportWindow.ImportButton}" Click="ImportButton_Click"
                 IsEnabled="{Binding IsOperationActive, Converter={StaticResource InvBoolConverter}}"/>
     </Grid>
 </Window>

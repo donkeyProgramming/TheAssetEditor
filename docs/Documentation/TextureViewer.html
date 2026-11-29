@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="DocumentationShared.css">
+    <script src="DocumentationShared.js" defer></script>
+</head>
+<body>
+    <h1>Texture Viewer</h1>
+
+    <h2>What it's for</h2>
+    <p>Total War's textures are <code>.dds</code> files. Most of them pack several things into one image: a normal map
+    keeps its directions in particular channels, and a material map holds different surface properties in its red,
+    green, blue and alpha channels. Looking at the colour image alone often tells you little.</p>
+    <p>The Texture Viewer shows a texture, each of its colour channels on its own, and its format, size and mipmap count.
+    Use it to check what a texture holds, or whether yours was saved in the right format, before you look further. It
+    only views textures; to edit one, export it, edit it in an image editor, and convert it back.</p>
+
+    <h2>Opening a texture</h2>
+    <p>Double-click a <code>.dds</code>, <code>.png</code> or <code>.jpeg</code> in the PackFile explorer.</p>
+
+    <h2>The viewer</h2>
+    <ul>
+        <li>The texture fills the left side. <b>Image Path</b> under it shows where it is in the packs.</li>
+        <li>On the right are its <b>Format</b>, <b>Width</b>, <b>Height</b> and <b>Num MipMaps</b>. Format is how the
+        file is stored: for a compressed <code>.dds</code> its compression, such as <code>DXT5</code> or
+        <code>BC1_UNORM_SRGB</code>; for anything else its pixel format, such as <code>Rgba32</code>.</li>
+        <li>Below them are small previews of the texture as a whole (RGBA) and of its red, green, blue and alpha (A)
+        channels. Pick one to show it large. The alpha preview is inverted: fully opaque is black, fully transparent is
+        white.</li>
+        <li><b>Image Details</b> opens a window with everything the file's header holds, such as bits per pixel, whether
+        it is compressed, and for a <code>.dds</code> its pixel format, including the FourCC compression code (such as
+        <code>DXT5</code>), and its DXGI format.</li>
+    </ul>
+
+    <h2>Exporting a texture as PNG</h2>
+    <p>Right-click a <code>.dds</code> in the PackFile explorer and select <b>Export &gt; Advanced Export</b>, then pick an
+    exporter:</p>
+    <ul>
+        <li><b>Dds_to_Png</b> - the texture as it is.</li>
+        <li><b>Dds_to_MaterialPng</b> - for a material map: can rearrange its channels into the metallic/roughness layout
+        Blender uses.</li>
+        <li><b>Dds_to_NormalPng</b> - for a normal map: rebuilds the full direction from the game's two channels and saves
+        an ordinary blue normal map.</li>
+    </ul>
+    <p>The glTF importer converts these back when you bring a model in. See
+    <a href="GltfImport.html">glTF/GLB Import</a>.</p>
+
+    <h2>Converting a PNG back to DDS</h2>
+    <ol>
+        <li>In the PackFile explorer, right-click the folder in your own pack where the texture should go.</li>
+        <li>Select <b>Import &gt; Advanced Import</b>, and pick the <code>.png</code> (or <code>.jpg</code>) on your
+        computer. The <b>Png_to_Dds</b> importer is picked for it.</li>
+        <li>Check the settings and select <b>Import</b>. The texture is written to that folder with the same name, as a
+        <code>.dds</code> with mipmaps.</li>
+    </ol>
+    <ul>
+        <li><b>Texture type</b> - <code>base_colour</code>, <code>material_map</code>, <code>normal</code> or
+        <code>mask</code>. It sets the compression the game uses for that kind of texture. It is guessed from the file
+        name, so a file named like the game's textures gets the right one.</li>
+        <li><b>Convert from Blender's layout</b> - for a material map or normal map: converts it back from the layout
+        <b>Dds_to_MaterialPng</b> and <b>Dds_to_NormalPng</b> export, and Blender uses. Turn it off for an image already
+        in the game's layout, such as one exported with <b>Dds_to_Png</b>.</li>
+        <li><b>Overwrite existing file</b> - replace the <code>.dds</code> if it is already in the pack. When off, the
+        import stops and writes nothing.</li>
+    </ul>
+</body>
+</html>
