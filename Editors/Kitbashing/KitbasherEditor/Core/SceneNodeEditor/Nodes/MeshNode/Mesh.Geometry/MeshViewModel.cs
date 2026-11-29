@@ -1,9 +1,11 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Editors.KitbasherEditor.Commands;
 using Editors.KitbasherEditor.Core;
 using GameWorld.Core.Components;
 using GameWorld.Core.SceneNodes;
 using Microsoft.Xna.Framework;
+using Shared.Core.Events;
 using Shared.GameFormats.RigidModel;
 using Shared.Ui.BaseDialogs.MathViews;
 
@@ -13,6 +15,7 @@ namespace Editors.KitbasherEditor.ViewModels.SceneExplorer.Nodes.Rmv2
     {
         Rmv2MeshNode _meshNode;
         private readonly SceneManager _sceneManager;
+        private readonly IUiCommandFactory _commandFactory;
 
         public Vector3ViewModel Pivot { get; set; }
 
@@ -25,9 +28,10 @@ namespace Editors.KitbasherEditor.ViewModels.SceneExplorer.Nodes.Rmv2
         [ObservableProperty] UiVertexFormat _vertexType;
         [ObservableProperty] IEnumerable<UiVertexFormat> _possibleVertexTypes = [UiVertexFormat.Static, UiVertexFormat.Weighted, UiVertexFormat.Cinematic];
 
-        public MeshViewModel(SceneManager sceneManager)
+        public MeshViewModel(SceneManager sceneManager, IUiCommandFactory commandFactory)
         {
             _sceneManager = sceneManager;
+            _commandFactory = commandFactory;
         }
 
         public void Initialize(Rmv2MeshNode node)
@@ -60,8 +64,7 @@ namespace Editors.KitbasherEditor.ViewModels.SceneExplorer.Nodes.Rmv2
             var newPiv = new Vector3((float)Pivot.X.Value, (float)Pivot.Y.Value, (float)Pivot.Z.Value);
             var root = _sceneManager.GetNodeByName<MainEditableNode>(SpecialNodes.EditableModel);
             var allMeshes = root.GetMeshesInLod(0, false);
-            foreach (var mesh in allMeshes)
-                mesh.PivotPoint = newPiv;
+            _commandFactory.CreateWithBuilder<SetPivotPointCommand>().Configure(x => x.Configure(allMeshes, newPiv)).BuildAndExecute();
         }
     }
 }
