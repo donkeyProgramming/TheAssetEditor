@@ -241,11 +241,14 @@ public class RmvMeshBuilder
             status,
             string.Format("Mesh \"{0}\" · analysing triangles and parts",
                 source.ModelName)));
+        // A mirroring node transform (negative determinant) reverses which side of a glTF face is the
+        // front, so such faces are flipped back before the usual winding swap
+        var isMirrored = worldMatrix.GetDeterminant() < 0;
         var triangles = source.Primitive.GetTriangleIndices()
             .Select(triangle => (
                 A: checked((int)triangle.A),
-                B: checked((int)triangle.B),
-                C: checked((int)triangle.C)))
+                B: checked((int)(isMirrored ? triangle.C : triangle.B)),
+                C: checked((int)(isMirrored ? triangle.B : triangle.C))))
             .ToList();
         var plans = CreateSegmentPlans(source, positionsCount, triangles);
         var output = new List<(RmvMesh, RmvMeshSegmentImportSummary)>(plans.Count);
