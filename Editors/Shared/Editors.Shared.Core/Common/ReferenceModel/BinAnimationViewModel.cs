@@ -43,9 +43,12 @@ namespace Editors.Shared.Core.Common.ReferenceModel
             {
                 SearchFilter = (value, rx) => { return rx.Match(value.FullPath).Success; }
             };
+            // The slot box's text is the filter: typing to search shouldn't unload the animation
             FragmentSlotList = new FilterCollection<AnimationBinEntryGenericFormat>(null, OnAnimationSlotSelected, CanSelectSlot)
             {
-                SearchFilter = (value, rx) => { return rx.Match(value.SlotName).Success; }
+                SearchFilter = (value, rx) => { return rx.Match(value.SlotName).Success; },
+                KeepSelectionWhileFiltering = true,
+                ItemText = x => x.SlotName,
             };
 
             OnSkeletonChange(_sceneObject.Skeleton);
