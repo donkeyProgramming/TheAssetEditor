@@ -52,6 +52,11 @@ namespace AssetEditor.UiCommands
             using (new WaitCursor())
             {
                 var res = _packFileContainerLoader.CreateFromGameEnum(PackFileContainerType.Database, _game);
+                if (res == null)
+                {
+                    System.Windows.MessageBox.Show($"Unable to load the game packs in '{gamePath.Path}'. Check the folder in Settings.");
+                    return;
+                }
                 _packFileService.AddContainer(res);
             }
         }

@@ -124,6 +124,14 @@ namespace Shared.Core.PackFiles.Utility
             }
 
             var gameDataFolder = gamePathInfo.Path;
+            // A moved or uninstalled game, or a drive that isn't connected. Returning null instead of throwing lets AE
+            // start, so the folder can be fixed in Settings.
+            if (!Directory.Exists(gameDataFolder))
+            {
+                _logger.Here().Error($"Unable to load pack files for {gameName} because its game directory '{gameDataFolder}' does not exist.");
+                return null;
+            }
+
             var fullPackFilePaths = ManifestHelper.GetPackFilesFromManifest(gameDataFolder, out var manifestFileFound);
 
             // When loading ca pack packs, we want to use the CA resolver as its faster. 
