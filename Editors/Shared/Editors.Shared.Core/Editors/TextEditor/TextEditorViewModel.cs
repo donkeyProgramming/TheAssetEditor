@@ -15,7 +15,7 @@ namespace Shared.Ui.Editors.TextEditor
         void SetEditor(ITextEditor theEditor);
     }
 
-    public class TextEditorViewModel<TextConverter> : NotifyPropertyChangedImpl, ITextEditorViewModel, IEditorInterface, IFileEditor
+    public class TextEditorViewModel<TextConverter> : NotifyPropertyChangedImpl, ITextEditorViewModel, IEditorInterface, IFileEditor, ISaveableEditor
         where TextConverter : ITextConverter
     {
         public ICommand SaveCommand { get; set; }
@@ -23,7 +23,21 @@ namespace Shared.Ui.Editors.TextEditor
         public string DisplayName { get; set; } = "Not set";
 
         string _text;
-        public string Text { get => _text; set => SetAndNotify(ref _text, value); }
+        public string Text
+        {
+            get => _text;
+            set
+            {
+                SetAndNotify(ref _text, value);
+                HasUnsavedChanges = _text != _savedText;
+            }
+        }
+
+        // The text as last loaded or saved, so the tab, closing it, and a reload after another program changed the
+        // file know whether there is typing that would be lost
+        string _savedText;
+        bool _hasUnsavedChanges;
+        public bool HasUnsavedChanges { get => _hasUnsavedChanges; set => SetAndNotify(ref _hasUnsavedChanges, value); }
 
         PackFile _packFile;
         private readonly IFileSaveService _packFileSaveService;
@@ -73,7 +87,8 @@ namespace Shared.Ui.Editors.TextEditor
             DisplayName = file.Name;
 
             var data = file.DataSource.ReadData();
-            Text = _converter.GetText(data);
+            _savedText = _converter.GetText(data);
+            Text = _savedText;
         }
 
         public bool Save()
@@ -100,7 +115,7 @@ namespace Shared.Ui.Editors.TextEditor
             var res = _packFileSaveService.Save(path, bytes, false);
             if (res != null)
                 MainFile = res;
-            return false;
+            return res != null;
         }
 
         public void Close()

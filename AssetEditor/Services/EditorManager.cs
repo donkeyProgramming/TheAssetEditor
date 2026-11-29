@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -7,6 +8,7 @@ using Shared.Core.Events.Global;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 
 namespace AssetEditor.Services
@@ -18,6 +20,11 @@ namespace AssetEditor.Services
         private readonly IPackFileService _packFileService;
         private readonly IEditorDatabase _editorDatabase;
         private readonly IGlobalEventHub _globalEventHub;
+        private readonly LocalizationManager _localizationManager;
+
+        // Content hashes of the open files of packs that can be reloaded from disk. A reload replaces the whole pack,
+        // and by then the old bytes are gone, so this is how an open editor learns whether its own file changed.
+        private readonly Dictionary<PackFile, byte[]> _openPackFileHashes = [];
 
         public ObservableCollection<IEditorInterface> CurrentEditorsList { get; set; } = [];
         [ObservableProperty] private int _selectedEditorIndex = -1;
@@ -26,14 +33,21 @@ namespace AssetEditor.Services
         // IStandardDialogs, so tests answer through this instead.
         public Func<string, bool> AskToCloseOpenFiles { get; set; } = message => MessageBox.Show(message, "", MessageBoxButton.YesNo) == MessageBoxResult.Yes;
 
-        public EditorManager(IGlobalEventHub eventHub, IPackFileService packFileService, IEditorDatabase editorDatabase)
+        // Asked before reloading an editor with unsaved changes whose file another program changed; true reloads it
+        public Func<string, string, bool> AskToReloadChangedFile { get; set; } = (message, title) => MessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+
+        public EditorManager(IGlobalEventHub eventHub, IPackFileService packFileService, IEditorDatabase editorDatabase, LocalizationManager localizationManager)
         {
             _packFileService = packFileService;
             _editorDatabase = editorDatabase;
             _globalEventHub = eventHub;
+            _localizationManager = localizationManager;
 
             eventHub.Register<BeforePackFileContainerRemovedEvent>(this, OnBeforeRemoved);
             eventHub.Register<ForceShutdownEvent>(this, OnForceShutdownEditor);
+            eventHub.Register<PackFileContainerFilesChangedOnDiskEvent>(this, OnFilesChangedOnDisk);
+            eventHub.Register<PackFileContainerReloadedEvent>(this, OnPackReloaded);
+            eventHub.Register<PackFileSavedEvent>(this, e => RememberContentIfReloadable(e.File));
         }
 
         public IList<IEditorInterface> GetAllEditors() => CurrentEditorsList;
@@ -98,6 +112,8 @@ namespace AssetEditor.Services
             }
 
             InsertEditorIntoTab(editorViewModel);
+            if (editorViewModel is IFileEditor openedFileEditor && openedFileEditor.CurrentFile != null)
+                RememberContentIfReloadable(openedFileEditor.CurrentFile);
             return editorViewModel;
         }
 
@@ -176,6 +192,158 @@ namespace AssetEditor.Services
                 editor.Close();
                 _globalEventHub.UnRegister(editor);
             }
+            ForgetClosedFiles();
+        }
+
+        // --- Files changed by another program ---
+        // An editor with no unsaved changes reloads its file without asking; one with unsaved changes asks first.
+        // Editors that can't save (viewers) count as having none.
+
+        private void OnFilesChangedOnDisk(PackFileContainerFilesChangedOnDiskEvent e)
+        {
+            var changed = e.ChangedFiles.ToHashSet();
+            ReloadEditorsOfChangedFiles(file => changed.Contains(file));
+        }
+
+        // Files AE edited but hadn't saved stay on top of the reloaded pack, so their editors are left alone
+        private void OnPackReloaded(PackFileContainerReloadedEvent e)
+        {
+            var keptUnsaved = e.UnsavedFiles.ToHashSet();
+            ReloadEditorsOfChangedFiles(file =>
+                !keptUnsaved.Contains(file)
+                && _packFileService.GetPackFileContainer(file) == e.Container
+                && ContentDiffersFromRemembered(file));
+        }
+
+        private void ReloadEditorsOfChangedFiles(Func<PackFile, bool> isChanged)
+        {
+            foreach (var editor in CurrentEditorsList.ToList())
+            {
+                if (editor is not IFileEditor fileEditor || fileEditor.CurrentFile is not { } file || !isChanged(file))
+                    continue;
+
+                var path = _packFileService.GetFullPath(file);
+                if (editor is ISaveableEditor { HasUnsavedChanges: true })
+                {
+                    var message = string.Format(_localizationManager.Get("EditorManager.ReloadChangedFile"), path);
+                    if (!AskToReloadChangedFile(message, _localizationManager.Get("EditorManager.ReloadChangedFileTitle")))
+                    {
+                        _logger.Here().Information($"'{path}' changed on disk; kept the open editor's unsaved changes");
+                        RememberContentIfReloadable(file);
+                        continue;
+                    }
+                }
+
+                ReloadEditor(editor, file, path);
+            }
+        }
+
+        // Opens the file in a new editor of the same kind in the same tab, so no editor has to support loading twice.
+        // If the new one fails to load, the old one stays.
+        private void ReloadEditor(IEditorInterface editor, PackFile file, string path)
+        {
+            var editorEnum = _editorDatabase.GetEditorInfos().FirstOrDefault(x => x.ViewModel == editor.GetType())?.EditorEnum;
+            if (editorEnum == null)
+            {
+                _logger.Here().Warning($"'{path}' changed on disk, but {editor.GetType().Name} is not a registered editor, so it was not reloaded");
+                return;
+            }
+
+            IEditorInterface? replacement = null;
+            try
+            {
+                replacement = _editorDatabase.Create(path, editorEnum);
+                if (replacement is not IFileEditor replacementFileEditor)
+                    throw new InvalidOperationException($"{editorEnum} did not create a file editor");
+                replacementFileEditor.LoadFile(file);
+            }
+            catch (Exception ex)
+            {
+                _logger.Here().Error(ex, $"Reloading '{path}' after it changed on disk failed; the open editor keeps the old version");
+                if (replacement != null)
+                    DestroyEditor(replacement);
+                return;
+            }
+
+            var index = CurrentEditorsList.IndexOf(editor);
+            if (index < 0)
+            {
+                DestroyEditor(replacement);
+                return;
+            }
+
+            var wasSelected = SelectedEditorIndex == index;
+            CurrentEditorsList[index] = replacement;
+            DestroyEditor(editor);
+            if (wasSelected)
+            {
+                // The tab control drops its selection when the selected item is replaced
+                SelectedEditorIndex = -1;
+                SelectedEditorIndex = index;
+            }
+
+            RememberContentIfReloadable(file);
+            _logger.Here().Information($"Reloaded '{path}' in {replacement.GetType().Name} after another program changed it");
+        }
+
+        // Only packs read from a .pack file on disk can be reloaded; folder projects report their changes per file
+        private void RememberContentIfReloadable(PackFile file)
+        {
+            var container = _packFileService.GetPackFileContainer(file);
+            if (container == null || container.IsCaPackFile || container.ContainerType == PackFileContainerType.SystemFolder || string.IsNullOrWhiteSpace(container.SystemFilePath))
+                return;
+            if (!CurrentEditorsList.OfType<IFileEditor>().Any(x => x.CurrentFile == file))
+                return;
+
+            try
+            {
+                _openPackFileHashes[file] = SHA256.HashData(file.DataSource.ReadData());
+            }
+            catch (Exception ex)
+            {
+                _logger.Here().Warning($"Could not read '{file.Name}' to notice later changes to it: {ex.Message}");
+                _openPackFileHashes.Remove(file);
+            }
+        }
+
+        // A file with nothing remembered counts as changed
+        private bool ContentDiffersFromRemembered(PackFile file)
+        {
+            if (!_openPackFileHashes.TryGetValue(file, out var remembered))
+                return true;
+
+            try
+            {
+                return !SHA256.HashData(file.DataSource.ReadData()).AsSpan().SequenceEqual(remembered);
+            }
+            catch (Exception ex)
+            {
+                _logger.Here().Warning($"Could not read '{file.Name}' after its pack was reloaded: {ex.Message}");
+                return false;
+            }
+        }
+
+        private void DestroyEditor(IEditorInterface editor)
+        {
+            _logger.Here().Information($"Editor destroyed: '{editor.DisplayName}' ({editor.GetType().Name})");
+            try
+            {
+                _editorDatabase.DestroyEditor(editor);
+            }
+            catch (Exception e)
+            {
+                _logger.Here().Error($"Error destroying editor {editor.DisplayName}: {e.Message}");
+            }
+            editor.Close();
+            _globalEventHub.UnRegister(editor);
+            ForgetClosedFiles();
+        }
+
+        private void ForgetClosedFiles()
+        {
+            var open = CurrentEditorsList.OfType<IFileEditor>().Select(x => x.CurrentFile).ToHashSet();
+            foreach (var file in _openPackFileHashes.Keys.Where(x => !open.Contains(x)).ToList())
+                _openPackFileHashes.Remove(file);
         }
 
         private void OnForceShutdownEditor(ForceShutdownEvent e)
@@ -205,6 +373,7 @@ namespace AssetEditor.Services
             }
             tool.Close();
             _globalEventHub.UnRegister(tool);
+            ForgetClosedFiles();
         }
 
         public void CloseOtherTools(IEditorInterface tool)

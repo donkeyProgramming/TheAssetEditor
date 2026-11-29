@@ -16,6 +16,9 @@ namespace Shared.Core.PackFiles.Events
     public record PackFileContainerFolderRemovedEvent(IPackFileContainer Container, string Folder) : PackFileContainerManipulationEvent;
     public record PackFileContainerFolderRenamedEvent(IPackFileContainer Container, string OldNodePath, string NewNodePath) : PackFileContainerManipulationEvent;
 
+    // Another program changed these files of a folder project on disk. AE's own saves don't raise it.
+    public record PackFileContainerFilesChangedOnDiskEvent(IPackFileContainer Container, List<PackFile> ChangedFiles) : PackFileContainerManipulationEvent;
+
     // The pack was re-read after another program saved it. UnsavedFiles are the AE edits kept on top of the new version.
     public record PackFileContainerReloadedEvent(IPackFileContainer Container, List<PackFile> UnsavedFiles) : PackFileContainerManipulationEvent;
 
