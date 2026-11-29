@@ -3,6 +3,7 @@ using System.Numerics;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.RigidModel.Transforms;
 using SharpGLTF.Schema2;
+using static Editors.ImportExport.Importing.Importers.GltfToRmv.Helper.GltfMatrixMath;
 
 namespace Editors.ImportExport.Importing.Importers.GltfToRmv.Helper;
 
@@ -111,44 +112,26 @@ public static class GltfSkeletonImporter
             .ToDictionary(item => item.Key, item => RemoveScale(item.Key, item.Value));
         var frame = new AnimationFile.Frame();
         var bones = new AnimationFile.BoneInfo[orderedJoints.Count];
+        Matrix4x4 WorldOf(Node joint) => bakeAncestorTransform ? scaleFreeBindWorldMatrices![joint] : joint.WorldMatrix;
 
         for (var boneIndex = 0; boneIndex < orderedJoints.Count; boneIndex++)
         {
             var joint = orderedJoints[boneIndex];
             var parent = FindJointParent(joint, context.JointSet);
-            Matrix4x4 localMatrix;
             if (bakeAncestorTransform)
-            {
                 ValidateBoneLocalTransform(joint, parent);
-                localMatrix = scaleFreeBindWorldMatrices![joint];
-                if (parent != null)
-                {
-                    if (!Matrix4x4.Invert(
-                            scaleFreeBindWorldMatrices[parent],
-                            out var inverseParent))
-                    {
-                        throw new InvalidDataException(
-                            string.Format("The bind transform of glTF bone \"{0}\" can't be inverted.",
-                                parent.Name));
-                    }
 
-                    localMatrix *= inverseParent;
-                }
-            }
-            else
+            var localMatrix = WorldOf(joint);
+            if (parent != null)
             {
-                localMatrix = joint.WorldMatrix;
-                if (parent != null)
+                if (!Matrix4x4.Invert(WorldOf(parent), out var inverseParent))
                 {
-                    if (!Matrix4x4.Invert(parent.WorldMatrix, out var inverseParent))
-                    {
-                        throw new InvalidDataException(
-                            string.Format("The bind transform of glTF bone \"{0}\" can't be inverted.",
-                                parent.Name));
-                    }
-
-                    localMatrix *= inverseParent;
+                    throw new InvalidDataException(
+                        string.Format("The bind transform of glTF bone \"{0}\" can't be inverted.",
+                            parent.Name));
                 }
+
+                localMatrix *= inverseParent;
             }
 
             if (!Matrix4x4.Decompose(localMatrix, out var scale, out var rotation, out var translation))
@@ -295,31 +278,6 @@ public static class GltfSkeletonImporter
         }
     }
 
-    private static Matrix4x4 GetVisualWorldMatrix(Node node)
-    {
-        var worldMatrix = node.LocalMatrix;
-        for (var parent = node.VisualParent; parent != null; parent = parent.VisualParent)
-            worldMatrix *= parent.LocalMatrix;
-
-        return worldMatrix;
-    }
-
-    private static bool HasShear(Matrix4x4 matrix)
-    {
-        var x = new Vector3(matrix.M11, matrix.M12, matrix.M13);
-        var y = new Vector3(matrix.M21, matrix.M22, matrix.M23);
-        var z = new Vector3(matrix.M31, matrix.M32, matrix.M33);
-        if (x.LengthSquared() <= 0 || y.LengthSquared() <= 0 || z.LengthSquared() <= 0)
-            return false;
-
-        x = Vector3.Normalize(x);
-        y = Vector3.Normalize(y);
-        z = Vector3.Normalize(z);
-        return Math.Abs(Vector3.Dot(x, y)) > 0.0001f ||
-               Math.Abs(Vector3.Dot(x, z)) > 0.0001f ||
-               Math.Abs(Vector3.Dot(y, z)) > 0.0001f;
-    }
-
     private static void ValidateEquivalentBindPose(
         IReadOnlyDictionary<Node, Matrix4x4> reference,
         IReadOnlyDictionary<Node, Matrix4x4> candidate)
@@ -338,27 +296,6 @@ public static class GltfSkeletonImporter
                         item.Key.Name));
             }
         }
-    }
-
-    private static bool AreNearlyEqual(Matrix4x4 first, Matrix4x4 second)
-    {
-        var difference = first - second;
-        return Math.Abs(difference.M11) <= 0.0001f &&
-               Math.Abs(difference.M12) <= 0.0001f &&
-               Math.Abs(difference.M13) <= 0.0001f &&
-               Math.Abs(difference.M14) <= 0.0001f &&
-               Math.Abs(difference.M21) <= 0.0001f &&
-               Math.Abs(difference.M22) <= 0.0001f &&
-               Math.Abs(difference.M23) <= 0.0001f &&
-               Math.Abs(difference.M24) <= 0.0001f &&
-               Math.Abs(difference.M31) <= 0.0001f &&
-               Math.Abs(difference.M32) <= 0.0001f &&
-               Math.Abs(difference.M33) <= 0.0001f &&
-               Math.Abs(difference.M34) <= 0.0001f &&
-               Math.Abs(difference.M41) <= 0.0001f &&
-               Math.Abs(difference.M42) <= 0.0001f &&
-               Math.Abs(difference.M43) <= 0.0001f &&
-               Math.Abs(difference.M44) <= 0.0001f;
     }
 
     private static SkeletonJointContext GetValidatedJointContext(Skin skin)
@@ -504,11 +441,6 @@ public static class GltfSkeletonImporter
 
         return parent;
     }
-
-    private static bool IsUnitScale(Vector3 scale) =>
-        Math.Abs(scale.X - 1) <= 0.0001f &&
-        Math.Abs(scale.Y - 1) <= 0.0001f &&
-        Math.Abs(scale.Z - 1) <= 0.0001f;
 
     private sealed record SkeletonJointContext(
         IReadOnlyList<Node> Joints,

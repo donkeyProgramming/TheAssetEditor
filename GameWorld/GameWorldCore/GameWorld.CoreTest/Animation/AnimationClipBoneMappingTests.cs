@@ -3,7 +3,7 @@ using Microsoft.Xna.Framework;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.RigidModel.Transforms;
 
-// Ported from Szy-Cathay/TheAssetEditor-CN a55a3c253 (tracks matched by bone name; the fork's hierarchy rebasing is not ported)
+// Tracks are matched to skeleton bones by name
 namespace GameWorld.Core.Test.Animation;
 
 [TestFixture]
@@ -87,6 +87,31 @@ internal class AnimationClipBoneMappingTests
     public void Constructor_UnnamedBoneTable_PreservesIndexBasedTracks()
     {
         var source = CreateFile("", "");
+        var skeleton = new GameSkeleton(CreateFile("root", "left"), new AnimationPlayer());
+
+        var clip = new AnimationClip(source, skeleton);
+
+        Assert.That(clip.DynamicFrames[0].Position,
+            Is.EqualTo(new[] { new Vector3(1, 2, 3), new Vector3(2, 4, 6) }));
+    }
+
+    [Test]
+    public void Constructor_BoneNamesInAnotherCase_StillMatch()
+    {
+        var source = CreateFile("Root", "Left", "Right");
+        var skeleton = new GameSkeleton(CreateFile("root", "right", "left"), new AnimationPlayer());
+
+        var clip = new AnimationClip(source, skeleton);
+
+        Assert.That(clip.DynamicFrames[0].Position[1], Is.EqualTo(new Vector3(3, 6, 9)));
+        Assert.That(clip.DynamicFrames[0].Position[2], Is.EqualTo(new Vector3(2, 4, 6)));
+    }
+
+    // An animation for a skeleton with other bone names keeps its tracks, in bone order
+    [Test]
+    public void Constructor_NoBoneNameInTheSkeleton_FollowsBoneOrder()
+    {
+        var source = CreateFile("bone_a", "bone_b");
         var skeleton = new GameSkeleton(CreateFile("root", "left"), new AnimationPlayer());
 
         var clip = new AnimationClip(source, skeleton);

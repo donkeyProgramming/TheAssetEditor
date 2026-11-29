@@ -8,7 +8,7 @@ using Shared.GameFormats.RigidModel.Transforms;
 
 namespace Test.CampaignAnimationSetEditor
 {
-    // Based on Szy-Cathay/TheAssetEditor-CN d5370f9f1, changed to follow CA's own campaign animations
+    // A fixed axis swap stays on the root, as CA's own campaign animations keep it
     [TestFixture]
     public class FreezeRootBoneAxisSwapTests
     {

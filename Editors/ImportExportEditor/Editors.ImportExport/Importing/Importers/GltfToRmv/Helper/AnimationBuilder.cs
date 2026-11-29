@@ -7,6 +7,7 @@ using Shared.GameFormats.RigidModel.Transforms;
 using SharpGLTF.Schema2;
 using static Shared.GameFormats.Animation.AnimationFile;
 using Xna = Microsoft.Xna.Framework;
+using static Editors.ImportExport.Importing.Importers.GltfToRmv.Helper.GltfMatrixMath;
 
 namespace Editors.ImportExport.Importing.Importers.GltfToRmv.Helper;
 
@@ -52,7 +53,8 @@ public class AnimationBuilder
             (double)animation.Duration * keysPerSecond,
             MidpointRounding.AwayFromZero);
         if (!double.IsFinite(roundedIntervalCount) ||
-            roundedIntervalCount > int.MaxValue - 1)
+            roundedIntervalCount > int.MaxValue - 1 ||
+            (Math.Max(0, roundedIntervalCount) + 1) * skeletonAnimFile.Bones.Length > MaxAnimationTransformSamples)
         {
             throw new InvalidDataException(
                 "The sampled glTF animation has too many frames and bones; import stopped to avoid running out of memory. Shorten the animation or lower the sample rate.");
@@ -60,12 +62,6 @@ public class AnimationBuilder
 
         var intervalCount = Math.Max(0, (int)roundedIntervalCount);
         var keyCount = intervalCount + 1;
-        if ((long)keyCount * skeletonAnimFile.Bones.Length >
-            MaxAnimationTransformSamples)
-        {
-            throw new InvalidDataException(
-                "The sampled glTF animation has too many frames and bones; import stopped to avoid running out of memory. Shorten the animation or lower the sample rate.");
-        }
 
         var newAnimFile = new AnimationFile
         {
@@ -105,21 +101,13 @@ public class AnimationBuilder
                 frame);
             part.DynamicFrames.Add(frame);
             var completed = keyIndex + 1;
-            if (ShouldReportProgress(completed, keyCount))
+            if (ImportProgress.IsReportStep(completed, keyCount))
                 reportProgress?.Invoke(completed, keyCount);
         }
 
         return newAnimFile;
     }
 
-    private static bool ShouldReportProgress(int completed, int total)
-    {
-        if (completed == total)
-            return true;
-
-        var interval = Math.Max(1, total / 100);
-        return completed % interval == 0;
-    }
 
     private static float? DetectSamplingRate(ModelRoot modelRoot, Animation animation)
     {
@@ -233,7 +221,6 @@ public class AnimationBuilder
 
     private sealed class SkinAnimationRetargeter
     {
-        private const float EquivalentBindTransformTolerance = 0.0001f;
         private const float SourceScaleTolerance = 0.0001f;
         private const float RetargetedScaleTolerance = 0.0002f;
 
@@ -329,7 +316,7 @@ public class AnimationBuilder
                 throw new InvalidDataException(
                     string.Format("glTF animation \"{0}\" targets nodes that don't belong to the same skeleton: {1}.",
                         GetAnimationName(animation),
-                        string.Join("、", targetNames)));
+                        string.Join(", ", targetNames)));
             }
 
             return new SkinAnimationRetargeter(skeleton, selected.Skin, animation);
@@ -422,11 +409,7 @@ public class AnimationBuilder
                 if (!hasUnitSourceScale ||
                     !IsUnitScale(scale, retargetedScaleTolerance))
                 {
-                    throw new InvalidDataException(
-                        string.Format("glTF animation \"{0}\" scales bone \"{1}\" in the frame sampled at {2:0.###} s; game .anim files can't store scale.",
-                            GetAnimationName(animation),
-                            _skeleton.Bones[boneIndex].Name,
-                            time));
+                    throw ScaledBoneError(animation, boneIndex, time);
                 }
 
                 Matrix4x4.Decompose(
@@ -496,11 +479,7 @@ public class AnimationBuilder
                     if (binding.HasScaleChannel &&
                         !IsUnitScale(sourceTransform.Scale, SourceScaleTolerance))
                     {
-                        throw new InvalidDataException(
-                            string.Format("glTF animation \"{0}\" scales bone \"{1}\" in the frame sampled at {2:0.###} s; game .anim files can't store scale.",
-                                GetAnimationName(animation),
-                                _skeleton.Bones[boneIndex].Name,
-                                time));
+                        throw ScaledBoneError(animation, boneIndex, time);
                     }
 
                     if (binding.HasTranslationChannel)
@@ -718,68 +697,10 @@ public class AnimationBuilder
                 ? $"animation_{animation.LogicalIndex + 1}"
                 : animation.Name;
 
-        private static bool HasShear(Matrix4x4 matrix)
-        {
-            var x = new Vector3(matrix.M11, matrix.M12, matrix.M13);
-            var y = new Vector3(matrix.M21, matrix.M22, matrix.M23);
-            var z = new Vector3(matrix.M31, matrix.M32, matrix.M33);
-            if (x.LengthSquared() <= 0 || y.LengthSquared() <= 0 || z.LengthSquared() <= 0)
-                return false;
-
-            x = Vector3.Normalize(x);
-            y = Vector3.Normalize(y);
-            z = Vector3.Normalize(z);
-            return Math.Abs(Vector3.Dot(x, y)) > 0.0001f ||
-                   Math.Abs(Vector3.Dot(x, z)) > 0.0001f ||
-                   Math.Abs(Vector3.Dot(y, z)) > 0.0001f;
-        }
-
-        private static bool IsUnitScale(Vector3 scale, float tolerance) =>
-            Math.Abs(scale.X - 1) <= tolerance &&
-            Math.Abs(scale.Y - 1) <= tolerance &&
-            Math.Abs(scale.Z - 1) <= tolerance;
-
-        private static bool AreNearlyEqual(
-            Matrix4x4 left,
-            Matrix4x4 right) =>
-            Math.Abs(left.M11 - right.M11) <= EquivalentBindTransformTolerance &&
-            Math.Abs(left.M12 - right.M12) <= EquivalentBindTransformTolerance &&
-            Math.Abs(left.M13 - right.M13) <= EquivalentBindTransformTolerance &&
-            Math.Abs(left.M14 - right.M14) <= EquivalentBindTransformTolerance &&
-            Math.Abs(left.M21 - right.M21) <= EquivalentBindTransformTolerance &&
-            Math.Abs(left.M22 - right.M22) <= EquivalentBindTransformTolerance &&
-            Math.Abs(left.M23 - right.M23) <= EquivalentBindTransformTolerance &&
-            Math.Abs(left.M24 - right.M24) <= EquivalentBindTransformTolerance &&
-            Math.Abs(left.M31 - right.M31) <= EquivalentBindTransformTolerance &&
-            Math.Abs(left.M32 - right.M32) <= EquivalentBindTransformTolerance &&
-            Math.Abs(left.M33 - right.M33) <= EquivalentBindTransformTolerance &&
-            Math.Abs(left.M34 - right.M34) <= EquivalentBindTransformTolerance &&
-            Math.Abs(left.M41 - right.M41) <= EquivalentBindTransformTolerance &&
-            Math.Abs(left.M42 - right.M42) <= EquivalentBindTransformTolerance &&
-            Math.Abs(left.M43 - right.M43) <= EquivalentBindTransformTolerance &&
-            Math.Abs(left.M44 - right.M44) <= EquivalentBindTransformTolerance;
-
-        private static Matrix4x4 GetVisualWorldMatrix(
-            Node node,
-            Animation? animation = null,
-            float time = 0)
-        {
-            Matrix4x4 GetLocalMatrix(Node current)
-            {
-                if (animation == null)
-                    return current.LocalMatrix;
-
-                var transform = current.GetLocalTransform(animation, time);
-                return Matrix4x4.CreateScale(transform.Scale) *
-                       Matrix4x4.CreateFromQuaternion(transform.Rotation) *
-                       Matrix4x4.CreateTranslation(transform.Translation);
-            }
-
-            var worldMatrix = GetLocalMatrix(node);
-            for (var parent = node.VisualParent; parent != null; parent = parent.VisualParent)
-                worldMatrix *= GetLocalMatrix(parent);
-
-            return worldMatrix;
-        }
+        private InvalidDataException ScaledBoneError(Animation animation, int boneIndex, float time) =>
+            new(string.Format("glTF animation \"{0}\" scales bone \"{1}\" in the frame sampled at {2:0.###} s; game .anim files can't store scale.",
+                GetAnimationName(animation),
+                _skeleton.Bones[boneIndex].Name,
+                time));
     }
 }

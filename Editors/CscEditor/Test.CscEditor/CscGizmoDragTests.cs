@@ -1,10 +1,9 @@
 using System.Reflection;
 using Editors.CscEditor.Data;
 using Editors.CscEditor.Services;
-using GameWorld.Core.Components;
-using GameWorld.Core.Components.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using Test.TestingUtility.Shared;
 
 namespace Test.CscEditor
 {
@@ -14,47 +13,23 @@ namespace Test.CscEditor
     {
         sealed class Harness
         {
-            public IGameComponent? Owner;
-            public ButtonState LeftButton = ButtonState.Pressed;
+            readonly TestMouse _mouse = new();
             public int Started;
             public int Completed;
             public CscGizmoComponent Gizmo { get; }
 
+            public IGameComponent? Owner { get => _mouse.MouseOwner; set => _mouse.MouseOwner = value; }
+            public ButtonState LeftButton { get => _mouse.LeftButton; set => _mouse.LeftButton = value; }
+
             public Harness()
             {
-                var mouse = MouseProxy.Create(this);
-                Gizmo = new CscGizmoComponent(null!, mouse, null!, null!, null!, null!, null!, null!);
+                Gizmo = new CscGizmoComponent(null!, _mouse, null!, null!, null!, null!, null!, null!);
                 Gizmo.DragStarted += () => Started++;
                 Gizmo.DragCompleted += () => Completed++;
             }
 
             public void Invoke(string handler) =>
                 typeof(CscGizmoComponent).GetMethod(handler, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(Gizmo, null);
-        }
-
-        public class MouseProxy : DispatchProxy
-        {
-            object? _harness;
-
-            internal static IMouseComponent Create(object harness)
-            {
-                var proxy = Create<IMouseComponent, MouseProxy>();
-                ((MouseProxy)(object)proxy)._harness = harness;
-                return proxy;
-            }
-
-            protected override object? Invoke(MethodInfo? method, object?[]? args)
-            {
-                var h = (Harness)_harness!;
-                switch (method!.Name)
-                {
-                    case "get_MouseOwner": return h.Owner;
-                    case "set_MouseOwner": h.Owner = (IGameComponent?)args![0]; return null;
-                    case "State": return new MouseState(0, 0, 0, h.LeftButton, ButtonState.Released, ButtonState.Released, ButtonState.Released, ButtonState.Released);
-                    case "ClearStates": return null;
-                    default: throw new NotSupportedException(method.Name);
-                }
-            }
         }
 
         static CscElement Locator() => new() { Kind = CscElementKind.Locator };

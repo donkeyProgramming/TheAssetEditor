@@ -27,6 +27,8 @@ namespace GameWorld.Core.Components
                 _playerMap.Remove(item.First().Key);
         }
 
+        public IReadOnlyCollection<AnimationPlayer> Players => _playerMap.Values;
+
         public AnimationPlayer? Get(string name)
         {
             var hasKey = _playerMap.ContainsKey(name);

@@ -606,25 +606,7 @@ public class GltfFullWorkflowImportTests
     {
         var innerPackFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
         var referenceContainer = CreateReferenceContainer();
-        var packFileService = new Mock<IPackFileService>();
-        packFileService
-            .Setup(service => service.GetAllPackfileContainers())
-            .Returns([referenceContainer]);
-        packFileService
-            .Setup(service => service.AddFilesToPack(
-                destination,
-                It.IsAny<List<NewPackFileEntry>>()))
-            .Callback<IPackFileContainer, List<NewPackFileEntry>>((container, entries) =>
-                {
-                    beforePackWrite?.Invoke();
-                    innerPackFileService.AddFilesToPack(
-                        container,
-                        entries);
-                });
-        return new GltfImporter(
-            packFileService.Object,
-            Mock.Of<ISkeletonAnimationLookUpHelper>(),
-            new RmvMaterialBuilder());
+        return GltfTestHelpers.CreateImporterWritingThrough(destination, innerPackFileService, () => [referenceContainer], beforePackWrite);
     }
 
     private sealed class InlineProgress<T>(Action<T> report) : IProgress<T>

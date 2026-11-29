@@ -564,6 +564,7 @@
   "SuperView.Problems.MissingModel": "找不到预览模型：{0}",
   "SuperView.Problems.MissingPropAnimation": "找不到预览动画，已不带动画显示：{0}",
   "SuperView.Problems.MissingPropSkeleton": "找不到附属模型动画所需的骨架 {0}，已不带动画显示",
+  "SuperView.Problems.StaticPropAnimation": "模型没有骨架，无法播放附属模型动画，已不带动画显示：{0}",
   "SuperView.Problems.MissingAnimation": "找不到预览动画：{0}",
   "SuperView.Problems.MissingEffect": "找不到预览特效，仅显示定位器：{0}",
   "SuperView.Problems.NoAnimationBin": "请选择动画 bin 以预览挂载",

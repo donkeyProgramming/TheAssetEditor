@@ -128,7 +128,6 @@ namespace Editors.Shared.Core.Common.AnimationPlayer
 
         static float LengthInSeconds(SceneObject asset) => (float)asset.Player.GetAnimationLengthUs() / 1_000_000;
 
-
         public void ToggleAnimationPausePlay()
         {
             foreach (var item in _assetList)
@@ -183,7 +182,7 @@ namespace Editors.Shared.Core.Common.AnimationPlayer
             SelectedAnimationFrameCount.Value = SelectedMainAnimation.Asset.Player.FrameCount();
             SelectedAnimationCurrentFrame.Value = currentFrame;
             SelectedAnimationCurrentTime.Value = (float)SelectedMainAnimation.Asset.Player.GetTimeUs() / 1_000_000;
-            SelectedAnimationMaxTime.Value = (float)SelectedMainAnimation.Asset.Player.GetAnimationLengthUs() / 1_000_000;
+            SelectedAnimationMaxTime.Value = LengthInSeconds(SelectedMainAnimation.Asset);
             SelectedAnimationFps.Value = SelectedMainAnimation.Asset.Player.GetFps();
             NotifyPropertyChanged(nameof(ScrubTime));
 

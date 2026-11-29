@@ -21,6 +21,7 @@ using SharpGLTF.Geometry;
 using SharpGLTF.Geometry.VertexTypes;
 using SharpGLTF.Materials;
 using SharpGLTF.Schema2;
+using static Test.ImportExport.Importing.Importers.GltfImporterTest.GltfTestHelpers;
 
 namespace Test.ImportExport.Importing.Importers.GltfImporterTest;
 
@@ -301,36 +302,6 @@ public class GltfMaterialModeImportTests
 
         var path = Path.Combine(directory, fileName);
         modelRoot.Save(path);
-        return path;
-    }
-
-    private static VertexBuilder<
-        VertexPositionNormalTangent,
-        VertexTexture1,
-        VertexJoints4> CreateVertex(float x, float y)
-    {
-        var vertex = new VertexBuilder<
-            VertexPositionNormalTangent,
-            VertexTexture1,
-            VertexJoints4>();
-        vertex.Geometry.Position = new Vector3(x, y, 0);
-        vertex.Geometry.Normal = Vector3.UnitZ;
-        vertex.Geometry.Tangent = new Vector4(1, 0, 0, 1);
-        vertex.Material.TexCoord = new Vector2(x, y);
-        vertex.Skinning.SetBindings((0, 1), (0, 0), (0, 0), (0, 0));
-        return vertex;
-    }
-
-    private static string CreatePng(
-        string directory,
-        string fileName,
-        Color color)
-    {
-        var path = Path.Combine(directory, fileName);
-        using var bitmap = new Bitmap(4, 4, PixelFormat.Format32bppArgb);
-        using var graphics = Graphics.FromImage(bitmap);
-        graphics.Clear(color);
-        bitmap.Save(path, ImageFormat.Png);
         return path;
     }
 

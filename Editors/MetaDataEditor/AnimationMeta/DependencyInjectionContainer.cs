@@ -21,7 +21,6 @@ namespace Editors.AnimationMeta
             serviceCollection.AddTransient<MetaDataEditorViewModel>();
 
             serviceCollection.AddScoped<SuperViewViewModel>();
-            // SuperView adds the gizmo and picker to its own world; RegisterGameComponent would add them to every editor's.
             serviceCollection.AddScoped<CombatMetaDataEditSession>();
             serviceCollection.AddScoped<CombatMetaDataGizmoComponent>();
             serviceCollection.AddScoped<MetaDataMarkerPickerComponent>();

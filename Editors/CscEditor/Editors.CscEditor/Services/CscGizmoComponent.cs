@@ -1,39 +1,22 @@
 using System;
 using Editors.CscEditor.Data;
-using GameWorld.Core.Components;
 using GameWorld.Core.Components.Gizmo;
 using GameWorld.Core.Components.Input;
 using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.Services;
 using GameWorld.Core.Utility;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Input;
 
 namespace Editors.CscEditor.Services
 {
-    /// <summary>
-    /// A CSC-specific transform gizmo. The stock <see cref="GizmoComponent"/> bakes transforms
-    /// into mesh vertices (the Kitbasher model), which is wrong here - moving a CSC element means
-    /// editing its position/rotation/scale channels. This component reuses the low-level
-    /// <see cref="Gizmo"/> widget and routes its deltas into the selected element's channel data.
-    /// </summary>
-    public class CscGizmoComponent : BaseComponent, IDisposable
+    /// <summary>Moves, turns and scales the selected CSC element by editing its position, rotation and scale channels.</summary>
+    public class CscGizmoComponent : TargetGizmoComponent
     {
-        readonly ArcBallCamera _camera;
-        readonly IMouseComponent _mouse;
-        readonly IKeyboardComponent _keyboard;
-        readonly RenderEngineComponent _renderEngine;
-        readonly IDeviceResolver _deviceResolver;
-        readonly IGraphicsResourceCreator _graphicsResourceCreator;
         readonly CscPlaybackContext _context;
         readonly CscSceneGraphBuilder _sceneBuilder;
 
-        Gizmo? _gizmo;
-        readonly TargetAdapter _adapter = new();
         CscElement? _element;
         bool _enabled;
-        bool _dragActive;
-        bool _ignoreUntilRelease;
 
         /// <summary>Raised after a drag changed element data (mark dirty, refresh details).</summary>
         public event Action? ElementModified;
@@ -42,8 +25,6 @@ namespace Editors.CscEditor.Services
         /// drag becomes one undo step.</summary>
         public event Action? DragStarted;
         public event Action? DragCompleted;
-
-        internal bool IsDragActive => _dragActive;
 
         public CscGizmoComponent(
             ArcBallCamera camera,
@@ -54,37 +35,17 @@ namespace Editors.CscEditor.Services
             IGraphicsResourceCreator graphicsResourceCreator,
             CscPlaybackContext context,
             CscSceneGraphBuilder sceneBuilder)
+            : base(camera, mouseComponent, keyboardComponent, renderEngine, deviceResolver, graphicsResourceCreator)
         {
-            _camera = camera;
-            _mouse = mouseComponent;
-            _keyboard = keyboardComponent;
-            _renderEngine = renderEngine;
-            _deviceResolver = deviceResolver;
-            _graphicsResourceCreator = graphicsResourceCreator;
             _context = context;
             _sceneBuilder = sceneBuilder;
-
-            UpdateOrder = (int)ComponentUpdateOrderEnum.Gizmo;
-            DrawOrder = (int)ComponentDrawOrderEnum.Gizmo;
-        }
-
-        public override void Initialize()
-        {
-            _gizmo = new Gizmo(_camera, _mouse, _deviceResolver.Device, _renderEngine, _graphicsResourceCreator);
-            _gizmo.ActivePivot = PivotType.ObjectCenter;
-            _gizmo.TranslateEvent += OnTranslate;
-            _gizmo.RotateEvent += OnRotate;
-            _gizmo.ScaleEvent += OnScale;
-            _gizmo.StartEvent += OnDragStart;
-            _gizmo.StopEvent += OnDragEnd;
-            _gizmo.Selection.Add(_adapter);
         }
 
         public void SetMode(GizmoMode mode)
         {
-            if (_gizmo == null)
+            if (Gizmo == null)
                 return;
-            _gizmo.ActiveMode = mode;
+            Gizmo.ActiveMode = mode;
             _enabled = true;
         }
 
@@ -98,31 +59,13 @@ namespace Editors.CscEditor.Services
         {
             InterruptDrag();
             _element = element != null && !element.IsLegacyRaw ? element : null;
-            _gizmo?.ResetDeltas();
+            Gizmo?.ResetDeltas();
         }
 
-        bool IsActive => _enabled && _element != null && _gizmo != null;
+        protected override bool HasTarget => _enabled && _element != null;
 
-        public override void Update(GameTime gameTime)
-        {
-            if (_ignoreUntilRelease && _mouse.State().LeftButton == ButtonState.Released)
-                _ignoreUntilRelease = false;
-            if (_dragActive && _mouse.MouseOwner != this)
-                InterruptDrag(); // another component took the mouse mid-drag
-
-            if (!IsActive)
-                return;
-
-            SyncAdapter();
-            var isCameraMoving = _keyboard.IsKeyDown(Keys.LeftAlt);
-            _gizmo!.Update(gameTime, !isCameraMoving);
-        }
-
-        public override void Draw(GameTime gameTime)
-        {
-            if (IsActive)
-                _gizmo!.Draw();
-        }
+        protected override void OnDragStarted() => DragStarted?.Invoke();
+        protected override void OnDragCompleted(bool cancelled) => DragCompleted?.Invoke();
 
         Matrix ElementWorld(CscElement element)
         {
@@ -133,50 +76,12 @@ namespace Editors.CscEditor.Services
             return element.WorldTransform(_context.CurrentTime);
         }
 
-        void SyncAdapter()
+        protected override void SyncTarget()
         {
             var world = ElementWorld(_element!);
-            _adapter.Position = world.Translation;
+            Target.Position = world.Translation;
             world.Decompose(out _, out var rotation, out _);
-            _adapter.Orientation = rotation;
-        }
-
-        void OnDragStart()
-        {
-            if (_ignoreUntilRelease || _dragActive)
-                return;
-
-            _mouse.MouseOwner = this;
-            _dragActive = true;
-            DragStarted?.Invoke();
-        }
-
-        void OnDragEnd() => CompleteDrag();
-
-        void CompleteDrag()
-        {
-            if (!_dragActive)
-                return;
-
-            _dragActive = false;
-            if (_mouse.MouseOwner == this)
-            {
-                _mouse.MouseOwner = null;
-                _mouse.ClearStates();
-            }
-            DragCompleted?.Invoke();
-        }
-
-        /// <summary>Ends a drag whose target changed (or that lost the mouse) before the button
-        /// came up. What the drag already did is kept as its own step; the rest of the held
-        /// drag is ignored so it can't move the next target.</summary>
-        void InterruptDrag()
-        {
-            if (!_dragActive)
-                return;
-
-            _ignoreUntilRelease = true;
-            CompleteDrag();
+            Target.Orientation = rotation;
         }
 
         /// <summary>
@@ -193,12 +98,11 @@ namespace Editors.CscEditor.Services
             return Matrix.Invert(ElementWorld(_element)) * local;
         }
 
-        void OnTranslate(ITransformable transformable, TransformationEventArgs e)
+        protected override void ApplyTranslation(Vector3 worldDelta)
         {
-            if (!IsActive || _ignoreUntilRelease)
+            if (!IsActive)
                 return;
 
-            var worldDelta = (Vector3)e.Value!;
             var localDelta = Vector3.TransformNormal(worldDelta, ParentFrameInverse());
 
             var channels = _element!.Position?.Channels;
@@ -209,17 +113,16 @@ namespace Editors.CscEditor.Services
             channels[1].OffsetAll(localDelta.Y);
             channels[2].OffsetAll(localDelta.Z);
 
-            _adapter.Position += worldDelta;
+            Target.Position += worldDelta;
             ElementModified?.Invoke();
         }
 
-        void OnRotate(ITransformable transformable, TransformationEventArgs e)
+        protected override void ApplyRotation(Matrix delta)
         {
-            if (!IsActive || _ignoreUntilRelease)
+            if (!IsActive)
                 return;
 
-            var deltaMatrix = (Matrix)e.Value!;
-            var euler = CscElement.ToEulerXyz(deltaMatrix);
+            var euler = CscElement.ToEulerXyz(delta);
 
             var channels = _element!.Rotation?.Channels;
             if (channels == null || channels.Count < 3)
@@ -231,13 +134,12 @@ namespace Editors.CscEditor.Services
             ElementModified?.Invoke();
         }
 
-        void OnScale(ITransformable transformable, TransformationEventArgs e)
+        protected override void ApplyScale(Vector3 delta)
         {
-            if (!IsActive || _ignoreUntilRelease)
+            if (!IsActive)
                 return;
 
-            var value = (Vector3)e.Value!;
-            var component = value.X != 0 ? value.X : value.Y != 0 ? value.Y : value.Z;
+            var component = delta.X != 0 ? delta.X : delta.Y != 0 ? delta.Y : delta.Z;
             var factor = 1 + component;
             if (Math.Abs(factor) < 0.001f)
                 return;
@@ -248,20 +150,6 @@ namespace Editors.CscEditor.Services
 
             channels[0].ScaleAll(factor);
             ElementModified?.Invoke();
-        }
-
-        public void Dispose()
-        {
-            InterruptDrag();
-            _gizmo?.Dispose();
-        }
-
-        class TargetAdapter : ITransformable
-        {
-            public Vector3 Position { get; set; }
-            public Vector3 Scale { get; set; } = Vector3.One;
-            public Quaternion Orientation { get; set; } = Quaternion.Identity;
-            public Vector3 GetObjectCentre() => Position;
         }
     }
 }

@@ -72,7 +72,7 @@ namespace GameWorld.Core.Test.Animation
             Assert.That(part.TranslationMappings.All(x => x.IsDynamic), Is.True);
         }
 
-        // Ported from Szy-Cathay/TheAssetEditor-CN 2e3120e46: still tracks go in the static frame
+        // Still tracks go in the static frame
         [Test]
         public void Version8_StillTracksAreStatic_MovingTracksDynamic()
         {

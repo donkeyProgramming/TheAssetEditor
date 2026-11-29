@@ -18,17 +18,7 @@ namespace Test.AnimationMeta
         [SetUp]
         public void Setup()
         {
-            _runner = new AssetEditorTestRunner();
-            _runner.CreateCaContainer();
-            _output = _runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), true)!;
-
-            _superView = (SuperViewViewModel)_runner.ServiceProvider.GetRequiredService<IEditorManager>().Create(EditorEnums.SuperView_Editor)!;
-            _superView.Load(new AnimationToolInput
-            {
-                Mesh = _runner.PackFileService.FindFile(@"variantmeshes\variantmeshdefinitions\skv_throt.variantmeshdefinition")!,
-                FragmentName = @"animations/database/battle/bin/hu17_dlc16_throt.bin",
-                AnimationSlot = DefaultAnimationSlotTypeHelper.GetfromValue("ATTACK_5"),
-            });
+            (_runner, _output, _superView) = ThrotSuperView.Open();
         }
 
         const string PersistentPath = @"animations\battle\persistent\hu17_dlc16_throt_persistent_metadata_alive_0.anm.meta";

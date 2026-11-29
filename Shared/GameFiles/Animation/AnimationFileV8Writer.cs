@@ -3,13 +3,11 @@ using static Shared.GameFormats.Animation.AnimationFile;
 
 namespace Shared.GameFormats.Animation
 {
-    // Writes the version 8 body. A v8 part packs each bone's channel at a per-bone "rate" whose sign is also the
-    // mapping (negative static, positive dynamic, zero none):
-    //     translations: 12 = three floats, 3 = three sbytes through a range
-    //     rotations:     8 = four int16/32767, 4 = four sbytes through a range
-    // A part read from a file keeps its rates and range tables so it saves back as it was. A range is only refitted
-    // when an edited value falls outside it. A part built from scratch is written uncompressed (12/8, no ranges).
-    // Follows io_scene_rmv2/anim_format.py (the RMV2 Blender plugin), which writes the same files.
+    // Writes the version 8 body. Each bone's channel has a rate whose sign is also its mapping (negative static,
+    // positive dynamic, zero none): translations 12 = three floats, 3 = three sbytes through a range; rotations
+    // 8 = four int16/32767, 4 = four sbytes through a range. A part read from a file keeps its rates and ranges, and a
+    // range is refitted only when an edited value leaves it; a part built from scratch is written uncompressed.
+    // Follows io_scene_rmv2/anim_format.py (the RMV2 Blender plugin).
     static class AnimationFileV8Writer
     {
         const sbyte TranslationRaw = 12;
@@ -34,12 +32,10 @@ namespace Shared.GameFormats.Animation
                 var translationRates = GetRates(part.V8Packing?.TranslationBitRate, part.TranslationMappings, TranslationRaw, TranslationRanged, boneCount);
                 var rotationRates = GetRates(part.V8Packing?.RotationBitRate, part.RotationMappings, RotationRaw, RotationRanged, boneCount);
 
-                var translationRanges = GetRanges(part, part.V8Packing?.Range_map_translations, translationRates, TranslationRanged,
-                    f => f.Transforms, v => [v.X, v.Y, v.Z], (min, max) => (new RmvVector3(min[0], min[1], min[2]), new RmvVector3(max[0], max[1], max[2])),
-                    r => ([r.Min.X, r.Min.Y, r.Min.Z], [r.Max.X, r.Max.Y, r.Max.Z]));
-                var rotationRanges = GetRanges(part, part.V8Packing?.Range_map_quaternion, rotationRates, RotationRanged,
-                    f => f.Quaternion, v => [v.X, v.Y, v.Z, v.W], (min, max) => (new RmvVector4(min[0], min[1], min[2], min[3]), new RmvVector4(max[0], max[1], max[2], max[3])),
-                    r => ([r.Min.X, r.Min.Y, r.Min.Z, r.Min.W], [r.Max.X, r.Max.Y, r.Max.Z, r.Max.W]));
+                var translationRanges = GetRanges(part, part.V8Packing?.Range_map_translations, translationRates, TranslationRanged, f => f.Transforms,
+                    Components, (min, max) => (new RmvVector3(min[0], min[1], min[2]), new RmvVector3(max[0], max[1], max[2])), Split);
+                var rotationRanges = GetRanges(part, part.V8Packing?.Range_map_quaternion, rotationRates, RotationRanged, f => f.Quaternion,
+                    Components, (min, max) => (new RmvVector4(min[0], min[1], min[2], min[3]), new RmvVector4(max[0], max[1], max[2], max[3])), Split);
 
                 foreach (var rate in translationRates)
                     writer.Write(rate);
@@ -188,63 +184,43 @@ namespace Shared.GameFormats.Animation
         static void WriteFrame(BinaryWriter writer, Frame frame, sbyte[] translationRates, sbyte[] rotationRates,
             (RmvVector3 Min, RmvVector3 Max)[] translationRanges, (RmvVector4 Min, RmvVector4 Max)[] rotationRanges, bool isDynamic)
         {
-            var column = 0;
-            for (var bone = 0; bone < translationRates.Length; bone++)
-            {
-                var rate = isDynamic ? translationRates[bone] : -translationRates[bone];
-                if (rate <= 0)
-                    continue;
-
-                var original = OriginalBytes(frame.V8TranslationBytes, column, 3);
-                var value = frame.Transforms[column++];
-                if (rate == TranslationRaw)
-                {
-                    WriteFloats(writer, value.X, value.Y, value.Z);
-                }
-                else
-                {
-                    var (scale, centre) = translationRanges[bone];
-                    writer.Write(AnimationFileLoadHelpers.Encode(value.X, scale.X, centre.X, original?[0]));
-                    writer.Write(AnimationFileLoadHelpers.Encode(value.Y, scale.Y, centre.Y, original?[1]));
-                    writer.Write(AnimationFileLoadHelpers.Encode(value.Z, scale.Z, centre.Z, original?[2]));
-                }
-            }
-
-            column = 0;
-            for (var bone = 0; bone < rotationRates.Length; bone++)
-            {
-                var rate = isDynamic ? rotationRates[bone] : -rotationRates[bone];
-                if (rate <= 0)
-                    continue;
-
-                var original = OriginalBytes(frame.V8QuaternionBytes, column, 4);
-                var value = frame.Quaternion[column++];
-                if (rate == RotationRaw)
-                {
-                    writer.Write(QuaternionComponentToShort(value.X));
-                    writer.Write(QuaternionComponentToShort(value.Y));
-                    writer.Write(QuaternionComponentToShort(value.Z));
-                    writer.Write(QuaternionComponentToShort(value.W));
-                }
-                else
-                {
-                    var (scale, centre) = rotationRanges[bone];
-                    writer.Write(AnimationFileLoadHelpers.Encode(value.X, scale.X, centre.X, original?[0]));
-                    writer.Write(AnimationFileLoadHelpers.Encode(value.Y, scale.Y, centre.Y, original?[1]));
-                    writer.Write(AnimationFileLoadHelpers.Encode(value.Z, scale.Z, centre.Z, original?[2]));
-                    writer.Write(AnimationFileLoadHelpers.Encode(value.W, scale.W, centre.W, original?[3]));
-                }
-            }
+            WriteChannel(writer, frame.Transforms, frame.V8TranslationBytes, translationRates, TranslationRanged, isDynamic, Components,
+                bone => Split(translationRanges[bone]), writer.Write);
+            WriteChannel(writer, frame.Quaternion, frame.V8QuaternionBytes, rotationRates, RotationRanged, isDynamic, Components,
+                bone => Split(rotationRanges[bone]), value => writer.Write(QuaternionComponentToShort(value)));
         }
 
-        static sbyte[]? OriginalBytes(List<sbyte[]?>? bytes, int column, int width)
+        static float[] Components(RmvVector3 v) => [v.X, v.Y, v.Z];
+        static float[] Components(RmvVector4 v) => [v.X, v.Y, v.Z, v.W];
+        static (float[] Min, float[] Max) Split((RmvVector3 Min, RmvVector3 Max) range) => (Components(range.Min), Components(range.Max));
+        static (float[] Min, float[] Max) Split((RmvVector4 Min, RmvVector4 Max) range) => (Components(range.Min), Components(range.Max));
+
+        // One channel kind of a frame, walked the way the reader walks it: raw components, or sbytes through the bone's range
+        static void WriteChannel<TVec>(BinaryWriter writer, List<TVec> values, List<sbyte[]?>? originalBytes, sbyte[] rates, sbyte ranged, bool isDynamic,
+            Func<TVec, float[]> components, Func<int, (float[] Min, float[] Max)> rangeOf, Action<float> writeRaw)
         {
-            var original = bytes != null && column < bytes.Count ? bytes[column] : null;
-            return original?.Length == width ? original : null;
-        }
+            var column = 0;
+            for (var bone = 0; bone < rates.Length; bone++)
+            {
+                var rate = isDynamic ? rates[bone] : -rates[bone];
+                if (rate <= 0)
+                    continue;
 
-        // Rounded, and clamped after scaling: a stored -32768 reads back as -1.00003 and must write back as -32768
-        static short QuaternionComponentToShort(float value) => (short)Math.Clamp(Math.Round(value * 32767.0f, MidpointRounding.ToEven), short.MinValue, short.MaxValue);
+                var value = components(values[column]);
+                var original = originalBytes != null && column < originalBytes.Count && originalBytes[column]?.Length == value.Length ? originalBytes[column] : null;
+                column++;
+                if (rate != ranged)
+                {
+                    foreach (var component in value)
+                        writeRaw(component);
+                    continue;
+                }
+
+                var (scale, centre) = rangeOf(bone);
+                for (var c = 0; c < value.Length; c++)
+                    writer.Write(AnimationFileLoadHelpers.Encode(value[c], scale[c], centre[c], original?[c]));
+            }
+        }
 
         static void WriteFloats(BinaryWriter writer, params float[] values)
         {

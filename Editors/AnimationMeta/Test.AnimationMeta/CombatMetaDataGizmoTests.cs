@@ -1,11 +1,9 @@
 using System.Reflection;
 using Editors.AnimationMeta.SuperView.Editing;
-using GameWorld.Core.Components;
 using GameWorld.Core.Components.Gizmo;
-using GameWorld.Core.Components.Input;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Input;
 using Shared.GameFormats.AnimationMeta.Definitions;
+using Test.TestingUtility.Shared;
 
 namespace Test.AnimationMeta
 {
@@ -14,14 +12,16 @@ namespace Test.AnimationMeta
     {
         sealed class Harness
         {
-            public IGameComponent? Owner;
+            readonly TestMouse _mouse = new();
             public CombatMetaDataEditSession Session { get; } = new();
             public CombatMetaDataGizmoComponent Gizmo { get; }
             public FirePos_v10 Fire { get; } = new() { Position = new Vector3(1, 2, 3) };
 
+            public IGameComponent? Owner => _mouse.MouseOwner;
+
             public Harness()
             {
-                Gizmo = new CombatMetaDataGizmoComponent(null!, MouseProxy.Create(this), null!, null!, null!, null!, Session) { IsEnabled = true };
+                Gizmo = new CombatMetaDataGizmoComponent(null!, _mouse, null!, null!, null!, null!, Session) { IsEnabled = true };
                 Session.SetTarget(new object(), Fire, CombatMetaDataPoint.Position);
             }
 
@@ -29,31 +29,6 @@ namespace Test.AnimationMeta
                 typeof(CombatMetaDataGizmoComponent).GetMethod(handler, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(Gizmo, args);
 
             public void Translate(Vector3 delta) => Invoke("OnTranslate", null!, new TransformationEventArgs(delta, PivotType.ObjectCenter));
-        }
-
-        public class MouseProxy : DispatchProxy
-        {
-            object? _harness;
-
-            internal static IMouseComponent Create(object harness)
-            {
-                var proxy = Create<IMouseComponent, MouseProxy>();
-                ((MouseProxy)(object)proxy)._harness = harness;
-                return proxy;
-            }
-
-            protected override object? Invoke(MethodInfo? method, object?[]? args)
-            {
-                var h = (Harness)_harness!;
-                switch (method!.Name)
-                {
-                    case "get_MouseOwner": return h.Owner;
-                    case "set_MouseOwner": h.Owner = (IGameComponent?)args![0]; return null;
-                    case "State": return new MouseState(0, 0, 0, ButtonState.Pressed, ButtonState.Released, ButtonState.Released, ButtonState.Released, ButtonState.Released);
-                    case "ClearStates": return null;
-                    default: throw new NotSupportedException(method.Name);
-                }
-            }
         }
 
         [Test]
@@ -98,13 +73,13 @@ namespace Test.AnimationMeta
         }
 
         [Test]
-        public void EndDrag_KeepsWhatTheDragDid_AndIgnoresTheRest()
+        public void InterruptDrag_KeepsWhatTheDragDid_AndIgnoresTheRest()
         {
             var h = new Harness();
 
             h.Invoke("OnDragStart");
             h.Translate(new Vector3(1, 0, 0));
-            h.Gizmo.EndDrag();
+            h.Gizmo.InterruptDrag();
             h.Translate(new Vector3(1, 0, 0));
             h.Invoke("OnDragStart"); // the button is still held: no new drag starts
 

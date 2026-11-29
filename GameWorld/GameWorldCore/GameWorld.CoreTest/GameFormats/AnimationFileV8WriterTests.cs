@@ -6,7 +6,7 @@ using Shared.GameFormats.RigidModel.Transforms;
 
 namespace GameWorld.Core.Test.GameFormats
 {
-    // Ported from Szy-Cathay/TheAssetEditor-CN 2e3120e46 and e21dafe02; the packing tests follow the RMV2 Blender plugin's v8 writer
+    // The packing tests follow the RMV2 Blender plugin's v8 writer
     public class AnimationFileV8WriterTests
     {
         [Test]

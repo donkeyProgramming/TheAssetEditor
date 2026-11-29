@@ -12,48 +12,22 @@ namespace Test.AnimatioReTarget;
 
 public class AnimationRemapperHumanoidPoseTests
 {
-    private static readonly string[] Rigs =
-        ["humanoid01", "humanoid01b", "humanoid01c", "humanoid01d", "humanoid01e"];
-
     private static readonly string[] LimbEnds =
     [
         "lowerarm_left", "lowerarm_right", "hand_left", "hand_right",
         "lowerleg_left", "lowerleg_right", "foot_left", "foot_right",
     ];
 
-    private static IEnumerable<TestCaseData> AnimationCases()
-    {
-        var paths = new[]
-        {
-            "humanoid01c/2handed_axe/locomotion/hu1c_2ha_walk_01.anim",
-            "humanoid01c/2handed_axe/attacks/hu1c_2ha_attack_01.anim",
-            "humanoid01d/2handed_axe/locomotion/hu1d_2ha_walk_01.anim",
-            "humanoid01d/2handed_axe/stand/hu1d_2ha_stand_idle_01.anim",
-            "humanoid01e/celestial_general/locomotion/hu1e_celestial_general_walk_01.anim",
-            "humanoid01e/celestial_general/attacks/hu1e_celestial_general_attack_01.anim",
-            "humanoid01e/rider/warhorse/sword_lord/locomotion/hu1e_hr1_sword_lord_canter_01.anim",
-        };
-        foreach (var path in paths)
-        {
-            var source = path.Split('/')[0];
-            foreach (var target in Rigs.Where(rig => rig != source))
-            {
-                foreach (var relativeScale in new[] { false, true })
-                    yield return new TestCaseData(path, target, relativeScale);
-            }
-        }
-    }
-
     private static IEnumerable<TestCaseData> RigPairs()
     {
-        foreach (var source in Rigs)
+        foreach (var source in VanillaAnimations.HumanoidRigs)
         {
-            foreach (var target in Rigs.Where(rig => rig != source))
+            foreach (var target in VanillaAnimations.HumanoidRigs.Where(rig => rig != source))
                 yield return new TestCaseData(source, target);
         }
     }
 
-    [TestCaseSource(nameof(AnimationCases))]
+    [TestCaseSource(typeof(VanillaAnimations), nameof(VanillaAnimations.HumanoidActionCases))]
     public void ReMapAnimation_RealHumanoidActions_TransfersLimbDirectionsAndRespectsLengthScaling(
         string animationPath,
         string targetName,
@@ -106,7 +80,7 @@ public class AnimationRemapperHumanoidPoseTests
             AssertLimbPose(source, target, animation, result, frameIndex, true);
     }
 
-    [TestCaseSource(nameof(AnimationCases))]
+    [TestCaseSource(typeof(VanillaAnimations), nameof(VanillaAnimations.HumanoidActionCases))]
     public void ReMapAnimation_RealActions_KeepsUnmappedBindChannels(
         string animationPath,
         string targetName,
@@ -136,7 +110,7 @@ public class AnimationRemapperHumanoidPoseTests
 
     private static IEnumerable<TestCaseData> UniformAnimationCases()
     {
-        foreach (var path in AnimationCases().Select(data => (string)data.Arguments[0]!).Distinct())
+        foreach (var path in VanillaAnimations.HumanoidActionCases().Select(data => (string)data.Arguments[0]!).Distinct())
         {
             foreach (var scale in new[] { 0.65f, 1.7f })
                 yield return new TestCaseData(path, scale);
@@ -163,7 +137,7 @@ public class AnimationRemapperHumanoidPoseTests
         AnimationRemapperUpstreamCompatibilityTests.AssertSamePose(target, expected, reloaded);
     }
 
-    [TestCaseSource(nameof(AnimationCases))]
+    [TestCaseSource(typeof(VanillaAnimations), nameof(VanillaAnimations.HumanoidActionCases))]
     public void ReMapAnimation_ManuallyMappedRootTracks_KeepUpstreamRootSpaceWithoutImplicitAttachment(
         string animationPath, string targetName, bool relativeScale)
     {
@@ -174,7 +148,7 @@ public class AnimationRemapperHumanoidPoseTests
         var animation = new AnimationClip(file, source);
         var bones = SkeletonBoneNodeHelper.Build(targetFile);
         var mapped = Enumerable.Repeat(-1, target.BoneCount).ToArray();
-        foreach (var bone in Flatten(bones))
+        foreach (var bone in SkeletonBoneNodeHelper.Flatten(bones))
         {
             var sourceName = bone.BoneName;
             if (source.GetBoneIndexByName(sourceName) < 0)
@@ -238,7 +212,7 @@ public class AnimationRemapperHumanoidPoseTests
         bool relativeScale)
     {
         var bones = SkeletonBoneNodeHelper.Build(targetFile);
-        foreach (var bone in Flatten(bones))
+        foreach (var bone in SkeletonBoneNodeHelper.Flatten(bones))
         {
             bone.MappedIndex = source.GetBoneIndexByName(bone.BoneName);
             bone.HasMapping = bone.MappedIndex >= 0;
@@ -247,16 +221,6 @@ public class AnimationRemapperHumanoidPoseTests
         }
         return new AnimationRemapperService(
             new AnimationGenerationSettings { ApplyRelativeScale = relativeScale }, bones);
-    }
-
-    private static IEnumerable<SkeletonBoneNode_new> Flatten(IEnumerable<SkeletonBoneNode_new> bones)
-    {
-        foreach (var bone in bones)
-        {
-            yield return bone;
-            foreach (var child in Flatten(bone.Children))
-                yield return child;
-        }
     }
 
     private static AnimationFile LoadSkeleton(string name) => LoadFile($"skeletons/{name}.anim");

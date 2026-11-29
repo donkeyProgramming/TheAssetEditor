@@ -309,7 +309,12 @@ namespace Editors.ImportExport.Importing.Importers.GltfToRmv
                 if (modelRoot.LogicalSkins.Count > 0)
                 {
                     var importedSkeleton = GltfSkeletonImporter.BuildExternal(modelRoot, settings.InputGltfFile, settings.NewSkeletonName, mirrorMesh: true);
-                    return new SkeletonData(importedSkeleton.Header.SkeletonName, importedSkeleton, true, true);
+                    var newSkeletonName = importedSkeleton.Header.SkeletonName;
+                    // The name defaults to the skin's, which Blender takes from the armature: for a game model, the game
+                    // skeleton's name. A new skeleton under it would replace the game's for every unit using it.
+                    if (IsCaSkeleton(newSkeletonName))
+                        throw new InvalidDataException($"The game already has a skeleton named \"{newSkeletonName}\", and a new one under that name would replace it for every unit that uses it. Enter another name under \"New skeleton name\", or add a node named //skeleton//{newSkeletonName} to the glTF to use the game's skeleton.");
+                    return new SkeletonData(newSkeletonName, importedSkeleton, true, true);
                 }
 
                 _logger.Here().Information("Skeleton ID not found in scene; importing as a static model.");
@@ -320,6 +325,11 @@ namespace Editors.ImportExport.Importing.Importers.GltfToRmv
             if (skeletonAnimFile != null)
                 return new SkeletonData(skeletonName, skeletonAnimFile, false, false);
 
+            // Without the game's packs a game skeleton can't be told from a new one, and building one named like a game
+            // skeleton (humanoid01) would put a copy in the mod that replaces it for every unit using it.
+            if (!_packFileService.GetAllPackfileContainers().Any(x => x.IsCaPackFile))
+                throw new InvalidDataException($"Can't find the skeleton \"{skeletonName}\" and no CA pack files are loaded. Have you selected the correct game and loaded all CA pack files?");
+
             if (modelRoot.LogicalSkins.Count > 0)
             {
                 var importedSkeleton = GltfSkeletonImporter.Build(modelRoot, skeletonName, mirrorMesh: true);
@@ -327,6 +337,12 @@ namespace Editors.ImportExport.Importing.Importers.GltfToRmv
             }
 
             throw new InvalidDataException($"Can't find the game skeleton \"{skeletonName}\", and the glTF has no skin to build one from. Have you selected the correct game and loaded all CA pack files?");
+        }
+
+        private bool IsCaSkeleton(string skeletonName)
+        {
+            var path = $@"animations\skeletons\{Path.GetFileNameWithoutExtension(skeletonName)}.anim";
+            return _packFileService.GetAllPackfileContainers().Any(container => container.IsCaPackFile && container.FindFile(path) != null);
         }
 
         private static NewPackFileEntry CreateSkeletonEntry(string skeletonName, AnimationFile skeleton)

@@ -36,7 +36,7 @@ public class AnimationRemapperServiceTests
             animation.DynamicFrames[frameIndex].Position[4] = new Vector3(1 + frameIndex * 0.1f, 2, 0);
         }
         var bones = SkeletonBoneNodeHelper.Build(file);
-        foreach (var bone in EnumerateNodes(bones))
+        foreach (var bone in SkeletonBoneNodeHelper.Flatten(bones))
         {
             bone.HasMapping = true;
             bone.MappedIndex = bone.BoneIndex;
@@ -68,7 +68,7 @@ public class AnimationRemapperServiceTests
             animation.DynamicFrames[index].Position[1] = Vector3.UnitY;
         }
         var bones = SkeletonBoneNodeHelper.Build(file);
-        foreach (var bone in EnumerateNodes(bones))
+        foreach (var bone in SkeletonBoneNodeHelper.Flatten(bones))
         {
             bone.HasMapping = true;
             bone.MappedIndex = bone.BoneIndex;
@@ -107,7 +107,7 @@ public class AnimationRemapperServiceTests
         animation.DynamicFrames[3].Position[5] = new Vector3(1, 2, 0);
         animation.DynamicFrames[4].Position[5] = new Vector3(1000, 3, 0);
         var bones = SkeletonBoneNodeHelper.Build(file);
-        foreach (var bone in EnumerateNodes(bones))
+        foreach (var bone in SkeletonBoneNodeHelper.Flatten(bones))
         {
             bone.HasMapping = true;
             bone.MappedIndex = bone.BoneIndex;
@@ -159,7 +159,7 @@ public class AnimationRemapperServiceTests
                 Matrix.CreateFromQuaternion(frame.Rotation[0]) * Matrix.CreateTranslation(frame.Position[0])));
         }
         var bones = SkeletonBoneNodeHelper.Build(file);
-        foreach (var bone in EnumerateNodes(bones))
+        foreach (var bone in SkeletonBoneNodeHelper.Flatten(bones))
         {
             bone.HasMapping = true;
             bone.MappedIndex = bone.BoneIndex;
@@ -174,23 +174,13 @@ public class AnimationRemapperServiceTests
     private static void AssertUpstreamPose(GameSkeleton source, GameSkeleton target, AnimationClip animation,
         AnimationClip actual, IEnumerable<SkeletonBoneNode_new> bones, bool relativeScale)
     {
-        var nodes = EnumerateNodes(bones).ToDictionary(bone => bone.BoneIndex);
+        var nodes = SkeletonBoneNodeHelper.Flatten(bones).ToDictionary(bone => bone.BoneIndex);
         var mappings = Enumerable.Range(0, target.BoneCount)
             .Select(index => nodes[index].HasMapping ? nodes[index].MappedIndex : -1).ToArray();
         var expected = AnimationRemapperUpstreamCompatibilityTests.ConvertWithChannels(source, target, animation, mappings,
             relativeScale, Enumerable.Range(0, target.BoneCount).Select(index => nodes[index].ApplyTranslation).ToArray(),
             Enumerable.Range(0, target.BoneCount).Select(index => nodes[index].ApplyRotation).ToArray());
         AnimationRemapperUpstreamCompatibilityTests.AssertSamePose(target, expected, actual, 0.0001f);
-    }
-
-    private static IEnumerable<SkeletonBoneNode_new> EnumerateNodes(IEnumerable<SkeletonBoneNode_new> bones)
-    {
-        foreach (var bone in bones)
-        {
-            yield return bone;
-            foreach (var child in EnumerateNodes(bone.Children))
-                yield return child;
-        }
     }
 
     [TestCase(false, 0.0f)]

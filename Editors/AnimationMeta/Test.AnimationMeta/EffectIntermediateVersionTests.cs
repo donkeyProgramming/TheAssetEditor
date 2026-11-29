@@ -6,8 +6,7 @@ using Shared.GameFormats.AnimationMeta.Parsing;
 namespace Test.AnimationMeta
 {
     // EFFECT v6, v8, v9 and v10 decode every field and re-save byte for byte.
-    // Ported from Szy-Cathay/TheAssetEditor-CN EffectIntermediateVersionTests. The payloads are built from the layouts,
-    // not taken from game files.
+    // The payloads are built from the layouts, not taken from game files
     public class EffectIntermediateVersionTests
     {
         [TestCase(6, false)]

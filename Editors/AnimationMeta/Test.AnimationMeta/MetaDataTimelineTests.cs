@@ -11,7 +11,6 @@ using Test.TestingUtility.TestUtility;
 
 namespace Test.AnimationMeta
 {
-    // Classification ported from Szy-Cathay/TheAssetEditor-CN MetaDataInspectionIndexTests.
     public class MetaDataInspectionIndexTests
     {
         static FirePos_v10 FirePos(float start, float end) => new() { Name = "FIRE_POS", Version = 10, StartTime = start, EndTime = end };
@@ -42,8 +41,7 @@ namespace Test.AnimationMeta
             Assert.That(item.TimeRange!.Value.StartTime, Is.EqualTo(0.5f));
         }
 
-        // EFFECT v1 keeps its times as float32 bits in its two base ints (the fork's reading), and re-saves unchanged.
-        // Ported from Szy-Cathay/TheAssetEditor-CN EffectVersionOneTimeTests.
+        // EFFECT v1 keeps its times as float32 bits in its two base ints, and re-saves unchanged
         [TestCase(.25f, 1.75f)]
         [TestCase(-.5f, 2.25f)]
         [TestCase(0f, 0f)]
@@ -144,17 +142,7 @@ namespace Test.AnimationMeta
         [SetUp]
         public void Setup()
         {
-            _runner = new AssetEditorTestRunner();
-            _runner.CreateCaContainer();
-            _runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), true);
-
-            _superView = (SuperViewViewModel)_runner.ServiceProvider.GetRequiredService<IEditorManager>().Create(EditorEnums.SuperView_Editor)!;
-            _superView.Load(new AnimationToolInput
-            {
-                Mesh = _runner.PackFileService.FindFile(@"variantmeshes\variantmeshdefinitions\skv_throt.variantmeshdefinition")!,
-                FragmentName = @"animations/database/battle/bin/hu17_dlc16_throt.bin",
-                AnimationSlot = DefaultAnimationSlotTypeHelper.GetfromValue("ATTACK_5"),
-            });
+            (_runner, _, _superView) = ThrotSuperView.Open();
         }
 
         List<MetaDataTimelineItem> Markers => _superView.Player.TimelineItems.Cast<MetaDataTimelineItem>().ToList();
@@ -222,6 +210,25 @@ namespace Test.AnimationMeta
 
             Assert.That(Markers, Has.Count.EqualTo(before - 1));
             Assert.That(Markers.Any(x => ReferenceEquals(x.Item.Source, tag._input)), Is.False);
+        }
+
+        // One rebuild of the tags rebuilds the timeline (and problem list) once, not once per tag
+        [Test]
+        public void DeletingATag_RebuildsTheTimelineOnce()
+        {
+            var tag = _superView.MetaEditor.Tags.First(x => ParsedMetadataTimeRange.TryCreate(x._input, out _));
+            var rebuilds = 0;
+            _superView.Player.TimelineItems.CollectionChanged += (_, e) =>
+            {
+                if (e.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Reset)
+                    rebuilds++;
+            };
+
+            _superView.MetaEditor.ParsedFile!.Attributes.Remove(tag._input);
+            _superView.MetaEditor.UpdateView();
+
+            Assert.That(_superView.MetaEditor.Tags, Has.Count.GreaterThan(1));
+            Assert.That(rebuilds, Is.EqualTo(1));
         }
 
         [Test]

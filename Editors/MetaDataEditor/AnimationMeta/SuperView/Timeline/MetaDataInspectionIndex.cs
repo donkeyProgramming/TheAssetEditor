@@ -25,10 +25,8 @@ namespace Editors.AnimationMeta.SuperView.Timeline
 
     /// <summary>
     /// The timing of every tag in the persistent and animation META files: whether it shows on the timeline, and as what.
-    /// Ported from Szy-Cathay/TheAssetEditor-CN MetaDataInspectionIndex, timing only (master has none of the fork's
-    /// preview diagnostics).
-    /// Unlike the fork, negative and past-the-clip times still get a marker: vanilla has hundreds of tags authored a few
-    /// milliseconds before 0, and the timeline draws those at the clip's edge.
+    /// Negative and past-the-clip times still get a marker, drawn at the clip's edge: vanilla has hundreds of tags a few
+    /// milliseconds before 0.
     /// </summary>
     public sealed class MetaDataInspectionIndex
     {

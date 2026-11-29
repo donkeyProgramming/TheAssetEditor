@@ -115,12 +115,15 @@ namespace Editors.AnimationMeta.SuperView.Editing
         TimeSpan _lastClickTime;
         ParsedMetadataAttribute? _lastClickSource;
         MetaDataMarkerPoint _lastClickPoint;
+        Vector2 _lastClickPosition;
 
         public MetaDataMarkerPointerAction Update(TimeSpan currentTime, Vector2 pointerPosition, bool isPressed, bool isReleased, bool isBlocked, MetaDataMarkerHit? hit)
         {
+            // A press the gizmo, the camera or another component has is not a click. A click just made still counts as the
+            // first of a double-click: the move/rotate gizmo it puts on the marker is under the pointer until the second.
             if (isBlocked)
             {
-                Reset();
+                _pressActive = false;
                 return MetaDataMarkerPointerAction.None;
             }
 
@@ -159,8 +162,26 @@ namespace Editors.AnimationMeta.SuperView.Editing
 
             _lastClickSource = source;
             _lastClickPoint = hit.Target.Point;
+            _lastClickPosition = pointerPosition;
             _lastClickTime = currentTime;
             return new MetaDataMarkerPointerAction(MetaDataMarkerPointerActionKind.Select, hit);
+        }
+
+        // The second press of a double-click on the marker just clicked, where the gizmo the first click put on the marker
+        // takes it. Seen on the press, since the gizmo keeps the mouse until the release.
+        public bool TryTakeDoubleClickPress(TimeSpan currentTime, Vector2 pointerPosition, out ParsedMetadataAttribute? source)
+        {
+            source = _lastClickSource;
+            var elapsed = currentTime - _lastClickTime;
+            if (source == null || elapsed < TimeSpan.Zero || elapsed > s_doubleClickInterval ||
+                Vector2.DistanceSquared(_lastClickPosition, pointerPosition) > MaximumClickMovementSquared)
+            {
+                source = null;
+                return false;
+            }
+
+            Reset();
+            return true;
         }
 
         public void Reset()
@@ -237,6 +258,19 @@ namespace Editors.AnimationMeta.SuperView.Editing
 
             var owner = _mouse.MouseOwner;
             var position = _mouse.Position();
+
+            // A double-click on a marker with the Move or Rotate tool: the gizmo gives up the second press, which would
+            // otherwise start a drag of nothing, and the camera goes to the marker.
+            if (_mouse.IsMouseButtonPressed(MouseButton.Left) && _gizmo.IsHandleHovered && (owner == null || _gizmo.IsDragActive) &&
+                _interaction.TryTakeDoubleClickPress(gameTime.TotalGameTime, position, out var doubleClicked))
+            {
+                _gizmo.InterruptDrag();
+                _mouse.MouseOwner = this;
+                _hovered = null;
+                _focus?.Invoke(doubleClicked!);
+                return;
+            }
+
             // ViewportSelector updates in the same slot, in either order: the navigation gizmo's press is left to it.
             var isBlocked = _gizmo.IsDragActive || _gizmo.IsHandleHovered || _keyboard.IsKeyDown(Keys.LeftAlt) || (owner != null && owner != this) ||
                 (owner == null && _navigationGizmo.HitTestAxis(position) != NavigationAxis.None);

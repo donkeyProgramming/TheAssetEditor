@@ -4,7 +4,6 @@ using Shared.GameFormats.Dat;
 
 namespace GameWorld.Core.Test.GameFormats
 {
-    // Ported from Szy-Cathay/TheAssetEditor-CN 5a3df1313
     public class StringLengthPrefixTests
     {
         const string NonAscii = "狮鹫骑士_é";

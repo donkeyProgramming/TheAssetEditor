@@ -30,9 +30,8 @@ namespace Editors.AnimationMeta.SuperView.Visualisation
         int? VfxFilterId { get; set; }
         // As a unit seen from far away: EFFECT tags marked Distance Culled are not drawn.
         bool HideDistanceCulled { get; set; }
-        // A spell's wind-up vfx (special_ability_displays wind_up_aura_vfx / wind_up_weapon_vfx), which the game plays at the
-        // placeholder EFFECT tags of type ability_aura (1) and ability_weapon (2) in cast animations, named as under vfx/.
-        // Unset, those tags draw the vfx they name.
+        // A spell's wind-up vfx (special_ability_displays wind_up_aura_vfx / wind_up_weapon_vfx), named as under vfx/, which
+        // the game plays at the EFFECT tags of type 1 and 2 in cast animations. Unset, those tags draw the vfx they name.
         string? AuraVfx { get; set; }
         string? WeaponVfx { get; set; }
         /// <summary>Lets go of what was loaded from these pack paths, so the next Create reads them again.</summary>
@@ -204,18 +203,16 @@ namespace Editors.AnimationMeta.SuperView.Visualisation
             output.AddRange(file.Attributes.OfType<ParsedMetadataAttribute>().Where(x => x.Name == "PROP")
                 .Select(x => Keep(x, selectedAttribute, root, skeleton, rootPlayer, () => CreateStaticProp(x, root, skeleton, selectedAttribute, rootPlayer))).Where(x => x != null));
 
-            output.AddRange(file.GetItemsOfType<ImpactPosition_v10>().Select(meteDataItem => Guard(meteDataItem, root, () => CreateStaticLocator(meteDataItem, root, () => meteDataItem.Position, "ImpactPos", selectedAttribute))).Where(x => x != null));
-
-            output.AddRange(file.GetItemsOfType<TargetPos_10>().Select(meteDataItem => Guard(meteDataItem, root, () => CreateStaticLocator(meteDataItem, root, () => meteDataItem.Position, "TargetPos", selectedAttribute))).Where(x => x != null));
-
-            output.AddRange(file.GetItemsOfType<FirePos_v10>().Select(meteDataItem => Guard(meteDataItem, root, () => CreateStaticLocator(meteDataItem, root, () => meteDataItem.Position, "FirePos", selectedAttribute))).Where(x => x != null));
+            output.AddRange(Locators<ImpactPosition_v10>(file, x => x.Position, "ImpactPos", root, selectedAttribute));
+            output.AddRange(Locators<TargetPos_10>(file, x => x.Position, "TargetPos", root, selectedAttribute));
+            output.AddRange(Locators<FirePos_v10>(file, x => x.Position, "FirePos", root, selectedAttribute));
 
             output.AddRange(file.GetItemsOfType<SplashAttack_v10>().Select(meteDataItem => Guard(meteDataItem, root, () => CreateSplashAttack(meteDataItem, root, $"SplashAttack_{Math.Round(meteDataItem.EndTime, 2)}", 0.1f, selectedAttribute))).Where(x => x != null));
 
             // BLOOD, CAMERA_SHAKE_POS, CREW_LOCATION, SOUND_TRIGGER, SOUND_BUILDING and TRANSFORM: a marker at the tag's
             // position, on its bone where the tag names one.
             output.AddRange(file.Attributes.OfType<ParsedMetadataAttribute>()
-                .Select(x => SpatialMetaDataCatalog.TryCreate(x, out var binding) && binding.UsesGenericMarker && binding.Kind != SpatialMetaDataKind.Prop ? binding : null)
+                .Select(x => SpatialMetaDataCatalog.TryCreate(x, out var binding) && binding.UsesGenericMarker ? binding : null)
                 .Where(x => x != null)
                 .Select(x => Guard(x!.Source, root, () => CreateSpatialMarker(x!, root, skeleton, selectedAttribute))).Where(x => x != null));
 
@@ -230,6 +227,11 @@ namespace Editors.AnimationMeta.SuperView.Visualisation
 
             return output;
         }
+
+        // IMPACT_POS, TARGET_POS and FIRE_POS: a named circle at the tag's position
+        IEnumerable<IMetaDataInstance> Locators<T>(ParsedMetadataFile file, Func<T, Vector3> positionOf, string displayName, SceneNode root, ParsedMetadataAttribute? selectedAttribute)
+            where T : DecodedMetaEntryBase =>
+            file.GetItemsOfType<T>().Select(x => Guard(x, root, () => CreateStaticLocator(x, root, () => positionOf(x), displayName, selectedAttribute))).OfType<IMetaDataInstance>();
 
         void Problem(ParsedMetadataAttribute tag, string reasonKey, string detail = "") => _problems.Add(new MetaDataBuildProblem(tag, reasonKey, detail));
 
@@ -329,17 +331,25 @@ namespace Editors.AnimationMeta.SuperView.Visualisation
                 return null;
             }
 
-            // A prop whose animation or skeleton is missing is still drawn, at the tag, without its own animation.
+            // A prop whose animation or skeleton is missing, or whose model has no skeleton, is still drawn, at the tag,
+            // without its own animation.
             var animationPath = string.IsNullOrWhiteSpace(animationName) ? null : _packFileService.FindFile(animationName);
             if (animationPath == null && !string.IsNullOrWhiteSpace(animationName))
                 Problem(tag, "SuperView.Problems.MissingPropAnimation", animationName);
-            var propPlayer = _animationsContainerComponent.RegisterAnimationPlayer(new AnimationPlayer(), propName + Guid.NewGuid());
+            // Registered only once the prop is built: a player registered before Guard drops a prop that throws is left running
+            var propPlayer = new AnimationPlayer();
 
             // Configure the mesh
             var loadedNode = _complexMeshLoader.Load(meshPath, new GroupNode(propName), propPlayer, true, true); 
 
             // Configure animation
             var skeletonName = animationPath == null ? null : SceneNodeHelper.GetSkeletonName(loadedNode);
+            if (skeletonName == "")
+            {
+                Problem(tag, "SuperView.Problems.StaticPropAnimation", modelName);
+                skeletonName = null;
+                animationPath = null;
+            }
             var skeletonFile = skeletonName == null ? null : _skeletonAnimationLookUpHelper.GetSkeletonFileFromName(skeletonName);
             if (skeletonName != null && skeletonFile == null)
             {
@@ -387,6 +397,7 @@ namespace Editors.AnimationMeta.SuperView.Visualisation
             propPlayer.Refresh();
 
             // Add to scene
+            _animationsContainerComponent.RegisterAnimationPlayer(propPlayer, propName + Guid.NewGuid());
             root.AddObject(loadedNode);
 
             var instance = new AnimatedPropInstance(loadedNode, propPlayer, binding, rootSkeleton, placedByAnimation);
@@ -424,11 +435,10 @@ namespace Editors.AnimationMeta.SuperView.Visualisation
             }
             root.AddObject(node);
 
-            Matrix Local() => Matrix.CreateFromQuaternion(binding.Orientation ?? Quaternion.Identity) * Matrix.CreateTranslation(binding.Position);
-            var instance = new DrawableMetaInstance(binding.Source, node, () => [new(binding.Position, MetaDataMarkerPoint.Default)], Local);
+            var instance = new DrawableMetaInstance(binding.Source, node, () => [new(binding.Position, MetaDataMarkerPoint.Default)], () => binding.LocalTransform);
             var bone = binding.BoneIndex ?? -1;
             if (binding.AttachToBone && bone >= 0 && bone < (skeleton.Skeleton?.BoneCount ?? 0))
-                instance.FollowBone(skeleton, bone);
+                instance.FollowBone(skeleton, bone, tagMovesItsBone: binding.Kind == SpatialMetaDataKind.Transform);
             instance.Update(0);
             return instance;
         }
@@ -617,8 +627,8 @@ namespace Editors.AnimationMeta.SuperView.Visualisation
                 return kept.Instance;
             }
 
-            // What a build adds to the scene starts with the node its instance cleans up; the problems it finds are kept
-            // with it, as a kept tag is not built again to find them.
+            // What a build adds to the scene starts with the node its instance cleans up. Its problems are kept with it,
+            // as a kept tag is not built again.
             var before = root.Children.Count;
             var problemsBefore = _problems.Count;
             var instance = Guard(tag, root, build);

@@ -47,8 +47,7 @@ namespace Editors.AnimationMeta.SuperView.Timeline
             Tooltip = $"{item.Source.DisplayName}\n{ownerName}: {time}";
         }
 
-        /// <summary>A stable colour per tag name, lightened so it reads on the dark track.
-        /// Ported from Szy-Cathay/TheAssetEditor-CN MetaDataTimelineTypeBrushConverter.</summary>
+        /// <summary>A stable colour per tag name, lightened so it reads on the dark track.</summary>
         public static Color TagColour(string tagName)
         {
             const ulong offsetBasis = 14695981039346656037;

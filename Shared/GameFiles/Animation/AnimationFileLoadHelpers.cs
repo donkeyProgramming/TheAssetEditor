@@ -16,13 +16,11 @@ namespace Shared.GameFormats.Animation
             return new RmvVector4(Decode(bytes[0], scale.X, centre.X), Decode(bytes[1], scale.Y, centre.Y), Decode(bytes[2], scale.Z, centre.Z), Decode(bytes[3], scale.W, centre.W));
         }
 
-        // centre + (n / 127) * scale, in double and rounded once. Some vanilla ranges have a centre millions of times
-        // their scale, where doing this in float rounds twice and lands on the neighbouring byte's value.
+        // In double, rounded once: some vanilla centres are millions of times their scale, and rounding twice in
+        // float lands on the neighbouring byte's value
         static float Decode(sbyte value, float scale, float centre) => (float)(centre + value / 127.0 * scale);
 
-        // The inverse of Decode, clamped to a signed byte. Also in double, for the same reason.
-        // The byte the value was read from wins while it still decodes to the value: near an extreme range several
-        // bytes decode to the same float, and only the original says which one the file had.
+        // The inverse of Decode. The byte the value was read from wins while it still decodes to the value.
         public static sbyte Encode(float value, float scale, float centre, sbyte? original)
         {
             if (scale == 0)

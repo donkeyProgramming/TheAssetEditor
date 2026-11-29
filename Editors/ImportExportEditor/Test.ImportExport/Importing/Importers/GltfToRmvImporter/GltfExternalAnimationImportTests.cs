@@ -15,6 +15,7 @@ using SharpGLTF.Geometry;
 using SharpGLTF.Geometry.VertexTypes;
 using SharpGLTF.Materials;
 using SharpGLTF.Schema2;
+using static Test.ImportExport.Importing.Importers.GltfImporterTest.GltfTestHelpers;
 
 namespace Test.ImportExport.Importing.Importers.GltfImporterTest;
 
@@ -46,21 +47,11 @@ public class GltfExternalAnimationImportTests
         {
             var innerPackFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
             var destination = PackFileContainer.CreatePackFile("test");
-            var packFileService = new Mock<IPackFileService>();
-            packFileService
-                .Setup(service => service.AddFilesToPack(
-                    destination,
-                    It.IsAny<List<NewPackFileEntry>>()))
-                .Callback<IPackFileContainer, List<NewPackFileEntry>>((container, entries) =>
-                        innerPackFileService.AddFilesToPack(
-                            container,
-                            entries));
-            var importer = new GltfImporter(
-                packFileService.Object,
-                Mock.Of<ISkeletonAnimationLookUpHelper>(),
-                new RmvMaterialBuilder());
+            var packWrites = 0;
+            var importer = CreateImporterWritingThrough(destination, innerPackFileService, innerPackFileService.GetAllPackfileContainers, () => packWrites++);
 
             var result = importer.Import(CreateSettings(glbPath, destination));
+            Assert.That(result.Succeeded, Is.True, string.Join(Environment.NewLine, result.Errors));
 
             var baseName = Path.GetFileNameWithoutExtension(glbPath).ToLowerInvariant();
             var idlePath = $@"animations\{baseName}_idle_pose.anim";
@@ -93,11 +84,7 @@ public class GltfExternalAnimationImportTests
                     walk.AnimationParts[0].DynamicFrames[^1].Transforms[1].Y,
                     Is.GreaterThan(1.5f));
             });
-            packFileService.Verify(
-                service => service.AddFilesToPack(
-                    destination,
-                    It.IsAny<List<NewPackFileEntry>>()),
-                Times.Once);
+            Assert.That(packWrites, Is.EqualTo(1));
         }
         finally
         {
@@ -499,22 +486,5 @@ public class GltfExternalAnimationImportTests
             ],
             AnimationParts = [part],
         };
-    }
-
-    private static VertexBuilder<
-        VertexPositionNormalTangent,
-        VertexTexture1,
-        VertexJoints4> CreateVertex(float x, float y)
-    {
-        var vertex = new VertexBuilder<
-            VertexPositionNormalTangent,
-            VertexTexture1,
-            VertexJoints4>();
-        vertex.Geometry.Position = new Vector3(x, y, 0);
-        vertex.Geometry.Normal = Vector3.UnitZ;
-        vertex.Geometry.Tangent = new Vector4(1, 0, 0, 1);
-        vertex.Material.TexCoord = new Vector2(x, y);
-        vertex.Skinning.SetBindings((0, 1), (0, 0), (0, 0), (0, 0));
-        return vertex;
     }
 }

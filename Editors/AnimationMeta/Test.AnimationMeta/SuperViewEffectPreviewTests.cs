@@ -23,16 +23,7 @@ namespace Test.AnimationMeta
         [SetUp]
         public void Setup()
         {
-            _runner = new AssetEditorTestRunner();
-            _runner.CreateCaContainer();
-            _runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), true);
-            _superView = (SuperViewViewModel)_runner.ServiceProvider.GetRequiredService<IEditorManager>().Create(EditorEnums.SuperView_Editor)!;
-            _superView.Load(new AnimationToolInput
-            {
-                Mesh = _runner.PackFileService.FindFile(@"variantmeshes\variantmeshdefinitions\skv_throt.variantmeshdefinition")!,
-                FragmentName = @"animations/database/battle/bin/hu17_dlc16_throt.bin",
-                AnimationSlot = DefaultAnimationSlotTypeHelper.GetfromValue("ATTACK_5"),
-            });
+            (_runner, _, _superView) = ThrotSuperView.Open();
             _builder = _runner.GetRequiredServiceInCurrentEditorScope<IMetaDataBuilder>();
             _effect = _superView.MetaEditor.Tags.Single(x => x.DisplayName == "EFFECT_12");
         }

@@ -45,24 +45,20 @@ namespace Editors.CscEditor.Data
         public string AnchorMode { get; set; } = "free";         // terrain anchoring mode
         public byte ElementVersion { get; set; } = 100;
 
-        // ---- ELEMENT channel groups. On ELEMENT v5 (see IsStaticTransform) Position, Rotation
-        // and Scale are static stand-ins for the record's fixed transform and Weight is null. ----
+        // ---- ELEMENT channel groups (static stand-ins on ELEMENT v5, see IsStaticTransform) ----
         public CscChannelGroup? Position { get; set; }
         public CscChannelGroup? Rotation { get; set; }
         public CscChannelGroup? Scale { get; set; }
         public CscChannelGroup? Weight { get; set; }
 
         /// <summary>
-        /// ELEMENT v5 has no channel groups. It stores one fixed transform: Coord3d position,
-        /// quaternion (x, y, z, w), F32 scale, then the base placement as Coord3d + quaternion.
-        /// Every v5 ELEMENT in vanilla WH3 (4,056 of them) uses this 17-field layout, and all
-        /// 8,112 quaternions are unit length with w last. Position/Rotation/Scale hold it as
-        /// static channels so the details panel and gizmo work unchanged; they can't take keys.
+        /// ELEMENT v5 has no channel groups but one fixed transform: Coord3d position, quaternion
+        /// (x, y, z, w), F32 scale, then the base placement as Coord3d + quaternion (all 4,056 vanilla
+        /// v5 elements). Position/Rotation/Scale hold it as static channels that can't take keys.
         /// </summary>
         public bool IsStaticTransform { get; internal set; }
 
-        // The stored quaternions are kept as read, so a save that didn't touch the rotation
-        // writes back the exact original values instead of a round trip through Euler angles.
+        // Kept as read, so a save that didn't touch the rotation writes it back exactly, not through Euler angles
         internal Quaternion StaticRotation { get; set; } = Quaternion.Identity;
         internal Quaternion StaticBaseRotation { get; set; } = Quaternion.Identity;
         internal Vector3 StaticRotationEuler { get; set; }

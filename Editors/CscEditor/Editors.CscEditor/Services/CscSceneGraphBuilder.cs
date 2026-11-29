@@ -118,12 +118,9 @@ namespace Editors.CscEditor.Services
         }
 
         /// <summary>
-        /// Points the built 3D scene at a new <see cref="CscScene"/> object for the same document
-        /// (an undo/redo snapshot) without reloading what didn't change. An element whose id, kind
-        /// and asset path are unchanged keeps its loaded model, animation player, bindings and
-        /// referenced sub-scene; only cheap visuals (dummies, light shapes, camera frustums) are
-        /// rebuilt for it. Everything else is removed or added. A full <see cref="Build"/>
-        /// reloads every model, which takes as long as opening the file.
+        /// Points the built 3D scene at a new <see cref="CscScene"/> for the same document (an undo/redo
+        /// snapshot). An element whose id, kind and asset path are unchanged keeps its loaded content and
+        /// only cheap visuals are rebuilt; a full <see cref="Build"/> would reload every model.
         /// </summary>
         public void Rebind(CscScene scene)
         {

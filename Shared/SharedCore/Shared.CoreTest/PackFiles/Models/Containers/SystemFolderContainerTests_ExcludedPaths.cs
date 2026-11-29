@@ -9,7 +9,7 @@ using Shared.Core.Settings;
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
     // A folder project's ExcludedPaths (in aeproject.json, .git by default) are not loaded: not in the tree, not watched,
-    // not packed. A project folder kept in git used to show its whole .git folder and pack it.
+    // not packed.
     [TestFixture]
     internal class SystemFolderContainerTests_ExcludedPaths
     {

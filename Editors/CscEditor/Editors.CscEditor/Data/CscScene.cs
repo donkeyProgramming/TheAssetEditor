@@ -203,12 +203,13 @@ namespace Editors.CscEditor.Data
 
             // Attach tree: every element appears exactly once as a child (of -1 or a real parent).
             var elementById = scene.Elements.ToDictionary(e => e.Id);
+            var attached = new HashSet<CscElement>();
             foreach (var attachGroup in structure.AttachGroups)
             {
                 var parent = attachGroup.ParentId >= 0 ? elementById.GetValueOrDefault(attachGroup.ParentId) : null;
                 foreach (var childInfo in attachGroup.Children)
                 {
-                    if (!elementById.TryGetValue(childInfo.ElementId, out var child))
+                    if (!elementById.TryGetValue(childInfo.ElementId, out var child) || !attached.Add(child))
                         continue;
 
                     child.AttachBoneIndex = childInfo.AttachValue;
@@ -226,6 +227,11 @@ namespace Editors.CscEditor.Data
                     }
                 }
             }
+
+            // Every vanilla file lists each element once. In a broken one that repeats an element or names a missing id,
+            // the repeat is dropped and a left-out element goes to the top level, so the scene can still be saved.
+            foreach (var element in scene.Elements.Where(e => !attached.Contains(e)))
+                scene.RootElements.Add(element);
 
             scene.LoadTail(rootFields, structure.TailStartIndex);
             return scene;

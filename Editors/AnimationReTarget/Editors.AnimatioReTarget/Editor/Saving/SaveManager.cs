@@ -107,8 +107,7 @@ namespace Editors.AnimatioReTarget.Editor.Saving
             window.ShowDialog();
         }
 
-        // Batch retarget. Ported from Szy-Cathay/TheAssetEditor-CN 08d0ed5dc, writing to the editable pack instead
-        // of the fork's folder project
+        // Batch retarget, written to the editable pack
 
         public bool CanBatchRetarget(out string errorMessage)
         {

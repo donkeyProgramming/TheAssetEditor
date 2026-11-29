@@ -26,9 +26,8 @@ namespace Shared.GameFormats.Animation
             public List<RmvVector3> Transforms { get; set; } = new List<RmvVector3>();
             public List<RmvVector4> Quaternion { get; set; } = new List<RmvVector4>();
 
-            // Version 8 only: the bytes each range-packed channel was read from, by position in Transforms/Quaternion
-            // (null where the channel wasn't ranged). Near an extreme range several bytes decode to the same float,
-            // so the float alone can't say which byte to write back; the writer reuses one while it still decodes to the value.
+            // Version 8 only: the bytes each ranged channel was read from, null where unranged. Near an extreme range
+            // several bytes decode to the same float, so the writer reuses the original while it still decodes to the value.
             internal List<sbyte[]?>? V8TranslationBytes { get; set; }
             internal List<sbyte[]?>? V8QuaternionBytes { get; set; }
         }
@@ -107,12 +106,10 @@ namespace Shared.GameFormats.Animation
             public List<AnimationBoneMapping> RotationMappings { get; set; } = new List<AnimationBoneMapping>();
             public List<AnimationBoneMapping> TranslationMappings { get; set; } = new List<AnimationBoneMapping>();
 
-            // The frame-count word of a part with no dynamic frames. Not always 3: CA writes the length the
-            // animation would have had (round(duration * frameRate) + 1). Null for a part built from scratch.
+            // The frame count stored for a part with no dynamic frames: round(duration * frameRate) + 1, not always 3
             public int? DeclaredFrameCount { get; set; }
 
-            // Version 8 only: how the file packed each channel, kept so the part saves back as it was read.
-            // Null for a part that didn't come from a v8 file; the writer then stores everything uncompressed.
+            // Version 8 only: the file's channel packing, so the part saves back as read. Null writes it uncompressed.
             public AnimationV8OptimizationData? V8Packing { get; set; }
         }
 
@@ -122,8 +119,8 @@ namespace Shared.GameFormats.Animation
             public sbyte[] TranslationBitRate { get; set; }
             public sbyte[] RotationBitRate { get; set; }
 
-            // Decoded as Max + (byte / 127) * Min, so Min is the half-width and Max the midpoint.
-            // The table lengths are CA's own choice and can run past the last ranged bone, so keep them whole.
+            // Decoded as Max + (byte / 127) * Min: Min is the half-width, Max the midpoint. CA's tables can run past
+            // the last ranged bone, so they are kept whole.
             public (RmvVector3 Min, RmvVector3 Max)[] Range_map_translations { get; set; } = [];
             public (RmvVector4 Min, RmvVector4 Max)[] Range_map_quaternion { get; set; } = [];
 
@@ -526,7 +523,7 @@ namespace Shared.GameFormats.Animation
         }
 
 
-        internal static void WriteFrame(BinaryWriter writer, Frame frame)
+        static void WriteFrame(BinaryWriter writer, Frame frame)
         {
             for (var i = 0; i < frame.Transforms.Count(); i++)
             {
@@ -537,12 +534,15 @@ namespace Shared.GameFormats.Animation
 
             for (var i = 0; i < frame.Quaternion.Count(); i++)
             {
-                writer.Write((short)(frame.Quaternion[i].X * short.MaxValue));
-                writer.Write((short)(frame.Quaternion[i].Y * short.MaxValue));
-                writer.Write((short)(frame.Quaternion[i].Z * short.MaxValue));
-                writer.Write((short)(frame.Quaternion[i].W * short.MaxValue));
+                writer.Write(QuaternionComponentToShort(frame.Quaternion[i].X));
+                writer.Write(QuaternionComponentToShort(frame.Quaternion[i].Y));
+                writer.Write(QuaternionComponentToShort(frame.Quaternion[i].Z));
+                writer.Write(QuaternionComponentToShort(frame.Quaternion[i].W));
             }
         }
+
+        // Rounded, and clamped after scaling: a stored -32768 reads back as -1.00003 and must write back as -32768
+        internal static short QuaternionComponentToShort(float value) => (short)Math.Clamp(Math.Round(value * 32767.0f, MidpointRounding.ToEven), short.MinValue, short.MaxValue);
 
         static Frame ReadFrame(ByteChunk chunk, uint positions, uint rotations)
         {
@@ -578,7 +578,10 @@ namespace Shared.GameFormats.Animation
                 var newDynamicFrames = new List<Frame>();
 
                 var boneCount = aninmationPart.RotationMappings.Count;
+                // A pose (a static frame only) is held for its declared length
                 var frameCount = aninmationPart.DynamicFrames.Count;
+                if (frameCount == 0 && aninmationPart.StaticFrame != null)
+                    frameCount = Math.Max(1, aninmationPart.DeclaredFrameCount ?? 1);
 
                 for (var frameIndex = 0; frameIndex < frameCount; frameIndex++)
                 {

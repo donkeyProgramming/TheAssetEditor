@@ -5,7 +5,6 @@ namespace GameWorld.Core.Test.GameFormats
 {
     public class MetaDataFileParserTests
     {
-        // Ported from Szy-Cathay/TheAssetEditor-CN 498ffa610
         [Test]
         public void TagWithNoDefinition_IsWrittenBackUnchanged()
         {

@@ -57,11 +57,7 @@ namespace Editors.AnimationMeta.SuperView
         [ObservableProperty] int? _vfxFilterId;
         bool _showingVfxFilter;
 
-        // What the game supplies while the unit plays, for the preview only; none of it is written into the META. As a unit far
-        // from the camera, EFFECT tags marked Distance Culled are not drawn. The aura and weapon vfx are a spell's wind-up
-        // (special_ability_displays wind_up_aura_vfx / wind_up_weapon_vfx: on the caster's body, and in the hand or staff), which
-        // the game plays at the placeholder EFFECT tags of type ability_aura (1) and ability_weapon (2) in cast animations; empty,
-        // those tags play the vfx they name.
+        // Preview-only stand-ins for what the game supplies while the unit plays (see IMetaDataBuilder); none of it is saved.
         [ObservableProperty] bool _hideDistanceCulledEffects;
         [ObservableProperty] string _auraVfx = "";
         [ObservableProperty] string _weaponVfx = "";
@@ -157,9 +153,8 @@ namespace Editors.AnimationMeta.SuperView
             globalEventHub.Register<PackFileContainerFilesUpdatedEvent>(this, x => OnPackFilesChanged(x.Container, x.ChangedFiles));
         }
 
-        // A vfx file, a texture, or a model, material or animation a rigid particle may draw changed in a pack (the VFX editor
-        // saved, a file was replaced): forget what was loaded from it and rebuild, so the scene shows it without the tab being
-        // reopened.
+        // A vfx file, or a texture, model, material or animation a particle may draw, changed in a pack: forget what was
+        // loaded from it and rebuild, so the scene shows it without the tab being reopened.
         static readonly string[] s_reloaded = [".dds", ".rigid_model_v2", ".wsmodel", ".material", ".anim"];
 
         void OnPackFilesChanged(IPackFileContainer container, List<PackFile> files)
@@ -267,8 +262,8 @@ namespace Editors.AnimationMeta.SuperView
             assetViewModel.Data.AnimationChanged += OnAnimationChanged;
 
             // New, delete, move and paste rebuild an editor's Tags
-            PersistentMetaEditor.Tags.CollectionChanged += OnTagsChanged;
-            MetaEditor.Tags.CollectionChanged += OnTagsChanged;
+            PersistentMetaEditor.TagsRebuilt += OnPersistentTagsRebuilt;
+            MetaEditor.TagsRebuilt += OnAnimationTagsRebuilt;
             Player.TimelineItemClicked += OnTimelineItemClicked;
 
             _asset = assetViewModel;
@@ -387,13 +382,12 @@ namespace Editors.AnimationMeta.SuperView
         }
 
         void OnAnimationChanged(GameWorld.Core.Animation.AnimationClip? clip) => RebuildTimeline();
-        void OnTagsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+        // Tags added, deleted, moved or pasted: the document's 3D undo steps may point at tags no longer in it.
+        void OnPersistentTagsRebuilt() => OnTagsRebuilt(PersistentMetaEditor);
+        void OnAnimationTagsRebuilt() => OnTagsRebuilt(MetaEditor);
+        void OnTagsRebuilt(MetaDataEditorViewModel editor)
         {
-            // Tags added, deleted, moved or pasted: the document's 3D undo steps may point at tags no longer in it.
-            if (ReferenceEquals(sender, PersistentMetaEditor.Tags))
-                _editSession.ResetDocument(PersistentMetaEditor);
-            else if (ReferenceEquals(sender, MetaEditor.Tags))
-                _editSession.ResetDocument(MetaEditor);
+            _editSession.ResetDocument(editor);
             RebuildTimeline();
         }
 
@@ -428,35 +422,34 @@ namespace Editors.AnimationMeta.SuperView
         {
             if (Player == null || PersistentMetaEditor == null || MetaEditor == null)
                 return;
-            var (owner, editor) = SelectedTabControllerIndex == 0
-                ? (MetaDataDocumentOwner.Persistent, PersistentMetaEditor)
-                : (MetaDataDocumentOwner.Animation, MetaEditor);
-            var selected = editor.SelectedAttribute;
+            var owner = CurrentOwner;
+            var selected = EditorOf(owner).SelectedAttribute;
             Player.SelectedTimelineItem = selected == null
                 ? null
                 : Player.TimelineItems.OfType<MetaDataTimelineItem>().FirstOrDefault(x => x.Item.Owner == owner && ReferenceEquals(x.Item.Source, selected));
         }
 
-        // A clicked marker opens its tag: its tab, the tag selected, and the animation at the tag's start
         void OnTimelineItemClicked(ITimelineItem clicked)
         {
-            if (clicked is not MetaDataTimelineItem item)
-                return;
-            OpenTag(item.Item.Owner, item.Item.Source, item.Start);
+            if (clicked is MetaDataTimelineItem item)
+                OpenTag(item.Item.Owner, item.Item.Source, item.Start);
         }
 
         // A tag's tab, the tag selected, and the animation at the given time
         void OpenTag(MetaDataDocumentOwner owner, ParsedMetadataAttribute source, double? time)
         {
-            var isPersistent = owner == MetaDataDocumentOwner.Persistent;
-            var editor = isPersistent ? PersistentMetaEditor : MetaEditor;
-            SelectedTabControllerIndex = isPersistent ? 0 : 1;
-            var tag = editor.Tags.FirstOrDefault(x => ReferenceEquals(x._input, source));
-            if (tag != null)
-                editor.SelectedTag = tag;
+            ShowTab(owner);
+            if (FindTag(EditorOf(owner), source) is { } tag)
+                EditorOf(owner).SelectedTag = tag;
             if (time != null)
                 Player.SetAnimationTime(time.Value);
         }
+
+        MetaDataDocumentOwner CurrentOwner => SelectedTabControllerIndex == 0 ? MetaDataDocumentOwner.Persistent : MetaDataDocumentOwner.Animation;
+        MetaDataEditorViewModel CurrentEditor => EditorOf(CurrentOwner);
+        MetaDataEditorViewModel EditorOf(MetaDataDocumentOwner owner) => owner == MetaDataDocumentOwner.Persistent ? PersistentMetaEditor : MetaEditor;
+        void ShowTab(MetaDataDocumentOwner owner) => SelectedTabControllerIndex = owner == MetaDataDocumentOwner.Persistent ? 0 : 1;
+        static MetaDataEntry? FindTag(MetaDataEditorViewModel editor, ParsedMetadataAttribute source) => editor.Tags.FirstOrDefault(x => ReferenceEquals(x._input, source));
 
         public void Load(AnimationToolInput debugDataToLoad)
         {
@@ -476,8 +469,6 @@ namespace Editors.AnimationMeta.SuperView
 
         public void RefreshAction() => _asset.Data.TriggerMeshChanged();
 
-        MetaDataEditorViewModel CurrentEditor => SelectedTabControllerIndex == 0 ? PersistentMetaEditor : MetaEditor;
-
         ISpatialMetaDataPreview? FindPreview(ParsedMetadataAttribute? source) =>
             source == null ? null : _asset?.Data.MetaDataItems.OfType<ISpatialMetaDataPreview>().FirstOrDefault(x => ReferenceEquals(x.Source, source));
 
@@ -487,7 +478,7 @@ namespace Editors.AnimationMeta.SuperView
             if (_editSession == null || PersistentMetaEditor == null || MetaEditor == null)
                 return;
 
-            _gizmo.EndDrag();
+            _gizmo.InterruptDrag();
             var editor = CurrentEditor;
             var source = editor.SelectedAttribute;
             var point = source is SplashAttack_v3 or SplashAttack_v10 ? _splashPoint : CombatMetaDataPoint.Position;
@@ -525,11 +516,10 @@ namespace Editors.AnimationMeta.SuperView
             var editor = change.Owner as MetaDataEditorViewModel;
             if (change.Kind == CombatMetaDataEditChangeKind.Preview)
             {
-                // Effects, props and most markers follow their tag on the next frame and are rebuilt when the drag ends
-                // (an effect's particles, a prop's model). IMPACT_POS, TARGET_POS, FIRE_POS and SPLASH_ATTACK are drawn
-                // where their values put them, and cheap to redraw.
+                // Most previews follow their tag until the drag ends. IMPACT_POS, TARGET_POS, FIRE_POS and SPLASH_ATTACK
+                // are drawn where their values put them, and cheap to rebuild.
                 if (FindPreview(change.Source) is not { FollowsTagLive: true })
-                    RebuildMarkersDuringDrag();
+                    RecreateMetaDataInformation();
                 editor?.RefreshAttributeValues(change.Source, countAsEdit: false);
                 return;
             }
@@ -539,18 +529,15 @@ namespace Editors.AnimationMeta.SuperView
             NotifyEditState();
         }
 
-        // A splash attack whose start is dragged onto its end does not draw; the builder lists that as a problem on the tag.
-        void RebuildMarkersDuringDrag() => RecreateMetaDataInformation();
-
         IReadOnlyList<IMetaDataMarkerPreview> GetMarkers() =>
             _asset?.Data.MetaDataItems.OfType<IMetaDataMarkerPreview>().ToList() ?? [];
 
         // A marker clicked in the viewport: its tag's tab, the tag selected, and the gizmo on the point clicked.
         void SelectMarker(ParsedMetadataAttribute source, MetaDataMarkerPoint point)
         {
-            var isPersistent = PersistentMetaEditor.Tags.Any(x => ReferenceEquals(x._input, source));
-            var editor = isPersistent ? PersistentMetaEditor : MetaEditor;
-            var tag = editor.Tags.FirstOrDefault(x => ReferenceEquals(x._input, source));
+            var owner = FindTag(PersistentMetaEditor, source) != null ? MetaDataDocumentOwner.Persistent : MetaDataDocumentOwner.Animation;
+            var editor = EditorOf(owner);
+            var tag = FindTag(editor, source);
             if (tag == null)
                 return;
 
@@ -558,7 +545,7 @@ namespace Editors.AnimationMeta.SuperView
             _selectingMarker = true;
             try
             {
-                SelectedTabControllerIndex = isPersistent ? 0 : 1;
+                ShowTab(owner);
                 if (editor.SelectedTag == tag)
                     UpdateEditTarget(); // the other end of the same splash attack
                 else
@@ -587,15 +574,15 @@ namespace Editors.AnimationMeta.SuperView
         public override void Close()
         {
             _markerPicker.Disconnect();
-            _gizmo.EndDrag();
+            _gizmo.InterruptDrag();
             _editSession.ValueChanged -= OnEditValueChanged;
             _editSession.HistoryChanged -= NotifyEditState;
             GameWorld?.RemoveComponent(_markerPicker);
             GameWorld?.RemoveComponent(_gizmo);
             _eventHub?.UnRegister(this);
             Player.TimelineItemClicked -= OnTimelineItemClicked;
-            PersistentMetaEditor.Tags.CollectionChanged -= OnTagsChanged;
-            MetaEditor.Tags.CollectionChanged -= OnTagsChanged;
+            PersistentMetaEditor.TagsRebuilt -= OnPersistentTagsRebuilt;
+            MetaEditor.TagsRebuilt -= OnAnimationTagsRebuilt;
             _asset.Data.AnimationChanged -= OnAnimationChanged;
             _asset.FragAndSlotSelection.PropertyChanged -= OnSlotSelectionChanged;
             _globalEventHub.UnRegister(this);

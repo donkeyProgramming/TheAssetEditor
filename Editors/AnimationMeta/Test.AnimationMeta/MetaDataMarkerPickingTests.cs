@@ -262,6 +262,42 @@ public sealed class MetaDataMarkerPickingTests
         });
     }
 
+    // With the Move or Rotate tool the first click puts the gizmo on the marker. The frames until the second press are
+    // blocked (the gizmo is under the pointer), and that press is the gizmo's, so the double-click is taken on the press.
+    [Test]
+    public void PointerInteraction_SecondPressOnTheGizmo_IsADoubleClick()
+    {
+        var candidate = CreateCandidate(new Vector3(0, 0, 3), stableOrder: 0);
+        var interaction = new MetaDataMarkerPointerInteraction();
+        interaction.Update(TimeSpan.Zero, new Vector2(10, 10), isPressed: true, isReleased: false, isBlocked: false, CreateHit(candidate));
+        var firstClick = interaction.Update(TimeSpan.FromMilliseconds(20), new Vector2(10, 10), isPressed: false, isReleased: true, isBlocked: false, CreateHit(candidate));
+        interaction.Update(TimeSpan.FromMilliseconds(60), new Vector2(11, 10), isPressed: false, isReleased: false, isBlocked: true, null);
+
+        var tooFar = interaction.TryTakeDoubleClickPress(TimeSpan.FromMilliseconds(100), new Vector2(30, 10), out _);
+        var taken = interaction.TryTakeDoubleClickPress(TimeSpan.FromMilliseconds(120), new Vector2(11, 10), out var source);
+        var again = interaction.TryTakeDoubleClickPress(TimeSpan.FromMilliseconds(140), new Vector2(11, 10), out _);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(firstClick.Kind, Is.EqualTo(MetaDataMarkerPointerActionKind.Select));
+            Assert.That(tooFar, Is.False);
+            Assert.That(taken, Is.True);
+            Assert.That(source, Is.SameAs(candidate.Preview.Source));
+            Assert.That(again, Is.False);
+        });
+    }
+
+    [Test]
+    public void PointerInteraction_SecondPressAfterTheDoubleClickTime_IsNotADoubleClick()
+    {
+        var candidate = CreateCandidate(new Vector3(0, 0, 3), stableOrder: 0);
+        var interaction = new MetaDataMarkerPointerInteraction();
+        interaction.Update(TimeSpan.Zero, new Vector2(10, 10), isPressed: true, isReleased: false, isBlocked: false, CreateHit(candidate));
+        interaction.Update(TimeSpan.FromMilliseconds(20), new Vector2(10, 10), isPressed: false, isReleased: true, isBlocked: false, CreateHit(candidate));
+
+        Assert.That(interaction.TryTakeDoubleClickPress(TimeSpan.FromMilliseconds(700), new Vector2(10, 10), out _), Is.False);
+    }
+
     private static MetaDataMarkerPickCandidate CreateCandidate(
         Vector3 position,
         int stableOrder,

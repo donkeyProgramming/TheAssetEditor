@@ -10,9 +10,8 @@ namespace Editors.AnimationMeta.SuperView.Visualisation.Instances
 {
     // An EFFECT tag: its locator on the tag's bone, and its particles on the main animation's clock from
     // the tag's Start Time, the way AnimatedPropInstance runs props. A persistent meta's effect (loop > 0, the
-    // clip's length) keeps its own clock instead, which runs on across the clip's loops.
-    // The locator is drawn in the tag's own frame and placed from the tag's Position and Orientation on every
-    // update, so it follows a drag in the viewport; the particles keep the place they were built with.
+    // clip's length) keeps its own clock instead, which runs on across the clip's loops. The locator is placed from the
+    // tag's values on every update, so it follows a drag; the particles keep the place they were built with.
     public class VfxEffectInstance : IMetaDataInstance, IMetaDataMarkerPreview
     {
         private readonly ILogger _logger = Logging.Create<VfxEffectInstance>();
