@@ -303,7 +303,7 @@
                                     <TextBlock Text="{loc:Loc BmdEditor.RenderFlags}" FontWeight="Bold" Margin="0,8,0,0"/>
                                     <UniformGrid Columns="2">
                                         <CheckBox Content="{loc:Loc BmdEditor.AllowInOutfield}" IsChecked="{Binding Light.Flags.AllowInOutfield}" Click="AuxField_Click"/>
-                                        <CheckBox Content="{loc:Loc BmdEditor.ClampToSurface}" IsChecked="{Binding Light.Flags.ClampToSurface}" Click="AuxField_Click"/>
+                                        <CheckBox Content="{loc:Loc BmdEditor.ClampToSurface}" IsChecked="{Binding Light.Flags.ClampToSurface}" Click="AuxField_Click" Visibility="{Binding Light.Flags.HasClampToSurface, Converter={StaticResource BoolToCollapsedConverter}}"/>
                                         <CheckBox Content="{loc:Loc BmdEditor.ClampToWater}" IsChecked="{Binding Light.Flags.ClampToWaterSurface}" Click="AuxField_Click"/>
                                         <CheckBox Content="{loc:Loc BmdEditor.VisibleInTactical}" IsChecked="{Binding Light.Flags.VisibleInTactical}" Click="AuxField_Click"/>
                                     </UniformGrid>
@@ -352,7 +352,7 @@
                                     <TextBlock Text="{loc:Loc BmdEditor.RenderFlags}" FontWeight="Bold" Margin="0,8,0,0"/>
                                     <UniformGrid Columns="2">
                                         <CheckBox Content="{loc:Loc BmdEditor.AllowInOutfield}" IsChecked="{Binding Light.Flags.AllowInOutfield}" Click="AuxField_Click"/>
-                                        <CheckBox Content="{loc:Loc BmdEditor.ClampToSurface}" IsChecked="{Binding Light.Flags.ClampToSurface}" Click="AuxField_Click"/>
+                                        <CheckBox Content="{loc:Loc BmdEditor.ClampToSurface}" IsChecked="{Binding Light.Flags.ClampToSurface}" Click="AuxField_Click" Visibility="{Binding Light.Flags.HasClampToSurface, Converter={StaticResource BoolToCollapsedConverter}}"/>
                                         <CheckBox Content="{loc:Loc BmdEditor.ClampToWater}" IsChecked="{Binding Light.Flags.ClampToWaterSurface}" Click="AuxField_Click"/>
                                         <CheckBox Content="{loc:Loc BmdEditor.VisibleInTactical}" IsChecked="{Binding Light.Flags.VisibleInTactical}" Click="AuxField_Click"/>
                                     </UniformGrid>
