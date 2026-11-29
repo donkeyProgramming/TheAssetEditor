@@ -336,6 +336,7 @@
   "AnimationKeyframeEditor.SelectedBones.Label": "Selected:",
   "AnimationKeyframeEditor.SelectedBones.None": "no bones",
   "AnimationKeyframeEditor.SelectedBones.Off": "bone selection is off, click Select bones",
+  "AnimationKeyframeEditor.DiscardEdits": "The animation has unsaved keyframe edits. Load another animation and lose them?",
   "AnimationKeyframeEditor.SelectedBones.ToolTip": "The bones selected on this frame. Changing frame clears the selection; Reselect last bones picks them again",
   "AnimationKeyframeEditor.Buttons.Select": "Select bones",
   "AnimationKeyframeEditor.Buttons.Select.ToolTip": "Pause and turn on bone selection: click the model's bones in the viewport",

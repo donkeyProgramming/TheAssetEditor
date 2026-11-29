@@ -314,6 +314,8 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
             _mount.SkeletonChanged += MountSkeletonChanged;
             _rider.SkeletonChanged += RiderSkeletonChanges;
             _rider.AnimationChanged += TryReGenerateAnimation;
+            // Loading another animation replaces the edited clip, so the edits would be lost
+            _rider.ConfirmAnimationReplace = ConfirmDiscardEdits;
 
             MountLinkController = new MountLinkViewModel(_sceneObjectEditor, _pfs, _skeletonAnimationLookUpHelper, rider, mount, UpdateCanSaveAndPreviewStates);
 
@@ -390,6 +392,9 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
             state.CurrentFrame = _rider.Player.CurrentFrame;
             state.Clear();
         }
+
+        private bool ConfirmDiscardEdits() =>
+            !IsDirty.Value || MessageBox.Show(_localizationManager.Get("AnimationKeyframeEditor.DiscardEdits"), "Unsaved changes", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
 
         private void TryReGenerateAnimation(AnimationClip newValue = null)
         {
@@ -811,6 +816,7 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
             {
                 _rider.SkeletonChanged -= RiderSkeletonChanges;
                 _rider.AnimationChanged -= TryReGenerateAnimation;
+                _rider.ConfirmAnimationReplace = null;
                 _rider.Player.OnFrameChanged -= RiderOnFrameChanged;
                 _rider.Player.OnFrameChanged -= RiderOnFrameStepped;
             }

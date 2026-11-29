@@ -22,6 +22,7 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
         public FilterCollection<AnimationBinEntryGenericFormat> SelectedRiderTag { get; set; }
 
         private readonly SceneObject _rider;
+        private bool _isReloading;
         private readonly SceneObject _mount;
         private readonly SceneObjectEditor _assetViewModelEditor;
         private readonly IPackFileService _pfs;
@@ -40,7 +41,9 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
             AnimationSetForMount = new FilterCollection<IAnimationBinGenericFormat>(null, (value) => UpdateAnimationSet(value, SelectedMountTag, _mount.SkeletonName.Value));
             AnimationSetForRider = new FilterCollection<IAnimationBinGenericFormat>(null, (value) => UpdateAnimationSet(value, SelectedRiderTag, _rider.SkeletonName.Value));
             SelectedMountTag = new FilterCollection<AnimationBinEntryGenericFormat>(null, MountTagSeleted);
-            SelectedRiderTag = new FilterCollection<AnimationBinEntryGenericFormat>(null, RiderTagSelected);
+            // Re-setting the same slot, or a reload re-selecting it, isn't a new pick
+            SelectedRiderTag = new FilterCollection<AnimationBinEntryGenericFormat>(null, RiderTagSelected,
+                value => _isReloading || ReferenceEquals(value, SelectedRiderTag.SelectedItem) || _rider.CanReplaceAnimation());
 
             SelectedMountTag.SearchFilter = (value, rx) => { return rx.Match(value.SlotName).Success; };
             SelectedRiderTag.SearchFilter = (value, rx) => { return rx.Match(value.SlotName).Success; };
@@ -56,12 +59,20 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
             // Taken first: re-selecting the mount slot also picks its RIDER_ slot, over the one the user picked
             var riderSlot = SelectedRiderTag.SelectedItem;
 
-            if (mount)
-                Reload(AnimationSetForMount, SelectedMountTag, _mount.SkeletonName.Value, SelectedMountTag.SelectedItem);
-            if (rider)
-                Reload(AnimationSetForRider, SelectedRiderTag, _rider.SkeletonName.Value, riderSlot);
-            else if (riderSlot != null && SelectedRiderTag.SelectedItem != riderSlot)
-                Reselect(SelectedRiderTag, riderSlot);
+            _isReloading = true;
+            try
+            {
+                if (mount)
+                    Reload(AnimationSetForMount, SelectedMountTag, _mount.SkeletonName.Value, SelectedMountTag.SelectedItem);
+                if (rider)
+                    Reload(AnimationSetForRider, SelectedRiderTag, _rider.SkeletonName.Value, riderSlot);
+                else if (riderSlot != null && SelectedRiderTag.SelectedItem != riderSlot)
+                    Reselect(SelectedRiderTag, riderSlot);
+            }
+            finally
+            {
+                _isReloading = false;
+            }
         }
 
         void Reload(FilterCollection<IAnimationBinGenericFormat> sets, FilterCollection<AnimationBinEntryGenericFormat> slots, string skeletonPath, AnimationBinEntryGenericFormat selectedSlot)

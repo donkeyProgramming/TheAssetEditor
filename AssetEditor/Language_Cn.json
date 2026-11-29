@@ -336,6 +336,7 @@
   "AnimationKeyframeEditor.SelectedBones.Label": "已选择：",
   "AnimationKeyframeEditor.SelectedBones.None": "无骨骼",
   "AnimationKeyframeEditor.SelectedBones.Off": "骨骼选择未开启，请点击“选择骨骼”",
+  "AnimationKeyframeEditor.DiscardEdits": "当前动画有未保存的关键帧修改。要加载另一个动画并放弃这些修改吗？",
   "AnimationKeyframeEditor.SelectedBones.ToolTip": "当前帧选中的骨骼。切换帧会清除选择；“重新选择上次的骨骼”可再次选中它们",
   "AnimationKeyframeEditor.Buttons.Select": "选择骨骼",
   "AnimationKeyframeEditor.Buttons.Select.ToolTip": "暂停并开启骨骼选择：在视口中点击模型的骨骼",

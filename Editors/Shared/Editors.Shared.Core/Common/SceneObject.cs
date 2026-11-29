@@ -19,6 +19,11 @@ namespace Editors.Shared.Core.Common
         public void TriggerMetaDataChanged() => MetaDataChanged?.Invoke(this);
         public void TriggerAnimationChanged() => AnimationChanged?.Invoke(AnimationClip);
 
+        // Asked before the user picks another animation, e.g. by an editor holding unsaved edits to this one.
+        // Returns false to keep the current animation.
+        public Func<bool>? ConfirmAnimationReplace { get; set; }
+        public bool CanReplaceAnimation() => ConfirmAnimationReplace?.Invoke() != false;
+
 
         public SceneNode ParentNode { get; set; }
         public SkeletonNode SkeletonSceneNode { get; set; }
