@@ -354,14 +354,20 @@ namespace AssetEditor.Services
 
         public void CloseTool(IEditorInterface tool)
         {
+            // Already closed, e.g. a second close request for the same tab
+            if (!CurrentEditorsList.Contains(tool))
+            {
+                _logger.Here().Warning($"Asked to close '{tool.DisplayName}' ({tool.GetType().Name}), which is not open");
+                return;
+            }
+
             if (tool is ISaveableEditor saveableEditor && saveableEditor.HasUnsavedChanges)
             {
                 if (MessageBox.Show("Unsaved changes - Are you sure?", "Close", MessageBoxButton.OKCancel) == MessageBoxResult.Cancel)
                     return;
             }
 
-            var index = CurrentEditorsList.IndexOf(tool);
-            CurrentEditorsList.RemoveAt(index);
+            CurrentEditorsList.Remove(tool);
             _logger.Here().Information($"Editor destroyed: '{tool.DisplayName}' ({tool.GetType().Name})");
             try
             {
