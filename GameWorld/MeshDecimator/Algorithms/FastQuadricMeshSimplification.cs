@@ -1256,7 +1256,7 @@ namespace MeshDecimator.Algorithms
                 {
                     int va = edgePairs[e];
                     int vb = edgePairs[e + 1];
-                    if (va > vb) continue;
+                    // No va < vb de-duplication: a boundary edge is in one triangle only, so it's seen once whichever way it runs
                     if (!vertices[va].border || !vertices[vb].border) continue;
 
                     // Check if this is a boundary edge (shared by exactly one triangle)

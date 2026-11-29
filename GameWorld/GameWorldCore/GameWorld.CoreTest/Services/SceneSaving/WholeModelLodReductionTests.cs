@@ -46,6 +46,25 @@ namespace GameWorld.Core.Test.Services.SceneSaving
             return CreateMesh(vertices, indices);
         }
 
+        // Same cards, but the ones in renumbered list their corners in the other order, as a modeller's tool may
+        static MeshObject CreateCards(float[] sizes, int[] renumbered)
+        {
+            var mesh = CreateCards(sizes);
+            var indices = mesh.IndexArray.ToArray();
+            foreach (var card in renumbered)
+            {
+                var first = (ushort)(card * 4);
+                indices[card * 6 + 0] = (ushort)(first + 2);
+                indices[card * 6 + 1] = (ushort)(first + 1);
+                indices[card * 6 + 2] = first;
+                indices[card * 6 + 3] = (ushort)(first + 3);
+                indices[card * 6 + 4] = (ushort)(first + 2);
+                indices[card * 6 + 5] = first;
+            }
+            mesh.IndexArray = indices;
+            return mesh;
+        }
+
         static int Triangles(MeshObject mesh) => mesh.IndexArray.Length / 3;
 
         static float MaxCardSize(MeshObject mesh) =>
@@ -79,6 +98,20 @@ namespace GameWorld.Core.Test.Services.SceneSaving
 
             Assert.That(MaxCardSize(reduced[1]), Is.EqualTo(10), "The large card is kept");
             Assert.That(Triangles(reduced[1]), Is.LessThan(Triangles(cards)), "Some tiny cards were removed");
+        }
+
+        // A card's cost comes from the planes along its open edges; which order its corners are numbered in shouldn't change it
+        [Test]
+        public void LargestCardsKept_WhateverOrderTheirCornersAreNumbered()
+        {
+            var sizes = Enumerable.Range(1, 50).Select(x => (float)x).ToArray();
+            var cards = CreateCards(sizes, renumbered: [49]);
+
+            var reduced = DecimatorMeshOptimizer.GetReducedMeshCopies([cards], 0.1f);
+
+            Assert.That(Triangles(reduced[0]), Is.EqualTo(10), "50 cards x 2 triangles at 0.1 -> 5 cards");
+            Assert.That(MaxCardSize(reduced[0]), Is.EqualTo(50), "the largest card is kept");
+            Assert.That(reduced[0].VertexArray.Select(v => v.Position.X).Distinct().Min(), Is.GreaterThanOrEqualTo(100 + 45 * 50), "the 5 largest cards are kept");
         }
 
         [Test]
