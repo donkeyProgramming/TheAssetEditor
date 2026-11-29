@@ -314,6 +314,8 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
             _mount.SkeletonChanged += MountSkeletonChanged;
             _rider.SkeletonChanged += RiderSkeletonChanges;
             _rider.AnimationChanged += TryReGenerateAnimation;
+            // Loading another animation replaces the edited clip, so the edits would be lost
+            _rider.ConfirmAnimationReplace = ConfirmDiscardEdits;
 
             MountLinkController = new MountLinkViewModel(_sceneObjectEditor, _pfs, _skeletonAnimationLookUpHelper, rider, mount, UpdateCanSaveAndPreviewStates);
 
@@ -390,6 +392,9 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
             state.CurrentFrame = _rider.Player.CurrentFrame;
             state.Clear();
         }
+
+        private bool ConfirmDiscardEdits() =>
+            !IsDirty.Value || MessageBox.Show(_localizationManager.Get("AnimationKeyframeEditor.DiscardEdits"), "Unsaved changes", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
 
         private void TryReGenerateAnimation(AnimationClip newValue = null)
         {
@@ -755,8 +760,9 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
             var path = _rider.AnimationName.Value;
             MessageBox.Show($"this will save with anim version {animFile.Header.Version}\n" +
                             $"on this path {path}\n", "warn", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            _packFileSaveService.Save(path, AnimationFile.ConvertToBytes(animFile), true);
-            IsDirty.Value = false;
+            // Null when the overwrite prompt is cancelled; the edits are still unsaved
+            if (_packFileSaveService.Save(path, AnimationFile.ConvertToBytes(animFile), true) != null)
+                IsDirty.Value = false;
         }
         public void SaveAs()
         {
@@ -770,8 +776,9 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
 
             MessageBox.Show($"this will save with anim version {animFile.Header.Version}", "info", MessageBoxButtons.OK, MessageBoxIcon.Information);
             var bytes = AnimationFile.ConvertToBytes(animFile);
-            _packFileSaveService.SaveAs(".anim", bytes);
-            IsDirty.Value = false;
+            // Null when the dialog is cancelled; the edits are still unsaved
+            if (_packFileSaveService.SaveAs(".anim", bytes) != null)
+                IsDirty.Value = false;
         }
 
         bool ISaveableEditor.Save()
@@ -811,6 +818,7 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
             {
                 _rider.SkeletonChanged -= RiderSkeletonChanges;
                 _rider.AnimationChanged -= TryReGenerateAnimation;
+                _rider.ConfirmAnimationReplace = null;
                 _rider.Player.OnFrameChanged -= RiderOnFrameChanged;
                 _rider.Player.OnFrameChanged -= RiderOnFrameStepped;
             }

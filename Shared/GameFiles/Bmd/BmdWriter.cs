@@ -1174,7 +1174,7 @@ namespace Shared.GameFormats.Bmd
             writer.Write(flags.FlagVersion);
             writer.Write(Bool(flags.AllowInOutfield));
 
-            if (flags.FlagVersion < 3)
+            if (flags.HasClampToSurface)
                 writer.Write(Bool(flags.ClampToSurface));
             writer.Write(Bool(flags.ClampToWaterSurface));
 

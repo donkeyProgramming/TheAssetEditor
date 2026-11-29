@@ -160,6 +160,7 @@
   "OpenProjectCommand.ProjectSettingsFileMissing": "所选文件夹不包含 aeproject.json，因此不是 AssetEditor 项目。",
   "OpenPackForEditingCommand.Title": "打开 Pack",
   "OpenPackForEditingCommand.AlreadyOpen": "此 pack 已经打开：\n\n{0}",
+  "OpenPackForEditingCommand.NotFound": "此 pack 已不存在：\n\n{0}",
   "SavePackFileContainerCommand.BackupFailedTitle": "备份失败",
   "SavePackFileContainerCommand.BackupFailed": "AssetEditor 无法在覆盖保存之前将当前的“{0}”保留为“{1}”：\n\n{2}\n\n尚未保存任何内容。要在没有备份的情况下保存吗？",
   "CreateNewPackCommand.Title": "新 pack 名称",
@@ -335,6 +336,7 @@
   "AnimationKeyframeEditor.SelectedBones.Label": "已选择：",
   "AnimationKeyframeEditor.SelectedBones.None": "无骨骼",
   "AnimationKeyframeEditor.SelectedBones.Off": "骨骼选择未开启，请点击“选择骨骼”",
+  "AnimationKeyframeEditor.DiscardEdits": "当前动画有未保存的关键帧修改，此操作会卸载该动画。要继续并放弃这些修改吗？",
   "AnimationKeyframeEditor.SelectedBones.ToolTip": "当前帧选中的骨骼。切换帧会清除选择；“重新选择上次的骨骼”可再次选中它们",
   "AnimationKeyframeEditor.Buttons.Select": "选择骨骼",
   "AnimationKeyframeEditor.Buttons.Select.ToolTip": "暂停并开启骨骼选择：在视口中点击模型的骨骼",
@@ -1080,6 +1082,7 @@
   "AudioFilesExplorer.Tooltips.AddToAudioFiles": "将选中的音频文件添加到设置中已有的音频文件。",
   "AudioFilesExplorer.ImportWavFiles": "导入 .wav 文件",
   "AudioFilesExplorer.Tooltips.ImportWavFiles": "将电脑上的 .wav 文件复制到可编辑 Pack 的 audio\\wavs 下，使其显示在此处。",
+  "AudioFilesExplorer.ImportWavFiles.ReplaceExisting": "以下文件已存在于 audio\\wavs 中：\n\n{0}\n\n要替换它们吗？选择“否”则只导入其他文件。",
 
   "AudioProjectViewer.EditRow": "编辑行",
   "AudioProjectViewer.RemoveRow": "移除行",

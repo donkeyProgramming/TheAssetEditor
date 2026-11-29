@@ -28,6 +28,8 @@ namespace Editors.Shared.Core.Common.ReferenceModel
         [ObservableProperty] string? _animationFileName;
 
         bool _isSettingAnimationFile;
+        // Selections AE makes itself (skeleton change, reload) don't ask the scene object first
+        bool _isReselecting;
 
         public BinAnimationViewModel(SceneObjectEditor sceneObjectEditor, IPackFileService pfs, ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, SceneObject sceneObject, IUiCommandFactory uiCommandFactory)
         {
@@ -41,9 +43,12 @@ namespace Editors.Shared.Core.Common.ReferenceModel
             {
                 SearchFilter = (value, rx) => { return rx.Match(value.FullPath).Success; }
             };
-            FragmentSlotList = new FilterCollection<AnimationBinEntryGenericFormat>(null, OnAnimationSlotSelected)
+            // The slot box's text is the filter: typing to search shouldn't unload the animation
+            FragmentSlotList = new FilterCollection<AnimationBinEntryGenericFormat>(null, OnAnimationSlotSelected, CanSelectSlot)
             {
-                SearchFilter = (value, rx) => { return rx.Match(value.SlotName).Success; }
+                SearchFilter = (value, rx) => { return rx.Match(value.SlotName).Success; },
+                KeepSelectionWhileFiltering = true,
+                ItemText = x => x.SlotName,
             };
 
             OnSkeletonChange(_sceneObject.Skeleton);
@@ -57,10 +62,16 @@ namespace Editors.Shared.Core.Common.ReferenceModel
         }
 
 
+        // Re-setting the same slot (UpdatePossibleValues does) isn't a new pick
+        bool CanSelectSlot(AnimationBinEntryGenericFormat value) =>
+            _isReselecting || _isSettingAnimationFile || ReferenceEquals(value, FragmentSlotList.SelectedItem) || _sceneObject.CanReplaceAnimation();
+
         private void OnSkeletonChange(GameSkeleton newValue)
         {
+            _isReselecting = true;
             FragmentList.SelectedItem = null;
             FragmentSlotList.SelectedItem = null;
+            _isReselecting = false;
 
             if (newValue == null)
             {
@@ -85,9 +96,17 @@ namespace Editors.Shared.Core.Common.ReferenceModel
             if (selectedBin == null)
                 return;
 
-            FragmentList.SelectedItem = FragmentList.PossibleValues.FirstOrDefault(x => x.FullPath == selectedBin);
-            if (FragmentList.SelectedItem != null && slot != null)
-                FragmentSlotList.SelectedItem = FragmentSlotList.PossibleValues.FirstOrDefault(x => x.SlotName == slot.SlotName && x.AnimationFile == slot.AnimationFile);
+            _isReselecting = true;
+            try
+            {
+                FragmentList.SelectedItem = FragmentList.PossibleValues.FirstOrDefault(x => x.FullPath == selectedBin);
+                if (FragmentList.SelectedItem != null && slot != null)
+                    FragmentSlotList.SelectedItem = FragmentSlotList.PossibleValues.FirstOrDefault(x => x.SlotName == slot.SlotName && x.AnimationFile == slot.AnimationFile);
+            }
+            finally
+            {
+                _isReselecting = false;
+            }
         }
 
         List<IAnimationBinGenericFormat> LoadFragmentsForSkeleton(string skeletonName, bool onlyPacksThatCanBeSaved = false)
@@ -132,6 +151,9 @@ namespace Editors.Shared.Core.Common.ReferenceModel
         // An animation picked from the packs, not a slot: clears the slot and its meta, keeps the fragment's persistent meta
         public void SetAnimationFile(PackFile file)
         {
+            if (_sceneObject.CanReplaceAnimation() == false)
+                return;
+
             _isSettingAnimationFile = true;
             FragmentSlotList.SelectedItem = null;
             _isSettingAnimationFile = false;

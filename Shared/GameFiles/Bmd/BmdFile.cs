@@ -147,7 +147,9 @@ namespace Shared.GameFormats.Bmd
     {
         public ushort FlagVersion { get; set; }
         public bool AllowInOutfield { get; set; }
-        public bool ClampToSurface { get; set; }   //Flag version 2 only
+        /// <summary>Only flag versions before 3 have this byte; later ones can't store it.</summary>
+        public bool ClampToSurface { get; set; }
+        public bool HasClampToSurface => FlagVersion < 3;
         public bool ClampToWaterSurface { get; set; }
         public bool SeasonSpring { get; set; }
         public bool SeasonSummer { get; set; }

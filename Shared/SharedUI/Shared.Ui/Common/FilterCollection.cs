@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Text.RegularExpressions;
+using System.Windows.Threading;
 using Shared.Core.Misc;
 
 namespace Shared.Ui.Common
@@ -16,19 +17,71 @@ namespace Shared.Ui.Common
         public ObservableCollection<T> Values { get => _values; set => SetAndNotify(ref _values, value); }
 
         T _selectedItem;
+        bool _isFiltering;
+        bool _isRestoringAfterRejection;
+        T? _rejectedItem;
+
+        /// <summary>
+        /// For an editable ComboBox whose text is the filter: a filter that hides the selected item leaves it selected.
+        /// Otherwise the box unselects it, and typing to search drops what was picked.
+        /// </summary>
+        public bool KeepSelectionWhileFiltering { get; set; }
+
+        /// <summary>The text such a box shows for an item (its DisplayMemberPath), put back after a refused pick.</summary>
+        public Func<T, string>? ItemText { get; set; }
+
         public T? SelectedItem
         {
             get => _selectedItem;
             set
             {
+                if (value == null && _isFiltering && KeepSelectionWhileFiltering)
+                    return;
+
                 if (BeforeSelectedItemChanged != null)
                 {
+                    // A ComboBox re-sends a refused pick as its text re-filters the list; don't ask again
+                    if (_isRestoringAfterRejection && ReferenceEquals(value, _rejectedItem))
+                        return;
+
                     var res = BeforeSelectedItemChanged.Invoke(value);
                     if (res == false)
+                    {
+                        RestoreAfterRejection(value);
                         return;
+                    }
                 }
                 SetAndNotify(ref _selectedItem, value, SelectedItemChanged);
             }
+        }
+
+        // A bound ComboBox already shows the refused item and ignores a change notification raised mid-selection.
+        // Once it is done: replace the filter its text set, so the kept item is listed (and named) again, and have it read the kept item back.
+        void RestoreAfterRejection(T? rejected)
+        {
+            _rejectedItem = rejected;
+            if (_isRestoringAfterRejection)
+                return;
+            _isRestoringAfterRejection = true;
+
+            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Background, () =>
+            {
+                try
+                {
+                    var keptText = _selectedItem != null && ItemText != null ? ItemText(_selectedItem) : "";
+                    if (Filter != keptText)
+                        Filter = keptText;
+                    NotifyPropertyChanged(nameof(SelectedItem));
+                    // Re-filtering made the box drop the refused item and blank its text; put the kept item's text back
+                    if (Filter != keptText)
+                        Filter = keptText;
+                }
+                finally
+                {
+                    _isRestoringAfterRejection = false;
+                    _rejectedItem = null;
+                }
+            });
         }
 
         // Filter stuff
@@ -87,6 +140,7 @@ namespace Shared.Ui.Common
 
         void FilterChanged(string filterValue)
         {
+            _isFiltering = true;
             try
             {
                 if (filterValue == null)
@@ -122,6 +176,10 @@ namespace Shared.Ui.Common
             catch
             {
                 FilterValid = false;
+            }
+            finally
+            {
+                _isFiltering = false;
             }
         }
     }

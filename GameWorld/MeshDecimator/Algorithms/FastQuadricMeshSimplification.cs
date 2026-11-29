@@ -1256,7 +1256,7 @@ namespace MeshDecimator.Algorithms
                 {
                     int va = edgePairs[e];
                     int vb = edgePairs[e + 1];
-                    if (va > vb) continue;
+                    // No va < vb de-duplication: a boundary edge is in one triangle only, so it's seen once whichever way it runs
                     if (!vertices[va].border || !vertices[vb].border) continue;
 
                     // Check if this is a boundary edge (shared by exactly one triangle)
@@ -1675,6 +1675,8 @@ namespace MeshDecimator.Algorithms
 
                 // Constraint checks (same as Forstmann, checked at collapse time)
                 if (vertices[i0].border != vertices[i1].border) continue;
+                // A seam vertex merged into one off the seam gives the far island's triangles this island's UVs
+                if (vertices[i0].seam != vertices[i1].seam) continue;
                 if (base.PreserveBorders && vertices[i0].border) continue;
                 if (preserveSeams && vertices[i0].seam) continue;
                 if (preserveFoldovers && vertices[i0].foldover) continue;

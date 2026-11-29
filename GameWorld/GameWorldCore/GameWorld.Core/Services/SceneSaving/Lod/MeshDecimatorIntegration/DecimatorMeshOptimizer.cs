@@ -37,7 +37,9 @@ namespace GameWorld.Core.Services.SceneSaving.Lod.MeshDecimatorIntegration
                     var dst = vertexOffset + i;
                     positions[dst] = new MeshDecimator.Math.Vector3d(v.Position.X, v.Position.Y, v.Position.Z);
                     normals[dst] = new MeshDecimator.Math.Vector3(v.Normal.X, v.Normal.Y, v.Normal.Z);
-                    tangents[dst] = new MeshDecimator.Math.Vector4(v.Tangent.X, v.Tangent.Y, v.Tangent.Z, 0); // Should last 0 be 1?
+                    // w carries which way the binormal points against cross(normal, tangent): -1 where the UVs are mirrored
+                    var handedness = Vector3.Dot(Vector3.Cross(v.Normal, v.Tangent), v.BiNormal) < 0 ? -1 : 1;
+                    tangents[dst] = new MeshDecimator.Math.Vector4(v.Tangent.X, v.Tangent.Y, v.Tangent.Z, handedness);
                     uv0[dst] = new MeshDecimator.Math.Vector2(v.TextureCoordinate.X, v.TextureCoordinate.Y);
                     uv1[dst] = new MeshDecimator.Math.Vector2(v.TextureCoordinate1.X, v.TextureCoordinate1.Y);
                     boneWeights[dst] = weightCount switch
@@ -116,7 +118,8 @@ namespace GameWorld.Core.Services.SceneSaving.Lod.MeshDecimatorIntegration
 
             var normal = new Vector3(norm.x, norm.y, norm.z);
             var tangent = new Vector3(tangents.x, tangents.y, tangents.z);
-            var binormal = Vector3.Normalize(Vector3.Cross(normal, tangent));// * sign
+            // A merged vertex's w is a blend of its two; its sign still says which way the binormal points
+            var binormal = Vector3.Normalize(Vector3.Cross(normal, tangent)) * (tangents.w < 0 ? -1 : 1);
 
             var vert = new VertexPositionNormalTextureCustom();
             vert.Position = new Vector4((float)pos.x, (float)pos.y, (float)pos.z, 1);

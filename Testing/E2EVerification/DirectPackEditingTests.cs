@@ -85,6 +85,18 @@ namespace E2EVerification
         }
 
         [Test]
+        public void Open_PackNoLongerExists_SaysSo_AddsNothing()
+        {
+            File.Delete(_packPath);
+
+            CreateCommand().Open(_packPath);
+
+            _loader.VerifyNoOtherCalls();
+            _packFileService.Verify(x => x.AddContainer(It.IsAny<IPackFileContainer>(), It.IsAny<bool>()), Times.Never);
+            _dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+        }
+
+        [Test]
         public void Open_LoaderMadeItReadOnly_AddsItReadOnly()
         {
             var container = LoaderReturns(isReadOnly: true);

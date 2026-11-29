@@ -214,7 +214,7 @@ namespace Shared.Core.PackFiles
 
         public bool HasChangedOnDisk(IPackFileContainer pf) => CastContainer(pf) is PackFileContainer container && container.HasChangedOnDisk();
 
-        public bool HasUnsavedChanges(IPackFileContainer pf) => CastContainer(pf) is PackFileContainer container && container.GetUnsavedFiles().Count > 0;
+        public bool HasUnsavedChanges(IPackFileContainer pf) => CastContainer(pf) is PackFileContainer container && container.HasUnsavedChanges();
 
         public void ReloadPackContainer(IPackFileContainer pf)
         {

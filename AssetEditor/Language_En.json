@@ -160,6 +160,7 @@
   "OpenProjectCommand.ProjectSettingsFileMissing": "The selected folder does not contain aeproject.json and is not an AssetEditor project.",
   "OpenPackForEditingCommand.Title": "Open Pack",
   "OpenPackForEditingCommand.AlreadyOpen": "This pack is already open:\n\n{0}",
+  "OpenPackForEditingCommand.NotFound": "This pack no longer exists:\n\n{0}",
   "SavePackFileContainerCommand.BackupFailedTitle": "Backup failed",
   "SavePackFileContainerCommand.BackupFailed": "AssetEditor couldn't keep the current '{0}' as '{1}' before saving over it:\n\n{2}\n\nNothing has been saved. Save without a backup?",
   "CreateNewPackCommand.Title": "New pack name",
@@ -335,6 +336,7 @@
   "AnimationKeyframeEditor.SelectedBones.Label": "Selected:",
   "AnimationKeyframeEditor.SelectedBones.None": "no bones",
   "AnimationKeyframeEditor.SelectedBones.Off": "bone selection is off, click Select bones",
+  "AnimationKeyframeEditor.DiscardEdits": "The animation has unsaved keyframe edits, and this will unload it. Continue and lose them?",
   "AnimationKeyframeEditor.SelectedBones.ToolTip": "The bones selected on this frame. Changing frame clears the selection; Reselect last bones picks them again",
   "AnimationKeyframeEditor.Buttons.Select": "Select bones",
   "AnimationKeyframeEditor.Buttons.Select.ToolTip": "Pause and turn on bone selection: click the model's bones in the viewport",
@@ -1080,6 +1082,7 @@
   "AudioFilesExplorer.Tooltips.AddToAudioFiles": "Add the selected audio files to the audio files already set in the Settings.",
   "AudioFilesExplorer.ImportWavFiles": "Import .wav files",
   "AudioFilesExplorer.Tooltips.ImportWavFiles": "Copy .wav files from your computer into the editable pack, under audio\\wavs, so they appear here.",
+  "AudioFilesExplorer.ImportWavFiles.ReplaceExisting": "These files are already in audio\\wavs:\n\n{0}\n\nReplace them? No imports only the other files.",
 
   "AudioProjectViewer.EditRow": "Edit Row",
   "AudioProjectViewer.RemoveRow": "Remove Row",

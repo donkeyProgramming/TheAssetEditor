@@ -164,6 +164,13 @@ namespace AssetEditor.ViewModels
                 info.IsReadOnly,
                 () =>
                 {
+                    // Moved or deleted since AE started (the list is only pruned at startup)
+                    if (info.ContainerType != PackFileContainerType.SystemFolder && File.Exists(info.Path) == false)
+                    {
+                        _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("OpenPackForEditingCommand.NotFound"), info.Path), _localizationManager.Get("OpenPackForEditingCommand.Title"));
+                        return;
+                    }
+
                     // A pack last opened editable reopens for editing (and gets backed up) only while direct
                     // editing is on; otherwise it opens read-only like a reference pack
                     var openForEditing = info.ContainerType != PackFileContainerType.SystemFolder

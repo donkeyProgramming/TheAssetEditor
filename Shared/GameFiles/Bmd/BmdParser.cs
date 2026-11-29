@@ -1358,7 +1358,7 @@ namespace Shared.GameFormats.Bmd
             flags.AllowInOutfield = _reader.ReadByte() != 0;
 
             //Clamp to surface goes away after version 2, merged with clamp to water?
-            if (flags.FlagVersion < 3)
+            if (flags.HasClampToSurface)
                 flags.ClampToSurface = _reader.ReadByte() != 0;
             flags.ClampToWaterSurface = _reader.ReadByte() != 0;
 

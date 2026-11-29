@@ -138,11 +138,41 @@ namespace Shared.Ui.Common.Timeline
         int _firstVisibleRow;
         bool _scrollToSelection;
 
+        // Whether it listens to ItemsSource. A view rebuilt for the same view model (a re-ordered tab) unloads the
+        // old control; it lets go of the items then, or they keep it alive and keep redrawing it.
+        bool _listening = true;
+
         public TimelineControl()
         {
             ClipToBounds = true;
             Focusable = true;
             _toolTip.PlacementTarget = this;
+            Loaded += (_, _) => StartListening();
+            Unloaded += (_, _) => StopListening();
+        }
+
+        void StartListening()
+        {
+            if (_listening)
+                return;
+            _listening = true;
+            if (ItemsSource is INotifyCollectionChanged collection)
+                collection.CollectionChanged += ItemsCollectionChanged;
+            ObserveItems();
+            InvalidateMeasure();
+            InvalidateVisual();
+        }
+
+        void StopListening()
+        {
+            if (!_listening)
+                return;
+            _listening = false;
+            if (ItemsSource is INotifyCollectionChanged collection)
+                collection.CollectionChanged -= ItemsCollectionChanged;
+            foreach (var item in _observedItems)
+                item.PropertyChanged -= ItemPropertyChanged;
+            _observedItems.Clear();
         }
 
         IEnumerable<ITimelineItem> Items => ItemsSource?.OfType<ITimelineItem>() ?? [];
@@ -161,6 +191,8 @@ namespace Shared.Ui.Common.Timeline
         static void OnItemsSourceChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
             var control = (TimelineControl)d;
+            if (!control._listening)
+                return;     // picked up when it is loaded again
             if (e.OldValue is INotifyCollectionChanged oldCollection)
                 oldCollection.CollectionChanged -= control.ItemsCollectionChanged;
             if (e.NewValue is INotifyCollectionChanged newCollection)

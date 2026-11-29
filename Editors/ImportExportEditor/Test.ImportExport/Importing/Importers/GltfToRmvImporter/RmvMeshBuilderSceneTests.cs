@@ -55,6 +55,30 @@ public class RmvMeshBuilderSceneTests
         Assert.That(secondInstanceX, Is.EqualTo(firstInstanceX - 5).Within(0.0001f));
     }
 
+    [TestCase(1f)]
+    [TestCase(-1f)]
+    public void Build_MirroredNode_KeepsFacesPointingAlongTheirNormals(float scaleX)
+    {
+        var geometry = new MeshBuilder<VertexPositionNormalTangent, VertexTexture1, VertexJoints4>("mesh");
+        AddTriangle(geometry.UsePrimitive(CreateMaterial("material")), 0);
+        var modelRoot = ModelRoot.CreateModel();
+        var mesh = modelRoot.CreateMesh(geometry);
+        var node = modelRoot.UseScene("default").CreateNode("mesh_node").WithMesh(mesh);
+        node.LocalMatrix = Matrix4x4.CreateScale(scaleX, 1, 1);
+
+        var result = RmvMeshBuilder.Build(CreateSettings(), modelRoot, null, "");
+
+        // A mirrored node's faces must keep the same winding relative to their normals as an unmirrored one
+        var rmvMesh = result!.ModelList[0][0].Mesh;
+        var a = rmvMesh.VertexList[rmvMesh.IndexList[0]];
+        var b = rmvMesh.VertexList[rmvMesh.IndexList[1]];
+        var c = rmvMesh.VertexList[rmvMesh.IndexList[2]];
+        var faceNormal = XNA.Vector3.Cross(
+            new XNA.Vector3(b.Position.X - a.Position.X, b.Position.Y - a.Position.Y, b.Position.Z - a.Position.Z),
+            new XNA.Vector3(c.Position.X - a.Position.X, c.Position.Y - a.Position.Y, c.Position.Z - a.Position.Z));
+        Assert.That(XNA.Vector3.Dot(faceNormal, a.Normal), Is.GreaterThan(0));
+    }
+
     [Test]
     public void BuildWithSummary_MoreThanFourInfluences_KeepsStableStrongestFourAndQuantizesTo255()
     {
