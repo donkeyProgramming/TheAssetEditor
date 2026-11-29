@@ -152,6 +152,21 @@ namespace GameWorld.Core.Test.Services.SceneSaving
             Assert.That(smeared, Is.Zero, "triangles stretched across the texture between the two islands");
         }
 
+        // Mirrored UVs flip the binormal against cross(normal, tangent); normal maps light the wrong way if that's lost
+        [TestCase(1f)]
+        [TestCase(-1f)]
+        public void GetReducedMeshCopy_KeepsWhichWayTheBinormalPoints(float handedness)
+        {
+            var mesh = CreateBumpyGrid(20);
+            for (var i = 0; i < mesh.VertexArray.Length; i++)
+                mesh.VertexArray[i].BiNormal = handedness * Vector3.Cross(mesh.VertexArray[i].Normal, mesh.VertexArray[i].Tangent);
+
+            var reduced = DecimatorMeshOptimizer.GetReducedMeshCopy(mesh, 0.3f);
+
+            var flipped = reduced.VertexArray.Count(v => Vector3.Dot(v.BiNormal, Vector3.Cross(v.Normal, v.Tangent)) * handedness <= 0);
+            Assert.That(flipped, Is.Zero);
+        }
+
         // This head's merged hard-edge vertices give near-singular quadrics (det ~1e-17)
         [TestCase(0.65f)]
         [TestCase(0.3f)]
