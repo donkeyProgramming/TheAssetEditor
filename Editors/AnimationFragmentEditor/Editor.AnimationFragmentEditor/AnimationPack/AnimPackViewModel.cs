@@ -110,7 +110,13 @@ namespace CommonControls.Editors.AnimationPack
 
         }
         public void Close() { }
-        public bool HasUnsavedChanges { get; set; }
+        // Text typed in the selected file but not yet applied counts too, so closing or reloading asks first
+        private bool _hasUnsavedPackChanges;
+        public bool HasUnsavedChanges
+        {
+            get => _hasUnsavedPackChanges || SelectedItemViewModel?.HasUnsavedChanges() == true;
+            set => _hasUnsavedPackChanges = value;
+        }
 
         public PackFile CurrentFile => _packFile;
 
