@@ -125,7 +125,9 @@ namespace AssetEditor
                 var loadRes = containerLoader.CreateFromGameEnum(PackFileContainerType.Database, settingsService.CurrentSettings.CurrentGame);
 
                 if (loadRes == null)
-                    MessageBox.Show($"Unable to load all CA packfiles in {gamePath}");
+                    MessageBox.Show(Directory.Exists(gamePath)
+                        ? $"Unable to load all CA packfiles in {gamePath}"
+                        : $"The game folder '{gamePath}' does not exist, so no game packs were loaded. Set the right folder in Settings, then load them from File > Open Game files.");
                 else
                 {
                     packfileService.AddContainer(loadRes);

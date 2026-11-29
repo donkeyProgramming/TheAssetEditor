@@ -64,6 +64,19 @@ namespace Shared.CoreTest.PackFiles.Utility
             Assert.That(result, Is.Null);
         }
 
+        // v0.79 threw DirectoryNotFoundException here, so AE crashed on startup before Settings could fix the folder
+        [Test]
+        public void LoadAllCaFiles_GameDirectoryDoesNotExist_ReturnsNull()
+        {
+            _settingsService.CurrentSettings.GameDirectories.Clear();
+            _settingsService.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(GameTypeEnum.Warhammer3, Path.Combine(_tempGameDir, "not_there")));
+            var loader = CreateLoader();
+
+            var result = loader.CreateFromGameEnum(PackFileContainerType.Database, GameTypeEnum.Warhammer3);
+
+            Assert.That(result, Is.Null);
+        }
+
         [Test]
         public void LoadAllCaFiles_NoCacheExists_ShowsNotFoundDialogAndWaitCursor()
         {
