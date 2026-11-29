@@ -35,6 +35,7 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer
         private readonly IAudioFilesTreeBuilderService _audioFilesTreeBuilder;
         private readonly IAudioFilesTreeSearchFilterService _audioFilesTreeFilter;
         private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
 
         // Where Import .wav files puts the files in the editable pack.
         public const string ImportedWavFolder = @"audio\wavs";
@@ -57,8 +58,10 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer
             IAudioEditorStateService audioEditorStateService,
             IAudioFilesTreeBuilderService audioFilesTreeBuilder,
             IAudioFilesTreeSearchFilterService audioFilesTreeFilter,
-            IStandardDialogs standardDialogs)
+            IStandardDialogs standardDialogs,
+            LocalizationManager localizationManager)
         {
+            _localizationManager = localizationManager;
             _globalEventHub = globalEventHub;
             _eventHub = eventHub;
             _uiCommandFactory = uiCommandFactory;
@@ -287,7 +290,22 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer
             if (!result.Result || result.FilePaths.Count == 0)
                 return;
 
-            var files = result.FilePaths
+            // Adding a file replaces one of the same name, so ask before replacing an earlier import
+            var filePaths = result.FilePaths.ToList();
+            var existing = filePaths
+                .Where(path => _packFileService.FindFile(Path.Combine(ImportedWavFolder, Path.GetFileName(path)), editablePack) != null)
+                .ToList();
+            if (existing.Count > 0)
+            {
+                var message = string.Format(_localizationManager.Get("AudioFilesExplorer.ImportWavFiles.ReplaceExisting"), string.Join("\n", existing.Select(Path.GetFileName)));
+                if (_standardDialogs.ShowYesNoBox(message, _localizationManager.Get("AudioFilesExplorer.ImportWavFiles")) != ShowMessageBoxResult.OK)
+                    filePaths = filePaths.Except(existing).ToList();
+            }
+
+            if (filePaths.Count == 0)
+                return;
+
+            var files = filePaths
                 .Select(path => new NewPackFileEntry(ImportedWavFolder, new PackFile(Path.GetFileName(path), new MemorySource(File.ReadAllBytes(path)))))
                 .ToList();
             _packFileService.AddFilesToPack(editablePack, files);

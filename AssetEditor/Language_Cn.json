@@ -1082,6 +1082,7 @@
   "AudioFilesExplorer.Tooltips.AddToAudioFiles": "将选中的音频文件添加到设置中已有的音频文件。",
   "AudioFilesExplorer.ImportWavFiles": "导入 .wav 文件",
   "AudioFilesExplorer.Tooltips.ImportWavFiles": "将电脑上的 .wav 文件复制到可编辑 Pack 的 audio\\wavs 下，使其显示在此处。",
+  "AudioFilesExplorer.ImportWavFiles.ReplaceExisting": "以下文件已存在于 audio\\wavs 中：\n\n{0}\n\n要替换它们吗？选择“否”则只导入其他文件。",
 
   "AudioProjectViewer.EditRow": "编辑行",
   "AudioProjectViewer.RemoveRow": "移除行",
