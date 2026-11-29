@@ -318,7 +318,7 @@
     "AnimationKeyframeEditor.SelectedBones.Label":  "Sélection :",
     "AnimationKeyframeEditor.SelectedBones.None":  "aucun os",
     "AnimationKeyframeEditor.SelectedBones.Off":  "sélection d'os désactivée, cliquez sur Sélectionner des os",
-    "AnimationKeyframeEditor.DiscardEdits":  "L'animation a des modifications d'images clés non enregistrées. Charger une autre animation et les perdre ?",
+    "AnimationKeyframeEditor.DiscardEdits":  "L'animation a des modifications d'images clés non enregistrées, et cette action va la décharger. Continuer et les perdre ?",
     "AnimationKeyframeEditor.SelectedBones.ToolTip":  "Les os sélectionnés sur cette image. Changer d'image vide la sélection ; Resélectionner les derniers os les sélectionne à nouveau",
     "AnimationKeyframeEditor.Buttons.Select":  "Sélectionner des os",
     "AnimationKeyframeEditor.Buttons.Select.ToolTip":  "Mettre en pause et activer la sélection d'os : cliquez sur les os du modèle dans la vue",

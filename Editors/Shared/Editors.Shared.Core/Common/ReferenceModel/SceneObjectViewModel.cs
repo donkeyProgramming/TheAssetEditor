@@ -79,7 +79,7 @@ namespace Editors.Shared.Core.Common.ReferenceModel
             if (result.Result == true && result.File != null)
             {
                 var file = result.File;
-                _sceneObjectBuilder.SetMesh(Data, file);
+                _sceneObjectBuilder.SetMesh(Data, file, askBeforeDroppingAnimation: true);
             }
         }
 

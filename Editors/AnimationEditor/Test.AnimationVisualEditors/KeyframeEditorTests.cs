@@ -179,6 +179,43 @@ namespace Test.AnimationVisualEditors
             Assert.That(editor.Rider.AnimationClip.PlayTimeInSec, Is.EqualTo(riderDuration), "Reset goes back to the rider's own duration");
         }
 
+        [Test]
+        public void BrowsingToAMeshWithAnotherSkeletonAsksBeforeDroppingTheEdits()
+        {
+            var runner = VanillaRiders.Load();
+            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.AnimationKeyFrame_Editor);
+            var sceneObjectEditor = runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
+            var rider = editor.Rider;
+            sceneObjectEditor.SetMesh(rider, runner.PackFileService.FindFile(RiderMesh)!);
+            sceneObjectEditor.SetAnimation(rider, RiderAnimation);
+            rider.Player.CurrentFrame = 2;
+            editor.DuplicateFrame();
+            var clip = rider.AnimationClip;
+            var skeleton = rider.SkeletonName.Value;
+
+            // The editor's own hook asks with a message box; answer it here instead
+            var asked = 0;
+            var answer = false;
+            rider.ConfirmAnimationReplace = () => { asked++; return answer; };
+
+            sceneObjectEditor.SetMesh(rider, runner.PackFileService.FindFile(MountMesh)!, askBeforeDroppingAnimation: true);
+            Assert.That(asked, Is.EqualTo(1), "the horse has another skeleton, so it asks");
+            Assert.That(rider.AnimationClip, Is.SameAs(clip), "No keeps the edited clip");
+            Assert.That(rider.SkeletonName.Value, Is.EqualTo(skeleton));
+            Assert.That(rider.MeshName.Value, Is.EqualTo(System.IO.Path.GetFileName(RiderMesh)), "No keeps the mesh too");
+            Assert.That(editor.IsDirty.Value, Is.True);
+
+            sceneObjectEditor.SetMesh(rider, runner.PackFileService.FindFile(RiderMesh)!, askBeforeDroppingAnimation: true);
+            Assert.That(asked, Is.EqualTo(1), "the same skeleton keeps the clip, so there's nothing to ask");
+            Assert.That(rider.AnimationClip, Is.SameAs(clip));
+
+            answer = true;
+            sceneObjectEditor.SetMesh(rider, runner.PackFileService.FindFile(MountMesh)!, askBeforeDroppingAnimation: true);
+            Assert.That(asked, Is.EqualTo(2));
+            Assert.That(rider.AnimationClip, Is.Null, "Yes loads the mesh and drops the clip");
+            Assert.That(rider.SkeletonName.Value, Is.Not.EqualTo(skeleton));
+        }
+
         // Calls the selection component's click handler at a pixel, as a left click there does
         static void Click(AssetEditorTestRunner runner, Vector2 pixel, bool shift = false, bool ctrl = false)
         {

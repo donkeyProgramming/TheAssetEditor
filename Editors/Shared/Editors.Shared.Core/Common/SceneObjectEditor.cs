@@ -59,7 +59,8 @@ namespace Editors.Shared.Core.Common
             return _mainScene.AddComponent(instance);
         }
 
-        public void SetMesh(SceneObject sceneObject, PackFile file, bool updateSkeleton = true)
+        // askBeforeDroppingAnimation: the user picked this mesh, so a skeleton change (which drops the animation) asks the scene object first
+        public void SetMesh(SceneObject sceneObject, PackFile file, bool updateSkeleton = true, bool askBeforeDroppingAnimation = false)
         {
             _logger.Here().Information($"Loading reference model - {_packFileService.GetFullPath(file)}");
 
@@ -69,6 +70,17 @@ namespace Editors.Shared.Core.Common
                 _logger.Here().Error("Unable to load model");
                 return;
             }
+
+            PackFile? skeletonFile = null;
+            if (updateSkeleton)
+            {
+                var skeletonName = SceneNodeHelper.GetSkeletonName(loadedNode);
+                skeletonFile = _packFileService.FindFile($"animations\\skeletons\\{skeletonName}.anim");
+            }
+
+            // The loaded node isn't in the scene yet, so declining leaves everything as it was
+            if (askBeforeDroppingAnimation && updateSkeleton && sceneObject.AnimationClip != null && WouldChangeSkeleton(sceneObject, skeletonFile) && sceneObject.CanReplaceAnimation() == false)
+                return;
 
             if (sceneObject.MainNode != null)
             {
@@ -89,9 +101,6 @@ namespace Editors.Shared.Core.Common
             {
                 skeletonChanged = true;
                 metaDataChanged = true;
-                var skeletonName = SceneNodeHelper.GetSkeletonName(loadedNode);
-                var fullSkeletonName = $"animations\\skeletons\\{skeletonName}.anim";
-                var skeletonFile = _packFileService.FindFile(fullSkeletonName);
                 SetMetaFile(sceneObject, null, null);
                 SetSkeleton(sceneObject, skeletonFile, false);
             }
@@ -103,6 +112,14 @@ namespace Editors.Shared.Core.Common
 
             _eventHub.Publish(new SceneObjectUpdateEvent(sceneObject, true, skeletonChanged, skeletonChanged, metaDataChanged));
             sceneObject.TriggerMeshChanged();
+        }
+
+        // Mirrors SetSkeleton's early-outs: only a different skeleton, or none, clears the animation
+        private bool WouldChangeSkeleton(SceneObject sceneObject, PackFile? skeletonFile)
+        {
+            if (skeletonFile == null)
+                return sceneObject.Skeleton != null;
+            return _packFileService.GetFullPath(skeletonFile) != sceneObject.SkeletonName.Value;
         }
 
         public void CopyMeshFromOther(SceneObject assetViewModel, SceneObject other)
