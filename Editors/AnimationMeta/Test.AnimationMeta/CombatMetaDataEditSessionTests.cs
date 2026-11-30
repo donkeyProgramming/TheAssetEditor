@@ -477,6 +477,33 @@ internal class CombatMetaDataEditSessionTests
         Assert.That(session.CanUndo, Is.False);
     }
 
+    // The move gizmo is drawn along CurrentFrameOrientation: a drag along one of those axes changes one Position value,
+    // however the tag itself is turned.
+    [Test]
+    public void TurnedTransformOnTurnedBone_MoveAlongFrameAxisChangesOneValue()
+    {
+        var tag = new Transform_v10
+        {
+            TargetNode = 3,
+            Position = new Vector3(1, 2, 3),
+            Orientation = Quaternion.CreateFromYawPitchRoll(0.4f, -0.7f, 1.1f).ToVector4(),
+        };
+        var boneRotation = Quaternion.CreateFromYawPitchRoll(-0.9f, 0.3f, 0.5f);
+        var boneFrame = Matrix.CreateFromQuaternion(boneRotation) * Matrix.CreateTranslation(5, -2, 7);
+        var session = new CombatMetaDataEditSession();
+        Assert.That(session.SetTarget(new object(), tag, CombatMetaDataPoint.Position, () => boneFrame), Is.True);
+
+        var frame = session.CurrentFrameOrientation!.Value;
+        Assert.That(Math.Abs(Quaternion.Dot(frame, boneRotation)), Is.EqualTo(1).Within(1e-4f));
+
+        var frameX = Vector3.Transform(Vector3.UnitX, frame);
+        Assert.That(session.BeginGesture(), Is.True);
+        Assert.That(session.Translate(frameX * 2), Is.True);
+        Assert.That(session.EndGesture(), Is.True);
+
+        AssertVector(tag.Position, new Vector3(3, 2, 3));
+    }
+
     static void Drag(CombatMetaDataEditSession session, object owner, ParsedMetadataAttribute source, Vector3 delta)
     {
         Assert.That(session.SetTarget(owner, source, CombatMetaDataPoint.Position), Is.True);

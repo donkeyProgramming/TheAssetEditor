@@ -59,6 +59,8 @@ public sealed class CombatMetaDataEditSession
     public Quaternion? CurrentOrientation => _target?.GetOrientation();
     public Vector3? CurrentWorldPosition => _target?.GetWorldPosition();
     public Quaternion? CurrentWorldOrientation => _target?.GetWorldOrientation();
+    // The axes the tag's Position is stored along: its bone (or the scene), without the tag's own Orientation
+    public Quaternion? CurrentFrameOrientation => _target?.GetFrameOrientation();
     public bool CanRotate => _target?.CanRotate == true;
     public ParsedMetadataAttribute? CurrentSource => _target?.Source;
 
@@ -284,6 +286,8 @@ public sealed class CombatMetaDataEditSession
         public Quaternion? GetWorldOrientation() =>
             _transformSpace.ToWorldOrientation(
                 GetOrientation() ?? Quaternion.Identity);
+        public Quaternion GetFrameOrientation() =>
+            _transformSpace.ToWorldOrientation(Quaternion.Identity);
         public Vector3 ToLocalTranslation(Vector3 worldTranslation) =>
             _transformSpace.ToLocalTranslation(worldTranslation);
         public Matrix ToLocalRotationDelta(Matrix worldRotationDelta) =>

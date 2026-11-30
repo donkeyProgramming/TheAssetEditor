@@ -10,7 +10,8 @@ namespace Editors.AnimationMeta.SuperView.Editing
 {
     /// <summary>
     /// Moves and turns the META tag the <see cref="CombatMetaDataEditSession"/> is on, in the frame the tag's values are
-    /// stored in. Escape during a drag puts the tag back as it was.
+    /// stored in: the move handles lie along that frame's axes, the turn handles along the tag's own. Escape during a
+    /// drag puts the tag back as it was.
     /// </summary>
     public class CombatMetaDataGizmoComponent : TargetGizmoComponent
     {
@@ -82,7 +83,10 @@ namespace Editors.AnimationMeta.SuperView.Editing
             if (IsDragActive)
                 return;
             Target.Position = _session.CurrentWorldPosition ?? Vector3.Zero;
-            Target.Orientation = _session.CurrentWorldOrientation ?? Quaternion.Identity;
+            // Moving goes along the axes Position is stored in (the bone before the tag turns it), so one handle changes
+            // one of its values; turning goes around the tag's own axes, the ones its marker draws.
+            Target.Orientation = (_transformMode == CombatMetaDataTransformMode.Rotate ? _session.CurrentWorldOrientation : _session.CurrentFrameOrientation)
+                ?? Quaternion.Identity;
         }
 
         protected override bool CanStartDrag() =>
