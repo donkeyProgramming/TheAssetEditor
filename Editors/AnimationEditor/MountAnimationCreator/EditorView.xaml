@@ -56,8 +56,8 @@
 
     <StackPanel Margin="5">
         <TextBlock Text="{loc:Loc MountAnimationCreator.Title}" FontSize="18" FontWeight="Bold"/>
-        <!-- Collapsed to start: it is for the first visit, and takes most of the panel's height -->
-        <Expander Header="{loc:Loc MountAnimationCreator.About}" IsExpanded="False">
+        <!-- Open to start; collapsible, since it takes most of the panel's height -->
+        <Expander Header="{loc:Loc MountAnimationCreator.About}" IsExpanded="True">
             <StackPanel>
                 <TextBlock Style="{StaticResource Info}" Text="{loc:Loc MountAnimationCreator.Intro}"/>
                 <TextBlock Style="{StaticResource Info}">
