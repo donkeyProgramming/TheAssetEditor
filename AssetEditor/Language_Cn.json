@@ -1146,6 +1146,8 @@
 
   "BmdEditor.Refresh": "刷新",
   "BmdEditor.Save": "保存",
+  "BmdEditor.Open": "打开",
+  "BmdEditor.OpenTooltip": "从已加载的 Pack 中选择一个 .bmd，或战场地图的 BMD .bin",
   "BmdEditor.Export": "导出",
   "BmdEditor.Add": "添加",
   "BmdEditor.Prop": "道具...",
@@ -1294,6 +1296,8 @@
 
   "CscEditor.Timeline.Elements": "元素",
   "CscEditor.Save": "保存",
+  "CscEditor.Open": "打开",
+  "CscEditor.OpenTooltip": "从已加载的 Pack 中选择一个 .csc",
   "CscEditor.Undo": "撤销",
   "CscEditor.Redo": "重做",
   "CscEditor.UndoTooltip": "撤销 (Ctrl+Z)",

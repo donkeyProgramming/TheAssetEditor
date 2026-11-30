@@ -32,6 +32,7 @@
 
         <!-- Toolbar -->
         <ToolBar Grid.Row="0">
+            <Button Content="{loc:Loc CscEditor.Open}" Command="{Binding OpenCommand}" Padding="8,3" ToolTip="{loc:Loc CscEditor.OpenTooltip}"/>
             <Button Content="{loc:Loc CscEditor.Save}" Command="{Binding SaveCommand}" Padding="8,3"/>
             <Button Content="{loc:Loc CscEditor.Undo}" Click="Undo_Click" IsEnabled="{Binding CanUndo}" Padding="8,3"
                     ToolTip="{loc:Loc CscEditor.UndoTooltip}"/>

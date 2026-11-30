@@ -51,6 +51,7 @@ namespace Editors.BmdEditor
                 .Create<BmdEditorViewModel, BmdEditorView>(EditorEnums.BMD_Editor)
                 .AddExtention(BmdFileNames.BmdExtension, EditorPriorites.Default)
                 .AddExtention(BmdFileNames.BinExtension, EditorPriorites.Default)
+                .AddToToolbar("BMD Editor", section: ToolsMenuSection.Misc)
                 .ValidForFoldersContaining(BmdFileNames.BmdExtension);
             foreach (var namePart in BmdFileNames.BinNameParts)
                 builder.ValidForFoldersContaining(namePart);

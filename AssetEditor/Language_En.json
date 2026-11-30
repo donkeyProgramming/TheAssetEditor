@@ -1146,6 +1146,8 @@
 
   "BmdEditor.Refresh": "Refresh",
   "BmdEditor.Save": "Save",
+  "BmdEditor.Open": "Open",
+  "BmdEditor.OpenTooltip": "Pick a .bmd, or a battle map BMD .bin, from the loaded packs",
   "BmdEditor.Export": "Export",
   "BmdEditor.Add": "Add",
   "BmdEditor.Prop": "Prop...",
@@ -1294,6 +1296,8 @@
 
   "CscEditor.Timeline.Elements": "Elements",
   "CscEditor.Save": "Save",
+  "CscEditor.Open": "Open",
+  "CscEditor.OpenTooltip": "Pick a .csc from the loaded packs",
   "CscEditor.Undo": "Undo",
   "CscEditor.Redo": "Redo",
   "CscEditor.UndoTooltip": "Undo (Ctrl+Z)",

@@ -47,7 +47,8 @@ namespace Editors.CscEditor.ViewModels
         public IWpfGame Scene { get; }
         public CscScene? SceneData { get; private set; }
 
-        public string DisplayName { get; set; } = "CSC Editor";
+        string _displayName = "CSC Editor";
+        public string DisplayName { get => _displayName; set => SetAndNotify(ref _displayName, value); }
         public PackFile CurrentFile { get; private set; } = null!;
 
         public bool HasUnsavedChanges
@@ -187,6 +188,7 @@ namespace Editors.CscEditor.ViewModels
         public ICommand ElementTimelineClickCommand { get; }
 
         // ---- Commands ----
+        public ICommand OpenCommand { get; }
         public ICommand SaveCommand { get; }
         public ICommand UndoCommand { get; }
         public ICommand RedoCommand { get; }
@@ -253,6 +255,7 @@ namespace Editors.CscEditor.ViewModels
             _eventHub.Register<SelectionChangedEvent>(this, OnScene3dSelectionChanged);
             _context.PropertyChanged += OnPlaybackContextChanged;
 
+            OpenCommand = new RelayCommand(Open);
             SaveCommand = new RelayCommand(() => Save());
             UndoCommand = new RelayCommand(() => Undo());
             RedoCommand = new RelayCommand(() => Redo());
@@ -367,6 +370,16 @@ namespace Editors.CscEditor.ViewModels
                 _logger.Error(e, "Failed to load CSC file {Name}", file.Name);
                 _dialogs.ShowExceptionWindow(e, $"Failed to load '{file.Name}' as a CSC scene.");
             }
+        }
+
+        // A .csc picked from the loaded packs, the way a tab opened from the Tools menu gets one
+        void Open()
+        {
+            if (HasUnsavedChanges && _dialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Open another file and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
+                return;
+            var picked = _dialogs.DisplayBrowseDialog([".csc"]);
+            if (picked.Result && picked.File != null)
+                LoadFile(picked.File);
         }
 
         public bool Save()
