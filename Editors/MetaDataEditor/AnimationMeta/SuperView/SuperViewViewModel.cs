@@ -567,6 +567,8 @@ namespace Editors.AnimationMeta.SuperView
 
         [RelayCommand(CanExecute = nameof(CanUndoEditIn3D))] void UndoEditIn3D() => _editSession.Undo();
         [RelayCommand(CanExecute = nameof(CanRedoEditIn3D))] void RedoEditIn3D() => _editSession.Redo();
+        public override System.Windows.Input.ICommand UndoCommand => UndoEditIn3DCommand;
+        public override System.Windows.Input.ICommand RedoCommand => RedoEditIn3DCommand;
 
         bool CanFocusSelectedTag() => FindPreview(CurrentEditor?.SelectedAttribute) != null;
         [RelayCommand(CanExecute = nameof(CanFocusSelectedTag))] void FocusSelectedTag() => FocusMarker(CurrentEditor.SelectedAttribute!);

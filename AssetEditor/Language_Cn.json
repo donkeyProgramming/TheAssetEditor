@@ -439,6 +439,7 @@
   "CampaignAnimationSetEditor.FreezeAnimRoot.Tooltip": "选择一个 .anim，将其 animroot 骨骼在每一帧上归零以使其原地播放，并将结果保存到可编辑的 Pack 中。",
 
   "MountAnimationCreator.Title": "骑乘者动画编辑器",
+  "MountAnimationCreator.About": "此工具的用途",
   "MountAnimationCreator.Intro": "制作骑乘者动画集。在上方的 Rider 和 Mount 面板中加载骑乘者和坐骑，并在那里选择它们的动画集和槽位。选择坐骑槽位时，会同时选中同名的骑乘者槽位（RIDER_ 加坐骑槽位名）。",
   "MountAnimationCreator.Kinds.Synchronized": "同步：",
   "MountAnimationCreator.Kinds.Synchronized.Info": "骑乘者的 animroot 随坐骑的 animroot 移动，骑乘者坐在鞍座高度，例如帝国骑兵。",
@@ -1146,6 +1147,8 @@
 
   "BmdEditor.Refresh": "刷新",
   "BmdEditor.Save": "保存",
+  "BmdEditor.Open": "打开",
+  "BmdEditor.OpenTooltip": "从已加载的 Pack 中选择一个 .bmd，或战场地图的 BMD .bin",
   "BmdEditor.Export": "导出",
   "BmdEditor.Add": "添加",
   "BmdEditor.Prop": "道具...",
@@ -1294,6 +1297,8 @@
 
   "CscEditor.Timeline.Elements": "元素",
   "CscEditor.Save": "保存",
+  "CscEditor.Open": "打开",
+  "CscEditor.OpenTooltip": "从已加载的 Pack 中选择一个 .csc",
   "CscEditor.Undo": "撤销",
   "CscEditor.Redo": "重做",
   "CscEditor.UndoTooltip": "撤销 (Ctrl+Z)",

@@ -48,7 +48,7 @@
                     <RadioButton GroupName="MetaEditTool" Style="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsSelectTool, Mode=TwoWay}" Padding="6,3" ToolTip="{loc:Loc SuperView.Edit3D.Select}">
                         <Image Width="20" Height="20" Source="{Binding Source={x:Static resources:IconLibrary.Gizmo_CursorIcon}}"/>
                     </RadioButton>
-                    <RadioButton GroupName="MetaEditTool" Style="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsMoveTool, Mode=TwoWay}" Padding="6,3" ToolTip="{loc:Loc SuperView.Edit3D.Move}">
+                    <RadioButton GroupName="MetaEditTool" Style="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsMoveTool, Mode=TwoWay}" IsEnabled="{Binding CanEditSelectedIn3D}" Padding="6,3" ToolTip="{loc:Loc SuperView.Edit3D.Move}" ToolTipService.ShowOnDisabled="True">
                         <Image Width="20" Height="20" Source="{Binding Source={x:Static resources:IconLibrary.Gizmo_MoveIcon}}"/>
                     </RadioButton>
                     <RadioButton GroupName="MetaEditTool" Style="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsRotateTool, Mode=TwoWay}" IsEnabled="{Binding CanRotateSelectedIn3D}" Padding="6,3" ToolTip="{loc:Loc SuperView.Edit3D.Rotate}" ToolTipService.ShowOnDisabled="True">

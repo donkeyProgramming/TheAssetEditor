@@ -34,7 +34,8 @@ namespace Editors.BmdEditor.ViewModels
         private readonly Shared.Core.Events.IEventHub _eventHub;
         private BmdFile? _bmdFile;
 
-        public string DisplayName { get; set; } = "Not set";
+        private string _displayName = "BMD Editor";
+        public string DisplayName { get => _displayName; set => SetAndNotify(ref _displayName, value); }
         public PackFile CurrentFile { get; private set; } = null!;
         public string StatusText { get; set; } = "Ready";
 
@@ -79,6 +80,7 @@ namespace Editors.BmdEditor.ViewModels
 
         public ICommand RefreshCommand { get; }
         public IRelayCommand ExportCommand { get; }
+        public ICommand OpenCommand { get; }
         public ICommand SaveCommand { get; }
         public ICommand NavigateToReferencedFileCommand { get; }
         public ICommand GizmoTranslateCommand { get; }
@@ -159,6 +161,7 @@ namespace Editors.BmdEditor.ViewModels
             RefreshCommand = new RelayCommand(Refresh);
             // The Terry export writes a campaign prefab project, so battle-map .bin BMDs are left out.
             ExportCommand = new RelayCommand(Export, () => CurrentFile != null && BmdFileNames.IsPrefab(CurrentFile.Name));
+            OpenCommand = new RelayCommand(Open);
             SaveCommand = new RelayCommand(() => Save());
             NavigateToReferencedFileCommand = new RelayCommand<string>(NavigateToReferencedFile);
             GizmoTranslateCommand = new RelayCommand(() => _gizmo.SetMode(GameWorld.Core.Components.Gizmo.GizmoMode.Translate));
@@ -182,16 +185,16 @@ namespace Editors.BmdEditor.ViewModels
 
         public void LoadFile(PackFile packFile)
         {
+            // Parsed first: a file that fails to load must not take over the open file's save destination.
+            var data = packFile.DataSource.ReadData();
+            using var stream = new MemoryStream(data);
+            var parsed = new BmdParser(stream).Parse();
+
             CurrentFile = packFile;
             DisplayName = packFile.Name;
             ExportCommand.NotifyCanExecuteChanged();
 
-            var data = packFile.DataSource.ReadData();
-
-            using var stream = new MemoryStream(data);
-            var parser = new BmdParser(stream);
-
-            BmdFile = parser.Parse();
+            BmdFile = parsed;
             HasUnsavedChanges = false;
 
             // A (re)load reads everything from the packs again, referenced BMDs and prop models included.
@@ -363,6 +366,24 @@ namespace Editors.BmdEditor.ViewModels
 
             RebuildAfterEdit();
             HasUnsavedChanges = true;
+        }
+
+        // A BMD picked from the loaded packs, the way a tab opened from the Tools menu gets one
+        private void Open()
+        {
+            if (HasUnsavedChanges && _standardDialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Open another file and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
+                return;
+            var picked = _standardDialogs.DisplayBrowseDialog([BmdFileNames.BmdExtension, BmdFileNames.BinExtension], BmdFileNames.IsBmd);
+            if (!picked.Result || picked.File == null)
+                return;
+            try
+            {
+                LoadFile(picked.File);
+            }
+            catch (Exception e)
+            {
+                _standardDialogs.ShowExceptionWindow(e, $"Failed to load '{picked.File.Name}' as a BMD file.");
+            }
         }
 
         public bool Save()

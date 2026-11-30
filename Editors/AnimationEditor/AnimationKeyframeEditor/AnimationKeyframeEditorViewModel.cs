@@ -514,6 +514,9 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
             _gizmoToolbox.RotateMode();
         }
 
+        System.Windows.Input.ICommand? _undoCommand;
+        public override System.Windows.Input.ICommand UndoCommand => _undoCommand ??= new CommunityToolkit.Mvvm.Input.RelayCommand(UndoPose);
+
         public void UndoPose()
         {
             Pause();

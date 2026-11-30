@@ -439,6 +439,7 @@
   "CampaignAnimationSetEditor.FreezeAnimRoot.Tooltip": "Pick an .anim, zero its animroot bone on every frame so it plays in place, and save the result into the editable pack.",
 
   "MountAnimationCreator.Title": "Rider Animation Editor",
+  "MountAnimationCreator.About": "What this tool does",
   "MountAnimationCreator.Intro": "Makes mounted rider animation sets. Load the rider and the mount in the Rider and Mount panels above, and pick their animation sets and slots there. Picking a mount slot also picks the rider slot of the same name (RIDER_ and the mount slot).",
   "MountAnimationCreator.Kinds.Synchronized": "Synchronized:",
   "MountAnimationCreator.Kinds.Synchronized.Info": "the rider's animroot moves with the mount's and the rider sits at saddle height, like the Empire horse riders.",
@@ -1146,6 +1147,8 @@
 
   "BmdEditor.Refresh": "Refresh",
   "BmdEditor.Save": "Save",
+  "BmdEditor.Open": "Open",
+  "BmdEditor.OpenTooltip": "Pick a .bmd, or a battle map BMD .bin, from the loaded packs",
   "BmdEditor.Export": "Export",
   "BmdEditor.Add": "Add",
   "BmdEditor.Prop": "Prop...",
@@ -1294,6 +1297,8 @@
 
   "CscEditor.Timeline.Elements": "Elements",
   "CscEditor.Save": "Save",
+  "CscEditor.Open": "Open",
+  "CscEditor.OpenTooltip": "Pick a .csc from the loaded packs",
   "CscEditor.Undo": "Undo",
   "CscEditor.Redo": "Redo",
   "CscEditor.UndoTooltip": "Undo (Ctrl+Z)",

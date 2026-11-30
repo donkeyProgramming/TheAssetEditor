@@ -170,7 +170,8 @@ namespace AssetEditor.Services
             var openFiles = new List<IEditorInterface>();
             for (var i = 0; i < CurrentEditorsList.Count; i++)
             {
-                if (CurrentEditorsList[i] is not IFileEditor fileEditor)
+                // An editor opened from the Tools menu may have no file yet
+                if (CurrentEditorsList[i] is not IFileEditor { CurrentFile: not null } fileEditor)
                     continue;
 
                 var containterForPack = _packFileService.GetPackFileContainer(fileEditor.CurrentFile);
