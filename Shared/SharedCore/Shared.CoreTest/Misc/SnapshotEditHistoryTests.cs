@@ -34,6 +34,42 @@ namespace Shared.CoreTest.Misc
         }
 
         [Test]
+        public void An_unrecorded_change_is_undone_on_its_own_first()
+        {
+            var doc = new Document();
+            doc.Edit(1);
+            doc.Bytes = [2];
+            doc.History.MarkUnrecordedChange();
+
+            Assert.That(doc.History.Undo(), Is.True);
+            Assert.That(doc.Bytes[0], Is.EqualTo(1));
+            Assert.That(doc.History.HasUnsavedChanges, Is.True);
+
+            Assert.That(doc.History.Undo(), Is.True);
+            Assert.That(doc.Bytes[0], Is.EqualTo(0));
+            Assert.That(doc.History.HasUnsavedChanges, Is.False);
+
+            Assert.That(doc.History.Redo(), Is.True);
+            Assert.That(doc.Bytes[0], Is.EqualTo(1));
+        }
+
+        [Test]
+        public void A_new_document_stays_unsaved_with_nothing_to_undo()
+        {
+            var doc = new Document();
+            doc.History.MarkUnsaved();
+            Assert.That(doc.History.CanUndo, Is.False);
+            Assert.That(doc.History.HasUnsavedChanges, Is.True);
+
+            doc.Edit(1);
+            doc.UndoAll();
+            Assert.That(doc.History.HasUnsavedChanges, Is.True);
+
+            doc.History.MarkSaved();
+            Assert.That(doc.History.HasUnsavedChanges, Is.False);
+        }
+
+        [Test]
         public void Old_steps_are_dropped_once_the_byte_budget_is_used()
         {
             var doc = new Document(maxBytes: 3000);

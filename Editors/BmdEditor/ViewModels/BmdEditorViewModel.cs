@@ -202,7 +202,7 @@ namespace Editors.BmdEditor.ViewModels
                 NotifyPropertyChanged(nameof(CanRedo));
             };
             _gizmo.DragStarted += _history.BeginGesture;
-            _gizmo.DragEnded += () => _history.EndGesture();
+            _gizmo.DragEnded += () => RecordOrMarkUnrecorded(() => _history.EndGesture());
         }
 
         public void LoadFile(PackFile packFile)
@@ -210,7 +210,7 @@ namespace Editors.BmdEditor.ViewModels
             // Parsed first: a file that fails to load must not take over the open file's save destination.
             var data = packFile.DataSource.ReadData();
             using var stream = new MemoryStream(data);
-            ShowFile(new BmdParser(stream).Parse(), packFile, packFile.Name);
+            ShowFile(new BmdParser(stream).Parse(), packFile, packFile.Name, data);
         }
 
         // An empty WH3 prefab with no file yet; the first Save asks where to put it
@@ -219,11 +219,23 @@ namespace Editors.BmdEditor.ViewModels
             if (HasUnsavedChanges && _standardDialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Start a new BMD and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
                 return;
             ShowFile(BmdElementFactory.CreateEmptyPrefab(), null, "New prefab.bmd");
-            _history.MarkUnrecordedChange();
+            _history.MarkUnsaved();
         }
 
-        private void ShowFile(BmdFile parsed, PackFile? packFile, string name)
+        private void ShowFile(BmdFile parsed, PackFile? packFile, string name, byte[]? loadedBytes = null)
         {
+            // The first undo snapshot is taken before any editor state changes, so a file the writer
+            // refuses can't leave the editor half switched. Such a file falls back to its loaded bytes.
+            byte[] firstSnapshot;
+            try
+            {
+                firstSnapshot = BmdWriter.Write(parsed);
+            }
+            catch when (loadedBytes != null)
+            {
+                firstSnapshot = loadedBytes;
+            }
+
             CurrentFile = packFile!;
             DisplayName = name;
             ExportCommand.NotifyCanExecuteChanged();
@@ -232,7 +244,7 @@ namespace Editors.BmdEditor.ViewModels
             ComponentDetails = "Select a component to view details";
 
             BmdFile = parsed;
-            _history.InitializeFromCurrent();
+            _history.InitializeLoadedDocument(firstSnapshot);
 
             // A (re)load reads everything from the packs again, referenced BMDs and prop models included.
             _bmdElementLoader.ClearReferencedBmdCache();
@@ -241,14 +253,19 @@ namespace Editors.BmdEditor.ViewModels
         }
 
         // Records an edit already made to BmdFile as one undo step (inside a gizmo drag, the drag records when it ends)
-        private void Edited(int? selectedIndexBefore = null)
+        private void Edited(int? selectedIndexBefore = null) => RecordOrMarkUnrecorded(() =>
+        {
+            if (selectedIndexBefore is int index)
+                _history.RecordChange(index);
+            else
+                _history.RecordChange();
+        });
+
+        private void RecordOrMarkUnrecorded(Action record)
         {
             try
             {
-                if (selectedIndexBefore is int index)
-                    _history.RecordChange(index);
-                else
-                    _history.RecordChange();
+                record();
             }
             catch (Exception e)
             {

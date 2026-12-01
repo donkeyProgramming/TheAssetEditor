@@ -361,7 +361,7 @@ namespace Editors.CscEditor.ViewModels
             if (HasUnsavedChanges && _dialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Start a new scene and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
                 return;
             LoadScene(CscScene.CreateEmpty(), null, "New scene.csc");
-            _editHistory.MarkUnrecordedChange();
+            _editHistory.MarkUnsaved();
             NotifyHistoryState();
         }
 

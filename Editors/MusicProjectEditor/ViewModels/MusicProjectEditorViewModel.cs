@@ -237,7 +237,7 @@ namespace Editors.MusicProjectEditor.ViewModels
                 return;
 
             Show(_musicAudioProjectService.CreateNew(), MusicAudioProjectService.ProjectFilePath);
-            _history.MarkUnrecordedChange();
+            _history.MarkUnsaved();
             StatusText = "New music project - add a culture to start";
         }
 

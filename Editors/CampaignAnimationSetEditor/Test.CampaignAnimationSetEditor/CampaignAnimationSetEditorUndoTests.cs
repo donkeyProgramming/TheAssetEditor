@@ -61,6 +61,19 @@ namespace Test.CampaignAnimationSetEditor
         }
 
         [Test]
+        public void Undo_keeps_the_set_name()
+        {
+            var editor = Open();
+            var reference = editor.Bin!.Reference;
+            var status = FirstWithIdle(editor);
+            status.Idle[0].BlendTime += 1;
+            editor.MaybeEdited();
+
+            editor.UndoCommand.Execute(null);
+            Assert.That(editor.Bin!.Reference, Is.EqualTo(reference));
+        }
+
+        [Test]
         public void Nothing_changed_records_nothing()
         {
             var editor = Open();

@@ -52,8 +52,8 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
         bool _applyingSnapshot;
         public bool CanUndo => _history.CanUndo;
         public bool CanRedo => _history.CanRedo;
-        public System.Windows.Input.ICommand UndoCommand { get; }
-        public System.Windows.Input.ICommand RedoCommand { get; }
+        public override System.Windows.Input.ICommand UndoCommand { get; }
+        public override System.Windows.Input.ICommand RedoCommand { get; }
 
         public override Type EditorViewModelType => typeof(EditorView);
 

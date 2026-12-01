@@ -568,8 +568,17 @@ namespace Editors.AnimationMeta.SuperView
 
         void ClearMarkerSelection() => CurrentEditor.SelectedTag = null;
 
-        [RelayCommand(CanExecute = nameof(CanUndoEditIn3D))] void UndoEditIn3D() => CurrentEditor?.Undo();
-        [RelayCommand(CanExecute = nameof(CanRedoEditIn3D))] void RedoEditIn3D() => CurrentEditor?.Redo();
+        [RelayCommand(CanExecute = nameof(CanUndoEditIn3D))] void UndoEditIn3D() { if (!CancelActiveDrag()) CurrentEditor?.Undo(); }
+        [RelayCommand(CanExecute = nameof(CanRedoEditIn3D))] void RedoEditIn3D() { if (!CancelActiveDrag()) CurrentEditor?.Redo(); }
+
+        // Undo or redo replaces the file's tags, so during a move or turn in the view it only cancels the drag
+        bool CancelActiveDrag()
+        {
+            if (!_editSession.IsGestureActive)
+                return false;
+            _editSession.CancelGesture();
+            return true;
+        }
         public override System.Windows.Input.ICommand UndoCommand => UndoEditIn3DCommand;
         public override System.Windows.Input.ICommand RedoCommand => RedoEditIn3DCommand;
 
