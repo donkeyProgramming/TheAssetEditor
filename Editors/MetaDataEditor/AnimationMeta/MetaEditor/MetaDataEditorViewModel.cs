@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Editors.AnimationMeta.MetaEditor.Commands;
 using Shared.Core.Events;
+using Shared.Core.Misc;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.ToolCreation;
 using Shared.GameFormats.AnimationMeta.Parsing;
@@ -25,15 +26,26 @@ namespace Editors.AnimationMeta.Presentation
         // Tags added, deleted, moved or pasted since the file was loaded or saved; edited values are tracked by each field.
         bool _hasStructuralChanges;
 
-        /// <summary>Tags was rebuilt (load, new, delete, move, paste). Raised once per rebuild; Tags' own
+        /// <summary>Tags was rebuilt (load, new, delete, move, paste, undo). Raised once per rebuild; Tags' own
         /// CollectionChanged fires once per tag.</summary>
         public event Action? TagsRebuilt;
 
+        // The file as written bytes before and after each edit (a field, a tag added, deleted, moved or pasted, a move
+        // or turn in SuperView's 3D view); the selection is the selected tag's index
+        readonly SnapshotEditHistory<int> _history;
+        bool _notRecording;
+        public bool CanUndo => _history.CanUndo;
+        public bool CanRedo => _history.CanRedo;
+        public event Action? HistoryChanged;
+
+        /// <summary>False where a host shows its own Undo/Redo for this file (SuperView's toolbar)</summary>
+        [ObservableProperty] bool _showUndoButtons = true;
+
         public bool HasUnsavedChanges
         {
-            get 
+            get
             {
-                if (_hasStructuralChanges)
+                if (_hasStructuralChanges || _history.HasUnsavedChanges)
                     return true;
                 foreach (var tag in Tags)
                 {
@@ -52,6 +64,7 @@ namespace Editors.AnimationMeta.Presentation
                 _hasStructuralChanges = value;
                 if (value == false)
                 {
+                    _history.MarkSaved();
                     foreach (var tag in Tags)
                     {
                         foreach (var variable in tag.Variables)
@@ -68,6 +81,73 @@ namespace Editors.AnimationMeta.Presentation
             _uiCommandFactory = uiCommandFactory;
             _metaDataFileParser = metaDataFileParser;
             _eventHub = eventHub;
+
+            _history = new SnapshotEditHistory<int>(
+                () => _metaDataFileParser.GenerateBytes(MetaDataFileVersion, ParsedFile!),
+                () => SelectedTag == null ? -1 : Tags.IndexOf(SelectedTag),
+                ApplySnapshot);
+            _history.Changed += () =>
+            {
+                OnPropertyChanged(nameof(CanUndo));
+                OnPropertyChanged(nameof(CanRedo));
+                HistoryChanged?.Invoke();
+            };
+            _eventHub.Register<MetaDataAttributeChangedEvent>(this, _ => Edited());
+        }
+
+        /// <summary>Records an edit already made to the file as one undo step, if it changed the file</summary>
+        public void Edited(int? selectedIndexBefore = null)
+        {
+            if (_notRecording || ParsedFile == null || !_history.HasDocument)
+                return;
+            try
+            {
+                if (selectedIndexBefore is int index)
+                    _history.RecordChange(index);
+                else
+                    _history.RecordChange();
+            }
+            catch (Exception)
+            {
+                // A tag that can't be written yet; still unsaved, and the next edit that writes records from the last good state
+                _history.MarkUnrecordedChange();
+            }
+        }
+
+        void ApplySnapshot(byte[] bytes, int selectedIndex)
+        {
+            _notRecording = true;
+            try
+            {
+                ParsedFile = _metaDataFileParser.ParseFile(bytes);
+                MetaDataFileVersion = ParsedFile.Version;
+                SelectedTag = null;
+                Tags.Clear();
+                UpdateView();
+                _hasStructuralChanges = false;
+                SelectedTag = selectedIndex >= 0 && selectedIndex < Tags.Count ? Tags[selectedIndex] : null;
+            }
+            finally
+            {
+                _notRecording = false;
+            }
+            OnPropertyChanged(nameof(HasUnsavedChanges));
+            // Previews of the file (SuperView's markers) redraw from it
+            _eventHub.Publish(new MetaDataAttributeChangedEvent());
+        }
+
+        [RelayCommand]
+        public void Undo()
+        {
+            global::Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
+            _history.Undo();
+        }
+
+        [RelayCommand]
+        public void Redo()
+        {
+            global::Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
+            _history.Redo();
         }
 
         partial void OnSelectedTagChanged(MetaDataEntry? value)
@@ -88,6 +168,24 @@ namespace Editors.AnimationMeta.Presentation
         {
             if (file == CurrentFile)
                 return;
+
+            _notRecording = true;
+            try
+            {
+                LoadFileWithoutRecording(file);
+            }
+            finally
+            {
+                _notRecording = false;
+            }
+            if (ParsedFile == null)
+                _history.Clear();
+            else
+                _history.InitializeFromCurrent();
+        }
+
+        void LoadFileWithoutRecording(PackFile? file)
+        {
 
             CurrentFile = file;
             DisplayName = file == null ? "Metadata Editor" : file.Name;
@@ -111,10 +209,12 @@ namespace Editors.AnimationMeta.Presentation
             _hasStructuralChanges = false;
         }
 
-        public void UpdateView()
+        /// <param name="selectedIndexBefore">For a delete: the tag selected before it, which undo selects again</param>
+        public void UpdateView(int? selectedIndexBefore = null)
         {
             BuildTags();
             TagsRebuilt?.Invoke();
+            Edited(selectedIndexBefore);
         }
 
         void BuildTags()
@@ -156,6 +256,8 @@ namespace Editors.AnimationMeta.Presentation
                 if (countAsEdit && (changed || variable is VectorAttributeViewModel or OrientationAttributeViewModel))
                     variable.IsModified = true;
             }
+            if (countAsEdit)
+                Edited();
         }
 
         [RelayCommand] void MoveUpAction() => _uiCommandFactory.Create<MoveEntryCommand>().ExecuteUp(this);
