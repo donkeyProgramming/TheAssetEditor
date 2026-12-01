@@ -51,6 +51,8 @@
         <li><b>Length Scale</b> - scales the bone. A scaled skeleton can't be saved until the scale is baked: select
         <b>Bake</b> to apply it to the bone positions.</li>
     </ul>
+    <p><b>Undo</b> and <b>Redo</b> above <b>Save</b> (Ctrl+Z and Ctrl+Y while the panel has focus) undo and redo any change
+    to the skeleton: renames, moves, scale, bake, and new, duplicated, pasted or deleted bones.</p>
 
     <h2>Settings</h2>
     <ul>
@@ -69,8 +71,8 @@
     <div class="warning">
         Models skinned to a skeleton, and animations made for it, refer to its bones by index. New bones are always
         added at the end of the list, which leaves the existing indices alone. Deleting a bone moves every bone after it
-        up one index, which breaks the models and animations that use the skeleton. There is no undo, so keep a copy
-        of the original.
+        up one index, which breaks the models and animations that use the skeleton. <b>Undo</b> puts a deleted bone back,
+        but once the skeleton is saved, keep a copy of the original.
     </div>
 </body>
 </html>
