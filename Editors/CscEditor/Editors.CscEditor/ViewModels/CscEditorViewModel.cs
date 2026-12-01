@@ -188,6 +188,7 @@ namespace Editors.CscEditor.ViewModels
         public ICommand ElementTimelineClickCommand { get; }
 
         // ---- Commands ----
+        public ICommand NewCommand { get; }
         public ICommand OpenCommand { get; }
         public ICommand SaveCommand { get; }
         public ICommand UndoCommand { get; }
@@ -255,6 +256,7 @@ namespace Editors.CscEditor.ViewModels
             _eventHub.Register<SelectionChangedEvent>(this, OnScene3dSelectionChanged);
             _context.PropertyChanged += OnPlaybackContextChanged;
 
+            NewCommand = new RelayCommand(New);
             OpenCommand = new RelayCommand(Open);
             SaveCommand = new RelayCommand(() => Save());
             UndoCommand = new RelayCommand(() => Undo());
@@ -344,32 +346,46 @@ namespace Editors.CscEditor.ViewModels
         {
             try
             {
-                // Parse first: a file that fails to load must not take over the open scene's
-                // save destination.
-                var bytes = file.DataSource.ReadData();
-                var scene = CscScene.Load(bytes);
-                CurrentFile = file;
-                DisplayName = file.Name;
-                SceneData = scene;
-                _context.Duration = SceneData.Duration;
-                _context.CurrentTime = 0;
-                _context.IsPlaying = false;
-                SceneRootItems[0].SetScene(SceneData);
-
-                // Build the 3D scene first - root-ref sub-scenes are loaded during the build and
-                // the tree wants to show their contents too.
-                _sceneBuilder.Build(SceneData);
-                RebuildElementTree();
-                _animation.SetScene(SceneData);
-                RefreshSceneState();
-                _editHistory.InitializeLoadedDocument(bytes);
-                NotifyHistoryState();
+                LoadScene(file.DataSource.ReadData(), file, file.Name);
             }
             catch (Exception e)
             {
                 _logger.Error(e, "Failed to load CSC file {Name}", file.Name);
                 _dialogs.ShowExceptionWindow(e, $"Failed to load '{file.Name}' as a CSC scene.");
             }
+        }
+
+        // An empty scene with no file yet; the first Save asks where to put it
+        void New()
+        {
+            if (HasUnsavedChanges && _dialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Start a new scene and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
+                return;
+            LoadScene(CscScene.CreateEmpty(), null, "New scene.csc");
+            _editHistory.MarkUnrecordedChange();
+            NotifyHistoryState();
+        }
+
+        void LoadScene(byte[] bytes, PackFile? file, string name)
+        {
+            // Parse first: a file that fails to load must not take over the open scene's
+            // save destination.
+            var scene = CscScene.Load(bytes);
+            CurrentFile = file!;
+            DisplayName = name;
+            SceneData = scene;
+            _context.Duration = SceneData.Duration;
+            _context.CurrentTime = 0;
+            _context.IsPlaying = false;
+            SceneRootItems[0].SetScene(SceneData);
+
+            // Build the 3D scene first - root-ref sub-scenes are loaded during the build and
+            // the tree wants to show their contents too.
+            _sceneBuilder.Build(SceneData);
+            RebuildElementTree();
+            _animation.SetScene(SceneData);
+            RefreshSceneState();
+            _editHistory.InitializeLoadedDocument(bytes);
+            NotifyHistoryState();
         }
 
         // A .csc picked from the loaded packs, the way a tab opened from the Tools menu gets one
@@ -390,11 +406,13 @@ namespace Editors.CscEditor.ViewModels
             try
             {
                 var bytes = CscSceneWriter.Write(SceneData);
-                var path = _packFileService.GetFullPath(CurrentFile);
-                var result = _fileSaveService.Save(path, bytes, prompOnConflict: false);
+                var result = CurrentFile == null
+                    ? _fileSaveService.SaveAs(".csc", bytes)
+                    : _fileSaveService.Save(_packFileService.GetFullPath(CurrentFile), bytes, prompOnConflict: false);
                 if (result != null)
                 {
                     CurrentFile = result;
+                    DisplayName = result.Name;
                     _editHistory.MarkSaved();
                     NotifyHistoryState();
                     StatusText = $"Saved {result.Name}";

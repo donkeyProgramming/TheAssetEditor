@@ -175,6 +175,44 @@ namespace Editors.CscEditor.Data
         // Loading
         // ---------------------------------------------------------------------
 
+        /// <summary>
+        /// A scene with no elements, laid out as WH3's own empty ROOT v6 scenes are (e.g.
+        /// wh3_dlc29_abilities_turn_off_impact.csc): a 10 second duration, no weather, no radius.
+        /// </summary>
+        public static byte[] CreateEmpty(uint? creationDate = null)
+        {
+            static EsfNode Leaf(EsfNodeKind kind, object value, bool optimized = false) => EsfNode.Leaf(kind, value, optimized);
+            var zero = new Coord3d(0, 0, 0);
+            List<EsfNode> header =
+            [
+                Leaf(EsfNodeKind.F32, 10f),
+                Leaf(EsfNodeKind.Coord3d, zero),
+                Leaf(EsfNodeKind.F32, -1f),
+                Leaf(EsfNodeKind.Ascii, ""),
+                Leaf(EsfNodeKind.F32, 0f, optimized: true),
+                Leaf(EsfNodeKind.Ascii, ""),
+                Leaf(EsfNodeKind.U32, 0u, optimized: true),
+                Leaf(EsfNodeKind.Coord3d, zero),
+                Leaf(EsfNodeKind.Coord3d, zero),
+                Leaf(EsfNodeKind.F32, 1f),
+                Leaf(EsfNodeKind.F32, 1f),
+                Leaf(EsfNodeKind.Bool, false, optimized: true),
+                Leaf(EsfNodeKind.U32, 0u, optimized: true),     // element count
+                Leaf(EsfNodeKind.U32, 0u, optimized: true),
+                EsfNode.NewRecord("COMPOSITE_SCENE", 0, EsfRecordFlags.IsRecordNode, [[Leaf(EsfNodeKind.I32, 0, optimized: true), Leaf(EsfNodeKind.I32, 0, optimized: true)]]),
+            ];
+
+            var document = new EsfDocument
+            {
+                Signature = EsfSignature.Cbab,
+                CreationDate = creationDate ?? (uint)DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
+                Root = EsfNode.NewRecord("ROOT", 6, EsfRecordFlags.IsRecordNode, [header]),
+            };
+            using var stream = new MemoryStream();
+            EsfWriter.Write(document, stream);
+            return stream.ToArray();
+        }
+
         public static CscScene Load(byte[] fileData)
         {
             var scene = new CscScene();

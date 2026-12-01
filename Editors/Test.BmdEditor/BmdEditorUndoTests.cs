@@ -13,20 +13,7 @@ namespace Test.BmdEditor
     {
         const string Path = @"prefabs\undo_test.bmd";
 
-        // The header and section versions of an empty WH3 prefab
-        static byte[] EmptyPrefab()
-        {
-            var file = new BmdFile { Header = new FastBinHeader { FastBin0 = "FASTBIN0", FastBinVersion = 27 } };
-            foreach (var key in new[] { "AiHints", "AiHints.DirectedPoints", "AiHints.PolyLines", "AiHints.PolyLinesList", "AiHints.Separators",
-                         "BattlefieldBuilding", "BattlefieldBuildingFar", "BmdCachedArea", "BmdInfo", "BmdOutline", "BuildingProjectileEmitter",
-                         "CameraZone", "CSC", "Deployment", "GrassListReference", "LightProbe", "PointLight", "PolyMesh", "Sound", "SpotLight",
-                         "TerraindDecal", "TerrainHole", "TerrainStencilBlendTriangle", "TreeListReference", "VfxInfo", "ZonesTemplate" })
-                file.SectionVersions[key] = 1;
-            file.SectionVersions["CaptureLocation"] = 11;
-            file.SectionVersions["Prop"] = 2;
-            file.SectionVersions["ToggleableBuildingSlot"] = 7;
-            return BmdWriter.Write(file);
-        }
+        static byte[] EmptyPrefab() => BmdWriter.Write(Editors.BmdEditor.Services.BmdElementFactory.CreateEmptyPrefab());
 
         static BmdEditorViewModel OpenEditor()
         {

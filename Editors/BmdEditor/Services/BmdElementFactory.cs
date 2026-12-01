@@ -10,6 +10,34 @@ namespace Editors.BmdEditor.Services
     /// </summary>
     public static class BmdElementFactory
     {
+        /// <summary>
+        /// An empty prefab laid out as WH3's newest vanilla prefabs are (FASTBIN0 v27; checked against the empty
+        /// prefabs\brt_nature_edge_04.bmd), so the elements the Add menu makes all fit it.
+        /// </summary>
+        public static BmdFile CreateEmptyPrefab()
+        {
+            var file = new BmdFile { Header = new FastBinHeader { FastBin0 = "FASTBIN0", FastBinVersion = 27 } };
+            foreach (var section in new[] { "AiHints", "AiHints.DirectedPoints", "AiHints.PolyLines", "AiHints.PolyLinesList", "AiHints.Separators",
+                         "BattlefieldBuilding", "BattlefieldBuildingFar", "BmdCachedArea", "BmdInfo", "BmdOutline", "BuildingProjectileEmitter",
+                         "CameraZone", "CSC", "Deployment", "GrassListReference", "LightProbe", "PointLight", "PolyMesh", "Sound", "SpotLight",
+                         "TerraindDecal", "TerrainHole", "TerrainStencilBlendTriangle", "TreeListReference", "VfxInfo", "ZonesTemplate" })
+                file.SectionVersions[section] = 1;
+            file.SectionVersions["CaptureLocation"] = 11;
+            file.SectionVersions["Prop"] = 2;
+            file.SectionVersions["ToggleableBuildingSlot"] = 7;
+            file.PlayableArea = new PlayableArea
+            {
+                PlayableAreaVersion = 3,
+                BoundingBox = [64, 64, 1920, 1920],
+                FlagVersion = 1,
+                ValidNorth = true,
+                ValidSouth = true,
+                ValidEast = true,
+                ValidWest = true,
+            };
+            return file;
+        }
+
         private const string DefaultHeightMode = "HM_TERRAIN";
 
         // What vanilla and Terry use; an all-zero mask would hide the element from everyone
