@@ -2,6 +2,7 @@
 using Shared.GameFormats.Animation;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Xml.Linq;
 
@@ -136,6 +137,47 @@ namespace GameWorld.Core.Animation
                     continue;
                 _worldTransform[i] = _worldTransform[i] * _worldTransform[parentIndex];
             }
+        }
+
+        /// <summary>The bones (names, parents, local transforms and scale) and skeleton name as bytes, for undo</summary>
+        public byte[] SaveState()
+        {
+            using var stream = new MemoryStream();
+            using var writer = new BinaryWriter(stream);
+            writer.Write(SkeletonName ?? "");
+            writer.Write(BoneCount);
+            for (var i = 0; i < BoneCount; i++)
+            {
+                writer.Write(BoneNames[i] ?? "");
+                writer.Write(_parentBoneIds[i]);
+                writer.Write(Translation[i].X); writer.Write(Translation[i].Y); writer.Write(Translation[i].Z);
+                writer.Write(Rotation[i].X); writer.Write(Rotation[i].Y); writer.Write(Rotation[i].Z); writer.Write(Rotation[i].W);
+                writer.Write(Scale[i]);
+            }
+            writer.Flush();
+            return stream.ToArray();
+        }
+
+        /// <summary>Puts back bones saved with <see cref="SaveState"/></summary>
+        public void LoadState(byte[] state)
+        {
+            using var reader = new BinaryReader(new MemoryStream(state));
+            SkeletonName = reader.ReadString();
+            var boneCount = reader.ReadInt32();
+            BoneNames = new List<string>(boneCount);
+            _parentBoneIds = new List<int>(boneCount);
+            Translation = new List<Vector3>(boneCount);
+            Rotation = new List<Quaternion>(boneCount);
+            Scale = new List<float>(boneCount);
+            for (var i = 0; i < boneCount; i++)
+            {
+                BoneNames.Add(reader.ReadString());
+                _parentBoneIds.Add(reader.ReadInt32());
+                Translation.Add(new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()));
+                Rotation.Add(new Quaternion(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()));
+                Scale.Add(reader.ReadSingle());
+            }
+            RebuildSkeletonMatrix();
         }
 
         public GameSkeleton Clone()

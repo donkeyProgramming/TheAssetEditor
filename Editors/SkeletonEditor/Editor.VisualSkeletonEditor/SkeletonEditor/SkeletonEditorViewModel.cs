@@ -42,9 +42,18 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
         [ObservableProperty] bool _showSkeleton = true;
         [ObservableProperty] bool _showRefMesh = true;
 
-        // Set by every edit of the skeleton and cleared by loading or saving it, so the tab, closing it, and a reload
-        // after another program changed the file know whether there are edits that would be lost
+        // Follows the undo history: set by every edit of the skeleton and cleared by loading or saving it (or undoing back
+        // to that point), so the tab, closing it, and a reload after another program changed the file know whether there
+        // are edits that would be lost
         [ObservableProperty] bool _hasUnsavedChanges;
+
+        // The source skeleton name and the bones as bytes before and after each edit; the selection is the bone index
+        readonly SnapshotEditHistory<int> _history;
+        bool _applyingSnapshot;
+        public bool CanUndo => _history.CanUndo;
+        public bool CanRedo => _history.CanRedo;
+        public System.Windows.Input.ICommand UndoCommand { get; }
+        public System.Windows.Input.ICommand RedoCommand { get; }
 
         public override Type EditorViewModelType => typeof(EditorView);
 
@@ -64,6 +73,17 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             _packFileSaveService = packFileSaveService;
             _selectedBoneRotationOffset = new Vector3ViewModel(0, 0, 0, x=> HandleTranslationChanged());
             _selectedBoneTranslationOffset = new Vector3ViewModel(0, 0, 0, x => HandleTranslationChanged());
+
+            _history = new SnapshotEditHistory<int>(CaptureSnapshot, () => SelectedBone?.BoneIndex ?? -1, ApplySnapshot);
+            _history.Changed += () =>
+            {
+                HasUnsavedChanges = _history.HasUnsavedChanges;
+                OnPropertyChanged(nameof(CanUndo));
+                OnPropertyChanged(nameof(CanRedo));
+            };
+
+            UndoCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(UndoAction);
+            RedoCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(RedoAction);
 
             Initialize();
         }
@@ -85,12 +105,12 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
         {
             BoneTransformHandler.Scale(SelectedBone, _techSkeletonNode.Skeleton, (float)BoneScale);
             if (SelectedBone != null)
-                HasUnsavedChanges = true;
+                Edited();
         }
         partial void OnSelectedBoneNameChanged(string value) => UpdateSelectedBoneName(value);
         partial void OnShowSkeletonChanged(bool value) => _techSkeletonNode.ShowSkeleton.Value = value;
         partial void OnShowRefMeshChanged(bool value) => _techSkeletonNode.ShowMesh.Value = value;
-        partial void OnSourceSkeletonNameChanged(string value) => HasUnsavedChanges = true;
+        partial void OnSourceSkeletonNameChanged(string value) => Edited();
 
 
         public PackFile CurrentFile { get; private set; }
@@ -111,8 +131,10 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
                 SceneObjectEditor.SetSkeleton(_techSkeletonNode, file);
                 RefreshBoneList();
                 IsTechSkeleton = skeletonPath.ToLower().Contains("tech");
+                _applyingSnapshot = true;
                 SourceSkeletonName = _techSkeletonNode.Skeleton.SkeletonName;
-                HasUnsavedChanges = false;
+                _applyingSnapshot = false;
+                _history.InitializeFromCurrent();
             }
             catch (Exception e)
             {
@@ -130,8 +152,22 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             foreach (var bone in bones)
                 Bones.Add(bone);
 
-            if (boneToSelect >= 0 && boneToSelect < _techSkeletonNode.Skeleton.BoneCount)
-                SelectedBone = Bones[boneToSelect];
+            if (boneToSelect >= 0)
+                SelectedBone = FindBone(Bones, boneToSelect);
+        }
+
+        // Bones holds the tree's roots, so a bone index is looked up through the children
+        static SkeletonBoneNode? FindBone(IEnumerable<SkeletonBoneNode> nodes, int boneIndex)
+        {
+            foreach (var node in nodes)
+            {
+                if (node.BoneIndex == boneIndex)
+                    return node;
+                var found = FindBone(node.Children, boneIndex);
+                if (found != null)
+                    return found;
+            }
+            return null;
         }
 
         void RefreshBoneInformation(SkeletonBoneNode selectedBone)
@@ -180,7 +216,7 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
             SelectedBone.BoneName = newName;
             _techSkeletonNode.Skeleton.BoneNames[SelectedBone.BoneIndex] = newName;
-            HasUnsavedChanges = true;
+            Edited();
         }
 
         private void SetTechSkeletonTransform(bool value)
@@ -193,20 +229,19 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
         private void HandleTranslationChanged()
         {
-            if (SelectedBone != null)
-                HasUnsavedChanges = true;
             BoneTransformHandler.Translate(SelectedBone,
                 _techSkeletonNode.Skeleton, 
                 SelectedBoneTranslationOffset.GetAsVector3(),
                 SelectedBoneRotationOffset.GetAsVector3(),
                 ShowBonesAsWorldTransform);
+            if (SelectedBone != null)
+                Edited();
         }
 
         public void BakeSkeletonAction()
         {
-            if (_techSkeletonNode.Skeleton.HasBoneScale())
-                HasUnsavedChanges = true;
             _techSkeletonNode.Skeleton.BakeScaleIntoSkeleton();
+            Edited();
         }
 
         public void FocusSelectedBoneAction()
@@ -233,11 +268,9 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
         // Every bone action that changes the skeleton adds or removes bones
         void ChangeBones(Action change)
         {
-            var boneCount = _techSkeletonNode.Skeleton.BoneCount;
             change();
             RefreshBoneList();
-            if (_techSkeletonNode.Skeleton.BoneCount != boneCount)
-                HasUnsavedChanges = true;
+            Edited();
         }
 
         public void CopyBoneAction()
@@ -282,8 +315,59 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             if (_packFileSaveService.Save(invMatrixPath, invMatrixFile.GetBytes(), false) == null)
                 return false;
 
-            HasUnsavedChanges = false;
+            _history.MarkSaved();
             return true;
+        }
+
+        // Records an edit already made to the skeleton as one undo step
+        void Edited()
+        {
+            if (!_applyingSnapshot && _techSkeletonNode?.Skeleton != null)
+                _history.RecordChange();
+        }
+
+        byte[] CaptureSnapshot()
+        {
+            using var stream = new MemoryStream();
+            using var writer = new BinaryWriter(stream);
+            writer.Write(SourceSkeletonName ?? "");
+            writer.Write(_techSkeletonNode.Skeleton.SaveState());
+            writer.Flush();
+            return stream.ToArray();
+        }
+
+        void ApplySnapshot(byte[] bytes, int selectedBoneIndex)
+        {
+            using var reader = new BinaryReader(new MemoryStream(bytes));
+            var sourceSkeletonName = reader.ReadString();
+            var state = reader.ReadBytes((int)(reader.BaseStream.Length - reader.BaseStream.Position));
+
+            _applyingSnapshot = true;
+            try
+            {
+                _techSkeletonNode.Skeleton.LoadState(state);
+                SourceSkeletonName = sourceSkeletonName;
+                SelectedBone = null;
+                RefreshBoneList(selectedBoneIndex);
+                if (SelectedBone != null)
+                    BoneScale = _techSkeletonNode.Skeleton.Scale[SelectedBone.BoneIndex];
+            }
+            finally
+            {
+                _applyingSnapshot = false;
+            }
+        }
+
+        public void UndoAction()
+        {
+            Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
+            _history.Undo();
+        }
+
+        public void RedoAction()
+        {
+            Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
+            _history.Redo();
         }
 
         public void LoadSkeletonAction()
