@@ -75,6 +75,19 @@ namespace Test.BmdEditor
         }
 
         [Test]
+        public void Undoing_a_delete_selects_the_element_again()
+        {
+            var editor = OpenEditor();
+            editor.AddPointLightCommand.Execute(null);
+            editor.SelectComponent(editor.PointLights.Single());
+            editor.DeleteSelectedCommand.Execute(null);
+            Assert.That(editor.PointLights, Is.Empty);
+
+            editor.UndoCommand.Execute(null);
+            Assert.That(editor.SelectedComponent, Is.SameAs(editor.PointLights.Single()));
+        }
+
+        [Test]
         public void Saving_clears_unsaved_and_undo_past_it_marks_unsaved_again()
         {
             var editor = OpenEditor();

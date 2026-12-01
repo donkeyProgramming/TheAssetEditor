@@ -224,11 +224,14 @@ namespace Editors.BmdEditor.ViewModels
         }
 
         // Records an edit already made to BmdFile as one undo step (inside a gizmo drag, the drag records when it ends)
-        private void Edited()
+        private void Edited(int? selectedIndexBefore = null)
         {
             try
             {
-                _history.RecordChange();
+                if (selectedIndexBefore is int index)
+                    _history.RecordChange(index);
+                else
+                    _history.RecordChange();
             }
             catch (Exception e)
             {
@@ -408,6 +411,7 @@ namespace Editors.BmdEditor.ViewModels
             if (FindInFile(SelectedComponent) is not { } entry)
                 return;
 
+            var selectedIndex = AllElements.IndexOf(SelectedComponent!);
             entry.List.Remove(entry.Item);
             _gizmo.SetTarget(null);
             _selectionManager.GetState<ObjectSelectionState>()?.Clear();
@@ -415,7 +419,7 @@ namespace Editors.BmdEditor.ViewModels
             ComponentDetails = "Select a component to view details";
 
             RebuildAfterEdit();
-            Edited();
+            Edited(selectedIndex);
         }
 
         // A BMD picked from the loaded packs, the way a tab opened from the Tools menu gets one

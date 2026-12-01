@@ -142,11 +142,15 @@ namespace Shared.Core.Misc
 
         /// <summary>Records one step for a change that has already been made to the document.
         /// Inside a gesture this does nothing; the gesture records when it ends.</summary>
-        public bool RecordChange()
+        public bool RecordChange() => RecordChange(_captureSelection());
+
+        /// <summary>As <see cref="RecordChange()"/>, for a change that took away what was selected (a delete):
+        /// undo selects <paramref name="selectionBefore"/> again.</summary>
+        public bool RecordChange(TSelection selectionBefore)
         {
             if (_gestureActive)
                 return false;
-            var recorded = Record(_captureSelection());
+            var recorded = Record(selectionBefore);
             if (recorded)
                 Changed?.Invoke();
             return recorded;
