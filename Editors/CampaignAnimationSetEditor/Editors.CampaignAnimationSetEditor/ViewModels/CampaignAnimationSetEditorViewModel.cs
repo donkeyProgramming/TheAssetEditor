@@ -341,7 +341,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             {
                 // Generated into an empty editor: the generated set is where undo starts, and it is unsaved
                 _history.InitializeFromCurrent();
-                _history.MarkUnrecordedChange();
+                _history.MarkUnsaved();
             }
         }
 

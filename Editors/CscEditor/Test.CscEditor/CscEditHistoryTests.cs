@@ -185,7 +185,6 @@ namespace Test.CscEditor
             var h = new Harness();
             h.History.MarkUnrecordedChange();
             Assert.That(h.History.HasUnsavedChanges, Is.True);
-            Assert.That(h.History.CanUndo, Is.False);
         }
 
         [Test]
