@@ -23,6 +23,9 @@
     </ul>
     <p>Double-click a file in the PackFile explorer to open it. Every version used by Warhammer 3
     can be opened. Files older than FASTBIN version 11 can be viewed but not saved.</p>
+    <p>Or open the editor from <b>Tools &rarr; BMD Editor</b> and select <b>Open</b> to pick a BMD from the loaded
+    packs, or <b>New</b> to start an empty Warhammer 3 prefab. The first <b>Save</b> of a new prefab asks where to put
+    it in the editable pack.</p>
 
     <h2>The editor window</h2>
     <ul>
@@ -34,6 +37,8 @@
         to underneath it.</li>
         <li><b>Details</b> (bottom right): the fields of the selected element.</li>
     </ul>
+    <p><b>Undo</b> (Ctrl+Z) and <b>Redo</b> (Ctrl+Y) on the toolbar undo and redo any edit: a field, an element added or
+    deleted, or a gizmo drag, which is one step however long it is.</p>
 
     <h2>Editing elements</h2>
     <p>These ten types have editable fields in the Details panel: props, decals, VFX, point
@@ -77,8 +82,7 @@
     <h2>Deleting elements</h2>
     <p>Select an element of one of the ten editable types and select <b>Delete</b> on the toolbar,
     or press <b>Del</b> in the Components list. Elements listed under a referenced BMD belong to
-    that other file and cannot be deleted from here. There is no undo: use <b>Refresh</b> before
-    saving to get the file back as it was.</p>
+    that other file and cannot be deleted from here. <b>Undo</b> puts a deleted element back and selects it again.</p>
 
     <h2>Saving</h2>
     <p><b>Save</b> writes the whole file back to the editable pack, at the same path. Sections the
