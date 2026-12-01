@@ -57,9 +57,11 @@ namespace Editors.KitbasherEditor.ViewModels
             KitbashSceneCreator kitbashSceneCreator,
             FocusSelectableObjectService focusSelectableObjectComponent,
             IComponentInserter componentInserter,
-            SkeletonChangedHandler skeletonChangedHandler, 
-            SceneNodeEditorViewModel sceneNodeEditorView)
+            SkeletonChangedHandler skeletonChangedHandler,
+            SceneNodeEditorViewModel sceneNodeEditorView,
+            IUiCommandFactory uiCommandFactory)
         {
+            _uiCommandFactory = uiCommandFactory;
             _logger = scopedLogger.ForContext<KitbasherViewModel>();
 
             _dropHandler = dropHandler;
@@ -76,6 +78,7 @@ namespace Editors.KitbasherEditor.ViewModels
             // Events
             eventHub.Register<ScopedFileSavedEvent>(this, OnFileSaved);
             eventHub.Register<CommandStackChangedEvent>(this, OnCommandStackChanged);
+            eventHub.Register<UiCommands.KitbashOpenModelRequestedEvent>(this, OnOpenModelRequested);
             skeletonChangedHandler.Subscribe(eventHub);
             
             // Ensure all game components are added to the editor
@@ -101,6 +104,17 @@ namespace Editors.KitbasherEditor.ViewModels
         }
 
         public bool Save() => true;
+
+        readonly IUiCommandFactory _uiCommandFactory;
+
+        // File > Open: a tab opened from the Tools menu has no model yet and loads it; one that has opens it in a new tab
+        void OnOpenModelRequested(UiCommands.KitbashOpenModelRequestedEvent request)
+        {
+            if (_inputFileReference == null)
+                LoadFile(request.File);
+            else
+                _uiCommandFactory.Create<global::Shared.Core.Commands.OpenEditorCommand>().Execute(request.File, EditorEnums.Kitbash_Editor);
+        }
 
         public void Close()
         {

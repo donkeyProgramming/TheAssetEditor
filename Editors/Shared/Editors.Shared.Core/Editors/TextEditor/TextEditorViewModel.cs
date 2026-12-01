@@ -4,6 +4,7 @@ using CommonControls.Editors.TextEditor;
 using CommunityToolkit.Mvvm.Input;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
+using Shared.Core.Services;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.ToolCreation;
@@ -19,8 +20,13 @@ namespace Shared.Ui.Editors.TextEditor
         where TextConverter : ITextConverter
     {
         public ICommand SaveCommand { get; set; }
+        public ICommand OpenCommand { get; }
 
-        public string DisplayName { get; set; } = "Not set";
+        string _displayName = "Text Editor";
+        public string DisplayName { get => _displayName; set => SetAndNotify(ref _displayName, value); }
+
+        // The text files the Text Editor opens; an editor for one kind of file (.anim, .bone_inv_trans_mats) opens that kind
+        static readonly List<string> TextExtensions = [".xml", ".json", ".txt", ".csv", ".wsmodel", ".xml.material", ".anm.meta.xml", ".bmd.xml", ".bnk.xml", ".aproj", ".twui.xml"];
 
         string _text;
         public string Text
@@ -46,13 +52,31 @@ namespace Shared.Ui.Editors.TextEditor
         ITextEditor _textEditor;
         TextConverter _converter;
 
-        public TextEditorViewModel(IFileSaveService packFileSaveService, IPackFileService pf, TextConverter converter)
+        public TextEditorViewModel(IFileSaveService packFileSaveService, IPackFileService pf, TextConverter converter, IStandardDialogs dialogs)
         {
             _converter = converter;
-      
+
             _packFileSaveService = packFileSaveService;
             _pf = pf;
+            _dialogs = dialogs;
             SaveCommand = new RelayCommand(() => Save());
+            OpenCommand = new RelayCommand(Open);
+        }
+
+        readonly IStandardDialogs _dialogs;
+
+        // A file picked from the loaded packs, the way a tab opened from the Tools menu gets one
+        void Open()
+        {
+            if (HasUnsavedChanges && _dialogs.ShowYesNoBox($"{DisplayName} has typing that is not saved. Open another file and lose it?", "Unsaved changes") != ShowMessageBoxResult.OK)
+                return;
+            var extensions = _converter is DefaultTextConverter || _packFile == null ? TextExtensions : [System.IO.Path.GetExtension(_packFile.Name)];
+            var result = _dialogs.DisplayBrowseDialog(extensions);
+            if (result.Result && result.File != null)
+            {
+                LoadFile(result.File);
+                _textEditor?.ClearUndoStack();
+            }
         }
 
         public void SetEditor(ITextEditor theEditor)
@@ -93,6 +117,8 @@ namespace Shared.Ui.Editors.TextEditor
 
         public bool Save()
         {
+            if (MainFile == null)
+                return false; // nothing opened yet
             var path = _pf.GetFullPath(MainFile);
 
             var bytes = _converter.ToBytes(Text, path, _pf, out var error);

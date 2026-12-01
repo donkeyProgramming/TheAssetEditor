@@ -62,7 +62,7 @@ namespace Test.AnimationMeta
             superView.SelectedTabControllerIndex = 1;
             var editor = superView.MetaEditor;
             var count = editor.Tags.Count;
-            Assert.That(editor.ShowUndoButtons, Is.False, "SuperView has its own Undo button");
+            Assert.That(editor.IsStandalone, Is.False, "SuperView has its own Undo button");
 
             editor.Tags.Last().IsSelected = true;
             editor.DeleteActionCommand.Execute(null);

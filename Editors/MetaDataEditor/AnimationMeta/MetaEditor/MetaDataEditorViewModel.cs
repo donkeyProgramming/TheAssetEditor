@@ -38,8 +38,8 @@ namespace Editors.AnimationMeta.Presentation
         public bool CanRedo => _history.CanRedo;
         public event Action? HistoryChanged;
 
-        /// <summary>False where a host shows its own Undo/Redo for this file (SuperView's toolbar)</summary>
-        [ObservableProperty] bool _showUndoButtons = true;
+        /// <summary>False where a host has its own Undo/Redo and picks the file itself (SuperView)</summary>
+        [ObservableProperty] bool _isStandalone = true;
 
         public bool HasUnsavedChanges
         {
@@ -266,7 +266,8 @@ namespace Editors.AnimationMeta.Presentation
         [RelayCommand] void NewAction() => _uiCommandFactory.Create<NewEntryCommand>(x => x.Configure(this)).Execute();
         [RelayCommand] void PasteAction() => _uiCommandFactory.Create<CopyPastCommand>().ExecutePaste(this);
         [RelayCommand] void CopyAction() => _uiCommandFactory.Create<CopyPastCommand>().ExecuteCopy(this);
-        [RelayCommand] void SaveAction() => _uiCommandFactory.Create<SaveCommand>().Execute(this);
+        [RelayCommand] void OpenAction() => _uiCommandFactory.Create<OpenMetaFileCommand>().Execute(this);
+        [RelayCommand] void SaveAction() =>_uiCommandFactory.Create<SaveCommand>().Execute(this);
     }
 }
 

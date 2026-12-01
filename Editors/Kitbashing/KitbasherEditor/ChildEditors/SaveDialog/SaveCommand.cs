@@ -35,6 +35,8 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
             }
 
             var mainNode = _sceneManager.GetNodeByName<MainEditableNode>(SpecialNodes.EditableModel);
+            if (mainNode == null)
+                return null; // nothing opened yet
             _settings.AttachmentPoints = mainNode.AttachmentPoints; // Bit of a hack, clean up at some point
             var res = _saveService.Save(mainNode, _settings);
             return res;

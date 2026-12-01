@@ -48,6 +48,7 @@ namespace Editors.Shared.Core
 
             EditorInfoBuilder
                 .Create<TextEditorViewModel<DefaultTextConverter>, TextEditorView>(EditorEnums.XML_Editor)
+                .AddToToolbar("Text Editor", section: ToolsMenuSection.Misc)
                 .AddExtention(".json", EditorPriorites.Default)
                 .AddExtention(".xml", EditorPriorites.Default)
                 .AddExtention(".txt", EditorPriorites.Default)

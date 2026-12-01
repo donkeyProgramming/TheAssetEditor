@@ -37,6 +37,7 @@ namespace Editors.AnimationFragmentEditor
             EditorInfoBuilder
                 .Create<AnimPackViewModel, AnimationPackView>(EditorEnums.AnimationPack_Editor)
                 .AddExtention(".animpack", EditorPriorites.High)
+                .AddToToolbar("Animation Pack Editor", section: ToolsMenuSection.Animation)
                 .Build(database);
 
             EditorInfoBuilder

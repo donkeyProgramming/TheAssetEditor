@@ -1,0 +1,130 @@
+using CommonControls.Editors.AnimationPack;
+using CommonControls.Editors.TextEditor;
+using Editors.AnimationMeta.Presentation;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using Shared.Core.Commands;
+using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
+using Shared.Core.Services;
+using Shared.Core.ToolCreation;
+using Shared.GameFormats.AnimationPack;
+using Shared.Ui.Editors.TextEditor;
+using Test.TestingUtility.Shared;
+using Test.TestingUtility.TestUtility;
+
+namespace E2EVerification
+{
+    // Every editor in the Tools menu opens with no file, as the menu opens it, and the ones added to the menu can then
+    // pick a file with Open.
+    [Apartment(ApartmentState.STA)]
+    public class ToolsMenuEditorsTests
+    {
+        static IEnumerable<EditorEnums> ToolsMenuEditors()
+        {
+            var runner = new AssetEditorTestRunner();
+            return runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos().Where(x => x.AddToolbarButton).Select(x => x.EditorEnum).ToList();
+        }
+
+        [TestCaseSource(nameof(ToolsMenuEditors))]
+        public void Opens_with_no_file(EditorEnums editor)
+        {
+            var runner = new AssetEditorTestRunner();
+            runner.CreateCaContainer();
+            var opened = runner.CommandFactory.Create<OpenEditorCommand>().Execute(editor);
+            Assert.That(opened, Is.Not.Null);
+            Assert.That(opened.DisplayName, Is.Not.Empty.And.Not.EqualTo("Not set"));
+        }
+
+        [Test]
+        public void Every_editor_is_in_the_tools_menu()
+        {
+            var infos = new AssetEditorTestRunner().ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos();
+            // File-type views that need a specific file, and the debug-only Twui editor
+            var notInMenu = new[] { EditorEnums.XML_Anim_Editor, EditorEnums.XML_InvBoneEditor, EditorEnums.XML_VariantMesh_Editor, EditorEnums.Twui_Editor };
+            var missing = infos.Where(x => !x.AddToolbarButton && !notInMenu.Contains(x.EditorEnum)).Select(x => x.EditorEnum).ToList();
+            Assert.That(missing, Is.Empty);
+        }
+
+        static AssetEditorTestRunner RunnerPicking(string path)
+        {
+            var runner = new AssetEditorTestRunner();
+            runner.CreateCaContainer();
+            runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), true);
+            runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
+                .Returns(() => new BrowseDialogResultFile(true, runner.PackFileService.FindFile(path)));
+            return runner;
+        }
+
+        [Test]
+        public void Meta_editor_opens_a_file()
+        {
+            const string path = @"animations/battle/humanoid17/throt_whip_catcher/attacks/hu17_whip_catcher_attack_05.anm.meta";
+            var runner = RunnerPicking(path);
+            var editor = (MetaDataEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.Meta_Editor);
+
+            editor.OpenActionCommand.Execute(null);
+
+            Assert.That(editor.Tags, Has.Count.EqualTo(7));
+            Assert.That(editor.DisplayName, Is.EqualTo("hu17_whip_catcher_attack_05.anm.meta"));
+        }
+
+        [Test]
+        public void Kitbash_loads_the_first_model_and_opens_the_next_in_a_new_tab()
+        {
+            var runner = new AssetEditorTestRunner();
+            runner.CreateCaContainer();
+            runner.LoadPackFile(PathHelper.GetDataFile("Karl_and_celestialgeneral.pack"), false);
+            var models = runner.PackFileService.FindAllWithExtention(".rigid_model_v2").Take(2).ToList();
+            Assume.That(models, Has.Count.EqualTo(2));
+            var picks = new Queue<PackFile>(models.Select(x => x.Pack));
+            runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(() => new BrowseDialogResultFile(true, picks.Dequeue()));
+            var editors = (AssetEditor.Services.EditorManager)runner.ServiceProvider.GetRequiredService<IEditorManager>();
+            var editor = (Editors.KitbasherEditor.ViewModels.KitbasherViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.Kitbash_Editor);
+            var open = runner.GetRequiredServiceInCurrentEditorScope<Editors.KitbasherEditor.UiCommands.OpenModelCommand>();
+
+            open.Execute();
+            Assert.That(editor.CurrentFile, Is.SameAs(models[0].Pack));
+            Assert.That(editor.DisplayName, Is.EqualTo(models[0].Pack.Name));
+            var tabs = editors.CurrentEditorsList.Count;
+
+            open.Execute();
+            Assert.That(editor.CurrentFile, Is.SameAs(models[0].Pack), "the open tab keeps its model");
+            Assert.That(editors.CurrentEditorsList, Has.Count.EqualTo(tabs + 1));
+        }
+
+        [Test]
+        public void Text_editor_opens_a_file()
+        {
+            var runner = new AssetEditorTestRunner();
+            var pack = runner.CreateOutputPack();
+            runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("db", PackFile.CreateFromASCII("notes.xml", "<a/>"))]);
+            runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
+                .Returns(() => new BrowseDialogResultFile(true, runner.PackFileService.FindFile(@"db\notes.xml")));
+            var editor = (TextEditorViewModel<DefaultTextConverter>)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.XML_Editor);
+            Assert.That(editor.Save(), Is.False, "nothing to save before a file is open");
+
+            editor.OpenCommand.Execute(null);
+
+            Assert.That(editor.Text, Is.EqualTo("<a/>"));
+            Assert.That(editor.DisplayName, Is.EqualTo("notes.xml"));
+        }
+
+        [Test]
+        public void Animation_pack_editor_opens_a_file()
+        {
+            var runner = new AssetEditorTestRunner();
+            var pack = runner.CreateOutputPack();
+            var animPack = new AnimationPackFileDatabase(@"animations\database\battle\bin\test.animpack");
+            runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry(@"animations\database\battle\bin", PackFile.CreateFromBytes("test.animpack", AnimationPackSerializer.ConvertToBytes(animPack)))]);
+            runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
+                .Returns(() => new BrowseDialogResultFile(true, runner.PackFileService.FindFile(@"animations\database\battle\bin\test.animpack")));
+            var editor = (AnimPackViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.AnimationPack_Editor);
+
+            editor.OpenActionCommand.Execute(null);
+
+            Assert.That(editor.CurrentFile, Is.Not.Null);
+            Assert.That(editor.DisplayName, Does.EndWith("test.animpack"));
+        }
+    }
+}
