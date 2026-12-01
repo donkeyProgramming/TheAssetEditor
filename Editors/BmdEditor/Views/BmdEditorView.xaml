@@ -10,6 +10,12 @@
              mc:Ignorable="d"
              d:DesignHeight="600" d:DesignWidth="800">
 
+    <UserControl.InputBindings>
+        <KeyBinding Modifiers="Ctrl" Key="Z" Command="{Binding UndoCommand}"/>
+        <KeyBinding Modifiers="Ctrl" Key="Y" Command="{Binding RedoCommand}"/>
+        <KeyBinding Modifiers="Ctrl+Shift" Key="Z" Command="{Binding RedoCommand}"/>
+    </UserControl.InputBindings>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -23,6 +29,8 @@
             <Button Content="{loc:Loc BmdEditor.Refresh}" Command="{Binding RefreshCommand}" Padding="10,5"/>
             <Separator/>
             <Button Content="{loc:Loc BmdEditor.Save}" Command="{Binding SaveCommand}" Padding="10,5"/>
+            <Button Content="{loc:Loc BmdEditor.Undo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" Padding="10,5" ToolTip="{loc:Loc BmdEditor.UndoTooltip}"/>
+            <Button Content="{loc:Loc BmdEditor.Redo}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" Padding="10,5" ToolTip="{loc:Loc BmdEditor.RedoTooltip}"/>
             <Separator/>
             <Button Content="{loc:Loc BmdEditor.Export}" Command="{Binding ExportCommand}" Padding="10,5"/>
             <Separator/>

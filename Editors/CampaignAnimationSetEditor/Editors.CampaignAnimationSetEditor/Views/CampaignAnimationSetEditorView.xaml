@@ -38,6 +38,12 @@
         </Style>
     </UserControl.Resources>
 
+    <UserControl.InputBindings>
+        <KeyBinding Modifiers="Ctrl" Key="Z" Command="{Binding UndoCommand}"/>
+        <KeyBinding Modifiers="Ctrl" Key="Y" Command="{Binding RedoCommand}"/>
+        <KeyBinding Modifiers="Ctrl+Shift" Key="Z" Command="{Binding RedoCommand}"/>
+    </UserControl.InputBindings>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -51,6 +57,10 @@
                     ToolTip="{loc:Loc CampaignAnimationSetEditor.OpenADifferentCampaignAnimationSet}"/>
             <Button Content="{loc:Loc CampaignAnimationSetEditor.Save}" Command="{Binding SaveClickedCommand}" Padding="10,5" Height="44" VerticalContentAlignment="Center"/>
             <Button Content="{loc:Loc CampaignAnimationSetEditor.SaveAs}" Command="{Binding SaveAsClickedCommand}" Padding="10,5" Height="44" VerticalContentAlignment="Center"/>
+            <Button Content="{loc:Loc CampaignAnimationSetEditor.Undo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" Padding="10,5" Height="44" VerticalContentAlignment="Center"
+                    ToolTip="{loc:Loc CampaignAnimationSetEditor.UndoTooltip}"/>
+            <Button Content="{loc:Loc CampaignAnimationSetEditor.Redo}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" Padding="10,5" Height="44" VerticalContentAlignment="Center"
+                    ToolTip="{loc:Loc CampaignAnimationSetEditor.RedoTooltip}"/>
             <Separator/>
             <Button Command="{Binding GenerateFromBattleSetCommand}" Padding="10,5" Height="44">
                 <TextBlock Text="{loc:Loc CampaignAnimationSetEditor.GenerateFromBattleAnimationSet}" TextWrapping="Wrap" TextAlignment="Center" Width="120"/>

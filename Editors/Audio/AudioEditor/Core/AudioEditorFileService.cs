@@ -45,6 +45,15 @@ namespace Editors.Audio.AudioEditor.Core
             return _fileSaveService.Save(filePath, packFile.DataSource.ReadData(), false) != null;
         }
 
+        /// <summary>The whole model with the saved project's data merged in, as the editor works on it. Saving
+        /// (<see cref="ToJson"/>) leaves out the unused parts again.</summary>
+        public static AudioProjectFile CreateWorkingProject(AudioProjectFile savedAudioProject, string audioProjectNameWithoutExtension)
+        {
+            var workingAudioProject = AudioProjectFile.CreateNew(savedAudioProject.Language, audioProjectNameWithoutExtension);
+            AudioProjectFileMerger.Merge(workingAudioProject, savedAudioProject, audioProjectNameWithoutExtension, audioProjectNameWithoutExtension);
+            return workingAudioProject;
+        }
+
         // The project as it is written to the .aproj, so two of these can be compared to tell whether it has changed.
         public static string ToJson(AudioProjectFile audioProject)
         {
@@ -88,8 +97,7 @@ namespace Editors.Audio.AudioEditor.Core
 
             // We create a 'dirty' Audio Project to display the whole model in the Audio Project Explorer rather than
             // just the clean data from the loaded Audio Project as any unused parts are removed when it's saved
-            var dirtyAudioProject = AudioProjectFile.CreateNew(audioProject.Language, fileNameWithoutExtension);
-            AudioProjectFileMerger.Merge(dirtyAudioProject, audioProject, fileNameWithoutExtension, fileNameWithoutExtension);
+            var dirtyAudioProject = CreateWorkingProject(audioProject, fileNameWithoutExtension);
 
             _audioRepository.Load([audioProject.Language]);
 

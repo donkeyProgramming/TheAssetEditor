@@ -27,6 +27,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Commands
             var animSet = CreateExampleWarhammer3AnimSet(fileName);
             _editor.AnimationPackItems.PossibleValues.Add(animSet);
             _editor.AnimationPackItems.UpdatePossibleValues(_editor.AnimationPackItems.PossibleValues);
+            _editor.PackEdited();
         }
 
         string? GetAnimSetFileName()

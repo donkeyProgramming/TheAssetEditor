@@ -71,8 +71,8 @@ namespace Editors.AnimationMeta.SuperView
         public bool IsRotateTool { get => EditTool == MetaDataEditTool.Rotate; set { if (value) EditTool = MetaDataEditTool.Rotate; } }
         public bool CanEditSelectedIn3D => _editSession.CurrentSource != null;
         public bool CanRotateSelectedIn3D => _editSession.CanRotate;
-        public bool CanUndoEditIn3D => _editSession.CanUndo;
-        public bool CanRedoEditIn3D => _editSession.CanRedo;
+        public bool CanUndoEditIn3D => CurrentEditor?.CanUndo == true;
+        public bool CanRedoEditIn3D => CurrentEditor?.CanRedo == true;
 
         // What is wrong in the two META files, for the list under them; picking one opens its tag.
         public ObservableCollection<MetaDataProblem> Problems { get; } = [];
@@ -252,8 +252,11 @@ namespace Editors.AnimationMeta.SuperView
 
         void Initialize()
         {
-            PersistentMetaEditor = new MetaDataEditorViewModel(_uiCommandFactory, _metaDataFileParser, _eventHub);
-            MetaEditor = new MetaDataEditorViewModel(_uiCommandFactory, _metaDataFileParser, _eventHub);
+            PersistentMetaEditor = new MetaDataEditorViewModel(_uiCommandFactory, _metaDataFileParser, _eventHub) { ShowUndoButtons = false };
+            MetaEditor = new MetaDataEditorViewModel(_uiCommandFactory, _metaDataFileParser, _eventHub) { ShowUndoButtons = false };
+            // The toolbar's Undo/Redo are the open tab's file's: its field edits and the moves and turns made in the view
+            PersistentMetaEditor.HistoryChanged += NotifyEditState;
+            MetaEditor.HistoryChanged += NotifyEditState;
             
             var assetViewModel = _sceneObjectViewModelBuilder.CreateAsset("SuperViewRoot", true, "Root", Color.Black,null);
             SceneObjects.Add(assetViewModel);
@@ -565,8 +568,8 @@ namespace Editors.AnimationMeta.SuperView
 
         void ClearMarkerSelection() => CurrentEditor.SelectedTag = null;
 
-        [RelayCommand(CanExecute = nameof(CanUndoEditIn3D))] void UndoEditIn3D() => _editSession.Undo();
-        [RelayCommand(CanExecute = nameof(CanRedoEditIn3D))] void RedoEditIn3D() => _editSession.Redo();
+        [RelayCommand(CanExecute = nameof(CanUndoEditIn3D))] void UndoEditIn3D() => CurrentEditor?.Undo();
+        [RelayCommand(CanExecute = nameof(CanRedoEditIn3D))] void RedoEditIn3D() => CurrentEditor?.Redo();
         public override System.Windows.Input.ICommand UndoCommand => UndoEditIn3DCommand;
         public override System.Windows.Input.ICommand RedoCommand => RedoEditIn3DCommand;
 
@@ -585,6 +588,8 @@ namespace Editors.AnimationMeta.SuperView
             Player.TimelineItemClicked -= OnTimelineItemClicked;
             PersistentMetaEditor.TagsRebuilt -= OnPersistentTagsRebuilt;
             MetaEditor.TagsRebuilt -= OnAnimationTagsRebuilt;
+            PersistentMetaEditor.HistoryChanged -= NotifyEditState;
+            MetaEditor.HistoryChanged -= NotifyEditState;
             _asset.Data.AnimationChanged -= OnAnimationChanged;
             _asset.FragAndSlotSelection.PropertyChanged -= OnSlotSelectionChanged;
             _globalEventHub.UnRegister(this);

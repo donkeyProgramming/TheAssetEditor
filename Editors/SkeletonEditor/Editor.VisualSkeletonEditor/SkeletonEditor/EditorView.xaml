@@ -10,6 +10,11 @@
                xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"
              mc:Ignorable="d" 
              d:DesignHeight="850" d:DesignWidth="800">
+    <UserControl.InputBindings>
+        <KeyBinding Modifiers="Ctrl" Key="Z" Command="{Binding UndoCommand}"/>
+        <KeyBinding Modifiers="Ctrl" Key="Y" Command="{Binding RedoCommand}"/>
+        <KeyBinding Modifiers="Ctrl+Shift" Key="Z" Command="{Binding RedoCommand}"/>
+    </UserControl.InputBindings>
     <DockPanel LastChildFill="False">
            <Label  DockPanel.Dock="Top" Content="{loc:Loc SkeletonEditor.Title}" FontSize="18" FontWeight="Bold"/>
 
@@ -157,6 +162,10 @@
             </Grid>
         </GroupBox>
 
+        <UniformGrid DockPanel.Dock="Top" Rows="1" Margin="5,5,5,0">
+            <Button Content="{loc:Loc SkeletonEditor.Buttons.Undo}" ToolTip="{loc:Loc SkeletonEditor.Buttons.UndoTooltip}" Click="{s:MethodBinding UndoAction}" IsEnabled="{Binding CanUndo}" Margin="0,0,2,0"/>
+            <Button Content="{loc:Loc SkeletonEditor.Buttons.Redo}" ToolTip="{loc:Loc SkeletonEditor.Buttons.RedoTooltip}" Click="{s:MethodBinding RedoAction}" IsEnabled="{Binding CanRedo}" Margin="2,0,0,0"/>
+        </UniformGrid>
         <Button DockPanel.Dock="Top" Margin="5" Content="{loc:Loc SkeletonEditor.Buttons.Save}" Click="{s:MethodBinding SaveSkeletonAction}"/>
     </DockPanel>
 </UserControl>

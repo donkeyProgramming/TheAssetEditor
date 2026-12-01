@@ -32,6 +32,7 @@ namespace Editors.Audio.AudioEditor.Presentation
         public AudioEditorView()
         {
             InitializeComponent();
+            global::Shared.Ui.Common.EditWatcher.Attach(this, () => ViewModel?.MaybeEdited());
             Loaded += OnLoaded;
             Unloaded += OnUnloaded;
         }

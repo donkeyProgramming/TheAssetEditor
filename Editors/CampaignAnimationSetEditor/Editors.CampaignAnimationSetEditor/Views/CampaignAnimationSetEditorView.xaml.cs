@@ -1,4 +1,6 @@
 using System.Windows.Controls;
+using Editors.CampaignAnimationSetEditor.ViewModels;
+using Shared.Ui.Common;
 
 namespace Editors.CampaignAnimationSetEditor.Views
 {
@@ -7,6 +9,7 @@ namespace Editors.CampaignAnimationSetEditor.Views
         public CampaignAnimationSetEditorView()
         {
             InitializeComponent();
+            EditWatcher.Attach(this, () => (DataContext as CampaignAnimationSetEditorViewModel)?.MaybeEdited());
         }
     }
 }

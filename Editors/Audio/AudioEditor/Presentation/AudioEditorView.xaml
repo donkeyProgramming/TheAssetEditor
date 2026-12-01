@@ -54,6 +54,9 @@
                         Header="{loc:Loc AudioEditor.Menu.OpenAudioProject}" 
                         Command="{Binding LoadAudioProjectCommand}"/>
                     <Separator/>
+                    <MenuItem Header="{loc:Loc AudioEditor.Menu.Undo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" InputGestureText="Ctrl+Z"/>
+                    <MenuItem Header="{loc:Loc AudioEditor.Menu.Redo}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" InputGestureText="Ctrl+Y"/>
+                    <Separator/>
                     <MenuItem 
                         Header="{loc:Loc AudioEditor.Menu.SaveAudioProject}" 
                         Command="{Binding SaveAudioProjectCommand}"

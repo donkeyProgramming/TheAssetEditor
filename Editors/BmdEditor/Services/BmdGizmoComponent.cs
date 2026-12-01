@@ -30,6 +30,10 @@ namespace Editors.BmdEditor.Services
         BmdElementViewModel? _element;
         bool _enabled;
 
+        /// <summary>A drag started or ended: the editor makes the whole drag one undo step.</summary>
+        public event Action? DragStarted;
+        public event Action? DragEnded;
+
         public BmdGizmoComponent(
             ArcBallCamera camera,
             IMouseComponent mouseComponent,
@@ -108,6 +112,7 @@ namespace Editors.BmdEditor.Services
         void OnDragStart()
         {
             _mouse.MouseOwner = this;
+            DragStarted?.Invoke();
         }
 
         void OnDragEnd()
@@ -117,6 +122,7 @@ namespace Editors.BmdEditor.Services
                 _mouse.MouseOwner = null;
                 _mouse.ClearStates();
             }
+            DragEnded?.Invoke();
         }
 
         void OnTranslate(ITransformable transformable, TransformationEventArgs e)

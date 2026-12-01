@@ -21,6 +21,7 @@ using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Shared.GameFormats.Bmd;
 using Shared.GameFormats.RigidModel.Transforms;
+using Shared.Ui.Common;
 
 namespace Editors.BmdEditor.ViewModels
 {
@@ -82,6 +83,10 @@ namespace Editors.BmdEditor.ViewModels
         public IRelayCommand ExportCommand { get; }
         public ICommand OpenCommand { get; }
         public ICommand SaveCommand { get; }
+        public ICommand UndoCommand { get; }
+        public ICommand RedoCommand { get; }
+        public bool CanUndo => _history.CanUndo;
+        public bool CanRedo => _history.CanRedo;
         public ICommand NavigateToReferencedFileCommand { get; }
         public ICommand GizmoTranslateCommand { get; }
         public ICommand GizmoRotateCommand { get; }
@@ -126,6 +131,9 @@ namespace Editors.BmdEditor.ViewModels
         private readonly BmdElementLoader _bmdElementLoader;
         private readonly BmdGizmoComponent _gizmo;
 
+        // The BMD as written bytes before and after each edit; the selection is the element's index in AllElements.
+        private readonly SnapshotEditHistory<int> _history;
+
         public IWpfGame Scene { get; set; }
 
         public BmdEditorViewModel(
@@ -163,6 +171,8 @@ namespace Editors.BmdEditor.ViewModels
             ExportCommand = new RelayCommand(Export, () => CurrentFile != null && BmdFileNames.IsPrefab(CurrentFile.Name));
             OpenCommand = new RelayCommand(Open);
             SaveCommand = new RelayCommand(() => Save());
+            UndoCommand = new RelayCommand(() => { WpfHelpers.CommitFocusedTextBox(); _history.Undo(); });
+            RedoCommand = new RelayCommand(() => { WpfHelpers.CommitFocusedTextBox(); _history.Redo(); });
             NavigateToReferencedFileCommand = new RelayCommand<string>(NavigateToReferencedFile);
             GizmoTranslateCommand = new RelayCommand(() => _gizmo.SetMode(GameWorld.Core.Components.Gizmo.GizmoMode.Translate));
             GizmoRotateCommand = new RelayCommand(() => _gizmo.SetMode(GameWorld.Core.Components.Gizmo.GizmoMode.Rotate));
@@ -181,6 +191,16 @@ namespace Editors.BmdEditor.ViewModels
             DeleteSelectedCommand = new RelayCommand(DeleteSelected);
 
             _eventHub.Register<SelectionChangedEvent>(this, OnSelectionChanged);
+
+            _history = new SnapshotEditHistory<int>(() => BmdWriter.Write(BmdFile!), () => SelectedComponent == null ? -1 : AllElements.IndexOf(SelectedComponent), ApplySnapshot);
+            _history.Changed += () =>
+            {
+                HasUnsavedChanges = _history.HasUnsavedChanges;
+                NotifyPropertyChanged(nameof(CanUndo));
+                NotifyPropertyChanged(nameof(CanRedo));
+            };
+            _gizmo.DragStarted += _history.BeginGesture;
+            _gizmo.DragEnded += () => _history.EndGesture();
         }
 
         public void LoadFile(PackFile packFile)
@@ -195,12 +215,45 @@ namespace Editors.BmdEditor.ViewModels
             ExportCommand.NotifyCanExecuteChanged();
 
             BmdFile = parsed;
-            HasUnsavedChanges = false;
+            _history.InitializeFromCurrent();
 
             // A (re)load reads everything from the packs again, referenced BMDs and prop models included.
             _bmdElementLoader.ClearReferencedBmdCache();
             PopulateViewModels();
             _bmdSceneCreator.BuildScene(BmdFile!, AllElements, reuseLoadedModels: false);
+        }
+
+        // Records an edit already made to BmdFile as one undo step (inside a gizmo drag, the drag records when it ends)
+        private void Edited(int? selectedIndexBefore = null)
+        {
+            try
+            {
+                if (selectedIndexBefore is int index)
+                    _history.RecordChange(index);
+                else
+                    _history.RecordChange();
+            }
+            catch (Exception e)
+            {
+                // A value the writer can't write yet: still unsaved, the next edit that writes records from the last good state
+                _history.MarkUnrecordedChange();
+                StatusText = $"Edit not added to undo: {e.Message}";
+            }
+        }
+
+        private void ApplySnapshot(byte[] bytes, int selectedIndex)
+        {
+            using var stream = new MemoryStream(bytes);
+            _gizmo.SetTarget(null);
+            _selectionManager.GetState<ObjectSelectionState>()?.Clear();
+            SelectedComponent = null;
+            ComponentDetails = "Select a component to view details";
+
+            BmdFile = new BmdParser(stream).Parse();
+            RebuildAfterEdit();
+
+            if (selectedIndex >= 0 && selectedIndex < AllElements.Count)
+                SelectComponent(AllElements[selectedIndex]);
         }
 
         /// <summary>After an element is added or deleted: rebuilds the view models and the scene from
@@ -220,7 +273,7 @@ namespace Editors.BmdEditor.ViewModels
                 return;
 
             RebuildAfterEdit();
-            HasUnsavedChanges = true;
+            Edited();
 
             var newElement = findNewElement();
             if (newElement != null)
@@ -358,6 +411,7 @@ namespace Editors.BmdEditor.ViewModels
             if (FindInFile(SelectedComponent) is not { } entry)
                 return;
 
+            var selectedIndex = AllElements.IndexOf(SelectedComponent!);
             entry.List.Remove(entry.Item);
             _gizmo.SetTarget(null);
             _selectionManager.GetState<ObjectSelectionState>()?.Clear();
@@ -365,7 +419,7 @@ namespace Editors.BmdEditor.ViewModels
             ComponentDetails = "Select a component to view details";
 
             RebuildAfterEdit();
-            HasUnsavedChanges = true;
+            Edited(selectedIndex);
         }
 
         // A BMD picked from the loaded packs, the way a tab opened from the Tools menu gets one
@@ -399,7 +453,7 @@ namespace Editors.BmdEditor.ViewModels
                 if (result != null)
                 {
                     CurrentFile = result;
-                    HasUnsavedChanges = false;
+                    _history.MarkSaved();
                     StatusText = $"Saved {result.Name}";
                     return true;
                 }
@@ -511,15 +565,15 @@ namespace Editors.BmdEditor.ViewModels
 
         private void OnElementModified(BmdElementViewModel element)
         {
-            HasUnsavedChanges = true;
             _bmdSceneCreator.RefreshVisual(element);
+            Edited();
         }
 
         /// <summary>Marks the file dirty for details-panel fields bound directly to the underlying
         /// domain object (flags, strings, etc.) rather than through a dedicated view-model
         /// property - those plain POCOs don't raise <see cref="BmdElementViewModel.Modified"/>
         /// themselves.</summary>
-        public void OnAuxFieldModified() => HasUnsavedChanges = true;
+        public void OnAuxFieldModified() => Edited();
 
         private void Refresh()
         {

@@ -1,0 +1,82 @@
+using Editor.VisualSkeletonEditor.SkeletonEditor;
+using Editors.Shared.Core.Common.ReferenceModel;
+using Shared.Core.Commands;
+using Shared.Core.ToolCreation;
+using Test.TestingUtility.Shared;
+using Test.TestingUtility.TestUtility;
+
+namespace Test.SkeletonEditor
+{
+    [Apartment(ApartmentState.STA)]
+    internal class SkeletonEditor_UndoTests
+    {
+        const string SkeletonPath = @"animations\skeletons\humanoid01.anim";
+
+        static SkeletonEditorViewModel Open()
+        {
+            var runner = new AssetEditorTestRunner();
+            runner.CreateCaContainer();
+            runner.LoadPackFile(PathHelper.GetDataFile("Karl_and_celestialgeneral.pack"), true);
+            return runner.CommandFactory.Create<OpenEditorCommand>().Execute<SkeletonEditorViewModel>(runner.PackFileService.FindFile(SkeletonPath)!, EditorEnums.VisualSkeletonEditor);
+        }
+
+        [Test]
+        public void Rename_UndoesAndRedoes_AndUndoingToTheLoadedStateIsNotUnsaved()
+        {
+            var editor = Open();
+            editor.SelectedBone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
+            editor.SelectedBoneName = "renamed";
+            Assert.That(editor.CanUndo, Is.True);
+
+            editor.UndoCommand.Execute(null);
+            Assert.That(SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones), Is.Not.Null);
+            Assert.That(editor.SelectedBone?.BoneName, Is.EqualTo("upperleg_left"), "the bone stays selected");
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+
+            editor.RedoCommand.Execute(null);
+            Assert.That(SkeletonToolHelpers.GetSkeletonNodeFromName("renamed", editor.Bones), Is.Not.Null);
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+        }
+
+        [Test]
+        public void DeleteBone_Undoes()
+        {
+            var editor = Open();
+            var boneCount = CountAll(editor);
+            editor.SelectedBone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
+            editor.DeleteBoneAction();
+            Assert.That(SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones), Is.Null);
+
+            editor.UndoCommand.Execute(null);
+            Assert.That(SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones), Is.Not.Null);
+            Assert.That(CountAll(editor), Is.EqualTo(boneCount));
+        }
+
+        [Test]
+        public void Move_Undoes()
+        {
+            var editor = Open();
+            editor.SelectedBone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
+            var before = editor.SelectedBoneTranslationOffset.Z.Value;
+
+            editor.SelectedBoneTranslationOffset.Z.Value = before + 10;
+            editor.UndoCommand.Execute(null);
+
+            Assert.That(editor.SelectedBoneTranslationOffset.Z.Value, Is.EqualTo(before).Within(1e-4));
+        }
+
+        static int CountAll(SkeletonEditorViewModel editor)
+        {
+            var count = 0;
+            var stack = new Stack<SkeletonBoneNode>(editor.Bones);
+            while (stack.Count > 0)
+            {
+                var bone = stack.Pop();
+                count++;
+                foreach (var child in bone.Children)
+                    stack.Push(child);
+            }
+            return count;
+        }
+    }
+}

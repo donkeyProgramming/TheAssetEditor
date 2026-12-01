@@ -1,5 +1,8 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -10,6 +13,7 @@ using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Editors.Audio.WaveformVisualiser.Presentation;
 using Editors.MusicProjectEditor.Views;
+using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
@@ -115,6 +119,49 @@ namespace Editors.MusicProjectEditor.ViewModels
             $"No music project is open. New starts one, saved to {MusicAudioProjectService.ProjectFilePath} in the editable pack; " +
             $"Open picks an existing {MusicAudioProjectService.FileExtension} file.";
 
+        // The project as JSON before and after each edit, with what was selected
+        public record MusicSelection(int CultureIndex, string? EventPrefix, string? EventName, int? TreeNodeId);
+        readonly SnapshotEditHistory<MusicSelection> _history;
+        public bool CanUndo => _history.CanUndo;
+        public bool CanRedo => _history.CanRedo;
+        static readonly JsonSerializerOptions SnapshotJsonOptions = new() { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
+
+        byte[] CaptureSnapshot() => Encoding.UTF8.GetBytes(JsonSerializer.Serialize(_audioProject, SnapshotJsonOptions));
+
+        MusicSelection CaptureSelection() => new(
+            SelectedCulture == null ? -1 : Cultures.IndexOf(SelectedCulture),
+            SelectedEvent?.Slot.EventPrefix,
+            SelectedEvent?.EventName,
+            SelectedTreeNode?.Node.Id);
+
+        void ApplySnapshot(byte[] bytes, MusicSelection selection)
+        {
+            _audioProject = JsonSerializer.Deserialize<AudioProjectFile>(Encoding.UTF8.GetString(bytes))!;
+            _audioProject.Music ??= new MusicProjectData();
+            if (selection.EventName != null && selection.TreeNodeId is int nodeId)
+                _treeNodeToSelect = (selection.EventName, nodeId);
+
+            var cultures = _audioProject.Music.Cultures;
+            RebuildCultures(select: selection.CultureIndex >= 0 && selection.CultureIndex < cultures.Count ? cultures[selection.CultureIndex] : null);
+            if (selection.EventPrefix != null && SelectedCulture?.Events.FirstOrDefault(x => x.Slot.EventPrefix == selection.EventPrefix) is { } musicEvent)
+                SelectedEvent = musicEvent;
+        }
+
+        // Records an edit already made to the project as one undo step
+        void Edited(MusicSelection? selectionBefore = null)
+        {
+            if (selectionBefore != null)
+                _history.RecordChange(selectionBefore);
+            else
+                _history.RecordChange();
+        }
+
+        [RelayCommand]
+        void Undo() => _history.Undo();
+
+        [RelayCommand]
+        void Redo() => _history.Redo();
+
         public MusicProjectEditorViewModel(
             IPackFileService packFileService,
             IStandardDialogs dialogs,
@@ -135,6 +182,14 @@ namespace Editors.MusicProjectEditor.ViewModels
             _musicVanillaReferenceService = musicVanillaReferenceService;
             _audioRepository = audioRepository;
             WaveformVisualiserViewModel = waveformVisualiserViewModel;
+
+            _history = new SnapshotEditHistory<MusicSelection>(CaptureSnapshot, CaptureSelection, ApplySnapshot);
+            _history.Changed += () =>
+            {
+                HasUnsavedChanges = _history.HasUnsavedChanges;
+                OnPropertyChanged(nameof(CanUndo));
+                OnPropertyChanged(nameof(CanRedo));
+            };
 
             var existing = _packFileService.FindFile(MusicAudioProjectService.ProjectFilePath);
             if (existing != null)
@@ -166,8 +221,8 @@ namespace Editors.MusicProjectEditor.ViewModels
             DisplayName = Path.GetFileName(filePath);
             FilePathText = filePath;
             IsProjectLoaded = true;
-            HasUnsavedChanges = false;
             RebuildCultures();
+            _history.InitializeFromCurrent();
 
             // Over ten seconds of reading the audio cache, started now so it is done by the time
             // the wizard has been filled in rather than freezing the tool when Add is pressed.
@@ -182,7 +237,7 @@ namespace Editors.MusicProjectEditor.ViewModels
                 return;
 
             Show(_musicAudioProjectService.CreateNew(), MusicAudioProjectService.ProjectFilePath);
-            HasUnsavedChanges = true;
+            _history.MarkUnrecordedChange();
             StatusText = "New music project - add a culture to start";
         }
 
@@ -219,7 +274,7 @@ namespace Editors.MusicProjectEditor.ViewModels
             {
                 _audioProjectFileService.Save(_audioProject, Path.GetFileName(_filePath), _filePath);
                 CurrentFile = _packFileService.FindFile(_filePath, _packFileService.GetEditablePack()) ?? CurrentFile;
-                HasUnsavedChanges = false;
+                _history.MarkSaved();
                 StatusText = $"Saved {_filePath}";
                 return true;
             }
@@ -290,8 +345,8 @@ namespace Editors.MusicProjectEditor.ViewModels
                     string.Join("\n  ", result.SkippedEvents.Select(skipped => $"{skipped.EventName} - {skipped.Reason}")),
                     "Music Project");
 
-            HasUnsavedChanges = true;
             RebuildCultures(select: musicCulture);
+            Edited();
             StatusText = $"{(editing == null ? "Added" : "Updated")} {musicCulture.AudioState} - {result.CreatedEvents.Count} new event(s)";
         }
 
@@ -302,14 +357,15 @@ namespace Editors.MusicProjectEditor.ViewModels
                 return;
 
             var musicCulture = SelectedCulture.MusicCulture;
+            var selectionBefore = CaptureSelection();
             if (_dialogs.ShowYesNoBox(
                     $"Remove {musicCulture.AudioState} ({musicCulture.SubcultureKey}) from the music project, along with the audio its events were given?",
                     "Remove Culture") != ShowMessageBoxResult.OK)
                 return;
 
             _musicAudioProjectService.RemoveCulture(_audioProject, musicCulture);
-            HasUnsavedChanges = true;
             RebuildCultures();
+            Edited(selectionBefore);
             StatusText = $"Removed {musicCulture.AudioState}";
         }
 
@@ -364,8 +420,8 @@ namespace Editors.MusicProjectEditor.ViewModels
 
             // All of them rather than just this row: subcultures sharing an Audio State share their
             // battle events, so another culture's row can be showing the same event.
-            HasUnsavedChanges = true;
             RebuildCultures();
+            Edited();
         }
 
         /// <summary>Saves the project and compiles it into the editable pack: both music scripts
@@ -593,8 +649,8 @@ namespace Editors.MusicProjectEditor.ViewModels
                 return;
             }
 
-            HasUnsavedChanges = true;
             RebuildCultures();
+            Edited();
         }
 
         [RelayCommand]
@@ -621,8 +677,8 @@ namespace Editors.MusicProjectEditor.ViewModels
                 return;
             }
 
-            HasUnsavedChanges = true;
             RebuildCultures();
+            Edited();
         }
 
         partial void OnSelectedAudioFileChanged(string? value)

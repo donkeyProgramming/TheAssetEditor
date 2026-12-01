@@ -26,12 +26,13 @@ namespace Editors.AnimationMeta.MetaEditor.Commands
             if (itemsToRemove.Count == 0)
                 return;
 
+            var selectedIndex = _controller.SelectedTag == null ? (int?)null : _controller.Tags.IndexOf(_controller.SelectedTag);
             foreach (var item in itemsToRemove)
             {
                 _controller.ParsedFile.Attributes.Remove(item);
             }
 
-            _controller.UpdateView();
+            _controller.UpdateView(selectedIndex);
         }
     }
 }

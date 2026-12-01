@@ -8,6 +8,11 @@
              xmlns:waveform="clr-namespace:Editors.Audio.WaveformVisualiser.Presentation;assembly=Editors.Audio"
              mc:Ignorable="d"
              d:DesignHeight="600" d:DesignWidth="1000">
+    <UserControl.InputBindings>
+        <KeyBinding Modifiers="Ctrl" Key="Z" Command="{Binding UndoCommand}"/>
+        <KeyBinding Modifiers="Ctrl" Key="Y" Command="{Binding RedoCommand}"/>
+        <KeyBinding Modifiers="Ctrl+Shift" Key="Z" Command="{Binding RedoCommand}"/>
+    </UserControl.InputBindings>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -22,6 +27,10 @@
                     ToolTip="{loc:Loc MusicProjectEditor.OpenAMusicProjectFromThe}"/>
             <Button DockPanel.Dock="Left" Content="{loc:Loc MusicProjectEditor.Save}" Command="{Binding SaveProjectCommand}" Padding="12,3" Margin="0,0,6,0"
                     IsEnabled="{Binding IsProjectLoaded}"/>
+            <Button DockPanel.Dock="Left" Content="{loc:Loc MusicProjectEditor.Undo}" Command="{Binding UndoCommand}" Padding="12,3" Margin="0,0,6,0"
+                    IsEnabled="{Binding CanUndo}" ToolTip="{loc:Loc MusicProjectEditor.UndoTooltip}"/>
+            <Button DockPanel.Dock="Left" Content="{loc:Loc MusicProjectEditor.Redo}" Command="{Binding RedoCommand}" Padding="12,3" Margin="0,0,6,0"
+                    IsEnabled="{Binding CanRedo}" ToolTip="{loc:Loc MusicProjectEditor.RedoTooltip}"/>
             <Button DockPanel.Dock="Left" Content="{loc:Loc MusicProjectEditor.Build}" Command="{Binding BuildCommand}" Padding="12,3" Margin="0,0,10,0"
                     IsEnabled="{Binding IsProjectLoaded}" FontWeight="Bold"
                     ToolTip="{loc:Loc MusicProjectEditor.SaveThenRebuildBattleMusicDat}"/>
