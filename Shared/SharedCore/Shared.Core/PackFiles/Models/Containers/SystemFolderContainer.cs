@@ -668,6 +668,10 @@ namespace Shared.Core.PackFiles.Models.Containers
                 return;
             }
 
+            // Created and gone again within the batch, like the temp file a program saves through
+            if (!File.Exists(absolutePath))
+                return;
+
             try
             {
                 var fileName = Path.GetFileName(absolutePath);
