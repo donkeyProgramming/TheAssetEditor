@@ -86,12 +86,14 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             foreach (var status in Statuses)
                 status.CommitToModel();
             Bin!.Status = Statuses.Select(x => x.Model).ToList();
-            return CampaignAnimationBinLoader.Write(Bin, Bin.Reference ?? "");
+            // Reference is left out: saving sets it to the file name, which is not an edit to undo
+            return CampaignAnimationBinLoader.Write(Bin, "");
         }
 
         void ApplySnapshot(byte[] bytes, int selectedIndex)
         {
             var bin = CampaignAnimationBinLoader.Load(new ByteChunk(bytes));
+            bin.Reference = Bin?.Reference!;
             Statuses.Clear();
             foreach (var status in bin.Status)
                 Statuses.Add(new StatusItemViewModel(status));
@@ -203,15 +205,17 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
 
         bool SaveToPath(string path)
         {
-            // Commit frozen clips from the last Generate() first - the entries written below
-            // reference them by path. See PendingAnimationWrite for why they're held back.
-            foreach (var pending in _pendingAnimationWrites)
-                _fileSaveService.Save(pending.Path, pending.Bytes, prompOnConflict: false);
-            _pendingAnimationWrites = [];
-
             foreach (var status in Statuses)
                 status.CommitToModel();
             Bin!.Status = Statuses.Select(x => x.Model).ToList();
+
+            // Commit frozen clips from the last Generate() first - the entries written below
+            // reference them by path. See PendingAnimationWrite for why they're held back.
+            // A Generate that was undone leaves clips no entry refers to; those are not written.
+            var referenced = CampaignAnimationBinLoader.ReadStringTable(CampaignAnimationBinLoader.Write(Bin, "")).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var pending in _pendingAnimationWrites.Where(x => referenced.Contains(x.Path)))
+                _fileSaveService.Save(pending.Path, pending.Bytes, prompOnConflict: false);
+            _pendingAnimationWrites = [];
 
             var fileNameNoExt = Path.GetFileNameWithoutExtension(path);
             Bin.Reference = fileNameNoExt;
@@ -227,7 +231,6 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
 
             CurrentFile = result;
             DisplayName = result.Name;
-            _history.RecordChange(); // saving sets Reference to the file name
             _history.MarkSaved();
             return true;
         }
