@@ -205,10 +205,10 @@
                 <TreeView.ContextMenu>
                     <ContextMenu>
                         <MenuItem
-                            Header="Export as .wav..."
+                            Header="{loc:Loc AudioExplorer.ExportAsWav}"
                             Command="{Binding ExportSelectedAsWavCommand}"/>
                         <MenuItem
-                            Header="Export as .wem..."
+                            Header="{loc:Loc AudioExplorer.ExportAsWem}"
                             Command="{Binding ExportSelectedAsWemCommand}"/>
                     </ContextMenu>
                 </TreeView.ContextMenu>

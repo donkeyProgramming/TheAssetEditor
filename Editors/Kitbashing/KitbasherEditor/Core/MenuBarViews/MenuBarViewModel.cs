@@ -108,18 +108,18 @@ namespace KitbasherEditor.ViewModels.MenuBarViews
         {
             var builder = new ToolbarBuilder(_uiCommands);
 
-            var fileToolbar = builder.CreateRootToolBar("File");
-            builder.CreateToolBarItem<OpenModelCommand>(fileToolbar, "Open");
+            var fileToolbar = builder.CreateRootToolBar(_localizationManager.Get("KitbashTool.Menu.File"));
+            builder.CreateToolBarItem<OpenModelCommand>(fileToolbar, _localizationManager.Get("KitbashTool.Menu.Open"));
             builder.CreateToolBarSeparator(fileToolbar);
-            builder.CreateToolBarItem<SaveCommand>(fileToolbar, "Save");
-            builder.CreateToolBarItem<SaveAsCommand>(fileToolbar, "Save As");
-            builder.CreateToolBarItem<QuickExportPosedMeshCommand>(fileToolbar, "Advanced Export (Current Frame)");
+            builder.CreateToolBarItem<SaveCommand>(fileToolbar, _localizationManager.Get("KitbashTool.Menu.Save"));
+            builder.CreateToolBarItem<SaveAsCommand>(fileToolbar, _localizationManager.Get("KitbashTool.Menu.SaveAs"));
+            builder.CreateToolBarItem<QuickExportPosedMeshCommand>(fileToolbar, _localizationManager.Get("KitbashTool.Menu.AdvancedExport"));
             builder.CreateToolBarSeparator(fileToolbar);
-            builder.CreateToolBarItem<BrowseForReferenceCommand>(fileToolbar, "Import Reference model");
+            builder.CreateToolBarItem<BrowseForReferenceCommand>(fileToolbar, _localizationManager.Get("KitbashTool.Menu.ImportReference"));
 
-            var debugToolbar = builder.CreateRootToolBar("Debug");
-            builder.CreateToolBarItem<ImportGeneralReferenceCommand>(debugToolbar, "Import General");
-            builder.CreateToolBarItem<ImportKarlHammerReferenceCommand>(debugToolbar, "Import Hammer");
+            var debugToolbar = builder.CreateRootToolBar(_localizationManager.Get("KitbashTool.Menu.Debug"));
+            builder.CreateToolBarItem<ImportGeneralReferenceCommand>(debugToolbar, _localizationManager.Get("KitbashTool.Menu.ImportGeneral"));
+            builder.CreateToolBarItem<ImportKarlHammerReferenceCommand>(debugToolbar, _localizationManager.Get("KitbashTool.Menu.ImportHammer"));
 
             var geometryToolbar = new ToolbarItem() { Name = _localizationManager.Get("KitbashTool.Debug.Geometry.Menu") };
             debugToolbar.Children.Add(geometryToolbar);
@@ -127,17 +127,17 @@ namespace KitbasherEditor.ViewModels.MenuBarViews
             builder.CreateToolBarItem<ConstructPlaneUiCommand>(geometryToolbar, _localizationManager.Get("KitbashTool.Debug.Geometry.CreatePlane.Menu"));
             builder.CreateToolBarItem<ConstructSphereUiCommand>(geometryToolbar, _localizationManager.Get("KitbashTool.Debug.Geometry.CreateSphere.Menu"));
 
-            builder.CreateToolBarItem<DeleteLodsCommand>(debugToolbar, "Delete lods");
+            builder.CreateToolBarItem<DeleteLodsCommand>(debugToolbar, _localizationManager.Get("KitbashTool.Menu.DeleteLods"));
 
-            var toolsToolbar = builder.CreateRootToolBar("Tools");
-            builder.CreateToolBarItem<GroupItemsCommand>(toolsToolbar, "(Un)Group selection");
-            builder.CreateToolBarItem<ReduceMeshCommand>(toolsToolbar, "\"Reduce mesh by 10%\"");
-            builder.CreateToolBarItem<SortMeshesCommand>(toolsToolbar, "Sort models by name");
+            var toolsToolbar = builder.CreateRootToolBar(_localizationManager.Get("KitbashTool.Menu.Tools"));
+            builder.CreateToolBarItem<GroupItemsCommand>(toolsToolbar, _localizationManager.Get("KitbashTool.Menu.GroupSelection"));
+            builder.CreateToolBarItem<ReduceMeshCommand>(toolsToolbar, _localizationManager.Get("KitbashTool.Menu.ReduceMesh"));
+            builder.CreateToolBarItem<SortMeshesCommand>(toolsToolbar, _localizationManager.Get("KitbashTool.Menu.SortModels"));
 
-            var renderingToolbar = builder.CreateRootToolBar("Rendering");
-            builder.CreateToolBarItem<FocusCameraCommand>(renderingToolbar, "Focus camera");
-            builder.CreateToolBarItem<ResetCameraCommand>(renderingToolbar, "Reset camera");
-            builder.CreateToolBarItem<OpenRenderSettingsWindowCommand>(renderingToolbar, "Open render settings");
+            var renderingToolbar = builder.CreateRootToolBar(_localizationManager.Get("KitbashTool.Menu.Rendering"));
+            builder.CreateToolBarItem<FocusCameraCommand>(renderingToolbar, _localizationManager.Get("KitbashTool.Menu.FocusCamera"));
+            builder.CreateToolBarItem<ResetCameraCommand>(renderingToolbar, _localizationManager.Get("KitbashTool.Menu.ResetCamera"));
+            builder.CreateToolBarItem<OpenRenderSettingsWindowCommand>(renderingToolbar, _localizationManager.Get("KitbashTool.Menu.OpenRenderSettings"));
 
             return builder.Build();
         }

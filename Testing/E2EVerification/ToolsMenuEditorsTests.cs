@@ -46,6 +46,19 @@ namespace E2EVerification
             Assert.That(missing, Is.Empty);
         }
 
+        // The Tools menu shows MenuBar.Tools.<editor>, so a Chinese or French UI lists every tool in its own language
+        [TestCase("en")]
+        [TestCase("cn")]
+        [TestCase("fr")]
+        public void Every_tool_has_a_name_in_the_language_files(string language)
+        {
+            var runner = new AssetEditorTestRunner();
+            var localization = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
+            localization.LoadLanguage(language);
+            var unnamed = ToolsMenuEditors().Where(x => localization.Get($"MenuBar.Tools.{x}") == $"MenuBar.Tools.{x}").ToList();
+            Assert.That(unnamed, Is.Empty);
+        }
+
         static AssetEditorTestRunner RunnerPicking(string path)
         {
             var runner = new AssetEditorTestRunner();

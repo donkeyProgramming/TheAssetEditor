@@ -114,7 +114,7 @@
                             <TextBox  DockPanel.Dock="Right"
                                          Text="{Binding MenuBar.TransformTool.VertexMovementFalloff.Value.TextValue, 
                                          UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" VerticalContentAlignment="Center" 
-                                         ToolTip="Fall of distance for selected vertexes">
+                                         ToolTip="{loc:Loc KitbashTool.VertexFalloffTooltip}">
                                 <b:Interaction.Behaviors>
                                     <behaviors:TextBoxInputBehavior InputMode="DecimalInput"/>
                                 </b:Interaction.Behaviors>
