@@ -661,6 +661,8 @@
   "AudioEditor.Menu.File": "File",
   "AudioEditor.Menu.NewAudioProject": "New Audio Project",
   "AudioEditor.Menu.OpenAudioProject": "Open Audio Project",
+  "AudioEditor.Menu.Undo": "Undo",
+  "AudioEditor.Menu.Redo": "Redo",
   "AudioEditor.Menu.SaveAudioProject": "Save Audio Project",
   "AudioEditor.Menu.CompileAudioProject": "Compile Audio Project",
   "AudioEditor.Menu.RefreshSourceIds": "Refresh Source Ids",

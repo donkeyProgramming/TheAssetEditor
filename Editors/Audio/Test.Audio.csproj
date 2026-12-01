@@ -32,6 +32,7 @@
     <Compile Include="MusicHierarchyFactoryTests.cs" />
     <Compile Include="MusicHierarchyGenerationTests.cs" />
     <Compile Include="MusicProjectBuildTests.cs" />
+    <Compile Include="AudioEditorUndoSnapshotTests.cs" />
     <Compile Include="MusicSwitchContainerMergeTests.cs" />
     <Compile Include="SetStateActionGenerationTests.cs" />
     <Compile Include="SoundEnginePlaybackFormatTests.cs" />

@@ -1,4 +1,7 @@
-﻿using System.Windows.Input;
+﻿using System.IO;
+using System.Text;
+using System.Text.Json;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Editors.Audio.AudioEditor.Commands.Dialogs;
@@ -13,7 +16,10 @@ using Editors.Audio.AudioEditor.Presentation.AudioProjectExplorer;
 using Editors.Audio.AudioEditor.Presentation.AudioProjectViewer;
 using Editors.Audio.AudioEditor.Presentation.Settings;
 using Editors.Audio.WaveformVisualiser.Presentation;
+using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Compiler;
+using Editors.Audio.Shared.AudioProject.Models;
+using Shared.Core.Misc;
 using Shared.Core.Events;
 using Shared.Core.ToolCreation;
 
@@ -70,9 +76,16 @@ namespace Editors.Audio.AudioEditor.Presentation
             _eventHub.Register<AudioProjectExplorerNodeSelectedEvent>(this, OnAudioProjectExplorerNodeSelected);
 
             // Adding, editing or removing rows is what changes a project; refresh the tab's unsaved marker after each.
-            _eventHub.Register<ViewerTableRowAddRequestedEvent>(this, _ => OnPropertyChanged(nameof(HasUnsavedChanges)));
-            _eventHub.Register<ViewerTableRowRemoveRequestedEvent>(this, _ => OnPropertyChanged(nameof(HasUnsavedChanges)));
-            _eventHub.Register<EditorAddRowButtonEnablementUpdateRequestedEvent>(this, _ => OnPropertyChanged(nameof(HasUnsavedChanges)));
+            _eventHub.Register<ViewerTableRowAddRequestedEvent>(this, _ => MaybeEdited());
+            _eventHub.Register<ViewerTableRowRemoveRequestedEvent>(this, _ => MaybeEdited());
+            _eventHub.Register<EditorAddRowButtonEnablementUpdateRequestedEvent>(this, _ => MaybeEdited());
+
+            _history = new SnapshotEditHistory<string>(CaptureSnapshot, () => AudioProjectExplorerViewModel.SelectedNode?.Name, ApplySnapshot);
+            _history.Changed += () =>
+            {
+                OnPropertyChanged(nameof(CanUndo));
+                OnPropertyChanged(nameof(CanRedo));
+            };
         }
 
         public AudioProjectExplorerViewModel AudioProjectExplorerViewModel { get; }
@@ -97,7 +110,75 @@ namespace Editors.Audio.AudioEditor.Presentation
         private void OnAudioProjectLoaded(AudioProjectLoadedEvent e)
         {
             IsAudioProjectLoaded = true;
+            if (_applyingSnapshot)
+                return;
             MarkSaved();
+            _history.InitializeFromCurrent();
+        }
+
+        // The project as it is saved (clean JSON) before and after each edit, with the selected explorer node's name.
+        // Undo builds the full working project from it the way loading does, and the panels reset as on a load.
+        private SnapshotEditHistory<string> _history;
+        private bool _applyingSnapshot;
+        public bool CanUndo => _history.CanUndo;
+        public bool CanRedo => _history.CanRedo;
+
+        private byte[] CaptureSnapshot() => Encoding.UTF8.GetBytes(AudioEditorFileService.ToJson(_audioEditorStateService.AudioProject));
+
+        private void ApplySnapshot(byte[] bytes, string selectedNodeName)
+        {
+            var name = Path.GetFileNameWithoutExtension(_audioEditorStateService.AudioProjectFileName);
+            var cleanAudioProject = JsonSerializer.Deserialize<AudioProjectFile>(Encoding.UTF8.GetString(bytes));
+            _audioEditorStateService.StoreAudioProject(AudioEditorFileService.CreateWorkingProject(cleanAudioProject, name));
+
+            _applyingSnapshot = true;
+            try
+            {
+                _eventHub.Publish(new AudioProjectLoadedEvent());
+            }
+            finally
+            {
+                _applyingSnapshot = false;
+            }
+
+            if (selectedNodeName != null && FindNode(AudioProjectExplorerViewModel.AudioProjectTree, selectedNodeName) is { } node)
+                AudioProjectExplorerViewModel.SelectedNode = node;
+            OnPropertyChanged(nameof(HasUnsavedChanges));
+        }
+
+        private static Shared.Models.AudioProjectTreeNode FindNode(IEnumerable<Shared.Models.AudioProjectTreeNode> nodes, string name)
+        {
+            if (nodes == null)
+                return null;
+            foreach (var node in nodes)
+            {
+                if (node.Name == name)
+                    return node;
+                if (FindNode(node.Children, name) is { } found)
+                    return found;
+            }
+            return null;
+        }
+
+        /// <summary>Records an edit as one undo step if the project changed. Called after the panels' edit events and,
+        /// through EditWatcher, after anything in the view that can have edited a value.</summary>
+        public void MaybeEdited()
+        {
+            if (_audioEditorStateService.AudioProject != null && _history.HasDocument)
+                _history.RecordChange();
+            OnPropertyChanged(nameof(HasUnsavedChanges));
+        }
+
+        [RelayCommand] public void Undo()
+        {
+            MaybeEdited();
+            _history.Undo();
+        }
+
+        [RelayCommand] public void Redo()
+        {
+            MaybeEdited();
+            _history.Redo();
         }
 
         private void MarkSaved()
@@ -154,6 +235,20 @@ namespace Editors.Audio.AudioEditor.Presentation
 
         public void OnPreviewKeyDown(KeyEventArgs e, bool isTextInputFocussed, bool isSettingsAudioFilesListViewFocussed)
         {
+            // A text field keeps its own Ctrl+Z
+            if (!isTextInputFocussed && (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.Z))
+            {
+                Undo();
+                e.Handled = true;
+                return;
+            }
+            if (!isTextInputFocussed && ((Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.Y) || (Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && e.Key == Key.Z)))
+            {
+                Redo();
+                e.Handled = true;
+                return;
+            }
+
             _shortcutService.HandleShortcut(e, isTextInputFocussed, isSettingsAudioFilesListViewFocussed);
         }
 

@@ -661,6 +661,8 @@
   "AudioEditor.Menu.File": "文件",
   "AudioEditor.Menu.NewAudioProject": "新建音频项目",
   "AudioEditor.Menu.OpenAudioProject": "打开音频项目",
+  "AudioEditor.Menu.Undo": "撤销",
+  "AudioEditor.Menu.Redo": "重做",
   "AudioEditor.Menu.SaveAudioProject": "保存音频项目",
   "AudioEditor.Menu.CompileAudioProject": "编译音频项目",
   "AudioEditor.Menu.RefreshSourceIds": "刷新源 ID",
