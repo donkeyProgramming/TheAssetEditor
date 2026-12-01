@@ -58,6 +58,15 @@ namespace Test.CscEditor
             Assert.That(failures, Is.Empty, string.Join("\n", failures.Take(20)));
         }
 
+        // New in the editor writes WH3's own empty scene, apart from the creation date
+        [Test]
+        public void NewScene_IsByteIdenticalToAnEmptyVanillaScene()
+        {
+            var (_, vanilla) = Files().Single(x => x.Path.EndsWith("wh3_dlc29_abilities_turn_off_impact.csc", StringComparison.OrdinalIgnoreCase));
+            var created = CscScene.CreateEmpty(CscScene.Load(vanilla).Document.CreationDate);
+            Assert.That(created, Is.EqualTo(vanilla));
+        }
+
         [Test]
         public void EveryLegacyCamera_PositionAndFovEdits_SurviveSaveAndReload()
         {

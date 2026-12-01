@@ -1320,6 +1320,8 @@
   "CscEditor.Timeline.Elements": "Elements",
   "CscEditor.Save": "Save",
   "CscEditor.Open": "Open",
+  "CscEditor.New": "New",
+  "CscEditor.NewTooltip": "Start a new, empty composite scene. The first Save asks where to put it.",
   "CscEditor.OpenTooltip": "Pick a .csc from the loaded packs",
   "CscEditor.Undo": "Undo",
   "CscEditor.Redo": "Redo",

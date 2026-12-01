@@ -1320,6 +1320,8 @@
   "CscEditor.Timeline.Elements": "元素",
   "CscEditor.Save": "保存",
   "CscEditor.Open": "打开",
+  "CscEditor.New": "新建",
+  "CscEditor.NewTooltip": "新建一个空的组合场景。首次保存时会询问保存位置。",
   "CscEditor.OpenTooltip": "从已加载的 Pack 中选择一个 .csc",
   "CscEditor.Undo": "撤销",
   "CscEditor.Redo": "重做",
