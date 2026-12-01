@@ -25,6 +25,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Commands
 
             // way to refresh the view
             _editor.AnimationPackItems.RefreshFilter();
+            _editor.PackEdited();
         }
     }
 

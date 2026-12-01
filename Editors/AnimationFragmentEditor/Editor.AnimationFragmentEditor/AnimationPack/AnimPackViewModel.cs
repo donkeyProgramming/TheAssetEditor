@@ -57,6 +57,14 @@ namespace CommonControls.Editors.AnimationPack
             {
                 SearchFilter = (value, rx) => { return rx.Match(value.FileName).Success; }
             };
+
+            _history = new SnapshotEditHistory<int>(CaptureSnapshot, () => AnimationPackItems.SelectedItem == null ? -1 : AnimationPackItems.PossibleValues.IndexOf(AnimationPackItems.SelectedItem), ApplySnapshot);
+            _history.Changed += () =>
+            {
+                NotifyPropertyChanged(nameof(CanUndo));
+                NotifyPropertyChanged(nameof(CanRedo));
+                NotifyPropertyChanged(nameof(HasUnsavedChanges));
+            };
         }
 
         [RelayCommand] private void RenameAction() => _uiCommandFactory.Create<RenameSelectedFileCommand>(x => x.Configure(this)).Execute();
@@ -67,6 +75,63 @@ namespace CommonControls.Editors.AnimationPack
         [RelayCommand] private void ExportAnimationSlotsWh2Action() => _uiCommandFactory.Create<ExportAnimationSlotCommand>().Warhammer2();
 
         [RelayCommand] private void SaveAction() => Save();
+
+        // The whole AnimPack as written bytes before and after each change to it (applying a file's text, rename,
+        // remove, new set); the selection is the selected file's index. Text typed in the selected file has the text
+        // editor's own undo until it is applied.
+        readonly SnapshotEditHistory<int> _history;
+        Dictionary<string, byte[]> _savedFiles = [];
+        public bool CanUndo => _history.CanUndo;
+        public bool CanRedo => _history.CanRedo;
+
+        AnimationPackFileDatabase BuildPack()
+        {
+            var pack = new AnimationPackFileDatabase(_pfs.GetFullPath(_packFile));
+            foreach (var file in AnimationPackItems.PossibleValues)
+                pack.AddFile(file);
+            return pack;
+        }
+
+        byte[] CaptureSnapshot() => AnimationPackSerializer.ConvertToBytes(BuildPack());
+
+        void ApplySnapshot(byte[] bytes, int selectedIndex)
+        {
+            SelectedItemViewModel?.ResetChangeLog();
+            var animPack = AnimationPackSerializer.Load(new Shared.ByteParsing.ByteChunk(bytes), _pfs.GetFullPath(_packFile));
+            var files = animPack.Files.ToList();
+            foreach (var file in files)
+                file.IsChanged.Value = !_savedFiles.TryGetValue(file.FileName, out var saved) || !saved.AsSpan().SequenceEqual(file.ToByteArray());
+            AnimationPackItems.UpdatePossibleValues(files);
+            AnimationPackItems.SelectedItem = selectedIndex >= 0 && selectedIndex < files.Count ? files[selectedIndex] : null;
+        }
+
+        /// <summary>Records a change already made to the AnimPack's files as one undo step</summary>
+        public void PackEdited(int? selectedIndexBefore = null)
+        {
+            if (selectedIndexBefore is int index)
+                _history.RecordChange(index);
+            else
+                _history.RecordChange();
+            NotifyPropertyChanged(nameof(HasUnsavedChanges));
+        }
+
+        bool ConfirmDropTypedText() =>
+            SelectedItemViewModel == null || !SelectedItemViewModel.HasUnsavedChanges() ||
+            MessageBox.Show("The selected file has text that is not applied, and it will be lost.\nContinue?", "", MessageBoxButton.YesNo) == MessageBoxResult.Yes;
+
+        [RelayCommand]
+        void Undo()
+        {
+            if (_history.CanUndo && ConfirmDropTypedText())
+                _history.Undo();
+        }
+
+        [RelayCommand]
+        void Redo()
+        {
+            if (_history.CanRedo && ConfirmDropTypedText())
+                _history.Redo();
+        }
 
         bool BeforeItemSelected(IAnimationPackFile item)
         {
@@ -111,11 +176,14 @@ namespace CommonControls.Editors.AnimationPack
         }
         public void Close() { }
         // Text typed in the selected file but not yet applied counts too, so closing or reloading asks first
-        private bool _hasUnsavedPackChanges;
         public bool HasUnsavedChanges
         {
-            get => _hasUnsavedPackChanges || SelectedItemViewModel?.HasUnsavedChanges() == true;
-            set => _hasUnsavedPackChanges = value;
+            get => _history.HasUnsavedChanges || SelectedItemViewModel?.HasUnsavedChanges() == true;
+            set
+            {
+                if (!value)
+                    _history.MarkSaved();
+            }
         }
 
         public PackFile CurrentFile => _packFile;
@@ -144,7 +212,7 @@ namespace CommonControls.Editors.AnimationPack
             seletedFile.IsChanged.Value = true;
 
             SelectedItemViewModel.ResetChangeLog();
-            HasUnsavedChanges = true;
+            PackEdited();
 
             return true;
         }
@@ -164,17 +232,15 @@ namespace CommonControls.Editors.AnimationPack
                     return false;
             }
 
-            var newAnimPack = new AnimationPackFileDatabase(_pfs.GetFullPath(_packFile));
-
-            foreach (var file in AnimationPackItems.PossibleValues)
-                newAnimPack.AddFile(file);
+            var newAnimPack = BuildPack();
 
             var savePath = _pfs.GetFullPath(_packFile);
 
             var result = _packFileSaveService.Save(savePath, AnimationPackSerializer.ConvertToBytes(newAnimPack), false);
             if (result != null)
             {
-                HasUnsavedChanges = false;
+                _history.MarkSaved();
+                RememberSavedFiles();
                 foreach (var file in AnimationPackItems.PossibleValues)
                     file.IsChanged.Value = false;
             }
@@ -190,6 +256,16 @@ namespace CommonControls.Editors.AnimationPack
             var itemNames = animPack.Files.ToList();
             AnimationPackItems.UpdatePossibleValues(itemNames);
             DisplayName = animPack.FileName;
+            RememberSavedFiles();
+            _history.InitializeFromCurrent();
+        }
+
+        // What each file was when loaded or saved, so files that undo puts back show as unchanged
+        void RememberSavedFiles()
+        {
+            _savedFiles = [];
+            foreach (var file in AnimationPackItems.PossibleValues)
+                _savedFiles[file.FileName] = file.ToByteArray();
         }
     }
 }

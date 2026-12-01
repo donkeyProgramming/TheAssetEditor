@@ -68,10 +68,12 @@ namespace Shared.GameFormats.AnimationPack
         }
 
         public static AnimationPackFileDatabase Load(PackFile pf, IPackFileService pfs, GameTypeEnum preferedGame = GameTypeEnum.Unknown)
-        {
-            var output = new AnimationPackFileDatabase(pfs.GetFullPath(pf));
+            => Load(pf.DataSource.ReadDataAsChunk(), pfs.GetFullPath(pf), preferedGame);
 
-            var dataChunk = pf.DataSource.ReadDataAsChunk();
+        public static AnimationPackFileDatabase Load(ByteChunk dataChunk, string fullPath, GameTypeEnum preferedGame = GameTypeEnum.Unknown)
+        {
+            var output = new AnimationPackFileDatabase(fullPath);
+
             var files = FindAllSubFiles(dataChunk);
 
             foreach (var file in files)

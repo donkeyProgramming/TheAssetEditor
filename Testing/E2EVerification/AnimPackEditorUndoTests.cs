@@ -1,0 +1,62 @@
+using CommonControls.Editors.AnimationPack;
+using Shared.Core.Commands;
+using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
+using Shared.Core.ToolCreation;
+using Shared.GameFormats.AnimationPack;
+using Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3;
+using Test.TestingUtility.Shared;
+
+namespace E2EVerification
+{
+    [Apartment(ApartmentState.STA)]
+    public class AnimPackEditorUndoTests
+    {
+        static AnimationBinWh3 Set(string name) => new($@"animations/database/battle/bin/{name}.bin")
+        {
+            TableVersion = 4,
+            TableSubVersion = 3,
+            Name = name,
+            Unknown = "",
+            MountBin = "",
+            SkeletonName = "humanoid01",
+            LocomotionGraph = "animations/locomotion_graphs/entity_locomotion_graph.xml",
+        };
+
+        static AnimPackViewModel Open()
+        {
+            var pack = new AnimationPackFileDatabase("animations/database/battle/bin/undo_test.animpack");
+            pack.AddFile(Set("first_set"));
+            pack.AddFile(Set("second_set"));
+
+            var runner = new AssetEditorTestRunner();
+            var output = runner.CreateOutputPack();
+            runner.PackFileService.AddFilesToPack(output, [new NewPackFileEntry("animations/database/battle/bin", PackFile.CreateFromBytes("undo_test.animpack", AnimationPackSerializer.ConvertToBytes(pack)))]);
+            var file = runner.PackFileService.FindFile(@"animations\database\battle\bin\undo_test.animpack")!;
+            return runner.CommandFactory.Create<OpenEditorCommand>().Execute<AnimPackViewModel>(file, EditorEnums.AnimationPack_Editor);
+        }
+
+        [Test]
+        public void Removing_a_file_is_unsaved_and_undoes_and_redoes()
+        {
+            var editor = Open();
+            Assert.That(editor.AnimationPackItems.PossibleValues, Has.Count.EqualTo(2));
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+
+            editor.AnimationPackItems.SelectedItem = editor.AnimationPackItems.PossibleValues[0];
+            editor.RemoveActionCommand.Execute(null);
+            Assert.That(editor.AnimationPackItems.PossibleValues.Select(x => x.FileName), Is.EqualTo(new[] { "animations/database/battle/bin/second_set.bin" }));
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+
+            editor.UndoCommand.Execute(null);
+            Assert.That(editor.AnimationPackItems.PossibleValues, Has.Count.EqualTo(2));
+            Assert.That(editor.AnimationPackItems.SelectedItem?.FileName, Is.EqualTo("animations/database/battle/bin/first_set.bin"));
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+            Assert.That(editor.AnimationPackItems.PossibleValues.Any(x => x.IsChanged.Value), Is.False, "files undone to their saved state aren't marked changed");
+
+            editor.RedoCommand.Execute(null);
+            Assert.That(editor.AnimationPackItems.PossibleValues, Has.Count.EqualTo(1));
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+        }
+    }
+}
