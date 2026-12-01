@@ -29,6 +29,7 @@
         <DockPanel Grid.Column="0" Grid.ColumnSpan="3" Grid.Row="0">
             <Menu DockPanel.Dock="Top">
                 <MenuItem Header="{loc:Loc AnimationPack.Menu.File}">
+                    <MenuItem Header="{loc:Loc AnimationPack.Menu.Open}" Command="{Binding OpenActionCommand}"/>
                     <MenuItem Header="{loc:Loc AnimationPack.Menu.Save}" Command="{Binding SaveActionCommand}"/>
                     <Separator/>
                     <MenuItem Header="{loc:Loc AnimationPack.Menu.Undo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" InputGestureText="Ctrl+Z"/>

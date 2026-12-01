@@ -52,6 +52,7 @@ namespace KitbasherEditor.ViewModels.MenuBarViews
 
         void RegisterActions()
         {
+            RegisterUiCommand<OpenModelCommand>();
             RegisterUiCommand<SaveCommand>();
             RegisterUiCommand<SaveAsCommand>();
             RegisterUiCommand<QuickExportPosedMeshCommand>();
@@ -108,6 +109,8 @@ namespace KitbasherEditor.ViewModels.MenuBarViews
             var builder = new ToolbarBuilder(_uiCommands);
 
             var fileToolbar = builder.CreateRootToolBar("File");
+            builder.CreateToolBarItem<OpenModelCommand>(fileToolbar, "Open");
+            builder.CreateToolBarSeparator(fileToolbar);
             builder.CreateToolBarItem<SaveCommand>(fileToolbar, "Save");
             builder.CreateToolBarItem<SaveAsCommand>(fileToolbar, "Save As");
             builder.CreateToolBarItem<QuickExportPosedMeshCommand>(fileToolbar, "Advanced Export (Current Frame)");

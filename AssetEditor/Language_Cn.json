@@ -543,6 +543,9 @@
   "MountAnimationCreator.Reset.Confirm": "要用一个空的骑乘者动画编辑器重新开始吗？未保存的内容都会丢失。",
 
   "TextureEditor.Buttons.ImageDetails": "图像详情",
+  "TextureEditor.Open": "打开",
+  "TextureEditor.OpenTooltip": "从已加载的包中打开一张纹理",
+  "TextEditor.OpenTooltip": "从已加载的包中打开一个文件",
   "TextureEditor.Labels.ImagePath": "图像路径:",
   "TextureEditor.Labels.Format": "格式",
   "TextureEditor.Labels.Width": "宽度",
@@ -599,6 +602,8 @@
   "MetadataEditor.Buttons.Copy": "复制",
   "MetadataEditor.Buttons.Paste": "粘贴",
   "MetadataEditor.Buttons.Save": "保存",
+  "MetadataEditor.Buttons.Open": "打开",
+  "MetadataEditor.Buttons.OpenTooltip": "从已加载的包中打开一个 META 文件",
   "MetadataEditor.Buttons.Undo": "撤销",
   "MetadataEditor.Buttons.Redo": "重做",
   "MetadataEditor.Buttons.UndoTooltip": "撤销 (Ctrl+Z)",
@@ -791,6 +796,7 @@
   "AnimationReTarget.BoneMappingWindow.Cancel": "取消",
 
   "AnimationPack.Menu.File": "_文件",
+  "AnimationPack.Menu.Open": "打开",
   "AnimationPack.Menu.Save": "保存",
   "AnimationPack.Menu.Undo": "撤销",
   "AnimationPack.Menu.Redo": "重做",

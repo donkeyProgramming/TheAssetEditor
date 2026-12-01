@@ -30,8 +30,10 @@ namespace CommonControls.Editors.AnimationPack
         private readonly ApplicationSettingsService _appSettings;
         private readonly IFileSaveService _packFileSaveService;
         private readonly MetaDataFileParser _metaDataFileParser;
+        private readonly Shared.Core.Services.IStandardDialogs _standardDialogs;
 
-        public string DisplayName { get; set; } = "Not set";
+        string _displayName = "Animation Pack Editor";
+        public string DisplayName { get => _displayName; set => SetAndNotify(ref _displayName, value); }
 
         PackFile _packFile;
 
@@ -45,8 +47,10 @@ namespace CommonControls.Editors.AnimationPack
             ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, 
             ApplicationSettingsService appSettings, 
             IFileSaveService packFileSaveService,
-            MetaDataFileParser metaDataFileParser)
+            MetaDataFileParser metaDataFileParser,
+            Shared.Core.Services.IStandardDialogs standardDialogs)
         {
+            _standardDialogs = standardDialogs;
             _uiCommandFactory = uiCommandFactory;
             _pfs = pfs;
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
@@ -75,6 +79,17 @@ namespace CommonControls.Editors.AnimationPack
         [RelayCommand] private void ExportAnimationSlotsWh2Action() => _uiCommandFactory.Create<ExportAnimationSlotCommand>().Warhammer2();
 
         [RelayCommand] private void SaveAction() => Save();
+
+        // An .animpack picked from the loaded packs, the way a tab opened from the Tools menu gets one
+        [RelayCommand]
+        private void OpenAction()
+        {
+            if (HasUnsavedChanges && MessageBox.Show($"{DisplayName} has changes that are not saved. Open another file and lose them?", "Unsaved changes", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+                return;
+            var result = _standardDialogs.DisplayBrowseDialog([".animpack"]);
+            if (result.Result && result.File != null)
+                LoadFile(result.File);
+        }
 
         // The whole AnimPack as written bytes before and after each change to it (applying a file's text, rename,
         // remove, new set); the selection is the selected file's index. Text typed in the selected file has the text
@@ -251,6 +266,8 @@ namespace CommonControls.Editors.AnimationPack
 
         public void LoadFile(PackFile file)
         {
+            SelectedItemViewModel?.ResetChangeLog();
+            AnimationPackItems.SelectedItem = null;
             _packFile = file;
             var animPack = AnimationPackSerializer.Load(_packFile, _pfs);
             var itemNames = animPack.Files.ToList();

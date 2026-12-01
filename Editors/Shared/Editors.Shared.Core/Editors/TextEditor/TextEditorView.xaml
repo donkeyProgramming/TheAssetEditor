@@ -6,6 +6,7 @@
              xmlns:local="clr-namespace:CommonControls.Editors.TextEditor"
              xmlns:avalonEdit="http://icsharpcode.net/sharpdevelop/avalonedit" 
              xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+             xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"
              xmlns:texteditor="clr-namespace:Shared.Ui.Editors.TextEditor"
             xmlns:resources="clr-namespace:Shared.EmbeddedResources;assembly=Shared.EmbeddedResources"
              mc:Ignorable="d" 
@@ -21,6 +22,10 @@
                     </Style.Triggers>
                 </Style>
             </ToolBar.Resources>
+            <Button Command="{Binding OpenCommand}" ToolTip="{loc:Loc TextEditor.OpenTooltip}"
+                    Visibility="{Binding OpenCommand, Converter={StaticResource NullToVisibilityConverter}, FallbackValue=Collapsed}">
+                <Image Height="16" Source="{Binding Source={x:Static resources:IconLibrary.FolderIcon}}"/>
+            </Button>
             <Button Command="{Binding SaveCommand, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
                 <Image Height="16"  Source="{Binding Source={x:Static resources:IconLibrary.SaveFileIcon}}"/>
             </Button>

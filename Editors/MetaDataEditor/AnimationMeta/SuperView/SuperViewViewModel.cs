@@ -252,8 +252,8 @@ namespace Editors.AnimationMeta.SuperView
 
         void Initialize()
         {
-            PersistentMetaEditor = new MetaDataEditorViewModel(_uiCommandFactory, _metaDataFileParser, _eventHub) { ShowUndoButtons = false };
-            MetaEditor = new MetaDataEditorViewModel(_uiCommandFactory, _metaDataFileParser, _eventHub) { ShowUndoButtons = false };
+            PersistentMetaEditor = new MetaDataEditorViewModel(_uiCommandFactory, _metaDataFileParser, _eventHub) { IsStandalone = false };
+            MetaEditor = new MetaDataEditorViewModel(_uiCommandFactory, _metaDataFileParser, _eventHub) { IsStandalone = false };
             // The toolbar's Undo/Redo are the open tab's file's: its field edits and the moves and turns made in the view
             PersistentMetaEditor.HistoryChanged += NotifyEditState;
             MetaEditor.HistoryChanged += NotifyEditState;

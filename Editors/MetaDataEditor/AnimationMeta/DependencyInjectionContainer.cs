@@ -33,6 +33,7 @@ namespace Editors.AnimationMeta
             serviceCollection.AddTransient<MoveEntryCommand>();
             serviceCollection.AddTransient<NewEntryCommand>();
             serviceCollection.AddTransient<SaveCommand>();
+            serviceCollection.AddTransient<OpenMetaFileCommand>();
 
             RegisterAllAsInterface<IDeveloperConfiguration>(serviceCollection, ServiceLifetime.Transient);
         }
@@ -46,6 +47,7 @@ namespace Editors.AnimationMeta
 
             EditorInfoBuilder
                 .Create<MetaDataEditorViewModel, MainEditorView> (EditorEnums.Meta_Editor)
+                .AddToToolbar("META Editor", section: ToolsMenuSection.Animation)
                 .AddExtention(".anm.meta", EditorPriorites.High)
                 .AddExtention(".meta", EditorPriorites.High)
                 .AddExtention(".snd.meta", EditorPriorites.High)

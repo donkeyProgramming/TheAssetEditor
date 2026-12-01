@@ -121,6 +121,7 @@ namespace Editors.KitbasherEditor
         {
             EditorInfoBuilder
                 .Create<KitbasherViewModel, KitbasherView>(EditorEnums.Kitbash_Editor)
+                .AddToToolbar("Kitbash Tool", section: ToolsMenuSection.Top)
                 .AddExtention(".rigid_model_v2", EditorPriorites.High)
                 .AddExtention(".variantmeshdefinition", EditorPriorites.Default)
                 .AddExtention(".wsmodel", EditorPriorites.High)

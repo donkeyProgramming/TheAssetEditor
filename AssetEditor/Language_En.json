@@ -543,6 +543,9 @@
   "MountAnimationCreator.Reset.Confirm": "Start over with an empty Rider Animation Editor? Anything not saved is lost.",
 
   "TextureEditor.Buttons.ImageDetails": "Image Details",
+  "TextureEditor.Open": "Open",
+  "TextureEditor.OpenTooltip": "Open a texture from the loaded packs",
+  "TextEditor.OpenTooltip": "Open a file from the loaded packs",
   "TextureEditor.Labels.ImagePath": "Image Path:",
   "TextureEditor.Labels.Format": "Format",
   "TextureEditor.Labels.Width": "Width",
@@ -599,6 +602,8 @@
   "MetadataEditor.Buttons.Copy": "Copy",
   "MetadataEditor.Buttons.Paste": "Paste",
   "MetadataEditor.Buttons.Save": "Save",
+  "MetadataEditor.Buttons.Open": "Open",
+  "MetadataEditor.Buttons.OpenTooltip": "Open a META file from the loaded packs",
   "MetadataEditor.Buttons.Undo": "Undo",
   "MetadataEditor.Buttons.Redo": "Redo",
   "MetadataEditor.Buttons.UndoTooltip": "Undo (Ctrl+Z)",
@@ -791,6 +796,7 @@
   "AnimationReTarget.BoneMappingWindow.Cancel": "Cancel",
 
   "AnimationPack.Menu.File": "_File",
+  "AnimationPack.Menu.Open": "Open",
   "AnimationPack.Menu.Save": "Save",
   "AnimationPack.Menu.Undo": "Undo",
   "AnimationPack.Menu.Redo": "Redo",

@@ -15,7 +15,10 @@
     </UserControl.Resources>
 
     <DockPanel >
-     
+        <ToolBar DockPanel.Dock="Top">
+            <Button Content="{loc:Loc TextureEditor.Open}" ToolTip="{loc:Loc TextureEditor.OpenTooltip}" Command="{Binding OpenCommand}" Padding="10,3"/>
+        </ToolBar>
+
         <DockPanel DockPanel.Dock="Right">
             <GroupBox>
                 <StackPanel>

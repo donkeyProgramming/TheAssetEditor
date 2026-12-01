@@ -26,6 +26,7 @@
                 <RowDefinition Height="auto"/>
                 <RowDefinition Height="auto"/>
                 <RowDefinition Height="auto"/>
+                <RowDefinition Height="auto"/>
             </Grid.RowDefinitions>
 
             <Button Grid.Row="0" Grid.Column="0" Content="{loc:Loc MetadataEditor.Buttons.New}"  Margin="5,5,5,0"  Command="{Binding NewActionCommand}"/>
@@ -38,11 +39,13 @@
             <Button Grid.Row="2" Grid.Column="1" Content="{loc:Loc MetadataEditor.Buttons.Paste}"  Margin="5,5,5,0" Command="{Binding PasteActionCommand}"/>
 
             <Button Grid.Row="3" Grid.Column="0" Content="{loc:Loc MetadataEditor.Buttons.Undo}" ToolTip="{loc:Loc MetadataEditor.Buttons.UndoTooltip}" Margin="5,5,5,0" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}"
-                    Visibility="{Binding ShowUndoButtons, Converter={StaticResource BoolToCollapsedConverter}}"/>
+                    Visibility="{Binding IsStandalone, Converter={StaticResource BoolToCollapsedConverter}}"/>
             <Button Grid.Row="3" Grid.Column="1" Content="{loc:Loc MetadataEditor.Buttons.Redo}" ToolTip="{loc:Loc MetadataEditor.Buttons.RedoTooltip}" Margin="5,5,5,0" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}"
-                    Visibility="{Binding ShowUndoButtons, Converter={StaticResource BoolToCollapsedConverter}}"/>
+                    Visibility="{Binding IsStandalone, Converter={StaticResource BoolToCollapsedConverter}}"/>
 
-            <Button Grid.Row="4" Grid.ColumnSpan="2" Content="{loc:Loc MetadataEditor.Buttons.Save}"  Margin="5,5,5,0"  Command="{Binding SaveActionCommand}"/>
+            <Button Grid.Row="4" Grid.ColumnSpan="2" Content="{loc:Loc MetadataEditor.Buttons.Open}" ToolTip="{loc:Loc MetadataEditor.Buttons.OpenTooltip}" Margin="5,5,5,0" Command="{Binding OpenActionCommand}"
+                    Visibility="{Binding IsStandalone, Converter={StaticResource BoolToCollapsedConverter}}"/>
+            <Button Grid.Row="5" Grid.ColumnSpan="2" Content="{loc:Loc MetadataEditor.Buttons.Save}"  Margin="5,5,5,0"  Command="{Binding SaveActionCommand}"/>
         </Grid>
 
         <ListView DockPanel.Dock="Bottom"
