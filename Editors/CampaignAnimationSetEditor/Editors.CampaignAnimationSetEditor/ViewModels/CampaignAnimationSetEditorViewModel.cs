@@ -7,6 +7,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Editors.CampaignAnimationSetEditor.Services;
 using Editors.CampaignAnimationSetEditor.Views;
+using Shared.ByteParsing;
+using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
@@ -54,6 +56,11 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
 
         public ObservableCollection<StatusItemViewModel> Statuses { get; } = [];
 
+        // The set as written bytes before and after each edit; the selection is the selected status's index
+        readonly SnapshotEditHistory<int> _history;
+        public bool CanUndo => _history.CanUndo;
+        public bool CanRedo => _history.CanRedo;
+
         public CampaignAnimationSetEditorViewModel(
             IPackFileService packFileService,
             IFileSaveService fileSaveService,
@@ -64,6 +71,56 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             _fileSaveService = fileSaveService;
             _dialogs = dialogs;
             _generatorService = generatorService;
+
+            _history = new SnapshotEditHistory<int>(CaptureSnapshot, () => SelectedStatus == null ? -1 : Statuses.IndexOf(SelectedStatus), ApplySnapshot);
+            _history.Changed += () =>
+            {
+                HasUnsavedChanges = _history.HasUnsavedChanges;
+                OnPropertyChanged(nameof(CanUndo));
+                OnPropertyChanged(nameof(CanRedo));
+            };
+        }
+
+        byte[] CaptureSnapshot()
+        {
+            foreach (var status in Statuses)
+                status.CommitToModel();
+            Bin!.Status = Statuses.Select(x => x.Model).ToList();
+            return CampaignAnimationBinLoader.Write(Bin, Bin.Reference ?? "");
+        }
+
+        void ApplySnapshot(byte[] bytes, int selectedIndex)
+        {
+            var bin = CampaignAnimationBinLoader.Load(new ByteChunk(bytes));
+            Statuses.Clear();
+            foreach (var status in bin.Status)
+                Statuses.Add(new StatusItemViewModel(status));
+            Bin = bin;
+            SelectedStatus = selectedIndex >= 0 && selectedIndex < Statuses.Count ? Statuses[selectedIndex] : Statuses.FirstOrDefault();
+        }
+
+        /// <summary>Records an edit as one undo step if the set changed. The view calls it after anything that can
+        /// have edited a grid cell (see EditWatcher), since the grids write straight into the entries.</summary>
+        public void MaybeEdited()
+        {
+            if (Bin != null)
+                _history.RecordChange();
+        }
+
+        [RelayCommand]
+        void Undo()
+        {
+            global::Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
+            MaybeEdited();
+            _history.Undo();
+        }
+
+        [RelayCommand]
+        void Redo()
+        {
+            global::Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
+            MaybeEdited();
+            _history.Redo();
         }
 
         public void LoadFile(PackFile file)
@@ -84,11 +141,12 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
 
                 Bin = bin;
                 SelectedStatus = Statuses.FirstOrDefault();
-                HasUnsavedChanges = false;
+                _history.InitializeFromCurrent();
             }
             catch (Exception e)
             {
                 _logger.Error(e, "Failed to parse campaign animation set {Name}", file.Name);
+                _history.Clear();
                 LoadError = $"This file could not be parsed as a campaign animation set: {e.Message}\n\n" +
                              "It may use an older/unsupported bin version, or contain a data type this editor does not understand.";
             }
@@ -169,7 +227,8 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
 
             CurrentFile = result;
             DisplayName = result.Name;
-            HasUnsavedChanges = false;
+            _history.RecordChange(); // saving sets Reference to the file name
+            _history.MarkSaved();
             return true;
         }
 
@@ -216,7 +275,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             var vm = StatusItemViewModel.CreateNew(name);
             Statuses.Add(vm);
             SelectedStatus = vm;
-            HasUnsavedChanges = true;
+            MaybeEdited();
         }
 
         [RelayCommand]
@@ -232,7 +291,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             Statuses.Remove(status);
             if (SelectedStatus == status)
                 SelectedStatus = Statuses.FirstOrDefault();
-            HasUnsavedChanges = true;
+            MaybeEdited();
         }
 
         [RelayCommand]
@@ -266,6 +325,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
                 return;
             }
 
+            var hadSet = Bin != null;
             Statuses.Clear();
             foreach (var status in generateResult.Bin.Status)
                 Statuses.Add(new StatusItemViewModel(status));
@@ -275,7 +335,14 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             _pendingAnimationWrites = generateResult.PendingAnimationWrites.ToList();
             SelectedStatus = Statuses.FirstOrDefault();
             LoadError = null;
-            HasUnsavedChanges = true;
+            if (hadSet)
+                MaybeEdited();
+            else
+            {
+                // Generated into an empty editor: the generated set is where undo starts, and it is unsaved
+                _history.InitializeFromCurrent();
+                _history.MarkUnrecordedChange();
+            }
         }
 
         /// <summary>Standalone one-off conversion, independent of the open set. Formerly its own
