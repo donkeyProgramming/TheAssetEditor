@@ -1096,6 +1096,8 @@
     "BmdEditor.UndoTooltip":  "Undo (Ctrl+Z)",
     "BmdEditor.RedoTooltip":  "Redo (Ctrl+Y)",
     "BmdEditor.Open":  "Open",
+    "BmdEditor.New":  "New",
+    "BmdEditor.NewTooltip":  "Start a new, empty WH3 prefab. The first Save asks where to put it.",
     "BmdEditor.OpenTooltip":  "Pick a .bmd, or a battle map BMD .bin, from the loaded packs",
     "BmdEditor.Export":  "Export",
     "BmdEditor.Add":  "Add",

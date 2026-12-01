@@ -25,6 +25,7 @@
 
         <!-- Toolbar -->
         <ToolBar Grid.Row="0" Margin="0,0,0,5">
+            <Button Content="{loc:Loc BmdEditor.New}" Command="{Binding NewCommand}" Padding="10,5" ToolTip="{loc:Loc BmdEditor.NewTooltip}"/>
             <Button Content="{loc:Loc BmdEditor.Open}" Command="{Binding OpenCommand}" Padding="10,5" ToolTip="{loc:Loc BmdEditor.OpenTooltip}"/>
             <Button Content="{loc:Loc BmdEditor.Refresh}" Command="{Binding RefreshCommand}" Padding="10,5"/>
             <Separator/>

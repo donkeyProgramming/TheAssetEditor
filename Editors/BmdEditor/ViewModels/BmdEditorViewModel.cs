@@ -81,6 +81,7 @@ namespace Editors.BmdEditor.ViewModels
 
         public ICommand RefreshCommand { get; }
         public IRelayCommand ExportCommand { get; }
+        public ICommand NewCommand { get; }
         public ICommand OpenCommand { get; }
         public ICommand SaveCommand { get; }
         public ICommand UndoCommand { get; }
@@ -169,6 +170,7 @@ namespace Editors.BmdEditor.ViewModels
             RefreshCommand = new RelayCommand(Refresh);
             // The Terry export writes a campaign prefab project, so battle-map .bin BMDs are left out.
             ExportCommand = new RelayCommand(Export, () => CurrentFile != null && BmdFileNames.IsPrefab(CurrentFile.Name));
+            NewCommand = new RelayCommand(New);
             OpenCommand = new RelayCommand(Open);
             SaveCommand = new RelayCommand(() => Save());
             UndoCommand = new RelayCommand(() => { WpfHelpers.CommitFocusedTextBox(); _history.Undo(); });
@@ -208,11 +210,26 @@ namespace Editors.BmdEditor.ViewModels
             // Parsed first: a file that fails to load must not take over the open file's save destination.
             var data = packFile.DataSource.ReadData();
             using var stream = new MemoryStream(data);
-            var parsed = new BmdParser(stream).Parse();
+            ShowFile(new BmdParser(stream).Parse(), packFile, packFile.Name);
+        }
 
-            CurrentFile = packFile;
-            DisplayName = packFile.Name;
+        // An empty WH3 prefab with no file yet; the first Save asks where to put it
+        private void New()
+        {
+            if (HasUnsavedChanges && _standardDialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Start a new BMD and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
+                return;
+            ShowFile(BmdElementFactory.CreateEmptyPrefab(), null, "New prefab.bmd");
+            _history.MarkUnrecordedChange();
+        }
+
+        private void ShowFile(BmdFile parsed, PackFile? packFile, string name)
+        {
+            CurrentFile = packFile!;
+            DisplayName = name;
             ExportCommand.NotifyCanExecuteChanged();
+            _gizmo.SetTarget(null);
+            SelectedComponent = null;
+            ComponentDetails = "Select a component to view details";
 
             BmdFile = parsed;
             _history.InitializeFromCurrent();
@@ -448,11 +465,14 @@ namespace Editors.BmdEditor.ViewModels
             try
             {
                 var bytes = BmdWriter.Write(BmdFile);
-                var path = _packFileService.GetFullPath(CurrentFile);
-                var result = _fileSaveService.Save(path, bytes, prompOnConflict: false);
+                var result = CurrentFile == null
+                    ? _fileSaveService.SaveAs(BmdFileNames.BmdExtension, bytes)
+                    : _fileSaveService.Save(_packFileService.GetFullPath(CurrentFile), bytes, prompOnConflict: false);
                 if (result != null)
                 {
                     CurrentFile = result;
+                    DisplayName = result.Name;
+                    ExportCommand.NotifyCanExecuteChanged();
                     _history.MarkSaved();
                     StatusText = $"Saved {result.Name}";
                     return true;

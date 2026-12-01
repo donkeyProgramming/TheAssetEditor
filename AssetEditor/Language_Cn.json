@@ -1164,6 +1164,8 @@
   "BmdEditor.UndoTooltip": "撤销 (Ctrl+Z)",
   "BmdEditor.RedoTooltip": "重做 (Ctrl+Y)",
   "BmdEditor.Open": "打开",
+  "BmdEditor.New": "新建",
+  "BmdEditor.NewTooltip": "新建一个空的 WH3 预制件。首次保存时会询问保存位置。",
   "BmdEditor.OpenTooltip": "从已加载的 Pack 中选择一个 .bmd，或战场地图的 BMD .bin",
   "BmdEditor.Export": "导出",
   "BmdEditor.Add": "添加",
