@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Editors.CscEditor.ViewModels;
+using Shared.Ui.Common;
 
 namespace Editors.CscEditor.Views
 {
@@ -46,20 +47,14 @@ namespace Editors.CscEditor.Views
         // the undone scene.
         void Undo_Click(object sender, RoutedEventArgs e)
         {
-            CommitFocusedTextBox();
+            WpfHelpers.CommitFocusedTextBox();
             ViewModel?.Undo();
         }
 
         void Redo_Click(object sender, RoutedEventArgs e)
         {
-            CommitFocusedTextBox();
+            WpfHelpers.CommitFocusedTextBox();
             ViewModel?.Redo();
-        }
-
-        static void CommitFocusedTextBox()
-        {
-            if (Keyboard.FocusedElement is TextBox textBox)
-                textBox.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
         }
 
         // ---------------------------------------------------------------------
