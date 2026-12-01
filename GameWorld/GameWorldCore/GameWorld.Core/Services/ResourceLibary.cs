@@ -50,7 +50,10 @@ namespace GameWorld.Core.Services
                     return;
 
                 _isInitialized = true;
-                _content = content;
+                // Its own content manager, not the one passed in: that one asks the first editor's services for the
+                // graphics device, and closing that editor's tab removes the device from them. Every shader loaded
+                // after that (the VFX editor's bloom, opened after a Texture Viewer was closed) then failed.
+                _content = new ContentManager(new SharedDeviceServices(graphicsDevice), content.RootDirectory);
                 _graphicsDevice = graphicsDevice;
 
                 // Load default resources
@@ -85,8 +88,20 @@ namespace GameWorld.Core.Services
             }
         }
 
+        // The shared device, for the content manager above
+        sealed class SharedDeviceServices(GraphicsDevice graphicsDevice) : IServiceProvider, IGraphicsDeviceService
+        {
+            public GraphicsDevice GraphicsDevice { get; } = graphicsDevice;
+            public event EventHandler<EventArgs>? DeviceCreated { add { } remove { } }
+            public event EventHandler<EventArgs>? DeviceDisposing { add { } remove { } }
+            public event EventHandler<EventArgs>? DeviceReset { add { } remove { } }
+            public event EventHandler<EventArgs>? DeviceResetting { add { } remove { } }
+            public object? GetService(Type serviceType) => serviceType == typeof(IGraphicsDeviceService) ? this : null;
+        }
+
         public void Reset()
         {
+            _content?.Dispose();
             foreach (var item in _cachedShaders)
                 item.Value.Dispose();
             _cachedShaders.Clear();
