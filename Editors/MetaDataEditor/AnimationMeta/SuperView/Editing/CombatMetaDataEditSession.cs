@@ -51,6 +51,7 @@ public sealed class CombatMetaDataEditSession
 
     public bool CanUndo => CurrentHistory?.Undo.Count > 0;
     public bool CanRedo => CurrentHistory?.Redo.Count > 0;
+    public bool IsGestureActive => _gestureActive;
 
     private DocumentHistory? CurrentHistory =>
         _currentOwner != null && _histories.TryGetValue(_currentOwner, out var history) ? history : null;
