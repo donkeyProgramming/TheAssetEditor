@@ -1147,6 +1147,10 @@
 
   "BmdEditor.Refresh": "刷新",
   "BmdEditor.Save": "保存",
+  "BmdEditor.Undo": "撤销",
+  "BmdEditor.Redo": "重做",
+  "BmdEditor.UndoTooltip": "撤销 (Ctrl+Z)",
+  "BmdEditor.RedoTooltip": "重做 (Ctrl+Y)",
   "BmdEditor.Open": "打开",
   "BmdEditor.OpenTooltip": "从已加载的 Pack 中选择一个 .bmd，或战场地图的 BMD .bin",
   "BmdEditor.Export": "导出",
