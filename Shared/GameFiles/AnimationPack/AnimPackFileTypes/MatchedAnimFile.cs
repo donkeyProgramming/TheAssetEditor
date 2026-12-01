@@ -12,6 +12,7 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes
         public NotifyAttr<bool> IsChanged { get; set; } = new NotifyAttr<bool>(false);
 
         uint _version;
+        byte[] _bytes = [];
         public List<MatchedAnimationTableEntry> Entries { get; set; } = new List<MatchedAnimationTableEntry>();
 
         public MatchedAnimFile(string fileName, byte[] bytes)
@@ -23,6 +24,7 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes
 
         public void CreateFromBytes(byte[] bytes)
         {
+            _bytes = (byte[])bytes.Clone();
             var chunk = new ByteChunk(bytes);
             _version = chunk.ReadUInt32();
             var count = chunk.ReadUInt32();
@@ -66,10 +68,8 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes
 
         }
 
-        public byte[] ToByteArray()
-        {
-            throw new NotImplementedException();
-        }
+        // Nothing edits Entries, so the file is written back as it was read
+        public byte[] ToByteArray() => (byte[])_bytes.Clone();
     }
 
     public class MatchedAnimationTableEntry
