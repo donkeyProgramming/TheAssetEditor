@@ -138,7 +138,7 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             }
             catch (Exception e)
             {
-                MessageBox.Show($"Unable to load skeleton '{skeletonPath}'\n\n" + e.Message);
+                _packFileUiProvider.ShowDialogBox($"Unable to load skeleton '{skeletonPath}'\n\n" + e.Message);
             }
         }
 
@@ -293,7 +293,7 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
             if (_techSkeletonNode.Skeleton.HasBoneScale())
             {
-                MessageBox.Show("Skeleton has scale, this needs to be baked before the skeleton can be saved");
+                _packFileUiProvider.ShowDialogBox("Skeleton has scale, this needs to be baked before the skeleton can be saved");
                 return false;
             }
 

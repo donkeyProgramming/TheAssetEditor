@@ -1,3 +1,4 @@
+using Moq;
 using System.IO;
 using AssetEditor.Services;
 using Editor.VisualSkeletonEditor.SkeletonEditor;
@@ -46,10 +47,30 @@ namespace Test.SkeletonEditor
             _dir = Path.Combine(Path.GetTempPath(), "SkeletonUnsaved_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Path.Combine(_dir, "animations", "skeletons"));
             File.WriteAllBytes(Path.Combine(_dir, SkeletonPath), _skeletonBytes);
+            WaitUntilReadable(Path.Combine(_dir, SkeletonPath));
 
             // No watcher: the tests raise the change themselves, so they don't depend on its timing
             _project = new SystemFolderContainer(_dir, new FileSystemAccess());
             _runner.PackFileService.AddContainer(_project, true);
+        }
+
+        // A virus scanner can hold a file it just saw written for a moment; reading it then fails with "being used by
+        // another process", which the editor reports as a failed load
+        static void WaitUntilReadable(string path)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (true)
+            {
+                try
+                {
+                    using var _ = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    return;
+                }
+                catch (IOException) when (clock.ElapsedMilliseconds < 5000)
+                {
+                    Thread.Sleep(20);
+                }
+            }
         }
 
         [TearDown]
@@ -67,6 +88,7 @@ namespace Test.SkeletonEditor
             var file = _runner.PackFileService.FindFile(SkeletonPath, _project)!;
             var absolutePath = Path.Combine(_dir, SkeletonPath);
             File.WriteAllBytes(absolutePath, _skeletonBytes);
+            WaitUntilReadable(absolutePath);
             file.DataSource = new FileSystemSource(absolutePath);
             _runner.ServiceProvider.GetRequiredService<IGlobalEventHub>().PublishGlobalEvent(new PackFileContainerFilesChangedOnDiskEvent(_project, [file]));
         }
@@ -145,6 +167,16 @@ namespace Test.SkeletonEditor
                 Assert.That(current, Is.SameAs(editor));
                 Assert.That(SkeletonToolHelpers.GetSkeletonNodeFromName("renamed", current.Bones), Is.Not.Null);
             }
+        }
+
+        // A skeleton that can't be read is reported through IStandardDialogs, so a test gets the mock, not a window
+        [Test]
+        public void A_skeleton_that_cant_be_read_is_reported_through_the_dialogs_service()
+        {
+            using (File.Open(Path.Combine(_dir, SkeletonPath), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                Open();
+
+            _runner.Dialogs.Verify(x => x.ShowDialogBox(It.Is<string>(m => m.StartsWith("Unable to load skeleton")), It.IsAny<string>()), Times.Once);
         }
 
         // After saving, the editor's file is the one in the folder project, so a later change to it on disk is noticed

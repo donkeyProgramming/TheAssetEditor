@@ -65,6 +65,13 @@ namespace AssetEditor.UiCommands
             var packContainer = _packFileContainerLoader.CreateFromPackFile(PackFileContainerType.Normal, packFilePath, false);
             var allFiles = packContainer.GetAllFiles();
 
+            var problem = FindDestinationProblem(destinationFolder, allFiles.Keys);
+            if (problem != null)
+            {
+                _standardDialogs.ShowDialogBox(problem, "Create project from Packfile");
+                return;
+            }
+
             foreach (var (relativePath, packFile) in allFiles)
             {
                 var absolutePath = Path.Combine(destinationFolder, relativePath);
@@ -91,6 +98,32 @@ namespace AssetEditor.UiCommands
             }
             _packFileService.SetEditablePack(systemContainer);
 
+        }
+
+        /// <summary>Why the pack's files can't be written into <paramref name="destinationFolder"/>, or null. Checked before
+        /// writing anything: a folder that already had files in it got them overwritten wherever the pack had the same path,
+        /// and a file standing where the pack needs a folder (issue #408) stopped the import halfway with an exception.</summary>
+        public static string? FindDestinationProblem(string destinationFolder, IEnumerable<string> relativePaths)
+        {
+            if (Directory.Exists(destinationFolder) && Directory.EnumerateFileSystemEntries(destinationFolder).Any())
+                return $"'{destinationFolder}' already has files or folders in it.\n\nCreate project from Packfile writes every file in the pack into the project folder, so pick an empty folder or make a new one.";
+
+            var files = relativePaths.Select(x => x.Replace('/', '\\').Trim('\\')).ToList();
+            var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var file in files)
+            {
+                for (var folder = Path.GetDirectoryName(file); !string.IsNullOrEmpty(folder); folder = Path.GetDirectoryName(folder))
+                {
+                    if (!folders.Add(folder))
+                        break;
+                }
+            }
+
+            var clashes = files.Where(folders.Contains).Take(10).ToList();
+            if (clashes.Count > 0)
+                return "The pack has a file and a folder with the same name, which can't both exist in a folder on disk:\n\n  " + string.Join("\n  ", clashes);
+
+            return null;
         }
     }
 }
