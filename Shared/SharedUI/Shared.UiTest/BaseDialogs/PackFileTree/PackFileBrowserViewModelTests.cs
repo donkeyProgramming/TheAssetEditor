@@ -43,7 +43,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
         [SetUp]
         public void Setup()
         {
-            _runner = new AssetEditorTestRunner();
+            _runner = new AssetEditorTestRunner([]);
             _runner.PackFileService.EnforceGameFilesMustBeLoaded = false;
             _packageFileService = _runner.PackFileService;
 
