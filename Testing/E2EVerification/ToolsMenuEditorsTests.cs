@@ -1,3 +1,5 @@
+using System.Reflection;
+using AssetEditor.Services;
 using CommonControls.Editors.AnimationPack;
 using CommonControls.Editors.TextEditor;
 using Editors.AnimationFragmentEditor;
@@ -52,7 +54,8 @@ namespace E2EVerification
         }
 
         // The Tools menu and the "which editor?" dialog show MenuBar.Tools.<editor>, so a Chinese or French UI names
-        // every editor in its own language, including the file-type views that only the dialog lists
+        // every editor in its own language, including the file-type views that only the dialog lists. It checks every
+        // id the plugins declare, not just the registered editors, because Twui only registers under a debugger.
         [TestCase("en")]
         [TestCase("cn")]
         [TestCase("fr")]
@@ -61,8 +64,14 @@ namespace E2EVerification
             var runner = new AssetEditorTestRunner();
             var localization = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
             localization.LoadLanguage(language);
-            var editors = runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos();
-            var unnamed = editors.Select(x => EditorNames.LanguageKey(x.Id)).Where(key => localization.Get(key) == key).ToList();
+            var declared = BuiltInPlugins.Load()
+                .SelectMany(x => x.GetType().GetFields(BindingFlags.Public | BindingFlags.Static))
+                .Where(x => x.FieldType == typeof(EditorId))
+                .Select(x => (EditorId)x.GetValue(null)!)
+                .ToList();
+            Assert.That(declared, Has.Count.GreaterThan(20));
+
+            var unnamed = declared.Select(EditorNames.LanguageKey).Where(key => localization.Get(key) == key).ToList();
             Assert.That(unnamed, Is.Empty);
         }
 
