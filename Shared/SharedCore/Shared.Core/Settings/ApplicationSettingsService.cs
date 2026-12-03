@@ -46,6 +46,10 @@ namespace Shared.Core.Settings
         // aren't loaded are kept as they are.
         public Dictionary<string, JsonElement> Plugins { get; set; } = [];
 
+        // Ids of the folder plugins turned off in Settings > Plugins. A plugin that isn't listed loads, so one the user
+        // drops into the Plugins folder is on. Read before the services are built (PluginCatalog).
+        public List<string> DisabledPlugins { get; set; } = [];
+
         // Fields this version doesn't have: retired ones a plugin can migrate (IMigratesRetiredSettings), or ones
         // a newer version added. Written back unchanged.
         [JsonExtensionData]
