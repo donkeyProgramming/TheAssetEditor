@@ -304,7 +304,9 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       `BuiltInPluginsTests`. To disable just the second plugin, the check has to move before the service
       provider is built, since by then its services are already registered.
 - [ ] Settings > Plugins, with each plugin's enabled state saved in settings.
-- [ ] Clear AssetEditor folder leaves the `Plugins` folder alone.
+- [x] Clear AssetEditor folder leaves the `Plugins` folder alone. `ApplicationFolderCleaner` deletes each entry
+      of `%USERPROFILE%\AssetEditor` except `Plugins`, and skips what it can't delete, such as the open log file.
+      Before, one locked file stopped the delete partway through, silently.
 
 ### Phase 5 — All editors as plugins
 
