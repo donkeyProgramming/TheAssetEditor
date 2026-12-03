@@ -206,12 +206,16 @@ namespace AssetEditor.ViewModels
                 .GetEditorInfos()
                 .Where(x => x.ShowInToolsMenu)
                 .GroupBy(x => x.ToolsMenuSection)
-                .OrderBy(x => x.Key);
+                .OrderBy(x => x.Key, ToolsMenuSection.Comparer);
 
             foreach (var section in sections)
             {
                 if (section.Key != ToolsMenuSection.Top)
-                    Editors.Add(new ToolsMenuSectionHeaderViewModel(_localizationManager.Get($"MenuBar.Tools.Section.{section.Key}")));
+                {
+                    var key = ToolsMenuSection.LanguageKey(section.Key);
+                    var title = _localizationManager.Get(key);
+                    Editors.Add(new ToolsMenuSectionHeaderViewModel(title == key ? section.Key : title));
+                }
 
                 foreach (var item in section.OrderBy(x => x.DisplayName))
                     Editors.Add(new EditorShortcutViewModel(item, _uiCommandFactory) { DisplayName = _localizationManager.GetEditorName(item) });
