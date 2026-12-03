@@ -15,7 +15,7 @@ namespace Test.AnimationMeta
     {
         public static (AssetEditorTestRunner Runner, IPackFileContainer Output, SuperViewViewModel SuperView) Open()
         {
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new AnimationMetaPlugin()]);
             runner.CreateCaContainer();
             var output = runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), true)!;
 

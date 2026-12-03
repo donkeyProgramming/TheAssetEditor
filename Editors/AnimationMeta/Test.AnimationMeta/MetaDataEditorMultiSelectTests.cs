@@ -15,7 +15,7 @@ namespace Test.AnimationMeta
         {
             // Arrange
             var packFile = PathHelper.GetDataFile("Throt.pack");
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new AnimationMetaPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(packFile, true);
 
@@ -57,7 +57,7 @@ namespace Test.AnimationMeta
         {
             // Arrange
             var packFile = PathHelper.GetDataFile("Throt.pack");
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new AnimationMetaPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(packFile, true);
 
@@ -86,7 +86,7 @@ namespace Test.AnimationMeta
         {
             // Arrange
             var packFile = PathHelper.GetDataFile("Throt.pack");
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new AnimationMetaPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(packFile, true);
 
@@ -115,7 +115,7 @@ namespace Test.AnimationMeta
         {
             // Arrange
             var packFile = PathHelper.GetDataFile("Throt.pack");
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new AnimationMetaPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(packFile, true);
 
@@ -152,7 +152,7 @@ namespace Test.AnimationMeta
         {
             // Arrange
             var packFile = PathHelper.GetDataFile("Throt.pack");
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new AnimationMetaPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(packFile, true);
 
@@ -189,7 +189,7 @@ namespace Test.AnimationMeta
         {
             // Arrange
             var packFile = PathHelper.GetDataFile("Throt.pack");
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new AnimationMetaPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(packFile, true);
 
@@ -223,7 +223,7 @@ namespace Test.AnimationMeta
         {
             // Arrange
             var packFile = PathHelper.GetDataFile("Throt.pack");
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new AnimationMetaPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(packFile, true);
 
@@ -250,7 +250,7 @@ namespace Test.AnimationMeta
         {
             // Arrange
             var packFile = PathHelper.GetDataFile("Throt.pack");
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new AnimationMetaPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(packFile, true);
 
@@ -277,7 +277,7 @@ namespace Test.AnimationMeta
         {
             // Arrange
             var packFile = PathHelper.GetDataFile("Throt.pack");
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new AnimationMetaPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(packFile, true);
 
