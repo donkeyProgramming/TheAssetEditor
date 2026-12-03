@@ -16,7 +16,8 @@ own folder, the .sln and one `ProjectReference` in `AssetEditor/AssetEditor.cspr
 | Every registration point below | `PluginInfo.DependsOn`. A plugin that needs another references its project |
 | Per-plugin settings, stored in `ApplicationSettings.json` | A Settings window page for plugin settings |
 | Per-plugin `Language_*.json` | Failure isolation. A plugin that throws while registering stops startup |
-| Tests that boot core plus chosen plugins | Settings > Plugins, enable/disable, built-for version |
+| Tests that boot core plus chosen plugins | |
+| Settings > Plugins: version, built-for version, status, and turning folder plugins off | |
 | | A help page URL. Plugin name and version in the exception report |
 
 ## Start from the sample

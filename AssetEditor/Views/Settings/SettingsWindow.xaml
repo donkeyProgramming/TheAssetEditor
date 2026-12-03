@@ -13,11 +13,14 @@
         ResizeMode="NoResize">
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <local:SettingsView Grid.Row="0" />
+        <!-- Scrolls once the settings are taller than the screen; the code-behind caps the window's height -->
+        <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <local:SettingsView />
+        </ScrollViewer>
         <Button Grid.Row="1" Content="{loc:Loc SettingsWindow.SaveButton}" Width="75" Margin="2, 10, 8, 2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Command="{Binding SaveCommand}"  Click="Button_Click"/>
     </Grid>
 

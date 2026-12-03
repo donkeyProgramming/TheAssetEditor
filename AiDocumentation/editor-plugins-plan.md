@@ -310,7 +310,14 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       (`EditorDatabase.Register` throws), and a duplicate `PluginInfo` id is only caught by
       `BuiltInPluginsTests`. To disable just the second plugin, the check has to move before the service
       provider is built, since by then its services are already registered.
-- [ ] Settings > Plugins, with each plugin's enabled state saved in settings.
+- [x] Settings > Plugins, with each plugin's enabled state saved in settings. A Plugins section at the end of the
+      Settings window lists every `PluginRecord` in the `PluginCatalog`: name, version, built-for version, source
+      (Built-in, or the last two folders with the full path as tooltip), and status with its message and warnings
+      under it. Folder plugins have a checkbox that writes `ApplicationSettings.DisabledPlugins` on Save. Built-in
+      ones show checked and can't be changed until Phase 5. A line saying changes apply on restart appears once a
+      checkbox differs from startup, and one plain line says plugins have the same access as AE. The window now
+      stops at the screen's height and scrolls, because the list made it taller than a 1080p screen.
+      `PluginListViewModelTests` (E2E) covers it.
 - [x] Clear AssetEditor folder leaves the `Plugins` folder alone. `ApplicationFolderCleaner` deletes each entry
       of `%USERPROFILE%\AssetEditor` except `Plugins`, and skips what it can't delete, such as the open log file.
       Before, one locked file stopped the delete partway through, silently.

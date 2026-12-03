@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Xna.Framework;
 using Shared.Core.Misc;
+using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.Ui.BaseDialogs.ColourPickerButton;
@@ -40,10 +41,13 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] private bool _enableDirectPackEditing;
         [ObservableProperty] private bool _backupPacksOnFirstSave;
 
-        public SettingsViewModel(ApplicationSettingsService settingsService, LocalizationManager localizationManager)
+        public PluginListViewModel PluginList { get; }
+
+        public SettingsViewModel(ApplicationSettingsService settingsService, LocalizationManager localizationManager, PluginCatalog? pluginCatalog = null)
         {
             _settingsService = settingsService;
             _localizationManager = localizationManager;
+            PluginList = new PluginListViewModel(pluginCatalog, settingsService.CurrentSettings, localizationManager);
 
             AvailableLangauges = new ObservableCollection<string>(_localizationManager.GetPossibleLanguages());
             SelectedLanguage = _localizationManager.SelectedLangauge;
@@ -97,6 +101,7 @@ namespace AssetEditor.ViewModels
             _settingsService.CurrentSettings.CameraControlMode = SelectedCameraMode;
             _settingsService.CurrentSettings.EnableDirectPackEditing = EnableDirectPackEditing;
             _settingsService.CurrentSettings.BackupPacksOnFirstSave = BackupPacksOnFirstSave;
+            PluginList.ApplyTo(_settingsService.CurrentSettings);
 
             foreach (var item in GameDirectores)
                 _settingsService.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(item.GameType, item.Path));
