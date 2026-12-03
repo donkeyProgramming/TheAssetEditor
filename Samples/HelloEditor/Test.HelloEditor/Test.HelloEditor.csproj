@@ -32,4 +32,15 @@
         <Using Include="NUnit.Framework" />
     </ItemGroup>
 
+    <!-- HelloPluginManifestTests read the plugin's own output folder, where Editors/Plugin.props writes plugin.json -->
+    <Target Name="RecordHelloPluginOutputFolder" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="ResolveProjectReferences">
+        <ItemGroup>
+            <_HelloPluginOutput Include="@(_ResolvedProjectReferencePaths)" Condition="'%(Filename)' == 'Editors.HelloEditor'" />
+            <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+                <_Parameter1>HelloPluginOutputFolder</_Parameter1>
+                <_Parameter2>@(_HelloPluginOutput->'%(RootDir)%(Directory)')</_Parameter2>
+            </AssemblyAttribute>
+        </ItemGroup>
+    </Target>
+
 </Project>
