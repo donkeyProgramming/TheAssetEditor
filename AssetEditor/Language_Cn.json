@@ -845,33 +845,6 @@
   "AnimationPack.ContextMenu.Remove": "移除",
   "AnimationPack.ContextMenu.CopyFullPath": "复制完整路径",
 
-  "FbxSettings.SkeletonFile": "骨架文件:",
-  "FbxSettings.SkeletonName": "骨架名称:",
-  "FbxSettings.BrowseAnim": "浏览 .ANIM...",
-  "FbxSettings.AttemptAutoRig": "尝试自动绑定",
-  "FbxSettings.Import": "导入",
-  "FbxSettings.Cancel": "取消",
-  "FbxSettings.NotImplementedYet": "尚未实现",
-  "FbxSettings.Tooltips.SkeletonNameLine1": "存储在 .FBX 文件中的骨架名称",
-  "FbxSettings.Tooltips.SkeletonNameLine2": "用于 .rigid_model_v2",
-  "FbxSettings.Tooltips.SkeletonNameLine3": "如需要请手动输入名称。",
-
-  "FbxFileInfo.Header": "文件信息",
-  "FbxFileInfo.FileName": "文件名",
-  "FbxFileInfo.SdkVersion": "SDK 版本",
-  "FbxFileInfo.Units": "单位",
-  "FbxFileInfo.NodeCount": "节点数量",
-  "FbxFileInfo.MeshCount": "网格数量",
-  "FbxFileInfo.MaterialCount": "材质数量",
-  "FbxFileInfo.AnimationCount": "动画数量",
-  "FbxFileInfo.BoneCount": "骨骼数量",
-  "FbxFileInfo.DeformationData": "变形数据",
-
-  "FbxAnimationPanel.Header": "动画信息",
-  "FbxAnimationPanel.ApplyWeighting": "应用权重",
-  "FbxAnimationPanel.Skeleton": "骨架",
-  "FbxAnimationPanel.Browse": "浏览...",
-
   "Dialog.Filter.Browse": "浏览",
   "Dialog.Filter.Hide": "隐藏",
 
@@ -1189,8 +1162,6 @@
   "KitbashTool.BloodView.BloodMapTexture": "纹理 - 血液贴图",
 
   "AnimationReTarget.BoneSettings.Title": "骨骼设置:",
-  "FbxSettingsDialog.Import": "导入",
-  "FbxSettingsDialog.Cancel": "取消",
 
   "PackFileCache.InvalidReason.Title": "需要重建缓存",
   "PackFileCache.InvalidReason.NotFound": "未找到 {0} 的缓存。首次构建缓存 - 这可能需要一些时间。",
