@@ -61,7 +61,7 @@ namespace Editors.Reports.Files
         {
             var fileList = files.ToList();
             var firstSource = fileList[0].Source;
-            var packResult = new PackResult(packName, ReadPackHeader(firstSource.Parent.FilePath))
+            var packResult = new PackResult(packName, ReadPackHeader(firstSource.Parent.FilePath, firstSource.Parent.GameType))
             {
                 Files = fileList.Count
             };
@@ -124,11 +124,11 @@ namespace Editors.Reports.Files
             return packResult;
         }
 
-        private static PackHeaderInfo ReadPackHeader(string filePath)
+        private static PackHeaderInfo ReadPackHeader(string filePath, GameTypeEnum game)
         {
             using var stream = File.Open(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             using var reader = new BinaryReader(stream);
-            var header = PackFileSerializerLoader.ReadHeader(reader);
+            var header = PackFileSerializerLoader.ReadHeader(reader, game);
 
             return new PackHeaderInfo(
                 header.Version.ToString(),

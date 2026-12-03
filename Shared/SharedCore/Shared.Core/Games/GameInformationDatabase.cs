@@ -1,4 +1,6 @@
-﻿namespace Shared.Core.Games
+﻿using Shared.Core.PackFiles.Models;
+
+namespace Shared.Core.Games
 {
     public enum GameTypeEnum
     {
@@ -41,7 +43,9 @@
         PFH3,
         PFH4,
         PFH5,
-        PFH6
+        PFH6,
+        PFH7,
+        PFH8
     }
 
     public enum WsModelVersion
@@ -65,6 +69,7 @@
         public required GameTypeEnum Type { get; init; }
         public required string DisplayName { get; init; }
         public required PackFileVersion PackFileVersion { get; init; }
+        public PackFileVersion? ModPackFileVersion { get; init; }
         public CompressionFormat DefaultCompressionFormat { get; init; } = CompressionFormat.None;
         // How CA compresses certain file types, file types not listed use the default format
         public Dictionary<CompressionFormat, List<string>> FileTypeCompressionFormats { get; init; } = [];
@@ -74,6 +79,14 @@
         public WsModelVersion? WsModelVersion { get; init; }
         public GameBnkVersion BankGeneratorVersion { get; init; } = GameBnkVersion.Unsupported;
         public WwiseProjectId WwiseProjectId { get; init; } = WwiseProjectId.Unsupported;
+
+        public PackFileVersion GetPackFileVersion(PackFileCAType type)
+        {
+            if (type == PackFileCAType.MOD && ModPackFileVersion.HasValue)
+                return ModPackFileVersion.Value;
+            else
+                return PackFileVersion;
+        }
 
         public List<CompressionFormat> GetCompressionFormats() => FileTypeCompressionFormats.Keys
             .Append(DefaultCompressionFormat)
@@ -148,6 +161,8 @@
                 Type = GameTypeEnum.Troy,
                 DisplayName = "Troy",
                 PackFileVersion = PackFileVersion.PFH5,
+                // Mod packs are PFH6 in Troy per RPFM
+                ModPackFileVersion = PackFileVersion.PFH6,
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
                 WsModelVersion = WsModelVersion.Unknown,
             };

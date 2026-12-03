@@ -146,7 +146,7 @@ namespace Shared.Core.PackFiles.Utility
             var gameInformation = GameInformationDatabase.GetGameById(game);
             var appearsCompatible = true;
 
-            if (packContainer.Header.Version != gameInformation.PackFileVersion)
+            if (packContainer.Header.Version != gameInformation.GetPackFileVersion(packContainer.Header.PackFileType))
                 appearsCompatible = false;
             else
             {
@@ -222,8 +222,9 @@ namespace Shared.Core.PackFiles.Utility
             IDuplicateFileResolver packfileResolver = new CaPackDuplicateFileResolver();
             if (manifestFileFound == false)
             {
-                _logger.Here().Warning($"Loading pack files for {gameName}, which does not uses manifest.txt. If there are MODs in the game folder, this might cause issues!");
+                _logger.Here().Warning($"Loading pack files for {gameName} without manifest.txt. Mod packs are skipped.");
                 packfileResolver = new CustomPackDuplicateFileResolver(_messageDialogs);
+                fullPackFilePaths = fullPackFilePaths.Where(path => !IsModPack(path, gameEnum)).ToList();
             }
 
             var container = CreateFromCollection(PackFileContainerType.Database, gameDataFolder, fullPackFilePaths, $"All Game Packs - {gameName}", true, packfileResolver, gameEnum);
@@ -231,6 +232,17 @@ namespace Shared.Core.PackFiles.Utility
             container.PackFileSettings.GameVersion = gameEnum;
             container.SaveSettings();
             return container;
+        }
+
+        private static bool IsModPack(string packFilePath, GameTypeEnum game)
+        {
+            using var stream = File.OpenRead(packFilePath);
+            using var reader = new BinaryReader(stream, Encoding.ASCII);
+            var isModPack = PackFileSerializerLoader.ReadHeader(reader, game).PackFileType == PackFileCAType.MOD;
+            if (isModPack)
+                _logger.Here().Information($"Skipping mod pack '{packFilePath}' as it is in the game folder and there is no manifest.txt.");
+
+            return isModPack;
         }
 
         public IPackFileContainer CreateFromCollection(PackFileContainerType type, string packFileSystemPath, List<string> fullPackFilePaths, string createdPackFileName, bool loadAsReadOnly, IDuplicateFileResolver duplicateFileResolver, GameTypeEnum game)

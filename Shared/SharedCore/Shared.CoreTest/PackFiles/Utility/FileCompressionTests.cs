@@ -58,6 +58,62 @@ namespace Shared.CoreTest.PackFiles.Utility
             }
         }
 
+        [Test]
+        public void TestCompressAndDecompressWithoutUncompressedSizePrefix()
+        {
+            var data = Encoding.ASCII.GetBytes(string.Concat(Enumerable.Range(0, 20_000).Select(i => $"line {i}{Environment.NewLine}")));
+
+            foreach (var compressionFormat in Enum.GetValues<CompressionFormat>().Where(compressionFormat => compressionFormat != CompressionFormat.None))
+            {
+                var compressedData = FileCompression.Compress(data, compressionFormat, false);
+                var decompressedData = FileCompression.Decompress(compressedData, data.Length, compressionFormat, false);
+
+                Assert.That(decompressedData, Is.EqualTo(data), $"[{compressionFormat}] content mismatch after round-trip");
+                Assert.That(compressedData, Is.Not.EqualTo(FileCompression.Compress(data, compressionFormat)), $"[{compressionFormat}] still has the uncompressed size prefix");
+            }
+        }
+
+        [Test]
+        public void Compress_Lz4WithoutUncompressedSizePrefix_IsFrameWithContentChecksum()
+        {
+            var data = Encoding.ASCII.GetBytes(new string('A', 10_000));
+
+            var compressedData = FileCompression.Compress(data, CompressionFormat.Lz4, false);
+
+            // Magic number, then the frame descriptor with linked blocks (bit 5 clear), no content size (bit 3 clear), a content checksum (bit 2) and 64KB blocks
+            Assert.That(compressedData.Take(6), Is.EqualTo(new byte[] { 0x04, 0x22, 0x4D, 0x18, 0x44, 0x40 }));
+        }
+
+        [TestCase(CompressionFormat.Lz4)]
+        [TestCase(CompressionFormat.Zstd)]
+        [TestCase(CompressionFormat.Lzma1)]
+        public void Decompress_WithoutUncompressedSizePrefix_OutputSizeLargerThanData_Throws(CompressionFormat compressionFormat)
+        {
+            var data = Encoding.ASCII.GetBytes(new string('A', 1_000));
+            var compressedData = FileCompression.Compress(data, compressionFormat, false);
+
+            Assert.That(() => FileCompression.Decompress(compressedData, data.Length + 500, compressionFormat, false), Throws.Exception);
+        }
+
+        [TestCase((byte)0, CompressionFormat.None)]
+        [TestCase((byte)1, CompressionFormat.Lz4)]
+        [TestCase((byte)2, CompressionFormat.Zstd)]
+        [TestCase((byte)3, CompressionFormat.Lzma1)]
+        [TestCase((byte)255, CompressionFormat.Lzma1)]
+        public void GetCompressionFormatFromId(byte compressionFormatId, CompressionFormat expectedCompressionFormat)
+        {
+            Assert.That(FileCompression.GetCompressionFormatFromId(compressionFormatId), Is.EqualTo(expectedCompressionFormat));
+        }
+
+        [TestCase(CompressionFormat.None, (byte)0)]
+        [TestCase(CompressionFormat.Lz4, (byte)1)]
+        [TestCase(CompressionFormat.Zstd, (byte)2)]
+        [TestCase(CompressionFormat.Lzma1, (byte)3)]
+        public void GetCompressionFormatId(CompressionFormat compressionFormat, byte expectedCompressionFormatId)
+        {
+            Assert.That(FileCompression.GetCompressionFormatId(compressionFormat), Is.EqualTo(expectedCompressionFormatId));
+        }
+
         [TestCase("folder\\file.material", CompressionFormat.Lz4)]
         [TestCase("folder\\file.collision", CompressionFormat.Lz4)]
         [TestCase("folder\\file.xml", CompressionFormat.None)]

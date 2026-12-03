@@ -400,7 +400,8 @@ namespace Shared.Core.PackFiles.Models.Containers
                 SaveUtility.CreateFileBackup(path);
 
             // Build a transient PackFileContainer with in-memory data for serialization
-            var transientContainer = PackFileContainer.CreatePackFile(Name, path, effectiveGameInformation.PackFileVersion);
+            var transientContainer = PackFileContainer.CreatePackFile(Name, path);
+            transientContainer.Header.Version = effectiveGameInformation.GetPackFileVersion(transientContainer.Header.PackFileType);
             transientContainer.PackFileSettings.GameVersion = PackFileSettings.GameVersion;
             transientContainer.PackFileSettings.IgnoredFilesWhenSerializing = new ObservableCollection<string>(PackFileSettings.IgnoredFilesWhenSerializing);
             transientContainer.PackFileSettings.EnablePackFileCorruptionDetection = PackFileSettings.EnablePackFileCorruptionDetection;

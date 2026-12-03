@@ -109,12 +109,11 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         }
 
         [Test]
-        public void SaveToDisk_UntouchedFiles_StoredBytesUnchanged_EditedFilesFollowCompressionRules()
+        public void SaveToDisk_AllFilesFollowSelectedGamesCompressionRules()
         {
             var pack = LoadFromDisk(_packPath);
-            var storedBefore = s_files.ToDictionary(x => x.Path, x => StoredBytes(pack, x.Path));
 
-            // An uncompressed entry, as RPFM stores most files; AE's rules would compress a .lua
+            // An untouched uncompressed entry must also follow the selected game's compression rules.
             var blobPath = Path.Combine(_dir, "blob.bin");
             var luaContent = new string('S', 600);
             File.WriteAllText(blobPath, luaContent);
@@ -125,11 +124,11 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             pack.SaveToDisk(_packPath, false, s_wh3);
 
             var reloaded = LoadFromDisk(_packPath);
-            foreach (var (path, _) in s_files)
-                Assert.That(StoredBytes(reloaded, path), Is.EqualTo(storedBefore[path]), path);
+            foreach (var (path, content) in s_files)
+                Assert.That(ReadText(reloaded, path), Is.EqualTo(content), path);
 
             var lua = (PackedFileSource)reloaded.FindFile(@"script\mymod.lua")!.DataSource;
-            Assert.That(lua.IsCompressed, Is.False);
+            Assert.That(lua.CompressionFormat, Is.EqualTo(CompressionFormat.Zstd));
             Assert.That(ReadText(reloaded, @"script\mymod.lua"), Is.EqualTo(luaContent));
 
             var edited = (PackedFileSource)reloaded.FindFile(@"script\edited.lua")!.DataSource;
@@ -157,9 +156,25 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             }
         }
 
-        private static byte[] StoredBytes(PackFileContainer pack, string path)
+        [TestCase(CompressionFormat.Lzma1)]
+        [TestCase(CompressionFormat.Lz4)]
+        [TestCase(CompressionFormat.Zstd)]
+        public void ReadData_UsesSelectedGamesPayloadLayoutWithoutDetectingAnAlternative(CompressionFormat format)
         {
-            return ((PackedFileSource)pack.FindFile(path)!.DataSource).ReadDataWithoutDecompressing();
+            var content = Encoding.ASCII.GetBytes(new string('A', 5000));
+            var path = Path.Combine(_dir, "compressed.bin");
+            var prefixed = FileCompression.Compress(content, format, true);
+            File.WriteAllBytes(path, prefixed);
+            var parent = new PackedFileSourceParent { FilePath = path, GameType = GameTypeEnum.Warhammer3 };
+            var source = new PackedFileSource(parent, 0, prefixed.Length, false, true, format, (uint)content.Length);
+
+            Assert.That(source.ReadData(), Is.EqualTo(content));
+
+            var prefixless = FileCompression.Compress(content, format, false);
+            File.WriteAllBytes(path, prefixless);
+            source = new PackedFileSource(parent, 0, prefixless.Length, false, true, format, (uint)content.Length);
+
+            Assert.That(() => source.ReadData(), Throws.Exception);
         }
 
         // Mirrors PackFileContainerLoader.CreateFromPackFile

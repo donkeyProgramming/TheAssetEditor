@@ -8,7 +8,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
 {
     internal class PackFileSerializerLoaderPfh6Tests
     {
-        // As in Pharaoh Dynasties' data\_.pack: 24-byte header, u32 timestamp, 280-byte subheader,
+        // PFH6 has a 24-byte header and u32 timestamp,
         // then per file: u32 size, u8 is_compressed, zero-terminated path
         internal static byte[] CreatePfh6Pack(params (string Path, byte[] Data)[] files)
         {
@@ -33,11 +33,6 @@ namespace Shared.CoreTest.PackFiles.Serialization
             writer.Write((uint)files.Length);
             writer.Write((uint)index.Length);
             writer.Write(0u);                               // timestamp
-            var subheader = new byte[280];
-            BitConverter.GetBytes(0x12345678u).CopyTo(subheader, 0);
-            BitConverter.GetBytes(1u).CopyTo(subheader, 4);
-            Encoding.ASCII.GetBytes("CA-TOOL").CopyTo(subheader, 16);
-            writer.Write(subheader);
             writer.Write(index.ToArray());
             foreach (var (_, data) in files)
                 writer.Write(data);

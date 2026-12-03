@@ -41,6 +41,13 @@ namespace Shared.Core.PackFiles.Models.FileSources
         public uint UncompressedSize { get; set; }
         public PackedFileSourceParent Parent { get; set; }
 
+        // In PFH5 files (and Troy PFH6 entries which for some reason are in the PFH5 format), compressed data
+        // starts with its 4 byte uncompressed size. In PFH6, 7, and 8 files the uncompressed size is in the
+        // pack's index instead, so the compressed data starts straight away. This uses the game's pack version,
+        // which is PFH5 for Troy, so Troy's PFH6 mod packs correctly have the prefix.
+        private bool HasUncompressedSizePrefix => !GameInformationDatabase.Games.TryGetValue(Parent.GameType, out var game)
+            || game.PackFileVersion < PackFileVersion.PFH6;
+
         public PackedFileSource(
             PackedFileSourceParent parent,
             long offset,
@@ -77,7 +84,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
 
             if (IsCompressed)
             {
-                data = FileCompression.Decompress(data, (int)UncompressedSize, CompressionFormat);
+                data = FileCompression.Decompress(data, (int)UncompressedSize, CompressionFormat, HasUncompressedSizePrefix);
                 if (data.Length != UncompressedSize)
                     throw new InvalidDataException($"Decompressed bytes {data.Length:N0} does not match the expected uncompressed bytes {UncompressedSize:N0}.");
             }
@@ -109,7 +116,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
 
                     if (IsCompressed)
                     {
-                        data = FileCompression.Decompress(data, size, CompressionFormat);
+                        data = FileCompression.Decompress(data, size, CompressionFormat, HasUncompressedSizePrefix);
                         if (data.Length != size)
                             throw new InvalidDataException($"Decompressed bytes {data.Length:N0} does not match the expected uncompressed bytes {size:N0}.");
                     }

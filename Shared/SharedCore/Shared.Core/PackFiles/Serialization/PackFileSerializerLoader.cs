@@ -17,6 +17,8 @@ namespace Shared.Core.PackFiles.Serialization
             (PackFileVersion.PFH4,  "PFH4"),
             (PackFileVersion.PFH5,  "PFH5"),
             (PackFileVersion.PFH6,  "PFH6"),
+            (PackFileVersion.PFH7,  "PFH7"),
+            (PackFileVersion.PFH8,  "PFH8"),
         };
 
         public static string ToString(PackFileVersion versionEnum) => s_values.First(x => x.EnumValue == versionEnum).StringValue;
@@ -27,13 +29,17 @@ namespace Shared.Core.PackFiles.Serialization
     {
         static readonly ILogger s_logger = Logging.CreateStatic(typeof(PackFileSerializerLoader));
 
-        internal static PackFileContainer Load(string packFileSystemPath, long packFileSize, BinaryReader reader, IDuplicateFileResolver duplicatePackFileResolver, GameTypeEnum game)
+        internal static PackFileContainer Load(string packFileSystemPath,
+            long packFileSize,
+            BinaryReader reader,
+            IDuplicateFileResolver duplicatePackFileResolver,
+            GameTypeEnum game)
         {
             try
             {
                 var fileNameBuffer = new byte[1024];
                 var name = Path.GetFileNameWithoutExtension(packFileSystemPath);
-                var header = ReadHeader(reader);
+                var header = ReadHeader(reader, game);
                 var output = PackFileContainer.CreatePackFile(name, packFileSystemPath, header);
                 output.OriginalLoadByteSize = packFileSize;
 
@@ -50,7 +56,12 @@ namespace Shared.Core.PackFiles.Serialization
                 };
 
                 var offset = output.Header.DataStart;
-                var headerVersion = output.Header.Version;
+
+                // Troy PFH6 packs have PFH5 style file entries
+                var entryVersion = header.Version;
+                if (header.Version == PackFileVersion.PFH6 && game == GameTypeEnum.Troy)
+                    entryVersion = PackFileVersion.PFH5;
+
                 for (var i = 0; i < output.Header.FileCount; i++)
                 {
                     uint size;
@@ -62,17 +73,43 @@ namespace Shared.Core.PackFiles.Serialization
                     if (output.Header.HasIndexWithTimeStamp)
                         reader.ReadUInt32();
 
-                    var isCompressed = false;
-                    if (headerVersion == PackFileVersion.PFH5 || headerVersion == PackFileVersion.PFH6)
-                        isCompressed = reader.ReadBoolean();
+                    // From PFH7 the data's offset is rounded up to a multiple of this if it's not 0
+                    byte alignment = 0;
+                    if (entryVersion >= PackFileVersion.PFH7)
+                        alignment = reader.ReadByte();
+
+                    // In PFH8 padding is added to the data's offset after it has been aligned
+                    ushort padding = 0;
+                    if (entryVersion >= PackFileVersion.PFH8)
+                        padding = reader.ReadUInt16();
+
+                    // In PFH5 this is a generic flag for compression.
+                    // From PFH6 this is the compression format itself.
+                    byte compressionFormatId = 0;
+                    if (entryVersion >= PackFileVersion.PFH5)
+                        compressionFormatId = reader.ReadByte();
+
+                    var isCompressed = compressionFormatId != 0;
+
+                    // From PFH6 this is only present if the file is compressed and
+                    // the compressed data does not start with it as it does before PFH6
+                    uint uncompressedSize = 0;
+                    if (isCompressed && entryVersion >= PackFileVersion.PFH6)
+                        uncompressedSize = reader.ReadUInt32();
 
                     var fullPackedFileName = IOFunctions.ReadZeroTerminatedAscii(reader, fileNameBuffer).ToLower();
                     var packFileName = Path.GetFileName(fullPackedFileName);
                     var isEncrypted = output.Header.HasEncryptedData;
 
+                    if (alignment != 0)
+                        offset = (offset + alignment - 1) / alignment * alignment;
+
+                    offset += padding;
+
                     var compressionFormat = CompressionFormat.None;
-                    uint uncompressedSize = 0;
-                    if (isCompressed)
+                    if (isCompressed && entryVersion >= PackFileVersion.PFH6)
+                        compressionFormat = FileCompression.GetCompressionFormatFromId(compressionFormatId);
+                    else if (isCompressed)
                     {
                         var fileHeader = DetectCompressionInfo(reader, offset, size, isEncrypted, game);
                         using var compressionStream = new MemoryStream(fileHeader, false);
@@ -114,7 +151,7 @@ namespace Shared.Core.PackFiles.Serialization
             }
         }
 
-        public static PFHeader ReadHeader(BinaryReader reader)
+        public static PFHeader ReadHeader(BinaryReader reader, GameTypeEnum game)
         {
             var fileNameBuffer = new byte[1024];
 
@@ -141,29 +178,24 @@ namespace Shared.Core.PackFiles.Serialization
                 header.Buffer = reader.ReadBytes(8);
                 // Uint64 timestamp
             }
-            else if (header.Version == PackFileVersion.PFH4 || header.Version == PackFileVersion.PFH5)
+            else if (header.Version >= PackFileVersion.PFH4)
             {
-                if (header.HasExtendedHeader)
-                    header.Buffer = reader.ReadBytes(24);
+                // We ignore HasExtendedHeader (RPFM doesn't for some reason) as it's only used in Arena which is
+                // no longer a game, no pack in any PFH4 game (Warhammer, Attila, Rome II, Thrones of Britannia)
+                // has it set and in the PFH5 games the only packs with it set are data_special.pack in Pharaoh
+                // and Pharaoh Dynasties, and their indexes and data don't actually have any extra header bytes.
+                // Troy and Pharaoh's executables never test the flag when they read the header and the index.
+                //if (header.HasExtendedHeader)
+                //    header.Buffer = reader.ReadBytes(24);
+
+                // Only Troy has PFH6 packs with a 280 byte subheader after the timestamp. PFH6 packs for other games have no subheader.
+                if (header.Version == PackFileVersion.PFH6 && game == GameTypeEnum.Troy)
+                    header.Buffer = reader.ReadBytes(4 + 280);
                 else
                     header.Buffer = reader.ReadBytes(4);
-
-                // Uint32 timestamp
-                // output.HasExtendedHeader 20 bytes missing? Used by Arena, we dont care
-            }
-            else if (header.Version == PackFileVersion.PFH6)
-            {
-                header.Buffer = reader.ReadBytes(284);
-
-                // game_version u32
-                // build_number u32
-                // authoring_tool char 44
-                // extra_subheader_data u32, not used 
             }
             else
-            {
                 throw new Exception($"Unknown packfile type {header.PackFileType}");
-            }
 
             for (var i = 0; i < header.ReferenceFileCount; i++)
                 header.DependantFiles.Add(IOFunctions.ReadZeroTerminatedAscii(reader, fileNameBuffer));

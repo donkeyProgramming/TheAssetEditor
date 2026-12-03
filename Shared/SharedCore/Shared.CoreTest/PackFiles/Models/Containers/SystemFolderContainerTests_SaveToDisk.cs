@@ -68,10 +68,13 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                 Directory.Delete(_outputDir, true);
         }
 
-        [Test]
-        public void SaveToDisk_GeneratesValidPackFile()
+        // Troy saves mod packs as PFH6, which has a subheader
+        [TestCase(GameTypeEnum.Warhammer3, PackFileVersion.PFH5)]
+        [TestCase(GameTypeEnum.Troy, PackFileVersion.PFH6)]
+        public void SaveToDisk_GeneratesValidPackFile(GameTypeEnum game, PackFileVersion expectedPackFileVersion)
         {
             var outputPath = Path.Combine(_outputDir, "output.pack");
+            _gameInfo = GameInformationDatabase.GetGameById(game);
 
             _container.SaveToDisk(outputPath, false, _gameInfo);
 
@@ -82,6 +85,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             using var reader = new BinaryReader(fileStream);
             var loaded = PackFileSerializerLoader.Load(outputPath, fileStream.Length, reader, new CaPackDuplicateFileResolver(), _gameInfo.Type);
 
+            Assert.That(loaded.Header.Version, Is.EqualTo(expectedPackFileVersion));
             Assert.That(loaded.GetFileCount(), Is.EqualTo(5));
             Assert.That(loaded.FindFile(@"folder\filea.txt"), Is.Not.Null);
             Assert.That(loaded.FindFile(@"fileb.bin"), Is.Not.Null);

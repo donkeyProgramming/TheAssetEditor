@@ -143,10 +143,6 @@ namespace Shared.Core.PackFiles.Models.Containers
         {
             if (Header.HasEncryptedIndex || Header.HasEncryptedData)
                 return "it is encrypted";
-            if (Header.Version == PackFileVersion.PFH6)
-                return "it is a PFH6 pack, which AssetEditor can read but not write";
-            if (Header.HasExtendedHeader)
-                return "its header has an extended section AssetEditor can't write";
             return null;
         }
 
@@ -355,10 +351,11 @@ namespace Shared.Core.PackFiles.Models.Containers
                 ? GameInformationDatabase.GetGameById(PackFileSettings.GameVersion)
                 : gameInformation;
 
-            if (Header.Version != effectiveGameInformation.PackFileVersion)
+            var targetPackFileVersion = effectiveGameInformation.GetPackFileVersion(Header.PackFileType);
+            if (Header.Version != targetPackFileVersion)
             {
-                _logger.Here().Information("Overriding pack header version from {CurrentVersion} to {TargetVersion} based on PackFileSettings.GameVersion", Header.Version, effectiveGameInformation.PackFileVersion);
-                Header.Version = effectiveGameInformation.PackFileVersion;
+                _logger.Here().Information("Overriding pack header version from {CurrentVersion} to {TargetVersion} based on PackFileSettings.GameVersion", Header.Version, targetPackFileVersion);
+                Header.Version = targetPackFileVersion;
             }
 
             _logger.Here().Information("Saving pack file to disk at {Path}, createBackup = {createBackup} Game = {game}", path, createBackup, effectiveGameInformation.DisplayName);

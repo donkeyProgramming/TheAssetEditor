@@ -1,8 +1,9 @@
 ﻿using Moq;
 using Shared.Core.Games;
 using Shared.Core.Misc;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
+using Shared.Core.PackFiles.Models.FileSources;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.Settings;
@@ -12,6 +13,8 @@ namespace Shared.CoreTest.PackFiles.Utility
 {
     internal class PackFileContainerLoaderTests
     {
+        private const int PackTypeOffset = 4;
+
         private string _tempGameDir;
         private Mock<IStandardDialogs> _dialogs;
         private Mock<IWaitCursor> _waitCursor;
@@ -30,6 +33,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             var destPath = Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack");
             File.Copy(karlPackSource, destPath);
             File.SetLastWriteTimeUtc(destPath, DateTime.UtcNow);
+            File.WriteAllText(Path.Combine(_tempGameDir, "manifest.txt"), "Karl_and_celestialgeneral.pack\t1\t1");
 
             _dialogs = new Mock<IStandardDialogs>();
             _waitCursor = new Mock<IWaitCursor>();
@@ -76,6 +80,48 @@ namespace Shared.CoreTest.PackFiles.Utility
             var result = loader.CreateFromGameEnum(PackFileContainerType.Database, GameTypeEnum.Warhammer3);
 
             Assert.That(result, Is.Null);
+        }
+
+        [Test]
+        public void LoadAllCaFiles_NoManifest_SkipsModPacks()
+        {
+            File.Delete(Path.Combine(_tempGameDir, "manifest.txt"));
+            var releasePackPath = Path.Combine(_tempGameDir, "release.pack");
+            var releasePackBytes = File.ReadAllBytes(Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack"));
+            releasePackBytes[PackTypeOffset] = (byte)PackFileCAType.RELEASE;
+            File.WriteAllBytes(releasePackPath, releasePackBytes);
+            var loader = CreateLoader();
+
+            var result = loader.CreateFromGameEnum(PackFileContainerType.Database, GameTypeEnum.Warhammer3);
+
+            var sourcePackPaths = result!.GetAllFiles().Values.Select(x => ((PackedFileSource)x.DataSource).Parent.FilePath).Distinct();
+            Assert.That(sourcePackPaths, Is.EqualTo(new[] { releasePackPath }));
+        }
+
+        [Test]
+        public void LoadAllCaFiles_NoManifest_LoadsReleasePacks()
+        {
+            File.Delete(Path.Combine(_tempGameDir, "manifest.txt"));
+            var packPath = Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack");
+            var packBytes = File.ReadAllBytes(packPath);
+
+            packBytes[PackTypeOffset] = (byte)PackFileCAType.RELEASE;
+            File.WriteAllBytes(packPath, packBytes);
+            var loader = CreateLoader();
+
+            var result = loader.CreateFromGameEnum(PackFileContainerType.Database, GameTypeEnum.Warhammer3);
+
+            Assert.That(result!.GetAllFiles(), Is.Not.Empty);
+        }
+
+        [Test]
+        public void LoadAllCaFiles_ManifestListsModPack_LoadsIt()
+        {
+            var loader = CreateLoader();
+
+            var result = loader.CreateFromGameEnum(PackFileContainerType.Database, GameTypeEnum.Warhammer3);
+
+            Assert.That(result!.GetAllFiles(), Is.Not.Empty);
         }
 
         [Test]
@@ -155,6 +201,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             // Add a new pack file to the game dir to change the fingerprint
             var newPackPath = Path.Combine(_tempGameDir, "extra.pack");
             File.Copy(Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack"), newPackPath);
+            File.AppendAllText(Path.Combine(_tempGameDir, "manifest.txt"), "\nextra.pack\t1\t1");
 
             _dialogs.Invocations.Clear();
 
@@ -210,10 +257,17 @@ namespace Shared.CoreTest.PackFiles.Utility
             return path;
         }
 
-        [Test]
-        public void CreateFromPackFile_Editable_OrdinaryPack_StaysEditable()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void CreateFromPackFile_Editable_OrdinaryPack_StaysEditable(bool hasExtendedHeader)
         {
             var path = WritePack("mymod.pack", (@"variantmeshes\a.wsmodel", "AAAA"));
+            if (hasExtendedHeader)
+            {
+                var bytes = File.ReadAllBytes(path);
+                bytes[PackTypeOffset + 1] |= 1;
+                File.WriteAllBytes(path, bytes);
+            }
 
             var container = CreateLoader().CreateFromPackFile(PackFileContainerType.Normal, path, false);
 
@@ -242,15 +296,15 @@ namespace Shared.CoreTest.PackFiles.Utility
         }
 
         [Test]
-        public void CreateFromPackFile_Editable_Pfh6_OpensReadOnly()
+        public void CreateFromPackFile_Editable_Pfh6_StaysEditable()
         {
             var path = Path.Combine(_tempGameDir, "movie.pack");
             File.WriteAllBytes(path, Serialization.PackFileSerializerLoaderPfh6Tests.CreatePfh6Pack((@"terrain\map_info.xml", new byte[] { 1, 2, 3 })));
 
             var container = CreateLoader().CreateFromPackFile(PackFileContainerType.Normal, path, false);
 
-            Assert.That(container.IsReadOnly, Is.True);
-            _dialogs.Verify(d => d.ShowDialogBox(It.Is<string>(m => m.Contains("PFH6")), "Opened read-only"), Times.Once);
+            Assert.That(container.IsReadOnly, Is.False);
+            _dialogs.Verify(d => d.ShowDialogBox(It.IsAny<string>(), "Opened read-only"), Times.Never);
         }
 
         [TestCase(true)]
