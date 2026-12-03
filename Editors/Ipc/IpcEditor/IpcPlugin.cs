@@ -19,5 +19,10 @@ namespace Editors.Ipc
             serviceCollection.AddSingleton<IUiDispatcher, WpfUiDispatcher>();
             serviceCollection.AddSingleton<AssetEditorIpcServer>();
         }
+
+        public override void Register(IPluginRegistrar registrar)
+        {
+            registrar.AddStartupTask<IpcServerStartupTask>();
+        }
     }
 }
