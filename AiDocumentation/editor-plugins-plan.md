@@ -256,7 +256,9 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       may use. The converters are in `Shared.Ui/Common/ValueConverters/CommonConverters.xaml`, which `App.xaml`
       merges last, and the keys are listed in [plugin-theme-keys.md](plugin-theme-keys.md). The theme itself stays
       in the host.
-- [ ] Add an architecture test: `AssetEditor.dll` references no `Editors.*` assembly.
+- [x] Add an architecture test: `AssetEditor.dll` references no `Editors.*` assembly.
+      `BuiltInPluginsTests.The_host_assembly_references_no_editor_assembly` fails on any reference to an assembly
+      that declares a plugin or is named `Editors.*`/`Editor.*`. It caught a planted `typeof` of a Reports type.
 
 ### Phase 3 — Developer experience
 

@@ -74,6 +74,23 @@ namespace E2EVerification
             Assert.That(registered, Is.EquivalentTo(declared));
         }
 
+        // The host only reaches editors through the plugin contract. The compiler drops a ProjectReference the host's
+        // code never uses, so a reference here means host code uses an editor type directly, and that editor can't
+        // become a plugin loaded from a folder.
+        [Test]
+        public void The_host_assembly_references_no_editor_assembly()
+        {
+            // AssemblyNames also lists the core projects, so only the ones that declare a plugin count
+            var pluginAssemblies = BuiltInPlugins.Load().Select(x => x.GetType().Assembly.GetName().Name!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var referenced = typeof(AssetEditor.App).Assembly.GetReferencedAssemblies().Select(x => x.Name!).ToList();
+
+            Assert.That(pluginAssemblies, Is.Not.Empty);
+            Assert.That(referenced, Is.Not.Empty);
+            Assert.That(referenced.Where(x => pluginAssemblies.Contains(x)
+                || x.StartsWith("Editors.", StringComparison.OrdinalIgnoreCase)
+                || x.StartsWith("Editor.", StringComparison.OrdinalIgnoreCase)), Is.Empty);
+        }
+
         [Test]
         public void An_assembly_without_the_attribute_has_no_plugin()
         {
