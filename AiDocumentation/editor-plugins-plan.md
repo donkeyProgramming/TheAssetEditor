@@ -273,7 +273,7 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       section key, which is now fixed.
 - [ ] `AssetEditorTestRunner` takes the plugins to load and boots core plus those only.
 - [ ] Write a developer guide in AiDocumentation, covering the contract, registration points, theme keys, testing
-      and versioning.
+      and versioning: [plugin-developer-guide.md](plugin-developer-guide.md).
 
 ### Phase 4 — Loading plugins from a folder
 
