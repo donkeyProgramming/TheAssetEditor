@@ -46,8 +46,7 @@ core files.
 - `AssetEditor/App.xaml.cs` starts the IPC server (`Editors.Ipc`) and the game-files audio cache build
   (`Editors.Audio`).
 - `AssetEditor/ViewModels/MenuBarViewModel.cs` and `Views/MenuBarView.xaml` build the Reports menu (ten commands
-  from `Editors.Reports`) and File > New AnimPack (`Editors.AnimationFragmentEditor`). `OpenWh2AnimpackUpdater`
-  is bound to nothing.
+  from `Editors.Reports`) and File > New AnimPack (`Editors.AnimationFragmentEditor`).
 - About 1,300 of the roughly 1,500 keys in `AssetEditor/Language_{En,Cn,Fr}.json` belong to editors.
 - Editors have nowhere to keep their own settings. Kitbash's save defaults (`ModelSaveDefaultsPerGame`) sit in
   core `ApplicationSettings`, stored "by name" because Shared.Core can't see the GameWorld enums.
@@ -59,25 +58,30 @@ core files.
 - `Testing/Shared/Test.TestingUtility.csproj` references the host exe, and `AssetEditorTestRunner` boots every
   editor.
 
-### Editors leak 3D components into each other (verified 2026-12-02)
+### Editors leaked 3D components into each other (fixed in Phase 0)
 
-Editors register their 3D components as scoped `IGameComponent` (`DependencyContainer.RegisterGameComponent`) in
-the one shared container, and `GameWorld.Core/Components/ComponentInserter.cs` adds every `IGameComponent` it
-resolves.
+Editors registered their 3D components as scoped `IGameComponent` (`DependencyContainer.RegisterGameComponent`)
+in the one shared container, and `GameWorld.Core/Components/ComponentInserter.cs` added every `IGameComponent` it
+resolved.
 
 A test opened Kitbash, SuperView and the Skeleton Tool in `AssetEditorTestRunner` and resolved
-`IEnumerable<IGameComponent>` in each editor's scope. Each had 21 components, including `BmdGizmoComponent`,
-`CscAnimationComponent`, `CscGizmoComponent` and `VfxPreviewComponent`. Kitbash and the Skeleton Tool each built
-three `Gizmo` objects with their GPU effects, and two of those were BMD's and CSC's. The components stay idle,
-but every new 3D plugin would add to every other 3D editor.
+`IEnumerable<IGameComponent>` in each editor's scope (2026-12-02). Each had 21 components, including
+`BmdGizmoComponent`, `CscAnimationComponent`, `CscGizmoComponent` and `VfxPreviewComponent`. Kitbash and the
+Skeleton Tool each built three `Gizmo` objects with their GPU effects, and two of those were BMD's and CSC's.
 
-### Registration helper bugs
+Now an editor registers its own components with `RegisterEditorGameComponent<TEditor, TComponent>`, keyed by its
+view model, and `ComponentInserter` adds the shared ones plus those of the editor that owns the scope.
+`EditorGameComponentsTests` (E2E) checks every Tools menu editor. With the old registrations it fails for all
+nine 3D editors.
 
-In `Shared.Core/DependencyInjection/DependencyContainer.cs`:
-- `RegisterAllAsInterface` and `RegisterAllAsOriginalType` ignore their lifetime argument. Kitbash's
-  `IScopedKitbasherUiCommand`s are registered as transient, though `OpenPhotoStudioCommand`, for example, keeps
-  its window per instance.
-- Both helpers find the assembly with `Assembly.GetCallingAssembly()`.
+### Registration helper bugs (fixed in Phase 0)
+
+In `Shared.Core/DependencyInjection/DependencyContainer.cs`, `RegisterAllAsInterface` and
+`RegisterAllAsOriginalType` ignored their lifetime argument, and found types with `Assembly.GetCallingAssembly()`.
+They now use the lifetime given and the container's own assembly. Only Kitbash's five `IScopedKitbasherUiCommand`s
+changed, from transient to scoped, so each Kitbash tab has at most one each of the Photo Studio, Mesh Fitter,
+Re-rigging and Vertex Debugger windows. The recheck also found that Photo Studio's window outlived its Kitbash tab.
+It now closes with the tab, like the other three.
 
 ### Editors that reference other editors
 
@@ -85,7 +89,6 @@ In `Shared.Core/DependencyInjection/DependencyContainer.cs`:
 |---|---|---|
 | Editors.Ipc | Editors.KitbasherEditor | Open a file in Kitbash, or import into an open Kitbash tab. |
 | Editors.KitbasherEditor | Editors.ImportExport | One command (`QuickExportPosedMeshCommand`). |
-| Editors.Twui | Editors.TextureEditor | Nothing; the reference is unused. |
 | Editors.MusicDatEditor, Editors.MusicProjectEditor, Editors.Reports | Editors.Audio | Audio's `Shared/` folder is really a library. |
 | Editors.Reports | Editors.AnimationFragmentEditor | One converter (`AnimationBinWh3Converter`). |
 
