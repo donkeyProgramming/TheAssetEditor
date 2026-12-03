@@ -46,7 +46,7 @@ containers in `DependencyInjectionConfig.cs` to a list generated from the host's
   means adding a reference there until Phase 5.
 - Phase 2 split the language files. Each plugin keeps its strings in `Language_{En,Cn,Fr}.json` beside its csproj,
   which `Directory.Build.props` embeds, and `LocalizationManager` merges them with the host's, falling back to
-  English per key. The host kept 200 of 1,524 keys. After merging a branch that added keys to the host files, run
+  English per key. The host kept 188 of 1,524 keys. After merging a branch that added keys to the host files, run
   `python Tools/split_language_files.py` to move them to their plugin (`--check` only reports).
 - Editor XAML gets its converters from Shared.Ui's `CommonConverters.xaml` (moved out of `App.xaml` in Phase 2),
   but its brushes and named styles still come from the host's theme files, and theme fixes for editors land in

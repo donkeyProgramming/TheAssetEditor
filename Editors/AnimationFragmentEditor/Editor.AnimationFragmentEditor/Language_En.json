@@ -20,5 +20,7 @@
   "AnimationPack.FilterWatermark": "Filter, Regex",
   "AnimationPack.ContextMenu.Rename": "Rename",
   "AnimationPack.ContextMenu.Remove": "Remove",
-  "AnimationPack.ContextMenu.CopyFullPath": "Copy Full Path"
+  "AnimationPack.ContextMenu.CopyFullPath": "Copy Full Path",
+  "MenuBar.File.NewAnimPackWh3": "New AnimPack (Warhammer III)",
+  "MenuBar.File.NewAnimPack3K": "New AnimPack (Three Kingdoms)"
 }

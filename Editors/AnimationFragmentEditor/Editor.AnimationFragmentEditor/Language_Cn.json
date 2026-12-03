@@ -20,5 +20,7 @@
   "AnimationPack.FilterWatermark": "筛选，正则表达式",
   "AnimationPack.ContextMenu.Rename": "重命名",
   "AnimationPack.ContextMenu.Remove": "移除",
-  "AnimationPack.ContextMenu.CopyFullPath": "复制完整路径"
+  "AnimationPack.ContextMenu.CopyFullPath": "复制完整路径",
+  "MenuBar.File.NewAnimPackWh3": "新建 AnimPack (战锤 III)",
+  "MenuBar.File.NewAnimPack3K": "新建 AnimPack (三国)"
 }
