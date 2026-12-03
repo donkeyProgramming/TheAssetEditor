@@ -2,6 +2,7 @@
 using CommunityToolkit.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Editors.KitbasherEditor.Services;
 using GameWorld.Core.Components;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services.SceneSaving;
@@ -10,6 +11,7 @@ using GameWorld.Core.Services.SceneSaving.Lod;
 using GameWorld.Core.Services.SceneSaving.Material;
 using Shared.Core.PackFiles;
 using Shared.Core.Services;
+using Shared.Core.Settings;
 
 namespace KitbasherEditor.ViewModels.SaveDialog
 {
@@ -19,6 +21,8 @@ namespace KitbasherEditor.ViewModels.SaveDialog
         private readonly SaveService _saveService;
         private readonly IPackFileService _pfs;
         private readonly IStandardDialogs _packFileUiProvider;
+        private readonly KitbashSettings _kitbashSettings;
+        private readonly ApplicationSettingsService _applicationSettingsService;
         private GeometrySaveSettings? _saveSettings;
 
         [ObservableProperty] ObservableCollection<LodGroupNodeViewModel> _lodNodes = [];
@@ -36,8 +40,11 @@ namespace KitbasherEditor.ViewModels.SaveDialog
         [ObservableProperty] bool _regenerateMaterials = false;
         [ObservableProperty] int _numberOfLodsToGenerate;
 
-        public SaveDialogViewModel(SceneManager sceneManager, SaveService saveService, IPackFileService pfs, IStandardDialogs packFileUiProvider)
+        public SaveDialogViewModel(SceneManager sceneManager, SaveService saveService, IPackFileService pfs, IStandardDialogs packFileUiProvider,
+            KitbashSettings kitbashSettings, ApplicationSettingsService applicationSettingsService)
         {
+            _kitbashSettings = kitbashSettings;
+            _applicationSettingsService = applicationSettingsService;
             _sceneManager = sceneManager;
             _saveService = saveService;
             _pfs = pfs;
@@ -104,7 +111,10 @@ namespace KitbasherEditor.ViewModels.SaveDialog
             _saveSettings.MaterialOutputType = SelectedWsModelStrategy.Value;
             _saveSettings.LodGenerationMethod = SelectedLodStrategy.Value;
             _saveSettings.NumberOfLodsToGenerate = NumberOfLodsToGenerate;
-            _saveSettings.RememberAsDefaults();
+
+            // The defaults for the next model saved for this game
+            _kitbashSettings.RememberDefaults(_saveSettings, _applicationSettingsService.CurrentSettings.CurrentGame);
+            _applicationSettingsService.Save();
         }
 
         [RelayCommand]

@@ -49,8 +49,6 @@ containers in `DependencyInjectionConfig.cs` to a list generated from the host's
 - `AssetEditor/ViewModels/MenuBarViewModel.cs` and `Views/MenuBarView.xaml` build the Reports menu (ten commands
   from `Editors.Reports`) and File > New AnimPack (`Editors.AnimationFragmentEditor`).
 - About 1,300 of the roughly 1,500 keys in `AssetEditor/Language_{En,Cn,Fr}.json` belong to editors.
-- Editors have nowhere to keep their own settings. Kitbash's save defaults (`ModelSaveDefaultsPerGame`) sit in
-  core `ApplicationSettings`, stored "by name" because Shared.Core can't see the GameWorld enums.
 - Editor XAML gets its converters from Shared.Ui's `CommonConverters.xaml` (moved out of `App.xaml` in Phase 2),
   but its brushes and named styles still come from the host's theme files, and theme fixes for editors land in
   `AssetEditor/Themes/Controls.xaml`. [plugin-theme-keys.md](plugin-theme-keys.md) lists the keys plugins may use.
@@ -132,7 +130,7 @@ public class HelloPlugin : AssetEditorPlugin
             .AddToToolsMenu(ToolsMenuSection.Misc)
             .AddGameComponent<HelloGizmoComponent>();                         // this editor's scope only
         r.AddMenuItem<HelloReportCommand>("Reports", "Hello.Menu.Report");  // Phase 2
-        r.AddSettings<HelloSettings>();                                      // Phase 2
+        r.AddSettings<HelloSettings>();                                      // inject HelloSettings to use it
         r.AddStartupTask<WarmHelloCache>();                                  // Phase 2
     }
 }
@@ -157,7 +155,8 @@ The English name passed to `AddEditor` is a fallback. The menu and the "which ed
 - Tools menu entries, with sections as strings instead of the `ToolsMenuSection` enum.
 - Main-menu items, through a `MainMenuRegistry` modeled on `PackFileContextMenuRegistry`.
 - Pack-tree context-menu items, unchanged (`IPackFileContextMenuRegistration`).
-- Settings: a typed section per plugin in `ApplicationSettings.json`, plus an optional page in the Settings window.
+- Settings: a typed section per plugin in `ApplicationSettings.json`, plus an optional page in the Settings window
+  (not built yet).
 - Startup tasks (`IStartupTask`, run after the main window shows). Shutdown happens through container disposal.
 - 3D components for its own editors only. They are keyed by editor type, and `ComponentInserter` reads the scope
   owner that `ScopeRepository` already passes to `IScopeOwnerAware` services.
@@ -238,8 +237,12 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
 - [ ] The Reports menu and New AnimPack become menu registrations, and Tools sections become strings.
 - [ ] The IPC server and the audio cache build become startup tasks. IPC reaches Kitbash through a capability
       interface, which removes the Ipc → Kitbasher reference.
-- [ ] Per-plugin settings. Move `ModelSaveDefaultsPerGame` into Kitbash's, with a one-time migration from the old
-      field.
+- [x] Per-plugin settings. Move `ModelSaveDefaultsPerGame` into Kitbash's, with a one-time migration from the old
+      field. `r.AddSettings<T>()` gives a plugin one settings type, stored under `Plugins.<plugin id>` and injected
+      as `T`. Sections of plugins that aren't loaded, and top-level fields this version doesn't know, survive a
+      save, and a section that fails to read is left as it is on disk. A settings type that implements
+      `IMigratesRetiredSettings` takes over retired core fields the first time its section is created, which drops
+      the old field on the next save. `KitbashSettings` stores the strategies as enums, by name.
 - [ ] Split the language files per plugin by key prefix with a script, keeping the CN translations. Add a test
       that every plugin has the same keys in every language.
 - [x] Move the `App.xaml` converters into a Shared.Ui resource dictionary, and document which theme keys plugins
