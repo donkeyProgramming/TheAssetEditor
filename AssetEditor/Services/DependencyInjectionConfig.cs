@@ -9,7 +9,7 @@ namespace AssetEditor.Services
     public class DependencyInjectionConfig
     {
         private readonly DependencyContainer[] _coreContainers;
-        private readonly AssetEditorPlugin[] _plugins;
+        private readonly IReadOnlyList<AssetEditorPlugin> _plugins;
         private readonly DependencyContainer _hostContainer = new DependencyInjectionContainer();
         private readonly List<EditorInfo> _editors = [];
 
@@ -24,28 +24,8 @@ namespace AssetEditor.Services
                 new GameWorld.Core.DependencyInjectionContainer(),
             ];
 
-            _plugins =
-            [
-                new Editors.Shared.Core.SharedEditorsPlugin(),
-                new Editors.AnimationFragmentEditor.AnimationFragmentEditorPlugin(),
-                new Editors.Reports.ReportsPlugin(),
-                new Editors.KitbasherEditor.KitbasherPlugin(),
-                new Editors.AnimationMeta.AnimationMetaPlugin(),
-                new Editors.Audio.AudioPlugin(),
-                new Editors.TextureEditor.TextureEditorPlugin(),
-                new Editors.AnimationVisualEditors.AnimationVisualEditorsPlugin(),
-                new Editors.ImportExport.ImportExportPlugin(),
-                new Editor.VisualSkeletonEditor.SkeletonEditorPlugin(),
-                new Editors.AnimatioReTarget.AnimationRetargetPlugin(),
-                new Editors.Twui.TwuiPlugin(),
-                new Editors.Ipc.IpcPlugin(),
-                new Editors.BmdEditor.BmdEditorPlugin(),
-                new Editors.CscEditor.CscEditorPlugin(),
-                new Editors.VfxEditor.VfxEditorPlugin(),
-                new Editors.CampaignAnimationSetEditor.CampaignAnimationSetEditorPlugin(),
-                new Editors.MusicDatEditor.MusicDatEditorPlugin(),
-                new Editors.MusicProjectEditor.MusicProjectEditorPlugin(),
-            ];
+            // The editors, from the list AssetEditor.csproj generates from its project references
+            _plugins = BuiltInPlugins.Load();
         }
 
         public IServiceProvider Build(bool forceValidateServiceScopes, Action<IServiceCollection> replaceServices = null)

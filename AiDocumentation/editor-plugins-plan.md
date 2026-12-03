@@ -167,8 +167,9 @@ a plugin also disables the plugins that depend on it.
 ### Loading
 
 - Built-in editors stay `ProjectReference`s bundled in the exe until Phase 5.
-  - A small MSBuild target writes the host's editor references into a generated list of assembly names. The host
-    loads each by name and reads its `[assembly: AssetEditorPlugin]` attribute.
+  - A small MSBuild target writes the host's own `ProjectReference`s, in the order the csproj lists them, into a
+    generated list of assembly names (`BuiltInPlugins.AssemblyNames`). The host loads each by name and registers
+    those whose `[assembly: AssetEditorPlugin]` names a plugin, in that order.
   - The host's compiled assembly then references no editor assembly, because the compiler drops unused
     references. A test enforces this.
 - Plugins loaded from a folder live in `%USERPROFILE%\AssetEditor\Plugins\<Name>\`.
@@ -215,8 +216,9 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       a `MenuBar.Tools.<id>` key (`EditorNames.GetEditorName`), and the choice that opens none is
       `Dialog.ToolSelector.None`.
 - [x] Fix the API name typos while nothing outside the repo depends on them (`AddExtention`, `EditorPriorites`).
-- [ ] The host finds built-in editors through the generated list instead of the array in
-      `DependencyInjectionConfig`.
+- [x] The host finds built-in editors through the generated list instead of the array in
+      `DependencyInjectionConfig`. The editor `ProjectReference`s are in registration order, and
+      `Editors.Shared.Core`, which was only a transitive reference, is now listed first.
 
 ### Phase 2 — Editor wiring out of the host
 
