@@ -1,4 +1,5 @@
 using System.IO;
+using Shared.Core.Misc;
 
 namespace AssetEditor.Services
 {
@@ -6,8 +7,8 @@ namespace AssetEditor.Services
     /// logs, caches, schemas), but not the plugins the user installed there.</summary>
     public static class ApplicationFolderCleaner
     {
-        // The folder plugins are installed into: %USERPROFILE%\AssetEditor\Plugins
-        public const string PluginsFolderName = "Plugins";
+        // The folder plugins are installed into, DirectoryHelper.PluginsDirectory
+        public static string PluginsFolderName => Path.GetFileName(DirectoryHelper.PluginsDirectory);
 
         /// <summary>Deletes everything in <paramref name="applicationDirectory"/> except the Plugins folder. Anything
         /// that can't be deleted, such as the log file AssetEditor is writing to, is left and the rest still goes.</summary>
