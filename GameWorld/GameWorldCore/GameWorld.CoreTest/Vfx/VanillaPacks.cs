@@ -13,7 +13,7 @@ namespace GameWorld.Core.Test.Vfx
             var dataFolder = Environment.GetEnvironmentVariable("WH3_DATA");
             Assume.That(dataFolder != null && Directory.Exists(dataFolder), "set WH3_DATA");
 
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([]);
             runner.CreateCaContainer();
             var loader = (IPackFileContainerLoader)runner.ServiceProvider.GetService(typeof(IPackFileContainerLoader))!;
             var containers = packNames
