@@ -24,11 +24,9 @@ using KitbasherEditor.ViewModels.SceneExplorerNodeViews;
 using KitbasherEditor.Views;
 using Microsoft.Extensions.DependencyInjection;
 using GameWorld.Core.Rendering.Geometry;
-using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
-using Shared.Ui.Common.MenuSystem;
 
 [assembly: AssetEditorPlugin(typeof(Editors.KitbasherEditor.KitbasherPlugin))]
 

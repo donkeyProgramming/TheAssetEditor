@@ -4,7 +4,6 @@ using CommonControls.Editors.TextEditor;
 using Editors.AnimationFragmentEditor.AnimationFilePreviewEditor;
 using Editors.AnimationFragmentEditor.AnimationPack.Commands;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
@@ -22,10 +21,6 @@ namespace Editors.AnimationFragmentEditor
         public static readonly EditorId AnimationBatchExporterEditor = new("AnimationBatchExporter_Editor");
 
         public override PluginInfo Info => new("animation-pack-editor", "Animation Pack Editor");
-
-        public AnimationFragmentEditorPlugin()
-        {
-        }
 
         public override void ConfigureServices(IServiceCollection services)
         {

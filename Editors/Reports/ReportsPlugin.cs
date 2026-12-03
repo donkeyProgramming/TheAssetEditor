@@ -5,7 +5,6 @@ using Editors.Reports.DeepSearch;
 using Editors.Reports.Files;
 using Editors.Reports.Geometry;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.DependencyInjection;
 using Shared.Core.Plugins;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 
@@ -16,10 +15,6 @@ namespace Editors.Reports
     public class ReportsPlugin : AssetEditorPlugin
     {
         public override PluginInfo Info => new("reports", "Reports");
-
-        public ReportsPlugin()
-        {
-        }
 
         public override void ConfigureServices(IServiceCollection serviceCollection)
         {

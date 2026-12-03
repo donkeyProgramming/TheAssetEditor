@@ -1,9 +1,7 @@
 ﻿using AnimationEditor.Common.BaseControl;
 using AnimationEditor.MountAnimationCreator;
 using Editors.AnimationVisualEditors.AnimationKeyframeEditor;
-using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;

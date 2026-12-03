@@ -4,7 +4,6 @@ using Editors.Twui.Editor.ComponentEditor;
 using Editors.Twui.Editor.Presentation;
 using Editors.Twui.Editor.Rendering;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;

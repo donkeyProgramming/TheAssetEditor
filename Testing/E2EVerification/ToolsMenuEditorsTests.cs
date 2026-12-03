@@ -1,7 +1,6 @@
 using System.Reflection;
 using AssetEditor.Services;
 using CommonControls.Editors.AnimationPack;
-using CommonControls.Editors.TextEditor;
 using Editors.AnimationFragmentEditor;
 using Editors.AnimationMeta;
 using Editors.AnimationMeta.Presentation;

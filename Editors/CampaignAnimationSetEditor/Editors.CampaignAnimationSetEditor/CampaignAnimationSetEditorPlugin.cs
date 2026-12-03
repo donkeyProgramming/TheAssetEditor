@@ -2,7 +2,6 @@ using Editors.CampaignAnimationSetEditor.Services;
 using Editors.CampaignAnimationSetEditor.ViewModels;
 using Editors.CampaignAnimationSetEditor.Views;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.DependencyInjection;
 using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
 

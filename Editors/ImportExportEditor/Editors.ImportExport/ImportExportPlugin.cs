@@ -17,7 +17,6 @@ using Editors.ImportExport.Importing.Importers.GltfToRmv.Helper;
 using Editors.ImportExport.Importing.Presentation;
 using Editors.ImportExport.Importing.Presentation.PngToDds;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.Plugins;
 using Editors.ImportImport.Importing.Presentation.RmvToGltf;

@@ -2,7 +2,6 @@ using Editors.CscEditor.Services;
 using Editors.CscEditor.ViewModels;
 using Editors.CscEditor.Views;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.DependencyInjection;
 using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
 

@@ -1,5 +1,4 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.DependencyInjection;
 using Shared.Core.Plugins;
 
 [assembly: AssetEditorPlugin(typeof(Editors.Ipc.IpcPlugin))]
