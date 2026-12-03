@@ -5,8 +5,8 @@ namespace Shared.Core.Plugins
 {
     public interface IPluginRegistrar
     {
-        /// <summary>Adds an editor, and registers <typeparamref name="TViewModel"/> as scoped unless the plugin's
-        /// ConfigureServices already registered it.</summary>
+        /// <summary>Adds an editor, and registers <typeparamref name="TViewModel"/> as scoped unless it's already
+        /// registered, by this plugin or one registered before it.</summary>
         /// <param name="displayName">The English name. MenuBar.Tools.&lt;id&gt; translates it.</param>
         EditorInfoBuilder AddEditor<TViewModel, TView>(EditorId id, string displayName) where TViewModel : class, IEditorInterface;
     }
