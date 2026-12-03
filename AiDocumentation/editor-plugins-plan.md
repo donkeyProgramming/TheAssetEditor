@@ -1,0 +1,259 @@
+# Editor Plugins Plan
+
+## Goal
+
+Make each editor a plugin: a project that registers everything it needs (editors, menu items, settings, strings,
+3D components, startup work) itself, so adding or changing an editor never means editing the host app or
+Shared.Core.
+
+Most editors will keep being developed on branches of this repo and merged upstream, so the main win is removing
+the shared files every editor has to edit today. A plugin that doesn't belong upstream can be built from its
+branch and dropped into a Plugins folder.
+
+Done means:
+- Adding an editor in the repo touches only its own folder, the .sln and one `ProjectReference`.
+- An editor that isn't merged upstream needs no change to the repo at all.
+- Eventually every editor, including the ones in this repo, ships as a plugin loaded from a Plugins folder.
+
+## Decisions (2026-12-03)
+
+| # | Question | Decision |
+|---|---|---|
+| 1 | When do built-in editors become separate plugin files? | Eventually all of them (Phase 5). First get the system working with them bundled in the exe, as today. |
+| 2 | Language strings | One set of `Language_*.json` files per plugin. |
+| 3 | SDK for building plugins outside the repo | Not now. Plugins are expected to be built on branches of this repo, so they compile against the projects directly. Revisit if people start building outside the repo, and never ship it as a second release asset (see Constraints). |
+| 4 | Plugins built for another AE version | Load them anyway, contain failures, and show which version each was built for. Don't refuse them. |
+| 5 | Projects that had dropped out of the solution | Delete them (Phase 0). |
+
+## Current state
+
+The layering is mostly right. Shared.Core, Shared.Ui, Shared.GameFormats and GameWorld.Core never reference an
+editor. Editors already add pack-tree context-menu items (`IPackFileContextMenuRegistration`) and dev configs
+(`IDeveloperConfiguration`) through DI.
+
+The problem is a set of central files that every editor has to edit. The VFX editor's commit (4d2e32b5) lists
+its own wiring: "the Vfx_Editor entry in EditorEnums, Test.VfxEditor in Shared.Core's InternalsVisibleTo, the
+project in the solution and DI, and a theme rule". CSC, Campaign Animation Set and Music Project touched the same
+core files.
+
+### Central files a new editor has to edit
+
+- `Shared/SharedCore/Shared.Core/ToolCreation/EditorEnums.cs` holds 23 editor identities, with 89 references
+  (47 of them in tests). The "which editor?" dialog (`ToolSelectorUiProvider`) shows the raw enum values, for
+  example `Vfx_Editor`, `XML_Editor` and `None` for a vfx `.xml`.
+- `AssetEditor/AssetEditor.csproj` has 18 editor `ProjectReference`s.
+- `AssetEditor/Services/DependencyInjectionConfig.cs` hard-codes 19 containers.
+- `AssetEditor/App.xaml.cs` starts the IPC server (`Editors.Ipc`) and the game-files audio cache build
+  (`Editors.Audio`).
+- `AssetEditor/ViewModels/MenuBarViewModel.cs` and `Views/MenuBarView.xaml` build the Reports menu (ten commands
+  from `Editors.Reports`) and File > New AnimPack (`Editors.AnimationFragmentEditor`). `OpenWh2AnimpackUpdater`
+  is bound to nothing.
+- About 1,300 of the roughly 1,500 keys in `AssetEditor/Language_{En,Cn,Fr}.json` belong to editors.
+- Editors have nowhere to keep their own settings. Kitbash's save defaults (`ModelSaveDefaultsPerGame`) sit in
+  core `ApplicationSettings`, stored "by name" because Shared.Core can't see the GameWorld enums.
+- 19 editor XAML files use converters defined only in `AssetEditor/App.xaml`. Theme fixes for editors land in
+  `AssetEditor/Themes/Controls.xaml`.
+- A new Tools menu section means editing the `ToolsMenuSection` enum in `EditorInfoBuilder.cs`.
+- `Shared.Core/Assembly.cs` grants `InternalsVisibleTo` to editor test projects, because `PackFileContainer` is
+  internal.
+- `Testing/Shared/Test.TestingUtility.csproj` references the host exe, and `AssetEditorTestRunner` boots every
+  editor.
+
+### Editors leak 3D components into each other (verified 2026-12-02)
+
+Editors register their 3D components as scoped `IGameComponent` (`DependencyContainer.RegisterGameComponent`) in
+the one shared container, and `GameWorld.Core/Components/ComponentInserter.cs` adds every `IGameComponent` it
+resolves.
+
+A test opened Kitbash, SuperView and the Skeleton Tool in `AssetEditorTestRunner` and resolved
+`IEnumerable<IGameComponent>` in each editor's scope. Each had 21 components, including `BmdGizmoComponent`,
+`CscAnimationComponent`, `CscGizmoComponent` and `VfxPreviewComponent`. Kitbash and the Skeleton Tool each built
+three `Gizmo` objects with their GPU effects, and two of those were BMD's and CSC's. The components stay idle,
+but every new 3D plugin would add to every other 3D editor.
+
+### Registration helper bugs
+
+In `Shared.Core/DependencyInjection/DependencyContainer.cs`:
+- `RegisterAllAsInterface` and `RegisterAllAsOriginalType` ignore their lifetime argument. Kitbash's
+  `IScopedKitbasherUiCommand`s are registered as transient, though `OpenPhotoStudioCommand`, for example, keeps
+  its window per instance.
+- Both helpers find the assembly with `Assembly.GetCallingAssembly()`.
+
+### Editors that reference other editors
+
+| From | To | Why |
+|---|---|---|
+| Editors.Ipc | Editors.KitbasherEditor | Open a file in Kitbash, or import into an open Kitbash tab. |
+| Editors.KitbasherEditor | Editors.ImportExport | One command (`QuickExportPosedMeshCommand`). |
+| Editors.Twui | Editors.TextureEditor | Nothing; the reference is unused. |
+| Editors.MusicDatEditor, Editors.MusicProjectEditor, Editors.Reports | Editors.Audio | Audio's `Shared/` folder is really a library. |
+| Editors.Reports | Editors.AnimationFragmentEditor | One converter (`AnimationBinWh3Converter`). |
+
+### Constraints
+
+- Releases are single-file and self-contained (`AssetEditor/Properties/PublishProfiles/FolderProfile.pubxml`), so
+  Shared.Core.dll and the rest live inside AssetEditor.exe.
+- The installed updater throws unless a release has exactly one asset (`AssetEditorUpdater.cs`), and
+  `VersionChecker.ParseReleaseVersion` throws on a tag that isn't a version. Nothing plugin-related may be added
+  as a second release asset or published as its own release.
+- On update, the updater moves everything in the install folder into `UpdateBackup` and deletes the previous
+  backup, so user-installed plugins can't live in the install folder.
+- File > Clear AssetEditor folder deletes all of `%USERPROFILE%\AssetEditor`.
+
+## Target design
+
+A plugin is an assembly with one attribute and one class. Built-in editors and plugins loaded from a folder use
+the same contract. This sketch shows the proposed API, which doesn't exist yet:
+
+```csharp
+[assembly: AssetEditorPlugin(typeof(HelloPlugin))]
+
+public class HelloPlugin : AssetEditorPlugin
+{
+    public override PluginInfo Info => new("hello", "Hello Editor");
+
+    public override void ConfigureServices(IServiceCollection services) { }   // today's Register()
+
+    public override void Register(IPluginRegistrar r)                        // today's RegisterTools(), widened
+    {
+        r.AddEditor<HelloViewModel, HelloView>(HelloEditor.Id)               // EditorId; registers the VM if needed
+            .AddExtension(".hello", EditorPriority.Default)
+            .AddToToolsMenu("Hello Editor", section: "Misc")
+            .AddGameComponent<HelloGizmoComponent>();                         // this editor's scope only
+        r.AddMenuItem<HelloReportCommand>("Reports", "Hello.Menu.Report");
+        r.AddSettings<HelloSettings>();
+        r.AddStartupTask<WarmHelloCache>();
+    }
+}
+```
+
+### Editor identity
+
+`EditorId` (`readonly record struct EditorId(string Value)`) replaces `EditorEnums`.
+- It's a struct, not a plain string, because `OpenEditorCommand.Execute(string file, …)` already takes a string.
+- Built-in editors keep their enum names as IDs (`"Kitbash_Editor"`), so the `MenuBar.Tools.<id>` keys and test
+  expectations don't change.
+- Each plugin exposes its IDs as static fields.
+- A duplicate ID disables the second plugin instead of stopping startup.
+
+### What a plugin registers
+
+- Editors and their file rules, through the existing `EditorInfoBuilder` reached via the registrar. `AddEditor`
+  also registers the view model if the plugin didn't.
+- Tools menu entries, with sections as strings instead of the `ToolsMenuSection` enum.
+- Main-menu items, through a `MainMenuRegistry` modeled on `PackFileContextMenuRegistry`.
+- Pack-tree context-menu items, unchanged (`IPackFileContextMenuRegistration`).
+- Settings: a typed section per plugin in `ApplicationSettings.json`, plus an optional page in the Settings window.
+- Startup tasks (`IStartupTask`, run after the main window shows). Shutdown happens through container disposal.
+- 3D components for its own editors only. They are keyed by editor type, and `ComponentInserter` reads the scope
+  owner that `ScopeRepository` already passes to `IScopeOwnerAware` services.
+- Dev configs, unchanged (`IDeveloperConfiguration`).
+- Strings: `Language_*.json` files embedded in the plugin and merged by `LocalizationManager`, falling back to
+  English per key.
+- A help page URL. The plugin's name and version appear in the exception report.
+
+### How editors talk to each other
+
+Where one editor needs another, it goes through an interface in core instead of a project reference. For
+example, an "accepts an imported file" interface lets IPC import into an open Kitbash tab without referencing
+Kitbasher.
+
+Where a plugin really needs another plugin's code, it declares the dependency in `PluginInfo.DependsOn`. Disabling
+a plugin also disables the plugins that depend on it.
+
+### Loading
+
+- Built-in editors stay `ProjectReference`s bundled in the exe until Phase 5.
+  - A small MSBuild target writes the host's editor references into a generated list of assembly names. The host
+    loads each by name and reads its `[assembly: AssetEditorPlugin]` attribute.
+  - The host's compiled assembly then references no editor assembly, because the compiler drops unused
+    references. A test enforces this.
+- Plugins loaded from a folder live in `%USERPROFILE%\AssetEditor\Plugins\<Name>\`.
+  - Each has a generated `plugin.json`: id, name, version, the AE version it was built against, entry DLL and
+    dependencies.
+  - `ASSETEDITOR_PLUGIN_PATHS` adds folders of dev builds.
+  - They load into the default load context, because WPF's XAML loading is unreliable in custom ones. Nothing
+    unloads, so enabling or disabling a plugin takes effect on restart.
+  - Private dependencies are resolved with `AssemblyDependencyResolver`.
+- Each plugin registers inside its own try/catch. A failure rolls back only that plugin (its service descriptors
+  and registrations), and it shows as failed in Settings > Plugins.
+- Settings > Plugins lists each plugin's name, version, built-for version, source (built-in or folder), status and
+  an enable checkbox. It has one plain line saying plugins run with the same access as AE, and no confirmation
+  popup.
+
+## Phases
+
+Each phase gets its own branch, started from the previous phase's branch. Commit each piece as it builds.
+
+### Phase 0 — Groundwork (branch `editor-plugins-phase0`)
+
+- [ ] Per-editor 3D components: keyed registration, and the scope owner in `ComponentInserter`. Add a regression
+      test that a 3D editor's scope contains no other editor's components.
+- [ ] Registration helpers honour the lifetime argument and use the container's own assembly. Then recheck
+      Kitbash's one-window commands: Photo Studio, Mesh Fitter, Rerigging and Vertex Debugger.
+- [ ] Remove the unused Twui → TextureEditor reference and the dead `OpenWh2AnimpackUpdater` command.
+- [ ] Delete the projects that had dropped out of the solution.
+
+### Phase 1 — Contract and identity
+
+- [ ] Add `Shared.Core.Plugins`: `AssetEditorPluginAttribute`, the plugin base class, `PluginInfo`,
+      `IPluginRegistrar` and `EditorId`. Convert the 19 containers (`Register` → `ConfigureServices`,
+      `RegisterTools` → `Register`).
+- [ ] Replace `EditorEnums` mechanically (89 references). Keep an `[Obsolete]` enum → id mapping for one release
+      so branches in progress still compile.
+- [ ] The "which editor?" dialog shows display names.
+- [ ] Fix the API name typos while nothing outside the repo depends on them (`AddExtention`, `EditorPriorites`).
+- [ ] The host finds built-in editors through the generated list instead of the array in
+      `DependencyInjectionConfig`.
+
+### Phase 2 — Editor wiring out of the host
+
+- [ ] The Reports menu and New AnimPack become menu registrations, and Tools sections become strings.
+- [ ] The IPC server and the audio cache build become startup tasks. IPC reaches Kitbash through a capability
+      interface, which removes the Ipc → Kitbasher reference.
+- [ ] Per-plugin settings. Move `ModelSaveDefaultsPerGame` into Kitbash's, with a one-time migration from the old
+      field.
+- [ ] Split the language files per plugin by key prefix with a script, keeping the CN translations. Add a test
+      that every plugin has the same keys in every language.
+- [ ] Move the `App.xaml` converters into a Shared.Ui resource dictionary, and document which theme keys plugins
+      may use.
+- [ ] Add an architecture test: `AssetEditor.dll` references no `Editors.*` assembly.
+
+### Phase 3 — Developer experience
+
+- [ ] Add `Samples/HelloEditor` to the .sln so CI builds it and contract breaks show up. It has a plugin class, a
+      file editor, a 3D editor built on `EditorHostBase`, a language file and tests.
+- [ ] `AssetEditorTestRunner` takes the plugins to load and boots core plus those only.
+- [ ] Write a developer guide in AiDocumentation, covering the contract, registration points, theme keys, testing
+      and versioning.
+
+### Phase 4 — Loading plugins from a folder
+
+- [ ] Start with a spike, which can be done any time earlier. Drop a sample plugin with a XAML view, a DI service
+      and a 3D component beside a published single-file build. Confirm it binds to the core assemblies inside the
+      exe and its XAML loads. The rest of this phase and Phase 5 depend on this.
+- [ ] `Editors/Plugin.props`: plugin projects reference core projects without copying them, generate
+      `plugin.json`, and copy their build to the dev plugins folder.
+- [ ] Loader: plugin folders, `plugin.json`, dependency order, the built-for version, failure isolation, and a
+      warning when a plugin replaces a core service.
+- [ ] Settings > Plugins, with each plugin's enabled state saved in settings.
+- [ ] Clear AssetEditor folder leaves the `Plugins` folder alone.
+
+### Phase 5 — All editors as plugins
+
+- [ ] Publish each built-in editor into `<install>\Plugins\<Name>\` and drop the host's editor
+      `ProjectReference`s. The host's publish already does this for the updater (the `PublishUpdater` target).
+      Build order comes from the solution.
+- [ ] Decide how one plugin uses another's assembly: load order, and no duplicate copies. The test cases are
+      MusicDat, MusicProject and Reports → Audio. Splitting Audio's `Shared/` into a library and moving the
+      Reports converter into Shared.GameFormats may be simpler.
+- [ ] Tests reference the editor projects they test, and E2E tests load all plugins.
+- [ ] Users can disable built-in editors.
+
+## Risks
+
+- Plugins effectively depend on about 1,500 public types across Shared.*, GameWorld.Core and
+  Editors.Shared.Core, with no stability promise. Plugins built outside upstream will need a rebuild most
+  releases. The design contains the breakage rather than preventing it.
+- Loading WPF plugins into a single-file build stays unverified until the Phase 4 spike.
+- Plugins run with the user's full access; .NET has no sandbox.
