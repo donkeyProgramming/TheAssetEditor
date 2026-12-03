@@ -191,7 +191,7 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       test that a 3D editor's scope contains no other editor's components.
 - [ ] Registration helpers honour the lifetime argument and use the container's own assembly. Then recheck
       Kitbash's one-window commands: Photo Studio, Mesh Fitter, Rerigging and Vertex Debugger.
-- [ ] Remove the unused Twui → TextureEditor reference and the dead `OpenWh2AnimpackUpdater` command.
+- [x] Remove the unused Twui → TextureEditor reference and the dead `OpenWh2AnimpackUpdater` command.
 - [x] Delete the projects that had dropped out of the solution: `Editors/AssetManagment` (the old native FBX
       importer, out of the .sln since 2024, and with it its 26 `Fbx*` language keys), `Testing/TestCommon`,
       `BaseTests`, `FileTypesTests`, `KitbasherTests`, and the stray empty csproj in
