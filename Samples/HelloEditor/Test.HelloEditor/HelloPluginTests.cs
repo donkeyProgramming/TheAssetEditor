@@ -115,6 +115,17 @@ namespace Test.HelloEditor
             runner.Dialogs.Verify(x => x.ShowDialogBox("Hi from the test", It.IsAny<string>()), Times.Once);
         }
 
+        // The host builds the views itself, so this is the only place a broken XAML file shows up before the app runs
+        [Test]
+        public void The_views_load()
+        {
+            var runner = Boot();
+            var open = runner.CommandFactory.Create<OpenEditorCommand>();
+
+            Assert.DoesNotThrow(() => _ = new HelloTextView { DataContext = open.Execute(HelloPlugin.HelloTextEditor) });
+            Assert.DoesNotThrow(() => _ = new HelloSceneView { DataContext = open.Execute(HelloPlugin.HelloSceneEditor) });
+        }
+
         [Test]
         public void The_startup_task_runs()
         {
