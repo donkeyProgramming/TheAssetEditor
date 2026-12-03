@@ -271,7 +271,12 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       and its tests check its own language files because `LanguageFilesTests` only covers built-in plugins. Adding
       it showed that `split_language_files.py` gave the core Tools section keys to any plugin that names its own
       section key, which is now fixed.
-- [ ] `AssetEditorTestRunner` takes the plugins to load and boots core plus those only.
+- [x] `AssetEditorTestRunner` takes the plugins to load and boots core plus those only.
+      `new AssetEditorTestRunner([new CscEditorPlugin()])` also boots any plugin whose assembly the given ones
+      reference (such as Editors.Shared.Core's), dependencies first. The parameterless constructor still boots every
+      built-in plugin, and the E2E tests keep it. The ten editor and core test projects now boot only their own
+      plugin, or core alone. Nothing broke, so no editor needed a service from a plugin it doesn't reference. One VFX
+      test also boots the shared editors plugin, because it opens a `.xml.material` in the Text Editor.
 - [x] Write a developer guide in AiDocumentation, covering the contract, registration points, theme keys, testing
       and versioning: [plugin-developer-guide.md](plugin-developer-guide.md). Writing it found two items in this
       plan that aren't built: the help page URL, and the plugin's name and version in the exception report
