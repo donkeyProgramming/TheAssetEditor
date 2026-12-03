@@ -329,7 +329,8 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       under it. Folder plugins have a checkbox that writes `ApplicationSettings.DisabledPlugins` on Save. Built-in
       ones show checked and can't be changed until Phase 5. A line saying changes apply on restart appears once a
       checkbox differs from startup, and one plain line says plugins have the same access as AE. The window now
-      stops at the screen's height and scrolls, because the list made it taller than a 1080p screen.
+      stops at the screen's height, scrolls and opens centred, because the list made it taller than a 1080p screen
+      and Windows' default placement put the Save button off the bottom.
       `PluginListViewModelTests` (E2E) covers it.
 - [x] Clear AssetEditor folder leaves the `Plugins` folder alone. `ApplicationFolderCleaner` deletes each entry
       of `%USERPROFILE%\AssetEditor` except `Plugins`, and skips what it can't delete, such as the open log file.
