@@ -21,7 +21,7 @@ namespace Test.AnimatioReTarget
         [Test]
         public void BrowseAnimation_LoadsPickedFile_AndOffersOnlyTheSkeletonsAnimations()
         {
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new AnimationRetargetPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(_inputPackFileKarl, true);
 
@@ -61,7 +61,7 @@ namespace Test.AnimatioReTarget
         [Test]
         public void BrowseAnimation_WithoutSkeleton_DoesNotOpenTheBrowser()
         {
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new AnimationRetargetPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(_inputPackFileKarl, true);
 

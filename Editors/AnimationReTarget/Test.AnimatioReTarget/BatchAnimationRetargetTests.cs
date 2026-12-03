@@ -235,7 +235,7 @@ namespace Test.AnimatioReTarget
 
             public BatchContext(string inputPackFile)
             {
-                var runner = new AssetEditorTestRunner();
+                var runner = new AssetEditorTestRunner([new AnimationRetargetPlugin()]);
                 runner.CreateCaContainer();
                 Output = runner.LoadPackFile(inputPackFile, true)!;
                 _pfs = runner.PackFileService;
