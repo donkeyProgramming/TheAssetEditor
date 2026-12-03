@@ -40,7 +40,10 @@ core files.
 
 Phase 1 removed the first two items below: `EditorEnums` (23 identities, 89 references) and the "which
 editor?" dialog's raw enum values gave way to plugin `EditorId` fields and display names, and the 19 hard-coded
-containers in `DependencyInjectionConfig.cs` to a list generated from the host's references. What remains:
+containers in `DependencyInjectionConfig.cs` to a list generated from the host's references. Phase 2 moved
+the Reports menu, New AnimPack, the IPC server and audio cache startup, Kitbash's settings and the
+`ToolsMenuSection` enum out of the host, so `AssetEditor.dll` now references no editor assembly (a test checks
+this). What remains:
 
 - `AssetEditor/AssetEditor.csproj` has the editor `ProjectReference`s, one per plugin. Adding a plugin still
   means adding a reference there until Phase 5.
