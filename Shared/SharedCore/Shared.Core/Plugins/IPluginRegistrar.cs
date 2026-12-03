@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Settings;
+using Shared.Core.Events;
 using Shared.Core.ToolCreation;
 
 namespace Shared.Core.Plugins
@@ -19,6 +20,14 @@ namespace Shared.Core.Plugins
 
         /// <summary>Runs <typeparamref name="TTask"/> once the main window is showing. See <see cref="IStartupTask"/>.</summary>
         void AddStartupTask<TTask>() where TTask : class, IStartupTask;
+
+        /// <summary>Adds an item to the menu bar that creates <typeparamref name="TCommand"/> and runs it, and registers
+        /// the command as transient unless it's already registered.</summary>
+        /// <param name="menu">One of <see cref="MainMenu"/>'s constants, or a new menu's name.</param>
+        /// <param name="languageKey">The item's text.</param>
+        /// <param name="execute">What to call on the command. By default, <see cref="IAeCommand.Execute"/>.</param>
+        /// <param name="group">Items keep their registration order, with a rule between groups.</param>
+        void AddMenuItem<TCommand>(string menu, string languageKey, Action<TCommand>? execute = null, string group = "") where TCommand : class, IAeCommand;
     }
 
     public sealed class PluginRegistrar(IServiceCollection services, string pluginId) : IPluginRegistrar
@@ -53,6 +62,27 @@ namespace Shared.Core.Plugins
         {
             services.AddTransient<TTask>();
             services.AddSingleton(new StartupTaskRegistration(typeof(TTask)));
+        }
+
+        public void AddMenuItem<TCommand>(string menu, string languageKey, Action<TCommand>? execute = null, string group = "") where TCommand : class, IAeCommand
+        {
+            if (string.IsNullOrWhiteSpace(menu))
+                throw new ArgumentException($"{typeof(TCommand).Name} was added to the menu bar without a menu", nameof(menu));
+            if (string.IsNullOrWhiteSpace(languageKey))
+                throw new ArgumentException($"{typeof(TCommand).Name} was added to the menu bar without a language key", nameof(languageKey));
+
+            if (services.Any(x => x.ServiceType == typeof(TCommand) && !x.IsKeyedService) == false)
+                services.AddTransient<TCommand>();
+
+            var run = execute ?? (x => x.Execute());
+            services.AddSingleton(new MainMenuItemRegistration
+            {
+                Menu = menu,
+                Group = group ?? string.Empty,
+                LanguageKey = languageKey,
+                CommandType = typeof(TCommand),
+                Execute = factory => run(factory.Create<TCommand>()),
+            });
         }
     }
 }

@@ -38,14 +38,15 @@
     </UserControl.Resources>
 
     <DockPanel>
-        <Menu VerticalAlignment="Center"
+        <Menu x:Name="MainMenuBar"
+              VerticalAlignment="Center"
               DockPanel.Dock="Left"
               Background="Transparent">
             <Menu.Resources>
                 <Style TargetType="{x:Type MenuItem}" BasedOn="{StaticResource {x:Type MenuItem}}"/>
             </Menu.Resources>
 
-            <MenuItem Header="{loc:Loc MenuBar.File}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True">
+            <MenuItem x:Name="FileMenu" Header="{loc:Loc MenuBar.File}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True">
 
                 <!-- With direct pack editing on, the pack items lead like a standard File menu; the project items follow -->
                 <MenuItem Header="{loc:Loc MenuBar.File.NewPackDirect}" Command="{Binding MenuBar.CreateNewPackCommand}"
@@ -84,13 +85,8 @@
                 <Separator Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{loc:Loc MenuBar.File.SaveActivePack}" Command="{Binding MenuBar.SaveActivePackCommand}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
-                <Separator/>
-
-
-                <MenuItem Header="{loc:Loc MenuBar.File.NewAnimPackWh3}" Command="{Binding MenuBar.CreateAnimPackWarhammer3Command}"/>
-                <MenuItem Header="{loc:Loc MenuBar.File.NewAnimPack3K}" Command="{Binding MenuBar.CreateAnimPack3kCommand}"/>
-
-                <Separator/>
+                <!-- Plugins' File items (such as New AnimPack) go after this, each group followed by a rule -->
+                <Separator x:Name="FileMenuPluginItems"/>
                 <MenuItem Header="{loc:Loc MenuBar.File.Settings}" Command="{Binding MenuBar.OpenSettingsWindowCommand}"/>
 
                 <Separator/>
@@ -103,7 +99,7 @@
                 <MenuItem Header="{loc:Loc MenuBar.File.Exit}" Click="ExitMenuItem_Click"/>
             </MenuItem>
 
-            <MenuItem Header="{loc:Loc MenuBar.View}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True">
+            <MenuItem x:Name="ViewMenu" Header="{loc:Loc MenuBar.View}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True">
                 <MenuItem Header="{loc:Loc MenuBar.View.TogglePackFileExplorer}" Command="{Binding MenuBar.TogglePackFileExplorerCommand}"/>
             </MenuItem>
 
@@ -144,19 +140,8 @@
 
             </MenuItem>
 
-            <MenuItem Header="{loc:Loc MenuBar.Reports}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True">
-                <MenuItem Header="{loc:Loc MenuBar.Reports.Rmv2}" Command="{Binding MenuBar.GenerateRmv2ReportCommand}"/>
-                <MenuItem Header="{loc:Loc MenuBar.Reports.Bmd}" Command="{Binding MenuBar.GenerateBmdReportCommand}"/>
-                <MenuItem Header="{loc:Loc MenuBar.Reports.MetaData}" Command="{Binding MenuBar.GenerateMetaDataReportCommand}"/>
-                <MenuItem Header="{loc:Loc MenuBar.Reports.FileList}" Command="{Binding MenuBar.GenerateFileListReportCommand}"/>
-                <MenuItem Header="{loc:Loc MenuBar.Reports.MetaJsons}" Command="{Binding MenuBar.GenerateMetaDataJsonsReportCommand}"/>
-                <MenuItem Header="{loc:Loc MenuBar.Reports.Materials}" Command="{Binding MenuBar.GenerateMaterialReportCommand}"/>
-                <MenuItem Header="{loc:Loc MenuBar.Reports.DialogueEventsStateGroups}" Command="{Binding MenuBar.GenerateDialogueEventInfoPrinterReportCommand}"/>
-                <MenuItem Header="{loc:Loc MenuBar.Reports.DialogueEventNames}" Command="{Binding MenuBar.GenerateDialogueEventAndEventNamePrinterReportCommand}"/>
-                <MenuItem Header="{loc:Loc MenuBar.Reports.DatDump}" Command="{Binding MenuBar.GenerateDatDumperReportCommand}"/>
-                <Separator/>
-                <MenuItem Header="{loc:Loc MenuBar.Reports.Search}" Command="{Binding MenuBar.SearchCommand}"/>
-                <Separator/>
+            <!-- Plugins' Reports items go first, followed by a rule -->
+            <MenuItem x:Name="ReportsMenu" Header="{loc:Loc MenuBar.Reports}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True">
                 <MenuItem Header="{loc:Loc MenuBar.Reports.TouchedFiles}">
                     <MenuItem Header="{loc:Loc MenuBar.Reports.TouchedFiles.StartRecorder}" Command="{Binding MenuBar.TouchedFileRecorderStartCommand }"/>
                     <MenuItem Header="{loc:Loc MenuBar.Reports.TouchedFiles.PrintFiles}" Command="{Binding MenuBar.TouchedFileRecorderPrintCommand }"/>
@@ -165,14 +150,15 @@
                 </MenuItem>
             </MenuItem>
 
-            <MenuItem Header="{loc:Loc MenuBar.Debug}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True"
+            <!-- Menus only plugins add go before Debug -->
+            <MenuItem x:Name="DebugMenu" Header="{loc:Loc MenuBar.Debug}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True"
                       Visibility="{Binding MenuBar.IsDebuggerAttached, Converter={StaticResource BoolToVisibility}}">
                 <MenuItem Header="{loc:Loc MenuBar.Debug.ClearConsole}" Command="{Binding MenuBar.ClearConsoleCommand}" />
                 <MenuItem Header="{loc:Loc MenuBar.Debug.PrintScopes}" Command="{Binding MenuBar.PrintScopeCommand}" />
                 <MenuItem Header="{loc:Loc MenuBar.Debug.PrintTrackedGraphicsResources}" Command="{Binding MenuBar.PrintTrackedGraphicsResourcesCommand}" />
             </MenuItem>
 
-            <MenuItem Header="{loc:Loc MenuBar.Help}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True">
+            <MenuItem x:Name="HelpMenu" Header="{loc:Loc MenuBar.Help}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True">
                 <MenuItem Header="{loc:Loc MenuBar.Help.AssetEditorHelp}" Command="{Binding MenuBar.OpenHelpCommand}"/>
                 <MenuItem Header="{loc:Loc MenuBar.Help.ModdingWiki}" Command="{Binding MenuBar.OpenModdingWikiCommand}"/>
                 <Separator/>

@@ -44,13 +44,10 @@ containers in `DependencyInjectionConfig.cs` to a list generated from the host's
 
 - `AssetEditor/AssetEditor.csproj` has the editor `ProjectReference`s, one per plugin. Adding a plugin still
   means adding a reference there until Phase 5.
-- `AssetEditor/ViewModels/MenuBarViewModel.cs` and `Views/MenuBarView.xaml` build the Reports menu (ten commands
-  from `Editors.Reports`) and File > New AnimPack (`Editors.AnimationFragmentEditor`).
 - About 1,300 of the roughly 1,500 keys in `AssetEditor/Language_{En,Cn,Fr}.json` belong to editors.
 - Editor XAML gets its converters from Shared.Ui's `CommonConverters.xaml` (moved out of `App.xaml` in Phase 2),
   but its brushes and named styles still come from the host's theme files, and theme fixes for editors land in
   `AssetEditor/Themes/Controls.xaml`. [plugin-theme-keys.md](plugin-theme-keys.md) lists the keys plugins may use.
-- A new Tools menu section means editing the `ToolsMenuSection` enum in `EditorInfoBuilder.cs`.
 - `Shared.Core/Assembly.cs` grants `InternalsVisibleTo` to editor test projects, because `PackFileContainer` is
   internal.
 - `Testing/Shared/Test.TestingUtility.csproj` references the host exe, and `AssetEditorTestRunner` boots every
@@ -105,9 +102,8 @@ It now closes with the tab, like the other three.
 ## Target design
 
 A plugin is an assembly with one attribute and one class. Built-in editors and plugins loaded from a folder use
-the same contract. Phase 1 built the attribute, the class, `AddEditor` and the builder calls below. The
-`Add…` calls marked "Phase 2" don't exist yet, and Tools menu sections are still the `ToolsMenuSection` enum until
-Phase 2 makes them strings:
+the same contract. Phase 1 built the attribute, the class, `AddEditor` and the builder calls below, and Phase 2
+the rest (`AddMenuItem`, `AddSettings`, `AddStartupTask`):
 
 ```csharp
 [assembly: AssetEditorPlugin(typeof(HelloPlugin))]
@@ -124,9 +120,9 @@ public class HelloPlugin : AssetEditorPlugin
     {
         r.AddEditor<HelloViewModel, HelloView>(HelloEditor, "Hello Editor")  // registers the VM as scoped if needed
             .AddExtension(".hello", EditorPriority.Default)
-            .AddToToolsMenu(ToolsMenuSection.Misc)
+            .AddToToolsMenu("Hello Tools")                                    // a new section, after the known ones
             .AddGameComponent<HelloGizmoComponent>();                         // this editor's scope only
-        r.AddMenuItem<HelloReportCommand>("Reports", "Hello.Menu.Report");  // Phase 2
+        r.AddMenuItem<HelloReportCommand>(MainMenu.Reports, "Hello.Menu.Report");
         r.AddSettings<HelloSettings>();                                      // inject HelloSettings to use it
         r.AddStartupTask<WarmHelloCache>();
     }
@@ -149,8 +145,12 @@ The English name passed to `AddEditor` is a fallback. The menu and the "which ed
 
 - Editors and their file rules, through the existing `EditorInfoBuilder` reached via the registrar. `AddEditor`
   also registers the view model if the plugin didn't.
-- Tools menu entries, with sections as strings instead of the `ToolsMenuSection` enum.
-- Main-menu items, through a `MainMenuRegistry` modeled on `PackFileContextMenuRegistry`.
+- Tools menu entries. A section is a string: `ToolsMenuSection`'s constants (Top, Audio, Animation, Misc) come
+  first in that order, then any new section by name, titled by `MenuBar.Tools.Section.<name>` or the name itself.
+- Menu bar items, through `AddMenuItem<TCommand>(menu, languageKey, execute, group)` and `MainMenuRegistry`. Each
+  registration is a singleton service, so rolling back a plugin's descriptors removes its items too. File, View,
+  Reports and Help each have a slot in `MenuBarView`. Any other menu name becomes a new menu before Debug, titled by
+  `MenuBar.<name>`. Items keep registration order, with a rule between groups.
 - Pack-tree context-menu items, unchanged (`IPackFileContextMenuRegistration`).
 - Settings: a typed section per plugin in `ApplicationSettings.json`, plus an optional page in the Settings window
   (not built yet).
@@ -230,7 +230,8 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
 
 ### Phase 2 — Editor wiring out of the host
 
-- [ ] The Reports menu and New AnimPack become menu registrations, and Tools sections become strings.
+- [x] The Reports menu and New AnimPack become menu registrations, and Tools sections become strings. The
+      Touched Files submenu stays in the host's Reports menu, under the plugins' items.
 - [x] The IPC server and the audio cache build become startup tasks. IPC reaches Kitbash through a capability
       interface, which removes the Ipc → Kitbasher reference. `AddStartupTask<T>()` registers an `IStartupTask`,
       and the host runs each on its own after the main window shows, so one that fails is logged and the rest
