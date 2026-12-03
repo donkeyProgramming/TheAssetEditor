@@ -135,9 +135,13 @@
     <!-- BuiltInPlugins.AssemblyNames, generated into obj: the assemblies of the ProjectReferences above, in order. The
          host loads each one and registers those whose [assembly: AssetEditorPlugin] names a plugin. The list is taken
          here, at evaluation, because by the time targets run the SDK has added the transitive references as well. The
-         names are the project file names, so a referenced project mustn't set a different AssemblyName. -->
+         names are the project file names, so a referenced project mustn't set a different AssemblyName. References
+         that don't give the host an assembly to load (analyzers, source generators, build-order-only references) are
+         left out. -->
     <ItemGroup>
         <_BuiltInPluginReference Include="@(ProjectReference)" />
+        <_BuiltInPluginReference Remove="@(ProjectReference->WithMetadataValue('ReferenceOutputAssembly', 'false'))" />
+        <_BuiltInPluginReference Remove="@(ProjectReference->HasMetadata('OutputItemType'))" />
     </ItemGroup>
 
     <Target Name="GenerateBuiltInPluginList" BeforeTargets="CoreCompile" DependsOnTargets="PrepareForBuild">
