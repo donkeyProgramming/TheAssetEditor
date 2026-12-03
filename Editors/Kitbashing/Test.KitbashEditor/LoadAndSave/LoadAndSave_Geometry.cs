@@ -5,6 +5,7 @@ using Shared.Core.Commands;
 using Shared.Core.Events;
 using Shared.GameFormats.RigidModel;
 using Test.TestingUtility.Shared;
+using Editors.KitbasherEditor;
 
 namespace Test.KitbashEditor.LoadAndSave
 {
@@ -23,7 +24,7 @@ namespace Test.KitbashEditor.LoadAndSave
         [Test]
         public void Warhammer3_SaveKarl_Default()
         {
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(TestFiles.KarlPackFile, true, loadAsGamePack: true);
 
@@ -70,7 +71,7 @@ namespace Test.KitbashEditor.LoadAndSave
         [Test]
         public void Warhammer3_SaveKarl_Lod0ForAll()
         {
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(TestFiles.KarlPackFile, true, loadAsGamePack: true);
 

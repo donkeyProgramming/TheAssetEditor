@@ -1,4 +1,5 @@
-﻿namespace Test.KitbashEditor.LoadAndSave
+﻿using Editors.KitbasherEditor;
+namespace Test.KitbashEditor.LoadAndSave
 {
     public class KitbashEditor_SaveTests
     {
@@ -16,7 +17,7 @@
        /* [Test]
         public void Rome2_LoadAndSaveDirtHelmet()
         {
-            var runner = new AssetEditorTestRunner(GameTypeEnum.Rome2);
+            var runner = new AssetEditorTestRunner([new KitbasherPlugin()], GameTypeEnum.Rome2);
             runner.CreateCaContainer();
             runner.LoadFolderPackFile(PathHelper.GetDataFolder("Data\\Rome_Man_And_Shield_Pack"));
             var outputPackFile = runner.CreateOutputPack();
@@ -49,7 +50,7 @@
         [Test]
         public void Rome2_LoadAndSaveDirtAndDecalShield()
         {
-            var runner = new AssetEditorTestRunner(GameTypeEnum.Rome2);
+            var runner = new AssetEditorTestRunner([new KitbasherPlugin()], GameTypeEnum.Rome2);
             runner.CreateCaContainer();
             runner.LoadFolderPackFile(PathHelper.GetDataFolder("Data\\Rome_Man_And_Shield_Pack"));
             var outputPackFile = runner.CreateOutputPack();

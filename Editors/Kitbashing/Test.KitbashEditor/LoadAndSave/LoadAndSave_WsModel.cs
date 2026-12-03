@@ -12,6 +12,7 @@ using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.Types;
 using Shared.GameFormats.WsModel;
 using Test.TestingUtility.Shared;
+using Editors.KitbasherEditor;
 
 namespace Test.KitbashEditor.LoadAndSave
 {
@@ -26,7 +27,7 @@ namespace Test.KitbashEditor.LoadAndSave
         [Test]
         public void Warhammer3_SaveKarl_Default()
         {
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(TestFiles.KarlPackFile, true, loadAsGamePack: true);
 
@@ -123,7 +124,7 @@ namespace Test.KitbashEditor.LoadAndSave
         // Karl with his body material tuned by hand in the output pack: a shader and a param the template has no place for
         (AssetEditorTestRunner Runner, IPackFileContainer Output, KitbasherViewModel Editor, string TunedContent) OpenKarlWithHandTunedBody()
         {
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(TestFiles.KarlPackFile, true, loadAsGamePack: true)!;
 

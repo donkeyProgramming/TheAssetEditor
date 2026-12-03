@@ -12,6 +12,7 @@ using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Shared.GameFormats.RigidModel.Types;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
+using Editors.KitbasherEditor;
 
 namespace Test.KitbashEditor.LoadAndSave
 {
@@ -36,7 +37,7 @@ namespace Test.KitbashEditor.LoadAndSave
     {
         public (AssetEditorTestRunner Runner, KitbasherViewModel Editor) CreateKitbashTool(string meshPath)
         {
-            var runner = new AssetEditorTestRunner(GameTypeEnum.Rome2);
+            var runner = new AssetEditorTestRunner([new KitbasherPlugin()], GameTypeEnum.Rome2);
             runner.CreateCaContainer();
             runner.LoadFolderPackFile(TestFiles.RomePackFileFolder);
             var outputPackFile = runner.CreateOutputPack();
