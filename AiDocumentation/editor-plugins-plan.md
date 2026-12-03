@@ -51,8 +51,9 @@ containers in `DependencyInjectionConfig.cs` to a list generated from the host's
 - About 1,300 of the roughly 1,500 keys in `AssetEditor/Language_{En,Cn,Fr}.json` belong to editors.
 - Editors have nowhere to keep their own settings. Kitbash's save defaults (`ModelSaveDefaultsPerGame`) sit in
   core `ApplicationSettings`, stored "by name" because Shared.Core can't see the GameWorld enums.
-- 19 editor XAML files use converters defined only in `AssetEditor/App.xaml`. Theme fixes for editors land in
-  `AssetEditor/Themes/Controls.xaml`.
+- Editor XAML gets its converters from Shared.Ui's `CommonConverters.xaml` (moved out of `App.xaml` in Phase 2),
+  but its brushes and named styles still come from the host's theme files, and theme fixes for editors land in
+  `AssetEditor/Themes/Controls.xaml`. [plugin-theme-keys.md](plugin-theme-keys.md) lists the keys plugins may use.
 - A new Tools menu section means editing the `ToolsMenuSection` enum in `EditorInfoBuilder.cs`.
 - `Shared.Core/Assembly.cs` grants `InternalsVisibleTo` to editor test projects, because `PackFileContainer` is
   internal.
@@ -241,8 +242,10 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       field.
 - [ ] Split the language files per plugin by key prefix with a script, keeping the CN translations. Add a test
       that every plugin has the same keys in every language.
-- [ ] Move the `App.xaml` converters into a Shared.Ui resource dictionary, and document which theme keys plugins
-      may use.
+- [x] Move the `App.xaml` converters into a Shared.Ui resource dictionary, and document which theme keys plugins
+      may use. The converters are in `Shared.Ui/Common/ValueConverters/CommonConverters.xaml`, which `App.xaml`
+      merges last, and the keys are listed in [plugin-theme-keys.md](plugin-theme-keys.md). The theme itself stays
+      in the host.
 - [ ] Add an architecture test: `AssetEditor.dll` references no `Editors.*` assembly.
 
 ### Phase 3 — Developer experience
