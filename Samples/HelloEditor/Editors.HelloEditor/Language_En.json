@@ -1,0 +1,12 @@
+{
+  "MenuBar.Tools.Hello_Editor": "Hello Editor",
+  "MenuBar.Tools.Hello_Scene_Editor": "Hello 3D Editor",
+  "MenuBar.Tools.Section.Hello": "Hello",
+  "MenuBar.Hello": "Hello",
+  "MenuBar.Hello.Greet": "Say Hello",
+  "Hello.Greeting.Title": "Hello",
+  "Hello.Text.Save": "Save",
+  "Hello.Text.Words": "Words:",
+  "Hello.Scene.CubeSize": "Cube size",
+  "Hello.Scene.ResetCamera": "Reset camera"
+}

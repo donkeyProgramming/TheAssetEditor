@@ -1,0 +1,125 @@
+using System.Text;
+using Editors.HelloEditor;
+using Editors.HelloEditor.SceneEditor;
+using Editors.HelloEditor.TextEditor;
+using Editors.Shared.Core;
+using GameWorld.Core.WpfWindow;
+using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using Shared.Core.Commands;
+using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
+using Shared.Core.Plugins;
+using Shared.Core.Services;
+using Shared.Core.ToolCreation;
+using Test.TestingUtility.Shared;
+
+namespace Test.HelloEditor
+{
+    // The runner boots core plus the Hello plugin, and the plugins it references (Editors.Shared.Core's, for
+    // EditorHostBase). No other editor is loaded.
+    [Apartment(ApartmentState.STA)]
+    public class HelloPluginTests
+    {
+        static AssetEditorTestRunner Boot() => new([new HelloPlugin()]);
+
+        [Test]
+        public void Registers_its_editors()
+        {
+            var runner = Boot();
+            var editors = runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos();
+
+            var hello = editors.Where(x => x.Id == HelloPlugin.HelloTextEditor || x.Id == HelloPlugin.HelloSceneEditor).ToList();
+            Assert.That(hello, Has.Count.EqualTo(2));
+            Assert.That(hello.Select(x => x.ToolsMenuSection), Is.All.EqualTo(HelloPlugin.ToolsSection));
+            Assert.That(editors.Select(x => x.Id).Except([HelloPlugin.HelloTextEditor, HelloPlugin.HelloSceneEditor]),
+                Is.EquivalentTo(new[] { SharedEditorsPlugin.TextEditor, SharedEditorsPlugin.VariantMeshTextEditor }));
+        }
+
+        [Test]
+        public void Opens_a_hello_file_and_saves_the_edit()
+        {
+            var runner = Boot();
+            var pack = runner.CreateOutputPack();
+            runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("hello", PackFile.CreateFromBytes("greeting.hello", Encoding.UTF8.GetBytes("hi there")))]);
+            var file = runner.PackFileService.FindFile(@"hello\greeting.hello")!;
+
+            var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute<HelloTextViewModel>(file);
+            Assert.That(editor.Text, Is.EqualTo("hi there"));
+            Assert.That(editor.WordCount, Is.EqualTo(2));
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+
+            editor.Text = "hi there again";
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+            Assert.That(editor.Save(), Is.True);
+
+            var saved = runner.PackFileService.FindFile(@"hello\greeting.hello")!;
+            Assert.That(Encoding.UTF8.GetString(saved.DataSource.ReadData()), Is.EqualTo("hi there again"));
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+        }
+
+        [Test]
+        public void A_tab_from_the_tools_menu_asks_where_to_save()
+        {
+            var runner = Boot();
+            runner.CreateOutputPack();
+            runner.Dialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
+                .Returns(new SaveDialogResult(true, null, @"hello\new.hello"));
+
+            var editor = (HelloTextViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(HelloPlugin.HelloTextEditor);
+            editor.Text = "new file";
+
+            Assert.That(editor.Save(), Is.True);
+            Assert.That(runner.PackFileService.FindFile(@"hello\new.hello"), Is.Not.Null);
+            Assert.That(editor.DisplayName, Is.EqualTo("new.hello"));
+        }
+
+        [Test]
+        public void The_3D_editor_gets_its_cube_and_drives_it()
+        {
+            var runner = Boot();
+            var editor = (HelloSceneViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(HelloPlugin.HelloSceneEditor);
+            var game = (WpfGameMock)runner.ScopeRepository.GetRequiredService<IWpfGame>(editor);
+            var cube = game.Components.OfType<HelloCubeComponent>().Single();
+
+            editor.CubeSize = 3;
+
+            Assert.That(cube.Size, Is.EqualTo(3));
+        }
+
+        // Each tab has its own scope, so its own component
+        [Test]
+        public void Each_3D_tab_has_its_own_cube()
+        {
+            var runner = Boot();
+            var open = runner.CommandFactory.Create<OpenEditorCommand>();
+            var first = (HelloSceneViewModel)open.Execute(HelloPlugin.HelloSceneEditor);
+            var second = (HelloSceneViewModel)open.Execute(HelloPlugin.HelloSceneEditor);
+
+            first.CubeSize = 2;
+            second.CubeSize = 4;
+
+            Assert.That(runner.ScopeRepository.GetRequiredService<HelloCubeComponent>(first).Size, Is.EqualTo(2));
+            Assert.That(runner.ScopeRepository.GetRequiredService<HelloCubeComponent>(second).Size, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void The_menu_item_shows_the_greeting_from_settings()
+        {
+            var runner = Boot();
+            runner.ServiceProvider.GetRequiredService<HelloSettings>().Greeting = "Hi from the test";
+
+            var item = runner.ServiceProvider.GetRequiredService<MainMenuRegistry>().Get(HelloPlugin.Menu).Single();
+            item.Execute(runner.CommandFactory);
+
+            runner.Dialogs.Verify(x => x.ShowDialogBox("Hi from the test", It.IsAny<string>()), Times.Once);
+        }
+
+        [Test]
+        public void The_startup_task_runs()
+        {
+            var runner = Boot();
+            Assert.That(StartupTasks.RunAll(runner.ServiceProvider), Is.Empty);
+        }
+    }
+}

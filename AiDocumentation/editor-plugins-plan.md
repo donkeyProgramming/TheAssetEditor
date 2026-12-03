@@ -265,8 +265,12 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
 
 ### Phase 3 — Developer experience
 
-- [ ] Add `Samples/HelloEditor` to the .sln so CI builds it and contract breaks show up. It has a plugin class, a
-      file editor, a 3D editor built on `EditorHostBase`, a language file and tests.
+- [x] Add `Samples/HelloEditor` to the .sln so CI builds it and contract breaks show up. It has a plugin class, a
+      file editor, a 3D editor built on `EditorHostBase`, a language file and tests. It also uses `AddMenuItem`
+      (a new Hello menu), `AddSettings` and `AddStartupTask`. The host doesn't reference it, so it isn't in the app,
+      and its tests check its own language files because `LanguageFilesTests` only covers built-in plugins. Adding
+      it showed that `split_language_files.py` gave the core Tools section keys to any plugin that names its own
+      section key, which is now fixed.
 - [ ] `AssetEditorTestRunner` takes the plugins to load and boots core plus those only.
 - [ ] Write a developer guide in AiDocumentation, covering the contract, registration points, theme keys, testing
       and versioning.
