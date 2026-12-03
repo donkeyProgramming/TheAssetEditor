@@ -97,7 +97,8 @@ A build then:
 For the sample, the folder holds `Editors.HelloEditor.dll`, its `.pdb` and `.deps.json`, and `plugin.json`.
 
 To run AE with the plugins in `DevPlugins`, start it with the `AssetEditor (dev plugins)` launch profile, which sets
-`ASSETEDITOR_PLUGIN_PATHS` to that folder. To hand a plugin to someone, give them its folder; it goes in
+`ASSETEDITOR_PLUGIN_PATHS` to that folder. The profile gives it relative to the Debug exe's folder, because
+`dotnet run` doesn't expand `$(ProjectDir)` in a launch profile. To hand a plugin to someone, give them its folder; it goes in
 `%USERPROFILE%\AssetEditor\Plugins\<Name>\`.
 
 Two assemblies with the same name can't both load, so keep the `Editors.<Name>` naming to avoid clashing with

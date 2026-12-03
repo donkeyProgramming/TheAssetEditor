@@ -8,7 +8,7 @@
       "commandName": "Project",
       "nativeDebugging": false,
       "environmentVariables": {
-        "ASSETEDITOR_PLUGIN_PATHS": "$(ProjectDir)..\\DevPlugins"
+        "ASSETEDITOR_PLUGIN_PATHS": "..\\..\\..\\..\\DevPlugins"
       }
     },
     "AE-KitbashKarl": {
