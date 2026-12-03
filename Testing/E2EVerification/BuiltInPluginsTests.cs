@@ -25,6 +25,23 @@ namespace E2EVerification
             Assert.That(plugins.Select(x => x.GetType().Assembly.GetName().Name), Is.SubsetOf(BuiltInPlugins.AssemblyNames));
         }
 
+        // A listed assembly that defines a plugin class must name it in [assembly: AssetEditorPlugin]. Without the
+        // attribute the assembly is skipped silently, and its services, menus and editors are all missing.
+        [TestCaseSource(nameof(ListedAssemblies))]
+        public void A_listed_assembly_that_defines_a_plugin_names_it_in_its_attribute(string assemblyName)
+        {
+            var assembly = Assembly.Load(assemblyName);
+            var defined = assembly.GetTypes()
+                .Where(x => typeof(AssetEditorPlugin).IsAssignableFrom(x) && x.IsAbstract == false)
+                .ToList();
+            var named = assembly.GetCustomAttribute<AssetEditorPluginAttribute>()?.PluginType;
+
+            Assert.That(defined, Has.Count.LessThanOrEqualTo(1), "one plugin class per assembly");
+            Assert.That(named, Is.EqualTo(defined.SingleOrDefault()));
+        }
+
+        static IEnumerable<string> ListedAssemblies() => BuiltInPlugins.AssemblyNames;
+
         // A plugin the host only references through another project is built and copied, but would never be loaded
         [Test]
         public void Every_plugin_assembly_in_the_output_folder_is_listed()
