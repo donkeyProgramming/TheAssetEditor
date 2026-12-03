@@ -8,11 +8,13 @@ language file to match. Run it from anywhere, after merging a branch that added 
     python Tools/split_language_files.py --check   # only report; exits 1 if any file would change
 
 Where a key goes, in order:
-1. MenuBar.Tools.<id> goes to the plugin that declares the EditorId <id>.
+1. MenuBar.Tools.<id> goes to the plugin that declares the EditorId <id>. MenuBar.Tools.Section.<name> stays in the
+   host when <name> is one of ToolsMenuSection's constants, since core titles those sections.
 2. A key the source (.cs, .xaml) uses in one plugin project only goes to that plugin. A key used by the host, a core
    project (Shared.*, GameWorld.*) or more than one plugin stays in the host. Test projects don't count.
-3. A key no source names in full (it's built at runtime, or unused) goes where most keys sharing its longest prefix
-   went by rule 2, or to the host if there are none or it's a tie.
+3. A key no source names in full (it's built at runtime, or unused) stays in the plugin file that has it. One in the
+   host goes where most keys sharing its longest prefix went by rule 2, or stays in the host if there are none or
+   it's a tie.
 
 It's idempotent. A file keeps the order of the keys it already has, and keys new to it follow in the order of the
 files they came from (host first). Blank lines between groups and each line's exact text are kept. A key defined in
@@ -34,6 +36,9 @@ TOKEN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+")
 EDITOR_ID = re.compile(r'EditorId\s+\w+\s*=\s*new(?:\s+EditorId)?\s*\(\s*"([^"]+)"\s*\)')
 PLUGIN_ATTRIBUTE = re.compile(r"\[assembly:\s*AssetEditorPlugin\s*\(")
 PLUGIN_INFO = re.compile(r'PluginInfo\s+Info\s*=>\s*new\s*(?:PluginInfo)?\s*\(\s*"([^"]+)"')
+CORE_SECTIONS = re.compile(r"static\s+class\s+ToolsMenuSection\s*\{(.*?)\n\s*\}", re.DOTALL)
+CONSTANT = re.compile(r'const\s+string\s+\w+\s*=\s*"([^"]+)"')
+SECTION_PREFIX = "MenuBar.Tools.Section."
 
 
 def repo_root():
@@ -155,6 +160,16 @@ def main():
             for editor_id in EDITOR_ID.findall(text):
                 editor_owner[editor_id] = project.directory
 
+    # The Tools menu sections core defines
+    core_sections = set()
+    for path, text in texts.items():
+        project = owning_project(projects, path)
+        if project is not None and not project.is_test and not project.plugin_id:
+            for body in CORE_SECTIONS.findall(text):
+                core_sections.update(CONSTANT.findall(body))
+    if not core_sections:
+        sys.exit("couldn't find ToolsMenuSection's constants")
+
     # Every file, and every key in any of them
     targets = [host_dir] + sorted(p.directory for p in plugins)
     files = {(d, lang): LanguageFile(os.path.join(root, d, f"Language_{lang}.json")) for d in targets for lang in LANGUAGES}
@@ -188,6 +203,9 @@ def main():
         if key.startswith("MenuBar.Tools.") and key[len("MenuBar.Tools."):] in editor_owner:
             owner_of[key] = editor_owner[key[len("MenuBar.Tools."):]]
             editor_names.add(key)
+        elif key.startswith(SECTION_PREFIX) and key[len(SECTION_PREFIX):] in core_sections:
+            owner_of[key] = host_dir
+            editor_names.add(key)
         elif users[key]:
             owner_of[key] = next(iter(users[key])) if len(users[key]) == 1 else host_dir
         else:
@@ -199,6 +217,10 @@ def main():
 
     for key in unnamed:
         owner_of[key] = host_dir
+        holder = next((d for d in targets if d != host_dir and key in files[(d, "En")].entries), None)
+        if holder is not None:
+            owner_of[key] = holder
+            continue
         for prefix in prefixes(key):
             siblings = Counter(o for k, o in owner_of.items() if k.startswith(prefix) and k not in unnamed and k not in editor_names)
             if siblings:
