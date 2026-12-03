@@ -16,6 +16,9 @@ namespace Shared.Core.Plugins
         /// <see cref="ApplicationSettingsService.Save"/>. Implement <see cref="IMigratesRetiredSettings"/> to take
         /// over fields core settings used to have. One settings type per plugin.</summary>
         void AddSettings<TSettings>() where TSettings : class, new();
+
+        /// <summary>Runs <typeparamref name="TTask"/> once the main window is showing. See <see cref="IStartupTask"/>.</summary>
+        void AddStartupTask<TTask>() where TTask : class, IStartupTask;
     }
 
     public sealed class PluginRegistrar(IServiceCollection services, string pluginId) : IPluginRegistrar
@@ -44,6 +47,12 @@ namespace Shared.Core.Plugins
             // Transient, so a resolve after the settings are loaded again gets the new object.
             // ApplicationSettingsService keeps it the same object until then.
             services.AddTransient(sp => sp.GetRequiredService<ApplicationSettingsService>().GetPluginSettings<TSettings>(pluginId));
+        }
+
+        public void AddStartupTask<TTask>() where TTask : class, IStartupTask
+        {
+            services.AddTransient<TTask>();
+            services.AddSingleton(new StartupTaskRegistration(typeof(TTask)));
         }
     }
 }
