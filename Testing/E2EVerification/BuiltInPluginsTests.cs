@@ -94,6 +94,21 @@ namespace E2EVerification
             Assert.That(error!.Message, Does.Contain("Some.Plugin").And.Contain(nameof(PluginWithArgument)));
         }
 
+        [Test]
+        public void A_plugin_constructor_that_throws_fails_and_names_the_assembly()
+        {
+            var error = Assert.Throws<InvalidOperationException>(() => BuiltInPlugins.CreatePlugin(typeof(PluginThatThrows), "Some.Plugin"));
+            Assert.That(error!.Message, Does.Contain("Some.Plugin").And.Contain(nameof(PluginThatThrows)));
+            Assert.That(error.InnerException, Is.TypeOf<NotSupportedException>());
+        }
+
+        public class PluginThatThrows : AssetEditorPlugin
+        {
+            public PluginThatThrows() => throw new NotSupportedException("broken plugin");
+
+            public override PluginInfo Info => new("throws", "Throws");
+        }
+
         public class PluginWithArgument(string id) : AssetEditorPlugin
         {
             public override PluginInfo Info => new(id, id);

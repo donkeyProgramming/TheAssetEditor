@@ -9,7 +9,6 @@ namespace AssetEditor.Services
     public class DependencyInjectionConfig
     {
         private readonly DependencyContainer[] _coreContainers;
-        private readonly IReadOnlyList<AssetEditorPlugin> _plugins;
         private readonly DependencyContainer _hostContainer = new DependencyInjectionContainer();
         private readonly List<EditorInfo> _editors = [];
 
@@ -23,9 +22,6 @@ namespace AssetEditor.Services
                 new Shared.EmbeddedResources.DependencyInjectionContainer(loadResources),
                 new GameWorld.Core.DependencyInjectionContainer(),
             ];
-
-            // The editors, from the list AssetEditor.csproj generates from its project references
-            _plugins = BuiltInPlugins.Load();
         }
 
         public IServiceProvider Build(bool forceValidateServiceScopes, Action<IServiceCollection> replaceServices = null)
@@ -59,8 +55,10 @@ namespace AssetEditor.Services
             foreach (var container in _coreContainers)
                 container.ConfigureServices(services);
 
+            // The editors, from the list AssetEditor.csproj generates from its project references. Loaded after
+            // Logging.Configure, so a plugin that fails to load is in the log.
             _editors.Clear();
-            foreach (var plugin in _plugins)
+            foreach (var plugin in BuiltInPlugins.Load())
             {
                 plugin.ConfigureServices(services);
 

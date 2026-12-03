@@ -26,7 +26,16 @@ namespace AssetEditor.Services
         /// <summary>The plugin that an assembly's [assembly: AssetEditorPlugin] names, or null if it has none.</summary>
         public static AssetEditorPlugin? CreatePlugin(Assembly assembly)
         {
-            var attribute = assembly.GetCustomAttribute<AssetEditorPluginAttribute>();
+            AssetEditorPluginAttribute? attribute;
+            try
+            {
+                attribute = assembly.GetCustomAttribute<AssetEditorPluginAttribute>();
+            }
+            catch (Exception e)
+            {
+                throw new InvalidOperationException($"Reading the [assembly: AssetEditorPlugin] of {assembly.GetName().Name} failed.", e);
+            }
+
             return attribute == null ? null : CreatePlugin(attribute.PluginType, assembly.GetName().Name);
         }
 
@@ -37,7 +46,14 @@ namespace AssetEditor.Services
             if (pluginType.IsAbstract || pluginType.GetConstructor(Type.EmptyTypes) == null)
                 throw new InvalidOperationException($"The plugin class {pluginType.FullName} in {assemblyName} needs a public parameterless constructor.");
 
-            return (AssetEditorPlugin)Activator.CreateInstance(pluginType)!;
+            try
+            {
+                return (AssetEditorPlugin)Activator.CreateInstance(pluginType)!;
+            }
+            catch (TargetInvocationException e)
+            {
+                throw new InvalidOperationException($"The constructor of the plugin class {pluginType.FullName} in {assemblyName} failed.", e.InnerException ?? e);
+            }
         }
 
         static Assembly LoadAssembly(string name)
