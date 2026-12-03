@@ -101,13 +101,22 @@
     </ItemGroup>
   </Target>
 
-  <!-- A running AssetEditor holds the plugin's DLL open, so a failed copy is a warning, not a broken build -->
-  <Target Name="CopyToDevPlugins" AfterTargets="WritePluginManifest" Condition="'$(PluginId)' != '' And '$(CopyToDevPlugins)' == 'true'">
+  <!-- Mirrors the output folder into DevPlugins\<PluginId>\: copies it, then deletes what the output doesn't have, such
+       as a file an older build left. It runs after Build, so after IncrementalClean has removed the files older builds
+       left in the output folder (before Plugin.props, that was every core DLL). A running AssetEditor holds the
+       plugin's DLL open, so a failed copy or delete is a warning, not a broken build. -->
+  <Target Name="CopyToDevPlugins" AfterTargets="Build" Condition="'$(PluginId)' != '' And '$(CopyToDevPlugins)' == 'true'">
+    <PropertyGroup>
+      <_DevPluginFolder>$([System.IO.Path]::GetFullPath('$(DevPluginsDirectory)$(PluginId)\'))</_DevPluginFolder>
+    </PropertyGroup>
     <ItemGroup>
       <_PluginOutputFile Include="$(OutDir)**\*" />
+      <_DevPluginExpectedFile Include="@(_PluginOutputFile->'$(_DevPluginFolder)%(RecursiveDir)%(Filename)%(Extension)')" />
+      <_DevPluginStaleFile Include="$(_DevPluginFolder)**\*" Exclude="@(_DevPluginExpectedFile)" />
     </ItemGroup>
-    <Copy SourceFiles="@(_PluginOutputFile)" DestinationFiles="@(_PluginOutputFile->'$(DevPluginsDirectory)$(PluginId)\%(RecursiveDir)%(Filename)%(Extension)')"
+    <Copy SourceFiles="@(_PluginOutputFile)" DestinationFiles="@(_DevPluginExpectedFile)"
           SkipUnchangedFiles="true" Retries="0" ContinueOnError="WarnAndContinue" />
+    <Delete Files="@(_DevPluginStaleFile)" ContinueOnError="WarnAndContinue" />
   </Target>
 
 </Project>
