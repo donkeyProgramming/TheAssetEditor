@@ -2,6 +2,7 @@
 using Shared.Core.DependencyInjection;
 using Shared.Core.Misc;
 using Shared.Core.Plugins;
+using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 
 namespace AssetEditor.Services
@@ -61,6 +62,7 @@ namespace AssetEditor.Services
             foreach (var plugin in BuiltInPlugins.Load())
             {
                 plugin.ConfigureServices(services);
+                services.AddSingleton(new LanguageResources(plugin.Info.Id, plugin.GetType().Assembly));
 
                 var registrar = new PluginRegistrar(services, plugin.Info.Id);
                 plugin.Register(registrar);
