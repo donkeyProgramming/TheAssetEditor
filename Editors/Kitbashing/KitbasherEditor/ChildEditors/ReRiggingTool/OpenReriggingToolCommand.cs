@@ -41,7 +41,7 @@ namespace Editors.KitbasherEditor.ChildEditors.ReRiggingTool
         {
             if (_windowHandle != null)
             {
-                _windowHandle.BringIntoView();
+                _windowHandle.BringToFront();
                 return;
             }
 

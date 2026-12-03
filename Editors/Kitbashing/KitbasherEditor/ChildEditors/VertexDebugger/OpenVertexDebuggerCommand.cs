@@ -1,5 +1,4 @@
-﻿using System.Windows;
-using Editors.KitbasherEditor.Core.MenuBarViews;
+﻿using Editors.KitbasherEditor.Core.MenuBarViews;
 using Shared.Core.Misc;
 using Shared.Ui.Common.MenuSystem;
 
@@ -11,7 +10,7 @@ namespace Editors.KitbasherEditor.ChildEditors.VertexDebugger
         public ActionEnabledRule EnabledRule => ActionEnabledRule.ObjectOrVertexSelected;
         public Hotkey HotKey { get; } = null;
         private readonly IAbstractFormFactory<VertexDebuggerWindow> _windowFactory;
-        private Window? _windowInstance;
+        private VertexDebuggerWindow? _windowInstance;
 
         public OpenVertexDebuggerCommand(IAbstractFormFactory<VertexDebuggerWindow> windowFactory)
         {
@@ -28,7 +27,7 @@ namespace Editors.KitbasherEditor.ChildEditors.VertexDebugger
             }
             else
             {
-                _windowInstance.BringIntoView();
+                _windowInstance.BringToFront();
             }
         }
 

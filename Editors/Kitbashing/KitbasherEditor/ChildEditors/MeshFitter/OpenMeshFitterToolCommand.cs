@@ -42,7 +42,7 @@ namespace Editors.KitbasherEditor.ChildEditors.MeshFitter
         {
             if (_windowHandle != null)
             {
-                _windowHandle.BringIntoView();
+                _windowHandle.BringToFront();
                 return;
             }
 

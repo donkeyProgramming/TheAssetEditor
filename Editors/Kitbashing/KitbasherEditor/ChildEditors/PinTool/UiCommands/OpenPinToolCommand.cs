@@ -29,7 +29,7 @@ namespace Editors.KitbasherEditor.ChildEditors.PinTool.UiCommands
             }
             else
             {
-                _windowInstance.BringIntoView();
+                _windowInstance.BringToFront();
             }
         }
 

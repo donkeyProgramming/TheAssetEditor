@@ -31,7 +31,7 @@ namespace Editors.KitbasherEditor.ChildEditors.PhotoStudio
             }
             else
             {
-                _windowInstance.BringIntoView();
+                _windowInstance.BringToFront();
             }
         }
 
