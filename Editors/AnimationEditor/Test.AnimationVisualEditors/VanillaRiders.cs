@@ -8,6 +8,7 @@ using Shared.Core.Services;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.AnimationPack;
 using Test.TestingUtility.Shared;
+using Editors.AnimationVisualEditors;
 
 namespace Test.AnimationVisualEditors
 {
@@ -32,7 +33,7 @@ namespace Test.AnimationVisualEditors
             var dataFolder = Environment.GetEnvironmentVariable("WH3_DATA");
             Assume.That(dataFolder != null && Directory.Exists(dataFolder), "set WH3_DATA");
 
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new AnimationVisualEditorsPlugin()]);
             ((LocalizationManager)runner.ServiceProvider.GetService(typeof(LocalizationManager))!).LoadLanguage("en");
             runner.CreateCaContainer();
             var loader = (IPackFileContainerLoader)runner.ServiceProvider.GetService(typeof(IPackFileContainerLoader))!;
