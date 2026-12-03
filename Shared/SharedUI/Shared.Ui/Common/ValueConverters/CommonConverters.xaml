@@ -1,0 +1,23 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:valueconverters="clr-namespace:Shared.Ui.Common.ValueConverters"
+                    xmlns:datatemplates="clr-namespace:Shared.Ui.Common.DataTemplates">
+
+    <!-- App-wide converters any editor or plugin may use by key. The host's App.xaml merges this dictionary.
+         Keep the keys stable: editor XAML outside this assembly looks them up by name. -->
+
+    <!--Value converters-->
+    <valueconverters:BoolToVisibilityConverter x:Key="BoolToCollapsedConverter" TrueValue="Visible" FalseValue="Collapsed" />
+    <valueconverters:BoolToVisibilityConverter x:Key="BoolToHiddenConverter" TrueValue="Visible" FalseValue="Hidden" />
+    <valueconverters:BoolToVisibilityConverter x:Key="InvBoolToHiddenConverter" TrueValue="Hidden" FalseValue="Visible" />
+    <valueconverters:NullVisibilityConverter x:Key="NullToVisibilityConverter"/>
+    <valueconverters:BoolToColourConverter x:Key="ColourConverter_black_red" TrueValue="Black" FalseValue="Red"/>
+    <valueconverters:BoolToColourConverter x:Key="BoolToColour_white_red" TrueValue="White" FalseValue="Red"/>
+    <valueconverters:BoolToColourConverter x:Key="BoolToColour_black_gray" TrueValue="Black" FalseValue="Gray"/>
+    <valueconverters:BoolToColourConverter x:Key="BoolToColour_white_gray" TrueValue="White" FalseValue="Gray"/>
+    <valueconverters:InverseBooleanConverter x:Key="InvBoolConverter"/>
+    <valueconverters:BoolToStringConverter x:Key="BoolToChangedPrefixStr" TrueValue="*"/>
+
+    <!--Common view items-->
+    <datatemplates:ViewTemplateDataSelector x:Key="ViewTemplateDataSelector" />
+</ResourceDictionary>
