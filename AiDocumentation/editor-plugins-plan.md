@@ -284,9 +284,18 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
 
 ### Phase 4 — Loading plugins from a folder
 
-- [ ] Start with a spike, which can be done any time earlier. Drop a sample plugin with a XAML view, a DI service
+- [x] Start with a spike, which can be done any time earlier. Drop a sample plugin with a XAML view, a DI service
       and a 3D component beside a published single-file build. Confirm it binds to the core assemblies inside the
       exe and its XAML loads. The rest of this phase and Phase 5 depend on this.
+      Done 2026-12-03 with throwaway code: a host hook that `Assembly.LoadFrom`s one DLL, and a dev config in
+      HelloEditor that opened both of its editors and reported what loaded. The published single-file exe loaded
+      `Editors.HelloEditor.dll` from another folder into the default load context. Its references to Shared.Core,
+      Editors.Shared.Core and the rest bound to the copies inside the exe (`Location` is empty), and a later
+      `Assembly.Load("Editors.HelloEditor")` by name returned the loaded copy. Both editors opened, the 3D tab's XAML
+      panel was in the visual tree, `HelloCubeComponent` drew (154 frames in 8 s), and the Hello menu and the tab
+      names came from the plugin's own language file. With the plugin's whole bin folder dropped in, its own copies
+      of the core DLLs were ignored, because the bundled ones are found first. So the loader only loads the
+      entry DLL, and copies of core assemblies beside it are harmless dead weight.
 - [ ] `Editors/Plugin.props`: plugin projects reference core projects without copying them, generate
       `plugin.json`, and copy their build to the dev plugins folder.
 - [ ] Loader: plugin folders, `plugin.json`, dependency order, the built-for version, failure isolation, and a
@@ -313,5 +322,8 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
 - Plugins effectively depend on about 1,500 public types across Shared.*, GameWorld.Core and
   Editors.Shared.Core, with no stability promise. Plugins built outside upstream will need a rebuild most
   releases. The design contains the breakage rather than preventing it.
-- Loading WPF plugins into a single-file build stays unverified until the Phase 4 spike.
+- The Phase 4 spike showed WPF plugins load into a single-file build. Two assemblies with the same simple name
+  can't both load into the default load context, so two plugins can't ship an entry DLL of the same name.
+- Core assemblies all have version 1.0.0.0, so a plugin built against another AE version always binds. A
+  member it uses that's gone fails only when that code first runs (`MissingMethodException`), not at load.
 - Plugins run with the user's full access; .NET has no sandbox.
