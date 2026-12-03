@@ -38,11 +38,12 @@ core files.
 
 ### Central files a new editor has to edit
 
-- `Shared/SharedCore/Shared.Core/ToolCreation/EditorEnums.cs` holds 23 editor identities, with 89 references
-  (47 of them in tests). The "which editor?" dialog (`ToolSelectorUiProvider`) shows the raw enum values, for
-  example `Vfx_Editor`, `XML_Editor` and `None` for a vfx `.xml`.
-- `AssetEditor/AssetEditor.csproj` has 18 editor `ProjectReference`s.
-- `AssetEditor/Services/DependencyInjectionConfig.cs` hard-codes 19 containers.
+Phase 1 removed the first two items below: `EditorEnums` (23 identities, 89 references) and the "which
+editor?" dialog's raw enum values gave way to plugin `EditorId` fields and display names, and the 19 hard-coded
+containers in `DependencyInjectionConfig.cs` to a list generated from the host's references. What remains:
+
+- `AssetEditor/AssetEditor.csproj` has the editor `ProjectReference`s, one per plugin. Adding a plugin still
+  means adding a reference there until Phase 5.
 - `AssetEditor/App.xaml.cs` starts the IPC server (`Editors.Ipc`) and the game-files audio cache build
   (`Editors.Audio`).
 - `AssetEditor/ViewModels/MenuBarViewModel.cs` and `Views/MenuBarView.xaml` build the Reports menu (ten commands
@@ -69,8 +70,10 @@ A test opened Kitbash, SuperView and the Skeleton Tool in `AssetEditorTestRunner
 `BmdGizmoComponent`, `CscAnimationComponent`, `CscGizmoComponent` and `VfxPreviewComponent`. Kitbash and the
 Skeleton Tool each built three `Gizmo` objects with their GPU effects, and two of those were BMD's and CSC's.
 
-Now an editor registers its own components with `RegisterEditorGameComponent<TEditor, TComponent>`, keyed by its
-view model, and `ComponentInserter` adds the shared ones plus those of the editor that owns the scope.
+Now an editor registers its own components with `.AddGameComponent<TComponent>()` on its `AddEditor` entry
+(Phase 0 called it `RegisterEditorGameComponent`), keyed by its view model, and `ComponentInserter` adds the
+shared ones plus those of the editor that owns the scope. The helper that adds a component to every editor is
+private to GameWorld.Core's container, so plugins can't reach it.
 `EditorGameComponentsTests` (E2E) checks every Tools menu editor. With the old registrations it fails for all
 nine 3D editors.
 
@@ -106,29 +109,36 @@ It now closes with the tab, like the other three.
 ## Target design
 
 A plugin is an assembly with one attribute and one class. Built-in editors and plugins loaded from a folder use
-the same contract. This sketch shows the proposed API, which doesn't exist yet:
+the same contract. Phase 1 built the attribute, the class, `AddEditor` and the builder calls below. The
+`Add…` calls marked "Phase 2" don't exist yet, and Tools menu sections are still the `ToolsMenuSection` enum until
+Phase 2 makes them strings:
 
 ```csharp
 [assembly: AssetEditorPlugin(typeof(HelloPlugin))]
 
 public class HelloPlugin : AssetEditorPlugin
 {
+    public static readonly EditorId HelloEditor = new("Hello_Editor");
+
     public override PluginInfo Info => new("hello", "Hello Editor");
 
-    public override void ConfigureServices(IServiceCollection services) { }   // today's Register()
+    public override void ConfigureServices(IServiceCollection services) { }
 
-    public override void Register(IPluginRegistrar r)                        // today's RegisterTools(), widened
+    public override void Register(IPluginRegistrar r)                        // runs before the provider is built
     {
-        r.AddEditor<HelloViewModel, HelloView>(HelloEditor.Id)               // EditorId; registers the VM if needed
+        r.AddEditor<HelloViewModel, HelloView>(HelloEditor, "Hello Editor")  // registers the VM as scoped if needed
             .AddExtension(".hello", EditorPriority.Default)
-            .AddToToolsMenu("Hello Editor", section: "Misc")
+            .AddToToolsMenu(ToolsMenuSection.Misc)
             .AddGameComponent<HelloGizmoComponent>();                         // this editor's scope only
-        r.AddMenuItem<HelloReportCommand>("Reports", "Hello.Menu.Report");
-        r.AddSettings<HelloSettings>();
-        r.AddStartupTask<WarmHelloCache>();
+        r.AddMenuItem<HelloReportCommand>("Reports", "Hello.Menu.Report");  // Phase 2
+        r.AddSettings<HelloSettings>();                                      // Phase 2
+        r.AddStartupTask<WarmHelloCache>();                                  // Phase 2
     }
 }
 ```
+
+The English name passed to `AddEditor` is a fallback. The menu and the "which editor?" dialog use the
+`MenuBar.Tools.<id>` language key.
 
 ### Editor identity
 
@@ -137,7 +147,7 @@ public class HelloPlugin : AssetEditorPlugin
 - Built-in editors keep their enum names as IDs (`"Kitbash_Editor"`), so the `MenuBar.Tools.<id>` keys and test
   expectations don't change.
 - Each plugin exposes its IDs as static fields.
-- A duplicate ID disables the second plugin instead of stopping startup.
+- A duplicate ID disables the second plugin instead of stopping startup (Phase 4; until then it stops startup).
 
 ### What a plugin registers
 
@@ -210,8 +220,10 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       registration helpers and the `ConfigureServices` name. `Register` runs before the service provider is
       built, so `AddEditor` can register the view model and `AddGameComponent` replaces
       `RegisterEditorGameComponent`.
-- [x] Replace `EditorEnums` mechanically (89 references). Keep an `[Obsolete]` enum → id mapping for one release
-      so branches in progress still compile.
+- [x] Replace `EditorEnums` mechanically (89 references). Keep an `[Obsolete]` enum → id mapping for one release.
+      It keeps call sites such as `Execute(EditorEnums.X)` compiling, with a warning, but not whole editor
+      branches: a branch that adds an editor with its own `DependencyInjectionContainer` must turn that
+      container into a plugin class.
 - [x] The "which editor?" dialog shows display names. Every editor, not only the Tools menu ones, is named by
       a `MenuBar.Tools.<id>` key (`EditorNames.GetEditorName`), and the choice that opens none is
       `Dialog.ToolSelector.None`.
@@ -249,7 +261,10 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
 - [ ] `Editors/Plugin.props`: plugin projects reference core projects without copying them, generate
       `plugin.json`, and copy their build to the dev plugins folder.
 - [ ] Loader: plugin folders, `plugin.json`, dependency order, the built-for version, failure isolation, and a
-      warning when a plugin replaces a core service.
+      warning when a plugin replaces a core service. Until this lands, a duplicate editor id stops startup
+      (`EditorDatabase.Register` throws), and a duplicate `PluginInfo` id is only caught by
+      `BuiltInPluginsTests`. To disable just the second plugin, the check has to move before the service
+      provider is built, since by then its services are already registered.
 - [ ] Settings > Plugins, with each plugin's enabled state saved in settings.
 - [ ] Clear AssetEditor folder leaves the `Plugins` folder alone.
 
