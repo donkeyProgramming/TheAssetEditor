@@ -12,9 +12,12 @@ namespace AssetEditor.Services
         private readonly DependencyContainer[] _coreContainers;
         private readonly DependencyContainer _hostContainer = new DependencyInjectionContainer();
         private readonly List<EditorInfo> _editors = [];
+        private readonly IReadOnlyList<AssetEditorPlugin>? _plugins;
 
-        public DependencyInjectionConfig(bool loadResources = true)
+        /// <param name="plugins">The plugins to register, in order. Null registers every built-in plugin.</param>
+        public DependencyInjectionConfig(bool loadResources = true, IReadOnlyList<AssetEditorPlugin>? plugins = null)
         {
+            _plugins = plugins;
             _coreContainers =
             [
                 new Shared.Core.DependencyInjectionContainer(),
@@ -56,10 +59,10 @@ namespace AssetEditor.Services
             foreach (var container in _coreContainers)
                 container.ConfigureServices(services);
 
-            // The editors, from the list AssetEditor.csproj generates from its project references. Loaded after
-            // Logging.Configure, so a plugin that fails to load is in the log.
+            // The editors, from the list AssetEditor.csproj generates from its project references unless the caller
+            // chose the plugins. Loaded after Logging.Configure, so a plugin that fails to load is in the log.
             _editors.Clear();
-            foreach (var plugin in BuiltInPlugins.Load())
+            foreach (var plugin in _plugins ?? BuiltInPlugins.Load())
             {
                 plugin.ConfigureServices(services);
                 services.AddSingleton(new LanguageResources(plugin.Info.Id, plugin.GetType().Assembly));
