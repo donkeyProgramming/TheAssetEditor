@@ -272,8 +272,10 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       it showed that `split_language_files.py` gave the core Tools section keys to any plugin that names its own
       section key, which is now fixed.
 - [ ] `AssetEditorTestRunner` takes the plugins to load and boots core plus those only.
-- [ ] Write a developer guide in AiDocumentation, covering the contract, registration points, theme keys, testing
-      and versioning: [plugin-developer-guide.md](plugin-developer-guide.md).
+- [x] Write a developer guide in AiDocumentation, covering the contract, registration points, theme keys, testing
+      and versioning: [plugin-developer-guide.md](plugin-developer-guide.md). Writing it found two items in this
+      plan that aren't built: the help page URL, and the plugin's name and version in the exception report
+      (`PluginInfo` has only `Id` and `Name`). The guide lists both as not built.
 
 ### Phase 4 — Loading plugins from a folder
 

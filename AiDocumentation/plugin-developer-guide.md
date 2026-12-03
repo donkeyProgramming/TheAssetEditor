@@ -21,8 +21,9 @@ own folder, the .sln and one `ProjectReference` in `AssetEditor/AssetEditor.cspr
 
 ## Start from the sample
 
-`Samples/HelloEditor` is the template. Its plugin class registers a text editor for `.hello` files and a 3D editor on
-`EditorHostBase`, with language files in three languages and a test project. The sample is in the .sln, so CI
+`Samples/HelloEditor` is the template. Its plugin class registers a text editor for `.hello` files, a 3D editor on
+`EditorHostBase` with its own 3D component, a menu item in a new menu, settings and a startup task. It has language
+files in three languages and a test project. The sample is in the .sln, so CI
 builds and tests it, but the host doesn't reference it, so it isn't in the app. Copy it, rename it, and delete what
 you don't need.
 
@@ -86,7 +87,7 @@ namespace Editors.Hello
         {
             registrar.AddEditor<HelloViewModel, HelloView>(HelloEditor, "Hello Editor")
                 .AddExtension(".hello", EditorPriority.Default)
-                .AddToToolsMenu("Hello Tools");
+                .AddToToolsMenu("Hello");
         }
     }
 }
@@ -254,7 +255,8 @@ and, from Phase 5, their packaging, so don't add new ones. `PluginInfo.DependsOn
 - In XAML, use `xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"` and `Content="{loc:Loc Key}"`, in
   attribute form. In C#, inject `LocalizationManager` and call `Get("Key")`.
 - If a branch merges keys into the host's `AssetEditor/Language_*.json`, run `python Tools/split_language_files.py`
-  to move them to the plugin that uses them. `--check` only reports, and exits 1 if anything would move.
+  to move them to the plugin that uses them. `--check` only reports, and exits 1 if anything would move. A key your
+  source never names in full, such as a Tools section title, stays in the plugin file that has it.
 - `LanguageFilesTests` checks, for the host and every built-in plugin: the same keys in every language, no key
   defined twice, every key resolving once merged, and every `{loc:Loc}` or `.Get("...")` key in `AssetEditor`,
   `Editors`, `Shared` and `GameWorld` existing. `ToolsMenuEditorsTests` checks that every declared editor id has a
@@ -285,6 +287,10 @@ var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute(CscEditor
   and has helpers to load packs (`LoadPackFile`, `LoadFolderPackFile`, `CreateOutputPack`). Use
   `GetRequiredServiceInCurrentEditorScope<T>()` and `ScopeRepository` to reach an editor's scoped services.
 - Tests that need the game's files read the .packs from `WH3_DATA` and are skipped when it isn't set.
+- `AssetEditorTestRunner.WithDependencies(plugins)` returns the list the runner boots, if you need to check it.
+- The host builds editor views itself, so nothing exercises your XAML until the app runs. The sample's
+  `The_views_load` test creates each view with its view model, which catches broken XAML or a missing resource
+  early. Binding errors don't throw, so it doesn't catch those.
 - If a test needs `Shared.Core` internals, you still need a line in `Shared/SharedCore/Shared.Core/Assembly.cs`
   (`InternalsVisibleTo`). The runner's helpers usually make that unnecessary.
 
