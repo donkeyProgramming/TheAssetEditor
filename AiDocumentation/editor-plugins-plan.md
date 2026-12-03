@@ -44,8 +44,6 @@ containers in `DependencyInjectionConfig.cs` to a list generated from the host's
 
 - `AssetEditor/AssetEditor.csproj` has the editor `ProjectReference`s, one per plugin. Adding a plugin still
   means adding a reference there until Phase 5.
-- `AssetEditor/App.xaml.cs` starts the IPC server (`Editors.Ipc`) and the game-files audio cache build
-  (`Editors.Audio`).
 - `AssetEditor/ViewModels/MenuBarViewModel.cs` and `Views/MenuBarView.xaml` build the Reports menu (ten commands
   from `Editors.Reports`) and File > New AnimPack (`Editors.AnimationFragmentEditor`).
 - About 1,300 of the roughly 1,500 keys in `AssetEditor/Language_{En,Cn,Fr}.json` belong to editors.
@@ -89,7 +87,6 @@ It now closes with the tab, like the other three.
 
 | From | To | Why |
 |---|---|---|
-| Editors.Ipc | Editors.KitbasherEditor | Open a file in Kitbash, or import into an open Kitbash tab. |
 | Editors.KitbasherEditor | Editors.ImportExport | One command (`QuickExportPosedMeshCommand`). |
 | Editors.MusicDatEditor, Editors.MusicProjectEditor, Editors.Reports | Editors.Audio | Audio's `Shared/` folder is really a library. |
 | Editors.Reports | Editors.AnimationFragmentEditor | One converter (`AnimationBinWh3Converter`). |
@@ -131,7 +128,7 @@ public class HelloPlugin : AssetEditorPlugin
             .AddGameComponent<HelloGizmoComponent>();                         // this editor's scope only
         r.AddMenuItem<HelloReportCommand>("Reports", "Hello.Menu.Report");  // Phase 2
         r.AddSettings<HelloSettings>();                                      // inject HelloSettings to use it
-        r.AddStartupTask<WarmHelloCache>();                                  // Phase 2
+        r.AddStartupTask<WarmHelloCache>();
     }
 }
 ```
@@ -168,8 +165,7 @@ The English name passed to `AddEditor` is a fallback. The menu and the "which ed
 ### How editors talk to each other
 
 Where one editor needs another, it goes through an interface in core instead of a project reference. For
-example, an "accepts an imported file" interface lets IPC import into an open Kitbash tab without referencing
-Kitbasher.
+example, `IAcceptsImportedFile` lets IPC import into an open Kitbash tab without referencing Kitbasher.
 
 Where a plugin really needs another plugin's code, it declares the dependency in `PluginInfo.DependsOn`. Disabling
 a plugin also disables the plugins that depend on it.
@@ -235,8 +231,12 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
 ### Phase 2 — Editor wiring out of the host
 
 - [ ] The Reports menu and New AnimPack become menu registrations, and Tools sections become strings.
-- [ ] The IPC server and the audio cache build become startup tasks. IPC reaches Kitbash through a capability
-      interface, which removes the Ipc → Kitbasher reference.
+- [x] The IPC server and the audio cache build become startup tasks. IPC reaches Kitbash through a capability
+      interface, which removes the Ipc → Kitbasher reference. `AddStartupTask<T>()` registers an `IStartupTask`,
+      and the host runs each on its own after the main window shows, so one that fails is logged and the rest
+      still run. The host disposes the service provider on exit, which stops the IPC server. The capability is
+      `IAcceptsImportedFile` in `Shared.Core.ToolCreation`: IPC imports into the last open editor that accepts
+      the file, and opens a .wsmodel or .variantmeshdefinition in the editor that accepts imports of it.
 - [x] Per-plugin settings. Move `ModelSaveDefaultsPerGame` into Kitbash's, with a one-time migration from the old
       field. `r.AddSettings<T>()` gives a plugin one settings type, stored under `Plugins.<plugin id>` and injected
       as `T`. Sections of plugins that aren't loaded, and top-level fields this version doesn't know, survive a
