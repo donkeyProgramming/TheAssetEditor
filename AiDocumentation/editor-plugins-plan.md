@@ -189,7 +189,7 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
 
 - [x] Per-editor 3D components: keyed registration, and the scope owner in `ComponentInserter`. Add a regression
       test that a 3D editor's scope contains no other editor's components.
-- [ ] Registration helpers honour the lifetime argument and use the container's own assembly. Then recheck
+- [x] Registration helpers honour the lifetime argument and use the container's own assembly. Then recheck
       Kitbash's one-window commands: Photo Studio, Mesh Fitter, Rerigging and Vertex Debugger.
 - [x] Remove the unused Twui → TextureEditor reference and the dead `OpenWh2AnimpackUpdater` command.
 - [x] Delete the projects that had dropped out of the solution: `Editors/AssetManagment` (the old native FBX
