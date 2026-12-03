@@ -296,8 +296,15 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       names came from the plugin's own language file. With the plugin's whole bin folder dropped in, its own copies
       of the core DLLs were ignored, because the bundled ones are found first. So the loader only loads the
       entry DLL, and copies of core assemblies beside it are harmless dead weight.
-- [ ] `Editors/Plugin.props`: plugin projects reference core projects without copying them, generate
-      `plugin.json`, and copy their build to the dev plugins folder.
+- [x] `Editors/Plugin.props`: plugin projects reference core projects without copying them, generate
+      `plugin.json`, and copy their build to the dev plugins folder. A plugin csproj sets `PluginId` (and optionally
+      `PluginName`, `Version`, `PluginDependsOn`) and imports it. `ProjectReference`s default to `Private=false`.
+      NuGet packages are copied (a class library copies none by default) except those named in the host's
+      `obj/project.assets.json`, so the folder holds only the plugin's private packages. `plugin.json` takes the AE
+      version from `<Version>` in `AssetEditor.csproj`. The build is copied to `DevPlugins/<PluginId>/` (gitignored),
+      which the `AssetEditor (dev plugins)` launch profile puts in `ASSETEDITOR_PLUGIN_PATHS`. HelloEditor is built
+      with it, and its folder holds only `Editors.HelloEditor.dll`, `.pdb`, `.deps.json` and `plugin.json`, which
+      `HelloPluginManifestTests` checks.
 - [ ] Loader: plugin folders, `plugin.json`, dependency order, the built-for version, failure isolation, and a
       warning when a plugin replaces a core service. Until this lands, a duplicate editor id stops startup
       (`EditorDatabase.Register` throws), and a duplicate `PluginInfo` id is only caught by

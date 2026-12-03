@@ -65,6 +65,44 @@ The host's own code must not use your types. The compiler drops a reference that
 `BuiltInPluginsTests.The_host_assembly_references_no_editor_assembly` fails if `AssetEditor.dll` references an
 editor assembly.
 
+## Building a folder plugin
+
+A plugin that isn't bundled in the exe is built into a folder of its own and loaded from there. Skip step 5 above.
+Instead, import `Editors/Plugin.props` in the plugin's csproj and set `PluginId`, as the sample does:
+
+```xml
+<PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <PluginId>hello</PluginId>                   <!-- required: the same id as PluginInfo.Id -->
+    <PluginName>Hello Editor</PluginName>        <!-- optional: the AssemblyName by default -->
+    <Version>1.0.0</Version>                     <!-- optional: the plugin's own version, 1.0.0 by default -->
+    <PluginDependsOn>audio</PluginDependsOn>     <!-- optional: ids of plugins it needs, separated by ; -->
+</PropertyGroup>
+<Import Project="..\..\..\Editors\Plugin.props" />
+```
+
+A build then:
+- writes `plugin.json` beside the DLL: the id, name, version, the AE version it was built against (read from
+  `AssetEditor/AssetEditor.csproj`), the DLL's name and the dependencies. The host reads it before loading any of the
+  plugin's code. A build without `PluginId` fails.
+- leaves referenced projects out of the output. They're AE's own assemblies, which the host already has, or another
+  plugin's. For a library only your plugin uses, set `Private="true"` on its `ProjectReference`.
+- copies your NuGet packages, except those AE already has: any package in the host's `obj/project.assets.json`. The
+  host's copy of those is the one that loads. Building the plugin project on its own before the host has been
+  restored copies every package, which works but makes the folder bigger.
+- copies the output to `DevPlugins/<PluginId>/` at the repo root (gitignored). Set `CopyToDevPlugins` to `false` to
+  skip it. AE holds a loaded plugin's DLL open, so the copy only warns while AE is running with it.
+
+For the sample, the folder holds `Editors.HelloEditor.dll`, its `.pdb` and `.deps.json`, and `plugin.json`.
+
+To run AE with the plugins in `DevPlugins`, start it with the `AssetEditor (dev plugins)` launch profile, which sets
+`ASSETEDITOR_PLUGIN_PATHS` to that folder. To hand a plugin to someone, give them its folder; it goes in
+`%USERPROFILE%\AssetEditor\Plugins\<Name>\`.
+
+Two assemblies with the same name can't both load, so keep the `Editors.<Name>` naming to avoid clashing with
+another plugin.
+
 ## The plugin class
 
 ```csharp
@@ -313,8 +351,9 @@ These checks cover only the plugins the host references, so the sample is covere
   Editors.Shared.Core, and any of them can change in a release. A plugin in this repo is fixed along with the change.
   A plugin kept on an unmerged branch needs a rebase and rebuild most releases.
 - There's no SDK or NuGet package. Plugins build against the projects in this repo.
-- Loading from `%USERPROFILE%\AssetEditor\Plugins\<Name>\` comes in Phase 4. Each plugin will get a generated
-  `plugin.json` that includes the AE version it was built against. Plugins built for another version will still load,
+- A folder plugin's `plugin.json` records the AE version it was built against (see
+  [Building a folder plugin](#building-a-folder-plugin)). Loading from `%USERPROFILE%\AssetEditor\Plugins\<Name>\`
+  comes later in Phase 4. Plugins built for another version will still load,
   with failures contained to that plugin and its built-for version shown in Settings > Plugins. Until then, a plugin
   reaches users only by being merged and bundled in the exe.
 - Nothing plugin-related may become a second release asset or a release of its own. The updater requires exactly
