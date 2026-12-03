@@ -4,6 +4,13 @@
       "commandName": "Project",
       "nativeDebugging": false
     },
+    "AssetEditor (dev plugins)": {
+      "commandName": "Project",
+      "nativeDebugging": false,
+      "environmentVariables": {
+        "ASSETEDITOR_PLUGIN_PATHS": "$(ProjectDir)..\\DevPlugins"
+      }
+    },
     "AE-KitbashKarl": {
       "commandName": "Project",
       "commandLineArgs": "-devcfg Kitbash_Karl",
