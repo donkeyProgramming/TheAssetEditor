@@ -1,0 +1,24 @@
+{
+  "MenuBar.Tools.AnimationBatchExporter_Editor": "Animation Batch Exporter",
+  "MenuBar.Tools.AnimationPack_Editor": "Animation Pack Editor",
+  "MenuBar.Tools.XML_Anim_Editor": "Animation Text Viewer",
+  "MenuBar.Tools.XML_InvBoneEditor": "Inverse Bone Matrix Viewer",
+
+  "AnimationBatchExporter.PackfilesToConvert": "Packfiles to convert:",
+  "AnimationBatchExporter.OutputFormat": "Output format:",
+  "AnimationBatchExporter.Buttons.Apply": "Apply",
+  "AnimationBatchExporter.Messages.CannotBatchActivePackfile": "Note: Can not batch process the active packfile",
+
+  "AnimationPack.Menu.File": "_File",
+  "AnimationPack.Menu.Open": "Open",
+  "AnimationPack.Menu.Save": "Save",
+  "AnimationPack.Menu.Undo": "Undo",
+  "AnimationPack.Menu.Redo": "Redo",
+  "AnimationPack.Menu.NewAnimationSetWh3Or3k": "New AnimationSet (Wh3/3K)",
+  "AnimationPack.Menu.ExportAnimationSlotsWh3": "Export animation slots (Wh3)",
+  "AnimationPack.Menu.ExportAnimationSlotsWh2": "Export animation slots (Wh2)",
+  "AnimationPack.FilterWatermark": "Filter, Regex",
+  "AnimationPack.ContextMenu.Rename": "Rename",
+  "AnimationPack.ContextMenu.Remove": "Remove",
+  "AnimationPack.ContextMenu.CopyFullPath": "Copy Full Path"
+}

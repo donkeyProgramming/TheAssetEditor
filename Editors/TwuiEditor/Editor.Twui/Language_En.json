@@ -1,0 +1,12 @@
+{
+  "MenuBar.Tools.Twui_Editor": "Twui Editor",
+
+  "TwuiEditor.HierarchyView.Filter": "Filter",
+  "TwuiEditor.HierarchyView.SearchPlaceholder": "Search...",
+  "TwuiEditor.HierarchyView.ToggleSelected": "Toggle selected",
+
+  "TwuiEditor.Component.String": "String",
+  "TwuiEditor.Component.Float": "Float",
+  "TwuiEditor.Component.Vector2": "Vector2",
+  "TwuiEditor.Component.Bool": "Bool"
+}
