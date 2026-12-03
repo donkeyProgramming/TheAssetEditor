@@ -8,6 +8,7 @@
         mc:Ignorable="d"
                 Title="{loc:Loc SettingsWindow.Title}"
         SizeToContent="WidthAndHeight"
+        WindowStartupLocation="CenterScreen"
         ContentRendered="Window_OnContentRendered"
         Style="{StaticResource CustomWindowStyle}"
         ResizeMode="NoResize">
