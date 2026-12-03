@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Editors.VfxEditor;
 using Editors.VfxEditor.Preview;
 using Editors.VfxEditor.ViewModels;
 using Editors.VfxEditor.Views;
@@ -991,7 +992,7 @@ namespace Test.VfxEditor
         static VfxEditorViewModel Open(AssetEditorTestRunner runner, string? path = "vfx\\fx.xml")
         {
             var command = runner.CommandFactory.Create<OpenEditorCommand>();
-            var editor = (VfxEditorViewModel)(path == null ? command.Execute(EditorEnums.Vfx_Editor) : command.Execute(path, EditorEnums.Vfx_Editor));
+            var editor = (VfxEditorViewModel)(path == null ? command.Execute(VfxEditorPlugin.VfxEditor) : command.Execute(path, VfxEditorPlugin.VfxEditor));
             var frame = new System.Windows.Threading.DispatcherFrame();
             editor.VocabularyLoaded.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
             System.Windows.Threading.Dispatcher.PushFrame(frame);

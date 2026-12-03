@@ -38,7 +38,7 @@ namespace Editor.VisualSkeletonEditor.DevConfig
         public void OpenFileOnLoad()
         {
             var file = _packFileService.FindFile("animations\\skeletons\\humanoid01.anim");
-            _editorCreator.CreateFromFile(file, EditorEnums.VisualSkeletonEditor);
+            _editorCreator.CreateFromFile(file, SkeletonEditorPlugin.SkeletonEditor);
         }
     }
 }

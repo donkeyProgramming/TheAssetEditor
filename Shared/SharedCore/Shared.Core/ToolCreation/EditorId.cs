@@ -15,6 +15,11 @@ namespace Shared.Core.ToolCreation
 
         public override string ToString() => Value ?? string.Empty;
 
+        // Lets branches that still pass EditorEnums compile, with a warning. The pragma is for the parameter type,
+        // which the compiler reports even though the operator is obsolete itself.
+#pragma warning disable CS0618
+        [Obsolete("Use the EditorId fields on the editor's plugin class, such as KitbasherPlugin.KitbashEditor. EditorEnums will be removed after one release.")]
         public static implicit operator EditorId(EditorEnums editor) => new(editor.ToString());
+#pragma warning restore CS0618
     }
 }

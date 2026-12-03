@@ -1,3 +1,4 @@
+using Editors.AnimatioReTarget;
 using Editors.AnimatioReTarget.Editor;
 using Editors.AnimatioReTarget.Editor.Saving;
 using Editors.Shared.Core.Common;
@@ -6,7 +7,6 @@ using Shared.Core.Commands;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.Animation;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
@@ -243,7 +243,7 @@ namespace Test.AnimatioReTarget
                 var sourceContainer = _pfs.GetAllPackfileContainers().Single(x => x != Output && _pfs.FindFile(SourceAnimationPath, x) != null);
                 Source = new AnimationReference(SourceAnimationPath, sourceContainer);
 
-                Editor = (AnimationRetargetEditor)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.AnimationRetarget_Editor);
+                Editor = (AnimationRetargetEditor)runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationRetargetPlugin.AnimationRetargetEditor);
                 var sceneObjectEditor = runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
                 var source = Editor.GetSceneObjectFromId(AnimationRetargetIds.Source)!.Data;
                 var target = Editor.GetSceneObjectFromId(AnimationRetargetIds.Target)!.Data;

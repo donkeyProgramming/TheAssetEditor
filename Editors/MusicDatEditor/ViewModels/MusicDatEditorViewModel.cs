@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Editors.Audio;
 using Editors.Audio.AudioExplorer;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
@@ -101,7 +102,7 @@ namespace Editors.MusicDatEditor.ViewModels
                 return;
 
             var eventName = item.Value;
-            _editorManager.Create(EditorEnums.AudioExplorer_Editor, editor =>
+            _editorManager.Create(AudioPlugin.AudioExplorerEditor, editor =>
             {
                 if (editor is not AudioExplorerViewModel vm)
                     return;

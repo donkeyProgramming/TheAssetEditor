@@ -48,7 +48,7 @@ namespace Editors.AnimationMeta.DevConfig
                 AnimationSlot = DefaultAnimationSlotTypeHelper.GetfromValue("ATTACK_5")
             };
 
-            var editor = creator.Create(EditorEnums.SuperView_Editor) as SuperViewViewModel;
+            var editor = creator.Create(AnimationMetaPlugin.SuperViewEditor) as SuperViewViewModel;
             editor!.Load(debugInput);
         }
     }

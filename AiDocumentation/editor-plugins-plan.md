@@ -209,7 +209,7 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       registration helpers and the `ConfigureServices` name. `Register` runs before the service provider is
       built, so `AddEditor` can register the view model and `AddGameComponent` replaces
       `RegisterEditorGameComponent`.
-- [ ] Replace `EditorEnums` mechanically (89 references). Keep an `[Obsolete]` enum → id mapping for one release
+- [x] Replace `EditorEnums` mechanically (89 references). Keep an `[Obsolete]` enum → id mapping for one release
       so branches in progress still compile.
 - [x] The "which editor?" dialog shows display names. Every editor, not only the Tools menu ones, is named by
       a `MenuBar.Tools.<id>` key (`EditorNames.GetEditorName`), and the choice that opens none is

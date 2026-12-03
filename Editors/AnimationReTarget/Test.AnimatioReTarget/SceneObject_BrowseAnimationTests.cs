@@ -1,10 +1,10 @@
+using Editors.AnimatioReTarget;
 using Editors.AnimatioReTarget.Editor;
 using Editors.Shared.Core.Common;
 using Moq;
 using Shared.Core.Commands;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
 
@@ -25,7 +25,7 @@ namespace Test.AnimatioReTarget
             runner.CreateCaContainer();
             runner.LoadPackFile(_inputPackFileKarl, true);
 
-            var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.AnimationRetarget_Editor) as AnimationRetargetEditor;
+            var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationRetargetPlugin.AnimationRetargetEditor) as AnimationRetargetEditor;
             Assert.That(editor, Is.Not.Null);
 
             var sceneObjectEditor = runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
@@ -65,7 +65,7 @@ namespace Test.AnimatioReTarget
             runner.CreateCaContainer();
             runner.LoadPackFile(_inputPackFileKarl, true);
 
-            var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.AnimationRetarget_Editor) as AnimationRetargetEditor;
+            var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationRetargetPlugin.AnimationRetargetEditor) as AnimationRetargetEditor;
             var source = editor!.GetSceneObjectFromId(AnimationRetargetIds.Source)!;
 
             source.BrowseAnimation();

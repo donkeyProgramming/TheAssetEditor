@@ -1,3 +1,4 @@
+using Editors.BmdEditor;
 using Editors.BmdEditor.Services;
 using Editors.BmdEditor.ViewModels;
 using Moq;
@@ -5,7 +6,6 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.Bmd;
 using Test.TestingUtility.Shared;
 
@@ -21,7 +21,7 @@ namespace Test.BmdEditor
             runner.CreateOutputPack();
             runner.Dialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
                 .Returns(new SaveDialogResult(true, null, @"prefabs\my_prefab.bmd"));
-            var editor = (BmdEditorViewModel)runner.CommandFactory.Create<Shared.Core.Commands.OpenEditorCommand>().Execute(EditorEnums.BMD_Editor);
+            var editor = (BmdEditorViewModel)runner.CommandFactory.Create<Shared.Core.Commands.OpenEditorCommand>().Execute(BmdEditorPlugin.BmdEditor);
 
             editor.NewCommand.Execute(null);
             Assert.That(editor.BmdFile, Is.Not.Null);

@@ -1,3 +1,4 @@
+using Editors.AnimationMeta;
 using Editors.AnimationMeta.SuperView;
 using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +19,7 @@ namespace Test.AnimationMeta
             runner.CreateCaContainer();
             var output = runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), true)!;
 
-            var superView = (SuperViewViewModel)runner.ServiceProvider.GetRequiredService<IEditorManager>().Create(EditorEnums.SuperView_Editor)!;
+            var superView = (SuperViewViewModel)runner.ServiceProvider.GetRequiredService<IEditorManager>().Create(AnimationMetaPlugin.SuperViewEditor)!;
             superView.Load(new AnimationToolInput
             {
                 Mesh = runner.PackFileService.FindFile(@"variantmeshes\variantmeshdefinitions\skv_throt.variantmeshdefinition")!,

@@ -36,7 +36,7 @@ namespace Editors.Twui.DevConfig
         {
             var file = _packFileService.FindFile(@"ui\campaign ui\dlc25_bog_main.twui.xml");
             //var file = _packFileService.FindFile(@"ui\campaign ui\dlc25_bog_legendary_grudges.twui.xml");
-            _editorCreator.CreateFromFile(file, EditorEnums.Twui_Editor);
+            _editorCreator.CreateFromFile(file, TwuiPlugin.TwuiEditor);
         }
     }
 }

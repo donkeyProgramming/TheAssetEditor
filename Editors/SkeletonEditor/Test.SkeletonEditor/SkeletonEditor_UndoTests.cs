@@ -1,7 +1,7 @@
+using Editor.VisualSkeletonEditor;
 using Editor.VisualSkeletonEditor.SkeletonEditor;
 using Editors.Shared.Core.Common.ReferenceModel;
 using Shared.Core.Commands;
-using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
 
@@ -17,7 +17,7 @@ namespace Test.SkeletonEditor
             var runner = new AssetEditorTestRunner();
             runner.CreateCaContainer();
             runner.LoadPackFile(PathHelper.GetDataFile("Karl_and_celestialgeneral.pack"), true);
-            return runner.CommandFactory.Create<OpenEditorCommand>().Execute<SkeletonEditorViewModel>(runner.PackFileService.FindFile(SkeletonPath)!, EditorEnums.VisualSkeletonEditor);
+            return runner.CommandFactory.Create<OpenEditorCommand>().Execute<SkeletonEditorViewModel>(runner.PackFileService.FindFile(SkeletonPath)!, SkeletonEditorPlugin.SkeletonEditor);
         }
 
         [Test]

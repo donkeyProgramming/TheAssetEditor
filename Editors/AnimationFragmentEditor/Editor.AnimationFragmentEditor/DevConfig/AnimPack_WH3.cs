@@ -4,7 +4,6 @@ using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
 using Shared.EmbeddedResources;
 
 namespace Editors.AnimationFragmentEditor.DevConfig
@@ -25,7 +24,7 @@ namespace Editors.AnimationFragmentEditor.DevConfig
         public void OpenFileOnLoad()
         {
             var file = _packFileService.FindFile(@"animations\database\battle\bin\animation_tables.animpack");
-            _uiCommandFactory.Create<OpenEditorCommand>().Execute(file, EditorEnums.AnimationPack_Editor);
+            _uiCommandFactory.Create<OpenEditorCommand>().Execute(file, AnimationFragmentEditorPlugin.AnimationPackEditor);
         }
 
         public void OverrideSettings(ApplicationSettings currentSettings)

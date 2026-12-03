@@ -30,7 +30,7 @@ namespace Editors.KitbasherEditor.DevConfig
         {
             // Open the kitbashe editor for the given mesh
             var inputFile = _packFileService.FindFile(@"VariantMeshes/wh_variantmodels/br1/ksl/ksl_bear/ksl_bear_light_01.rigid_model_v2");
-            var editor = _uiCommandFactory.Create<OpenEditorCommand>().Execute(inputFile, EditorEnums.Kitbash_Editor);
+            var editor = _uiCommandFactory.Create<OpenEditorCommand>().Execute(inputFile, KitbasherPlugin.KitbashEditor);
            
             // Import the second mesh so its ready for running the meshFitter tool
             var typedEditor = editor as KitbasherEditor.ViewModels.KitbasherViewModel;

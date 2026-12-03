@@ -1,4 +1,5 @@
-﻿using Editors.AnimationMeta.Presentation;
+﻿using Editors.AnimationMeta;
+using Editors.AnimationMeta.Presentation;
 using Shared.Core.Commands;
 using Shared.GameFormats.AnimationMeta.Parsing;
 using Test.TestingUtility.Shared;
@@ -22,7 +23,7 @@ namespace Test.AnimationMeta
             var metaPackFile = runner.PackFileService.FindFile(filePath);
             var editor = runner.CommandFactory
                 .Create<OpenEditorCommand>()
-                .Execute<MetaDataEditorViewModel>(metaPackFile!, Shared.Core.ToolCreation.EditorEnums.Meta_Editor);
+                .Execute<MetaDataEditorViewModel>(metaPackFile!, AnimationMetaPlugin.MetaEditor);
 
             Assert.That(editor.ParsedFile, Is.Not.Null);
             var initialCount = editor.Tags.Count;
@@ -64,7 +65,7 @@ namespace Test.AnimationMeta
             var metaPackFile = runner.PackFileService.FindFile(filePath);
             var editor = runner.CommandFactory
                 .Create<OpenEditorCommand>()
-                .Execute<MetaDataEditorViewModel>(metaPackFile!, Shared.Core.ToolCreation.EditorEnums.Meta_Editor);
+                .Execute<MetaDataEditorViewModel>(metaPackFile!, AnimationMetaPlugin.MetaEditor);
 
             Assert.That(editor.ParsedFile, Is.Not.Null);
             var initialCount = editor.Tags.Count;
@@ -93,7 +94,7 @@ namespace Test.AnimationMeta
             var metaPackFile = runner.PackFileService.FindFile(filePath);
             var editor = runner.CommandFactory
                 .Create<OpenEditorCommand>()
-                .Execute<MetaDataEditorViewModel>(metaPackFile!, Shared.Core.ToolCreation.EditorEnums.Meta_Editor);
+                .Execute<MetaDataEditorViewModel>(metaPackFile!, AnimationMetaPlugin.MetaEditor);
 
             Assert.That(editor.ParsedFile, Is.Not.Null);
             var initialCount = editor.Tags.Count;
@@ -122,7 +123,7 @@ namespace Test.AnimationMeta
             var metaPackFile = runner.PackFileService.FindFile(filePath);
             var editor = runner.CommandFactory
                 .Create<OpenEditorCommand>()
-                .Execute<MetaDataEditorViewModel>(metaPackFile!, Shared.Core.ToolCreation.EditorEnums.Meta_Editor);
+                .Execute<MetaDataEditorViewModel>(metaPackFile!, AnimationMetaPlugin.MetaEditor);
 
             Assert.That(editor.ParsedFile, Is.Not.Null);
             Assert.That(editor.Tags.Count, Is.GreaterThan(3));
@@ -159,7 +160,7 @@ namespace Test.AnimationMeta
             var metaPackFile = runner.PackFileService.FindFile(filePath);
             var editor = runner.CommandFactory
                 .Create<OpenEditorCommand>()
-                .Execute<MetaDataEditorViewModel>(metaPackFile!, Shared.Core.ToolCreation.EditorEnums.Meta_Editor);
+                .Execute<MetaDataEditorViewModel>(metaPackFile!, AnimationMetaPlugin.MetaEditor);
 
             Assert.That(editor.ParsedFile, Is.Not.Null);
             Assert.That(editor.Tags.Count, Is.GreaterThan(3));
@@ -196,7 +197,7 @@ namespace Test.AnimationMeta
             var metaPackFile = runner.PackFileService.FindFile(filePath);
             var editor = runner.CommandFactory
                 .Create<OpenEditorCommand>()
-                .Execute<MetaDataEditorViewModel>(metaPackFile!, Shared.Core.ToolCreation.EditorEnums.Meta_Editor);
+                .Execute<MetaDataEditorViewModel>(metaPackFile!, AnimationMetaPlugin.MetaEditor);
 
             Assert.That(editor.ParsedFile, Is.Not.Null);
 
@@ -230,7 +231,7 @@ namespace Test.AnimationMeta
             var metaPackFile = runner.PackFileService.FindFile(filePath);
             var editor = runner.CommandFactory
                 .Create<OpenEditorCommand>()
-                .Execute<MetaDataEditorViewModel>(metaPackFile!, Shared.Core.ToolCreation.EditorEnums.Meta_Editor);
+                .Execute<MetaDataEditorViewModel>(metaPackFile!, AnimationMetaPlugin.MetaEditor);
 
             Assert.That(editor.ParsedFile, Is.Not.Null);
 
@@ -257,7 +258,7 @@ namespace Test.AnimationMeta
             var metaPackFile = runner.PackFileService.FindFile(filePath);
             var editor = runner.CommandFactory
                 .Create<OpenEditorCommand>()
-                .Execute<MetaDataEditorViewModel>(metaPackFile!, Shared.Core.ToolCreation.EditorEnums.Meta_Editor);
+                .Execute<MetaDataEditorViewModel>(metaPackFile!, AnimationMetaPlugin.MetaEditor);
 
             Assert.That(editor.ParsedFile, Is.Not.Null);
 
@@ -284,7 +285,7 @@ namespace Test.AnimationMeta
             var metaPackFile = runner.PackFileService.FindFile(filePath);
             var editor = runner.CommandFactory
                 .Create<OpenEditorCommand>()
-                .Execute<MetaDataEditorViewModel>(metaPackFile!, Shared.Core.ToolCreation.EditorEnums.Meta_Editor);
+                .Execute<MetaDataEditorViewModel>(metaPackFile!, AnimationMetaPlugin.MetaEditor);
 
             Assert.That(editor.ParsedFile, Is.Not.Null);
 

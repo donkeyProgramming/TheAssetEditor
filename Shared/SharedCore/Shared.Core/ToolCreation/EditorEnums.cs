@@ -1,5 +1,8 @@
 ﻿namespace Shared.Core.ToolCreation
 {
+    /// <summary>The old editor identities. Each value converts to the <see cref="EditorId"/> of the same name, so
+    /// branches that still pass one compile.</summary>
+    [Obsolete("Use the EditorId fields on the editor's plugin class, such as KitbasherPlugin.KitbashEditor. EditorEnums will be removed after one release.")]
     public enum EditorEnums
     {
         AnimationBatchExporter_Editor,

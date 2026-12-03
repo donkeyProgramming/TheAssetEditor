@@ -1,5 +1,6 @@
 using Moq;
 using System.IO;
+using Editor.VisualSkeletonEditor;
 using AssetEditor.Services;
 using Editor.VisualSkeletonEditor.SkeletonEditor;
 using Microsoft.Extensions.DependencyInjection;
@@ -81,7 +82,7 @@ namespace Test.SkeletonEditor
         }
 
         SkeletonEditorViewModel Open() =>
-            _runner.CommandFactory.Create<OpenEditorCommand>().Execute<SkeletonEditorViewModel>(_runner.PackFileService.FindFile(SkeletonPath, _project)!, EditorEnums.VisualSkeletonEditor);
+            _runner.CommandFactory.Create<OpenEditorCommand>().Execute<SkeletonEditorViewModel>(_runner.PackFileService.FindFile(SkeletonPath, _project)!, SkeletonEditorPlugin.SkeletonEditor);
 
         void ChangeOnDisk()
         {

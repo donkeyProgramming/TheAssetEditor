@@ -1,3 +1,4 @@
+using Editors.AnimationVisualEditors;
 using Editors.AnimationVisualEditors.AnimationKeyframeEditor;
 using Editors.Shared.Core.Common;
 using Editors.Shared.Core.Common.AnimationPlayer;
@@ -23,7 +24,7 @@ namespace Test.AnimationVisualEditors
         static (AnimationKeyframeEditorViewModel Editor, SceneObject Rider, AnimationPlayerViewModel Controls) Open()
         {
             var runner = VanillaRiders.Load();
-            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.AnimationKeyFrame_Editor);
+            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationVisualEditorsPlugin.KeyframeEditor);
             var sceneObjectEditor = runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
             sceneObjectEditor.SetMesh(editor.Rider, runner.PackFileService.FindFile(RiderMesh)!);
             sceneObjectEditor.SetAnimation(editor.Rider, RiderAnimation);
@@ -157,7 +158,7 @@ namespace Test.AnimationVisualEditors
         public void LoadingAMountAnimationLeavesTheRiderEditAlone()
         {
             var runner = VanillaRiders.Load();
-            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.AnimationKeyFrame_Editor);
+            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationVisualEditorsPlugin.KeyframeEditor);
             var sceneObjectEditor = runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
             sceneObjectEditor.SetMesh(editor.Rider, runner.PackFileService.FindFile(RiderMesh)!);
             sceneObjectEditor.SetAnimation(editor.Rider, RiderAnimation);
@@ -183,7 +184,7 @@ namespace Test.AnimationVisualEditors
         public void BrowsingToAMeshWithAnotherSkeletonAsksBeforeDroppingTheEdits()
         {
             var runner = VanillaRiders.Load();
-            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.AnimationKeyFrame_Editor);
+            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationVisualEditorsPlugin.KeyframeEditor);
             var sceneObjectEditor = runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
             var rider = editor.Rider;
             sceneObjectEditor.SetMesh(rider, runner.PackFileService.FindFile(RiderMesh)!);
@@ -228,7 +229,7 @@ namespace Test.AnimationVisualEditors
         public void ClickingNearAJointSelectsItsBoneAndTheLabelNamesIt()
         {
             var runner = VanillaRiders.Load();
-            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.AnimationKeyFrame_Editor);
+            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationVisualEditorsPlugin.KeyframeEditor);
             var sceneObjectEditor = runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
             sceneObjectEditor.SetMesh(editor.Rider, runner.PackFileService.FindFile(RiderMesh)!);
             sceneObjectEditor.SetAnimation(editor.Rider, RiderAnimation);
@@ -290,7 +291,7 @@ namespace Test.AnimationVisualEditors
         public void MovingABoneWorksAfterSelectBonesIsClickedAgain()
         {
             var runner = VanillaRiders.Load();
-            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.AnimationKeyFrame_Editor);
+            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationVisualEditorsPlugin.KeyframeEditor);
             var sceneObjectEditor = runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
             sceneObjectEditor.SetMesh(editor.Rider, runner.PackFileService.FindFile(RiderMesh)!);
             sceneObjectEditor.SetAnimation(editor.Rider, RiderAnimation);
@@ -327,7 +328,7 @@ namespace Test.AnimationVisualEditors
         public void EditingIsGreyedOutUntilThereIsAnAnimation()
         {
             var runner = VanillaRiders.Load();
-            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.AnimationKeyFrame_Editor);
+            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationVisualEditorsPlugin.KeyframeEditor);
             var sceneObjectEditor = runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
             sceneObjectEditor.SetMesh(editor.Rider, runner.PackFileService.FindFile(RiderMesh)!);
             Assert.That(editor.HasAnimation.Value, Is.False);

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text;
 using AssetEditor.Services;
+using Editors.Shared.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Commands;
 using Shared.Core.Events;
@@ -60,7 +61,7 @@ namespace Test.AnimationMeta
         }
 
         TextEditorViewModel<DefaultTextConverter> Open(string path) =>
-            _runner.CommandFactory.Create<OpenEditorCommand>().Execute<TextEditorViewModel<DefaultTextConverter>>(_runner.PackFileService.FindFile(path)!, EditorEnums.XML_Editor);
+            _runner.CommandFactory.Create<OpenEditorCommand>().Execute<TextEditorViewModel<DefaultTextConverter>>(_runner.PackFileService.FindFile(path)!, SharedEditorsPlugin.TextEditor);
 
         void ChangeOnDisk(IPackFileContainer container, string path, string text)
         {

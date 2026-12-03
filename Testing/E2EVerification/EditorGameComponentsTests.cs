@@ -1,6 +1,9 @@
+using Editors.BmdEditor;
 using Editors.BmdEditor.Services;
+using Editors.CscEditor;
 using Editors.CscEditor.Services;
 using Editors.Shared.Core.Common.BaseControl;
+using Editors.VfxEditor;
 using Editors.VfxEditor.Preview;
 using GameWorld.Core.WpfWindow;
 using Microsoft.Extensions.DependencyInjection;
@@ -38,11 +41,16 @@ namespace E2EVerification
             Assert.That(foreign, Is.Empty);
         }
 
-        [TestCase(EditorEnums.BMD_Editor, typeof(BmdGizmoComponent))]
-        [TestCase(EditorEnums.Csc_Editor, typeof(CscAnimationComponent))]
-        [TestCase(EditorEnums.Csc_Editor, typeof(CscGizmoComponent))]
-        [TestCase(EditorEnums.Vfx_Editor, typeof(VfxPreviewComponent))]
-        public void An_editor_gets_its_own_components(EditorEnums editor, Type component)
+        static IEnumerable<TestCaseData> EditorsWithOwnComponents() =>
+        [
+            new(BmdEditorPlugin.BmdEditor, typeof(BmdGizmoComponent)),
+            new(CscEditorPlugin.CscEditor, typeof(CscAnimationComponent)),
+            new(CscEditorPlugin.CscEditor, typeof(CscGizmoComponent)),
+            new(VfxEditorPlugin.VfxEditor, typeof(VfxPreviewComponent)),
+        ];
+
+        [TestCaseSource(nameof(EditorsWithOwnComponents))]
+        public void An_editor_gets_its_own_components(EditorId editor, Type component)
         {
             var (_, components) = Open(editor);
             Assert.That(components.Select(x => x.GetType()), Does.Contain(component));

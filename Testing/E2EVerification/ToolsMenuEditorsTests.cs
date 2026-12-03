@@ -1,6 +1,11 @@
 using CommonControls.Editors.AnimationPack;
 using CommonControls.Editors.TextEditor;
+using Editors.AnimationFragmentEditor;
+using Editors.AnimationMeta;
 using Editors.AnimationMeta.Presentation;
+using Editors.KitbasherEditor;
+using Editors.Shared.Core;
+using Editors.Twui;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Shared.Core.Commands;
@@ -41,7 +46,7 @@ namespace E2EVerification
         {
             var infos = new AssetEditorTestRunner().ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos();
             // File-type views that need a specific file, and the debug-only Twui editor
-            var notInMenu = new EditorId[] { EditorEnums.XML_Anim_Editor, EditorEnums.XML_InvBoneEditor, EditorEnums.XML_VariantMesh_Editor, EditorEnums.Twui_Editor };
+            var notInMenu = new EditorId[] { AnimationFragmentEditorPlugin.AnimTextEditor, AnimationFragmentEditorPlugin.InvBoneTextEditor, SharedEditorsPlugin.VariantMeshTextEditor, TwuiPlugin.TwuiEditor };
             var missing = infos.Where(x => !x.ShowInToolsMenu && !notInMenu.Contains(x.Id)).Select(x => x.Id).ToList();
             Assert.That(missing, Is.Empty);
         }
@@ -76,7 +81,7 @@ namespace E2EVerification
         {
             const string path = @"animations/battle/humanoid17/throt_whip_catcher/attacks/hu17_whip_catcher_attack_05.anm.meta";
             var runner = RunnerPicking(path);
-            var editor = (MetaDataEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.Meta_Editor);
+            var editor = (MetaDataEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationMetaPlugin.MetaEditor);
 
             editor.OpenActionCommand.Execute(null);
 
@@ -95,7 +100,7 @@ namespace E2EVerification
             var picks = new Queue<PackFile>(models.Select(x => x.Pack));
             runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(() => new BrowseDialogResultFile(true, picks.Dequeue()));
             var editors = (AssetEditor.Services.EditorManager)runner.ServiceProvider.GetRequiredService<IEditorManager>();
-            var editor = (Editors.KitbasherEditor.ViewModels.KitbasherViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.Kitbash_Editor);
+            var editor = (Editors.KitbasherEditor.ViewModels.KitbasherViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(KitbasherPlugin.KitbashEditor);
             var open = runner.GetRequiredServiceInCurrentEditorScope<Editors.KitbasherEditor.UiCommands.OpenModelCommand>();
 
             open.Execute();
@@ -116,7 +121,7 @@ namespace E2EVerification
             runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("db", PackFile.CreateFromASCII("notes.xml", "<a/>"))]);
             runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
                 .Returns(() => new BrowseDialogResultFile(true, runner.PackFileService.FindFile(@"db\notes.xml")));
-            var editor = (TextEditorViewModel<DefaultTextConverter>)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.XML_Editor);
+            var editor = (TextEditorViewModel<DefaultTextConverter>)runner.CommandFactory.Create<OpenEditorCommand>().Execute(SharedEditorsPlugin.TextEditor);
             Assert.That(editor.Save(), Is.False, "nothing to save before a file is open");
 
             editor.OpenCommand.Execute(null);
@@ -134,7 +139,7 @@ namespace E2EVerification
             runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry(@"animations\database\battle\bin", PackFile.CreateFromBytes("test.animpack", AnimationPackSerializer.ConvertToBytes(animPack)))]);
             runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
                 .Returns(() => new BrowseDialogResultFile(true, runner.PackFileService.FindFile(@"animations\database\battle\bin\test.animpack")));
-            var editor = (AnimPackViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.AnimationPack_Editor);
+            var editor = (AnimPackViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationFragmentEditorPlugin.AnimationPackEditor);
 
             editor.OpenActionCommand.Execute(null);
 

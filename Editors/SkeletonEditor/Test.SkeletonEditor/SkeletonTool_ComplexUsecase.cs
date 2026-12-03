@@ -1,4 +1,5 @@
-﻿using Editor.VisualSkeletonEditor.SkeletonEditor;
+﻿using Editor.VisualSkeletonEditor;
+using Editor.VisualSkeletonEditor.SkeletonEditor;
 using Editors.Shared.Core.Common.ReferenceModel;
 using GameWorld.Core.Animation;
 using Moq;
@@ -7,7 +8,6 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.Animation;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
@@ -32,7 +32,7 @@ namespace Test.SkeletonEditor
 
             // Load the a rmv2 and open the kitbash editor
             var originalRmv2File = runner.PackFileService.FindFile("animations\\skeletons\\humanoid01.anim");
-            runner.CommandFactory.Create<OpenEditorCommand>().Execute(originalRmv2File, EditorEnums.VisualSkeletonEditor);
+            runner.CommandFactory.Create<OpenEditorCommand>().Execute(originalRmv2File, SkeletonEditorPlugin.SkeletonEditor);
 
             var skeletonTool = runner.GetRequiredServiceInCurrentEditorScope<SkeletonEditorViewModel>();
 
@@ -62,7 +62,7 @@ namespace Test.SkeletonEditor
             var techFile = new PackFile("humanoid01.anim", new MemorySource(AnimationFile.ConvertToBytes(techAnim)));
             runner.PackFileService.AddFilesToPack(outputPackFile, [new NewPackFileEntry("variantmeshes\\test\\tech", techFile)]);
 
-            runner.CommandFactory.Create<OpenEditorCommand>().Execute(techFile, EditorEnums.VisualSkeletonEditor);
+            runner.CommandFactory.Create<OpenEditorCommand>().Execute(techFile, SkeletonEditorPlugin.SkeletonEditor);
             var skeletonTool = runner.GetRequiredServiceInCurrentEditorScope<SkeletonEditorViewModel>();
 
             Assert.That(skeletonTool.SkeletonName, Is.EqualTo("variantmeshes\\test\\tech\\humanoid01.anim"));

@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
+using Editors.KitbasherEditor;
 using Editors.KitbasherEditor.UiCommands;
 using Editors.KitbasherEditor.ViewModels;
 using Shared.Core.Commands;
@@ -58,7 +59,7 @@ namespace Editors.Ipc
             var forceKitbash = ShouldForceKitbash(file);
 
             if (forceKitbash)
-                command.Execute(file, EditorEnums.Kitbash_Editor);
+                command.Execute(file, KitbasherPlugin.KitbashEditor);
             else
                 command.Execute(file);
 
