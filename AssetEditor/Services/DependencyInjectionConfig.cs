@@ -62,7 +62,7 @@ namespace AssetEditor.Services
             {
                 plugin.ConfigureServices(services);
 
-                var registrar = new PluginRegistrar(services);
+                var registrar = new PluginRegistrar(services, plugin.Info.Id);
                 plugin.Register(registrar);
                 _editors.AddRange(registrar.Editors);
             }

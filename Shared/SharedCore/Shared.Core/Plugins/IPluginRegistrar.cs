@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Settings;
 using Shared.Core.ToolCreation;
 
 namespace Shared.Core.Plugins
@@ -9,11 +10,18 @@ namespace Shared.Core.Plugins
         /// registered, by this plugin or one registered before it.</summary>
         /// <param name="displayName">The English name. MenuBar.Tools.&lt;id&gt; translates it.</param>
         EditorInfoBuilder AddEditor<TViewModel, TView>(EditorId id, string displayName) where TViewModel : class, IEditorInterface;
+
+        /// <summary>Gives the plugin its own section of ApplicationSettings.json, keyed by its id. Inject
+        /// <typeparamref name="TSettings"/> to read and change it, and save with
+        /// <see cref="ApplicationSettingsService.Save"/>. Implement <see cref="IMigratesRetiredSettings"/> to take
+        /// over fields core settings used to have. One settings type per plugin.</summary>
+        void AddSettings<TSettings>() where TSettings : class, new();
     }
 
-    public sealed class PluginRegistrar(IServiceCollection services) : IPluginRegistrar
+    public sealed class PluginRegistrar(IServiceCollection services, string pluginId) : IPluginRegistrar
     {
         private readonly List<EditorInfo> _editors = [];
+        private Type? _settingsType;
 
         public IReadOnlyList<EditorInfo> Editors => _editors;
 
@@ -25,6 +33,17 @@ namespace Shared.Core.Plugins
             var editor = new EditorInfo(id, displayName, typeof(TView), typeof(TViewModel));
             _editors.Add(editor);
             return new EditorInfoBuilder(editor, services);
+        }
+
+        public void AddSettings<TSettings>() where TSettings : class, new()
+        {
+            if (_settingsType != null)
+                throw new InvalidOperationException($"Plugin '{pluginId}' already added settings ({_settingsType.Name}); a plugin has one settings type");
+            _settingsType = typeof(TSettings);
+
+            // Transient, so a resolve after the settings are loaded again gets the new object.
+            // ApplicationSettingsService keeps it the same object until then.
+            services.AddTransient(sp => sp.GetRequiredService<ApplicationSettingsService>().GetPluginSettings<TSettings>(pluginId));
         }
     }
 }
