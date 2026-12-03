@@ -23,6 +23,28 @@ namespace AssetEditor.Services
             return plugins;
         }
 
+        /// <summary>Each listed assembly's plugin, in order, or why it couldn't be created. Assemblies without a plugin
+        /// are left out.</summary>
+        public static IReadOnlyList<(string AssemblyName, AssetEditorPlugin? Plugin, Exception? Error)> LoadEach()
+        {
+            var results = new List<(string, AssetEditorPlugin?, Exception?)>();
+            foreach (var name in AssemblyNames)
+            {
+                try
+                {
+                    var plugin = CreatePlugin(LoadAssembly(name));
+                    if (plugin != null)
+                        results.Add((name, plugin, null));
+                }
+                catch (Exception e)
+                {
+                    results.Add((name, null, e));
+                }
+            }
+
+            return results;
+        }
+
         /// <summary>The plugin that an assembly's [assembly: AssetEditorPlugin] names, or null if it has none.</summary>
         public static AssetEditorPlugin? CreatePlugin(Assembly assembly)
         {

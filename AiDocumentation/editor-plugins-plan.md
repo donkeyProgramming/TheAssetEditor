@@ -145,7 +145,7 @@ The English name passed to `AddEditor` is a fallback. The menu and the "which ed
 - Built-in editors keep their enum names as IDs (`"Kitbash_Editor"`), so the `MenuBar.Tools.<id>` keys and test
   expectations don't change.
 - Each plugin exposes its IDs as static fields.
-- A duplicate ID disables the second plugin instead of stopping startup (Phase 4; until then it stops startup).
+- A duplicate ID fails the second plugin, which is rolled back, instead of stopping startup (Phase 4).
 
 ### What a plugin registers
 
@@ -305,11 +305,24 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       which the `AssetEditor (dev plugins)` launch profile puts in `ASSETEDITOR_PLUGIN_PATHS`. HelloEditor is built
       with it, and its folder holds only `Editors.HelloEditor.dll`, `.pdb`, `.deps.json` and `plugin.json`, which
       `HelloPluginManifestTests` checks.
-- [ ] Loader: plugin folders, `plugin.json`, dependency order, the built-for version, failure isolation, and a
-      warning when a plugin replaces a core service. Until this lands, a duplicate editor id stops startup
-      (`EditorDatabase.Register` throws), and a duplicate `PluginInfo` id is only caught by
-      `BuiltInPluginsTests`. To disable just the second plugin, the check has to move before the service
-      provider is built, since by then its services are already registered.
+- [x] Loader: plugin folders, `plugin.json`, dependency order, the built-for version, failure isolation, and a
+      warning when a plugin replaces a core service. `AssetEditor/Services/Plugins`: `PluginDiscovery` finds the
+      folders (`ASSETEDITOR_PLUGIN_PATHS` first, a relative entry being relative to the exe's folder, then
+      `%USERPROFILE%\AssetEditor\Plugins`) and reads `DisabledPlugins` from the settings file before the services
+      are built. `PluginLoader` registers every plugin, built-in ones too, on its own: it snapshots the service
+      collection, and if the plugin throws, or reuses a plugin id or an editor id, it restores the snapshot exactly
+      and records the plugin as Failed. Folder plugins come after the built-in ones, each after its `dependsOn`; a
+      missing, failed or turned-off dependency, or a cycle, keeps a plugin out. A folder plugin whose DLL name is
+      already loaded fails, since the default load context holds one assembly per name.
+      `FolderPluginAssemblies` loads the entry DLL into the default context, with an `AssemblyDependencyResolver`
+      per plugin for its private and native dependencies. The `PluginCatalog` singleton lists every plugin and what
+      became of it. A plugin that registers a service core registers once, other than core's own registration of
+      it, or removes one of core's, loads with a warning; adding to the lists core reads (3D components, dev
+      configs, context menus, menu items, startup tasks and so on) doesn't count. The first run of that check
+      flagged the BMD editor's `AddScoped<SelectionManager>()`, which repeats core's own registration, so identical
+      registrations aren't flagged. `AssetEditorTestRunner` loads no folder plugin unless asked
+      (`WithFolderPlugins`) and throws if any plugin fails. `FolderPluginTests` (E2E) loads the HelloEditor build
+      from a temporary Plugins folder.
 - [x] Settings > Plugins, with each plugin's enabled state saved in settings. A Plugins section at the end of the
       Settings window lists every `PluginRecord` in the `PluginCatalog`: name, version, built-for version, source
       (Built-in, or the last two folders with the full path as tooltip), and status with its message and warnings

@@ -29,6 +29,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\AssetEditor\AssetEditor.csproj" />
     <ProjectReference Include="..\Shared\Test.TestingUtility.csproj" />
+    <!-- Built first for FolderPluginTests, which loads it from a plugin folder; not referenced or copied here -->
+    <ProjectReference Include="..\..\Samples\HelloEditor\Editors.HelloEditor\Editors.HelloEditor.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <ItemGroup>

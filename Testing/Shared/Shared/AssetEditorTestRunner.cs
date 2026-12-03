@@ -46,6 +46,16 @@ namespace Test.TestingUtility.Shared
             Boot(WithDependencies(plugins), gameEnum, forceValidateServiceScopes);
         }
 
+        /// <summary>Boots core, every built-in plugin, and the plugins in <paramref name="pluginSearchPaths"/>' folders,
+        /// as the app does with %USERPROFILE%\AssetEditor\Plugins. Other constructors load no plugin from a folder.</summary>
+        public static AssetEditorTestRunner WithFolderPlugins(IReadOnlyList<string> pluginSearchPaths, GameTypeEnum gameEnum = GameTypeEnum.Warhammer3)
+            => new(pluginSearchPaths, gameEnum);
+
+        AssetEditorTestRunner(IReadOnlyList<string> pluginSearchPaths, GameTypeEnum gameEnum)
+        {
+            Boot(null, gameEnum, false, pluginSearchPaths);
+        }
+
         /// <summary><paramref name="plugins"/> in order, each after the plugins its assembly references, directly
         /// or through a library that references Shared.Core.</summary>
         public static IReadOnlyList<AssetEditorPlugin> WithDependencies(IEnumerable<AssetEditorPlugin> plugins)
@@ -78,9 +88,15 @@ namespace Test.TestingUtility.Shared
         }
 
         [MemberNotNull(nameof(_serviceProvider), nameof(PackFileService), nameof(CommandFactory), nameof(ScopeRepository), nameof(Keyboard))]
-        void Boot(IReadOnlyList<AssetEditorPlugin>? plugins, GameTypeEnum gameEnum, bool forceValidateServiceScopes)
+        void Boot(IReadOnlyList<AssetEditorPlugin>? plugins, GameTypeEnum gameEnum, bool forceValidateServiceScopes, IReadOnlyList<string>? pluginSearchPaths = null)
         {
-            _serviceProvider = new DependencyInjectionConfig(false, plugins).Build(forceValidateServiceScopes, MockServices);
+            var config = new DependencyInjectionConfig(false, plugins, pluginSearchPaths);
+            _serviceProvider = config.Build(forceValidateServiceScopes, MockServices);
+
+            // The app carries on without a plugin that fails to register; a test shouldn't
+            var failed = config.Catalog.Plugins.Where(x => x.Status == PluginStatus.Failed).ToList();
+            if (failed.Count != 0)
+                throw new InvalidOperationException("Plugins failed to register: " + string.Join("; ", failed.Select(x => $"{x.Id}: {x.Message}")));
 
             var settings = ServiceProvider.GetRequiredService<ApplicationSettingsService>();
             settings.CurrentSettings.CurrentGame = gameEnum;
