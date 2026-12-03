@@ -187,7 +187,7 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
 
 ### Phase 0 — Groundwork (branch `editor-plugins-phase0`)
 
-- [ ] Per-editor 3D components: keyed registration, and the scope owner in `ComponentInserter`. Add a regression
+- [x] Per-editor 3D components: keyed registration, and the scope owner in `ComponentInserter`. Add a regression
       test that a 3D editor's scope contains no other editor's components.
 - [ ] Registration helpers honour the lifetime argument and use the container's own assembly. Then recheck
       Kitbash's one-window commands: Photo Studio, Mesh Fitter, Rerigging and Vertex Debugger.

@@ -16,7 +16,7 @@ namespace Editors.VfxEditor
             serviceCollection.AddScoped<VfxEditorViewModel>();
             serviceCollection.AddScoped<IEditorInterface, VfxEditorViewModel>();
             serviceCollection.AddSingleton<VfxVocabularyService>();
-            RegisterGameComponent<VfxPreviewComponent>(serviceCollection);
+            RegisterEditorGameComponent<VfxEditorViewModel, VfxPreviewComponent>(serviceCollection);
         }
 
         public override void RegisterTools(IEditorDatabase editorDatabase)

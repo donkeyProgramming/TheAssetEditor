@@ -103,7 +103,9 @@ namespace GameWorld.Core
 
         void RegisterComponents(IServiceCollection serviceCollection)
         {
-            serviceCollection.AddScoped<IComponentInserter, ComponentInserter>();
+            serviceCollection.AddScoped<ComponentInserter>();
+            serviceCollection.AddScoped<IComponentInserter>(x => x.GetRequiredService<ComponentInserter>());
+            serviceCollection.AddScoped<IScopeOwnerAware>(x => x.GetRequiredService<ComponentInserter>());
             RegisterGameComponent<CommandStackRenderer>(serviceCollection);
             RegisterGameComponent<IKeyboardComponent, KeyboardComponent>(serviceCollection);
             RegisterGameComponent<IMouseComponent, MouseComponent>(serviceCollection);

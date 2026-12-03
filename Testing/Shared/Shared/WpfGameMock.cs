@@ -14,6 +14,7 @@ namespace Test.TestingUtility.Shared
 
         public ContentManager Content { get; set; }
         public GraphicsDevice GraphicsDevice { get; private set; }
+        public List<IGameComponent> Components { get; } = [];
 
         public WpfGameMock()
         {
@@ -42,6 +43,7 @@ namespace Test.TestingUtility.Shared
         public T AddComponent<T>(T comp) where T : IGameComponent
         {
             comp.Initialize();
+            Components.Add(comp);
             return comp;
         }
 
@@ -58,6 +60,7 @@ namespace Test.TestingUtility.Shared
 
         public void RemoveComponent<T>(T comp) where T : IGameComponent
         {
+            Components.Remove(comp);
         }
     }
 }
