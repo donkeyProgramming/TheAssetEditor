@@ -211,7 +211,9 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       `RegisterEditorGameComponent`.
 - [ ] Replace `EditorEnums` mechanically (89 references). Keep an `[Obsolete]` enum → id mapping for one release
       so branches in progress still compile.
-- [ ] The "which editor?" dialog shows display names.
+- [x] The "which editor?" dialog shows display names. Every editor, not only the Tools menu ones, is named by
+      a `MenuBar.Tools.<id>` key (`EditorNames.GetEditorName`), and the choice that opens none is
+      `Dialog.ToolSelector.None`.
 - [x] Fix the API name typos while nothing outside the repo depends on them (`AddExtention`, `EditorPriorites`).
 - [ ] The host finds built-in editors through the generated list instead of the array in
       `DependencyInjectionConfig`.
