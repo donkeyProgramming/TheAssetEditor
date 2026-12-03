@@ -345,3 +345,6 @@ healthchecksdb
 
 # A folder for research stuff
 /Research
+
+# Folder plugins built from this repo (Editors/Plugin.props copies each build here)
+DevPlugins/
