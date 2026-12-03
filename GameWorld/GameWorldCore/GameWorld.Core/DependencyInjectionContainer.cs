@@ -36,7 +36,7 @@ namespace GameWorld.Core
 {
     public class DependencyInjectionContainer : DependencyContainer
     {
-        public override void Register(IServiceCollection serviceCollection)
+        public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             // Graphics scene
             serviceCollection.AddScoped<IGeometryGraphicsContextFactory, GeometryGraphicsContextFactory>();

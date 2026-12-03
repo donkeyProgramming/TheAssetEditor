@@ -3,13 +3,20 @@ using Editors.CscEditor.ViewModels;
 using Editors.CscEditor.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
+using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
+
+[assembly: AssetEditorPlugin(typeof(Editors.CscEditor.CscEditorPlugin))]
 
 namespace Editors.CscEditor
 {
-    public class DependencyInjectionContainer : DependencyContainer
+    public class CscEditorPlugin : AssetEditorPlugin
     {
-        public override void Register(IServiceCollection serviceCollection)
+        public static readonly EditorId CscEditor = new("Csc_Editor");
+
+        public override PluginInfo Info => new("csc-editor", "Composite Scene Editor");
+
+        public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             // Views
             serviceCollection.AddTransient<CscEditorView>();
@@ -21,19 +28,16 @@ namespace Editors.CscEditor
             // Services
             serviceCollection.AddScoped<CscPlaybackContext>();
             serviceCollection.AddScoped<CscSceneGraphBuilder>();
-
-            // Game components for this editor's 3D view only (picked up by IComponentInserter)
-            RegisterEditorGameComponent<CscEditorViewModel, CscAnimationComponent>(serviceCollection);
-            RegisterEditorGameComponent<CscEditorViewModel, CscGizmoComponent>(serviceCollection);
         }
 
-        public override void RegisterTools(IEditorDatabase editorDatabase)
+        public override void Register(IPluginRegistrar registrar)
         {
-            EditorInfoBuilder
-                .Create<CscEditorViewModel, CscEditorView>(EditorEnums.Csc_Editor)
+            registrar
+                .AddEditor<CscEditorViewModel, CscEditorView>(CscEditor, "Composite Scene Editor")
                 .AddExtension(".csc", EditorPriority.Default)
-                .AddToToolbar("Composite Scene Editor", section: ToolsMenuSection.Misc)
-                .Build(editorDatabase);
+                .AddToToolsMenu(ToolsMenuSection.Misc)
+                .AddGameComponent<CscAnimationComponent>()
+                .AddGameComponent<CscGizmoComponent>();
         }
     }
 }

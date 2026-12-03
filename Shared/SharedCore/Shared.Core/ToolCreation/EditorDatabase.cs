@@ -7,8 +7,8 @@ namespace Shared.Core.ToolCreation
     {
         public void Register(EditorInfo editorInfo);
 
-        IEditorInterface? Create(string fullFileName, EditorEnums? preferredEditor = null);
-        IEditorInterface Create(EditorEnums editorEnum);
+        IEditorInterface? Create(string fullFileName, EditorId? preferredEditor = null);
+        IEditorInterface Create(EditorId editor);
 
         void DestroyEditor(IEditorInterface instance);
         Type GetViewTypeFromViewModel(Type viewModelType);
@@ -32,9 +32,9 @@ namespace Shared.Core.ToolCreation
 
         public void Register(EditorInfo editorInfo)
         {
-            if (_editors.Any(x => x.EditorEnum == editorInfo.EditorEnum))
+            if (_editors.Any(x => x.Id == editorInfo.Id))
             {
-                var errorMessage = $"Tool already registered - {editorInfo.EditorEnum}";
+                var errorMessage = $"Tool already registered - {editorInfo.Id}";
                 _logger.Here().Error(errorMessage);
                 throw new Exception(errorMessage);
             }
@@ -50,13 +50,13 @@ namespace Shared.Core.ToolCreation
             return instance.View;
         }
 
-        public IEditorInterface Create(EditorEnums editorEnum) 
+        public IEditorInterface Create(EditorId editor)
         {
-            var editor = _editors.First(x => x.EditorEnum == editorEnum);
-            return CreateEditorInternal(editor.ViewModel);
+            var editorInfo = _editors.First(x => x.Id == editor);
+            return CreateEditorInternal(editorInfo.ViewModel);
         }
 
-        public IEditorInterface? Create(string fullFileName, EditorEnums? preferredEditor)
+        public IEditorInterface? Create(string fullFileName, EditorId? preferredEditor = null)
         {
             var allEditors = GetAllPossibleEditors(fullFileName);
 
@@ -73,17 +73,17 @@ namespace Shared.Core.ToolCreation
             }
             else if (allEditors.Count > 1 && preferredEditor != null)
             {
-                var preferredEditorType = allEditors.FirstOrDefault(x => x.EditorEnum == preferredEditor);
+                var preferredEditorType = allEditors.FirstOrDefault(x => x.Id == preferredEditor);
                 if(preferredEditorType == null)
                     throw new Exception($"The preferred editor {preferredEditor} can not open {fullFileName}");
                 selectedEditor = preferredEditorType.ViewModel;
             }
             else
             {
-                var selectedToolType = _toolSelectorUiProvider.CreateAndShow(allEditors.Select(x => x.EditorEnum));
-                if (selectedToolType == EditorEnums.None)
+                var selectedTool = _toolSelectorUiProvider.CreateAndShow(allEditors);
+                if (selectedTool == null)
                     return null;
-                selectedEditor = allEditors.First(x => x.EditorEnum == selectedToolType).ViewModel;
+                selectedEditor = selectedTool.ViewModel;
             }
 
             return CreateEditorInternal(selectedEditor);

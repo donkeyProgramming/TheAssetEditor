@@ -11,20 +11,20 @@ using Test.TestingUtility.Shared;
 
 namespace E2EVerification
 {
-    // An editor's own 3D components (DependencyContainer.RegisterEditorGameComponent) go into that editor's view
+    // An editor's own 3D components (EditorInfoBuilder.AddGameComponent) go into that editor's view
     // only. They used to go into every 3D editor, so Kitbash, SuperView and the Skeleton Tool each built the BMD,
     // CSC and VFX editors' gizmos and previews, and every new 3D editor would have added its own to all the others.
     [Apartment(ApartmentState.STA)]
     public class EditorGameComponentsTests
     {
-        static IEnumerable<EditorEnums> ToolsMenuEditors()
+        static IEnumerable<EditorId> ToolsMenuEditors()
         {
             var runner = new AssetEditorTestRunner();
-            return runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos().Where(x => x.AddToolbarButton).Select(x => x.EditorEnum).ToList();
+            return runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos().Where(x => x.ShowInToolsMenu).Select(x => x.Id).ToList();
         }
 
         [TestCaseSource(nameof(ToolsMenuEditors))]
-        public void An_editor_gets_no_other_editors_components(EditorEnums editor)
+        public void An_editor_gets_no_other_editors_components(EditorId editor)
         {
             var (opened, components) = Open(editor);
 
@@ -48,7 +48,7 @@ namespace E2EVerification
             Assert.That(components.Select(x => x.GetType()), Does.Contain(component));
         }
 
-        static (IEditorInterface Editor, List<IGameComponent> Components) Open(EditorEnums editor)
+        static (IEditorInterface Editor, List<IGameComponent> Components) Open(EditorId editor)
         {
             var runner = new AssetEditorTestRunner();
             runner.CreateCaContainer();

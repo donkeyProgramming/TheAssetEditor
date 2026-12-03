@@ -12,7 +12,7 @@ namespace GameWorld.Core.Components
     }
 
     // Adds the shared components, plus those registered for the editor that owns the scope
-    // (DependencyContainer.RegisterEditorGameComponent). Every scope builds this to tell it its owner,
+    // (EditorInfoBuilder.AddGameComponent). Every scope builds this to tell it its owner,
     // so it resolves the game and the components only when an editor calls Execute.
     public class ComponentInserter : IComponentInserter, IScopeOwnerAware
     {

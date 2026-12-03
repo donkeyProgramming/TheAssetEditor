@@ -202,9 +202,13 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
 
 ### Phase 1 — Contract and identity
 
-- [ ] Add `Shared.Core.Plugins`: `AssetEditorPluginAttribute`, the plugin base class, `PluginInfo`,
+- [x] Add `Shared.Core.Plugins`: `AssetEditorPluginAttribute`, the plugin base class, `PluginInfo`,
       `IPluginRegistrar` and `EditorId`. Convert the 19 containers (`Register` → `ConfigureServices`,
-      `RegisterTools` → `Register`).
+      `RegisterTools` → `Register`). `EditorId` went into `Shared.Core.ToolCreation` beside `EditorInfo`, and
+      `AssetEditorPlugin` derives from `DependencyContainer`, so core containers and plugins share the
+      registration helpers and the `ConfigureServices` name. `Register` runs before the service provider is
+      built, so `AddEditor` can register the view model and `AddGameComponent` replaces
+      `RegisterEditorGameComponent`.
 - [ ] Replace `EditorEnums` mechanically (89 references). Keep an `[Obsolete]` enum → id mapping for one release
       so branches in progress still compile.
 - [ ] The "which editor?" dialog shows display names.

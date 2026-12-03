@@ -1,52 +1,52 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
 using Shared.Core.Misc;
+using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
 
 namespace AssetEditor.Services
 {
     public class DependencyInjectionConfig
     {
-        private readonly DependencyContainer[] _dependencyContainers;
+        private readonly DependencyContainer[] _coreContainers;
+        private readonly AssetEditorPlugin[] _plugins;
+        private readonly DependencyContainer _hostContainer = new DependencyInjectionContainer();
+        private readonly List<EditorInfo> _editors = [];
 
         public DependencyInjectionConfig(bool loadResources = true)
         {
-            _dependencyContainers =
+            _coreContainers =
             [
-                // Shared
                 new Shared.Core.DependencyInjectionContainer(),
                 new Shared.Ui.DependencyInjectionContainer(),
                 new Shared.GameFormats.DependencyInjectionContainer(),
                 new Shared.EmbeddedResources.DependencyInjectionContainer(loadResources),
                 new GameWorld.Core.DependencyInjectionContainer(),
+            ];
 
-                // Domains
-                new Editors.Shared.Core.DependencyInjectionContainer(),
-                new Editors.AnimationFragmentEditor.DependencyInjectionContainer(),
-                new Editors.Reports.DependencyInjectionContainer(),
-                new Editors.KitbasherEditor.DependencyInjectionContainer(),
-                new Editors.AnimationMeta.DependencyInjectionContainer(),
-                new Editors.Audio.DependencyInjectionContainer(),
-                new Editors.TextureEditor.DependencyInjectionContainer(),
-                new Editors.AnimationVisualEditors.DependencyInjectionContainer(),
-                new Editors.ImportExport.DependencyInjectionContainer(),
-                new Editor.VisualSkeletonEditor.DependencyInjectionContainer(),
-                new Editors.AnimatioReTarget.DependencyInjectionContainer(),
-                new Editors.Twui.DependencyInjectionContainer(),
-                new Editors.Ipc.DependencyInjectionContainer(),
-                new Editors.BmdEditor.DependencyInjectionContainer(),
-                new Editors.CscEditor.DependencyInjectionContainer(),
-                new Editors.VfxEditor.DependencyInjectionContainer(),
-                new Editors.CampaignAnimationSetEditor.DependencyInjectionContainer(),
-                new Editors.MusicDatEditor.DependencyInjectionContainer(),
-                new Editors.MusicProjectEditor.DependencyInjectionContainer(),
-
-                // Host application
-                new DependencyInjectionContainer(),
+            _plugins =
+            [
+                new Editors.Shared.Core.SharedEditorsPlugin(),
+                new Editors.AnimationFragmentEditor.AnimationFragmentEditorPlugin(),
+                new Editors.Reports.ReportsPlugin(),
+                new Editors.KitbasherEditor.KitbasherPlugin(),
+                new Editors.AnimationMeta.AnimationMetaPlugin(),
+                new Editors.Audio.AudioPlugin(),
+                new Editors.TextureEditor.TextureEditorPlugin(),
+                new Editors.AnimationVisualEditors.AnimationVisualEditorsPlugin(),
+                new Editors.ImportExport.ImportExportPlugin(),
+                new Editor.VisualSkeletonEditor.SkeletonEditorPlugin(),
+                new Editors.AnimatioReTarget.AnimationRetargetPlugin(),
+                new Editors.Twui.TwuiPlugin(),
+                new Editors.Ipc.IpcPlugin(),
+                new Editors.BmdEditor.BmdEditorPlugin(),
+                new Editors.CscEditor.CscEditorPlugin(),
+                new Editors.VfxEditor.VfxEditorPlugin(),
+                new Editors.CampaignAnimationSetEditor.CampaignAnimationSetEditorPlugin(),
+                new Editors.MusicDatEditor.MusicDatEditorPlugin(),
+                new Editors.MusicProjectEditor.MusicProjectEditorPlugin(),
             ];
         }
-
-        
 
         public IServiceProvider Build(bool forceValidateServiceScopes, Action<IServiceCollection> replaceServices = null)
         {
@@ -66,7 +66,9 @@ namespace AssetEditor.Services
             var serviceProvider = serviceCollection.BuildServiceProvider();
 
             // Register all tools
-            RegisterTools(serviceProvider.GetRequiredService<IEditorDatabase>());
+            var editorDatabase = serviceProvider.GetRequiredService<IEditorDatabase>();
+            foreach (var editor in _editors)
+                editorDatabase.Register(editor);
             return serviceProvider;
         }
 
@@ -74,16 +76,22 @@ namespace AssetEditor.Services
         {
             Logging.Configure(Serilog.Events.LogEventLevel.Information, DirectoryHelper.LogDirectory);
 
-            foreach (var container in _dependencyContainers)
-                container.Register(services);
+            foreach (var container in _coreContainers)
+                container.ConfigureServices(services);
+
+            _editors.Clear();
+            foreach (var plugin in _plugins)
+            {
+                plugin.ConfigureServices(services);
+
+                var registrar = new PluginRegistrar(services);
+                plugin.Register(registrar);
+                _editors.AddRange(registrar.Editors);
+            }
+
+            _hostContainer.ConfigureServices(services);
 
             replaceServices?.Invoke(services);
-        }
-
-        void RegisterTools(IEditorDatabase factory)
-        {
-            foreach (var container in _dependencyContainers)
-                container.RegisterTools(factory);
         }
     }
 }

@@ -18,13 +18,13 @@ namespace Shared.Core.Commands
             _editorCreator = editorCreator;
         }
 
-        public IEditorInterface Execute(PackFile file, EditorEnums? preferredEditor = null)
+        public IEditorInterface Execute(PackFile file, EditorId? preferredEditor = null)
         {
             var editor = _editorCreator.CreateFromFile(file, preferredEditor);
             return editor;
         }
 
-        public T Execute<T>(PackFile file, EditorEnums? preferredEditor = null) 
+        public T Execute<T>(PackFile file, EditorId? preferredEditor = null) 
             where T: class, IEditorInterface
         {
             var editor = _editorCreator.CreateFromFile(file, preferredEditor);
@@ -33,7 +33,7 @@ namespace Shared.Core.Commands
             return typed;
         }
 
-        public IEditorInterface Execute(string file, EditorEnums? preferredEditor = null)
+        public IEditorInterface Execute(string file, EditorId? preferredEditor = null)
         {
             var packFile = _packFileService.FindFile(file);
             Debug.Assert(packFile != null, "File not found: " + file);
@@ -41,10 +41,9 @@ namespace Shared.Core.Commands
             return Execute(packFile, preferredEditor);
         }
 
-        public IEditorInterface Execute(EditorEnums editorEnum)
+        public IEditorInterface Execute(EditorId editor)
         {
-            var editor = _editorCreator.Create(editorEnum);
-            return editor;
+            return _editorCreator.Create(editor);
         }
 
         public void ExecuteAsWindow(string fileName, int width, int heigh)
@@ -57,14 +56,6 @@ namespace Shared.Core.Commands
             window.Height = heigh;
             window.ShowDialog();
         }
-
-       //public void ExecuteAsWindow(EditorEnums preferredEditor,  int width, int heigh)
-       //{
-       //    var window = _editorCreator.CreateWindow(null, preferredEditor);
-       //    window.Width = width;
-       //    window.Height = heigh;
-       //    window.ShowDialog();
-       //}
 
         void IAeCommand.Execute() => throw new NotSupportedException("Use the overloads with parameters instead.");
     }

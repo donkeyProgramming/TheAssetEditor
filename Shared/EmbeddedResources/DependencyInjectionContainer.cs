@@ -13,7 +13,7 @@ namespace Shared.EmbeddedResources
             _loadResource = loadResource;
         }
 
-        public override void Register(IServiceCollection services)
+        public override void ConfigureServices(IServiceCollection services)
         {
             if (_loadResource)
             {

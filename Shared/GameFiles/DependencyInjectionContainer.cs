@@ -10,7 +10,7 @@ namespace Shared.GameFormats
         {
         }
 
-        public override void Register(IServiceCollection services)
+        public override void ConfigureServices(IServiceCollection services)
         {
             services.AddSingleton<IMetaDataDatabase, MetaDataDatabase>();
             services.AddTransient<MetaDataFileParser>();

@@ -6,13 +6,20 @@ using Editors.Twui.Editor.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
+
+[assembly: AssetEditorPlugin(typeof(Editors.Twui.TwuiPlugin))]
 
 namespace Editors.Twui
 {
-    public class DependencyInjectionContainer : DependencyContainer
+    public class TwuiPlugin : AssetEditorPlugin
     {
-        public override void Register(IServiceCollection serviceCollection)
+        public static readonly EditorId TwuiEditor = new("Twui_Editor");
+
+        public override PluginInfo Info => new("twui", "Twui Editor");
+
+        public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             serviceCollection.AddScoped<TwuiEditor>();
             serviceCollection.AddScoped<TwuiMainView>();
@@ -24,14 +31,13 @@ namespace Editors.Twui
             RegisterAllAsInterface<IDeveloperConfiguration>(serviceCollection, ServiceLifetime.Transient);
         }
 
-        public override void RegisterTools(IEditorDatabase editorDatabase)
+        public override void Register(IPluginRegistrar registrar)
         {
             if (Debugger.IsAttached)
             {
-                EditorInfoBuilder
-                    .Create<TwuiEditor, TwuiMainView>(EditorEnums.Twui_Editor)
-                    .AddExtension(".twui.xml", EditorPriority.High)
-                    .Build(editorDatabase);
+                registrar
+                    .AddEditor<TwuiEditor, TwuiMainView>(TwuiEditor, "Twui Editor")
+                    .AddExtension(".twui.xml", EditorPriority.High);
             }
         }
     }

@@ -7,28 +7,27 @@ namespace Shared.Ui.BaseDialogs.ToolSelector
 {
     public class ToolSelectorUiProvider : IToolSelectorUiProvider
     {
-        public EditorEnums CreateAndShow(IEnumerable<EditorEnums> editors)
+        const string None = "None";
+
+        public EditorInfo? CreateAndShow(IReadOnlyList<EditorInfo> editors)
         {
             var window = new ToolSelectorWindow() { Owner = Application.Current.MainWindow };
 
-            foreach (var tool in editors)
-                window.PossibleTools.Items.Add(tool);
-
-            window.PossibleTools.Items.Add(EditorEnums.None);
-
-            if (window.PossibleTools.Items.Count != 0)
-                window.PossibleTools.SelectedItem = window.PossibleTools.Items[0];
+            foreach (var editor in editors)
+                window.PossibleTools.Items.Add(new ToolChoice(editor, editor.Id.ToString()));
+            window.PossibleTools.Items.Add(new ToolChoice(null, None));
+            window.PossibleTools.SelectedItem = window.PossibleTools.Items[0];
 
             var result = window.ShowDialog();
-            if (result.HasValue && result.Value)
-            {
-                if (window.PossibleTools.SelectedItem == null)
-                    return EditorEnums.None;
+            if (result == true && window.PossibleTools.SelectedItem is ToolChoice choice)
+                return choice.Editor;
 
-                return (EditorEnums)window.PossibleTools.SelectedItem;
-            }
+            return null;
+        }
 
-            return EditorEnums.None;
+        record ToolChoice(EditorInfo? Editor, string Name)
+        {
+            public override string ToString() => Name;
         }
     }
 }

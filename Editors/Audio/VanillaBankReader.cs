@@ -34,8 +34,8 @@ namespace Test.Audio
         public static ServiceProvider CreateProvider(string gameDirectory)
         {
             var services = new ServiceCollection();
-            new Shared.Core.DependencyInjectionContainer().Register(services);
-            new Editors.Audio.DependencyInjectionContainer().Register(services);
+            new Shared.Core.DependencyInjectionContainer().ConfigureServices(services);
+            new Editors.Audio.AudioPlugin().ConfigureServices(services);
 
             var dialogs = new Mock<IStandardDialogs>();
             dialogs.Setup(x => x.ShowWaitCursor()).Returns(new Mock<IWaitCursor>().Object);

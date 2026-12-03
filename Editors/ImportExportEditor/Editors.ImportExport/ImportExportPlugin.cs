@@ -19,14 +19,19 @@ using Editors.ImportExport.Importing.Presentation.PngToDds;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Plugins;
 using Editors.ImportImport.Importing.Presentation.RmvToGltf;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 
+[assembly: AssetEditorPlugin(typeof(Editors.ImportExport.ImportExportPlugin))]
+
 namespace Editors.ImportExport
 {
-    public class DependencyInjectionContainer : DependencyContainer
+    public class ImportExportPlugin : AssetEditorPlugin
     {
-        public override void Register(IServiceCollection services)
+        public override PluginInfo Info => new("import-export", "Import and Export");
+
+        public override void ConfigureServices(IServiceCollection services)
         {
             // Exporter ViewModels
             RegisterWindow<ExportWindow>(services);

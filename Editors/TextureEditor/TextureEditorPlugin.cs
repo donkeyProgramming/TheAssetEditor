@@ -2,14 +2,21 @@
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
 using TextureEditor.Views;
 
+[assembly: AssetEditorPlugin(typeof(Editors.TextureEditor.TextureEditorPlugin))]
+
 namespace Editors.TextureEditor
 {
-    public class DependencyInjectionContainer : DependencyContainer
+    public class TextureEditorPlugin : AssetEditorPlugin
     {
-        public override void Register(IServiceCollection serviceCollection)
+        public static readonly EditorId TextureEditor = new("Texture_Editor");
+
+        public override PluginInfo Info => new("texture-viewer", "Texture Viewer");
+
+        public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             serviceCollection.AddTransient<TexturePreviewView>();
             serviceCollection.AddTransient<TextureEditorViewModel>();
@@ -19,15 +26,14 @@ namespace Editors.TextureEditor
             RegisterAllAsInterface<IDeveloperConfiguration>(serviceCollection, ServiceLifetime.Transient);
         }
 
-        public override void RegisterTools(IEditorDatabase factory)
+        public override void Register(IPluginRegistrar registrar)
         {
-            EditorInfoBuilder
-                .Create<TextureEditorViewModel, TexturePreviewView>(EditorEnums.Texture_Editor)
-                .AddToToolbar("Texture Viewer", section: ToolsMenuSection.Misc)
+            registrar
+                .AddEditor<TextureEditorViewModel, TexturePreviewView>(TextureEditor, "Texture Viewer")
+                .AddToToolsMenu(ToolsMenuSection.Misc)
                 .AddExtension(".dds", EditorPriority.Default)
                 .AddExtension(".png", EditorPriority.Default)
-                .AddExtension(".jpeg", EditorPriority.Default)
-                .Build(factory);
+                .AddExtension(".jpeg", EditorPriority.Default);
         }
     }
 }

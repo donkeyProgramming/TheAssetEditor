@@ -6,18 +6,28 @@ using Editors.AnimationFragmentEditor.AnimationPack.Commands;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
 using Shared.Ui.Editors.TextEditor;
 
+[assembly: AssetEditorPlugin(typeof(Editors.AnimationFragmentEditor.AnimationFragmentEditorPlugin))]
+
 namespace Editors.AnimationFragmentEditor
 {
-    public class DependencyInjectionContainer : DependencyContainer
+    public class AnimationFragmentEditorPlugin : AssetEditorPlugin
     {
-        public DependencyInjectionContainer()
+        public static readonly EditorId AnimationPackEditor = new("AnimationPack_Editor");
+        public static readonly EditorId AnimTextEditor = new("XML_Anim_Editor");
+        public static readonly EditorId InvBoneTextEditor = new("XML_InvBoneEditor");
+        public static readonly EditorId AnimationBatchExporterEditor = new("AnimationBatchExporter_Editor");
+
+        public override PluginInfo Info => new("animation-pack-editor", "Animation Pack Editor");
+
+        public AnimationFragmentEditorPlugin()
         {
         }
 
-        public override void Register(IServiceCollection services)
+        public override void ConfigureServices(IServiceCollection services)
         {
             services.AddTransient<CreateEmptyWarhammer3AnimSetFileCommand>();
             services.AddTransient<CreateExampleAnimationDbCommand>();
@@ -32,29 +42,25 @@ namespace Editors.AnimationFragmentEditor
             RegisterAllAsInterface<IDeveloperConfiguration>(services, ServiceLifetime.Transient);
         }
 
-        public override void RegisterTools(IEditorDatabase database)
+        public override void Register(IPluginRegistrar registrar)
         {
-            EditorInfoBuilder
-                .Create<AnimPackViewModel, AnimationPackView>(EditorEnums.AnimationPack_Editor)
+            registrar
+                .AddEditor<AnimPackViewModel, AnimationPackView>(AnimationPackEditor, "Animation Pack Editor")
                 .AddExtension(".animpack", EditorPriority.High)
-                .AddToToolbar("Animation Pack Editor", section: ToolsMenuSection.Animation)
-                .Build(database);
+                .AddToToolsMenu(ToolsMenuSection.Animation);
 
-            EditorInfoBuilder
-                .Create<TextEditorViewModel<AnimFileToTextConverter>, TextEditorView>(EditorEnums.XML_Anim_Editor)
-                .AddExtension(".anim", EditorPriority.Default)
-                .Build(database);
+            registrar
+                .AddEditor<TextEditorViewModel<AnimFileToTextConverter>, TextEditorView>(AnimTextEditor, "Animation Text Viewer")
+                .AddExtension(".anim", EditorPriority.Default);
 
-            EditorInfoBuilder
-                .Create<TextEditorViewModel<InvMatrixToTextConverter>, TextEditorView>(EditorEnums.XML_InvBoneEditor)
-                .AddExtension(".bone_inv_trans_mats", EditorPriority.Default)
-                .Build(database);
+            registrar
+                .AddEditor<TextEditorViewModel<InvMatrixToTextConverter>, TextEditorView>(InvBoneTextEditor, "Inverse Bone Matrix Viewer")
+                .AddExtension(".bone_inv_trans_mats", EditorPriority.Default);
 
 
-            EditorInfoBuilder
-                .Create<AnimationBatchExportViewModel, AnimationBatchExportView>(EditorEnums.AnimationBatchExporter_Editor)
-                .AddToToolbar("Animation Batch Exporter", section: ToolsMenuSection.Animation)
-                .Build(database);
+            registrar
+                .AddEditor<AnimationBatchExportViewModel, AnimationBatchExportView>(AnimationBatchExporterEditor, "Animation Batch Exporter")
+                .AddToToolsMenu(ToolsMenuSection.Animation);
         }
 
         private static void RegisterAnimFileViewer(IServiceCollection services)

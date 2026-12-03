@@ -20,14 +20,14 @@ namespace E2EVerification
     [Apartment(ApartmentState.STA)]
     public class ToolsMenuEditorsTests
     {
-        static IEnumerable<EditorEnums> ToolsMenuEditors()
+        static IEnumerable<EditorId> ToolsMenuEditors()
         {
             var runner = new AssetEditorTestRunner();
-            return runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos().Where(x => x.AddToolbarButton).Select(x => x.EditorEnum).ToList();
+            return runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos().Where(x => x.ShowInToolsMenu).Select(x => x.Id).ToList();
         }
 
         [TestCaseSource(nameof(ToolsMenuEditors))]
-        public void Opens_with_no_file(EditorEnums editor)
+        public void Opens_with_no_file(EditorId editor)
         {
             var runner = new AssetEditorTestRunner();
             runner.CreateCaContainer();
@@ -41,8 +41,8 @@ namespace E2EVerification
         {
             var infos = new AssetEditorTestRunner().ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos();
             // File-type views that need a specific file, and the debug-only Twui editor
-            var notInMenu = new[] { EditorEnums.XML_Anim_Editor, EditorEnums.XML_InvBoneEditor, EditorEnums.XML_VariantMesh_Editor, EditorEnums.Twui_Editor };
-            var missing = infos.Where(x => !x.AddToolbarButton && !notInMenu.Contains(x.EditorEnum)).Select(x => x.EditorEnum).ToList();
+            var notInMenu = new EditorId[] { EditorEnums.XML_Anim_Editor, EditorEnums.XML_InvBoneEditor, EditorEnums.XML_VariantMesh_Editor, EditorEnums.Twui_Editor };
+            var missing = infos.Where(x => !x.ShowInToolsMenu && !notInMenu.Contains(x.Id)).Select(x => x.Id).ToList();
             Assert.That(missing, Is.Empty);
         }
 

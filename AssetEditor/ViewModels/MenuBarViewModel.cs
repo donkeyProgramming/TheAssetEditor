@@ -203,16 +203,16 @@ namespace AssetEditor.ViewModels
         // MenuBar.Tools.<editor>, or the English name an editor registered if it has no key
         string ToolName(EditorInfo editor)
         {
-            var key = $"MenuBar.Tools.{editor.EditorEnum}";
+            var key = $"MenuBar.Tools.{editor.Id}";
             var name = _localizationManager.Get(key);
-            return name == key ? editor.ToolbarName : name;
+            return name == key ? editor.DisplayName : name;
         }
 
         void CreateTools()
         {
             var sections = _editorDatabase
                 .GetEditorInfos()
-                .Where(x => x.AddToolbarButton)
+                .Where(x => x.ShowInToolsMenu)
                 .GroupBy(x => x.ToolsMenuSection)
                 .OrderBy(x => x.Key);
 
@@ -221,7 +221,7 @@ namespace AssetEditor.ViewModels
                 if (section.Key != ToolsMenuSection.Top)
                     Editors.Add(new ToolsMenuSectionHeaderViewModel(_localizationManager.Get($"MenuBar.Tools.Section.{section.Key}")));
 
-                foreach (var item in section.OrderBy(x => x.ToolbarName))
+                foreach (var item in section.OrderBy(x => x.DisplayName))
                     Editors.Add(new EditorShortcutViewModel(item, _uiCommandFactory) { DisplayName = ToolName(item) });
             }
         }

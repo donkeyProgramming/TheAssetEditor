@@ -6,17 +6,22 @@ using Editors.Reports.Files;
 using Editors.Reports.Geometry;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
+using Shared.Core.Plugins;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
+
+[assembly: AssetEditorPlugin(typeof(Editors.Reports.ReportsPlugin))]
 
 namespace Editors.Reports
 {
-    public class DependencyInjectionContainer : DependencyContainer
+    public class ReportsPlugin : AssetEditorPlugin
     {
-        public DependencyInjectionContainer()
+        public override PluginInfo Info => new("reports", "Reports");
+
+        public ReportsPlugin()
         {
         }
 
-        public override void Register(IServiceCollection serviceCollection)
+        public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             serviceCollection.AddTransient<DeepSearchReport>();
             serviceCollection.AddTransient<DeepSearchCommand>();

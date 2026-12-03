@@ -7,15 +7,23 @@ using Editors.Shared.Core.Common.BaseControl;
 using Editors.Shared.Core.Editors.VariantMeshDefinition;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
+using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
 using Shared.Ui.Editors.BoneMapping;
 using Shared.Ui.Editors.TextEditor;
 
+[assembly: AssetEditorPlugin(typeof(Editors.Shared.Core.SharedEditorsPlugin))]
+
 namespace Editors.Shared.Core
 {
-    public class DependencyInjectionContainer : DependencyContainer
+    public class SharedEditorsPlugin : AssetEditorPlugin
     {
-        public override void Register(IServiceCollection serviceCollection)
+        public static readonly EditorId VariantMeshTextEditor = new("XML_VariantMesh_Editor");
+        public static readonly EditorId TextEditor = new("XML_Editor");
+
+        public override PluginInfo Info => new("shared-editors", "Shared editor services and Text Editor");
+
+        public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             serviceCollection.AddTransient<VariantMeshToXmlConverter>();
             serviceCollection.AddTransient<TextEditorViewModel<VariantMeshToXmlConverter>>();
@@ -38,17 +46,16 @@ namespace Editors.Shared.Core
 
         }
 
-        public override void RegisterTools(IEditorDatabase factory)
+        public override void Register(IPluginRegistrar registrar)
         {
-            EditorInfoBuilder
-                .Create<TextEditorViewModel<VariantMeshToXmlConverter>, TextEditorView>(EditorEnums.XML_VariantMesh_Editor)
-                .AddExtension(".variantmeshdefinition", EditorPriority.High)
-                .Build(factory);
+            registrar
+                .AddEditor<TextEditorViewModel<VariantMeshToXmlConverter>, TextEditorView>(VariantMeshTextEditor, "Variant Mesh Text Editor")
+                .AddExtension(".variantmeshdefinition", EditorPriority.High);
 
 
-            EditorInfoBuilder
-                .Create<TextEditorViewModel<DefaultTextConverter>, TextEditorView>(EditorEnums.XML_Editor)
-                .AddToToolbar("Text Editor", section: ToolsMenuSection.Misc)
+            registrar
+                .AddEditor<TextEditorViewModel<DefaultTextConverter>, TextEditorView>(TextEditor, "Text Editor")
+                .AddToToolsMenu(ToolsMenuSection.Misc)
                 .AddExtension(".json", EditorPriority.Default)
                 .AddExtension(".xml", EditorPriority.Default)
                 .AddExtension(".txt", EditorPriority.Default)
@@ -59,8 +66,7 @@ namespace Editors.Shared.Core
                 .AddExtension(".csv", EditorPriority.Default)
                 .AddExtension(".bnk.xml", EditorPriority.Default)
                 .AddExtension(".aproj", EditorPriority.Default)
-                .AddExtension(".twui.xml", EditorPriority.Default)
-                .Build(factory);
+                .AddExtension(".twui.xml", EditorPriority.Default);
         }
     }
 }
