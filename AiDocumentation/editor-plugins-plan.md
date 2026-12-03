@@ -44,7 +44,10 @@ containers in `DependencyInjectionConfig.cs` to a list generated from the host's
 
 - `AssetEditor/AssetEditor.csproj` has the editor `ProjectReference`s, one per plugin. Adding a plugin still
   means adding a reference there until Phase 5.
-- About 1,300 of the roughly 1,500 keys in `AssetEditor/Language_{En,Cn,Fr}.json` belong to editors.
+- Phase 2 split the language files. Each plugin keeps its strings in `Language_{En,Cn,Fr}.json` beside its csproj,
+  which `Directory.Build.props` embeds, and `LocalizationManager` merges them with the host's, falling back to
+  English per key. The host kept 200 of 1,524 keys. After merging a branch that added keys to the host files, run
+  `python Tools/split_language_files.py` to move them to their plugin (`--check` only reports).
 - Editor XAML gets its converters from Shared.Ui's `CommonConverters.xaml` (moved out of `App.xaml` in Phase 2),
   but its brushes and named styles still come from the host's theme files, and theme fixes for editors land in
   `AssetEditor/Themes/Controls.xaml`. [plugin-theme-keys.md](plugin-theme-keys.md) lists the keys plugins may use.
@@ -244,8 +247,11 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       save, and a section that fails to read is left as it is on disk. A settings type that implements
       `IMigratesRetiredSettings` takes over retired core fields the first time its section is created, which drops
       the old field on the next save. `KitbashSettings` stores the strategies as enums, by name.
-- [ ] Split the language files per plugin by key prefix with a script, keeping the CN translations. Add a test
-      that every plugin has the same keys in every language.
+- [x] Split the language files per plugin by key prefix with a script, keeping the CN translations. Add a test
+      that every plugin has the same keys in every language. `Tools/split_language_files.py` goes by where the
+      source uses each key rather than by prefix alone: one plugin's keys go to it, keys the host or several plugins
+      use stay in the host, and only keys no source names in full follow their prefix. `LanguageFilesTests` checks
+      the key sets, duplicates, that every key resolves once merged, and that every `{loc:Loc}` key exists.
 - [x] Move the `App.xaml` converters into a Shared.Ui resource dictionary, and document which theme keys plugins
       may use. The converters are in `Shared.Ui/Common/ValueConverters/CommonConverters.xaml`, which `App.xaml`
       merges last, and the keys are listed in [plugin-theme-keys.md](plugin-theme-keys.md). The theme itself stays
