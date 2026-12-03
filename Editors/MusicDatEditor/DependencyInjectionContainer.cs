@@ -22,7 +22,7 @@ namespace Editors.MusicDatEditor
             // (unrelated) sound-bank .dat loader.
             EditorInfoBuilder
                 .Create<MusicDatEditorViewModel, MusicDatEditorView>(EditorEnums.MusicDat_Editor)
-                .AddExtention(".dat", EditorPriorites.High)
+                .AddExtension(".dat", EditorPriority.High)
                 .ValidForFoldersContaining("campaign_music.dat")
                 .ValidForFoldersContaining("battle_music.dat")
                 .AddToToolbar("Music Script Viewer", section: ToolsMenuSection.Audio)

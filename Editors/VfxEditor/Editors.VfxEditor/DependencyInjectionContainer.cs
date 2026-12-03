@@ -25,7 +25,7 @@ namespace Editors.VfxEditor
             EditorInfoBuilder
                 .Create<VfxEditorViewModel, VfxEditorView>(EditorEnums.Vfx_Editor)
                 .AddToToolbar("VFX Editor", section: ToolsMenuSection.Misc)
-                .AddExtention(".xml", EditorPriorites.High)
+                .AddExtension(".xml", EditorPriority.High)
                 .ValidForFoldersContaining("vfx\\")
                 .Build(editorDatabase);
         }

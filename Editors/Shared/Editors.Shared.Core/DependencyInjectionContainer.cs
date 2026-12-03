@@ -42,24 +42,24 @@ namespace Editors.Shared.Core
         {
             EditorInfoBuilder
                 .Create<TextEditorViewModel<VariantMeshToXmlConverter>, TextEditorView>(EditorEnums.XML_VariantMesh_Editor)
-                .AddExtention(".variantmeshdefinition", EditorPriorites.High)
+                .AddExtension(".variantmeshdefinition", EditorPriority.High)
                 .Build(factory);
 
 
             EditorInfoBuilder
                 .Create<TextEditorViewModel<DefaultTextConverter>, TextEditorView>(EditorEnums.XML_Editor)
                 .AddToToolbar("Text Editor", section: ToolsMenuSection.Misc)
-                .AddExtention(".json", EditorPriorites.Default)
-                .AddExtention(".xml", EditorPriorites.Default)
-                .AddExtention(".txt", EditorPriorites.Default)
-                .AddExtention(".wsmodel", EditorPriorites.Default)
-                .AddExtention(".xml.material", EditorPriorites.Default)
-                .AddExtention(".anm.meta.xml", EditorPriorites.Default)
-                .AddExtention(".bmd.xml", EditorPriorites.Default)
-                .AddExtention(".csv", EditorPriorites.Default)
-                .AddExtention(".bnk.xml", EditorPriorites.Default)
-                .AddExtention(".aproj", EditorPriorites.Default)
-                .AddExtention(".twui.xml", EditorPriorites.Default)
+                .AddExtension(".json", EditorPriority.Default)
+                .AddExtension(".xml", EditorPriority.Default)
+                .AddExtension(".txt", EditorPriority.Default)
+                .AddExtension(".wsmodel", EditorPriority.Default)
+                .AddExtension(".xml.material", EditorPriority.Default)
+                .AddExtension(".anm.meta.xml", EditorPriority.Default)
+                .AddExtension(".bmd.xml", EditorPriority.Default)
+                .AddExtension(".csv", EditorPriority.Default)
+                .AddExtension(".bnk.xml", EditorPriority.Default)
+                .AddExtension(".aproj", EditorPriority.Default)
+                .AddExtension(".twui.xml", EditorPriority.Default)
                 .Build(factory);
         }
     }

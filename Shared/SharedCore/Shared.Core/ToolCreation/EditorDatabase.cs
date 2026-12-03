@@ -7,7 +7,7 @@ namespace Shared.Core.ToolCreation
     {
         public void Register(EditorInfo editorInfo);
 
-        IEditorInterface? Create(string fullFileName, EditorEnums? preferedEditor = null);
+        IEditorInterface? Create(string fullFileName, EditorEnums? preferredEditor = null);
         IEditorInterface Create(EditorEnums editorEnum);
 
         void DestroyEditor(IEditorInterface instance);
@@ -56,7 +56,7 @@ namespace Shared.Core.ToolCreation
             return CreateEditorInternal(editor.ViewModel);
         }
 
-        public IEditorInterface? Create(string fullFileName, EditorEnums? preferedEditor)
+        public IEditorInterface? Create(string fullFileName, EditorEnums? preferredEditor)
         {
             var allEditors = GetAllPossibleEditors(fullFileName);
 
@@ -71,12 +71,12 @@ namespace Shared.Core.ToolCreation
             {
                 selectedEditor = allEditors.First().ViewModel;
             }
-            else if (allEditors.Count > 1 && preferedEditor != null)
+            else if (allEditors.Count > 1 && preferredEditor != null)
             {
-                var preferedEditorType = allEditors.FirstOrDefault(x => x.EditorEnum == preferedEditor);
-                if(preferedEditorType == null)
-                    throw new Exception($"The prefered editor {preferedEditor} can not open {fullFileName}");
-                selectedEditor = preferedEditorType.ViewModel;
+                var preferredEditorType = allEditors.FirstOrDefault(x => x.EditorEnum == preferredEditor);
+                if(preferredEditorType == null)
+                    throw new Exception($"The preferred editor {preferredEditor} can not open {fullFileName}");
+                selectedEditor = preferredEditorType.ViewModel;
             }
             else
             {
@@ -117,7 +117,7 @@ namespace Shared.Core.ToolCreation
 
                 foreach (var toolExtention in toolLookUp.Extensions)
                 {
-                    if (toolExtention.Extention == extention)
+                    if (toolExtention.Extension == extention)
                     {
                         if (toolExtention.Priority > priority)
                         {

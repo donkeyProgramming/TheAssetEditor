@@ -208,7 +208,7 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
 - [ ] Replace `EditorEnums` mechanically (89 references). Keep an `[Obsolete]` enum → id mapping for one release
       so branches in progress still compile.
 - [ ] The "which editor?" dialog shows display names.
-- [ ] Fix the API name typos while nothing outside the repo depends on them (`AddExtention`, `EditorPriorites`).
+- [x] Fix the API name typos while nothing outside the repo depends on them (`AddExtention`, `EditorPriorites`).
 - [ ] The host finds built-in editors through the generated list instead of the array in
       `DependencyInjectionConfig`.
 

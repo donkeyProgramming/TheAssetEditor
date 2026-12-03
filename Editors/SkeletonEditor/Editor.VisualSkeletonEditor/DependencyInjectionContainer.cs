@@ -20,7 +20,7 @@ namespace Editor.VisualSkeletonEditor
         {
             EditorInfoBuilder
                 .Create<SkeletonEditorViewModel, EditorHostView>(EditorEnums.VisualSkeletonEditor)
-                .AddExtention(".anim", EditorPriorites.High)
+                .AddExtension(".anim", EditorPriority.High)
                 .ValidForFoldersContaining(@"animations\skeletons")
                 .ValidForFoldersContaining("tech")
                 .AddToToolbar("Skeleton Tool", true, ToolsMenuSection.Animation)

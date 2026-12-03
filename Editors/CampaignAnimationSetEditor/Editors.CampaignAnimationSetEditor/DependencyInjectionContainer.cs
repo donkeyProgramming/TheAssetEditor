@@ -27,7 +27,7 @@ namespace Editors.CampaignAnimationSetEditor
         {
             EditorInfoBuilder
                 .Create<CampaignAnimationSetEditorViewModel, CampaignAnimationSetEditorView>(EditorEnums.XML_CampaginBin_Edtior)
-                .AddExtention(".bin", EditorPriorites.High)
+                .AddExtension(".bin", EditorPriority.High)
                 .ValidForFoldersContaining(@"animations\campaign\database")
                 .AddToToolbar("Campaign Animation Set Editor", true, ToolsMenuSection.Animation)
                 .Build(editorDatabase);

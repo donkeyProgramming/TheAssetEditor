@@ -48,9 +48,9 @@ namespace Editors.AnimationMeta
             EditorInfoBuilder
                 .Create<MetaDataEditorViewModel, MainEditorView> (EditorEnums.Meta_Editor)
                 .AddToToolbar("META Editor", section: ToolsMenuSection.Animation)
-                .AddExtention(".anm.meta", EditorPriorites.High)
-                .AddExtention(".meta", EditorPriorites.High)
-                .AddExtention(".snd.meta", EditorPriorites.High)
+                .AddExtension(".anm.meta", EditorPriority.High)
+                .AddExtension(".meta", EditorPriority.High)
+                .AddExtension(".snd.meta", EditorPriority.High)
                 .Build(factory);
         }
     }

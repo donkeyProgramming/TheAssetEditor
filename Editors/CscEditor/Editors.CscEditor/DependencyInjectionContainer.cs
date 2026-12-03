@@ -31,7 +31,7 @@ namespace Editors.CscEditor
         {
             EditorInfoBuilder
                 .Create<CscEditorViewModel, CscEditorView>(EditorEnums.Csc_Editor)
-                .AddExtention(".csc", EditorPriorites.Default)
+                .AddExtension(".csc", EditorPriority.Default)
                 .AddToToolbar("Composite Scene Editor", section: ToolsMenuSection.Misc)
                 .Build(editorDatabase);
         }

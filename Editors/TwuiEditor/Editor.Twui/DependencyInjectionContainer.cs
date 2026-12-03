@@ -30,7 +30,7 @@ namespace Editors.Twui
             {
                 EditorInfoBuilder
                     .Create<TwuiEditor, TwuiMainView>(EditorEnums.Twui_Editor)
-                    .AddExtention(".twui.xml", EditorPriorites.High)
+                    .AddExtension(".twui.xml", EditorPriority.High)
                     .Build(editorDatabase);
             }
         }

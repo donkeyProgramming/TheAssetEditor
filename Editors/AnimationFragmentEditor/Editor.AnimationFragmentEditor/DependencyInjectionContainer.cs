@@ -36,18 +36,18 @@ namespace Editors.AnimationFragmentEditor
         {
             EditorInfoBuilder
                 .Create<AnimPackViewModel, AnimationPackView>(EditorEnums.AnimationPack_Editor)
-                .AddExtention(".animpack", EditorPriorites.High)
+                .AddExtension(".animpack", EditorPriority.High)
                 .AddToToolbar("Animation Pack Editor", section: ToolsMenuSection.Animation)
                 .Build(database);
 
             EditorInfoBuilder
                 .Create<TextEditorViewModel<AnimFileToTextConverter>, TextEditorView>(EditorEnums.XML_Anim_Editor)
-                .AddExtention(".anim", EditorPriorites.Default)
+                .AddExtension(".anim", EditorPriority.Default)
                 .Build(database);
 
             EditorInfoBuilder
                 .Create<TextEditorViewModel<InvMatrixToTextConverter>, TextEditorView>(EditorEnums.XML_InvBoneEditor)
-                .AddExtention(".bone_inv_trans_mats", EditorPriorites.Default)
+                .AddExtension(".bone_inv_trans_mats", EditorPriority.Default)
                 .Build(database);
 
 

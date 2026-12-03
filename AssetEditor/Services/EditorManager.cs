@@ -71,7 +71,7 @@ namespace AssetEditor.Services
             }
         }
 
-        public IEditorInterface CreateFromFile(PackFile file, EditorEnums? preferedEditor)
+        public IEditorInterface CreateFromFile(PackFile file, EditorEnums? preferredEditor)
         {
             if (file == null)
             {
@@ -80,7 +80,7 @@ namespace AssetEditor.Services
             }
 
             var fullFileName = _packFileService.GetFullPath(file);
-            var editorViewModel = _editorDatabase.Create(fullFileName, preferedEditor);
+            var editorViewModel = _editorDatabase.Create(fullFileName, preferredEditor);
             if (editorViewModel == null)
             {
                 _logger.Here().Information($"No editor selected");
@@ -127,10 +127,10 @@ namespace AssetEditor.Services
             return editorViewModel;
         }
 
-        public Window CreateWindow(PackFile packFile, EditorEnums? preferedEditor = null)
+        public Window CreateWindow(PackFile packFile, EditorEnums? preferredEditor = null)
         {
             var fullFileName = _packFileService.GetFullPath(packFile);
-            var editorViewModel = _editorDatabase.Create(fullFileName, preferedEditor);
+            var editorViewModel = _editorDatabase.Create(fullFileName, preferredEditor);
 
             if (editorViewModel is IFileEditor fileEditor)
                 fileEditor.LoadFile(packFile);

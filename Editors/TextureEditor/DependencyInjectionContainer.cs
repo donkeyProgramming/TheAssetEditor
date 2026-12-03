@@ -24,9 +24,9 @@ namespace Editors.TextureEditor
             EditorInfoBuilder
                 .Create<TextureEditorViewModel, TexturePreviewView>(EditorEnums.Texture_Editor)
                 .AddToToolbar("Texture Viewer", section: ToolsMenuSection.Misc)
-                .AddExtention(".dds", EditorPriorites.Default)
-                .AddExtention(".png", EditorPriorites.Default)
-                .AddExtention(".jpeg", EditorPriorites.Default)
+                .AddExtension(".dds", EditorPriority.Default)
+                .AddExtension(".png", EditorPriority.Default)
+                .AddExtension(".jpeg", EditorPriority.Default)
                 .Build(factory);
         }
     }

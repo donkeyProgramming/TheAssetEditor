@@ -19,7 +19,7 @@ namespace Editors.MusicProjectEditor
         {
             EditorInfoBuilder
                 .Create<MusicProjectEditorViewModel, MusicProjectEditorView>(EditorEnums.MusicProject_Editor)
-                .AddExtention(MusicAudioProjectService.FileExtension, EditorPriorites.High)
+                .AddExtension(MusicAudioProjectService.FileExtension, EditorPriority.High)
                 .AddToToolbar("Music Project Editor", section: ToolsMenuSection.Audio)
                 .Build(factory);
         }

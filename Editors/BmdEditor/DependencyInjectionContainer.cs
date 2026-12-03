@@ -49,8 +49,8 @@ namespace Editors.BmdEditor
             // prefabs and the name parts keep only the battle-map BMDs among .bin files (see BmdFileNames).
             var builder = EditorInfoBuilder
                 .Create<BmdEditorViewModel, BmdEditorView>(EditorEnums.BMD_Editor)
-                .AddExtention(BmdFileNames.BmdExtension, EditorPriorites.Default)
-                .AddExtention(BmdFileNames.BinExtension, EditorPriorites.Default)
+                .AddExtension(BmdFileNames.BmdExtension, EditorPriority.Default)
+                .AddExtension(BmdFileNames.BinExtension, EditorPriority.Default)
                 .AddToToolbar("BMD Editor", section: ToolsMenuSection.Misc)
                 .ValidForFoldersContaining(BmdFileNames.BmdExtension);
             foreach (var namePart in BmdFileNames.BinNameParts)
