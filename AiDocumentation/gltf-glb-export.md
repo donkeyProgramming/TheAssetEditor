@@ -146,7 +146,8 @@ dotnet test .\AssetEditor.sln --configuration Release --no-restore --verbosity n
 Focused exporter tests:
 
 ```powershell
-dotnet test .\Editors\ImportExportEditor\Test.ImportExport\Test.ImportExport.csproj --configuration Release --no-restore --filter "FullyQualifiedName~RmvToGltfExporterTests|FullyQualifiedName~GltfSceneSaverTests|FullyQualifiedName~GltfTextureExportSessionTests|FullyQualifiedName~GltfSceneAttachmentTests|FullyQualifiedName~VmdSkeletonExportTests|FullyQualifiedName~GltfAnimationCatalogTests|FullyQualifiedName~RealAssetGltfExportTests|FullyQualifiedName~TextureHelperTests"
+dotnet test .\Editors\ImportExport\Test.GltfImportExport\Test.GltfImportExport.csproj --configuration Release --no-restore --filter "FullyQualifiedName~RmvToGltfExporterTests|FullyQualifiedName~GltfSceneSaverTests|FullyQualifiedName~GltfTextureExportSessionTests|FullyQualifiedName~GltfSceneAttachmentTests|FullyQualifiedName~VmdSkeletonExportTests|FullyQualifiedName~GltfAnimationCatalogTests|FullyQualifiedName~RealAssetGltfExportTests"
+dotnet test .\Editors\ImportExport\Test.TextureImportExport\Test.TextureImportExport.csproj --configuration Release --no-restore --filter "FullyQualifiedName~TextureHelperTests"
 ```
 
 Focused resolver tests:
