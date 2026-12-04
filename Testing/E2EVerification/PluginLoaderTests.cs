@@ -2,6 +2,7 @@ using AssetEditor.Services;
 using AssetEditor.Services.Plugins;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Shared.Core.Events;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
@@ -33,6 +34,42 @@ namespace E2EVerification
             services.AddSingleton<ICoreService, CoreService>();
             return services;
         }
+
+        [Test]
+        public void A_folder_plugins_record_has_its_manifests_details_and_what_it_registered()
+        {
+            var plugin = new TestPlugin("described", register: r =>
+            {
+                r.AddEditor<EditorA, object>(new EditorId("Described_Editor"), "Described").AddExtension(".dsc", EditorPriority.Default).AddToToolsMenu("Misc");
+                r.AddMenuItem<DescribedCommand>(MainMenu.Reports, "MenuBar.Reports.Described");
+            });
+            var candidate = new PluginCandidate(@"c:\plugins\described",
+                new PluginManifest("described", "Described", "1.0.0", "0.79.0", "described.dll", ["builtin"], "What it does", "Someone", @"docs\help.html"));
+            var services = CoreServices();
+            var loader = Loader(services, new() { ["described"] = plugin });
+            loader.RegisterBuiltIn(new TestPlugin("builtin"));
+
+            loader.RegisterFolderPlugins([candidate], new HashSet<string>());
+
+            var record = loader.Records.Single(x => x.Id == "described");
+            Assert.That(record.Status, Is.EqualTo(PluginStatus.Loaded));
+            Assert.That(record.Description, Is.EqualTo("What it does"));
+            Assert.That(record.Author, Is.EqualTo("Someone"));
+            Assert.That(record.HelpPage, Is.EqualTo(@"c:\plugins\described\docs\help.html"));
+            Assert.That(record.DependsOn, Is.EqualTo(new[] { "builtin" }));
+            Assert.That(record.Editors.Select(x => x.Id.Value), Is.EqualTo(new[] { "Described_Editor" }));
+            Assert.That(record.MenuItems.Select(x => x.LanguageKey), Is.EqualTo(new[] { "MenuBar.Reports.Described" }));
+        }
+
+        [Test]
+        public void A_help_page_is_a_web_address_or_a_path_in_the_plugins_folder()
+        {
+            Assert.That(PluginLoader.ResolveHelpPage("https://example.com/help", @"c:\plugins"), Is.EqualTo("https://example.com/help"));
+            Assert.That(PluginLoader.ResolveHelpPage(@"..\..\docs\a.html", @"c:\app\Plugins\a"), Is.EqualTo(@"c:\app\docs\a.html"));
+            Assert.That(PluginLoader.ResolveHelpPage(" ", @"c:\plugins"), Is.Null);
+        }
+
+        class DescribedCommand : IAeCommand { public void Execute() { } }
 
         static PluginCandidate Candidate(string id, params string[] dependsOn) =>
             new($@"c:\plugins\{id}", new PluginManifest(id, id + " name", "1.0.0", "0.79.0", id + ".dll", dependsOn));

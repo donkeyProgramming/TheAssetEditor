@@ -43,6 +43,22 @@ namespace E2EVerification
             }
         }
 
+        // Settings > Plugins shows each plugin's description, and a Documentation button for its help page, which for a
+        // built-in plugin is one of the pages in the host's docs folder
+        [Test]
+        public void Every_plugin_has_a_description_and_any_help_page_it_names_exists()
+        {
+            foreach (var candidate in FindAll())
+            {
+                var manifest = candidate.Manifest!;
+                Assert.That(manifest.Description, Is.Not.Null.And.Not.Empty, $"{manifest.Id}: set PluginDescription in its csproj");
+
+                var helpPage = PluginLoader.ResolveHelpPage(manifest.HelpPage, candidate.Folder);
+                if (helpPage != null)
+                    Assert.That(File.Exists(helpPage), Is.True, $"{manifest.Id}: {helpPage}");
+            }
+        }
+
         // Plugin.props fills dependsOn from the plugin projects a plugin references, so the plugin whose code it uses
         // loads first, and turning that one off turns this one off too
         [Test]

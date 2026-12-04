@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PluginId>animation-pack-editor</PluginId>
+    <PluginDescription>Edits animation packs (.animpack), which hold the animation sets that say which animation, META file and sound file a unit plays in each slot. Also shows .anim and .bone_inv_trans_mats files as text, re-saves a pack's animations in another .anim version, and adds New AnimPack to the File menu.</PluginDescription>
+    <PluginHelpPage>..\..\docs\Documentation\AnimationPackEditor.html</PluginHelpPage>
     <PluginName>Animation Pack Editor</PluginName>
   </PropertyGroup>
   <Import Project="..\..\Plugin.props" />

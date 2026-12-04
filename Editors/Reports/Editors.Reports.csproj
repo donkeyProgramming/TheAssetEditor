@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PluginId>reports</PluginId>
+    <PluginDescription>Adds the Reports menu: reports on the loaded game files, such as their models, BMDs, META files, materials, dialogue events and music scripts, and Search, which searches inside the files.</PluginDescription>
     <PluginName>Reports</PluginName>
   </PropertyGroup>
   <Import Project="..\Plugin.props" />

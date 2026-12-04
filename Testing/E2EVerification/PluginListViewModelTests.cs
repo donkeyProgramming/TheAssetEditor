@@ -2,6 +2,7 @@ using AssetEditor.ViewModels;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.Settings;
+using Shared.Core.ToolCreation;
 
 namespace E2EVerification
 {
@@ -166,6 +167,38 @@ namespace E2EVerification
             var list = new PluginListViewModel(null, new ApplicationSettings(), English());
 
             Assert.That(list.Plugins, Is.Empty);
+        }
+
+        // The details panel: where to find what a loaded plugin added, in the menu bar's words, and which plugins it
+        // needs and which need it, by name
+        [Test]
+        public void The_details_say_where_a_plugin_shows_up_and_how_it_relates_to_others()
+        {
+            var editor = new EditorInfo(new EditorId("Hello_Editor"), "Hello Editor", typeof(object), typeof(object)) { ShowInToolsMenu = true, ToolsMenuSection = ToolsMenuSection.Audio };
+            editor.Extensions.Add(new EditorInfo.ExtensionInfo(".hello", EditorPriority.Default));
+            editor.FolderRules.Add(@"hello\");
+            var menuItem = new MainMenuItemRegistration { Menu = MainMenu.Reports, Group = "", LanguageKey = "SettingsWindow.Plugins", CommandType = typeof(object), Execute = _ => { } };
+            var hello = s_hello with { Description = "Says hello", Author = "Someone", DependsOn = ["kitbash"], Editors = [editor], MenuItems = [menuItem] };
+
+            var list = Create(new ApplicationSettings(), s_builtIn, s_shipped, hello, s_other);
+
+            var details = list.Plugins.Single(x => x.Id == "hello");
+            Assert.That(details.Description, Is.EqualTo("Says hello"));
+            Assert.That(details.Author, Is.EqualTo("Someone"));
+            Assert.That(details.Location, Is.EqualTo($"Tools > Audio > Hello Editor{Environment.NewLine}Reports > Plugins"));
+            Assert.That(details.FileTypes, Is.EqualTo(@".hello (hello\)"));
+            Assert.That(details.DependsOn, Is.EqualTo("Kitbash"));
+            Assert.That(list.Plugins.Single(x => x.Id == "kitbash").NeededBy, Is.EqualTo("Hello Editor"));
+            Assert.That(details.FolderText, Is.EqualTo(s_hello.Folder));
+
+            var builtIn = list.Plugins.Single(x => x.Id == "shared-editors");
+            Assert.That(builtIn.Description, Is.Null);
+            Assert.That(builtIn.Location, Is.Null, "It's loaded and adds nothing to a menu");
+            Assert.That(builtIn.FolderText, Is.EqualTo("Inside AssetEditor.exe"));
+            Assert.That(builtIn.HasFolder, Is.False);
+
+            Assert.That(list.Plugins.Single(x => x.Id == "other").Location, Is.EqualTo("Shown once the plugin is loaded"), "It's disabled, so what it adds isn't known");
+            Assert.That(list.SelectedPlugin, Is.SameAs(list.Plugins[0]));
         }
     }
 }

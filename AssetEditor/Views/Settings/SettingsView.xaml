@@ -198,22 +198,30 @@
         </TabItem>
 
         <TabItem Header="{loc:Loc SettingsWindow.Plugins}">
-            <!-- Every plugin found at startup. Any loaded from a folder, built-in ones in the install's Plugins folder included, can be turned off from the next start; one bundled inside the exe can't. -->
+            <!-- Every plugin found at startup, and beside the list the selected one's details, after Blender's add-on
+                 details. Any plugin loaded from a folder, built-in ones in the install's Plugins folder included, can be
+                 turned off from the next start; one bundled inside the exe can't. -->
             <Grid DataContext="{Binding PluginList}" Margin="5,0,0,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="300"/>
+                </Grid.ColumnDefinitions>
 
-                <TextBlock Grid.Row="0" Text="{loc:Loc SettingsWindow.Plugins.AccessNote}" Margin="5, 10, 0, 10" TextWrapping="Wrap"/>
+                <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Text="{loc:Loc SettingsWindow.Plugins.AccessNote}" Margin="5, 10, 0, 10" TextWrapping="Wrap"/>
 
-                <DataGrid Grid.Row="1" ItemsSource="{Binding Plugins}" AutoGenerateColumns="False" IsReadOnly="True"
+                <!-- SortMemberPath makes the template columns sortable; without it their headers do nothing -->
+                <DataGrid Grid.Row="1" Grid.Column="0" ItemsSource="{Binding Plugins}" SelectedItem="{Binding SelectedPlugin, Mode=TwoWay}"
+                          AutoGenerateColumns="False" IsReadOnly="True"
                           CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False" CanUserResizeRows="False"
                           HeadersVisibility="Column" GridLinesVisibility="None" SelectionMode="Single"
                           Margin="5, 0, 5, 5">
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="{loc:Loc SettingsWindow.Plugins.Enabled}" Width="Auto">
+                        <DataGridTemplateColumn Header="{loc:Loc SettingsWindow.Plugins.Enabled}" Width="Auto" SortMemberPath="IsEnabled">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanToggle}"
@@ -221,37 +229,110 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="{loc:Loc SettingsWindow.Plugins.Name}" Width="260">
+                        <DataGridTemplateColumn Header="{loc:Loc SettingsWindow.Plugins.Name}" Width="*" SortMemberPath="Name">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Name}" ToolTip="{Binding Id}" TextTrimming="CharacterEllipsis" Margin="2"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="{loc:Loc SettingsWindow.Plugins.Version}" Binding="{Binding Version}" Width="70"/>
-                        <DataGridTextColumn Header="{loc:Loc SettingsWindow.Plugins.BuiltFor}" Binding="{Binding BuiltForVersion}" Width="70"/>
-                        <DataGridTemplateColumn Header="{loc:Loc SettingsWindow.Plugins.Source}" Width="160">
+                        <DataGridTextColumn Header="{loc:Loc SettingsWindow.Plugins.Version}" Binding="{Binding Version}" Width="60"/>
+                        <DataGridTemplateColumn Header="{loc:Loc SettingsWindow.Plugins.Source}" Width="90" SortMemberPath="Source">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding Source}" ToolTip="{Binding SourceToolTip}" TextTrimming="CharacterEllipsis" Margin="2"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="{loc:Loc SettingsWindow.Plugins.Status}" Width="*">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <StackPanel Margin="2">
-                                        <TextBlock Text="{Binding Status}"/>
-                                        <TextBlock Text="{Binding Details}" TextWrapping="Wrap" Foreground="{DynamicResource ABrush.Foreground.Deeper}"
-                                                   Visibility="{Binding Details, Converter={StaticResource NullToVisibilityConverter}}"/>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="{loc:Loc SettingsWindow.Plugins.Status}" Binding="{Binding Status}" Width="75"/>
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <TextBlock Grid.Row="2" Text="{loc:Loc SettingsWindow.Plugins.RestartNote}" Margin="5, 0, 0, 5"
+                <!-- The selected plugin's details. Each field is hidden when the plugin has nothing for it. -->
+                <Border Grid.Row="1" Grid.Column="1" Margin="0, 0, 5, 5" BorderThickness="1" BorderBrush="{DynamicResource ABrush.Foreground.Deeper}"
+                        Visibility="{Binding SelectedPlugin, Converter={StaticResource NullToVisibilityConverter}}">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel DataContext="{Binding SelectedPlugin}" Margin="8" Grid.IsSharedSizeScope="True">
+                            <StackPanel.Resources>
+                                <Style x:Key="PluginDetailLabel" TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{DynamicResource ABrush.Foreground.Deeper}"/>
+                                    <Setter Property="HorizontalAlignment" Value="Right"/>
+                                    <Setter Property="Margin" Value="0, 0, 8, 0"/>
+                                </Style>
+                                <Style x:Key="PluginDetailValue" TargetType="TextBlock">
+                                    <Setter Property="Grid.Column" Value="1"/>
+                                    <Setter Property="TextWrapping" Value="Wrap"/>
+                                </Style>
+                                <Style x:Key="PluginDetailRow" TargetType="Grid">
+                                    <Setter Property="Margin" Value="0, 0, 0, 4"/>
+                                </Style>
+                            </StackPanel.Resources>
+
+                            <TextBlock Text="{Binding Name}" FontSize="15" TextWrapping="Wrap" Margin="0, 0, 0, 6"/>
+                            <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0, 0, 0, 10"
+                                       Visibility="{Binding Description, Converter={StaticResource NullToVisibilityConverter}}"/>
+
+                            <Grid Style="{StaticResource PluginDetailRow}" Visibility="{Binding Location, Converter={StaticResource NullToVisibilityConverter}}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.Location}"/>
+                                <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding Location}"/>
+                            </Grid>
+                            <Grid Style="{StaticResource PluginDetailRow}" Visibility="{Binding FileTypes, Converter={StaticResource NullToVisibilityConverter}}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.FileTypes}"/>
+                                <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding FileTypes}"/>
+                            </Grid>
+                            <Grid Style="{StaticResource PluginDetailRow}" Visibility="{Binding Author, Converter={StaticResource NullToVisibilityConverter}}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.Author}"/>
+                                <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding Author}"/>
+                            </Grid>
+                            <Grid Style="{StaticResource PluginDetailRow}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.Version}"/>
+                                <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding Version}"/>
+                            </Grid>
+                            <Grid Style="{StaticResource PluginDetailRow}" Visibility="{Binding Record.BuiltForVersion, Converter={StaticResource NullToVisibilityConverter}}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.BuiltFor}"/>
+                                <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding BuiltForVersion}"/>
+                            </Grid>
+                            <Grid Style="{StaticResource PluginDetailRow}" Visibility="{Binding DependsOn, Converter={StaticResource NullToVisibilityConverter}}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.DependsOn}"/>
+                                <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding DependsOn}"/>
+                            </Grid>
+                            <Grid Style="{StaticResource PluginDetailRow}" Visibility="{Binding NeededBy, Converter={StaticResource NullToVisibilityConverter}}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.NeededBy}"/>
+                                <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding NeededBy}"/>
+                            </Grid>
+                            <Grid Style="{StaticResource PluginDetailRow}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.Folder}"/>
+                                <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding FolderText}"/>
+                            </Grid>
+                            <Grid Style="{StaticResource PluginDetailRow}">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.Status}"/>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding Details}" TextWrapping="Wrap" Foreground="{DynamicResource ABrush.Foreground.Deeper}"
+                                               Visibility="{Binding Details, Converter={StaticResource NullToVisibilityConverter}}"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <StackPanel Orientation="Horizontal" Margin="0, 8, 0, 0">
+                                <Button Content="{loc:Loc SettingsWindow.Plugins.Documentation}" Command="{Binding OpenHelpPageCommand}" Padding="8, 2" Margin="0, 0, 6, 0"
+                                        ToolTip="{Binding HelpPage}" Visibility="{Binding HasHelpPage, Converter={StaticResource BoolToCollapsedConverter}}"/>
+                                <Button Content="{loc:Loc SettingsWindow.Plugins.OpenFolder}" Command="{Binding OpenFolderCommand}" Padding="8, 2"
+                                        Visibility="{Binding HasFolder, Converter={StaticResource BoolToCollapsedConverter}}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+
+                <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Text="{loc:Loc SettingsWindow.Plugins.RestartNote}" Margin="5, 0, 0, 5"
                            Visibility="{Binding HasChanges, Converter={StaticResource BoolToCollapsedConverter}}"/>
             </Grid>
         </TabItem>

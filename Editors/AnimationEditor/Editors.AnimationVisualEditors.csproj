@@ -5,6 +5,8 @@
         <UseWPF>true</UseWPF>
         <Nullable>enable</Nullable>
         <PluginId>animation-visual-editors</PluginId>
+        <PluginDescription>The Rider Animation Editor makes a rider's animation set fit another mount, or converts it between the two kinds of riding. The Keyframe Editor changes an animation's frames by hand: posing bones, copying and blending poses, and changing its length.</PluginDescription>
+        <PluginHelpPage>..\..\docs\Documentation\RiderAnimationEditor.html</PluginHelpPage>
         <PluginName>Rider Animation Editor and Keyframe Editor</PluginName>
     </PropertyGroup>
     <Import Project="..\Plugin.props" />

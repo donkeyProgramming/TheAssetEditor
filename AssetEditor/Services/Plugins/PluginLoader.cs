@@ -81,7 +81,7 @@ namespace AssetEditor.Services.Plugins
                     $"Reading its {nameof(AssetEditorPlugin.Info)} failed: {e.Message}", e);
             }
 
-            var record = new PluginRecord(id, name, _assetEditorVersion, null, PluginSource.BuiltIn, null, PluginStatus.Loaded);
+            var record = WithAssemblyMetadata(new PluginRecord(id, name, _assetEditorVersion, null, PluginSource.BuiltIn, null, PluginStatus.Loaded), plugin.GetType().Assembly);
             return Register(plugin, record);
         }
 
@@ -232,7 +232,7 @@ namespace AssetEditor.Services.Plugins
 
                 _editors.AddRange(registrar.Editors);
                 _logger.Here().Information($"Plugin '{record.Id}' {record.Version} ({record.Source}) registered");
-                return Add(record with { Status = PluginStatus.Loaded, Warnings = warnings });
+                return Add(record with { Status = PluginStatus.Loaded, Warnings = warnings, Editors = [.. registrar.Editors], MenuItems = [.. registrar.MenuItems] });
             }
             catch (Exception e)
             {
@@ -288,8 +288,52 @@ namespace AssetEditor.Services.Plugins
         {
             var manifest = candidate.Manifest;
             var version = source == PluginSource.BuiltIn ? _assetEditorVersion : manifest?.Version ?? "?";
-            return new PluginRecord(candidate.Id, manifest?.Name ?? candidate.Id, version, manifest?.AssetEditorVersion, source, candidate.Folder, PluginStatus.Loaded);
+            return new PluginRecord(candidate.Id, manifest?.Name ?? candidate.Id, version, manifest?.AssetEditorVersion, source, candidate.Folder, PluginStatus.Loaded)
+            {
+                Description = NullIfBlank(manifest?.Description),
+                Author = NullIfBlank(manifest?.Author),
+                HelpPage = ResolveHelpPage(manifest?.HelpPage, candidate.Folder),
+                DependsOn = manifest?.DependsOn ?? [],
+            };
         }
+
+        // A plugin with no plugin.json, one inside the exe or one a test chose, carries the same fields as assembly
+        // metadata: Editors/Plugin.props writes both from the csproj's PluginDescription, PluginAuthor and PluginHelpPage
+        static PluginRecord WithAssemblyMetadata(PluginRecord record, System.Reflection.Assembly assembly)
+        {
+            var metadata = assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+                .Cast<System.Reflection.AssemblyMetadataAttribute>()
+                .GroupBy(x => x.Key)
+                .ToDictionary(x => x.Key, x => x.First().Value);
+            string? Get(string key) => NullIfBlank(metadata.GetValueOrDefault(key));
+
+            return record with
+            {
+                Description = Get(PluginMetadataKeys.Description),
+                Author = Get(PluginMetadataKeys.Author),
+                // Relative to the plugin's own folder, as in plugin.json. One inside the single-file exe has no Location.
+                HelpPage = ResolveHelpPage(Get(PluginMetadataKeys.HelpPage), string.IsNullOrEmpty(assembly.Location) ? AppContext.BaseDirectory : System.IO.Path.GetDirectoryName(assembly.Location)!),
+            };
+        }
+
+        /// <summary>A web address stays as it is; anything else is a path relative to <paramref name="folder"/>.</summary>
+        public static string? ResolveHelpPage(string? helpPage, string folder)
+        {
+            if (string.IsNullOrWhiteSpace(helpPage))
+                return null;
+            if (Uri.TryCreate(helpPage, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+                return helpPage;
+            try
+            {
+                return System.IO.Path.GetFullPath(System.IO.Path.Combine(folder, helpPage));
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
+        static string? NullIfBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
         PluginRecord Fail(PluginRecord record, string message, Exception? exception = null)
         {

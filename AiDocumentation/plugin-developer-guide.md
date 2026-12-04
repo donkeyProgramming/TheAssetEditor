@@ -60,9 +60,17 @@ A plugin's csproj targets `net10.0-windows` with `UseWPF`, sets `PluginId`, and 
     <PluginId>hello</PluginId>                   <!-- required, and the same as PluginInfo.Id -->
     <PluginName>Hello Editor</PluginName>        <!-- optional; defaults to the assembly name -->
     <Version>1.0.0</Version>                     <!-- optional; the plugin's own version, 1.0.0 by default -->
+    <PluginDescription>Says hello.</PluginDescription>  <!-- what it's for, in English -->
+    <PluginAuthor>Your name</PluginAuthor>       <!-- optional -->
+    <PluginHelpPage>https://example.com/hello</PluginHelpPage>  <!-- optional; a web address, or a path relative to the plugin's folder -->
 </PropertyGroup>
 <Import Project="..\..\..\Editors\Plugin.props" />
 ```
+
+Settings > Plugins shows the description, author and help page beside the list when the user selects the plugin,
+along with where to find what it adds, which AE works out from what it registers. Every built-in plugin needs a
+description. A built-in plugin's help page is its page in AE's own help, `..\..\docs\Documentation\<Page>.html`,
+because the plugin's folder is `Plugins\<PluginId>\` beside the exe.
 
 Reference the core projects you use: `Shared.Core`, `Shared.Ui`, `Shared.GameFormats`, `Shared.EmbeddedResources`,
 `GameWorld.Core`, and `Editors.Shared.Core` for a 3D editor or the shared editor services.
@@ -288,7 +296,7 @@ Once your plugin is built-in, the tests in `Testing/E2EVerification` check it to
 | Test | Checks |
 |---|---|
 | `BuiltInPluginsTests` | It loads, its id is unique, its attribute names its plugin class, it's listed after the plugins it uses, its declared editor ids are the ones it registers, and the host doesn't reference its assembly |
-| `BuiltInPluginFolderTests` | Its folder under the host's `Plugins`, its `plugin.json`, and no DLL that another folder or the exe already has |
+| `BuiltInPluginFolderTests` | Its folder under the host's `Plugins`, its `plugin.json` (with a description, and a help page that exists), and no DLL that another folder or the exe already has |
 | `ServiceScopeValidation` | The whole DI graph builds with scope validation on |
 | `ToolsMenuEditorsTests` | Every Tools menu editor opens with no file, and every editor has a name in every language |
 | `EditorGameComponentsTests` | No editor gets another editor's 3D components |
@@ -334,7 +342,6 @@ reads it before loading any of the plugin's code.
 ## Not built yet
 
 - A page in the Settings window for plugin settings.
-- A help page link for each plugin.
 - The plugin's name and version in the exception report.
 
 ## How built-in plugins are built

@@ -1,9 +1,12 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.Settings;
+using Shared.Core.ToolCreation;
 
 namespace AssetEditor.ViewModels
 {
@@ -17,12 +20,29 @@ namespace AssetEditor.ViewModels
         // True once a checkbox differs from how AssetEditor started, so the view can say a restart is needed
         [ObservableProperty] private bool _hasChanges;
 
+        // The plugin the details panel describes
+        [ObservableProperty] private PluginListItem? _selectedPlugin;
+
         public PluginListViewModel(PluginCatalog? catalog, ApplicationSettings settings, LocalizationManager localization)
         {
+            var records = catalog?.Plugins ?? [];
             var disabled = settings.DisabledPlugins.ToHashSet(StringComparer.Ordinal);
-            var items = (catalog?.Plugins ?? [])
+            var items = records
                 .Select(x => new PluginListItem(x, PluginListItem.CanBeTurnedOff(x) == false || disabled.Contains(x.Id) == false, localization, OnItemChanged));
             Plugins = new ObservableCollection<PluginListItem>(items);
+
+            // Names rather than ids, and the other way round too: turning a plugin off turns off the ones that need it
+            string NameOf(string id) => records.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase))?.Name ?? id;
+            foreach (var item in Plugins)
+            {
+                item.DependsOn = PluginListItem.NullIfEmpty(string.Join(", ", item.Record.DependsOn.Select(NameOf)));
+                item.NeededBy = PluginListItem.NullIfEmpty(string.Join(", ", records
+                    .Where(x => x.DependsOn.Contains(item.Id, StringComparer.OrdinalIgnoreCase))
+                    .Select(x => x.Name)
+                    .Distinct()));
+            }
+
+            _selectedPlugin = Plugins.FirstOrDefault();
         }
 
         /// <summary>Writes the checkboxes into <see cref="ApplicationSettings.DisabledPlugins"/>. Ids of plugins that
@@ -49,6 +69,7 @@ namespace AssetEditor.ViewModels
     {
         private readonly Action<PluginListItem> _onChanged;
 
+        public PluginRecord Record { get; }
         public string Id { get; }
         public string Name { get; }
         public string Version { get; }
@@ -60,11 +81,30 @@ namespace AssetEditor.ViewModels
         public bool CanToggle { get; }
         public bool WasEnabled { get; }
 
+        // The details panel, after Blender's add-on details: description, location, author, version, file, warnings
+        public string? Description { get; }
+        public string? Author { get; }
+        /// <summary>Where the plugin shows up: Tools menu entries and menu bar items, one per line, or a note that it
+        /// isn't loaded, so nobody knows. Null if it adds neither. (Null hides a field in the panel.)</summary>
+        public string? Location { get; }
+        /// <summary>The file types its editors open, with any folder rule.</summary>
+        public string? FileTypes { get; }
+        /// <summary>Its folder, or a note that it's inside the exe.</summary>
+        public string FolderText { get; }
+        public string? HelpPage { get; }
+        public bool HasFolder => Record.Folder != null;
+        public bool HasHelpPage => HelpPage != null;
+        /// <summary>The plugins it needs, by name. Set by the list, which knows the others.</summary>
+        public string? DependsOn { get; set; }
+        /// <summary>The plugins that need it, by name.</summary>
+        public string? NeededBy { get; set; }
+
         [ObservableProperty] private bool _isEnabled;
 
         public PluginListItem(PluginRecord plugin, bool isEnabled, LocalizationManager localization, Action<PluginListItem> onChanged)
         {
             _onChanged = onChanged;
+            Record = plugin;
             Id = plugin.Id;
             Name = plugin.Name;
             Version = plugin.Version;
@@ -80,8 +120,59 @@ namespace AssetEditor.ViewModels
             details.AddRange(plugin.Warnings);
             Details = details.Count == 0 ? null : string.Join(Environment.NewLine, details);
 
+            Description = plugin.Description;
+            Author = plugin.Author;
+            // Only a loaded plugin's registrations are known
+            Location = plugin.Status == PluginStatus.Loaded
+                ? NullIfEmpty(string.Join(Environment.NewLine, Locations(plugin, localization)))
+                : localization.Get("SettingsWindow.Plugins.LocationNotLoaded");
+            FileTypes = NullIfEmpty(string.Join(Environment.NewLine, plugin.Editors
+                .SelectMany(e => e.Extensions.Select(x => e.FolderRules.Count == 0 ? x.Extension : $"{x.Extension} ({string.Join(", ", e.FolderRules)})"))
+                .Distinct()));
+            FolderText = plugin.Folder ?? localization.Get("SettingsWindow.Plugins.InsideExe");
+            HelpPage = plugin.HelpPage != null && (plugin.HelpPage.StartsWith("http", StringComparison.OrdinalIgnoreCase) || File.Exists(plugin.HelpPage)) ? plugin.HelpPage : null;
+
             WasEnabled = isEnabled;
             _isEnabled = isEnabled;
+        }
+
+        // "Tools > Audio > Audio Editor" for each Tools menu editor, and "Reports > Search" for each menu bar item, in the
+        // menu bar's own words
+        static IEnumerable<string> Locations(PluginRecord plugin, LocalizationManager localization)
+        {
+            string Title(string key, string fallback)
+            {
+                var text = localization.Get(key);
+                return (text == key ? fallback : text).Replace("_", string.Empty);
+            }
+
+            var tools = Title("MenuBar.Tools", "Tools");
+            foreach (var editor in plugin.Editors.Where(x => x.ShowInToolsMenu))
+            {
+                var name = localization.GetEditorName(editor);
+                yield return editor.ToolsMenuSection == ToolsMenuSection.Top
+                    ? $"{tools} > {name}"
+                    : $"{tools} > {Title(ToolsMenuSection.LanguageKey(editor.ToolsMenuSection), editor.ToolsMenuSection)} > {name}";
+            }
+
+            foreach (var item in plugin.MenuItems)
+                yield return $"{Title(MainMenu.LanguageKey(item.Menu), item.Menu)} > {Title(item.LanguageKey, item.LanguageKey)}";
+        }
+
+        public static string? NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;
+
+        [RelayCommand]
+        private void OpenFolder()
+        {
+            if (Record.Folder != null && Directory.Exists(Record.Folder))
+                Process.Start("explorer.exe", Record.Folder);
+        }
+
+        [RelayCommand]
+        private void OpenHelpPage()
+        {
+            if (HelpPage != null)
+                Process.Start(new ProcessStartInfo(HelpPage) { UseShellExecute = true });
         }
 
         /// <summary>Whether the plugin was loaded from a folder, so the host can skip it at the next start. One

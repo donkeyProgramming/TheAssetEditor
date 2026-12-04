@@ -5,6 +5,8 @@
         <UseWPF>true</UseWPF>
         <Nullable>enable</Nullable>
         <PluginId>animation-meta</PluginId>
+        <PluginDescription>The META Editor edits META files (.anm.meta, .snd.meta), which time impacts, effects and sounds to an animation. SuperView plays a unit's animations with their META files in 3D.</PluginDescription>
+        <PluginHelpPage>..\..\docs\Documentation\SuperView.html</PluginHelpPage>
         <PluginName>META Editor and SuperView</PluginName>
     </PropertyGroup>
     <Import Project="..\..\Plugin.props" />

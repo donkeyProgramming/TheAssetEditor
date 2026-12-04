@@ -8,6 +8,7 @@
         <UseWPF>true</UseWPF>
         <Nullable>enable</Nullable>
         <PluginId>hello</PluginId>
+        <PluginDescription>A sample plugin to copy when starting a new editor: a text editor for .hello files, a 3D editor, a menu, settings and a startup task.</PluginDescription>
         <PluginName>Hello Editor</PluginName>
     </PropertyGroup>
     <Import Project="..\..\..\Editors\Plugin.props" />

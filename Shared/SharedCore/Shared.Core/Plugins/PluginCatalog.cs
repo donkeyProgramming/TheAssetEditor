@@ -1,3 +1,5 @@
+using Shared.Core.ToolCreation;
+
 namespace Shared.Core.Plugins
 {
     public enum PluginSource
@@ -26,6 +28,10 @@ namespace Shared.Core.Plugins
     /// <param name="Folder">The folder the plugin was loaded from; null for one bundled inside the exe.</param>
     /// <param name="Message">Why it failed or is disabled; null when it loaded cleanly.</param>
     /// <param name="Warnings">Things that loaded but deserve a look, such as replacing a core service.</param>
+    /// <remarks>The init-only properties describe the plugin for Settings > Plugins. Description, author and help page
+    /// come from plugin.json (or, for a plugin with none, its assembly's [AssemblyMetadata]), so they're there even when
+    /// the plugin's code wasn't loaded. Editors and menu items are what it registered, so only a loaded plugin has them.
+    /// </remarks>
     public sealed record PluginRecord(
         string Id,
         string Name,
@@ -38,6 +44,18 @@ namespace Shared.Core.Plugins
         IReadOnlyList<string>? Warnings = null)
     {
         public IReadOnlyList<string> Warnings { get; init; } = Warnings ?? [];
+
+        /// <summary>What the plugin is for, in English.</summary>
+        public string? Description { get; init; }
+        public string? Author { get; init; }
+        /// <summary>A web address, or the full path of a local file, that documents the plugin.</summary>
+        public string? HelpPage { get; init; }
+        /// <summary>Ids of the plugins it needs loaded first, from its plugin.json.</summary>
+        public IReadOnlyList<string> DependsOn { get; init; } = [];
+        /// <summary>The editors it registered. Empty unless it loaded.</summary>
+        public IReadOnlyList<EditorInfo> Editors { get; init; } = [];
+        /// <summary>The menu bar items it registered. Empty unless it loaded.</summary>
+        public IReadOnlyList<MainMenuItemRegistration> MenuItems { get; init; } = [];
     }
 
     /// <summary>Every plugin the host found at startup, in load order, and what became of it. The host registers it as a

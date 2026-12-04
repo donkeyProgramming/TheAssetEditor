@@ -5,6 +5,7 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <PluginId>music-script-viewer</PluginId>
+    <PluginDescription>Shows what's inside the game's music scripts (.dat files): which music plays in which situation. It doesn't edit them.</PluginDescription>
     <PluginName>Music Script Viewer</PluginName>
   </PropertyGroup>
   <Import Project="..\Plugin.props" />

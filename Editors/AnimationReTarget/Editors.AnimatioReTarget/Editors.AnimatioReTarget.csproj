@@ -6,6 +6,8 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <PluginId>animation-retarget</PluginId>
+        <PluginDescription>Makes a copy of an animation for another skeleton, by telling each bone of the new skeleton which bone of the old one to follow, so a unit can use animations made for a different skeleton.</PluginDescription>
+        <PluginHelpPage>..\..\docs\Documentation\AnimationRetargetTool.html</PluginHelpPage>
         <PluginName>Animation ReTarget Tool</PluginName>
     </PropertyGroup>
     <Import Project="..\..\Plugin.props" />

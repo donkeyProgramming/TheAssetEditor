@@ -7,6 +7,8 @@
     <UseWPF>true</UseWPF>
     <WarningsAsErrors>true</WarningsAsErrors>
     <PluginId>import-export</PluginId>
+    <PluginDescription>Imports glTF and GLB models and animations into the game's formats, and exports the game's models to glTF. Right-click a file or folder in the pack tree to use it.</PluginDescription>
+    <PluginHelpPage>..\..\docs\Documentation\GltfImport.html</PluginHelpPage>
     <PluginName>Import and Export</PluginName>
   </PropertyGroup>
   <Import Project="..\..\Plugin.props" />

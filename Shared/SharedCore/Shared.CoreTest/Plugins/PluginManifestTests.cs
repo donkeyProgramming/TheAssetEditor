@@ -23,6 +23,21 @@ namespace Shared.CoreTest.Plugins
         }
 
         [Test]
+        public void Parse_reads_the_optional_description_author_and_help_page()
+        {
+            var manifest = PluginManifest.Parse("""
+                {
+                  "id": "hello", "name": "Hello Editor", "version": "1.2.0", "assetEditorVersion": "0.79.0", "entryAssembly": "Editors.HelloEditor.dll",
+                  "description": "Says hello", "author": "Someone", "helpPage": "docs\\hello.html"
+                }
+                """);
+
+            Assert.That(manifest.Description, Is.EqualTo("Says hello"));
+            Assert.That(manifest.Author, Is.EqualTo("Someone"));
+            Assert.That(manifest.HelpPage, Is.EqualTo(@"docs\hello.html"));
+        }
+
+        [Test]
         public void Parse_without_dependencies_gives_an_empty_list()
         {
             var manifest = PluginManifest.Parse("""{ "id": "a", "name": "A", "version": "1", "assetEditorVersion": "0.79.0", "entryAssembly": "A.dll" }""");

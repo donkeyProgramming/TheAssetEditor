@@ -6,6 +6,8 @@
       <Nullable>enable</Nullable>
       <LangVersion>preview</LangVersion>
       <PluginId>kitbash</PluginId>
+      <PluginDescription>Builds and edits unit models (.rigid_model_v2, .wsmodel, .variantmeshdefinition) by combining parts of existing models, with the Mesh Fitter, Pin Tool and Photo Studio.</PluginDescription>
+      <PluginHelpPage>..\..\docs\Documentation\Kitbash_Basics.html</PluginHelpPage>
       <PluginName>Kitbash Tool</PluginName>
   </PropertyGroup>
   <Import Project="..\..\Plugin.props" />
