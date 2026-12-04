@@ -5,7 +5,10 @@
         <UseWPF>true</UseWPF>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
+        <PluginId>skeleton-tool</PluginId>
+        <PluginName>Skeleton Tool</PluginName>
     </PropertyGroup>
+    <Import Project="..\..\Plugin.props" />
 
     <ItemGroup>
         <ProjectReference Include="..\..\..\Shared\GameFiles\Shared.GameFormats.csproj" />

@@ -47,11 +47,12 @@ namespace AssetEditor
             Current.DispatcherUnhandledException += new DispatcherUnhandledExceptionEventHandler(DispatcherUnhandledExceptionHandler);
 
             var forceValidateServiceScopes = Debugger.IsAttached;
-            // Plugins in folders are found, and the ones turned off in Settings > Plugins skipped, before the settings
-            // service exists, so the disabled list is read from the settings file directly
+            // Plugins in folders, the built-in ones in the Plugins folder beside the exe included, are found, and the
+            // ones turned off in Settings > Plugins skipped, before the settings service exists, so the disabled list is
+            // read from the settings file directly
             var pluginSearchPaths = PluginDiscovery.DefaultSearchPaths();
             var disabledPlugins = PluginDiscovery.ReadDisabledPlugins(ApplicationSettingsService.SettingsFile);
-            _serviceProvider = new DependencyInjectionConfig(pluginSearchPaths: pluginSearchPaths, disabledPlugins: disabledPlugins).Build(forceValidateServiceScopes);
+            _serviceProvider = new DependencyInjectionConfig(pluginSearchPaths: pluginSearchPaths, disabledPlugins: disabledPlugins, builtInPluginsFolder: PluginDiscovery.BuiltInPluginsFolder).Build(forceValidateServiceScopes);
 
             _ = _serviceProvider.GetRequiredService<RecentFilesTracker>(); // Force instance of the RecentFilesTracker
             _ = _serviceProvider.GetRequiredService<IScopeRepository>();  // Force instance of the IScopeRepository

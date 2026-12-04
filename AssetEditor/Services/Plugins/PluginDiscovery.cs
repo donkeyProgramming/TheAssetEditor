@@ -21,8 +21,42 @@ namespace AssetEditor.Services.Plugins
         /// or a folder of plugin folders.</summary>
         public const string PluginPathsVariable = "ASSETEDITOR_PLUGIN_PATHS";
 
-        /// <summary>Where AssetEditor looks for plugins: the folders in <see cref="PluginPathsVariable"/>, then
-        /// %USERPROFILE%\AssetEditor\Plugins.</summary>
+        /// <summary>The built-in plugins' folder, Plugins beside the exe. The host's build mirrors each PluginReference's
+        /// build into it, and publishing copies them there.</summary>
+        public static string BuiltInPluginsFolder => Path.Combine(AppContext.BaseDirectory, "Plugins");
+
+        /// <summary>The plugin folders in <paramref name="folder"/> whose entry assembly is one of
+        /// <paramref name="assemblyNames"/>, in that list's order, and the names that have no folder there. Other plugins
+        /// in it are left out: the folder holds the plugins this build ships, and one a build of another branch left
+        /// there isn't one of them. A plugin.json that can't be read is listed, so it shows as failed.</summary>
+        public static (IReadOnlyList<PluginCandidate> Found, IReadOnlyList<string> Missing) FindBuiltIn(string folder, IReadOnlyList<string> assemblyNames)
+        {
+            var found = Find([folder]);
+            var ordered = new List<PluginCandidate>();
+            var missing = new List<string>();
+
+            foreach (var name in assemblyNames)
+            {
+                var match = found.FirstOrDefault(x => x.Manifest != null && string.Equals(Path.GetFileNameWithoutExtension(x.Manifest.EntryAssembly), name, StringComparison.OrdinalIgnoreCase));
+                if (match != null)
+                    ordered.Add(match);
+                else
+                    missing.Add(name);
+            }
+
+            foreach (var candidate in found.Where(x => ordered.Contains(x) == false))
+            {
+                if (candidate.Manifest == null)
+                    ordered.Add(candidate);
+                else
+                    Logging.CreateStatic(typeof(PluginDiscovery)).Here().Information($"Skipped {candidate.Folder}: AssetEditor doesn't ship a plugin with the DLL {candidate.Manifest.EntryAssembly}");
+            }
+
+            return (ordered, missing);
+        }
+
+        /// <summary>Where AssetEditor looks for plugins other than its built-in ones: the folders in
+        /// <see cref="PluginPathsVariable"/>, then %USERPROFILE%\AssetEditor\Plugins.</summary>
         public static IReadOnlyList<string> DefaultSearchPaths()
         {
             var paths = ParsePluginPaths(Environment.GetEnvironmentVariable(PluginPathsVariable), AppContext.BaseDirectory).ToList();

@@ -67,7 +67,7 @@ namespace AssetEditor.Services.Plugins
 
         public PluginCatalog CreateCatalog() => new([.. _records]);
 
-        /// <summary>Registers a plugin bundled with AssetEditor.</summary>
+        /// <summary>Registers a plugin inside AssetEditor's exe, or one a test chose.</summary>
         public PluginRecord RegisterBuiltIn(AssetEditorPlugin plugin)
         {
             string id, name;
@@ -92,11 +92,15 @@ namespace AssetEditor.Services.Plugins
             return Fail(record, exception.Message, exception);
         }
 
-        /// <summary>Registers the plugins found in folders, after the built-in ones: each after the plugins it depends
-        /// on, otherwise in the order given. The first of two plugins with the same id wins.</summary>
+        /// <summary>Registers the plugins found in folders, after those registered before: each after the plugins it
+        /// depends on, otherwise in the order given. The first of two plugins with the same id wins.</summary>
         /// <param name="disabled">Ids turned off in Settings > Plugins. Their code isn't loaded.</param>
-        public void RegisterFolderPlugins(IReadOnlyList<PluginCandidate> candidates, IReadOnlySet<string> disabled)
+        /// <param name="source"><see cref="PluginSource.BuiltIn"/> for the plugins in AssetEditor's own Plugins folder,
+        /// which have its version, and which the user's plugins may depend on.</param>
+        public void RegisterFolderPlugins(IReadOnlyList<PluginCandidate> candidates, IReadOnlySet<string> disabled, PluginSource source = PluginSource.Folder)
         {
+            PluginRecord FolderRecord(PluginCandidate candidate) => CreateFolderRecord(candidate, source);
+
             var byId = new Dictionary<string, PluginCandidate>(StringComparer.OrdinalIgnoreCase);
             var results = new Dictionary<PluginCandidate, PluginRecord>();
             var visiting = new List<PluginCandidate>();
@@ -168,7 +172,7 @@ namespace AssetEditor.Services.Plugins
                     visiting.Remove(candidate);
                 }
 
-                return results[candidate] = LoadAndRegister(candidate);
+                return results[candidate] = LoadAndRegister(candidate, FolderRecord(candidate));
             }
 
             PluginRecord? FindDependency(string id)
@@ -179,10 +183,9 @@ namespace AssetEditor.Services.Plugins
             }
         }
 
-        PluginRecord LoadAndRegister(PluginCandidate candidate)
+        PluginRecord LoadAndRegister(PluginCandidate candidate, PluginRecord record)
         {
             var manifest = candidate.Manifest!;
-            var record = FolderRecord(candidate);
             if (SameVersion(manifest.AssetEditorVersion, _assetEditorVersion) == false)
                 record = record with { Warnings = [$"Built for AssetEditor {manifest.AssetEditorVersion}; this is {_assetEditorVersion}. If it misbehaves, it may need a rebuild."] };
 
@@ -280,10 +283,12 @@ namespace AssetEditor.Services.Plugins
             return same == false;
         }
 
-        PluginRecord FolderRecord(PluginCandidate candidate)
+        // A built-in plugin is part of AssetEditor, so it has AssetEditor's version rather than its project's
+        PluginRecord CreateFolderRecord(PluginCandidate candidate, PluginSource source)
         {
             var manifest = candidate.Manifest;
-            return new PluginRecord(candidate.Id, manifest?.Name ?? candidate.Id, manifest?.Version ?? "?", manifest?.AssetEditorVersion, PluginSource.Folder, candidate.Folder, PluginStatus.Loaded);
+            var version = source == PluginSource.BuiltIn ? _assetEditorVersion : manifest?.Version ?? "?";
+            return new PluginRecord(candidate.Id, manifest?.Name ?? candidate.Id, version, manifest?.AssetEditorVersion, source, candidate.Folder, PluginStatus.Loaded);
         }
 
         PluginRecord Fail(PluginRecord record, string message, Exception? exception = null)

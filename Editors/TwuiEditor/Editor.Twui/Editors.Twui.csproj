@@ -6,7 +6,10 @@
         <UseWPF>true</UseWPF>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
+        <PluginId>twui</PluginId>
+        <PluginName>Twui Editor</PluginName>
     </PropertyGroup>
+    <Import Project="..\..\Plugin.props" />
     
     
 

@@ -4,7 +4,10 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <PluginId>vfx-editor</PluginId>
+    <PluginName>VFX Editor</PluginName>
   </PropertyGroup>
+  <Import Project="..\..\Plugin.props" />
 
   <ItemGroup>
     <InternalsVisibleTo Include="Test.VfxEditor" />

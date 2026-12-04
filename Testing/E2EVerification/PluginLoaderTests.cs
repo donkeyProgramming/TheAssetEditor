@@ -319,6 +319,54 @@ namespace E2EVerification
             Assert.That(loader.Records.Single(x => x.Id == "same").Warnings, Is.Empty);
         }
 
+        [Test]
+        public void Plugins_from_the_built_in_folder_are_built_in_and_have_the_running_version()
+        {
+            var loader = Loader(CoreServices());
+
+            loader.RegisterFolderPlugins([Candidate("shipped")], new HashSet<string>(), PluginSource.BuiltIn);
+
+            var record = loader.Records.Single();
+            Assert.That(record.Status, Is.EqualTo(PluginStatus.Loaded));
+            Assert.That(record.Source, Is.EqualTo(PluginSource.BuiltIn));
+            Assert.That(record.Folder, Is.EqualTo(@"c:\plugins\shipped"), "it has a folder, so it can be turned off");
+            Assert.That(record.Version, Is.EqualTo("0.79.0"));
+            Assert.That(record.BuiltForVersion, Is.EqualTo("0.79.0"));
+            Assert.That(record.Warnings, Is.Empty);
+        }
+
+        [Test]
+        public void A_user_plugin_can_depend_on_a_built_in_folder_plugin_but_not_take_its_id()
+        {
+            var loaded = new List<string>();
+            var loader = Loader(CoreServices(), loaded: loaded);
+            loader.RegisterFolderPlugins([Candidate("audio")], new HashSet<string>(), PluginSource.BuiltIn);
+
+            loader.RegisterFolderPlugins([Candidate("mine", "audio"), Candidate("audio")], new HashSet<string>());
+
+            Assert.That(loaded, Is.EqualTo(new[] { "audio", "mine" }));
+            Assert.That(loader.Records.Select(x => (x.Id, x.Source, x.Status)), Is.EquivalentTo(new[]
+            {
+                ("audio", PluginSource.BuiltIn, PluginStatus.Loaded),
+                ("mine", PluginSource.Folder, PluginStatus.Loaded),
+                ("audio", PluginSource.Folder, PluginStatus.Failed),
+            }));
+        }
+
+        [Test]
+        public void Turning_off_a_built_in_folder_plugin_turns_off_the_built_in_and_user_plugins_that_need_it()
+        {
+            var loaded = new List<string>();
+            var loader = Loader(CoreServices(), loaded: loaded);
+            var disabled = new HashSet<string> { "audio" };
+
+            loader.RegisterFolderPlugins([Candidate("audio"), Candidate("music", "audio"), Candidate("kitbash")], disabled, PluginSource.BuiltIn);
+            loader.RegisterFolderPlugins([Candidate("mine", "music")], disabled);
+
+            Assert.That(loaded, Is.EqualTo(new[] { "kitbash" }));
+            Assert.That(loader.Records.Where(x => x.Status == PluginStatus.Disabled).Select(x => x.Id), Is.EquivalentTo(new[] { "audio", "music", "mine" }));
+        }
+
         [TestCase("0.79", "0.79.0", true)]
         [TestCase("0.79.0.0", "0.79.0", true)]
         [TestCase("0.78.0", "0.79.0", false)]

@@ -4,7 +4,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
+    <PluginId>music-script-viewer</PluginId>
+    <PluginName>Music Script Viewer</PluginName>
   </PropertyGroup>
+  <Import Project="..\Plugin.props" />
 
   <ItemGroup>
     <ProjectReference Include="..\..\Shared\SharedCore\Shared.Core\Shared.Core.csproj" />

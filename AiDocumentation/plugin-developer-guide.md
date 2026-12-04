@@ -6,18 +6,19 @@ AssetEditor (AE) internals. The design and the remaining work are in
 
 A plugin is an assembly with one attribute and one class. It registers everything it needs itself: editors, file
 rules, menu items, settings, strings, 3D components and startup work. Adding an editor in the repo touches only its
-own folder, the .sln and one `ProjectReference` in `AssetEditor/AssetEditor.csproj`.
+own folder, the .sln and one `PluginReference` in `AssetEditor/AssetEditor.csproj`.
 
 ## What works today, and what doesn't
 
 | Works | Not built yet |
 |---|---|
-| Plugins bundled in the exe, as `ProjectReference`s of the host, or loaded from a folder | |
-| Every registration point below | `PluginInfo.DependsOn`. A plugin that needs another references its project |
+| Built-in plugins in the install's `Plugins` folder, and the user's plugins in other folders | |
+| Every registration point below | |
+| One plugin using another's code, through `dependsOn` (see "How editors talk to each other") | |
 | Per-plugin settings, stored in `ApplicationSettings.json` | A Settings window page for plugin settings |
 | Per-plugin `Language_*.json`, and failure isolation while registering | |
 | Tests that boot core plus chosen plugins | |
-| Settings > Plugins: version, built-for version, status, and turning folder plugins off | |
+| Settings > Plugins: version, built-for version, status, and turning any plugin off but the shared editors | |
 | | A help page URL. Plugin name and version in the exception report |
 
 ## Start from the sample
@@ -40,36 +41,45 @@ For real-world examples, read these plugin classes:
 
 ## Adding an editor in the repo
 
-1. Create `Editors/<Name>/Editors.<Name>/Editors.<Name>.csproj`, targeting `net10.0-windows` with `UseWPF`. Reference
-   the core projects you use: `Shared.Core`, `Shared.Ui`, `Shared.GameFormats`, `Shared.EmbeddedResources`,
-   `GameWorld.Core`, and `Editors.Shared.Core` for a 3D editor or the shared editor services. Don't set a different
-   `AssemblyName`: the host finds plugins by project file name.
+1. Create `Editors/<Name>/Editors.<Name>/Editors.<Name>.csproj`, targeting `net10.0-windows` with `UseWPF`. Set
+   `PluginId` and import `Editors/Plugin.props` (see "Building a plugin"). Reference the core projects you use:
+   `Shared.Core`, `Shared.Ui`, `Shared.GameFormats`, `Shared.EmbeddedResources`, `GameWorld.Core`, and
+   `Editors.Shared.Core` for a 3D editor or the shared editor services. Don't set a different `AssemblyName`: the
+   host finds plugins by project file name.
 2. Put the plugin class and `[assembly: AssetEditorPlugin(...)]` in it, plus `Language_En.json`, `Language_Cn.json` and
    `Language_Fr.json` beside the csproj.
 3. Add a test project, `Editors/<Name>/Test.<Name>/Test.<Name>.csproj`, which references the editor project and
    `Testing/Shared/Test.TestingUtility.csproj`. Keep the `Test.` prefix: `Directory.Build.props` embeds the
    `Language_*.json` of every project except the host and those named `Test.*`.
 4. Add both projects to `AssetEditor.sln` under a solution folder (`dotnet sln add`).
-5. Add one `ProjectReference` to the editors' `ItemGroup` in `AssetEditor/AssetEditor.csproj`.
+5. Add one `PluginReference` to `AssetEditor/AssetEditor.csproj`, after any plugin whose project yours references.
 
-The order of that `ItemGroup` is the plugins' registration order. The `GenerateBuiltInPluginList` target writes it
-into `BuiltInPlugins.AssemblyNames`, and the host registers the plugins in that order. Order decides:
+That makes it a built-in plugin. The host doesn't reference its assembly: a `PluginReference` becomes a
+`ProjectReference` with `ReferenceOutputAssembly="false"`, so building AE builds the plugin, but nothing of it goes into
+the exe. `Plugin.props` mirrors its build into `Plugins/<PluginId>/` in the host's output folder, publishing AE copies
+it to `Plugins/<PluginId>/` beside the exe, and AE loads it from there.
+
+The order of the `PluginReference`s is the plugins' registration order. The `GenerateBuiltInPluginList` target writes
+it into `BuiltInPlugins.PluginAssemblyNames`. The app registers the plugins in that order, each after the plugins it
+depends on, and tests load them by name in list order, so list a plugin after the ones it uses
+(`BuiltInPluginsTests` checks). Order decides:
 - which plugin wins when two register the same service (the last registration wins a single resolve);
 - whether `AddEditor` and `AddMenuItem` register your view model or command, or find it already registered;
 - the order of editors within a Tools section, and of items within a menu;
 - which file wins when two plugins define the same language key (the first, with a warning in the log).
 
-`Editors.Shared.Core` is listed first, so plugins that build on it come after it. Add new plugins at the end unless
-you need otherwise.
+`Editors.Shared.Core` is the one editor project inside the exe, as a normal `ProjectReference`
+(`BuiltInPlugins.AssemblyNames`). Every editor builds on it, and its plugin registers the shared editor services, so
+it registers before all the others and can't be turned off. Add new plugins at the end unless you need otherwise.
 
 The host's own code must not use your types. The compiler drops a reference that the code doesn't use, and
 `BuiltInPluginsTests.The_host_assembly_references_no_editor_assembly` fails if `AssetEditor.dll` references an
 editor assembly.
 
-## Building a folder plugin
+## Building a plugin
 
-A plugin that isn't bundled in the exe is built into a folder of its own and loaded from there. Skip step 5 above.
-Instead, import `Editors/Plugin.props` in the plugin's csproj and set `PluginId`, as the sample does:
+Every plugin is built into a folder of its own and loaded from there, whether or not it's built-in. Import
+`Editors/Plugin.props` in the plugin's csproj and set `PluginId`, as the sample does:
 
 ```xml
 <PropertyGroup>
@@ -78,7 +88,8 @@ Instead, import `Editors/Plugin.props` in the plugin's csproj and set `PluginId`
     <PluginId>hello</PluginId>                   <!-- required: the same id as PluginInfo.Id -->
     <PluginName>Hello Editor</PluginName>        <!-- optional: the AssemblyName by default -->
     <Version>1.0.0</Version>                     <!-- optional: the plugin's own version, 1.0.0 by default -->
-    <PluginDependsOn>audio</PluginDependsOn>     <!-- optional: ids of plugins it needs, separated by ; -->
+    <PluginDependsOn>audio</PluginDependsOn>     <!-- optional: ids of plugins it needs, separated by ;, other than
+                                                      those of the plugin projects it references -->
 </PropertyGroup>
 <Import Project="..\..\..\Editors\Plugin.props" />
 ```
@@ -88,12 +99,16 @@ A build then:
   `AssetEditor/AssetEditor.csproj`), the DLL's name and the dependencies. The host reads it before loading any of the
   plugin's code. A build without `PluginId` fails.
 - leaves referenced projects out of the output. They're AE's own assemblies, which the host already has, or another
-  plugin's. For a library only your plugin uses, set `Private="true"` on its `ProjectReference`.
-- copies your NuGet packages, except those AE already has: any package in the host's `obj/project.assets.json`. The
-  host's copy of those is the one that loads. Building the plugin project on its own before the host has been
-  restored copies every package, which works but makes the folder bigger.
-- copies the output to `DevPlugins/<PluginId>/` at the repo root (gitignored). Set `CopyToDevPlugins` to `false` to
-  skip it. AE holds a loaded plugin's DLL open, so the copy only warns while AE is running with it.
+  plugin's, which loads from that plugin's folder. For a library only your plugin uses, set `Private="true"` on its
+  `ProjectReference`.
+- adds the `PluginId` of each plugin project it references to `dependsOn`.
+- copies your NuGet packages, except those AE already has (any package in the host's `obj/project.assets.json`) and
+  those a referenced project brings, which load from the host or from that plugin's folder. Building the plugin
+  project on its own before those projects have been restored copies more, which works but makes the folder bigger.
+- mirrors the files the build wrote into the folder AE loads the plugin from: `Plugins/<PluginId>/` in the host's
+  output for a built-in plugin, otherwise `DevPlugins/<PluginId>/` at the repo root (gitignored). Set
+  `CopyToDevPlugins` to `false` to skip the second. AE holds a loaded plugin's DLL open, so the copy only warns while
+  AE is running with it.
 
 For the sample, the folder holds `Editors.HelloEditor.dll`, its `.pdb` and `.deps.json`, and `plugin.json`.
 
@@ -276,13 +291,15 @@ An `IDeveloperConfiguration` opens files and overrides settings at startup for q
 
 ## How editors talk to each other
 
-Don't reference another editor's project. If you need something from another editor, add a small interface to core
-(`Shared.Core`, usually `Shared.Core.ToolCreation`) that the other editor implements. For example, IPC imports into
-Kitbash through `IAcceptsImportedFile`, without a reference to Kitbasher: it looks for the last open editor that
+Prefer not to reference another editor's project. If you need something from another editor, add a small interface
+to core (`Shared.Core`, usually `Shared.Core.ToolCreation`) that the other editor implements. For example, IPC imports
+into Kitbash through `IAcceptsImportedFile`, without a reference to Kitbasher: it looks for the last open editor that
 accepts the file.
 
-A few project references between editors remain (see the plan's table). Each one ties the two plugins' load order
-and, from Phase 5, their packaging, so don't add new ones. `PluginInfo.DependsOn` isn't built yet.
+Where a plugin really needs another plugin's code, reference its project. `Plugin.props` then puts that plugin in
+your `dependsOn`, and leaves its DLL and packages out of your folder. AE loads that plugin first, and your plugin
+uses its assembly from that plugin's folder. Turning that plugin off turns yours off too. Kitbash uses Import and
+Export this way, the two music editors and Reports use Audio, and Reports uses the Animation Pack Editor.
 
 ## Strings
 
@@ -323,6 +340,9 @@ var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute(CscEditor
 - The runner loads core (Shared.*, GameWorld.Core and the host's services) plus the plugins you pass. It also loads
   any plugin whose assembly they reference, such as `Editors.Shared.Core`, dependencies first. The parameterless
   constructor loads every built-in plugin, which is what the E2E tests use.
+- Tests load plugins by assembly name, from the test's own folder, not from a `Plugins` folder. The host only builds
+  the built-in plugins, so a test project references the projects of the plugins it tests (the E2E project
+  references all of them).
 - It swaps the 3D device for `WpfGameMock`, mocks the keyboard, the mouse and `IStandardDialogs` (`runner.Dialogs`),
   and has helpers to load packs (`LoadPackFile`, `LoadFolderPackFile`, `CreateOutputPack`). Use
   `GetRequiredServiceInCurrentEditorScope<T>()` and `ScopeRepository` to reach an editor's scoped services.
@@ -339,7 +359,8 @@ as soon as the host references it:
 
 | Test | Checks |
 |---|---|
-| `BuiltInPluginsTests` | The plugin loads, its id is unique, its attribute names it, its declared editor ids are the registered ones, and the host doesn't reference it |
+| `BuiltInPluginsTests` | The plugin loads, its id is unique, its attribute names it, it's listed after the plugins it references, its declared editor ids are the registered ones, and the host doesn't reference it |
+| `BuiltInPluginFolderTests` | The host's build put it in its `Plugins` folder, with a `plugin.json` that matches its class and depends on the plugins it references, and with no DLL another folder or the exe already has |
 | `ServiceScopeValidation` | The whole DI graph builds with scope validation on |
 | `ToolsMenuEditorsTests` | Every Tools menu editor opens with no file, and every editor has a name in every language |
 | `EditorGameComponentsTests` | No editor gets another editor's 3D components |
@@ -349,9 +370,13 @@ These checks cover only the plugins the host references, so the sample is covere
 
 ## Loading from a folder
 
-AssetEditor looks for plugins in folders when it starts, after it has registered the built-in ones:
+AssetEditor registers its plugins when it starts: the shared editors inside the exe, then the built-in plugins in the
+`Plugins` folder beside the exe, then the user's:
 
-- Each folder in `ASSETEDITOR_PLUGIN_PATHS` (semicolon-separated), then `%USERPROFILE%\AssetEditor\Plugins`. A
+- The `Plugins` folder beside the exe holds the built-in plugins. Only those `BuiltInPlugins.PluginAssemblyNames`
+  lists are loaded from it, in that order, so one that a build of another branch left there is skipped. One that's
+  listed but missing shows as failed.
+- The user's plugins are in each folder in `ASSETEDITOR_PLUGIN_PATHS` (semicolon-separated), then `%USERPROFILE%\AssetEditor\Plugins`. A
   folder with a `plugin.json` is a plugin; otherwise each of its subfolders with one is, in name order. A relative
   entry in the variable is relative to the exe's folder, not the working directory, so a launch profile can point at
   the repo's dev plugins.
@@ -372,8 +397,12 @@ AssetEditor looks for plugins in folders when it starts, after it has registered
   startup, such as a `MissingMethodException` from a plugin built for another version, isn't contained: it shows in
   the exception window like any other error.
 
-In tests, `AssetEditorTestRunner.WithFolderPlugins([folder])` boots the built-in plugins plus the plugins in
-`folder`; the other constructors load nothing from folders. The runner throws if any plugin fails to register.
+In tests, `AssetEditorTestRunner.WithFolderPlugins([folder])` boots the built-in plugins (by name) plus the plugins
+in `folder`; the other constructors load nothing from folders. The runner throws if any plugin fails to register.
+
+A native DLL a package loads from beside the exe won't find itself in a plugin folder. DirectXTexNet is one:
+`TexHelper.Instance` only looks under `AppContext.BaseDirectory`, so Import and Export loads it through
+`DirectXTex.Helper`, which points it at the copy in its own folder.
 
 ## Versioning
 

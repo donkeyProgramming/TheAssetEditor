@@ -11,8 +11,9 @@ using Test.TestingUtility.Shared;
 
 namespace E2EVerification
 {
-    // The host finds its built-in plugins through BuiltInPlugins.AssemblyNames, which AssetEditor.csproj generates from
-    // its own ProjectReferences.
+    // The host finds its built-in plugins through BuiltInPlugins.AssemblyNames (inside the exe) and PluginAssemblyNames (in
+    // its Plugins folder), which AssetEditor.csproj generates from its ProjectReferences and PluginReferences. This project
+    // references every PluginReference too, so they load here by name.
     public class BuiltInPluginsTests
     {
         [Test]
@@ -22,7 +23,35 @@ namespace E2EVerification
 
             Assert.That(plugins, Is.Not.Empty);
             Assert.That(plugins.Select(x => x.Info.Id), Is.Unique);
-            Assert.That(plugins.Select(x => x.GetType().Assembly.GetName().Name), Is.SubsetOf(BuiltInPlugins.AssemblyNames));
+            Assert.That(plugins.Select(x => x.GetType().Assembly.GetName().Name), Is.SubsetOf(BuiltInPlugins.AllAssemblyNames));
+        }
+
+        // Every PluginReference is a plugin, and the exe holds only Editors.Shared.Core's
+        [Test]
+        public void Each_plugin_reference_is_a_plugin_and_the_exe_holds_only_the_shared_editors()
+        {
+            var inExe = BuiltInPlugins.LoadEach(BuiltInPlugins.AssemblyNames);
+            var inFolder = BuiltInPlugins.LoadEach(BuiltInPlugins.PluginAssemblyNames);
+
+            Assert.That(inExe.Select(x => x.AssemblyName), Is.EqualTo(new[] { "Editors.Shared.Core" }));
+            Assert.That(inFolder.Select(x => x.AssemblyName), Is.EqualTo(BuiltInPlugins.PluginAssemblyNames));
+            Assert.That(inExe.Concat(inFolder).Select(x => x.Error), Has.All.Null);
+        }
+
+        // The tests load the built-in plugins by name in list order, and the app loads each after the plugins it depends
+        // on. Listing dependencies first keeps both orders the same, and with them the order of menus and startup tasks.
+        [Test]
+        public void Each_built_in_plugin_is_listed_after_the_plugins_it_references()
+        {
+            var order = BuiltInPlugins.AllAssemblyNames.ToList();
+            var pluginAssemblies = BuiltInPlugins.Load().Select(x => x.GetType().Assembly.GetName().Name!).ToHashSet();
+
+            foreach (var name in order.Where(pluginAssemblies.Contains))
+            {
+                var referencedPlugins = Assembly.Load(name).GetReferencedAssemblies().Select(x => x.Name!).Where(pluginAssemblies.Contains);
+                foreach (var referenced in referencedPlugins)
+                    Assert.That(order.IndexOf(referenced), Is.LessThan(order.IndexOf(name)), $"{name} references {referenced}, so {referenced} is listed first");
+            }
         }
 
         // A listed assembly that defines a plugin class must name it in [assembly: AssetEditorPlugin]. Without the
@@ -40,9 +69,10 @@ namespace E2EVerification
             Assert.That(named, Is.EqualTo(defined.SingleOrDefault()));
         }
 
-        static IEnumerable<string> ListedAssemblies() => BuiltInPlugins.AssemblyNames;
+        static IEnumerable<string> ListedAssemblies() => BuiltInPlugins.AllAssemblyNames;
 
-        // A plugin the host only references through another project is built and copied, but would never be loaded
+        // This project references the host and every PluginReference, so a plugin here that isn't listed is one the host
+        // gets through another project: built and copied, but never loaded
         [Test]
         public void Every_plugin_assembly_in_the_output_folder_is_listed()
         {
@@ -52,7 +82,7 @@ namespace E2EVerification
                 .ToList();
 
             Assert.That(pluginAssemblies, Is.Not.Empty);
-            Assert.That(pluginAssemblies, Is.SubsetOf(BuiltInPlugins.AssemblyNames));
+            Assert.That(pluginAssemblies, Is.SubsetOf(BuiltInPlugins.AllAssemblyNames));
         }
 
         // Each plugin exposes its editors' ids as static fields, and those are the editors that get registered

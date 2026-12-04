@@ -4,7 +4,10 @@
 	<PropertyGroup>
 		<TargetFramework>net10.0-windows</TargetFramework>
 		<UseWPF>true</UseWPF>
+		<PluginId>audio</PluginId>
+		<PluginName>Audio Editor and Audio Explorer</PluginName>
 	</PropertyGroup>
+	<Import Project="..\Plugin.props" />
 
 	<ItemGroup>
 	  <InternalsVisibleTo Include="Test.Audio" />

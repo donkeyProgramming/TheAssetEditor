@@ -1,0 +1,87 @@
+using System.Reflection;
+using AssetEditor.Services;
+using AssetEditor.Services.Plugins;
+using Shared.Core.Plugins;
+
+namespace E2EVerification
+{
+    // Each PluginReference's Editors\Plugin.props mirrors its build into Plugins\<PluginId>\ in the host's own output
+    // folder, which is where AssetEditor loads its built-in plugins from, and what publishing copies. These read that
+    // folder, not this test's bin folder.
+    public class BuiltInPluginFolderTests
+    {
+        static string HostOutputFolder()
+        {
+            var path = typeof(BuiltInPluginFolderTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .SingleOrDefault(x => x.Key == "HostOutputFolder")?.Value;
+            Assert.That(path, Is.Not.Null.And.Not.Empty, "Test.E2EVerification.csproj didn't record the host's output folder");
+            return path!;
+        }
+
+        static string PluginsFolder() => Path.Combine(HostOutputFolder(), "Plugins");
+
+        static IReadOnlyList<PluginCandidate> FindAll()
+        {
+            var (found, missing) = PluginDiscovery.FindBuiltIn(PluginsFolder(), BuiltInPlugins.PluginAssemblyNames);
+            Assert.That(missing, Is.Empty, $"Not in {PluginsFolder()}");
+            Assert.That(found.Select(x => x.Error), Has.All.Null);
+            return found;
+        }
+
+        [Test]
+        public void Every_plugin_reference_has_a_folder_whose_manifest_matches_its_plugin_class()
+        {
+            foreach (var candidate in FindAll())
+            {
+                var manifest = candidate.Manifest!;
+                var plugin = BuiltInPlugins.CreatePlugin(Assembly.Load(Path.GetFileNameWithoutExtension(manifest.EntryAssembly)))!;
+
+                Assert.That(manifest.Id, Is.EqualTo(plugin.Info.Id), manifest.EntryAssembly);
+                Assert.That(manifest.Name, Is.EqualTo(plugin.Info.Name), manifest.EntryAssembly);
+                Assert.That(Path.GetFileName(candidate.Folder), Is.EqualTo(manifest.Id));
+                Assert.That(manifest.AssetEditorVersion, Is.EqualTo(DependencyInjectionConfig.AssetEditorVersion));
+            }
+        }
+
+        // Plugin.props fills dependsOn from the plugin projects a plugin references, so the plugin whose code it uses
+        // loads first, and turning that one off turns this one off too
+        [Test]
+        public void Each_plugin_depends_on_the_plugins_it_references()
+        {
+            var candidates = FindAll();
+            var idByAssembly = candidates.ToDictionary(x => Path.GetFileNameWithoutExtension(x.Manifest!.EntryAssembly), x => x.Manifest!.Id);
+
+            foreach (var candidate in candidates)
+            {
+                var name = Path.GetFileNameWithoutExtension(candidate.Manifest!.EntryAssembly);
+                var referenced = Assembly.Load(name).GetReferencedAssemblies()
+                    .Where(x => idByAssembly.ContainsKey(x.Name!))
+                    .Select(x => idByAssembly[x.Name!]);
+
+                Assert.That(candidate.Manifest.DependsOn, Is.EquivalentTo(referenced), name);
+            }
+
+            Assert.That(idByAssembly.Values.Where(x => candidates.Any(c => c.Manifest!.DependsOn.Contains(x))),
+                Is.EquivalentTo(new[] { "audio", "animation-pack-editor", "import-export" }), "the plugins other plugins use");
+        }
+
+        // One copy of each assembly: core ones are beside the exe (inside it, once published), and a plugin's own ones
+        // are only in its folder, so a plugin that uses another plugin's code or packages gets them from there
+        [Test]
+        public void No_assembly_is_in_two_plugin_folders_or_beside_the_exe()
+        {
+            var besideExe = Directory.GetFiles(HostOutputFolder(), "*.dll").Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var seen = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var candidate in FindAll())
+            {
+                // Native DLLs for each runtime are under runtimes\<rid>\native\, and the same name for two runtimes is fine
+                foreach (var dll in Directory.GetFiles(candidate.Folder, "*.dll").Select(Path.GetFileName))
+                {
+                    Assert.That(besideExe, Does.Not.Contain(dll), $"{candidate.Id} has a copy of {dll}, which is beside the exe");
+                    Assert.That(seen.TryAdd(dll!, candidate.Id), Is.True, $"{dll} is in both {candidate.Id} and {seen.GetValueOrDefault(dll!)}");
+                }
+            }
+        }
+    }
+}
