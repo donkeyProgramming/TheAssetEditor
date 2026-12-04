@@ -1,5 +1,6 @@
 {
   "SettingsWindow.Application": "Application",
+  "SettingsWindow.General": "General",
   "SettingsWindow.SelectedLanguage": "Selected language",
   "SettingsWindow.Theme": "Theme",
   "SettingsWindow.StartMaximised": "Start maximised",

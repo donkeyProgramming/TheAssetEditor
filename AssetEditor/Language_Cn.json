@@ -1,5 +1,6 @@
 {
   "SettingsWindow.Application": "应用程序",
+  "SettingsWindow.General": "常规",
   "SettingsWindow.SelectedLanguage": "选择语言",
   "SettingsWindow.Theme": "主题",
   "SettingsWindow.StartMaximised": "启动时最大化",
