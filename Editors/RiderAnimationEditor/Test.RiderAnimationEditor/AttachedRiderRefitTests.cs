@@ -1,15 +1,17 @@
 using AnimationEditor.MountAnimationCreator.Services;
+using Editors.RiderAnimationEditor;
 using Microsoft.Xna.Framework;
-using static Test.AnimationVisualEditors.VanillaRiders;
+using Test.TestingUtility.Shared;
+using static Test.TestingUtility.Shared.VanillaRiders;
 
-namespace Test.AnimationVisualEditors
+namespace Test.RiderAnimationEditor
 {
     public class AttachedRiderRefitTests
     {
         [Test]
         public void StretchesAndRepeats_AndStaysAttached()
         {
-            var pfs = VanillaRiders.Load().PackFileService;
+            var pfs = VanillaRiders.Load(new RiderAnimationEditorPlugin()).PackFileService;
             var rider = Skeleton(pfs, @"animations\skeletons\humanoid01.anim");
             var mount = Skeleton(pfs, @"animations\skeletons\horse01.anim");
             var riderRun = SlotClip(pfs, Set(pfs, AttachedSet), "RIDER_RUN_1", rider);

@@ -1,5 +1,5 @@
 ﻿using System.Windows.Forms;
-using Editors.AnimationVisualEditors.AnimationKeyframeEditor;
+using Editors.KeyframeEditor;
 using GameWorld.Core.Commands.Bone;
 
 namespace AnimationEditor.AnimationKeyframeEditor

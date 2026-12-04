@@ -5,7 +5,7 @@ using Shared.Core.PackFiles;
 using Shared.Core.Settings;
 using Shared.Core.ToolCreation;
 
-namespace Editors.AnimationVisualEditors.MountAnimationCreator.DevConfig
+namespace Editors.RiderAnimationEditor.DevConfig
 {
     internal class MountTool : IDeveloperConfiguration
     {
@@ -42,7 +42,7 @@ namespace Editors.AnimationVisualEditors.MountAnimationCreator.DevConfig
                 Mesh = packfileService.FindFile(@"variantmeshes\variantmeshdefinitions\hef_war_lion.variantmeshdefinition")
             };
 
-            creator.Create(AnimationVisualEditorsPlugin.MountToolEditor, x => (x as MountAnimationCreatorViewModel).SetDebugInputParameters(riderInput, mountInput));
+            creator.Create(RiderAnimationEditorPlugin.MountToolEditor, x => (x as MountAnimationCreatorViewModel).SetDebugInputParameters(riderInput, mountInput));
         }
     }
 }

@@ -24,7 +24,7 @@
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\Editors.AnimationVisualEditors.csproj" />
+      <ProjectReference Include="..\Editors.KeyframeEditor.csproj" />
       <ProjectReference Include="..\..\..\Testing\Shared\Test.TestingUtility.csproj" />
     </ItemGroup>
 

@@ -33,7 +33,8 @@
         <PluginReference Include="..\Editors\Kitbashing\KitbasherEditor\Editors.KitbasherEditor.csproj" />
         <PluginReference Include="..\Editors\MetaDataEditor\AnimationMeta\Editors.AnimationMeta.csproj" />
         <PluginReference Include="..\Editors\TextureEditor\Editors.TextureEditor.csproj" />
-        <PluginReference Include="..\Editors\AnimationEditor\Editors.AnimationVisualEditors.csproj" />
+        <PluginReference Include="..\Editors\RiderAnimationEditor\Editors.RiderAnimationEditor.csproj" />
+        <PluginReference Include="..\Editors\KeyframeEditor\Editors.KeyframeEditor.csproj" />
         <PluginReference Include="..\Editors\SkeletonEditor\Editor.VisualSkeletonEditor\Editor.VisualSkeletonEditor.csproj" />
         <PluginReference Include="..\Editors\AnimationReTarget\Editors.AnimatioReTarget\Editors.AnimatioReTarget.csproj" />
         <PluginReference Include="..\Editors\TwuiEditor\Editor.Twui\Editors.Twui.csproj" />

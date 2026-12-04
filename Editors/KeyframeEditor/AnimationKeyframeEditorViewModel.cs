@@ -25,7 +25,7 @@ using Shared.GameFormats.AnimationPack;
 using Shared.Ui.Common;
 using SkeletonBoneNode = Editors.Shared.Core.Common.ReferenceModel.SkeletonBoneNode;
 
-namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
+namespace Editors.KeyframeEditor
 {
     public static class KeyframeEditorIds
     {

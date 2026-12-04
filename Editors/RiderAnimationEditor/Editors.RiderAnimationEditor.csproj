@@ -4,10 +4,10 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <UseWPF>true</UseWPF>
         <Nullable>enable</Nullable>
-        <PluginId>animation-visual-editors</PluginId>
-        <PluginDescription>The Rider Animation Editor makes a rider's animation set fit another mount, or converts it between the two kinds of riding. The Keyframe Editor changes an animation's frames by hand: posing bones, copying and blending poses, and changing its length.</PluginDescription>
+        <PluginId>rider-animation-editor</PluginId>
+        <PluginDescription>Makes a rider's animation set fit another mount, or converts it between the two kinds of riding: synchronized, where the rider moves with the mount, and attached, where the rider is glued to an attach bone of the mount.</PluginDescription>
         <PluginHelpPage>..\..\docs\Documentation\RiderAnimationEditor.html</PluginHelpPage>
-        <PluginName>Rider Animation Editor and Keyframe Editor</PluginName>
+        <PluginName>Rider Animation Editor</PluginName>
     </PropertyGroup>
     <Import Project="..\Plugin.props" />
 
@@ -18,14 +18,14 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Remove="Test.AnimationVisualEditors\**" />
-    <EmbeddedResource Remove="Test.AnimationVisualEditors\**" />
-    <None Remove="Test.AnimationVisualEditors\**" />
-    <Page Remove="Test.AnimationVisualEditors\**" />
+    <Compile Remove="Test.RiderAnimationEditor\**" />
+    <EmbeddedResource Remove="Test.RiderAnimationEditor\**" />
+    <None Remove="Test.RiderAnimationEditor\**" />
+    <Page Remove="Test.RiderAnimationEditor\**" />
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Test.AnimationVisualEditors" />
+    <InternalsVisibleTo Include="Test.RiderAnimationEditor" />
   </ItemGroup>
 
 </Project>

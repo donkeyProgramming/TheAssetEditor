@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using AnimationEditor.MountAnimationCreator.Services;
-using Editors.AnimationVisualEditors.MountAnimationCreator.Services;
+using Editors.RiderAnimationEditor.Services;
 using Editors.Shared.Core.Common;
 using GameWorld.Core.Animation;
 using GameWorld.Core.Services;

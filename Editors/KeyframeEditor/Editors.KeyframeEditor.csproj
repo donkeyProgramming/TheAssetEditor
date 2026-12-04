@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0-windows</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <UseWPF>true</UseWPF>
+        <Nullable>enable</Nullable>
+        <PluginId>keyframe-editor</PluginId>
+        <PluginDescription>Changes an animation's frames by hand: posing bones, copying and blending poses, and changing its length.</PluginDescription>
+        <PluginHelpPage>..\..\docs\Documentation\KeyframeEditor.html</PluginHelpPage>
+        <PluginName>Keyframe Editor</PluginName>
+    </PropertyGroup>
+    <Import Project="..\Plugin.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\GameWorld\GameWorldCore\GameWorld.Core\GameWorld.Core.csproj" />
+    <ProjectReference Include="..\..\Shared\SharedUI\Shared.Ui\Shared.Ui.csproj" />
+    <ProjectReference Include="..\Shared\Editors.Shared.Core\Editors.Shared.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="Test.KeyframeEditor\**" />
+    <EmbeddedResource Remove="Test.KeyframeEditor\**" />
+    <None Remove="Test.KeyframeEditor\**" />
+    <Page Remove="Test.KeyframeEditor\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Test.KeyframeEditor" />
+  </ItemGroup>
+
+</Project>

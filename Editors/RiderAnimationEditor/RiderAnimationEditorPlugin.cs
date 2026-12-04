@@ -1,27 +1,23 @@
 ﻿using AnimationEditor.Common.BaseControl;
 using AnimationEditor.MountAnimationCreator;
-using Editors.AnimationVisualEditors.AnimationKeyframeEditor;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
 
-[assembly: AssetEditorPlugin(typeof(Editors.AnimationVisualEditors.AnimationVisualEditorsPlugin))]
+[assembly: AssetEditorPlugin(typeof(Editors.RiderAnimationEditor.RiderAnimationEditorPlugin))]
 
-namespace Editors.AnimationVisualEditors
+namespace Editors.RiderAnimationEditor
 {
-    public class AnimationVisualEditorsPlugin : AssetEditorPlugin
+    public class RiderAnimationEditorPlugin : AssetEditorPlugin
     {
         public static readonly EditorId MountToolEditor = new("MountTool_Editor");
-        public static readonly EditorId KeyframeEditor = new("AnimationKeyFrame_Editor");
 
-        public override PluginInfo Info => new("animation-visual-editors", "Rider Animation Editor and Keyframe Editor");
+        public override PluginInfo Info => new("rider-animation-editor", "Rider Animation Editor");
 
         public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             serviceCollection.AddScoped<MountAnimationCreatorViewModel>();
-
-            serviceCollection.AddScoped<AnimationKeyframeEditorViewModel>();
 
             RegisterAllAsInterface<IDeveloperConfiguration>(serviceCollection, ServiceLifetime.Transient);
         }
@@ -30,10 +26,6 @@ namespace Editors.AnimationVisualEditors
         {
             registrar
                 .AddEditor<MountAnimationCreatorViewModel, EditorHostView>(MountToolEditor, "Rider Animation Editor")
-                .AddToToolsMenu(ToolsMenuSection.Animation);
-        
-            registrar
-                .AddEditor<AnimationKeyframeEditorViewModel, EditorHostView>(KeyframeEditor, "Keyframe Editor")
                 .AddToToolsMenu(ToolsMenuSection.Animation);
         }
     }

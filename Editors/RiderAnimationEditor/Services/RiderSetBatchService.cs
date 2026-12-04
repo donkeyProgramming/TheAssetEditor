@@ -12,7 +12,7 @@ using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3;
 using static Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3.AnimationBinEntry;
 
-namespace Editors.AnimationVisualEditors.MountAnimationCreator.Services
+namespace Editors.RiderAnimationEditor.Services
 {
     /// <summary>One mounted rider animation: its RIDER_ slot, and the mount animation of the matching mount slot.</summary>
     public record RiderSlotAnimation(string RiderSlot, AnimationClip Rider, AnimationClip Mount, GameSkeleton RiderSkeleton, GameSkeleton MountSkeleton);

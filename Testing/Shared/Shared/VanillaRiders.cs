@@ -4,18 +4,17 @@ using Microsoft.Xna.Framework;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.AnimationPack;
-using Test.TestingUtility.Shared;
-using Editors.AnimationVisualEditors;
 
-namespace Test.AnimationVisualEditors
+namespace Test.TestingUtility.Shared
 {
     // Vanilla WH3 riders, read from the packs in WH3_DATA (tests skip without it). Two ways of riding hr1_warhorse:
     //   hu1_empire_hr1_warhorse_hammer      synchronized: animroot moves with the mount's, the rider sits at saddle height
     //   hu1_wh3_kislev_hr1_warhorse_sword   attached: animroot at the origin, glued to ap_riderposition_0 of the tech skeleton
-    static class VanillaRiders
+    public static class VanillaRiders
     {
         public const string MountSet = "hr1_warhorse";
         public const string SynchronizedSet = "hu1_empire_hr1_warhorse_hammer";
@@ -28,12 +27,13 @@ namespace Test.AnimationVisualEditors
         // Sets; animations and skeletons; the horse mesh and tech skeleton; a humanoid mesh
         static readonly string[] Packs = ["anim.pack", "anim2.pack", "variants.pack", "variants4.pack"];
 
-        public static AssetEditorTestRunner Load()
+        /// <summary>Boots AssetEditor with these plugins and adds the packs above from WH3_DATA.</summary>
+        public static AssetEditorTestRunner Load(params AssetEditorPlugin[] plugins)
         {
             var dataFolder = Environment.GetEnvironmentVariable("WH3_DATA");
             Assume.That(dataFolder != null && Directory.Exists(dataFolder), "set WH3_DATA");
 
-            var runner = new AssetEditorTestRunner([new AnimationVisualEditorsPlugin()]);
+            var runner = new AssetEditorTestRunner(plugins);
             ((LocalizationManager)runner.ServiceProvider.GetService(typeof(LocalizationManager))!).LoadLanguage("en");
             runner.CreateCaContainer();
             var loader = (IPackFileContainerLoader)runner.ServiceProvider.GetService(typeof(IPackFileContainerLoader))!;

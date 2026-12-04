@@ -4,8 +4,8 @@ using System.IO;
 using System.Linq;
 using AnimationEditor.MountAnimationCreator.Services;
 using AnimationEditor.MountAnimationCreator.ViewModels;
-using Editors.AnimationVisualEditors;
-using Editors.AnimationVisualEditors.MountAnimationCreator.Services;
+using Editors.RiderAnimationEditor;
+using Editors.RiderAnimationEditor.Services;
 using Editors.Shared.Core.Common;
 using Editors.Shared.Core.Common.AnimationPlayer;
 using Editors.Shared.Core.Common.BaseControl;
@@ -302,7 +302,7 @@ namespace AnimationEditor.MountAnimationCreator
             if (answer != ShowMessageBoxResult.OK)
                 return;
 
-            var fresh = _editorManager.Create(AnimationVisualEditorsPlugin.MountToolEditor);
+            var fresh = _editorManager.Create(RiderAnimationEditorPlugin.MountToolEditor);
             _editorManager.Drop(fresh, this, true);
             _editorManager.CloseTool(this);
             _editorManager.SetEditorAsCurrent(fresh);

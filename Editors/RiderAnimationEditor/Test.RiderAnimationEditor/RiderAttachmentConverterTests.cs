@@ -1,10 +1,12 @@
 using AnimationEditor.MountAnimationCreator.Services;
+using Editors.RiderAnimationEditor;
 using GameWorld.Core.Animation;
 using Microsoft.Xna.Framework;
 using Shared.Core.PackFiles;
-using static Test.AnimationVisualEditors.VanillaRiders;
+using Test.TestingUtility.Shared;
+using static Test.TestingUtility.Shared.VanillaRiders;
 
-namespace Test.AnimationVisualEditors
+namespace Test.RiderAnimationEditor
 {
     // The two vanilla riders are different performances, so they're compared on the pelvis; a round trip exactly
     public class RiderAttachmentConverterTests
@@ -17,7 +19,7 @@ namespace Test.AnimationVisualEditors
 
         static Pair Load(string slot)
         {
-            var pfs = VanillaRiders.Load().PackFileService;
+            var pfs = VanillaRiders.Load(new RiderAnimationEditorPlugin()).PackFileService;
             var rider = Skeleton(pfs, @"animations\skeletons\humanoid01.anim");
             var mount = Skeleton(pfs, @"animations\skeletons\horse01.anim");
             var tech = Skeleton(pfs, TechSkeleton);

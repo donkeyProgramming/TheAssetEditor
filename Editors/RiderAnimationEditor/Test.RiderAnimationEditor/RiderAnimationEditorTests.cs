@@ -1,7 +1,7 @@
 using AnimationEditor.MountAnimationCreator;
 using AnimationEditor.MountAnimationCreator.Services;
-using Editors.AnimationVisualEditors;
-using Editors.AnimationVisualEditors.MountAnimationCreator.Services;
+using Editors.RiderAnimationEditor;
+using Editors.RiderAnimationEditor.Services;
 using Editors.Shared.Core.Common;
 using GameWorld.Core.Animation;
 using GameWorld.Core.Components.Selection;
@@ -18,9 +18,9 @@ using Shared.GameFormats.Animation;
 using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3;
 using Test.TestingUtility.Shared;
-using static Test.AnimationVisualEditors.VanillaRiders;
+using static Test.TestingUtility.Shared.VanillaRiders;
 
-namespace Test.AnimationVisualEditors
+namespace Test.RiderAnimationEditor
 {
     public class RiderAnimationEditorTests
     {
@@ -28,9 +28,9 @@ namespace Test.AnimationVisualEditors
 
         static Tool Open(string riderSet)
         {
-            var runner = VanillaRiders.Load();
+            var runner = VanillaRiders.Load(new RiderAnimationEditorPlugin());
             var output = runner.CreateOutputPack();
-            var editor = (MountAnimationCreatorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationVisualEditorsPlugin.MountToolEditor);
+            var editor = (MountAnimationCreatorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(RiderAnimationEditorPlugin.MountToolEditor);
             var sceneObjectEditor = runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
             var rider = editor.GetSceneObjectFromId(MountToolIds.Rider)!.Data;
             var mount = editor.GetSceneObjectFromId(MountToolIds.Mount)!.Data;
