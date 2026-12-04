@@ -29,7 +29,8 @@
         <PluginReference Include="..\Editors\AnimationFragmentEditor\Editor.AnimationFragmentEditor\Editors.AnimationFragmentEditor.csproj" />
         <PluginReference Include="..\Editors\Audio\Editors.Audio.csproj" />
         <PluginReference Include="..\Editors\Reports\Editors.Reports.csproj" />
-        <PluginReference Include="..\Editors\ImportExportEditor\Editors.ImportExport\Editors.ImportExport.csproj" />
+        <PluginReference Include="..\Editors\ImportExport\Editors.TextureImportExport\Editors.TextureImportExport.csproj" />
+        <PluginReference Include="..\Editors\ImportExport\Editors.GltfImportExport\Editors.GltfImportExport.csproj" />
         <PluginReference Include="..\Editors\Kitbashing\KitbasherEditor\Editors.KitbasherEditor.csproj" />
         <PluginReference Include="..\Editors\MetaDataEditor\AnimationMeta\Editors.AnimationMeta.csproj" />
         <PluginReference Include="..\Editors\MetaDataEditor\SuperView\Editors.SuperView.csproj" />

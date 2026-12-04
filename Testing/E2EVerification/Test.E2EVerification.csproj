@@ -43,7 +43,8 @@
     <ProjectReference Include="..\..\Editors\AnimationFragmentEditor\Editor.AnimationFragmentEditor\Editors.AnimationFragmentEditor.csproj" />
     <ProjectReference Include="..\..\Editors\Audio\Editors.Audio.csproj" />
     <ProjectReference Include="..\..\Editors\Reports\Editors.Reports.csproj" />
-    <ProjectReference Include="..\..\Editors\ImportExportEditor\Editors.ImportExport\Editors.ImportExport.csproj" />
+    <ProjectReference Include="..\..\Editors\ImportExport\Editors.TextureImportExport\Editors.TextureImportExport.csproj" />
+    <ProjectReference Include="..\..\Editors\ImportExport\Editors.GltfImportExport\Editors.GltfImportExport.csproj" />
     <ProjectReference Include="..\..\Editors\Kitbashing\KitbasherEditor\Editors.KitbasherEditor.csproj" />
     <ProjectReference Include="..\..\Editors\MetaDataEditor\AnimationMeta\Editors.AnimationMeta.csproj" />
     <ProjectReference Include="..\..\Editors\MetaDataEditor\SuperView\Editors.SuperView.csproj" />

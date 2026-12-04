@@ -78,7 +78,7 @@ namespace E2EVerification
             }
 
             Assert.That(idByAssembly.Values.Where(x => candidates.Any(c => c.Manifest!.DependsOn.Contains(x))),
-                Is.EquivalentTo(new[] { "audio", "import-export", "meta-editor" }), "the plugins other plugins use");
+                Is.EquivalentTo(new[] { "audio", "meta-editor", "texture-import-export" }), "the plugins other plugins use");
         }
 
         // One copy of each assembly: core ones are beside the exe (inside it, once published), and a plugin's own ones

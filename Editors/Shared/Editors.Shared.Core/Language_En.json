@@ -62,5 +62,17 @@
   "AnimationPlayer.Column.Player": "Player",
   "AnimationPlayer.Column.Frames": "Frames",
   "AnimationPlayer.Column.Animation": "Animation",
-  "TextEditor.OpenTooltip": "Open a file from the loaded packs"
+  "TextEditor.OpenTooltip": "Open a file from the loaded packs",
+  "ImportWindow.Title": "ImportWindow",
+  "ImportWindow.SelectedFile": "Selected File",
+  "ImportWindow.AvailableImporters": "Available Importers",
+  "ImportWindow.ImporterSettings": "Importer Settings:",
+  "ImportWindow.ImportButton": "Import",
+  "ImportWindow.CancelButton": "Cancel",
+
+  "ExportWindow.Title": "Export",
+  "ExportWindow.SystemPath": "System Path",
+  "ExportWindow.Browse": "Browse",
+  "ExportWindow.AvailableExporters": "Available Exporters",
+  "ExportWindow.ExportButton": "Export"
 }

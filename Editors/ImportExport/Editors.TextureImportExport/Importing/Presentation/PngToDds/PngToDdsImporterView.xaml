@@ -1,0 +1,45 @@
+<UserControl x:Class="Editors.TextureImportExport.Importing.Presentation.PngToDds.PngToDdsImporterView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"
+             mc:Ignorable="d"
+             VerticalAlignment="Stretch">
+
+    <Grid VerticalAlignment="Stretch" Margin="2">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="auto"/>
+            <ColumnDefinition Width="auto"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="25"/>
+            <RowDefinition Height="25"/>
+            <RowDefinition Height="25"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center" Text="{loc:Loc PngToDdsImporter.TextureType}"/>
+        <TextBlock Grid.Row="0" Grid.Column="1" VerticalAlignment="Center" Text=" : "/>
+        <ComboBox Grid.Row="0" Grid.Column="2" Width="240" HorizontalAlignment="Left" VerticalAlignment="Center"
+                  ItemsSource="{Binding TextureTypes}"
+                  DisplayMemberPath="Key"
+                  SelectedValuePath="Value"
+                  SelectedValue="{Binding TextureType, Mode=TwoWay}"
+                  ToolTip="{loc:Loc PngToDdsImporter.Tooltips.TextureType}"/>
+
+        <TextBlock Grid.Row="1" Grid.Column="0" VerticalAlignment="Center" Text="{loc:Loc PngToDdsImporter.ConvertFromBlender}"/>
+        <TextBlock Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" Text=" : "/>
+        <CheckBox Grid.Row="1" Grid.Column="2" HorizontalAlignment="Left" VerticalAlignment="Center"
+                  IsChecked="{Binding ConvertFromBlender, Mode=TwoWay}"
+                  IsEnabled="{Binding CanConvertFromBlender}"
+                  ToolTip="{loc:Loc PngToDdsImporter.Tooltips.ConvertFromBlender}"/>
+
+        <TextBlock Grid.Row="2" Grid.Column="0" VerticalAlignment="Center" Text="{loc:Loc PngToDdsImporter.OverwriteExisting}"/>
+        <TextBlock Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" Text=" : "/>
+        <CheckBox Grid.Row="2" Grid.Column="2" HorizontalAlignment="Left" VerticalAlignment="Center"
+                  IsChecked="{Binding OverwriteExisting, Mode=TwoWay}"
+                  ToolTip="{loc:Loc PngToDdsImporter.Tooltips.OverwriteExisting}"/>
+    </Grid>
+</UserControl>
