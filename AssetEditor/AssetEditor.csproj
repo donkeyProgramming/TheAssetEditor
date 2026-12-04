@@ -132,6 +132,15 @@
         <MSBuild Projects="$(UpdaterProject)" Targets="Restore;Publish" Properties="PublishDir=$(AbsolutePublishDir);Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=$(SelfContained);PublishSingleFile=$(PublishSingleFile);PublishReadyToRun=$(PublishReadyToRun)" />
     </Target>
 
+    <!-- The SDK skips GenerateSingleFileBundle when the exe in the publish folder is newer than everything it bundles,
+         and a skipped bundle step doesn't hand back the files it leaves beside the exe (the native DLLs, the language
+         files and the like). The publish's incremental clean then deletes them from the publish folder as files this
+         publish didn't write, and AssetEditor.exe crashes at startup without PresentationNative_cor3.dll. That happens
+         to any second publish into a folder with nothing changed in the exe. Deleting the exe first makes every publish bundle again. -->
+    <Target Name="RegenerateSingleFileBundle" BeforeTargets="GenerateSingleFileBundle" DependsOnTargets="_ComputeFilesToBundle" Condition="'$(PublishSingleFile)' == 'true'">
+        <Delete Files="$(PublishedSingleFilePath)" />
+    </Target>
+
     <!-- BuiltInPlugins.AssemblyNames, generated into obj: the assemblies of the ProjectReferences above, in order. The
          host loads each one and registers those whose [assembly: AssetEditorPlugin] names a plugin. The list is taken
          here, at evaluation, because by the time targets run the SDK has added the transitive references as well. The
