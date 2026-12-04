@@ -81,6 +81,18 @@ namespace E2EVerification
                 Is.EquivalentTo(new[] { "audio", "meta-editor", "texture-import-export" }), "the plugins other plugins use");
         }
 
+        // The Export window is core and exporters are plugins, so Kitbash's Quick Export offers whichever are turned on.
+        // Turning glTF off must not turn Kitbash off with it.
+        [Test]
+        public void Kitbash_does_not_depend_on_the_gltf_plugin()
+        {
+            var kitbash = FindAll().Single(x => x.Manifest!.Id == "kitbash").Manifest!;
+
+            Assert.That(kitbash.DependsOn, Does.Not.Contain("gltf"));
+            Assert.That(Assembly.Load(Path.GetFileNameWithoutExtension(kitbash.EntryAssembly)).GetReferencedAssemblies().Select(x => x.Name),
+                Does.Not.Contain("Editors.GltfImportExport"));
+        }
+
         // One copy of each assembly: core ones are beside the exe (inside it, once published), and a plugin's own ones
         // are only in its folder, so a plugin that uses another plugin's code or packages gets them from there
         [Test]
