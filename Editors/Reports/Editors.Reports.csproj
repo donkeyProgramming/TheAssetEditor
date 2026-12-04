@@ -4,9 +4,9 @@
       <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <PluginId>reports</PluginId>
-    <PluginDescription>Adds the Reports menu: reports on the loaded game files, such as their models, BMDs, META files, materials, dialogue events and music scripts, and Search, which searches inside the files.</PluginDescription>
-    <PluginName>Reports</PluginName>
+    <PluginId>game-file-reports</PluginId>
+    <PluginDescription>Adds reports on the loaded game files to the Reports menu: their models, BMDs, META files, materials, music scripts and a list of every file, written to AssetEditor's Reports folder. Also adds Search, which searches inside the files, and Reports in the pack tree's right-click menu, which writes a model out as text. Other plugins add their own reports to the same menu.</PluginDescription>
+    <PluginName>Game File Reports and Search</PluginName>
   </PropertyGroup>
   <Import Project="..\Plugin.props" />
 
@@ -14,7 +14,6 @@
     <ProjectReference Include="..\..\Shared\GameFiles\Shared.GameFormats.csproj" />
     <ProjectReference Include="..\..\Shared\SharedCore\Shared.Core\Shared.Core.csproj" />
     <ProjectReference Include="..\..\Shared\SharedUI\Shared.Ui\Shared.Ui.csproj" />
-    <ProjectReference Include="..\AnimationFragmentEditor\Editor.AnimationFragmentEditor\Editors.AnimationFragmentEditor.csproj" />
     <ProjectReference Include="..\Audio\Editors.Audio.csproj" />
   </ItemGroup>
 

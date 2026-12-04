@@ -15,7 +15,7 @@ namespace Editors.Reports
 {
     public class ReportsPlugin : AssetEditorPlugin
     {
-        public override PluginInfo Info => new("reports", "Reports");
+        public override PluginInfo Info => new("game-file-reports", "Game File Reports and Search");
 
         public override void ConfigureServices(IServiceCollection serviceCollection)
         {
