@@ -1,10 +1,11 @@
-﻿using Editors.Audio.Shared.GameInformation.Warhammer3;
+﻿using System.IO;
+using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.GameFormats.Wwise.Hirc;
 
-namespace Editors.Reports.Audio
+namespace Editors.Audio.Reports
 {
     public class GenerateDialogueEventAndEventNamePrinterReportCommand(DialogueEventAndEventNamePrinter generator) : IAeCommand
     {

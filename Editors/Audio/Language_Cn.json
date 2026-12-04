@@ -183,5 +183,7 @@
   "AudioProjectEditor.Tooltips.AddRowShortcut": "快捷键: Ctrl + Q",
   "AudioProjectEditor.Tooltips.ShowModdedStatesOnly": "在下拉菜单中仅显示 Mod 状态，而非 Mod 状态和原版状态。",
   "AudioExplorer.ExportAsWav": "导出为 .wav...",
-  "AudioExplorer.ExportAsWem": "导出为 .wem..."
+  "AudioExplorer.ExportAsWem": "导出为 .wem...",
+  "MenuBar.Reports.DialogueEventsStateGroups": "带状态组的对话事件",
+  "MenuBar.Reports.DialogueEventNames": "对话事件和事件名称"
 }

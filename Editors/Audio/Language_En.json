@@ -183,5 +183,7 @@
   "AudioProjectEditor.Tooltips.AddRowShortcut": "Shortcut: Ctrl + Q",
   "AudioProjectEditor.Tooltips.ShowModdedStatesOnly": "Shows only modded states in the drop downs rather than modded states and vanilla states.",
   "AudioExplorer.ExportAsWav": "Export as .wav...",
-  "AudioExplorer.ExportAsWem": "Export as .wem..."
+  "AudioExplorer.ExportAsWem": "Export as .wem...",
+  "MenuBar.Reports.DialogueEventsStateGroups": "Dialogue Events with State Groups",
+  "MenuBar.Reports.DialogueEventNames": "Dialogue Event and Event Names"
 }

@@ -19,6 +19,7 @@ using Editors.Audio.AudioExplorer;
 using Editors.Audio.AudioProjectConverter;
 using Editors.Audio.AudioProjectMerger;
 using Editors.Audio.ContextMenu;
+using Editors.Audio.Reports;
 using Editors.Audio.DialogueEventMerger;
 using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Compiler;
@@ -155,6 +156,12 @@ namespace Editors.Audio
             serviceCollection.AddSingleton<BnkLoader>();
             serviceCollection.AddSingleton<DatLoader>();
 
+            // Reports
+            serviceCollection.AddTransient<GenerateDialogueEventInfoPrinterReportCommand>();
+            serviceCollection.AddTransient<DialogueEventInfoPrinter>();
+            serviceCollection.AddTransient<GenerateDialogueEventAndEventNamePrinterReportCommand>();
+            serviceCollection.AddTransient<DialogueEventAndEventNamePrinter>();
+
             // Context menu
             serviceCollection.AddScoped<ExportCAVp8AsWebMCommand>();
             serviceCollection.AddScoped<ExportCAVp8AsIvfCommand>();
@@ -166,6 +173,9 @@ namespace Editors.Audio
         public override void Register(IPluginRegistrar registrar)
         {
             registrar.AddStartupTask<GameFilesAudioCacheStartupTask>();
+
+            registrar.AddMenuItem<GenerateDialogueEventInfoPrinterReportCommand>(MainMenu.Reports, "MenuBar.Reports.DialogueEventsStateGroups", group: "Audio");
+            registrar.AddMenuItem<GenerateDialogueEventAndEventNamePrinterReportCommand>(MainMenu.Reports, "MenuBar.Reports.DialogueEventNames", group: "Audio");
 
             registrar
                 .AddEditor<AudioEditorViewModel, AudioEditorView>(AudioEditor, "Audio Editor")

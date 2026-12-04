@@ -41,12 +41,6 @@ namespace Editors.Reports
             serviceCollection.AddTransient<RmvToTextReport>();
             serviceCollection.AddSingleton<IPackFileContextMenuRegistration, ReportsPackFileContextMenuRegistration>();
 
-            serviceCollection.AddTransient<GenerateDialogueEventInfoPrinterReportCommand>();
-            serviceCollection.AddTransient<DialogueEventInfoPrinter>();
-
-            serviceCollection.AddTransient<GenerateDialogueEventAndEventNamePrinterReportCommand>();
-            serviceCollection.AddTransient<DialogueEventAndEventNamePrinter>();
-
             serviceCollection.AddTransient<GenerateDatDumperReportCommand>();
             serviceCollection.AddTransient<DatDumper>();
         }
@@ -58,8 +52,6 @@ namespace Editors.Reports
             registrar.AddMenuItem<GenerateMetaDataReportCommand>(MainMenu.Reports, "MenuBar.Reports.MetaData");
             registrar.AddMenuItem<FileListReportCommand>(MainMenu.Reports, "MenuBar.Reports.FileList");
             registrar.AddMenuItem<MaterialReportCommand>(MainMenu.Reports, "MenuBar.Reports.Materials");
-            registrar.AddMenuItem<GenerateDialogueEventInfoPrinterReportCommand>(MainMenu.Reports, "MenuBar.Reports.DialogueEventsStateGroups");
-            registrar.AddMenuItem<GenerateDialogueEventAndEventNamePrinterReportCommand>(MainMenu.Reports, "MenuBar.Reports.DialogueEventNames");
             registrar.AddMenuItem<GenerateDatDumperReportCommand>(MainMenu.Reports, "MenuBar.Reports.DatDump");
 
             registrar.AddMenuItem<DeepSearchCommand>(MainMenu.Reports, "MenuBar.Reports.Search", group: "Search");
