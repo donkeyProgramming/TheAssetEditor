@@ -22,7 +22,7 @@ namespace Shared.Core.Plugins
     /// <summary>One plugin the host found, whether or not it loaded.</summary>
     /// <param name="Id">The plugin id, from plugin.json or <see cref="PluginInfo.Id"/>.</param>
     /// <param name="Version">The plugin's own version. A built-in plugin has AssetEditor's.</param>
-    /// <param name="BuiltForVersion">The AssetEditor version a folder plugin was built against; null for built-in ones.</param>
+    /// <param name="BuiltForVersion">The AssetEditor version a plugin in a folder was built against, from its plugin.json; null for built-in ones inside the exe.</param>
     /// <param name="Folder">The folder the plugin was loaded from; null for one bundled inside the exe.</param>
     /// <param name="Message">Why it failed or is disabled; null when it loaded cleanly.</param>
     /// <param name="Warnings">Things that loaded but deserve a look, such as replacing a core service.</param>

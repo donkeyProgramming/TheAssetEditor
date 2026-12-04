@@ -378,7 +378,10 @@ Design (2026-12-03):
       The four editor test projects reference their editor instead of the host's editors. Test.E2EVerification
       references all 18, and `BuiltInPluginFolderTests` checks the host's Plugins folder: manifests, `dependsOn`,
       and no DLL in two folders or beside the exe.
-- [ ] Users can disable built-in editors.
+- [x] Users can disable built-in editors.
+      Settings > Plugins gives every plugin with a folder an enable checkbox, so the 18 in the Plugins folder can
+      be turned off and only Editors.Shared.Core's, inside the exe, can't. Their source shows as "Built-in", with
+      the folder as a tooltip.
 
 ## Risks
 
