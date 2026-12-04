@@ -14,7 +14,8 @@
     <ProjectReference Include="..\..\Shared\SharedCore\Shared.Core\Shared.Core.csproj" />
     <ProjectReference Include="..\..\Shared\GameFiles\Shared.GameFormats.csproj" />
     <ProjectReference Include="..\..\Shared\SharedUI\Shared.Ui\Shared.Ui.csproj" />
-    <ProjectReference Include="..\Audio\Editors.Audio.csproj" />
+    <!-- For its Find in Audio Explorer button -->
+    <ProjectReference Include="..\AudioExplorer\Editors.AudioExplorer.csproj" />
   </ItemGroup>
 
 </Project>

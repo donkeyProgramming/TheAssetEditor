@@ -1,5 +1,4 @@
-﻿using Editors.Audio.AudioExplorer;
-using Editors.Audio.Shared.Storage;
+﻿using Editors.Audio.Shared.Storage;
 using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
 

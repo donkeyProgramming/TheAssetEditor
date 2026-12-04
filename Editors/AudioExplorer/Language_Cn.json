@@ -1,0 +1,13 @@
+{
+  "MenuBar.Tools.AudioExplorer_Editor": "音频浏览器",
+
+  "AudioExplorer.SearchByActionEvent": "按动作事件搜索",
+  "AudioExplorer.SearchByDialogueEvent": "按对话事件搜索",
+  "AudioExplorer.SearchByVOActor": "按 VO__Actor 搜索",
+  "AudioExplorer.SearchById": "按 ID 搜索",
+  "AudioExplorer.Languages": "语言",
+  "AudioExplorer.LoadLanguages": "加载语言",
+  "AudioExplorer.WwiseHierarchyGraph": "Wwise 对象层级图",
+  "AudioExplorer.ExportAsWav": "导出为 .wav...",
+  "AudioExplorer.ExportAsWem": "导出为 .wem..."
+}

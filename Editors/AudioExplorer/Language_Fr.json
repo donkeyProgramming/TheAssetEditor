@@ -1,0 +1,12 @@
+{
+  "MenuBar.Tools.AudioExplorer_Editor":  "Audio Explorer",
+  "AudioExplorer.SearchByActionEvent":  "Search by Action Event",
+  "AudioExplorer.SearchByDialogueEvent":  "Search by Dialogue Event",
+  "AudioExplorer.SearchByVOActor":  "Search by VO__Actor",
+  "AudioExplorer.SearchById":  "Search by ID",
+  "AudioExplorer.Languages":  "Languages",
+  "AudioExplorer.LoadLanguages":  "Load Languages",
+  "AudioExplorer.WwiseHierarchyGraph":  "Wwise Object Hierarchy Graph",
+  "AudioExplorer.ExportAsWav":  "Export as .wav...",
+  "AudioExplorer.ExportAsWem":  "Export as .wem..."
+}

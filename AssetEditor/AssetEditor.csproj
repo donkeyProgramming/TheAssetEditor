@@ -28,6 +28,8 @@
     <ItemGroup>
         <PluginReference Include="..\Editors\AnimationFragmentEditor\Editor.AnimationFragmentEditor\Editors.AnimationFragmentEditor.csproj" />
         <PluginReference Include="..\Editors\Audio\Editors.Audio.csproj" />
+        <PluginReference Include="..\Editors\AudioEditor\Editors.AudioEditor.csproj" />
+        <PluginReference Include="..\Editors\AudioExplorer\Editors.AudioExplorer.csproj" />
         <PluginReference Include="..\Editors\Reports\Editors.Reports.csproj" />
         <PluginReference Include="..\Editors\ImportExport\Editors.TextureImportExport\Editors.TextureImportExport.csproj" />
         <PluginReference Include="..\Editors\ImportExport\Editors.GltfImportExport\Editors.GltfImportExport.csproj" />

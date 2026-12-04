@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <PluginId>audio-editor</PluginId>
+    <PluginDescription>Builds dialogue and sound-effect mods: sound banks (.bnk) and audio (.wem) from an audio project (.aproj). Also merges audio projects and dialogue events, and converts a mod's sound banks into an audio project.</PluginDescription>
+    <PluginHelpPage>..\..\docs\Documentation\AudioEditor.html</PluginHelpPage>
+    <PluginName>Audio Editor</PluginName>
+  </PropertyGroup>
+  <Import Project="..\Plugin.props" />
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Test.Audio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\GameFiles\Shared.GameFormats.csproj" />
+    <ProjectReference Include="..\..\Shared\SharedCore\Shared.Core\Shared.Core.csproj" />
+    <ProjectReference Include="..\..\Shared\SharedUI\Shared.Ui\Shared.Ui.csproj" />
+    <ProjectReference Include="..\Audio\Editors.Audio.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -60,25 +60,30 @@ namespace E2EVerification
         }
 
         // Plugin.props fills dependsOn from the plugin projects a plugin references, so the plugin whose code it uses
-        // loads first, and turning that one off turns this one off too
+        // loads first, and turning that one off turns this one off too. MSBuild passes on project references, so that
+        // includes the plugins those plugins reference: the Music Script Viewer references the Audio Explorer, which
+        // references the audio library, so it lists both.
         [Test]
         public void Each_plugin_depends_on_the_plugins_it_references()
         {
             var candidates = FindAll();
             var idByAssembly = candidates.ToDictionary(x => Path.GetFileNameWithoutExtension(x.Manifest!.EntryAssembly), x => x.Manifest!.Id);
 
+            IEnumerable<string> ReferencedPluginAssemblies(string assemblyName) => Assembly.Load(assemblyName).GetReferencedAssemblies()
+                .Select(x => x.Name!)
+                .Where(idByAssembly.ContainsKey)
+                .SelectMany(x => ReferencedPluginAssemblies(x).Prepend(x));
+
             foreach (var candidate in candidates)
             {
                 var name = Path.GetFileNameWithoutExtension(candidate.Manifest!.EntryAssembly);
-                var referenced = Assembly.Load(name).GetReferencedAssemblies()
-                    .Where(x => idByAssembly.ContainsKey(x.Name!))
-                    .Select(x => idByAssembly[x.Name!]);
+                var referenced = ReferencedPluginAssemblies(name).Distinct().Select(x => idByAssembly[x]);
 
                 Assert.That(candidate.Manifest.DependsOn, Is.EquivalentTo(referenced), name);
             }
 
             Assert.That(idByAssembly.Values.Where(x => candidates.Any(c => c.Manifest!.DependsOn.Contains(x))),
-                Is.EquivalentTo(new[] { "audio", "meta-editor", "texture-import-export" }), "the plugins other plugins use");
+                Is.EquivalentTo(new[] { "audio", "audio-explorer", "meta-editor", "texture-import-export" }), "the plugins other plugins use");
         }
 
         // The Export window is core and exporters are plugins, so Kitbash's Quick Export offers whichever are turned on.

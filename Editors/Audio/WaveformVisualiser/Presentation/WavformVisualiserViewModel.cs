@@ -9,7 +9,6 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Editors.Audio.AudioEditor.Events.AudioFilesExplorer;
 using Editors.Audio.Shared.Wwise;
 using Editors.Audio.WaveformVisualiser.Events;
 using NAudio.Wave;
@@ -17,6 +16,7 @@ using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.Services;
 using Shared.Ui.Common;
+using Editors.Audio.Shared.Events;
 
 namespace Editors.Audio.WaveformVisualiser.Presentation
 {

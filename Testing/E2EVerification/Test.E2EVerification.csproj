@@ -42,6 +42,8 @@
          host only builds them, so they have to be referenced here to be beside the tests. -->
     <ProjectReference Include="..\..\Editors\AnimationFragmentEditor\Editor.AnimationFragmentEditor\Editors.AnimationFragmentEditor.csproj" />
     <ProjectReference Include="..\..\Editors\Audio\Editors.Audio.csproj" />
+    <ProjectReference Include="..\..\Editors\AudioEditor\Editors.AudioEditor.csproj" />
+    <ProjectReference Include="..\..\Editors\AudioExplorer\Editors.AudioExplorer.csproj" />
     <ProjectReference Include="..\..\Editors\Reports\Editors.Reports.csproj" />
     <ProjectReference Include="..\..\Editors\ImportExport\Editors.TextureImportExport\Editors.TextureImportExport.csproj" />
     <ProjectReference Include="..\..\Editors\ImportExport\Editors.GltfImportExport\Editors.GltfImportExport.csproj" />
