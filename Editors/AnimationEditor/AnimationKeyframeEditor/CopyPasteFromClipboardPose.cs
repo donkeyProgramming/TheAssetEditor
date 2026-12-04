@@ -46,7 +46,7 @@ namespace AnimationEditor.AnimationKeyframeEditor
             var endFrame = _parent.Rider.Player.AnimationClip.DynamicFrames.Count;
             var skeleton = _parent.Rider.Skeleton;
             var frames = _parent.Rider.AnimationClip;
-            var jsonText = JsonConvert.SerializeObject(AnimationCliboardCreator.CreateFrameClipboard(skeleton, frames, currentFrame, endFrame));
+            var jsonText = JsonConvert.SerializeObject(AnimationClipboardCreator.CreateFrameClipboard(skeleton, frames, currentFrame, endFrame));
             Clipboard.SetText(jsonText);
             MessageBox.Show($"copied frame {currentFrame} up to {endFrame - 1}", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
@@ -63,7 +63,7 @@ namespace AnimationEditor.AnimationKeyframeEditor
             var currentFrame = _parent.Rider.Player.CurrentFrame;
             var skeleton = _parent.Rider.Skeleton;
             var frames = _parent.Rider.AnimationClip;
-            var jsonText = JsonConvert.SerializeObject(AnimationCliboardCreator.CreateFrameClipboard(skeleton, frames, currentFrame, currentFrame + 1));
+            var jsonText = JsonConvert.SerializeObject(AnimationClipboardCreator.CreateFrameClipboard(skeleton, frames, currentFrame, currentFrame + 1));
             Clipboard.SetText(jsonText);
         }
 

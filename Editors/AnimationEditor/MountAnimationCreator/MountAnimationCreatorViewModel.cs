@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using AnimationEditor.AnimationKeyframeEditor;
 using AnimationEditor.MountAnimationCreator.Services;
 using AnimationEditor.MountAnimationCreator.ViewModels;
 using Editors.AnimationVisualEditors;
@@ -12,6 +11,7 @@ using Editors.Shared.Core.Common.AnimationPlayer;
 using Editors.Shared.Core.Common.BaseControl;
 using Editors.Shared.Core.Common.ReferenceModel;
 using GameWorld.Core.Animation;
+using GameWorld.Core.Commands.Bone.Clipboard;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
@@ -347,7 +347,7 @@ namespace AnimationEditor.MountAnimationCreator
 
             _newAnimation.Player.Pause();
             var endFrame = _newAnimation.AnimationClip.DynamicFrames.Count;
-            var jsonText = JsonConvert.SerializeObject(AnimationCliboardCreator.CreateFrameClipboard(_newAnimation.Skeleton, _newAnimation.AnimationClip, 0, endFrame));
+            var jsonText = JsonConvert.SerializeObject(AnimationClipboardCreator.CreateFrameClipboard(_newAnimation.Skeleton, _newAnimation.AnimationClip, 0, endFrame));
             Clipboard.SetText(jsonText);
         }
 

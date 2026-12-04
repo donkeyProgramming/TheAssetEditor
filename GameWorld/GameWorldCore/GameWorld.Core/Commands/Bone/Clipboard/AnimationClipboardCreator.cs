@@ -1,20 +1,9 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
-// The .NET Foundation licenses this file to you under the MIT license.
-// See the LICENSE file in the project root for more information.
+﻿using GameWorld.Core.Animation;
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Controls;
-using System.Windows.Forms;
-using GameWorld.Core.Animation;
-using GameWorld.Core.Commands.Bone.Clipboard;
-
-namespace AnimationEditor.AnimationKeyframeEditor
+namespace GameWorld.Core.Commands.Bone.Clipboard
 {
-    internal class AnimationCliboardCreator
+    /// <summary>Copies an animation's frames into the clipboard format the bone paste commands read.</summary>
+    public static class AnimationClipboardCreator
     {
         public static BoneTransformClipboardData CreateFrameClipboard(GameSkeleton skeleton, AnimationClip currentFrames, int startFrame, int endFrame)
         {
