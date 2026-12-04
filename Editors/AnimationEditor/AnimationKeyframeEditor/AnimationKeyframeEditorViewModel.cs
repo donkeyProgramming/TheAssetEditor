@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
 using AnimationEditor.AnimationKeyframeEditor;
-using AnimationEditor.MountAnimationCreator.ViewModels;
 using Editors.Shared.Core.Common;
 using Editors.Shared.Core.Common.AnimationPlayer;
 using Editors.Shared.Core.Common.BaseControl;
@@ -38,8 +37,6 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
     {
         public override Type EditorViewModelType => typeof(EditorView);
         private readonly AnimationPlayerViewModel _animationPlayerViewModel;
-        private readonly IPackFileService _pfs;
-        private readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
         private GizmoToolbox _gizmoToolbox;
         private CopyPastePose _copyPastePose;
         private CopyPasteFromClipboardPose _copyPasteClipboardPose;
@@ -169,13 +166,10 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
 
 
         public FilterCollection<SkeletonBoneNode> ModelBoneListForIKEndBone { get; set; } = new FilterCollection<SkeletonBoneNode>(null);
-        public AnimationSettingsViewModel AnimationSettings { get; set; } = new AnimationSettingsViewModel();
         public FilterCollection<SkeletonBoneNode> SelectedRiderBone { get; set; }
         public FilterCollection<IAnimationBinGenericFormat> ActiveOutputFragment { get; set; }
 
         public AnimationKeyframeEditorViewModel(IEditorHostParameters editorHostParameters,
-            IPackFileService pfs,
-            ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper,
             SelectionComponent selectionComponent,
             AnimationPlayerViewModel animationPlayerViewModel,
             IUiCommandFactory commandFactory,
@@ -188,10 +182,6 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
         {
             DisplayName = "Keyframe Editor";
             _animationPlayerViewModel = animationPlayerViewModel;
-            _pfs = pfs;
-
-
-            _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
             _selectionComponent = selectionComponent;
             _commandFactory = commandFactory;
             _selectionManager = selectionManager;
@@ -220,7 +210,6 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
 
 
         public FilterCollection<AnimationBinEntryGenericFormat> ActiveFragmentSlot { get; private set; }
-        public MountLinkViewModel MountLinkController { get; private set; }
 
         // Off: one model, the one being edited. On: that model is a rider, and a mount stands next to it as a
         // reference. The mount is never edited, copied, pasted or saved
@@ -311,15 +300,11 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
             _mount = mount;
             _rider = rider;
 
-            _mount.SkeletonChanged += MountSkeletonChanged;
             _rider.SkeletonChanged += RiderSkeletonChanges;
             _rider.AnimationChanged += TryReGenerateAnimation;
             // Loading another animation replaces the edited clip, so the edits would be lost
             _rider.ConfirmAnimationReplace = ConfirmDiscardEdits;
 
-            MountLinkController = new MountLinkViewModel(_sceneObjectEditor, _pfs, _skeletonAnimationLookUpHelper, rider, mount, UpdateCanSaveAndPreviewStates);
-
-            MountSkeletonChanged(_mount.Skeleton);
             RiderSkeletonChanges(_rider.Skeleton);
             _rider.Player.OnFrameChanged += RiderOnFrameChanged;
         }
@@ -354,11 +339,6 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
             if (AutoSelectPreviousBonesOnFrameChange.Value && GetSelectedBones()?.Count > 0)
                 SelectPreviousBones();
             EnableInterpolationSliderWithinRange();
-        }
-
-        private void MountSkeletonChanged(GameSkeleton newValue)
-        {
-            MountLinkController.ReloadFragments(false, true);
         }
 
         private void OnSelectionStateChanged(SelectionChangedEvent e)
@@ -432,19 +412,16 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
             }
             else
             {
-                //  ActiveOutputFragment.UpdatePossibleValues(MountLinkController.LoadFragmentsForSkeleton(newValue.SkeletonName, true));
                 SelectedRiderBone.UpdatePossibleValues(SkeletonBoneNodeHelper.CreateFlatSkeletonList(newValue));
             }
 
             // Try setting using root bone
             SelectedRiderBone.SelectedItem = SelectedRiderBone.PossibleValues.FirstOrDefault(x => string.Equals("root", x.BoneName, StringComparison.OrdinalIgnoreCase));
-            AnimationSettings.IsRootNodeAnimation = SelectedRiderBone.SelectedItem != null;
 
             // Try setting using hip bone
-            if (AnimationSettings.IsRootNodeAnimation == false)
+            if (SelectedRiderBone.SelectedItem == null)
                 SelectedRiderBone.SelectedItem = SelectedRiderBone.PossibleValues.FirstOrDefault(x => string.Equals("bn_hips", x.BoneName, StringComparison.OrdinalIgnoreCase));
 
-            MountLinkController.ReloadFragments(true, false);
             _skeleton = newValue;
         }
 
@@ -811,11 +788,6 @@ namespace Editors.AnimationVisualEditors.AnimationKeyframeEditor
         public void Dispose()
         {
             _eventHub.UnRegister(this);
-
-            if (_mount != null)
-            {
-                _mount.SkeletonChanged -= MountSkeletonChanged;
-            }
 
             if (_rider != null)
             {
