@@ -28,9 +28,6 @@ namespace Editors.Reports
             serviceCollection.AddTransient<FileListReportCommand>();
             serviceCollection.AddTransient<FileListReportGenerator>();
 
-            serviceCollection.AddTransient<GenerateMetaJsonDataReportCommand>();
-            serviceCollection.AddTransient<AnimMetaDataJsonGenerator>();
-
             serviceCollection.AddTransient<GenerateMetaDataReportCommand>();
             serviceCollection.AddTransient<AnimMetaDataReportGenerator>();
 
@@ -60,7 +57,6 @@ namespace Editors.Reports
             registrar.AddMenuItem<BmdReportCommand>(MainMenu.Reports, "MenuBar.Reports.Bmd");
             registrar.AddMenuItem<GenerateMetaDataReportCommand>(MainMenu.Reports, "MenuBar.Reports.MetaData");
             registrar.AddMenuItem<FileListReportCommand>(MainMenu.Reports, "MenuBar.Reports.FileList");
-            registrar.AddMenuItem<GenerateMetaJsonDataReportCommand>(MainMenu.Reports, "MenuBar.Reports.MetaJsons");
             registrar.AddMenuItem<MaterialReportCommand>(MainMenu.Reports, "MenuBar.Reports.Materials");
             registrar.AddMenuItem<GenerateDialogueEventInfoPrinterReportCommand>(MainMenu.Reports, "MenuBar.Reports.DialogueEventsStateGroups");
             registrar.AddMenuItem<GenerateDialogueEventAndEventNamePrinterReportCommand>(MainMenu.Reports, "MenuBar.Reports.DialogueEventNames");

@@ -20,5 +20,6 @@
   "AnimationPack.ContextMenu.Remove":  "Remove",
   "AnimationPack.ContextMenu.CopyFullPath":  "Copy Full Path",
   "MenuBar.File.NewAnimPackWh3":  "New AnimPack (Warhammer III)",
-  "MenuBar.File.NewAnimPack3K":  "New AnimPack (Three Kingdoms)"
+  "MenuBar.File.NewAnimPack3K":  "New AnimPack (Three Kingdoms)",
+  "MenuBar.Reports.MetaJsons":  "Meta Jsons"
 }

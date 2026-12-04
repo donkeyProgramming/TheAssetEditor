@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinWh3Converter;
 using Newtonsoft.Json;
@@ -12,7 +13,7 @@ using Shared.GameFormats.AnimationMeta.Parsing;
 using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3;
 
-namespace Editors.Reports.Animation
+namespace Editors.AnimationFragmentEditor.Reports
 {
     public class GenerateMetaJsonDataReportCommand(AnimMetaDataJsonGenerator generator) : IAeCommand
     {
