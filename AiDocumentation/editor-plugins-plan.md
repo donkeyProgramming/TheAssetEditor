@@ -338,6 +338,21 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
 
 ### Phase 5 — All editors as plugins
 
+Design (2026-12-03):
+- Editors.Shared.Core stays inside the exe, as a normal `ProjectReference`. Every editor builds on it (EditorHost,
+  SceneObjectEditor, the animation player), and its plugin registers services the 3D editors need, so it can't be
+  turned off. The other 18 editor projects become folder plugins.
+- The host lists them as `PluginReference`s, which become `ProjectReference`s with `ReferenceOutputAssembly="false"`:
+  building or starting the host builds them, but nothing of theirs goes into the exe. Tested: with that metadata,
+  Audio's NuGet packages (NAudio, EF Core Sqlite) leave the host's `project.assets.json`.
+- The host's build mirrors each one's output into `<host output>\Plugins\<PluginId>\`, and its publish copies them to
+  `<publish>\Plugins\<PluginId>\`, so a dev build and a release have the same layout. Plugins there are built-in:
+  they register in the order the host lists them, before the user's plugins.
+- One plugin uses another's assembly through `dependsOn`, which `Plugin.props` fills from the plugin's
+  `ProjectReference`s to other plugin projects. The referenced plugin's DLL and NuGet packages aren't copied, so
+  there's one copy of each, loaded from its own plugin's folder. That covers Kitbash → import-export, MusicDat,
+  MusicProject and Reports → audio, and Reports → animation-pack-editor, without splitting any project.
+
 - [ ] Publish each built-in editor into `<install>\Plugins\<Name>\` and drop the host's editor
       `ProjectReference`s. The host's publish already does this for the updater (the `PublishUpdater` target).
       Build order comes from the solution.
