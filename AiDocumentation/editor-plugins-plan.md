@@ -334,6 +334,8 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       stops at the screen's height, scrolls and opens centred, because the list made it taller than a 1080p screen
       and Windows' default placement put the Save button off the bottom.
       `PluginListViewModelTests` (E2E) covers it.
+      Later the list moved to a Plugins tab of its own, beside a General tab with the other settings, because the
+      single page was still too tall.
 - [x] Clear AssetEditor folder leaves the `Plugins` folder alone. `ApplicationFolderCleaner` deletes each entry
       of `%USERPROFILE%\AssetEditor` except `Plugins`, and skips what it can't delete, such as the open log file.
       Before, one locked file stopped the delete partway through, silently.
