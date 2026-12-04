@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0-windows</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <UseWPF>true</UseWPF>
+        <Nullable>enable</Nullable>
+        <PluginId>superview</PluginId>
+        <PluginDescription>Plays a unit's animations with their META files in 3D: where impacts, effects, sounds and props land on each frame. Edit the tags in the viewport or in the META Editor panels beside it.</PluginDescription>
+        <PluginHelpPage>..\..\docs\Documentation\SuperView.html</PluginHelpPage>
+        <PluginName>SuperView</PluginName>
+    </PropertyGroup>
+    <Import Project="..\..\Plugin.props" />
+    <ItemGroup>
+      <ProjectReference Include="..\..\..\GameWorld\GameWorldCore\GameWorld.Core\GameWorld.Core.csproj" />
+      <ProjectReference Include="..\..\..\Shared\SharedCore\Shared.Core\Shared.Core.csproj" />
+      <ProjectReference Include="..\..\..\Shared\SharedUI\Shared.Ui\Shared.Ui.csproj" />
+      <ProjectReference Include="..\..\Shared\Editors.Shared.Core\Editors.Shared.Core.csproj" />
+      <!-- SuperView shows two META Editors (the persistent and the animation META file) beside its viewport -->
+      <ProjectReference Include="..\AnimationMeta\Editors.AnimationMeta.csproj" />
+    </ItemGroup>
+
+</Project>
