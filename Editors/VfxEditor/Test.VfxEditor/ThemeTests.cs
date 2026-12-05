@@ -7,7 +7,7 @@ namespace Test.VfxEditor
     {
         // A ToolBar styles its children by its own keys, not by the app's implicit styles, so a key the theme leaves out
         // draws in WPF's light toolbar look on the dark theme (the VFX editor's quality picker did).
-        [Test, Apartment(ApartmentState.STA)]
+        [Test]
         public void Controls_in_a_toolbar_take_the_apps_own_style()
         {
             _ = System.IO.Packaging.PackUriHelper.UriSchemePack;

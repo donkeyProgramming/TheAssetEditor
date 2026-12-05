@@ -35,9 +35,26 @@ namespace Test.KitbashEditor.LoadAndSave
 
     internal class LoadAndSaveBase
     {
+        // The runners this test's helpers started, disposed once it ends
+        readonly List<AssetEditorTestRunner> _runners = [];
+
+        [TearDown]
+        public void DisposeRunners()
+        {
+            foreach (var runner in _runners)
+                runner.Dispose();
+            _runners.Clear();
+        }
+
+        protected AssetEditorTestRunner StartRunner(AssetEditorTestRunner runner)
+        {
+            _runners.Add(runner);
+            return runner;
+        }
+
         public (AssetEditorTestRunner Runner, KitbasherViewModel Editor) CreateKitbashTool(string meshPath)
         {
-            var runner = new AssetEditorTestRunner([new KitbasherPlugin()], GameTypeEnum.Rome2);
+            var runner = StartRunner(new AssetEditorTestRunner([new KitbasherPlugin()], GameTypeEnum.Rome2));
             runner.CreateCaContainer();
             runner.LoadFolderPackFile(TestFiles.RomePackFileFolder);
             var outputPackFile = runner.CreateOutputPack();

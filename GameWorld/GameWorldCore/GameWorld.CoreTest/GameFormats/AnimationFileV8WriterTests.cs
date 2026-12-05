@@ -157,7 +157,8 @@ namespace GameWorld.Core.Test.GameFormats
         [Test]
         public void Warhammer3_EveryVersion8Animation_SavesBackUnchanged()
         {
-            var (_, containers) = VanillaPacks.Load("anim.pack", "anim2.pack", "anim_3.pack", "data.pack", "data_3.pack", "data_bl.pack");
+            using var packs = VanillaPacks.Load("anim.pack", "anim2.pack", "anim_3.pack", "data.pack", "data_3.pack", "data_bl.pack");
+            var containers = packs.Containers;
 
             var checkedFiles = 0;
             var mismatches = new List<string>();

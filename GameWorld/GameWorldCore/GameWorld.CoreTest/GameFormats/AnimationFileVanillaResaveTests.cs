@@ -11,7 +11,8 @@ namespace GameWorld.Core.Test.GameFormats
         [Test]
         public void Warhammer3_Version7Animations_SaveBackUnchanged()
         {
-            var (_, containers) = VanillaPacks.Load("anim.pack", "anim2.pack", "anim_3.pack");
+            using var packs = VanillaPacks.Load("anim.pack", "anim2.pack", "anim_3.pack");
+            var containers = packs.Containers;
             var files = containers.SelectMany(c => c.GetAllFiles())
                 .Where(x => x.Key.EndsWith(".anim", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(x => x.Key)

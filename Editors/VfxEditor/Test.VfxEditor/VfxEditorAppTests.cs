@@ -36,6 +36,17 @@ namespace Test.VfxEditor
     // Opens a vfx file the way the app does (its DI container, editor database and game window) and drives the tab.
     class VfxEditorAppTests
     {
+        // The runners this test's helpers started, disposed once it ends
+        readonly List<AssetEditorTestRunner> _runners = [];
+
+        [TearDown]
+        public void DisposeRunners()
+        {
+            foreach (var runner in _runners)
+                runner.Dispose();
+            _runners.Clear();
+        }
+
         [Test]
         public void A_vfx_file_opens_in_the_editor_takes_a_linked_edit_and_saves()
         {
@@ -479,7 +490,7 @@ namespace Test.VfxEditor
                 + "<property name=\"ParticleLifeTime\" quality=\"0\">" + string.Format(Constant, "100.0") + "</property>"
                 + "\r\n\t\t</emitter>";
             var chain = "<behaviour_chain id=\"e1\"><quality value=\"0\"><modifier fragment=\"ps_texture\"><texture_property name=\"diffuse\" type=\"file\" path=\"vfx/a.dds\"/></modifier></quality></behaviour_chain>";
-            var runner = new AssetEditorTestRunner([new VfxEditorPlugin()]);
+            using var runner = new AssetEditorTestRunner([new VfxEditorPlugin()]);
             var source = runner.CreateEmptyPackFile("source", false);
             runner.PackFileService.AddFilesToPack(source, [
                 new NewPackFileEntry("vfx", PackFile.CreateFromBytes("fx.xml", Fixtures.Utf16(Fixtures.Effect(emitters: emitter, chains: chain, references: "")))),
@@ -923,7 +934,7 @@ namespace Test.VfxEditor
         }
 
         // Karl Franz's model on one continuous_rigid particle, half a second in.
-        static (AssetEditorTestRunner, VfxPreviewComponent) ShowRigidModel(string chains = "", string properties = "", string anim = "", string model = KarlFranz,
+        (AssetEditorTestRunner, VfxPreviewComponent) ShowRigidModel(string chains = "", string properties = "", string anim = "", string model = KarlFranz,
             Action<AssetEditorTestRunner>? before = null, string emitters = "", string stacks = "")
         {
             var (runner, _, preview) = OpenWithAGuideModelOffered();
@@ -984,9 +995,10 @@ namespace Test.VfxEditor
         const string KarlFranz = @"variantmeshes\wh_variantmodels\hu1\emp\emp_karl_franz\emp_karl_franz.rigid_model_v2";
 
         // vfx\fx.xml open in the editor, with Karl Franz's model as what the pack browser will hand back.
-        static (AssetEditorTestRunner, VfxEditorViewModel, VfxPreviewComponent) OpenWithAGuideModelOffered()
+        (AssetEditorTestRunner, VfxEditorViewModel, VfxPreviewComponent) OpenWithAGuideModelOffered()
         {
             var runner = new AssetEditorTestRunner([new VfxEditorPlugin()]);
+            _runners.Add(runner);
             runner.CreateCaContainer();
             runner.LoadPackFile(PathHelper.GetDataFile("Karl_and_celestialgeneral.pack"), false);
             var source = runner.CreateEmptyPackFile("source", false);

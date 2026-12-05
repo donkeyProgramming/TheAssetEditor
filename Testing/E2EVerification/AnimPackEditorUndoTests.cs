@@ -9,7 +9,6 @@ using Test.TestingUtility.Shared;
 
 namespace E2EVerification
 {
-    [Apartment(ApartmentState.STA)]
     public class AnimPackEditorUndoTests
     {
         static AnimationBinWh3 Set(string name) => new($@"animations/database/battle/bin/{name}.bin")
@@ -23,13 +22,18 @@ namespace E2EVerification
             LocomotionGraph = "animations/locomotion_graphs/entity_locomotion_graph.xml",
         };
 
-        static AnimPackViewModel Open()
+        AssetEditorTestRunner _runner = null!;
+
+        [TearDown]
+        public void DisposeRunner() => _runner.Dispose();
+
+        AnimPackViewModel Open()
         {
             var pack = new AnimationPackFileDatabase("animations/database/battle/bin/undo_test.animpack");
             pack.AddFile(Set("first_set"));
             pack.AddFile(Set("second_set"));
 
-            var runner = new AssetEditorTestRunner();
+            var runner = _runner = new AssetEditorTestRunner();
             var output = runner.CreateOutputPack();
             runner.PackFileService.AddFilesToPack(output, [new NewPackFileEntry("animations/database/battle/bin", PackFile.CreateFromBytes("undo_test.animpack", AnimationPackSerializer.ConvertToBytes(pack)))]);
             var file = runner.PackFileService.FindFile(@"animations\database\battle\bin\undo_test.animpack")!;

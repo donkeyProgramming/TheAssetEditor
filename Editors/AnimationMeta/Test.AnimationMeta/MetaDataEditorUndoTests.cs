@@ -11,9 +11,14 @@ namespace Test.AnimationMeta
     {
         const string FilePath = @"animations/battle/humanoid17/throt_whip_catcher/attacks/hu17_whip_catcher_attack_05.anm.meta";
 
-        static MetaDataEditorViewModel Open()
+        AssetEditorTestRunner _runner = null!;
+
+        [TearDown]
+        public void DisposeRunner() => _runner.Dispose();
+
+        MetaDataEditorViewModel Open()
         {
-            var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
+            var runner = _runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), true);
             return runner.CommandFactory.Create<OpenEditorCommand>()

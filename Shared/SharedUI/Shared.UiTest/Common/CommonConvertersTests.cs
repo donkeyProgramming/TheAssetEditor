@@ -22,7 +22,7 @@ namespace Shared.UiTest.Common
             "BoolToChangedPrefixStr",
         ];
 
-        [Test, Apartment(ApartmentState.STA)]
+        [Test]
         public void The_shared_dictionary_has_every_app_wide_converter()
         {
             _ = System.IO.Packaging.PackUriHelper.UriSchemePack;

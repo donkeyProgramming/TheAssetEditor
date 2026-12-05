@@ -23,7 +23,6 @@ namespace E2EVerification
 {
     // Every editor in the Tools menu opens with no file, as the menu opens it, and the ones added to the menu can then
     // pick a file with Open.
-    [Apartment(ApartmentState.STA)]
     public class ToolsMenuEditorsTests
     {
         static IEnumerable<EditorId> ToolsMenuEditors()
@@ -89,7 +88,7 @@ namespace E2EVerification
         public void Meta_editor_opens_a_file()
         {
             const string path = @"animations/battle/humanoid17/throt_whip_catcher/attacks/hu17_whip_catcher_attack_05.anm.meta";
-            var runner = RunnerPicking(path);
+            using var runner = RunnerPicking(path);
             var editor = (MetaDataEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(MetaEditorPlugin.MetaEditor);
 
             editor.OpenActionCommand.Execute(null);

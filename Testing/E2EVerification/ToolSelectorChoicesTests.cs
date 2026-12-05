@@ -9,7 +9,6 @@ namespace E2EVerification
 {
     // When more than one editor can open a file, the "which editor?" dialog lists them by name, best match first, then
     // a choice that opens none. It used to list the raw ids: Vfx_Editor, XML_Editor and None.
-    [Apartment(ApartmentState.STA)]
     public class ToolSelectorChoicesTests
     {
         [TestCase("en", "VFX Editor", "Text Editor", "None")]

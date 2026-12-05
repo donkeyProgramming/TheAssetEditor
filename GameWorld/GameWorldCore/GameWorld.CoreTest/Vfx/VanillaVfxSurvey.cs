@@ -15,7 +15,8 @@ namespace GameWorld.Core.Test.Vfx
         [Test, Explicit]
         public void Warhammer3_AllVanillaVfx_ParseResolveAndRead()
         {
-            var (runner, containers) = VanillaPacks.Load("vfx_desc.pack");
+            using var packs = VanillaPacks.Load("vfx_desc.pack");
+            var (runner, containers) = packs;
             var resolver = new VfxResolver(runner.PackFileService);
             var files = containers[0].GetAllFiles().Where(x => x.Key.EndsWith(".xml", StringComparison.OrdinalIgnoreCase)).OrderBy(x => x.Key).ToList();
 

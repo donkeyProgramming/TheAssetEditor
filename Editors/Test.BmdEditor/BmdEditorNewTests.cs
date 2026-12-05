@@ -11,7 +11,6 @@ using Test.TestingUtility.Shared;
 
 namespace Test.BmdEditor
 {
-    [Apartment(ApartmentState.STA)]
     public class BmdEditorNewTests
     {
         [Test]

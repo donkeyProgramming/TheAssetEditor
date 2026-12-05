@@ -11,7 +11,6 @@ using Test.TestingUtility.Shared;
 
 namespace GameWorld.Core.Test.Vfx
 {
-    [Apartment(ApartmentState.STA)]
     public class ParticleRenderItemTests
     {
         GraphicsDeviceServiceMock _service;
