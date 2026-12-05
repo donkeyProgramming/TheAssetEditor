@@ -48,7 +48,7 @@ namespace Test.SkeletonEditor
             _dir = Path.Combine(Path.GetTempPath(), "SkeletonUnsaved_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(Path.Combine(_dir, "animations", "skeletons"));
             File.WriteAllBytes(Path.Combine(_dir, SkeletonPath), _skeletonBytes);
-            WaitUntilReadable(Path.Combine(_dir, SkeletonPath));
+            WaitUntilReleased(Path.Combine(_dir, SkeletonPath));
 
             // No watcher: the tests raise the change themselves, so they don't depend on its timing
             _project = new SystemFolderContainer(_dir, new FileSystemAccess());
@@ -56,15 +56,17 @@ namespace Test.SkeletonEditor
         }
 
         // A virus scanner can hold a file it just saw written for a moment; reading it then fails with "being used by
-        // another process", which the editor reports as a failed load
-        static void WaitUntilReadable(string path)
+        // another process", which the editor reports as a failed load, and so does the editor's save writing over it.
+        // Opening it sharing nothing succeeds only once nothing else has it open. Read access, as opening it for writing
+        // has the scanner look at it again when it's closed
+        static void WaitUntilReleased(string path)
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
             while (true)
             {
                 try
                 {
-                    using var _ = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    using var _ = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None);
                     return;
                 }
                 catch (IOException) when (clock.ElapsedMilliseconds < 5000)
@@ -78,7 +80,32 @@ namespace Test.SkeletonEditor
         public void TearDown()
         {
             _project.Dispose();
-            Directory.Delete(_dir, true);
+            DeleteWhenReleased(_dir);
+        }
+
+        // The virus scanner also looks at the file a test just saved, so deleting the folder straight away can fail
+        // with "being used by another process". Retry while it does; a folder still held after that is left in
+        // %TEMP% rather than failing a test whose subject is the editor, not the cleanup
+        static void DeleteWhenReleased(string dir)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (true)
+            {
+                try
+                {
+                    Directory.Delete(dir, true);
+                    return;
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    if (clock.ElapsedMilliseconds > 10000)
+                    {
+                        TestContext.Progress.WriteLine($"Left '{dir}' behind: {e.Message}");
+                        return;
+                    }
+                    Thread.Sleep(50);
+                }
+            }
         }
 
         SkeletonEditorViewModel Open() =>
@@ -88,8 +115,9 @@ namespace Test.SkeletonEditor
         {
             var file = _runner.PackFileService.FindFile(SkeletonPath, _project)!;
             var absolutePath = Path.Combine(_dir, SkeletonPath);
+            WaitUntilReleased(absolutePath);
             File.WriteAllBytes(absolutePath, _skeletonBytes);
-            WaitUntilReadable(absolutePath);
+            WaitUntilReleased(absolutePath);
             file.DataSource = new FileSystemSource(absolutePath);
             _runner.ServiceProvider.GetRequiredService<IGlobalEventHub>().PublishGlobalEvent(new PackFileContainerFilesChangedOnDiskEvent(_project, [file]));
         }
