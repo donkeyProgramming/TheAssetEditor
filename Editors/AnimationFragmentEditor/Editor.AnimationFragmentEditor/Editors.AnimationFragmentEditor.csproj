@@ -5,7 +5,10 @@
       <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <PluginId>animation-pack-editor</PluginId>
+    <PluginName>Animation Pack Editor</PluginName>
   </PropertyGroup>
+  <Import Project="..\..\Plugin.props" />
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Shared\GameFiles\Shared.GameFormats.csproj" />

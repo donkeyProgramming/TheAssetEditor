@@ -4,7 +4,10 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
+    <PluginId>music-project-editor</PluginId>
+    <PluginName>Music Project Editor</PluginName>
   </PropertyGroup>
+  <Import Project="..\Plugin.props" />
 
   <ItemGroup>
     <ProjectReference Include="..\..\Shared\SharedCore\Shared.Core\Shared.Core.csproj" />

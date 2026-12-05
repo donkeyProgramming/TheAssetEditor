@@ -7,8 +7,9 @@ using Shared.Core.Settings;
 
 namespace AssetEditor.ViewModels
 {
-    /// <summary>Settings > Plugins: every plugin the host found at startup, and a checkbox per folder plugin that turns
-    /// it off from the next start. Built-in plugins can't be turned off yet.</summary>
+    /// <summary>Settings > Plugins: every plugin the host found at startup, and a checkbox per plugin loaded from a
+    /// folder (the user's, a dev build's, or a built-in one shipped in the install's Plugins folder) that turns it off
+    /// from the next start. A plugin bundled inside the exe can't be turned off.</summary>
     public partial class PluginListViewModel : ObservableObject
     {
         public ObservableCollection<PluginListItem> Plugins { get; }
@@ -20,7 +21,7 @@ namespace AssetEditor.ViewModels
         {
             var disabled = settings.DisabledPlugins.ToHashSet(StringComparer.Ordinal);
             var items = (catalog?.Plugins ?? [])
-                .Select(x => new PluginListItem(x, x.Source == PluginSource.BuiltIn || disabled.Contains(x.Id) == false, localization, OnItemChanged));
+                .Select(x => new PluginListItem(x, PluginListItem.CanBeTurnedOff(x) == false || disabled.Contains(x.Id) == false, localization, OnItemChanged));
             Plugins = new ObservableCollection<PluginListItem>(items);
         }
 
@@ -68,9 +69,9 @@ namespace AssetEditor.ViewModels
             Name = plugin.Name;
             Version = plugin.Version;
             BuiltForVersion = plugin.BuiltForVersion ?? string.Empty;
-            CanToggle = plugin.Source == PluginSource.Folder;
-            Source = CanToggle ? ShortFolder(plugin.Folder) : localization.Get("SettingsWindow.Plugins.BuiltIn");
-            SourceToolTip = CanToggle ? plugin.Folder : null;
+            CanToggle = CanBeTurnedOff(plugin);
+            Source = plugin.Source == PluginSource.BuiltIn ? localization.Get("SettingsWindow.Plugins.BuiltIn") : ShortFolder(plugin.Folder);
+            SourceToolTip = plugin.Folder;
             Status = localization.Get($"SettingsWindow.Plugins.Status.{plugin.Status}");
 
             var details = new List<string>();
@@ -83,10 +84,14 @@ namespace AssetEditor.ViewModels
             _isEnabled = isEnabled;
         }
 
+        /// <summary>Whether the plugin was loaded from a folder, so the host can skip it at the next start. One
+        /// bundled inside the exe has no folder and is always loaded.</summary>
+        public static bool CanBeTurnedOff(PluginRecord plugin) => plugin.Folder != null;
+
         partial void OnIsEnabledChanging(bool value)
         {
             if (CanToggle == false && value != WasEnabled)
-                throw new InvalidOperationException($"Built-in plugin '{Id}' can't be turned off");
+                throw new InvalidOperationException($"Plugin '{Id}' is bundled inside AssetEditor and can't be turned off");
         }
 
         partial void OnIsEnabledChanged(bool value) => _onChanged(this);

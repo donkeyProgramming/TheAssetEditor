@@ -4,7 +4,10 @@
       <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <PluginId>reports</PluginId>
+    <PluginName>Reports</PluginName>
   </PropertyGroup>
+  <Import Project="..\Plugin.props" />
 
   <ItemGroup>
     <ProjectReference Include="..\..\Shared\GameFiles\Shared.GameFormats.csproj" />

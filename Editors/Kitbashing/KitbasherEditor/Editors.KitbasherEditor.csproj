@@ -5,7 +5,10 @@
       <ImplicitUsings>enable</ImplicitUsings>
       <Nullable>enable</Nullable>
       <LangVersion>preview</LangVersion>
+      <PluginId>kitbash</PluginId>
+      <PluginName>Kitbash Tool</PluginName>
   </PropertyGroup>
+  <Import Project="..\..\Plugin.props" />
   <ItemGroup>
     <Compile Remove="Core\SceneNodeEditor\Nodes\MeshNode\Mesh.Material\Dissolve\**" />
     <Compile Remove="Core\SceneNodeEditor\Nodes\MeshNode\Mesh.Material\Iridescence\**" />

@@ -15,18 +15,24 @@ namespace AssetEditor.Services
         private readonly IReadOnlyList<AssetEditorPlugin>? _plugins;
         private readonly IReadOnlyList<string> _pluginSearchPaths;
         private readonly IReadOnlySet<string> _disabledPlugins;
+        private readonly string? _builtInPluginsFolder;
         private PluginLoader? _loader;
 
         /// <param name="plugins">The built-in plugins to register, in order. Null registers every built-in plugin.</param>
         /// <param name="pluginSearchPaths">Where to look for plugins in folders (see <see cref="PluginDiscovery.Find"/>).
         /// Null or empty loads none; the app passes <see cref="PluginDiscovery.DefaultSearchPaths"/>.</param>
-        /// <param name="disabledPlugins">Ids of folder plugins not to load.</param>
+        /// <param name="disabledPlugins">Ids of plugins not to load: folder plugins, and built-in ones from
+        /// <paramref name="builtInPluginsFolder"/>.</param>
+        /// <param name="builtInPluginsFolder">Where the built-in plugins that aren't inside the exe are, when
+        /// <paramref name="plugins"/> is null; the app passes <see cref="PluginDiscovery.BuiltInPluginsFolder"/>. Null
+        /// loads them by assembly name instead, which works where they're beside the caller, as in tests.</param>
         public DependencyInjectionConfig(bool loadResources = true, IReadOnlyList<AssetEditorPlugin>? plugins = null,
-            IReadOnlyList<string>? pluginSearchPaths = null, IReadOnlySet<string>? disabledPlugins = null)
+            IReadOnlyList<string>? pluginSearchPaths = null, IReadOnlySet<string>? disabledPlugins = null, string? builtInPluginsFolder = null)
         {
             _plugins = plugins;
             _pluginSearchPaths = pluginSearchPaths ?? [];
             _disabledPlugins = disabledPlugins ?? new HashSet<string>();
+            _builtInPluginsFolder = builtInPluginsFolder;
             _coreContainers =
             [
                 new Shared.Core.DependencyInjectionContainer(),
@@ -75,9 +81,10 @@ namespace AssetEditor.Services
             foreach (var container in _coreContainers)
                 container.ConfigureServices(services);
 
-            // The editors, from the list AssetEditor.csproj generates from its project references unless the caller
-            // chose the plugins, then the plugins in folders. Loaded after Logging.Configure, so a plugin that fails
-            // to load is in the log. Each registers on its own: one that fails is rolled back and the rest go on.
+            // The editors: unless the caller chose the plugins, the built-in ones from the lists AssetEditor.csproj
+            // generates, first those inside the exe and then those in the Plugins folder. Then the plugins in other
+            // folders. Loaded after Logging.Configure, so a plugin that fails to load is in the log. Each registers on
+            // its own: one that fails is rolled back and the rest go on.
             var loader = _loader = new PluginLoader(services, AssetEditorVersion);
             if (_plugins != null)
             {
@@ -86,12 +93,17 @@ namespace AssetEditor.Services
             }
             else
             {
-                foreach (var (assemblyName, plugin, error) in BuiltInPlugins.LoadEach())
+                RegisterByName(loader, BuiltInPlugins.AssemblyNames);
+                if (_builtInPluginsFolder == null)
                 {
-                    if (plugin != null)
-                        loader.RegisterBuiltIn(plugin);
-                    else
-                        loader.RecordBuiltInFailure(assemblyName, error!);
+                    RegisterByName(loader, BuiltInPlugins.PluginAssemblyNames);
+                }
+                else
+                {
+                    var (found, missing) = PluginDiscovery.FindBuiltIn(_builtInPluginsFolder, BuiltInPlugins.PluginAssemblyNames);
+                    foreach (var name in missing)
+                        loader.RecordBuiltInFailure(name, new InvalidOperationException($"{name} isn't in {_builtInPluginsFolder}. Reinstalling AssetEditor, or building it again, puts it back."));
+                    loader.RegisterFolderPlugins(found, _disabledPlugins, PluginSource.BuiltIn);
                 }
             }
 
@@ -103,6 +115,17 @@ namespace AssetEditor.Services
             _hostContainer.ConfigureServices(services);
 
             replaceServices?.Invoke(services);
+        }
+
+        static void RegisterByName(PluginLoader loader, IEnumerable<string> assemblyNames)
+        {
+            foreach (var (assemblyName, plugin, error) in BuiltInPlugins.LoadEach(assemblyNames))
+            {
+                if (plugin != null)
+                    loader.RegisterBuiltIn(plugin);
+                else
+                    loader.RecordBuiltInFailure(assemblyName, error!);
+            }
         }
     }
 }

@@ -8,7 +8,10 @@ namespace E2EVerification
     // Settings > Plugins: the checkboxes write ApplicationSettings.DisabledPlugins, which the host reads at the next start
     public class PluginListViewModelTests
     {
-        static readonly PluginRecord s_builtIn = new("kitbash", "Kitbash", "0.79.0", null, PluginSource.BuiltIn, null, PluginStatus.Loaded);
+        // Bundled inside the exe, like Editors.Shared.Core's plugin: no folder
+        static readonly PluginRecord s_builtIn = new("shared-editors", "Shared editors", "0.79.0", null, PluginSource.BuiltIn, null, PluginStatus.Loaded);
+        // Shipped in the install's Plugins folder
+        static readonly PluginRecord s_shipped = new("kitbash", "Kitbash", "0.79.0", null, PluginSource.BuiltIn, @"C:\Program Files\AssetEditor\Plugins\kitbash", PluginStatus.Loaded);
         static readonly PluginRecord s_hello = new("hello", "Hello Editor", "1.0.0", "0.79.0", PluginSource.Folder, @"C:\Users\me\AssetEditor\Plugins\Hello", PluginStatus.Loaded);
         static readonly PluginRecord s_other = new("other", "Other", "2.0.0", "0.78.0", PluginSource.Folder, @"C:\dev\Other", PluginStatus.Disabled, "Turned off in Settings");
 
@@ -52,19 +55,51 @@ namespace E2EVerification
         }
 
         [Test]
-        public void Built_in_plugins_are_on_and_cant_be_turned_off()
+        public void Plugins_bundled_in_the_exe_are_on_and_cant_be_turned_off()
+        {
+            var settings = new ApplicationSettings { DisabledPlugins = ["shared-editors"] };
+            var list = Create(settings, s_builtIn);
+            var shared = list.Plugins.Single();
+
+            Assert.That(shared.IsEnabled, Is.True);
+            Assert.That(shared.CanToggle, Is.False);
+            Assert.Throws<InvalidOperationException>(() => shared.IsEnabled = false);
+
+            // An id a bundled plugin has in the list (edited by hand) is left alone, not added or dropped
+            list.ApplyTo(settings);
+            Assert.That(settings.DisabledPlugins, Is.EqualTo(new[] { "shared-editors" }));
+        }
+
+        [Test]
+        public void Unticking_a_shipped_built_in_plugin_disables_it_and_the_save_keeps_it()
+        {
+            var service = new ApplicationSettingsService();
+            var list = Create(service.CurrentSettings, s_builtIn, s_shipped);
+            var kitbash = list.Plugins.Single(x => x.Id == "kitbash");
+            Assert.That(kitbash.CanToggle, Is.True);
+            Assert.That(kitbash.IsEnabled, Is.True);
+
+            kitbash.IsEnabled = false;
+            Assert.That(list.HasChanges, Is.True);
+            list.ApplyTo(service.CurrentSettings);
+
+            var reloaded = new ApplicationSettingsService();
+            reloaded.LoadFromJson(service.ToJson());
+            Assert.That(reloaded.CurrentSettings.DisabledPlugins, Is.EqualTo(new[] { "kitbash" }));
+        }
+
+        [Test]
+        public void A_shipped_built_in_plugin_turned_off_starts_unticked_and_ticking_it_enables_it()
         {
             var settings = new ApplicationSettings { DisabledPlugins = ["kitbash"] };
-            var list = Create(settings, s_builtIn);
-            var kitbash = list.Plugins.Single();
+            var list = Create(settings, s_builtIn, s_shipped with { Status = PluginStatus.Disabled, Message = "Turned off in Settings > Plugins" });
 
-            Assert.That(kitbash.IsEnabled, Is.True);
-            Assert.That(kitbash.CanToggle, Is.False);
-            Assert.Throws<InvalidOperationException>(() => kitbash.IsEnabled = false);
+            var kitbash = list.Plugins.Single(x => x.Id == "kitbash");
+            Assert.That(kitbash.IsEnabled, Is.False);
 
-            // An id a built-in plugin has in the list (edited by hand) is left alone, not added or dropped
+            kitbash.IsEnabled = true;
             list.ApplyTo(settings);
-            Assert.That(settings.DisabledPlugins, Is.EqualTo(new[] { "kitbash" }));
+            Assert.That(settings.DisabledPlugins, Is.Empty);
         }
 
         [Test]
@@ -92,6 +127,7 @@ namespace E2EVerification
             Assert.That(builtIn.BuiltForVersion, Is.Empty);
             Assert.That(builtIn.Status, Is.EqualTo("Loaded"));
             Assert.That(builtIn.Details, Is.Null);
+            Assert.That(builtIn.SourceToolTip, Is.Null);
 
             var row = list.Plugins[1];
             Assert.That(row.Version, Is.EqualTo("2.0.0"));
@@ -103,6 +139,11 @@ namespace E2EVerification
 
             var hello = Create(new ApplicationSettings(), s_hello).Plugins.Single();
             Assert.That(hello.Source, Is.EqualTo(@"…\Plugins\Hello"));
+
+            // A shipped built-in says Built-in, with its folder as the tooltip
+            var shipped = Create(new ApplicationSettings(), s_shipped).Plugins.Single();
+            Assert.That(shipped.Source, Is.EqualTo("Built-in"));
+            Assert.That(shipped.SourceToolTip, Is.EqualTo(s_shipped.Folder));
         }
 
         [Test]

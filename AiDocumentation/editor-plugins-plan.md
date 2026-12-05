@@ -45,8 +45,9 @@ the Reports menu, New AnimPack, the IPC server and audio cache startup, Kitbash'
 `ToolsMenuSection` enum out of the host, so `AssetEditor.dll` now references no editor assembly (a test checks
 this). What remains:
 
-- `AssetEditor/AssetEditor.csproj` has the editor `ProjectReference`s, one per plugin. Adding a plugin still
-  means adding a reference there until Phase 5.
+- `AssetEditor/AssetEditor.csproj` lists the built-in editors as `PluginReference`s (Phase 5), one per plugin, in
+  registration order. They're build-order-only references, so nothing of theirs goes into the exe, but adding a
+  built-in editor still means adding a line there.
 - Phase 2 split the language files. Each plugin keeps its strings in `Language_{En,Cn,Fr}.json` beside its csproj,
   which `Directory.Build.props` embeds, and `LocalizationManager` merges them with the host's, falling back to
   English per key. The host kept 188 of 1,524 keys. After merging a branch that added keys to the host files, run
@@ -56,8 +57,9 @@ this). What remains:
   `AssetEditor/Themes/Controls.xaml`. [plugin-theme-keys.md](plugin-theme-keys.md) lists the keys plugins may use.
 - `Shared.Core/Assembly.cs` grants `InternalsVisibleTo` to editor test projects, because `PackFileContainer` is
   internal.
-- `Testing/Shared/Test.TestingUtility.csproj` references the host exe, and `AssetEditorTestRunner` boots every
-  editor.
+- `Testing/Shared/Test.TestingUtility.csproj` references the host exe. Since Phase 5 its `AssetEditorTestRunner`
+  boots the editors whose assemblies are beside the test (those the test project references), and records the
+  rest as failed built-ins.
 
 ### Editors leaked 3D components into each other (fixed in Phase 0)
 
@@ -338,14 +340,48 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
 
 ### Phase 5 — All editors as plugins
 
-- [ ] Publish each built-in editor into `<install>\Plugins\<Name>\` and drop the host's editor
+Design (2026-12-03):
+- Editors.Shared.Core stays inside the exe, as a normal `ProjectReference`. Every editor builds on it (EditorHost,
+  SceneObjectEditor, the animation player), and its plugin registers services the 3D editors need, so it can't be
+  turned off. The other 18 editor projects become folder plugins.
+- The host lists them as `PluginReference`s, which become `ProjectReference`s with `ReferenceOutputAssembly="false"`:
+  building or starting the host builds them, but nothing of theirs goes into the exe. Tested: with that metadata,
+  Audio's NuGet packages (NAudio, EF Core Sqlite) leave the host's `project.assets.json`.
+- The host's build mirrors each one's output into `<host output>\Plugins\<PluginId>\`, and its publish copies them to
+  `<publish>\Plugins\<PluginId>\`, so a dev build and a release have the same layout. Plugins there are built-in:
+  they register in the order the host lists them, before the user's plugins.
+- One plugin uses another's assembly through `dependsOn`, which `Plugin.props` fills from the plugin's
+  `ProjectReference`s to other plugin projects. The referenced plugin's DLL and NuGet packages aren't copied, so
+  there's one copy of each, loaded from its own plugin's folder. That covers Kitbash → import-export, MusicDat,
+  MusicProject and Reports → audio, and Reports → animation-pack-editor, without splitting any project.
+
+- [x] Publish each built-in editor into `<install>\Plugins\<Name>\` and drop the host's editor
       `ProjectReference`s. The host's publish already does this for the updater (the `PublishUpdater` target).
       Build order comes from the solution.
-- [ ] Decide how one plugin uses another's assembly: load order, and no duplicate copies. The test cases are
+      Done as designed above: `Plugin.props` mirrors each build into `<host output>\Plugins\<PluginId>\` from the
+      build's own write list (`FileListAbsolute.txt`), and the host's `PublishBuiltInPlugins` target copies those
+      folders. `PluginDiscovery.FindBuiltIn` reads them in the host's order. A listed plugin whose folder is missing
+      shows as a failed built-in. Checked in a single-file publish: the plugins load, Audio, SuperView and PNG → DDS
+      work.
+      Found on the way: the SDK skips the single-file bundle step when the exe is up to date, and the publish
+      then deletes the native DLLs beside the exe, so any second publish into one folder crashed at startup
+      (`RegenerateSingleFileBundle` fixes it). And DirectXTexNet only looks for its native DLL beside the exe, so
+      ImportExport loads it from its own folder (`DirectXTex.Helper`). Older releases lack that DLL too, so PNG →
+      DDS probably already failed in them.
+- [x] Decide how one plugin uses another's assembly: load order, and no duplicate copies. The test cases are
       MusicDat, MusicProject and Reports → Audio. Splitting Audio's `Shared/` into a library and moving the
       Reports converter into Shared.GameFormats may be simpler.
-- [ ] Tests reference the editor projects they test, and E2E tests load all plugins.
-- [ ] Users can disable built-in editors.
+      `dependsOn`, no splits. `Plugin.props` reads the assets files of the host and of each referenced plugin
+      project and leaves their packages out of the plugin's folder, so NAudio and the rest are only in audio's.
+      Turning off audio turns off the three that use it.
+- [x] Tests reference the editor projects they test, and E2E tests load all plugins.
+      The four editor test projects reference their editor instead of the host's editors. Test.E2EVerification
+      references all 18, and `BuiltInPluginFolderTests` checks the host's Plugins folder: manifests, `dependsOn`,
+      and no DLL in two folders or beside the exe.
+- [x] Users can disable built-in editors.
+      Settings > Plugins gives every plugin with a folder an enable checkbox, so the 18 in the Plugins folder can
+      be turned off and only Editors.Shared.Core's, inside the exe, can't. Their source shows as "Built-in", with
+      the folder as a tooltip.
 
 ## Risks
 

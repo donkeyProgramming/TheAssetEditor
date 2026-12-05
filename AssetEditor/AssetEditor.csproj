@@ -14,29 +14,44 @@
       <None Remove="AssetEditorIcon.png" />
     </ItemGroup>
 
-    <!-- The built-in editors, in registration order. GenerateBuiltInPluginList (at the end of this file) lists this
-         project's ProjectReferences in the order they're written, and the host registers the ones that are plugins in
-         that order. -->
+    <!-- Editors.Shared.Core is inside the exe, like the core projects below: every editor builds on it, and its plugin
+         registers the shared editor services. GenerateBuiltInPluginList (at the end of this file) lists it, and the
+         host registers it before the plugins in the Plugins folder. -->
     <ItemGroup>
         <ProjectReference Include="..\Editors\Shared\Editors.Shared.Core\Editors.Shared.Core.csproj" />
-        <ProjectReference Include="..\Editors\AnimationFragmentEditor\Editor.AnimationFragmentEditor\Editors.AnimationFragmentEditor.csproj" />
-        <ProjectReference Include="..\Editors\Reports\Editors.Reports.csproj" />
-        <ProjectReference Include="..\Editors\Kitbashing\KitbasherEditor\Editors.KitbasherEditor.csproj" />
-        <ProjectReference Include="..\Editors\MetaDataEditor\AnimationMeta\Editors.AnimationMeta.csproj" />
-        <ProjectReference Include="..\Editors\Audio\Editors.Audio.csproj" />
-        <ProjectReference Include="..\Editors\TextureEditor\Editors.TextureEditor.csproj" />
-        <ProjectReference Include="..\Editors\AnimationEditor\Editors.AnimationVisualEditors.csproj" />
-        <ProjectReference Include="..\Editors\ImportExportEditor\Editors.ImportExport\Editors.ImportExport.csproj" />
-        <ProjectReference Include="..\Editors\SkeletonEditor\Editor.VisualSkeletonEditor\Editor.VisualSkeletonEditor.csproj" />
-        <ProjectReference Include="..\Editors\AnimationReTarget\Editors.AnimatioReTarget\Editors.AnimatioReTarget.csproj" />
-        <ProjectReference Include="..\Editors\TwuiEditor\Editor.Twui\Editors.Twui.csproj" />
-        <ProjectReference Include="..\Editors\Ipc\IpcEditor\Editors.Ipc.csproj" />
-        <ProjectReference Include="..\Editors\BmdEditor\Editors.BmdEditor.csproj" />
-        <ProjectReference Include="..\Editors\CscEditor\Editors.CscEditor\Editors.CscEditor.csproj" />
-        <ProjectReference Include="..\Editors\VfxEditor\Editors.VfxEditor\Editors.VfxEditor.csproj" />
-        <ProjectReference Include="..\Editors\CampaignAnimationSetEditor\Editors.CampaignAnimationSetEditor\Editors.CampaignAnimationSetEditor.csproj" />
-        <ProjectReference Include="..\Editors\MusicDatEditor\Editors.MusicDatEditor.csproj" />
-        <ProjectReference Include="..\Editors\MusicProjectEditor\Editors.MusicProjectEditor.csproj" />
+    </ItemGroup>
+
+    <!-- The built-in plugins, in registration order, each after any plugin it depends on. Each imports
+         Editors\Plugin.props, which mirrors its build into Plugins\<PluginId>\ in this project's output, and publishing
+         this project copies them to Plugins\<PluginId>\ in the publish folder. They're ProjectReferences only so that
+         building AssetEditor builds them: nothing of theirs goes into the exe or the host's assets file. -->
+    <ItemGroup>
+        <PluginReference Include="..\Editors\AnimationFragmentEditor\Editor.AnimationFragmentEditor\Editors.AnimationFragmentEditor.csproj" />
+        <PluginReference Include="..\Editors\Audio\Editors.Audio.csproj" />
+        <PluginReference Include="..\Editors\Reports\Editors.Reports.csproj" />
+        <PluginReference Include="..\Editors\ImportExportEditor\Editors.ImportExport\Editors.ImportExport.csproj" />
+        <PluginReference Include="..\Editors\Kitbashing\KitbasherEditor\Editors.KitbasherEditor.csproj" />
+        <PluginReference Include="..\Editors\MetaDataEditor\AnimationMeta\Editors.AnimationMeta.csproj" />
+        <PluginReference Include="..\Editors\TextureEditor\Editors.TextureEditor.csproj" />
+        <PluginReference Include="..\Editors\AnimationEditor\Editors.AnimationVisualEditors.csproj" />
+        <PluginReference Include="..\Editors\SkeletonEditor\Editor.VisualSkeletonEditor\Editor.VisualSkeletonEditor.csproj" />
+        <PluginReference Include="..\Editors\AnimationReTarget\Editors.AnimatioReTarget\Editors.AnimatioReTarget.csproj" />
+        <PluginReference Include="..\Editors\TwuiEditor\Editor.Twui\Editors.Twui.csproj" />
+        <PluginReference Include="..\Editors\Ipc\IpcEditor\Editors.Ipc.csproj" />
+        <PluginReference Include="..\Editors\BmdEditor\Editors.BmdEditor.csproj" />
+        <PluginReference Include="..\Editors\CscEditor\Editors.CscEditor\Editors.CscEditor.csproj" />
+        <PluginReference Include="..\Editors\VfxEditor\Editors.VfxEditor\Editors.VfxEditor.csproj" />
+        <PluginReference Include="..\Editors\CampaignAnimationSetEditor\Editors.CampaignAnimationSetEditor\Editors.CampaignAnimationSetEditor.csproj" />
+        <PluginReference Include="..\Editors\MusicDatEditor\Editors.MusicDatEditor.csproj" />
+        <PluginReference Include="..\Editors\MusicProjectEditor\Editors.MusicProjectEditor.csproj" />
+    </ItemGroup>
+    <ItemDefinitionGroup>
+        <PluginReference>
+            <Visible>false</Visible>
+        </PluginReference>
+    </ItemDefinitionGroup>
+    <ItemGroup>
+        <ProjectReference Include="@(PluginReference)" ReferenceOutputAssembly="false" Private="false" AssetEditorPlugin="true" />
     </ItemGroup>
 
     <ItemGroup>
@@ -132,12 +147,48 @@
         <MSBuild Projects="$(UpdaterProject)" Targets="Restore;Publish" Properties="PublishDir=$(AbsolutePublishDir);Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=$(SelfContained);PublishSingleFile=$(PublishSingleFile);PublishReadyToRun=$(PublishReadyToRun)" />
     </Target>
 
-    <!-- BuiltInPlugins.AssemblyNames, generated into obj: the assemblies of the ProjectReferences above, in order. The
-         host loads each one and registers those whose [assembly: AssetEditorPlugin] names a plugin. The list is taken
-         here, at evaluation, because by the time targets run the SDK has added the transitive references as well. The
-         names are the project file names, so a referenced project mustn't set a different AssemblyName. References
-         that don't give the host an assembly to load (analyzers, source generators, build-order-only references) are
-         left out. -->
+    <!-- The SDK skips GenerateSingleFileBundle when the exe in the publish folder is newer than everything it bundles,
+         and a skipped bundle step doesn't hand back the files it leaves beside the exe (the native DLLs, the language
+         files and the like). The publish's incremental clean then deletes them from the publish folder as files this
+         publish didn't write, and AssetEditor.exe crashes at startup without PresentationNative_cor3.dll. That happens
+         to any second publish into a folder with nothing changed in the exe, which is common now that the editors are
+         plugins outside it. Deleting the exe first makes every publish bundle again. -->
+    <Target Name="RegenerateSingleFileBundle" BeforeTargets="GenerateSingleFileBundle" DependsOnTargets="_ComputeFilesToBundle" Condition="'$(PublishSingleFile)' == 'true'">
+        <Delete Files="$(PublishedSingleFilePath)" />
+    </Target>
+
+    <!-- Copies each built-in plugin's build to Plugins\<PluginId>\ in the publish folder, replacing whatever an older
+         publish left there. They're built with the same configuration as the host, which is what building it built. The
+         files aren't publish items, because a single-file publish would bundle the DLLs into the exe. -->
+    <Target Name="PublishBuiltInPlugins" AfterTargets="ComputeFilesToPublish" DependsOnTargets="PrepareProjectReferences">
+        <MSBuild Projects="@(_MSBuildProjectReferenceExistent)" Targets="GetPluginInfo" BuildInParallel="$(BuildInParallel)"
+                 Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration); %(_MSBuildProjectReferenceExistent.SetPlatform); %(_MSBuildProjectReferenceExistent.SetTargetFramework)"
+                 RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove)$(_GlobalPropertiesToRemoveFromProjectReferences)"
+                 Condition="'%(_MSBuildProjectReferenceExistent.AssetEditorPlugin)' == 'true'">
+            <Output TaskParameter="TargetOutputs" ItemName="_BuiltInPluginInfo" />
+        </MSBuild>
+
+        <PropertyGroup>
+            <_PublishPluginsDir>$([System.IO.Path]::GetFullPath('$(PublishDir)'))Plugins\</_PublishPluginsDir>
+        </PropertyGroup>
+        <ItemGroup>
+            <_BuiltInPluginPublishFile Include="%(_BuiltInPluginInfo.OutputDirectory)**\*" PluginId="%(_BuiltInPluginInfo.PluginId)" />
+        </ItemGroup>
+
+        <Error Condition="'@(_BuiltInPluginInfo->WithMetadataValue('PluginId', ''))' != ''" Text="These PluginReferences don't set a PluginId: @(_BuiltInPluginInfo->WithMetadataValue('PluginId', ''))" />
+        <RemoveDir Directories="$(_PublishPluginsDir)" />
+        <Copy SourceFiles="@(_BuiltInPluginPublishFile)" DestinationFiles="@(_BuiltInPluginPublishFile->'$(_PublishPluginsDir)%(PluginId)\%(RecursiveDir)%(Filename)%(Extension)')" />
+    </Target>
+
+    <!-- BuiltInPlugins.g.cs, generated into obj, lists the built-in plugins' assemblies in order:
+         - AssemblyNames: the assemblies of the ProjectReferences above, which are inside the exe. The host loads each one
+           and registers those whose [assembly: AssetEditorPlugin] names a plugin (Editors.Shared.Core's). References
+           that don't give the host an assembly to load (analyzers, source generators, the PluginReferences) are left out.
+         - PluginAssemblyNames: the PluginReferences' assemblies. The host loads those from its Plugins folder, in this
+           order, and ignores anything else there.
+         The lists are taken here, at evaluation, because by the time targets run the SDK has added the transitive
+         references as well. The names are the project file names, so a referenced project mustn't set a different
+         AssemblyName. -->
     <ItemGroup>
         <_BuiltInPluginReference Include="@(ProjectReference)" />
         <_BuiltInPluginReference Remove="@(ProjectReference->WithMetadataValue('ReferenceOutputAssembly', 'false'))" />
@@ -147,7 +198,7 @@
     <Target Name="GenerateBuiltInPluginList" BeforeTargets="CoreCompile" DependsOnTargets="PrepareForBuild">
         <PropertyGroup>
             <_BuiltInPluginListFile>$(IntermediateOutputPath)BuiltInPlugins.g.cs</_BuiltInPluginListFile>
-            <_BuiltInPluginListCode>// &lt;auto-generated/&gt; by the GenerateBuiltInPluginList target in AssetEditor.csproj%0D%0A#nullable enable%0D%0A%0D%0Anamespace AssetEditor.Services%0D%0A{%0D%0A    public static partial class BuiltInPlugins%0D%0A    {%0D%0A        /// &lt;summary&gt;The assemblies of AssetEditor.csproj's own ProjectReferences, in the order it lists them.&lt;/summary&gt;%0D%0A        public static IReadOnlyList&lt;string&gt; AssemblyNames { get%3B } =%0D%0A        [%0D%0A@(_BuiltInPluginReference->'            &quot;%(Filename)&quot;,', '%0D%0A')%0D%0A        ]%3B%0D%0A    }%0D%0A}</_BuiltInPluginListCode>
+            <_BuiltInPluginListCode>// &lt;auto-generated/&gt; by the GenerateBuiltInPluginList target in AssetEditor.csproj%0D%0A#nullable enable%0D%0A%0D%0Anamespace AssetEditor.Services%0D%0A{%0D%0A    public static partial class BuiltInPlugins%0D%0A    {%0D%0A        /// &lt;summary&gt;The assemblies of AssetEditor.csproj's own ProjectReferences, which are inside the exe, in the order it lists them.&lt;/summary&gt;%0D%0A        public static IReadOnlyList&lt;string&gt; AssemblyNames { get%3B } =%0D%0A        [%0D%0A@(_BuiltInPluginReference->'            &quot;%(Filename)&quot;,', '%0D%0A')%0D%0A        ]%3B%0D%0A%0D%0A        /// &lt;summary&gt;The assemblies of AssetEditor.csproj's PluginReferences, which are in the Plugins folder, in the order it lists them.&lt;/summary&gt;%0D%0A        public static IReadOnlyList&lt;string&gt; PluginAssemblyNames { get%3B } =%0D%0A        [%0D%0A@(PluginReference->'            &quot;%(Filename)&quot;,', '%0D%0A')%0D%0A        ]%3B%0D%0A    }%0D%0A}</_BuiltInPluginListCode>
         </PropertyGroup>
 
         <WriteLinesToFile File="$(_BuiltInPluginListFile)" Lines="$(_BuiltInPluginListCode)" Overwrite="true" WriteOnlyWhenDifferent="true" />

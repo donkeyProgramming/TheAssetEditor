@@ -14,7 +14,7 @@ namespace Editors.ImportExport.Importing.Importers.PngToDds
     {
         public static PackFile Import(string inputPath, TextureType textureType, GameTypeEnum gameType, string outFileName, bool convertSpecialTexture = true, float alphaThreshold = 0.5f)
         {
-            using var scratchImagePng = TexHelper.Instance.LoadFromWICFile(inputPath, WIC_FLAGS.DEFAULT_SRGB);
+            using var scratchImagePng = DirectXTex.Helper.LoadFromWICFile(inputPath, WIC_FLAGS.DEFAULT_SRGB);
             return Import(scratchImagePng, textureType, gameType, outFileName, convertSpecialTexture, alphaThreshold);
         }
 
@@ -29,7 +29,7 @@ namespace Editors.ImportExport.Importing.Importers.PngToDds
             var imageHandle = GCHandle.Alloc(imageBytes, GCHandleType.Pinned);
             try
             {
-                using var scratchImagePng = TexHelper.Instance.LoadFromWICMemory(imageHandle.AddrOfPinnedObject(), imageBytes.LongLength, WIC_FLAGS.DEFAULT_SRGB);
+                using var scratchImagePng = DirectXTex.Helper.LoadFromWICMemory(imageHandle.AddrOfPinnedObject(), imageBytes.LongLength, WIC_FLAGS.DEFAULT_SRGB);
                 return Import(scratchImagePng, textureType, gameType, outFileName, convertSpecialTexture, alphaThreshold);
             }
             finally

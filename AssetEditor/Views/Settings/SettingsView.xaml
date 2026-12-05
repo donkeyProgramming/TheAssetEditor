@@ -190,7 +190,7 @@
             <CheckBox Grid.Row="3" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding BackupPacksOnFirstSave, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" IsEnabled="{Binding EnableDirectPackEditing}" ToolTip="{loc:Loc SettingsWindow.BackupPacksOnFirstSaveTooltip}"/>
         </Grid>
 
-        <!-- Every plugin found at startup. Folder plugins can be turned off from the next start; built-in ones can't yet. -->
+        <!-- Every plugin found at startup. Any loaded from a folder, built-in ones in the install's Plugins folder included, can be turned off from the next start; one bundled inside the exe can't. -->
         <Grid Grid.Row="4" DataContext="{Binding PluginList}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>

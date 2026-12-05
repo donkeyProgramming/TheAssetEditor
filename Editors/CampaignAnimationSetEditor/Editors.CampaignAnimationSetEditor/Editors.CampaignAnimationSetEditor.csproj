@@ -3,7 +3,10 @@
 	  <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
       <Nullable>enable</Nullable>
+      <PluginId>campaign-animation-set-editor</PluginId>
+      <PluginName>Campaign Animation Set Editor</PluginName>
   </PropertyGroup>
+  <Import Project="..\..\Plugin.props" />
 
     <ItemGroup>
       <InternalsVisibleTo Include="Test.CampaignAnimationSetEditor" />

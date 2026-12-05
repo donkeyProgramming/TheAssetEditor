@@ -41,6 +41,31 @@ namespace E2EVerification
         }
 
         [Test]
+        public void Built_in_plugins_are_the_listed_ones_in_list_order_and_missing_ones_are_named()
+        {
+            var plugins = Path.Combine(_root, "Plugins");
+            PluginFolder("Plugins", "Alpha");
+            PluginFolder("Plugins", "Beta");
+            PluginFolder("Plugins", "LeftByAnotherBranch");
+            PluginFolder("Plugins", "Broken", "{ \"id\": \"broken\" }");
+
+            var (found, missing) = PluginDiscovery.FindBuiltIn(plugins, ["Beta", "Gone", "Alpha"]);
+
+            // The unreadable one is kept, so it shows as failed; the unlisted one is left out
+            Assert.That(found.Select(x => x.Id), Is.EqualTo(new[] { "beta", "alpha", "Broken" }));
+            Assert.That(missing, Is.EqualTo(new[] { "Gone" }));
+        }
+
+        [Test]
+        public void A_missing_built_in_plugins_folder_finds_nothing_and_misses_everything()
+        {
+            var (found, missing) = PluginDiscovery.FindBuiltIn(Path.Combine(_root, "NoSuchFolder"), ["Alpha"]);
+
+            Assert.That(found, Is.Empty);
+            Assert.That(missing, Is.EqualTo(new[] { "Alpha" }));
+        }
+
+        [Test]
         public void A_folder_found_twice_is_listed_once()
         {
             var folder = PluginFolder("installed", "Alpha");
