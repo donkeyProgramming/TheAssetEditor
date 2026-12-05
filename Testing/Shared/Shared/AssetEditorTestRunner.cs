@@ -171,7 +171,7 @@ namespace Test.TestingUtility.Shared
             Replace<IKeyboardComponent>(services, _ => new Mock<IKeyboardComponent>().Object);
             Replace<IMouseComponent>(services, _ => new Mock<IMouseComponent>().Object);
             Replace<IWindowsKeyboard>(services, _ => new TestKeyboard());
-            Replace<ISystemFolderContainerFactory>(services, _ => new SimpleSystemFolderContainerFactory());
+            Replace<ISystemFolderContainerFactory>(services, _ => new FolderSnapshotContainerFactory());
 
             Dialogs = new Mock<IStandardDialogs>();
             Replace<IStandardDialogs>(services, _ => Dialogs.Object);

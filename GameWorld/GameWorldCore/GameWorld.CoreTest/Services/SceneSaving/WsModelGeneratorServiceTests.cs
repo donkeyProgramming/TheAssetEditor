@@ -42,7 +42,7 @@ namespace GameWorld.Core.Test.Services.SceneSaving
         [SetUp]
         public void Setup()
         {
-            _pfs = new PackFileService(null);
+            _pfs = TestPackFileService.Create();
             _vanillaPack = _pfs.CreateNewPackFileContainer("vanilla", PackFileVersion.PFH5, PackFileCAType.RELEASE, false);
             _vanillaPack.IsCaPackFile = true;
             _otherPack = _pfs.CreateNewPackFileContainer("other_mod", PackFileVersion.PFH5, PackFileCAType.MOD, false);

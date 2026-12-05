@@ -6,7 +6,8 @@ using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.Settings;
-using Test.TestingUtility.TestUtility;
+using Test.TestingUtility.TestUtility;
+using Shared.TestUtility;
 
 namespace Test.VfxEditor
 {
@@ -19,7 +20,7 @@ namespace Test.VfxEditor
         [SetUp]
         public void Setup()
         {
-            _packFileService = new PackFileService(null) { EnforceGameFilesMustBeLoaded = false };
+            _packFileService = TestPackFileService.Create(enforceGameFilesMustBeLoaded: false);
             var source = _packFileService.CreateNewPackFileContainer("source", PackFileVersion.PFH5, PackFileCAType.MOD);
             _packFileService.AddFilesToPack(source, [
                 new NewPackFileEntry("vfx", PackFile.CreateFromBytes("fx.xml", Fixtures.Utf16(Fixtures.Default))),

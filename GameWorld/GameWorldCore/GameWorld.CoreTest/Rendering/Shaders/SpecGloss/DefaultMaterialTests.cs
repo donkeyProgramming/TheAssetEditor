@@ -11,7 +11,8 @@ using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Shared.GameFormats.RigidModel.Types;
 using Shared.GameFormats.WsModel;
-using Test.TestingUtility.TestUtility;
+using Test.TestingUtility.TestUtility;
+using Shared.TestUtility;
 
 namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
 {
@@ -22,7 +23,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
         [SetUp]
         public void Setup()
         {
-            _pfs = new PackFileService(null);
+            _pfs = TestPackFileService.Create();
             _pfs.EnforceGameFilesMustBeLoaded = false;
             var _ = _pfs.CreateNewPackFileContainer("output", PackFileVersion.PFH5, PackFileCAType.MOD, true);
         }

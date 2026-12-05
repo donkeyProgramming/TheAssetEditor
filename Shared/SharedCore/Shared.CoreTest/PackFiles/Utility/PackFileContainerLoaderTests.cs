@@ -51,7 +51,7 @@ namespace Shared.CoreTest.PackFiles.Utility
                 Directory.Delete(_tempGameDir, true);
         }
 
-        private PackFileContainerLoader CreateLoader() => new PackFileContainerLoader(_settingsService, _dialogs.Object, _localizationManager, _cacheHelper, new SimpleSystemFolderContainerFactory());
+        private PackFileContainerLoader CreateLoader() => new PackFileContainerLoader(_settingsService, _dialogs.Object, _localizationManager, _cacheHelper, new FolderSnapshotContainerFactory());
 
         [Test]
         public void LoadAllCaFiles_NoGameDirectoryConfigured_ReturnsNull()
