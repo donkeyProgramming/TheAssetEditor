@@ -27,17 +27,14 @@ namespace Test.TestingUtility.TestUtility
         public static string GetDataFile(string fileName, string rootDir = "TheAssetEditor", string subDir = "Data")
         {
             var currentDirectory = TestContext.CurrentContext.TestDirectory;
-            if (string.IsNullOrEmpty(currentDirectory))
-                return "";
-
             var rootPath = FindRepositoryRoot(currentDirectory, rootDir);
             if (rootPath == null)
-                return "";
+                throw new Exception($"Unable to find repository root '{rootDir}' or AssetEditor.sln from test directory {currentDirectory}");
 
             var fullPath = CombineRelativePath(rootPath, subDir, fileName);
 
             if (File.Exists(fullPath) == false)
-                throw new Exception($"Unable to find data file {fileName}");
+                throw new Exception($"Unable to find data file {fullPath}");
 
             return fullPath;
         }
@@ -46,7 +43,7 @@ namespace Test.TestingUtility.TestUtility
         {
             var fullPath = GetDataFile(path);
             var bytes = File.ReadAllBytes(fullPath);
-            return bytes; ;
+            return bytes;
         }
 
         public static string GetFileContentAsString(string path)
