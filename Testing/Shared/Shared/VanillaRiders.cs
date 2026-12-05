@@ -1,8 +1,6 @@
-using System.IO;
 using GameWorld.Core.Animation;
 using Microsoft.Xna.Framework;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
@@ -30,15 +28,12 @@ namespace Test.TestingUtility.Shared
         /// <summary>Boots AssetEditor with these plugins and adds the packs above from WH3_DATA.</summary>
         public static AssetEditorTestRunner Load(params AssetEditorPlugin[] plugins)
         {
-            var dataFolder = Environment.GetEnvironmentVariable("WH3_DATA");
-            Assume.That(dataFolder != null && Directory.Exists(dataFolder), "set WH3_DATA");
+            _ = VanillaPacks.DataFolder; // skip before booting anything
 
             var runner = new AssetEditorTestRunner(plugins);
             ((LocalizationManager)runner.ServiceProvider.GetService(typeof(LocalizationManager))!).LoadLanguage("en");
             runner.CreateCaContainer();
-            var loader = (IPackFileContainerLoader)runner.ServiceProvider.GetService(typeof(IPackFileContainerLoader))!;
-            foreach (var pack in Packs)
-                runner.PackFileService.AddContainer(loader.CreateFromPackFile(PackFileContainerType.Normal, Path.Combine(dataFolder!, pack), true));
+            VanillaPacks.AddTo(runner, Packs);
             return runner;
         }
 
