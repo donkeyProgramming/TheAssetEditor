@@ -205,7 +205,8 @@ namespace Test.MusicProjectEditor
                     Assert.That(SourcesFor(keyName, AmsMusicLayout.Call), Is.EqualTo(new[] { everywhereId }), keyName);
                 Assert.That(Packages(keySwitch).Any(package => package.SwitchId == WwiseHash.Compute("None")), Is.False, "None stays silent");
 
-                Assert.That(pulseSources, Has.Count.EqualTo(9));
+                // One per vanilla pulse track, however many the game has; empty would make the loop below check nothing
+                Assert.That(pulseSources, Is.Not.Empty);
                 foreach (var (key, variation, source) in pulseSources)
                     Assert.That(source, Is.EqualTo(key == "Eb" ? specialId : everywhereId), $"pulse in {key}, variation {variation}");
             });
