@@ -95,6 +95,8 @@ public class AnimationRemapperHumanoidPoseTests
         var result = CreateService(source, targetFile, relativeScale).ReMapAnimation(source, target, animation);
         var mapped = target.BoneNames.Select(source.GetBoneIndexByName).ToArray();
         Assume.That(mapped, Has.Some.LessThan(0), $"every {targetName} bone is in {animationFile.Header.SkeletonName}, so there are no unmapped channels to check");
+        Assert.That(result.DynamicFrames, Has.Count.EqualTo(animation.DynamicFrames.Count), "a remapped frame for every source frame");
+        Assert.That(result.DynamicFrames, Is.Not.Empty);
         for (var frameIndex = 0; frameIndex < result.DynamicFrames.Count; frameIndex++)
         {
             for (var index = 0; index < target.BoneCount; index++)

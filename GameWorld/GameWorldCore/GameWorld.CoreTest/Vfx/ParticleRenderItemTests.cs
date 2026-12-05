@@ -1128,18 +1128,27 @@ namespace GameWorld.Core.Test.Vfx
             var loads = 0;
             var texture = new Texture2D(_device, 1, 1);
             var cache = new VfxTextureCache((_, _) => { loads++; return texture; });
-            for (var i = 0; i < 2; i++)
+            try
             {
-                using var item = new ParticleRenderItem(OneParticle("t"), cache, () => Shader);
-                Render(() => item.Draw(_device, View, RenderingTechnique.Normal));
+                for (var i = 0; i < 2; i++)
+                {
+                    using var item = new ParticleRenderItem(OneParticle("t"), cache, () => Shader);
+                    Render(() => item.Draw(_device, View, RenderingTechnique.Normal));
+                }
+                Assert.Multiple(() =>
+                {
+                    Assert.That(loads, Is.EqualTo(1), "loaded once for both render items");
+                    Assert.That(texture.IsDisposed, Is.False, "a render item leaves the cache's texture alone");
+                });
+                cache.Dispose();
+                Assert.That(texture.IsDisposed, Is.True);
             }
-            Assert.Multiple(() =>
+            finally
             {
-                Assert.That(loads, Is.EqualTo(1), "loaded once for both render items");
-                Assert.That(texture.IsDisposed, Is.False, "a render item leaves the cache's texture alone");
-            });
-            cache.Dispose();
-            Assert.That(texture.IsDisposed, Is.True);
+                // Only does anything when an assert failed first
+                cache.Dispose();
+                texture.Dispose();
+            }
         }
     }
 }
