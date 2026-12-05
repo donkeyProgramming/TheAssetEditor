@@ -234,6 +234,8 @@ public class AnimationRoundTripTests
             var importedSkeleton = AnimationFile.Create(
                 destination.FileList[@"animations\skeletons\non_unit_bind.anim"]);
             Assert.That(importedSkeleton.Bones, Has.Length.EqualTo(skeleton.Bones.Length));
+            // A rotation shorter than 1 scales the bone, and down a 185-bone chain that compounds
+            AssertUnitQuaternions(importedSkeleton);
         }
         finally
         {
@@ -288,6 +290,19 @@ public class AnimationRoundTripTests
         Assert.That(
             importedAnimation.AnimationParts[0].DynamicFrames,
             Is.Not.Empty);
+        AssertUnitQuaternions(importedAnimation);
+    }
+
+    // The source quaternions are 0.99995 long; written back unnormalised they'd scale the bone
+    private static void AssertUnitQuaternions(AnimationFile file)
+    {
+        var lengths = file.AnimationParts
+            .SelectMany(part => part.DynamicFrames.Concat(part.StaticFrame == null ? [] : [part.StaticFrame]))
+            .SelectMany(frame => frame.Quaternion)
+            .Select(q => MathF.Sqrt(q.X * q.X + q.Y * q.Y + q.Z * q.Z + q.W * q.W))
+            .ToList();
+        Assert.That(lengths, Is.Not.Empty);
+        Assert.That(lengths, Is.All.EqualTo(1f).Within(0.00001f), "a rotation that isn't unit length scales its bone");
     }
 
     [Test]
