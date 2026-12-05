@@ -136,6 +136,7 @@ namespace Test.RiderAnimationEditor
             tool.Editor.AttachPoint.SetAttachSkeleton(tool.Runner.PackFileService.FindFile(TechSkeleton)!);
             Assert.That(converter.CanConvertSet.Value, Is.True);
             if (toAttached) converter.ConvertSetToAttached(); else converter.ConvertSetToSynchronized();
+            Assert.That(log, Is.Not.Null, "no result log was shown");
             foreach (var line in log!.Errors)
                 TestContext.Out.WriteLine($"{line.ErrorType} {line.ItemName}: {line.Description}");
             Assert.That(log.Errors.Where(x => x.IsError), Is.Empty);
@@ -278,6 +279,7 @@ namespace Test.RiderAnimationEditor
             // Stretched to the mount, and moved up so every attached animation changes
             tool.Editor.AttachedMountChange.Settings.Translation.Set(0, 0.05f, 0);
             tool.Editor.AttachedMountChange.RefitSet();
+            Assert.That(log, Is.Not.Null, "no result log was shown");
             foreach (var line in log!.Errors)
                 TestContext.Out.WriteLine($"{line.ErrorType} {line.ItemName}: {line.Description}");
             Assert.That(log.Errors.Where(x => x.IsError), Is.Empty);
