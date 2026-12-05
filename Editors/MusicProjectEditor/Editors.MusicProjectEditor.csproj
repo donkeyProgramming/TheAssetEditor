@@ -12,6 +12,14 @@
   <Import Project="..\Plugin.props" />
 
   <ItemGroup>
+    <Compile Remove="Test.MusicProjectEditor\**" />
+    <EmbeddedResource Remove="Test.MusicProjectEditor\**" />
+    <None Remove="Test.MusicProjectEditor\**" />
+    <Page Remove="Test.MusicProjectEditor\**" />
+    <InternalsVisibleTo Include="Test.MusicProjectEditor" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\Shared\SharedCore\Shared.Core\Shared.Core.csproj" />
     <ProjectReference Include="..\..\Shared\GameFiles\Shared.GameFormats.csproj" />
     <ProjectReference Include="..\..\Shared\SharedUI\Shared.Ui\Shared.Ui.csproj" />

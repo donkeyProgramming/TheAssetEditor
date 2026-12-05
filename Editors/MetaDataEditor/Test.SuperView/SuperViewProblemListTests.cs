@@ -22,6 +22,9 @@ namespace Test.SuperView
         SuperViewViewModel _superView = null!;
         IMetaDataBuilder _builder = null!;
 
+        [TearDown]
+        public void DisposeRunner() => _runner.Dispose();
+
         [SetUp]
         public void Setup()
         {

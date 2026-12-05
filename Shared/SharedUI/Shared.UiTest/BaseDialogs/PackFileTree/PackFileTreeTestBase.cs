@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using Shared.TestUtility;
+using System.IO;
 using Moq;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
@@ -26,10 +27,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             _globalEventHub = new GlobalEventHub(_scopeRepo.Object);
             _eventHub = new LocalScopeEventHub(_scopeRepo.Object, MockScopedLogger.Create());
 
-            _packFileService = new PackFileService(_globalEventHub)
-            {
-                EnforceGameFilesMustBeLoaded = false
-            };
+            _packFileService = TestPackFileService.Create(_globalEventHub, enforceGameFilesMustBeLoaded: false);
 
             _scopeRepo.Setup(x => x.GetRequiredServiceRootScope<IEventHub>()).Returns(_eventHub);
             _scopeRepo.Setup(x => x.GetEditorHandles()).Returns([]);

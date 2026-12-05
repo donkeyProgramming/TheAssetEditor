@@ -10,12 +10,15 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         public PackFileContainerTests_GetAllFilesByFolder(Type containerType) : base(containerType) { }
 
         [Test]
-        public void GetAllFilesByFolder_ReturnsExpectedFolderCount()
+        public void GetAllFilesByFolder_ReturnsEveryFolderHoldingFiles()
         {
             var result = _container.GetAllFilesByFolder();
 
-            // Folders: folder, other, audio, (root), models, models\textures, models\textures\specular, scripts, folder_a, folder_b, compressed
-            Assert.That(result.Count, Is.GreaterThanOrEqualTo(10));
+            // The folders TestFiles puts files directly in; "" is the root
+            Assert.That(result.Keys, Is.EquivalentTo(new[]
+            {
+                "", "folder", "other", "audio", "models", @"models\textures", @"models\textures\specular", "scripts", "folder_a", "folder_b", "compressed",
+            }));
         }
 
         [Test]

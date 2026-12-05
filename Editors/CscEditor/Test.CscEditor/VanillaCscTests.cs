@@ -12,19 +12,27 @@ namespace Test.CscEditor
     {
         static readonly string[] Packs = ["data.pack", "data_bl.pack", "data_script.pack", "models2.pack", "models3.pack", "models4.pack"];
 
+        // Read once for the fixture; six packs are too slow to reopen for every test. A failed read isn't cached.
+        static readonly Lazy<List<(string Path, byte[] Bytes)>> CachedFiles = new(ReadFiles, LazyThreadSafetyMode.PublicationOnly);
+
         static List<(string Path, byte[] Bytes)> Files()
         {
             var dataFolder = Environment.GetEnvironmentVariable("WH3_DATA");
             Assume.That(dataFolder != null && Directory.Exists(dataFolder), "set WH3_DATA");
+            return CachedFiles.Value;
+        }
 
-            var runner = new AssetEditorTestRunner([new CscEditorPlugin()]);
+        static List<(string Path, byte[] Bytes)> ReadFiles()
+        {
+            var dataFolder = Environment.GetEnvironmentVariable("WH3_DATA")!;
+            using var runner = new AssetEditorTestRunner([new CscEditorPlugin()]);
             runner.CreateCaContainer();
             var loader = (IPackFileContainerLoader)runner.ServiceProvider.GetService(typeof(IPackFileContainerLoader))!;
             var files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
             foreach (var pack in Packs)
             {
                 var container = runner.PackFileService.AddContainer(
-                    loader.CreateFromPackFile(PackFileContainerType.Normal, Path.Combine(dataFolder!, pack), true))!;
+                    loader.CreateFromPackFile(PackFileContainerType.Normal, Path.Combine(dataFolder, pack), true))!;
                 foreach (var file in runner.PackFileService.FindAllWithExtention(".csc", container))
                     files[file.FileName] = file.Pack.DataSource.ReadData();    // later packs override earlier, as in game
             }

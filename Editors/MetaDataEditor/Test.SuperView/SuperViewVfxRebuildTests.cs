@@ -18,6 +18,9 @@ namespace Test.SuperView
         AssetEditorTestRunner _runner = null!;
         SuperViewViewModel _superView = null!;
 
+        [TearDown]
+        public void DisposeRunner() => _runner.Dispose();
+
         [SetUp]
         public void Setup()
         {

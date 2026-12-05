@@ -205,7 +205,7 @@ namespace E2EVerification
         public void The_built_in_plugins_replace_no_core_service()
         {
             var config = new DependencyInjectionConfig(false);
-            config.Build(false);
+            using var provider = (ServiceProvider)config.Build(false);
 
             Assert.That(config.Catalog.Plugins, Is.Not.Empty);
             Assert.That(config.Catalog.Plugins.Where(x => x.Status != PluginStatus.Loaded), Is.Empty);
@@ -217,7 +217,7 @@ namespace E2EVerification
         [Test]
         public void The_catalog_is_a_service()
         {
-            var runner = new AssetEditorTestRunner([]);
+            using var runner = new AssetEditorTestRunner([]);
 
             var catalog = runner.ServiceProvider.GetRequiredService<PluginCatalog>();
 

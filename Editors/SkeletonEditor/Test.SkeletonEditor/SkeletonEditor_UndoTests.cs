@@ -12,9 +12,14 @@ namespace Test.SkeletonEditor
     {
         const string SkeletonPath = @"animations\skeletons\humanoid01.anim";
 
-        static SkeletonEditorViewModel Open()
+        AssetEditorTestRunner _runner = null!;
+
+        [TearDown]
+        public void DisposeRunner() => _runner.Dispose();
+
+        SkeletonEditorViewModel Open()
         {
-            var runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
+            var runner = _runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(PathHelper.GetDataFile("Karl_and_celestialgeneral.pack"), true);
             return runner.CommandFactory.Create<OpenEditorCommand>().Execute<SkeletonEditorViewModel>(runner.PackFileService.FindFile(SkeletonPath)!, SkeletonEditorPlugin.SkeletonEditor);
@@ -60,6 +65,10 @@ namespace Test.SkeletonEditor
             var before = editor.SelectedBoneTranslationOffset.Z.Value;
 
             editor.SelectedBoneTranslationOffset.Z.Value = before + 10;
+            // Reading the offset back would only echo the field just set; an undo step and the unsaved flag show the
+            // move reached the skeleton
+            Assert.That(editor.CanUndo, Is.True, "precondition: the move was recorded");
+            Assert.That(editor.HasUnsavedChanges, Is.True, "precondition: the move changed the skeleton");
             editor.UndoCommand.Execute(null);
 
             Assert.That(editor.SelectedBoneTranslationOffset.Z.Value, Is.EqualTo(before).Within(1e-4));

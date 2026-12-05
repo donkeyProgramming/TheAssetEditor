@@ -9,7 +9,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
 {
     internal class WsMaterialRepositoryTests
     {
-        [TestCase]
+        [Test]
         public void AddMaterial_NotExising()
         {
             // Arrange 
@@ -27,7 +27,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
             Assert.That(isNew, Is.True);
         }
 
-        [TestCase]
+        [Test]
         public void AddMaterial_ExistingButDifferent()
         {
             // Arrange 
@@ -49,7 +49,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
             Assert.That(isNew, Is.True);
         }
 
-        [TestCase]
+        [Test]
         public void AddMaterial_ExistingAndEqualButDifferentName()
         {
             // Arrange 
@@ -71,7 +71,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
             Assert.That(isNew, Is.False);
         }
 
-        [TestCase]
+        [Test]
         public void AddMaterial_ExistingAndEqualWithWhiteSpaceDiff()
         {
             // Arrange 
@@ -81,7 +81,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
             var materialContent0 = "PreContent0<name> customMaterialName </name>PostContent0";
 
             var materialPath1 = "content/material1.xml.material";
-            var materialContent1 = "  PreContent0  <name> customMaterialName2 </name>  PostContent0  ";
+            var materialContent1 = "  PreContent0  <name> customMaterialName </name>  PostContent0  ";
 
             // Act
             var repo = new WsMaterialRepository(pfs);
@@ -93,7 +93,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
             Assert.That(isNew, Is.False);
         }
 
-        [TestCase]
+        [Test]
         public void AddMaterial_ExistingAndEqualWithCapitalization()
         {
             // Arrange 
@@ -115,7 +115,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
             Assert.That(isNew, Is.False);
         }
 
-        [TestCase]
+        [Test]
         public void LoadExistingMaterials()
         {
             // Arrange 
@@ -126,10 +126,11 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
             var materialCount = repo.ExistingMaterialsCount();
 
             // Assert
+            // Every .xml.material in the Karl test pack
             Assert.That(materialCount, Is.EqualTo(17));
         }
 
-        [TestCase]
+        [Test]
         public void LoadExistingMaterials_AddComplexEqual()
         {
             // Arrange 
@@ -144,12 +145,13 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
             var materialCount = repo.ExistingMaterialsCount();
 
             // Assert
+            // Every .xml.material in the Karl test pack
             Assert.That(materialCount, Is.EqualTo(17));
             Assert.That(newPath, Is.EqualTo(path));
             Assert.That(isNew, Is.False);
         }
 
-        [TestCase]
+        [Test]
         public void LoadExistingMaterials_AddDifferent()
         {
             // Arrange 
@@ -164,12 +166,13 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
             var materialCount = repo.ExistingMaterialsCount();
 
             // Assert
+            // Every .xml.material in the Karl test pack
             Assert.That(materialCount, Is.EqualTo(17)); // the old content no longer maps to the overwritten path
             Assert.That(newPath, Is.EqualTo(path));
             Assert.That(isNew, Is.True);
         }
 
-        [TestCase]
+        [Test]
         public void LoadExistingMaterials_AddDifferentOnlyInName()
         {
             // Arrange 
@@ -186,12 +189,13 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
             var materialCount = repo.ExistingMaterialsCount();
 
             // Assert
+            // Every .xml.material in the Karl test pack
             Assert.That(materialCount, Is.EqualTo(17));
             Assert.That(newPath, Is.EqualTo(path));
             Assert.That(isNew, Is.False);
         }
 
-        [TestCase]
+        [Test]
         public void LoadExistingMaterials_SameContentInTwoPacks_UsesLastLoadedPack()
         {
             // Arrange
@@ -211,7 +215,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
             Assert.That(isNew, Is.False);
         }
 
-        [TestCase]
+        [Test]
         public void LoadExistingMaterials_PathOverriddenByLaterPack_OldContentNotOffered()
         {
             // Arrange
@@ -231,7 +235,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
             Assert.That(isNew, Is.True);
         }
 
-        [TestCase]
+        [Test]
         public void AddMaterial_NameMissingFromFile()
         {
             // Arrange 

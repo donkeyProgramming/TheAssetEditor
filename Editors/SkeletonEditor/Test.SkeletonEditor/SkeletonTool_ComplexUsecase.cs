@@ -18,15 +18,10 @@ namespace Test.SkeletonEditor
     {
         private readonly string _inputPackFileKarl = PathHelper.GetDataFile("Karl_and_celestialgeneral.pack");
 
-        [SetUp]
-        public void Setup()
-        {
-        }
-
         [Test]
-        public void IntegrationTest_0()
+        public void LoadRefMesh_RenameMoveDeleteBone_AndSave()
         {
-            var runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
+            using var runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(_inputPackFileKarl, true);
 
@@ -38,16 +33,15 @@ namespace Test.SkeletonEditor
 
             LoadReferenceMesh(runner, skeletonTool);
             EditBone(skeletonTool);
-            DuplicateBone(skeletonTool);
-            DeleteBone(skeletonTool);
-            Save(runner, skeletonTool);
+            var boneCount = DeleteBone(skeletonTool);
+            Save(runner, skeletonTool, boneCount);
         }
 
 
         [Test]
         public void OpenTechSkeleton_SameNameAsVanillaSkeleton_LoadsTechSkeleton()
         {
-            var runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
+            using var runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(_inputPackFileKarl, true)!;
 
@@ -92,42 +86,43 @@ namespace Test.SkeletonEditor
             skeletonEditor.SelectedBone = bone;
             Assert.That(bone, Is.Not.Null);
             Assert.That(skeletonEditor.SelectedBoneName, Is.EqualTo("upperleg_left"));
+            // upperleg_left's Z in vanilla humanoid01, as the offset field shows it
             var bonePosZ = skeletonEditor.SelectedBoneTranslationOffset.Z.Value;
-            Assert.That(bonePosZ, Is.EqualTo(-0.008484));
+            Assert.That(bonePosZ, Is.EqualTo(-0.008484).Within(1e-6));
 
             // Rename
             var newBoneName = "newbonename_12";
             skeletonEditor.SelectedBoneName = newBoneName;
             Assert.That(skeleton.GetBoneIndexByName(newBoneName), Is.EqualTo(bone.BoneIndex)); // Ensure we updated the core data structure
 
-            // Move a bone
+            // Move a bone. BoneTransformHandler.Translate rebuilds the bone's transform from the offset and rotation
+            // fields, so the stored local translation isn't simply (x, y, 10): these are the values it gave when this
+            // was written. A change to that maths shows up here
             skeletonEditor.SelectedBoneTranslationOffset.Z.Value = 10;
             var boneLocalTranslation = skeleton.Translation[bone.BoneIndex];   // Ensure we updated the core data structure
-            Assert.That(boneLocalTranslation.X, Is.EqualTo(0.0144924521f));
-            Assert.That(boneLocalTranslation.Y, Is.EqualTo(10.025753f));
-            Assert.That(boneLocalTranslation.Z, Is.EqualTo(-0.09648923f));
+            Assert.That(boneLocalTranslation.X, Is.EqualTo(0.0144924521f).Within(1e-5f));
+            Assert.That(boneLocalTranslation.Y, Is.EqualTo(10.025753f).Within(1e-5f));
+            Assert.That(boneLocalTranslation.Z, Is.EqualTo(-0.09648923f).Within(1e-5f));
         }
 
-        void DeleteBone(SkeletonEditorViewModel skeletonEditor)
+        // Deleting a bone deletes the bones under it too. Returns the bone count left
+        int DeleteBone(SkeletonEditorViewModel skeletonEditor)
         {
             var skeleton = skeletonEditor.SceneObjects.First().Data.Skeleton;
-            var c = skeleton.BoneCount;
+            var before = skeleton.BoneCount;
 
-            // Delete a bone 
             var bone = SkeletonToolHelpers.GetSkeletonNodeFromName("clav_right", skeletonEditor.Bones);
+            var removed = SkeletonToolHelpers.CountWithDescendants(bone);
+            Assert.That(removed, Is.GreaterThan(1), "precondition: clav_right has bones under it");
             skeletonEditor.SelectedBone = bone;
             skeletonEditor.DeleteBoneAction();
 
-            Assert.That(skeleton.BoneCount, Is.EqualTo(56));
+            Assert.That(skeleton.BoneCount, Is.EqualTo(before - removed));
+            Assert.That(SkeletonToolHelpers.GetSkeletonNodeFromName("clav_right", skeletonEditor.Bones), Is.Null);
+            return skeleton.BoneCount;
         }
 
-        void DuplicateBone(SkeletonEditorViewModel skeletonEditor)
-        {
-
-
-        }
-
-        void Save(AssetEditorTestRunner runner, SkeletonEditorViewModel skeletonEditor)
+        void Save(AssetEditorTestRunner runner, SkeletonEditorViewModel skeletonEditor, int expectedBoneCount)
         {
             skeletonEditor.SaveSkeletonAction();
 
@@ -137,7 +132,7 @@ namespace Test.SkeletonEditor
 
             var skeleton = AnimationFile.Create(skeletonFile.DataSource.ReadDataAsChunk());
 
-            Assert.That(skeleton.Bones.Length, Is.EqualTo(56));
+            Assert.That(skeleton.Bones.Length, Is.EqualTo(expectedBoneCount));
             Assert.That(invFile, Is.Not.Null);
         }
     }
@@ -158,5 +153,7 @@ namespace Test.SkeletonEditor
 
             return null;
         }
+
+        public static int CountWithDescendants(SkeletonBoneNode bone) => 1 + bone.Children.Sum(CountWithDescendants);
     }
 }

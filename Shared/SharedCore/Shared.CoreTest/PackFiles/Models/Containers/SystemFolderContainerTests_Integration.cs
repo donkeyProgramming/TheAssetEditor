@@ -1,4 +1,5 @@
-﻿using Moq;
+﻿using Shared.TestUtility;
+using Moq;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
@@ -159,8 +160,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var projectContainer = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
             projectContainer.PackFileSettings.GameVersion = GameTypeEnum.Warhammer3;
 
-            var pfs = new PackFileService(eventHub.Object);
-            pfs.MessageBoxProvider = new Mock<ISimpleMessageBox>().Object;
+            var pfs = TestPackFileService.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(karlContainer);
             pfs.AddContainer(projectContainer, true);
@@ -260,8 +260,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var projectContainer = new SystemFolderContainer(projectDir, fileSystem, watcher.Object);
             projectContainer.PackFileSettings.GameVersion = GameTypeEnum.Warhammer3;
 
-            var pfs = new PackFileService(eventHub.Object);
-            pfs.MessageBoxProvider = new Mock<ISimpleMessageBox>().Object;
+            var pfs = TestPackFileService.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(projectContainer, true);
 
@@ -321,8 +320,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var container = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
             container.PackFileSettings.EnablePackFileCorruptionDetection = false;
 
-            var pfs = new PackFileService(eventHub.Object);
-            pfs.MessageBoxProvider = new Mock<ISimpleMessageBox>().Object;
+            var pfs = TestPackFileService.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container, true);
 
@@ -375,8 +373,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var overridePackPath = Path.Combine(saveDir, "override_location.pack");
             container.PackFileSettings.SaveLocationPath = overridePackPath;
 
-            var pfs = new PackFileService(eventHub.Object);
-            pfs.MessageBoxProvider = new Mock<ISimpleMessageBox>().Object;
+            var pfs = TestPackFileService.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container, true);
 
@@ -411,8 +408,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var watcher = new Mock<IFileSystemWatcher>();
             var container = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
 
-            var pfs = new PackFileService(eventHub.Object);
-            pfs.MessageBoxProvider = new Mock<ISimpleMessageBox>().Object;
+            var pfs = TestPackFileService.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container, true);
 
@@ -458,8 +454,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             Assert.That(container.FindFile(@"models\unit.txt"), Is.Not.Null);
 
             // Register with PackFileService
-            var pfs = new PackFileService(eventHub.Object);
-            pfs.MessageBoxProvider = new Mock<ISimpleMessageBox>().Object;
+            var pfs = TestPackFileService.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container);
 
@@ -514,8 +509,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var mockWatcher = new Mock<IFileSystemWatcher>();
 
             var container = new SystemFolderContainer(_tempDir, fileSystem, mockWatcher.Object);
-            var pfs = new PackFileService(eventHub.Object);
-            pfs.MessageBoxProvider = new Mock<ISimpleMessageBox>().Object;
+            var pfs = TestPackFileService.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container);
             Assert.That(container.GetFileCount(), Is.EqualTo(1));
@@ -569,8 +563,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             var container = new SystemFolderContainer(_tempDir, fileSystem, mockWatcher.Object);
             container.PackFileSettings.EnablePackFileCorruptionDetection = false;
-            var pfs = new PackFileService(eventHub.Object);
-            pfs.MessageBoxProvider = new Mock<ISimpleMessageBox>().Object;
+            var pfs = TestPackFileService.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container);
 
@@ -617,8 +610,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var source = PackFileContainer.CreatePackFile("source");
             source.AddOrUpdateFile(@"scripts\new_script.lua", new PackFile("new_script.lua", new MemorySource("lua content"u8.ToArray())));
 
-            var pfs = new PackFileService(eventHub.Object);
-            pfs.MessageBoxProvider = new Mock<ISimpleMessageBox>().Object;
+            var pfs = TestPackFileService.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(source);
             pfs.AddContainer(target);
@@ -653,8 +645,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var source = PackFileContainer.CreatePackFile("source"); 
             source.AddOrUpdateFile(@"data\added_file.bin", new PackFile("added_file.bin", new MemorySource(new byte[] { 1, 2, 3, 4 })));
 
-            var pfs = new PackFileService(eventHub.Object);
-            pfs.MessageBoxProvider = new Mock<ISimpleMessageBox>().Object;
+            var pfs = TestPackFileService.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(source);
             pfs.AddContainer(target);
@@ -671,7 +662,8 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             using var reader = new BinaryReader(fs);
             var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver());
 
-            Assert.That(loaded.GetFileCount(), Is.EqualTo(5));
+            // The two files, plus the three corruption-detection files every saved pack gets
+            Assert.That(loaded.GetFileCount(), Is.EqualTo(2 + 3));
             Assert.That(loaded.FindFile(@"initial.txt"), Is.Not.Null);
             Assert.That(loaded.FindFile(@"data\added_file.bin"), Is.Not.Null);
 
@@ -716,8 +708,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Save SystemFolderContainer
             var sysPackPath = Path.Combine(_tempDir, "sys_output.pack");
-            var pfs = new PackFileService(eventHub.Object);
-            pfs.MessageBoxProvider = new Mock<ISimpleMessageBox>().Object;
+            var pfs = TestPackFileService.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(sysContainer);
             pfs.SavePackContainer(sysContainer, sysPackPath, false, gameInfo);
@@ -795,8 +786,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                 "GetDirectoryContent and SearchFiles must produce the same ordering.");
 
             // ... and with the persisted pack
-            var pfs = new PackFileService(eventHub.Object);
-            pfs.MessageBoxProvider = new Mock<ISimpleMessageBox>().Object;
+            var pfs = TestPackFileService.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container);
 
@@ -858,8 +848,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var mockWatcher = new Mock<IFileSystemWatcher>();
             var container = new SystemFolderContainer(_tempDir, fileSystem, mockWatcher.Object);
 
-            var pfs = new PackFileService(eventHub.Object);
-            pfs.MessageBoxProvider = new Mock<ISimpleMessageBox>().Object;
+            var pfs = TestPackFileService.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container);
 
@@ -886,6 +875,19 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             Assert.That(container.ContainsFile(@"my folder\renamed file.txt"), Is.True);
             Assert.That(File.Exists(Path.Combine(_tempDir, "My Folder", "Renamed File.txt")), Is.True);
 
+            // Move it into another spaced, nested folder
+            pfs.MoveFile(container, container.FindFile(@"my folder\renamed file.txt")!, @"Other Folder\Sub Folder");
+            Assert.That(container.ContainsFile(@"my folder\renamed file.txt"), Is.False);
+            Assert.That(container.ContainsFile(@"OTHER FOLDER\sub folder\Renamed File.txt"), Is.True);
+            Assert.That(File.Exists(Path.Combine(_tempDir, "My Folder", "Renamed File.txt")), Is.False);
+            Assert.That(File.Exists(Path.Combine(_tempDir, "Other Folder", "Sub Folder", "Renamed File.txt")), Is.True);
+
+            // Delete a file next to the deep one
+            pfs.AddFilesToPack(container, [new NewPackFileEntry(@"a\b\c\d\e\f", PackFile.CreateFromASCII("Gone.TXT", "deleted"))]);
+            pfs.DeleteFile(container, container.FindFile(@"A\B\C\D\E\F\gone.txt")!);
+            Assert.That(container.ContainsFile(@"a\b\c\d\e\f\gone.txt"), Is.False);
+            Assert.That(File.Exists(Path.Combine(_tempDir, "a", "b", "c", "d", "e", "f", "Gone.TXT")), Is.False);
+
             // Save and reload — structure and content preserved
             var packPath = Path.Combine(_tempDir, "edgecases.pack");
             var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
@@ -895,7 +897,9 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             using var reader = new BinaryReader(fs);
             var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver());
 
-            Assert.That(loaded.FindFile(@"my folder\renamed file.txt"), Is.Not.Null);
+            Assert.That(loaded.FindFile(@"other folder\sub folder\renamed file.txt"), Is.Not.Null);
+            Assert.That(loaded.FindFile(@"my folder\renamed file.txt"), Is.Null);
+            Assert.That(loaded.FindFile(@"a\b\c\d\e\f\gone.txt"), Is.Null);
             Assert.That(loaded.FindFile(@"a\b\c\d\e\f\leaf.bin"), Is.Not.Null);
 
             var deepData = loaded.FindFile(@"a\b\c\d\e\f\leaf.bin")!.DataSource.ReadData();

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
@@ -65,12 +64,12 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                     break;
             }
 
-            // A file written after the save: once it is listed, every event the save raised has been applied.
+            // A file written after the save: once it is listed, every event the save raised has been applied. With no sync
+            // context the container applies a batch on its timer thread and raises FilesAddedExternally there
+            using var markerAdded = new ManualResetEventSlim();
+            container.FilesAddedExternally += (_, e) => { if (e.Files.Any(x => x.Name == "zz_marker.txt")) markerAdded.Set(); };
             File.WriteAllBytes(Path.Combine(_dir, "zz_marker.txt"), [0]);
-            var clock = Stopwatch.StartNew();
-            while (!container.ContainsFile("zz_marker.txt") && clock.ElapsedMilliseconds < 5000)
-                Thread.Sleep(20);
-            Assert.That(container.ContainsFile("zz_marker.txt"), Is.True, "the watcher never applied the marker");
+            Assert.That(markerAdded.Wait(TimeSpan.FromSeconds(5)), Is.True, "the watcher never applied the marker");
 
             Assert.That(container.ContainsFile("tex.png"), Is.True, "the saved file dropped off the list");
             Assert.That(container.FindFile("tex.png")!.DataSource.ReadData(), Is.EqualTo(saved));

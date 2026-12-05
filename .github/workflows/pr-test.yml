@@ -13,7 +13,7 @@ jobs:
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v2
+      uses: actions/checkout@v4
 
     - name: Setup .NET Core
       uses: actions/setup-dotnet@v3
@@ -23,8 +23,8 @@ jobs:
     - name: Install dependencies
       run: dotnet restore
 
-    - name: Build the project
-      run: dotnet build AssetEditor\AssetEditor.csproj --no-restore
+    - name: Build
+      run: dotnet build AssetEditor.sln --configuration Release --no-restore
 
     - name: Run all tests
-      run: dotnet test AssetEditor.sln --configuration Release --no-restore --verbosity normal
+      run: dotnet test AssetEditor.sln --configuration Release --no-build --verbosity normal

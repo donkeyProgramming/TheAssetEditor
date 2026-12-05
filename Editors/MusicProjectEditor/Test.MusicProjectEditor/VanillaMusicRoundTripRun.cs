@@ -3,7 +3,7 @@ using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
 using Shared.GameFormats.Wwise.Hirc.V136;
 
-namespace Test.Audio
+namespace Test.MusicProjectEditor
 {
     /// <summary>
     /// Every shipped hirc of a type the music build re-emits, written back out and compared with the
@@ -19,7 +19,7 @@ namespace Test.Audio
             [AkBkHircType.Music_Segment, AkBkHircType.Music_Track, AkBkHircType.Music_Random_Sequence, AkBkHircType.Music_Switch, AkBkHircType.SwitchContainer];
 
         [SetUp]
-        public void RequireInstall() => VanillaBankReader.RequireOnDisk(VanillaBankReader.GameDirectory);
+        public void RequireInstall() => VanillaBankReader.RequireInstall();
 
         [Test]
         public void EveryShippedMusicHircWritesBackByteForByte()
@@ -28,7 +28,7 @@ namespace Test.Audio
             var mismatches = new List<string>();
 
             var musicBanks = new[] { "audio_base_bnk.pack", "audio_base.pack" }
-                .SelectMany(pack => VanillaBankReader.ReadMusicBanks(Path.Combine(VanillaBankReader.GameDirectory, "data", pack)))
+                .SelectMany(pack => VanillaBankReader.ReadMusicBanks(VanillaBankReader.DataPack(pack)))
                 .Where(bank => Path.GetFileName(bank.Path).Contains("music", StringComparison.OrdinalIgnoreCase));
 
             foreach (var (path, bytes) in musicBanks)
@@ -42,7 +42,8 @@ namespace Test.Audio
                 foreach (var hirc in hircs)
                 {
                     hirc.UpdateSectionSize();
-                    if (!hirc.WriteData().AsSpan().SequenceEqual(rawSections[hirc.Id]))
+                    var written = hirc.WriteData();
+                    if (!rawSections[((byte)hirc.HircType, hirc.Id)].Any(raw => written.AsSpan().SequenceEqual(raw)))
                         mismatches.Add($"{Path.GetFileName(path)}: {hirc.HircType} {hirc.Id}");
 
                     checkedByType[hirc.HircType] = checkedByType.GetValueOrDefault(hirc.HircType) + 1;
@@ -57,10 +58,11 @@ namespace Test.Audio
             });
         }
 
-        /// <summary>Each hirc's bytes as they are in the .bnk - type, size, id and body - keyed by id.</summary>
-        static Dictionary<uint, byte[]> ReadRawSections(byte[] bankBytes)
+        /// <summary>Each hirc's bytes as they are in the .bnk - type, size, id and body - keyed by type and id.
+        /// Ids are only unique within a type, and a bank can repeat one, so a key holds every copy.</summary>
+        static Dictionary<(byte Type, uint Id), List<byte[]>> ReadRawSections(byte[] bankBytes)
         {
-            var sections = new Dictionary<uint, byte[]>();
+            var sections = new Dictionary<(byte Type, uint Id), List<byte[]>>();
             var offset = 0;
             while (offset + 8 <= bankBytes.Length)
             {
@@ -77,7 +79,10 @@ namespace Test.Audio
                 for (var i = 0; i < count; i++)
                 {
                     var total = 5 + (int)BitConverter.ToUInt32(bankBytes, cursor + 1);
-                    sections.TryAdd(BitConverter.ToUInt32(bankBytes, cursor + 5), bankBytes[cursor..(cursor + total)]);
+                    var key = (bankBytes[cursor], BitConverter.ToUInt32(bankBytes, cursor + 5));
+                    if (!sections.TryGetValue(key, out var copies))
+                        sections[key] = copies = [];
+                    copies.Add(bankBytes[cursor..(cursor + total)]);
                     cursor += total;
                 }
                 break;

@@ -15,9 +15,14 @@ namespace Test.BmdEditor
 
         static byte[] EmptyPrefab() => BmdWriter.Write(Editors.BmdEditor.Services.BmdElementFactory.CreateEmptyPrefab());
 
-        static BmdEditorViewModel OpenEditor()
+        AssetEditorTestRunner _runner = null!;
+
+        [TearDown]
+        public void DisposeRunner() => _runner.Dispose();
+
+        BmdEditorViewModel OpenEditor()
         {
-            var runner = new AssetEditorTestRunner([new BmdEditorPlugin()]);
+            var runner = _runner = new AssetEditorTestRunner([new BmdEditorPlugin()]);
             var pack = runner.CreateOutputPack();
             runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("prefabs", PackFile.CreateFromBytes("undo_test.bmd", EmptyPrefab()))]);
             var file = runner.PackFileService.FindFile(Path)!;

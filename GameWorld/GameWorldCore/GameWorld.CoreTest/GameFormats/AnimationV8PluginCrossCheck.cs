@@ -15,7 +15,8 @@ namespace GameWorld.Core.Test.GameFormats
     //   plugin: compares its own re-save with .orig/.ae bytes, reads .ae_edit.anim and compares with the json, and makes
     //           the same edit itself -> <name>.py_edit.anim + <name>.py_edit.json
     //   Import: AE reads <name>.py_edit.anim and compares with the plugin's json
-    [Explicit]
+    // A tool run by hand, not a test: it asserts nothing on its own
+    [Explicit, Category("Tool")]
     public class AnimationV8PluginCrossCheck
     {
         static string OutputFolder()
@@ -30,7 +31,8 @@ namespace GameWorld.Core.Test.GameFormats
         public void Export()
         {
             var folder = OutputFolder();
-            var (_, containers) = VanillaPacks.Load("anim.pack", "anim2.pack", "anim_3.pack");
+            using var packs = VanillaPacks.Load("anim.pack", "anim2.pack", "anim_3.pack");
+            var containers = packs.Containers;
 
             var all = containers.SelectMany(c => c.GetAllFiles())
                 .Where(x => x.Key.EndsWith(".anim", StringComparison.OrdinalIgnoreCase))

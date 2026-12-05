@@ -14,13 +14,12 @@ namespace E2EVerification
     // The IPC server and the game-files audio cache build used to be started by App.xaml.cs, and IPC referenced
     // Kitbash to import into it. Now they are their plugins' startup tasks, and IPC finds Kitbash through
     // IAcceptsImportedFile.
-    [Apartment(ApartmentState.STA)]
     public class PluginStartupAndImportTests
     {
         [Test]
         public void The_ipc_server_and_audio_cache_build_are_registered_startup_tasks()
         {
-            var runner = new AssetEditorTestRunner();
+            using var runner = new AssetEditorTestRunner();
 
             var tasks = runner.ServiceProvider.GetServices<StartupTaskRegistration>().Select(x => x.TaskType);
 
@@ -38,7 +37,7 @@ namespace E2EVerification
         [TestCase("arb_base_elephant.variantmeshdefinition")]
         public void Ipc_opens_meshes_it_must_not_ask_about_in_kitbash(string fileName)
         {
-            var runner = new AssetEditorTestRunner();
+            using var runner = new AssetEditorTestRunner();
             var executor = new ExternalFileOpenExecutor(
                 runner.ServiceProvider.GetRequiredService<IUiCommandFactory>(),
                 runner.ServiceProvider.GetRequiredService<IEditorManager>(),

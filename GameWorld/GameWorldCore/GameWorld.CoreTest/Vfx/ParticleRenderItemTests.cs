@@ -11,7 +11,6 @@ using Test.TestingUtility.Shared;
 
 namespace GameWorld.Core.Test.Vfx
 {
-    [Apartment(ApartmentState.STA)]
     public class ParticleRenderItemTests
     {
         GraphicsDeviceServiceMock _service;
@@ -45,6 +44,20 @@ namespace GameWorld.Core.Test.Vfx
             var services = new GameServiceContainer();
             services.AddService(service);
             return new ContentManager(services, Path.Combine(TestContext.CurrentContext.TestDirectory, "Content"));
+        }
+
+        // The device and the shader are shared by every test, so a test that fails part way can't leave its sky, samplers
+        // or target on them for the next one
+        [TearDown]
+        public void PutTheDeviceBack()
+        {
+            Shader.Parameters["AmbientCube"].SetValue((TextureCube?)null);
+            _device.SetRenderTarget(null);
+            for (var i = 0; i < 16; i++)
+            {
+                _device.SamplerStates[i] = SamplerState.LinearWrap;
+                _device.Textures[i] = null;
+            }
         }
 
         [OneTimeTearDown]
@@ -151,7 +164,6 @@ namespace GameWorld.Core.Test.Vfx
             effect.Parameters["AmbientCube"].SetValue(sky);
             var pixel = Render(() => ParticleRenderItem.DrawEmitter(_device, effect, View, Matrix.Identity, camera,
                 new EmitterSettings { Lighting = new ParticleLighting(0, 0, 0.4f, 0, 0.6f), Overlay = true }, grey, [quad]));
-            effect.Parameters["AmbientCube"].SetValue((TextureCube?)null);
             var texel = MathF.Pow((128 / 255f + 0.055f) / 1.055f, 2.4f);
             Assert.Multiple(() =>
             {
@@ -225,7 +237,6 @@ namespace GameWorld.Core.Test.Vfx
             effect.Parameters["AmbientCube"].SetValue(sky);
             var pixel = Render(() => ParticleRenderItem.DrawEmitter(_device, effect, View, Matrix.Identity, camera,
                 new EmitterSettings { Lighting = new ParticleLighting(0, 0, 0.4f, 0, 0.6f) }, _white, [quad]));
-            effect.Parameters["AmbientCube"].SetValue((TextureCube?)null);
             Assert.That(pixel.X, Is.EqualTo(Encode(Uncharted2(128 / 255f * 0.261f))).Within(0.01));
         }
 

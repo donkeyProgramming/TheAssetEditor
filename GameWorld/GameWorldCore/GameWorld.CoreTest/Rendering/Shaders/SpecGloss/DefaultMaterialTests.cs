@@ -116,8 +116,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
             Assert.That(generatedMaterial.Name, Is.EqualTo("mymesh_weighted4_alpha_off.xml"));
 
             Assert.That(generatedMaterial.Textures[TextureType.Specular], Is.EqualTo($"texturePath/wsmodel/{TextureType.Specular}.dds"));
-            if(gameType != GameTypeEnum.Pharaoh)
-                Assert.That(generatedMaterial.Textures[TextureType.Gloss], Is.EqualTo($"texturePath/wsmodel/{TextureType.Gloss}.dds"));
+            Assert.That(generatedMaterial.Textures[TextureType.Gloss], Is.EqualTo($"texturePath/wsmodel/{TextureType.Gloss}.dds"));
             Assert.That(generatedMaterial.Textures[TextureType.Diffuse], Is.EqualTo($"texturePath/wsmodel/{TextureType.Diffuse}.dds"));
             Assert.That(generatedMaterial.Textures[TextureType.Normal], Is.EqualTo($"texturePath/wsmodel/{TextureType.Normal}.dds"));
             Assert.That(generatedMaterial.Textures[TextureType.Mask], Is.EqualTo($"texturePath/wsmodel/{TextureType.Mask}.dds"));
@@ -144,8 +143,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
             Assert.That(generatedMaterial.Name, Is.EqualTo("mymesh_weighted_standard_4.xml"));
 
             Assert.That(generatedMaterial.Textures[TextureType.Specular], Is.EqualTo($"texturePath/wsmodel/{TextureType.Specular}.dds"));
-            if (gameType != GameTypeEnum.Pharaoh)
-                Assert.That(generatedMaterial.Textures[TextureType.Gloss], Is.EqualTo($"texturePath/wsmodel/{TextureType.Gloss}.dds"));
+            Assert.That(generatedMaterial.Textures, Does.Not.ContainKey(TextureType.Gloss), "Pharaoh's shader has no gloss map");
             Assert.That(generatedMaterial.Textures[TextureType.Diffuse], Is.EqualTo($"texturePath/wsmodel/{TextureType.Diffuse}.dds"));
             Assert.That(generatedMaterial.Textures[TextureType.Normal], Is.EqualTo($"texturePath/wsmodel/{TextureType.Normal}.dds"));
             Assert.That(generatedMaterial.Textures[TextureType.Mask], Is.EqualTo($"texturePath/wsmodel/{TextureType.Mask}.dds"));
@@ -226,7 +224,6 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
             // Act
             var (result, message) = materialA.AreEqual(materialB);
 
-            // Assert
             // Assert
             Assert.That(result, Is.False);
             Assert.That(message.Length, Is.Not.EqualTo(0));

@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using Shared.TestUtility;
+using System.Text;
 using Moq;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
@@ -18,7 +19,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         public void Setup()
         {
             var eventHub = new Mock<IGlobalEventHub>();
-            _packFileService = new PackFileService(eventHub.Object);
+            _packFileService = TestPackFileService.Create(eventHub.Object);
             _container = _packFileService.CreateNewPackFileContainer("EncryptedOutput", PackFileVersion.PFH5, PackFileCAType.MOD, true);
 
             // Add files to the container
@@ -40,6 +41,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             {
                 var originalData = file.Value.DataSource.ReadData();
                 var encryptedData = FileEncryption.Encrypt(originalData);
+                Assert.That(encryptedData, Is.Not.EqualTo(originalData), $"{file.Value.Name} wasn't changed by encrypting it");
                 file.Value.DataSource = new MemorySource(encryptedData);
             }
 

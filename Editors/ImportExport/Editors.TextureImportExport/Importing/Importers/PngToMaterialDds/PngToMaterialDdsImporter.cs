@@ -30,7 +30,9 @@ namespace Editors.TextureImportExport.Importing.Importers.PngToMaterialDds
 
         internal void ConvertToTotalWarFormat(Bitmap image, string outputPath, string fileDirectory)
         {
-            using Bitmap bitmap = new Bitmap(image);
+            // The loaded bitmap itself, not new Bitmap(image): that copy draws through premultiplied alpha and
+            // shifts colour by a step wherever alpha is below 255, and alpha carries data in these maps
+            using Bitmap bitmap = image;
             {
                 for (int x = 0; x < bitmap.Width; x++)
                 {

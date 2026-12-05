@@ -5,7 +5,7 @@ using Shared.Core.PackFiles.Utility;
 
 namespace Shared.CoreTest.PackFiles.Utility
 {
-    internal class PackFileServiceUtilityTests
+    internal class PackFileContainer_GetDirectoryContentTests
     {
         [Test]
         public void GetDirectoryContent_ReturnsSortedFiles()
@@ -14,9 +14,9 @@ namespace Shared.CoreTest.PackFiles.Utility
 
             var files = container.GetDirectoryContent("texture")
                 .Select(x => x.File.Name)
-                .OrderBy(x => x, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
 
+            // Added texture_file.dds first, so the order comes from GetDirectoryContent
             Assert.That(files, Is.EqualTo(new[] { "alpha.dds", "texture_file.dds" }));
         }
 

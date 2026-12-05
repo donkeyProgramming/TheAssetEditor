@@ -13,7 +13,6 @@ using Test.TestingUtility.Shared;
 namespace GameWorld.Core.Test.Rendering
 {
     // What the render engine hands the VFX preview's particles each frame, and what a screenshot leaves out.
-    [Apartment(ApartmentState.STA)]
     public class RenderEngineVfxTests
     {
         AssetEditorTestRunner _runner;
@@ -33,7 +32,11 @@ namespace GameWorld.Core.Test.Rendering
         }
 
         [TearDown]
-        public void TearDown() => _scope.Dispose();
+        public void TearDown()
+        {
+            _scope.Dispose();
+            _runner.Dispose();
+        }
 
         // One frame onto a 64 x 64 target, of the items `add` puts in the engine's buckets.
         void Frame(Action<RenderEngineComponent> add)

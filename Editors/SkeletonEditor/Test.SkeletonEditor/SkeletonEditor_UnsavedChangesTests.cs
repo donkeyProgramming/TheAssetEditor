@@ -4,14 +4,14 @@ using Editor.VisualSkeletonEditor;
 using AssetEditor.Services;
 using Editor.VisualSkeletonEditor.SkeletonEditor;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.ByteParsing;
 using Shared.Core.Commands;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.Services;
+using Shared.Core.PackFiles.Utility;
 using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
@@ -19,18 +19,22 @@ using Test.TestingUtility.TestUtility;
 namespace Test.SkeletonEditor
 {
     // The skeleton editor tracks unsaved changes, so closing it warns and a reload after another program changed
-    // its file in a folder project asks first instead of throwing the edits away
+    // its file asks first instead of throwing the edits away.
+    // Everything stays in memory: noticing a change on disk is the folder project's job (tested in Shared.CoreTest),
+    // the editor only reacts to the event it raises, so the tests raise that event themselves
     internal class SkeletonEditor_UnsavedChangesTests
     {
         const string SkeletonPath = @"animations\skeletons\humanoid01.anim";
 
-        string _dir = null!;
         AssetEditorTestRunner _runner = null!;
         EditorManager _editors = null!;
-        SystemFolderContainer _project = null!;
+        IPackFileContainer _project = null!;
         byte[] _skeletonBytes = null!;
         int _asked;
         bool _answer;
+
+        [TearDown]
+        public void DisposeRunner() => _runner.Dispose();
 
         [SetUp]
         public void Setup()
@@ -45,52 +49,21 @@ namespace Test.SkeletonEditor
             _skeletonBytes = _runner.PackFileService.FindFile(SkeletonPath, karlPack)!.DataSource.ReadData();
             _runner.PackFileService.UnloadPackContainer(karlPack);
 
-            _dir = Path.Combine(Path.GetTempPath(), "SkeletonUnsaved_" + Guid.NewGuid().ToString("N"));
-            Directory.CreateDirectory(Path.Combine(_dir, "animations", "skeletons"));
-            File.WriteAllBytes(Path.Combine(_dir, SkeletonPath), _skeletonBytes);
-            WaitUntilReadable(Path.Combine(_dir, SkeletonPath));
-
-            // No watcher: the tests raise the change themselves, so they don't depend on its timing
-            _project = new SystemFolderContainer(_dir, new FileSystemAccess());
-            _runner.PackFileService.AddContainer(_project, true);
+            _project = _runner.CreateEmptyPackFile("Project", true);
+            var skeleton = new PackFile(Path.GetFileName(SkeletonPath), new MemorySource(_skeletonBytes));
+            _runner.PackFileService.AddFilesToPack(_project, [new NewPackFileEntry(Path.GetDirectoryName(SkeletonPath)!, skeleton)]);
         }
 
-        // A virus scanner can hold a file it just saw written for a moment; reading it then fails with "being used by
-        // another process", which the editor reports as a failed load
-        static void WaitUntilReadable(string path)
-        {
-            var clock = System.Diagnostics.Stopwatch.StartNew();
-            while (true)
-            {
-                try
-                {
-                    using var _ = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-                    return;
-                }
-                catch (IOException) when (clock.ElapsedMilliseconds < 5000)
-                {
-                    Thread.Sleep(20);
-                }
-            }
-        }
-
-        [TearDown]
-        public void TearDown()
-        {
-            _project.Dispose();
-            Directory.Delete(_dir, true);
-        }
+        PackFile ProjectSkeleton => _runner.PackFileService.FindFile(SkeletonPath, _project)!;
 
         SkeletonEditorViewModel Open() =>
-            _runner.CommandFactory.Create<OpenEditorCommand>().Execute<SkeletonEditorViewModel>(_runner.PackFileService.FindFile(SkeletonPath, _project)!, SkeletonEditorPlugin.SkeletonEditor);
+            _runner.CommandFactory.Create<OpenEditorCommand>().Execute<SkeletonEditorViewModel>(ProjectSkeleton, SkeletonEditorPlugin.SkeletonEditor);
 
+        // What a folder project does when another program writes the file: new contents, then the event
         void ChangeOnDisk()
         {
-            var file = _runner.PackFileService.FindFile(SkeletonPath, _project)!;
-            var absolutePath = Path.Combine(_dir, SkeletonPath);
-            File.WriteAllBytes(absolutePath, _skeletonBytes);
-            WaitUntilReadable(absolutePath);
-            file.DataSource = new FileSystemSource(absolutePath);
+            var file = ProjectSkeleton;
+            file.DataSource = new MemorySource(_skeletonBytes);
             _runner.ServiceProvider.GetRequiredService<IGlobalEventHub>().PublishGlobalEvent(new PackFileContainerFilesChangedOnDiskEvent(_project, [file]));
         }
 
@@ -105,25 +78,22 @@ namespace Test.SkeletonEditor
 
             editor.SelectedBoneName = "renamed";
             Assert.That(editor.HasUnsavedChanges, Is.True, "rename");
-
             Assert.That(editor.Save(), Is.True);
             Assert.That(editor.HasUnsavedChanges, Is.False, "after saving");
 
-            // Cleared by hand from here on: saving again within milliseconds can find the file still locked by a
-            // virus scanner looking at the previous write
             editor.SelectedBoneTranslationOffset.Z.Value = 10;
             Assert.That(editor.HasUnsavedChanges, Is.True, "move");
-            editor.HasUnsavedChanges = false;
+            Assert.That(editor.Save(), Is.True);
 
             editor.DeleteBoneAction();
             Assert.That(editor.HasUnsavedChanges, Is.True, "delete");
-            editor.HasUnsavedChanges = false;
+            Assert.That(editor.Save(), Is.True);
 
             editor.SelectedBone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_right", editor.Bones);
             Assert.That(editor.HasUnsavedChanges, Is.False, "selecting another bone");
             editor.DuplicateBoneAction();
             Assert.That(editor.HasUnsavedChanges, Is.True, "duplicate");
-            editor.HasUnsavedChanges = false;
+            Assert.That(editor.Save(), Is.True);
 
             editor.SourceSkeletonName = "other";
             Assert.That(editor.HasUnsavedChanges, Is.True, "source skeleton name");
@@ -174,23 +144,41 @@ namespace Test.SkeletonEditor
         [Test]
         public void A_skeleton_that_cant_be_read_is_reported_through_the_dialogs_service()
         {
-            using (File.Open(Path.Combine(_dir, SkeletonPath), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
-                Open();
+            ProjectSkeleton.DataSource = new UnreadableSource();
+
+            Open();
 
             _runner.Dialogs.Verify(x => x.ShowDialogBox(It.Is<string>(m => m.StartsWith("Unable to load skeleton")), It.IsAny<string>()), Times.Once);
         }
 
-        // After saving, the editor's file is the one in the folder project, so a later change to it on disk is noticed
+        // A skeleton opened from another pack is saved as a copy in the editable project. The editor follows that copy,
+        // so a later change to it on disk is noticed
         [Test]
         public void Save_KeepsWatchingTheSavedFile()
         {
-            var editor = Open();
+            var source = _runner.CreateEmptyPackFile("Source", false);
+            var sourceSkeleton = new PackFile(Path.GetFileName(SkeletonPath), new MemorySource(_skeletonBytes));
+            _runner.PackFileService.AddFilesToPack(source, [new NewPackFileEntry(Path.GetDirectoryName(SkeletonPath)!, sourceSkeleton)]);
+            _runner.PackFileService.DeleteFile(_project, ProjectSkeleton);
+
+            var editor = _runner.CommandFactory.Create<OpenEditorCommand>().Execute<SkeletonEditorViewModel>(sourceSkeleton, SkeletonEditorPlugin.SkeletonEditor);
             editor.SelectedBone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
             editor.SelectedBoneName = "renamed";
 
             Assert.That(editor.Save(), Is.True);
 
-            Assert.That(editor.CurrentFile, Is.SameAs(_runner.PackFileService.FindFile(SkeletonPath, _project)));
+            Assert.That(editor.CurrentFile, Is.Not.SameAs(sourceSkeleton));
+            Assert.That(editor.CurrentFile, Is.SameAs(ProjectSkeleton));
+        }
+
+        // Fails every read, as a file another program holds open does
+        sealed class UnreadableSource : IDataSource
+        {
+            public long Size => 0;
+            public CompressionFormat CompressionFormat => CompressionFormat.None;
+            public byte[] ReadData() => throw new IOException("The file is being used by another process.");
+            public byte[] PeekData(int size) => ReadData();
+            public ByteChunk ReadDataAsChunk() => new ByteChunk(ReadData());
         }
     }
 }

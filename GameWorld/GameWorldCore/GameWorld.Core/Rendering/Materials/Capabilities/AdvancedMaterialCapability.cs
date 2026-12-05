@@ -104,7 +104,7 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities
             if (output.UseDirt)
             {
                 var uvScaleX = weightedMateial.FloatParams.Get(WeightedParamterIds.FloatParams_UvScaleX);
-                var uvScaleY = weightedMateial.FloatParams.Get(WeightedParamterIds.FloatParams_UvScaleX);
+                var uvScaleY = weightedMateial.FloatParams.Get(WeightedParamterIds.FloatParams_UvScaleY);
                 output.UvScale = new Vector2(uvScaleX, uvScaleY);
             }
 

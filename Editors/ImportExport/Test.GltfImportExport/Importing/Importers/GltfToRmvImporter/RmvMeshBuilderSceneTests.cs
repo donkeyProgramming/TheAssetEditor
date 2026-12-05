@@ -129,7 +129,7 @@ public class RmvMeshBuilderSceneTests
         {
             Assert.That(vertex.BoneIndex, Is.EqualTo(new byte[] { 1, 3, 4, 2 }));
             Assert.That(
-                vertex.BoneWeight.Select(weight => (byte)(weight * byte.MaxValue)).Sum(value => value),
+                vertex.BoneWeight.Select(weight => (int)Math.Round(weight * byte.MaxValue)).Sum(),
                 Is.EqualTo(byte.MaxValue));
             Assert.That(result.Summary.TotalAffectedVertices, Is.EqualTo(3));
             Assert.That(result.Summary.Segments.Single().ModelName, Is.EqualTo("mesh_node"));
@@ -319,7 +319,8 @@ public class RmvMeshBuilderSceneTests
                 true,
                 20);
 
-            importer.Import(settings);
+            var result = importer.Import(settings);
+            Assert.That(result.Succeeded, Is.True, string.Join(Environment.NewLine, result.Errors));
 
             var baseName = Path.GetFileNameWithoutExtension(glbPath).ToLowerInvariant();
             Assert.Multiple(() =>
@@ -361,7 +362,8 @@ public class RmvMeshBuilderSceneTests
                 false,
                 20);
 
-            importer.Import(settings);
+            var result = importer.Import(settings);
+            Assert.That(result.Succeeded, Is.True, string.Join(Environment.NewLine, result.Errors));
 
             var skeletonFile = destination.FileList["animations\\skeletons\\test_skeleton.anim"];
             var skeleton = AnimationFile.Create(skeletonFile);
@@ -503,7 +505,7 @@ public class RmvMeshBuilderSceneTests
             Assert.That(result.Warnings, Has.Some.Contains("vertex colours"));
             Assert.That(result.Warnings, Has.Some.Contains("morph targets"));
             Assert.That(vertices, Has.All.Matches<CommonVertex>(vertex =>
-                vertex.BoneWeight.Select(weight => (byte)(weight * byte.MaxValue)).Sum(value => value) == byte.MaxValue &&
+                Math.Abs(vertex.BoneWeight.Sum() - 1f) <= vertex.BoneWeight.Length / 255f &&
                 IsFiniteUnitVector(vertex.Normal) &&
                 IsFiniteUnitVector(vertex.Tangent) &&
                 IsFiniteUnitVector(vertex.BiNormal) &&
@@ -748,7 +750,8 @@ public class RmvMeshBuilderSceneTests
                 20,
                 NewSkeletonName: "ShouldBeIgnored");
 
-            importer.Import(settings);
+            var result = importer.Import(settings);
+            Assert.That(result.Succeeded, Is.True, string.Join(Environment.NewLine, result.Errors));
 
             Assert.Multiple(() =>
             {

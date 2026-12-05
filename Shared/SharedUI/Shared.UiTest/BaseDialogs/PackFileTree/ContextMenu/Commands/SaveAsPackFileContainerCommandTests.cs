@@ -2,7 +2,11 @@ using Test.TestingUtility.TestUtility;
 using Moq;
 using Shared.Core.Services;
 using Shared.Core.Settings;
+using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
+using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
+using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
@@ -36,49 +40,61 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         [Test]
         public void Execute_SaveDialogCancelled_DoesNotSave()
         {
-            // Arrange
-            AddPackFiles(false, "modfile", "c:\\mymod.pack", ["rootfolder\\file.txt"]);
-            var viewModel = PackFileBrowser();
-            var root = viewModel.Files.First();
+            var (root, packFileService, dialogs) = CreateSaveAs(new SystemSaveFileDialogResult(false, null));
 
-            var dialogs = new Mock<IStandardDialogs>();
-            dialogs.Setup(x => x.ShowSystemSaveFileDialog(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
-                .Returns(new SystemSaveFileDialogResult(false, null));
+            CreateCommand(root, packFileService, dialogs).Execute();
 
-            // Act
-            var command = new SaveAsPackFileContainerCommand(_packFileService, new ApplicationSettingsService(GameTypeEnum.Warhammer3), dialogs.Object, MockScopedLogger.Create());
-            command.Configure(root);
-
-            command.Execute();
-
-            // Assert - no exception, command exits early
-            Assert.Pass();
+            packFileService.Verify(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<GameInformation>()), Times.Never);
+            Assert.That(((RootTreeNode)root).UnsavedChanges.HasChanges, Is.True);
         }
 
         [Test]
         public void Execute_SaveDialogConfirmed_SavesAndResetsUnsavedFlag()
         {
-            // Arrange
-            var container = AddPackFiles(false, "modfile", "c:\\mymod.pack", ["rootfolder\\file.txt"]);
-            var viewModel = PackFileBrowser();
-            var root = viewModel.Files.First();
-            root.UnsavedChanges.MarkChanged(root);
+            var (root, packFileService, dialogs) = CreateSaveAs(new SystemSaveFileDialogResult(true, SavedPath));
+
+            CreateCommand(root, packFileService, dialogs).Execute();
+
+            var container = TreeNodeHelper.GetPackFileContainer(root);
+            packFileService.Verify(x => x.SavePackContainer(container, SavedPath, false, It.IsAny<GameInformation>()), Times.Once);
+            Assert.That(((RootTreeNode)root).UnsavedChanges.HasChanges, Is.False);
+            dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        }
+
+        [Test]
+        public void Execute_SaveFails_ShowsTheErrorAndKeepsUnsavedFlag()
+        {
+            var (root, packFileService, dialogs) = CreateSaveAs(new SystemSaveFileDialogResult(true, SavedPath));
+            packFileService.Setup(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<GameInformation>()))
+                .Throws(new System.IO.IOException("disk full"));
+
+            CreateCommand(root, packFileService, dialogs).Execute();
+
+            dialogs.Verify(x => x.ShowDialogBox(It.Is<string>(m => m.Contains("disk full")), "Error"), Times.Once);
+            Assert.That(((RootTreeNode)root).UnsavedChanges.HasChanges, Is.True);
+        }
+
+        const string SavedPath = @"c:\output\saved.pack";
+
+        // A root with unsaved changes, a mocked service that records the save, and dialogs answering the save dialog
+        static (TreeNode Root, Mock<IPackFileService> PackFileService, Mock<IStandardDialogs> Dialogs) CreateSaveAs(SystemSaveFileDialogResult saveDialogResult)
+        {
+            var container = CreateContainer(name: "modfile", systemFilePath: @"c:\mymod.pack");
+            var root = CreateRoot(container);
+            ((RootTreeNode)root).UnsavedChanges.MarkChanged(root);
 
             var dialogs = new Mock<IStandardDialogs>();
-            dialogs.Setup(x => x.ShowSystemSaveFileDialog(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
-                .Returns(new SystemSaveFileDialogResult(true, "c:\\output\\saved.pack"));
-            var waitCursor = new Mock<IWaitCursor>();
-            dialogs.Setup(x => x.ShowWaitCursor()).Returns(waitCursor.Object);
+            dialogs.Setup(x => x.ShowSystemSaveFileDialog(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>())).Returns(saveDialogResult);
+            dialogs.Setup(x => x.ShowWaitCursor()).Returns(new Mock<IWaitCursor>().Object);
 
-            // Act
-            var command = new SaveAsPackFileContainerCommand(_packFileService, new ApplicationSettingsService(GameTypeEnum.Warhammer3), dialogs.Object, MockScopedLogger.Create());
+            return (root, CreatePackFileService(container), dialogs);
+        }
+
+        static SaveAsPackFileContainerCommand CreateCommand(TreeNode root, Mock<IPackFileService> packFileService, Mock<IStandardDialogs> dialogs)
+        {
+            var command = new SaveAsPackFileContainerCommand(packFileService.Object, new ApplicationSettingsService(GameTypeEnum.Warhammer3), dialogs.Object, MockScopedLogger.Create());
             command.Configure(root);
-
-            command.Execute();
-
-            // Assert - SavePackContainer will throw due to file I/O, caught by the command
-            // The error dialog is shown, but the flow was exercised
-            dialogs.Verify(x => x.ShowWaitCursor(), Times.Once);
+            return command;
         }
     }
 }

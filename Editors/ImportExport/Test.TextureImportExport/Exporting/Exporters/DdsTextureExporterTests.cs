@@ -98,6 +98,20 @@ public sealed class DdsTextureExporterTests
         Assert.That(pixel.A, Is.EqualTo(255));
     }
 
+    // Worked by hand, so they don't share a mistake with DecodePackedNormal, which mirrors the
+    // production formula: X = 2(R/255)(A/255) - 1, Y = 2(G/255) - 1, Z = sqrt(1 - X² - Y²),
+    // each written back as (n + 1) / 2 * 255, rounded.
+    [TestCase(255, 128, 128, 128, 128, 128, 255, TestName = "Flat normal")]
+    [TestCase(128, 128, 191, 191, 96, 128, 251, TestName = "Sloped in X")]
+    [TestCase(96, 128, 160, 160, 60, 128, 236, TestName = "X needs both red and alpha")]
+    [TestCase(255, 255, 255, 255, 255, 255, 128, TestName = "Off the unit disk clamps Z to 0")]
+    public void NormalExportMatchesHandWorkedBlueNormals(int r, int g, int b, int a, int expectedR, int expectedG, int expectedB)
+    {
+        var pixel = ReadPixel(ExportNormal(new Pixel((byte)r, (byte)g, (byte)b, (byte)a), convertToBlueNormalMap: true).PngData);
+
+        Assert.That((pixel.R, pixel.G, pixel.B, pixel.A), Is.EqualTo((expectedR, expectedG, expectedB, 255)));
+    }
+
     [Test]
     public void MaterialExportSwapsRedAndBlueOnlyForBlenderFormat()
     {
@@ -280,8 +294,8 @@ public sealed class DdsTextureExporterTests
         Assert.That(pngData, Is.Not.Null);
         Assert.That(pngData, Is.Not.Empty);
         using var stream = new MemoryStream(pngData!);
-        using var image = Image.FromStream(stream);
-        using var bitmap = new Bitmap(image);
+        // Not new Bitmap(image): that copies through a premultiplied draw and loses a step where alpha < 255
+        using var bitmap = new Bitmap(stream);
 
         var pixels = new Color[checked(bitmap.Width * bitmap.Height)];
         for (var y = 0; y < bitmap.Height; y++)

@@ -98,7 +98,7 @@ namespace E2EVerification
             if (Debugger.IsAttached == false)
                 declared.Remove(TwuiPlugin.TwuiEditor);
 
-            var runner = new AssetEditorTestRunner();
+            using var runner = new AssetEditorTestRunner();
             var registered = runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos().Select(x => x.Id);
 
             Assert.That(registered, Is.EquivalentTo(declared));

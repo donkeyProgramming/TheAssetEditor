@@ -8,13 +8,12 @@ namespace E2EVerification
 {
     // The Reports menu and File > New AnimPack come from the plugins' menu registrations, in the order the plugins load:
     // the Animation Pack Editor's META JSON report, the audio library's dialogue event reports, then Game File Reports'.
-    [Apartment(ApartmentState.STA)]
     public class MainMenuItemsTests
     {
         [Test]
         public void Reports_and_file_menus_keep_their_items_and_order()
         {
-            var runner = new AssetEditorTestRunner();
+            using var runner = new AssetEditorTestRunner();
             var localization = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
             localization.LoadLanguage("en");
             using var scope = runner.ServiceProvider.CreateScope();
@@ -38,7 +37,7 @@ namespace E2EVerification
         [TestCase("fr")]
         public void Every_menu_item_has_text_in_the_language_files(string language)
         {
-            var runner = new AssetEditorTestRunner();
+            using var runner = new AssetEditorTestRunner();
             var localization = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
             localization.LoadLanguage(language);
             var items = runner.ServiceProvider.GetRequiredService<MainMenuRegistry>().Menus

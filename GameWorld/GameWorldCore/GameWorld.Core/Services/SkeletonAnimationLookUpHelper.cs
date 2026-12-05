@@ -29,6 +29,7 @@ namespace GameWorld.Core.Services
         private readonly IPackFileService _packFileService;
         private readonly IGlobalEventHub _globalEventHub;
         private readonly Task _initialIndexTask;
+        private Task _pendingUpdates = Task.CompletedTask;
         private volatile bool _isDisposed;
 
         private readonly Dictionary<string, ObservableCollection<AnimationReference>> _skeletonNameToAnimationMap = new(StringComparer.OrdinalIgnoreCase);
@@ -101,9 +102,16 @@ namespace GameWorld.Core.Services
                 containers.Count);
         }
 
+        // Done once the initial load and every container update started so far have finished
+        internal Task WhenUpdatesDone()
+        {
+            lock (_threadLock)
+                return Task.WhenAll(_initialIndexTask, _pendingUpdates);
+        }
+
         void RunContainerUpdateInBackground(Action action)
         {
-            _ = Task.Run(() =>
+            var update = Task.Run(() =>
             {
                 try
                 {
@@ -117,6 +125,9 @@ namespace GameWorld.Core.Services
                     _logger.Here().Error("Skeleton animation lookup update failed\n" + e);
                 }
             });
+
+            lock (_threadLock)
+                _pendingUpdates = Task.WhenAll(_pendingUpdates, update);
         }
 
         void WaitForInitialLoad(string callerName = "Unknown")

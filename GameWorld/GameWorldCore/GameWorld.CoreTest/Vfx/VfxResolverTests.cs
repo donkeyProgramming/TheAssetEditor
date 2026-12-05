@@ -1,7 +1,10 @@
 ﻿using GameWorld.Core.Vfx;
 using Microsoft.Xna.Framework;
 using Shared.Core.PackFiles;
+using Shared.ByteParsing;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Models.FileSources;
+using Shared.Core.PackFiles.Utility;
 using static GameWorld.Core.Test.Vfx.VfxTestFiles;
 
 namespace GameWorld.Core.Test.Vfx
@@ -45,10 +48,7 @@ namespace GameWorld.Core.Test.Vfx
         [Test]
         public void UnreadableFile_IsAProblem_NotAThrow()
         {
-            var path = Path.Combine(Path.GetTempPath(), $"vfx_test_gone_{Guid.NewGuid()}.xml");
-            File.WriteAllBytes(path, Xml(emitters: Emitter("a")));
-            var pack = Pack([PackFile.CreateFromFileSystem("gone.xml", path)]);
-            File.Delete(path);
+            var pack = Pack([new PackFile("gone.xml", new UnreadableSource())]);
             VfxResolveResult? result = null;
             Assert.That(() => result = Resolve(pack, "gone"), Throws.Nothing);
             Assert.That(result!.Problems, Has.One.Matches<string>(x => x.Contains("gone.xml")));
@@ -138,6 +138,16 @@ namespace GameWorld.Core.Test.Vfx
                 ("mid.xml", Xml(references: Reference("lib"))),
                 ("top.xml", Xml(references: Reference("mid", overrides: Override("a") + Override("ghost", enable: false))))), "top");
             Assert.That((result.Emitters.Count, result.Problems), Is.EqualTo((1, new List<string> { "top: mid has no emitter ghost, so its override does nothing" })));
+        }
+
+        // Fails every read, as a file deleted from under the editor does
+        sealed class UnreadableSource : IDataSource
+        {
+            public long Size => 0;
+            public CompressionFormat CompressionFormat => CompressionFormat.None;
+            public byte[] ReadData() => throw new FileNotFoundException("The file is gone.");
+            public byte[] PeekData(int size) => ReadData();
+            public ByteChunk ReadDataAsChunk() => new ByteChunk(ReadData());
         }
     }
 }

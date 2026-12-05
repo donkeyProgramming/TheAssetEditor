@@ -149,11 +149,7 @@ namespace GameWorld.Core.Components.Selection
                 var vertexObject = selectionVertexState.RenderObject as Rmv2MeshNode;
                 var geo = vertexObject.Geometry;
                 var vertexCount = geo.VertexCount();
-                if (vertexCount > 0)
-                {
-                    _sampleIdx0 = Math.Clamp(_sampleIdx0, 0, vertexCount - 1);
-                    _sampleIdx1 = Math.Clamp(_sampleIdx1, 0, vertexCount - 1);
-                }
+                (_sampleIdx0, _sampleIdx1) = ClampSampleIndices(_sampleIdx0, _sampleIdx1, vertexCount);
 
                 if (!_edgeDataDirty && vertexCount >= 2)
                 {
@@ -358,25 +354,35 @@ namespace GameWorld.Core.Components.Selection
 
         private void SetSampleIndicesFromSelection(List<int> selectedVertices, int vertexCount)
         {
-            _sampleIdx0 = 0;
-            _sampleIdx1 = vertexCount > 1 ? 1 : 0;
+            (_sampleIdx0, _sampleIdx1) = PickSampleIndices(selectedVertices, vertexCount);
+        }
+
+        // The two vertices watched to notice a selected mesh being edited: the first two selected, else the first and
+        // the one after it, kept inside the mesh
+        internal static (int Index0, int Index1) PickSampleIndices(IReadOnlyList<int> selectedVertices, int vertexCount)
+        {
+            var index0 = 0;
+            var index1 = vertexCount > 1 ? 1 : 0;
 
             if (selectedVertices.Count >= 2)
             {
-                _sampleIdx0 = selectedVertices[0];
-                _sampleIdx1 = selectedVertices[1];
+                index0 = selectedVertices[0];
+                index1 = selectedVertices[1];
             }
             else if (selectedVertices.Count == 1)
             {
-                _sampleIdx0 = selectedVertices[0];
-                _sampleIdx1 = _sampleIdx0 < vertexCount - 1 ? _sampleIdx0 + 1 : 0;
+                index0 = selectedVertices[0];
+                index1 = index0 < vertexCount - 1 ? index0 + 1 : 0;
             }
 
-            if (vertexCount > 0)
-            {
-                _sampleIdx0 = Math.Clamp(_sampleIdx0, 0, vertexCount - 1);
-                _sampleIdx1 = Math.Clamp(_sampleIdx1, 0, vertexCount - 1);
-            }
+            return ClampSampleIndices(index0, index1, vertexCount);
+        }
+
+        internal static (int Index0, int Index1) ClampSampleIndices(int index0, int index1, int vertexCount)
+        {
+            if (vertexCount <= 0)
+                return (index0, index1);
+            return (Math.Clamp(index0, 0, vertexCount - 1), Math.Clamp(index1, 0, vertexCount - 1));
         }
     }
 }

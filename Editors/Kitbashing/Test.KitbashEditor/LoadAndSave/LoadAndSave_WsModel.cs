@@ -27,7 +27,7 @@ namespace Test.KitbashEditor.LoadAndSave
         [Test]
         public void Warhammer3_SaveKarl_Default()
         {
-            var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
+            using var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(TestFiles.KarlPackFile, true, loadAsGamePack: true);
 
@@ -124,7 +124,7 @@ namespace Test.KitbashEditor.LoadAndSave
         // Karl with his body material tuned by hand in the output pack: a shader and a param the template has no place for
         (AssetEditorTestRunner Runner, IPackFileContainer Output, KitbasherViewModel Editor, string TunedContent) OpenKarlWithHandTunedBody()
         {
-            var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
+            var runner = StartRunner(new AssetEditorTestRunner([new KitbasherPlugin()]));
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(TestFiles.KarlPackFile, true, loadAsGamePack: true)!;
 

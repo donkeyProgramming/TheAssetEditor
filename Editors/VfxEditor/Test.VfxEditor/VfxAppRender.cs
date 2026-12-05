@@ -23,6 +23,8 @@ namespace Test.VfxEditor
     //   VFX_PREVIEW_OUT  output folder
     //   VFX_DISTANCE     camera distance in metres (default 10)
     //   VFX_PACKS        packs loaded from WH3_DATA (default vfx_desc, vfx, vfx_models and models2)
+    // A tool, not a test: it asserts nothing, and is run by hand to look at the PNGs.
+    [Category("Tool")]
     public class VfxAppRender
     {
         static string Env(string name, string fallback) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value : fallback;
@@ -50,7 +52,7 @@ namespace Test.VfxEditor
 
             foreach (var name in names)
             {
-                var runner = new AssetEditorTestRunner([new VfxEditorPlugin()]);
+                using var runner = new AssetEditorTestRunner([new VfxEditorPlugin()]);
                 runner.CreateCaContainer();
                 var loader = runner.ServiceProvider.GetRequiredService<IPackFileContainerLoader>();
                 foreach (var pack in packs)

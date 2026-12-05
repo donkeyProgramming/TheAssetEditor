@@ -121,12 +121,12 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.Commands
             file2!.IsVisible = false;
             file3!.IsVisible = false;
 
-            // Use a command with MaxExpandCount effectively = 2 (only 1 visible file, under threshold)
+            // 3 files in all but 1 visible: under a limit of 2 only if hidden files aren't counted
+            _command.MaxExpandCount = 2;
             _keyboard.SetKeyDown(Key.LeftCtrl, true);
             _command.Configure(folderA, root, _ => { }, _ => { });
             _command.Execute();
 
-            // Should expand because only 1 visible file node (below MaxExpandCount of 200)
             Assert.That(folderA!.IsNodeExpanded, Is.True);
         }
 

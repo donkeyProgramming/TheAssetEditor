@@ -139,6 +139,9 @@ namespace Test.SuperView
         AssetEditorTestRunner _runner = null!;
         SuperViewViewModel _superView = null!;
 
+        [TearDown]
+        public void DisposeRunner() => _runner.Dispose();
+
         [SetUp]
         public void Setup()
         {
@@ -238,7 +241,15 @@ namespace Test.SuperView
             var whole = Markers.Where(x => x.Item.MarkerKind == MetaDataTimelineMarkerKind.WholeAnimation).ToList();
 
             Assert.That(length, Is.GreaterThan(0));
-            Assert.That(whole.All(x => x.Start == 0 && x.End == length));
+            Assert.That(whole, Is.Not.Empty, "precondition: the test animation has whole-animation markers");
+            Assert.Multiple(() =>
+            {
+                foreach (var marker in whole)
+                {
+                    Assert.That(marker.Start, Is.EqualTo(0));
+                    Assert.That(marker.End, Is.EqualTo(length).Within(1e-9));
+                }
+            });
         }
     }
 }

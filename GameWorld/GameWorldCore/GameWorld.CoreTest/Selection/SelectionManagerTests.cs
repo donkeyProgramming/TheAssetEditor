@@ -17,7 +17,8 @@ using Test.TestingUtility.TestUtility;
 
 namespace GameWorld.Core.Test.Selection
 {
-    // This test is terrible! Keeping it so that I know what to change later 
+    // Draw needs render items that Initialize() builds on the GPU, so the Draw tests put plain ones in by hand. They
+    // only guard against IndexOutOfRange; which vertices are watched is checked through PickSampleIndices
 
     [TestFixture]
     public class SelectionManagerTests
@@ -91,7 +92,7 @@ namespace GameWorld.Core.Test.Selection
         }
 
         [Test]
-        public void Draw_SwitchFromLargeMeshToSmallMesh_IndicesAreClamped()
+        public void Draw_SwitchFromLargeMeshToSmallMeshWithASelection_NoIndexOutOfRange()
         {
             // Arrange: mesh A with 20 vertices, select vertex 18
             var nodeA = CreateMeshNode(vertexCount: 20);
@@ -106,8 +107,36 @@ namespace GameWorld.Core.Test.Selection
             stateB.ModifySelection(new[] { 2 }, onlyRemove: false);
             _selectionManager.SetState(stateB);
 
-            // Act & Assert: should handle the index clamping safely
+            // Act & Assert
             Assert.DoesNotThrow(() => _selectionManager.Draw(new GameTime()));
+        }
+
+        [Test]
+        public void PickSampleIndices_TwoOrMoreSelected_WatchesTheFirstTwo()
+        {
+            Assert.That(SelectionManager.PickSampleIndices([5, 9, 12], 20), Is.EqualTo((5, 9)));
+        }
+
+        [Test]
+        public void PickSampleIndices_OneSelected_WatchesItAndTheNext()
+        {
+            Assert.That(SelectionManager.PickSampleIndices([5], 20), Is.EqualTo((5, 6)));
+            Assert.That(SelectionManager.PickSampleIndices([19], 20), Is.EqualTo((19, 0)), "the last vertex wraps to the first");
+        }
+
+        [Test]
+        public void PickSampleIndices_NoneSelected_WatchesTheFirstTwo()
+        {
+            Assert.That(SelectionManager.PickSampleIndices([], 20), Is.EqualTo((0, 1)));
+            Assert.That(SelectionManager.PickSampleIndices([], 1), Is.EqualTo((0, 0)));
+        }
+
+        [Test]
+        public void ClampSampleIndices_KeepsStaleIndicesInsideASmallerMesh()
+        {
+            Assert.That(SelectionManager.ClampSampleIndices(18, 19, 3), Is.EqualTo((2, 2)));
+            Assert.That(SelectionManager.ClampSampleIndices(1, 2, 3), Is.EqualTo((1, 2)));
+            Assert.That(SelectionManager.PickSampleIndices([18, 19], 3), Is.EqualTo((2, 2)));
         }
 
         private static Rmv2MeshNode CreateMeshNode(int vertexCount)

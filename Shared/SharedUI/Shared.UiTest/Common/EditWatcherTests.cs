@@ -17,7 +17,9 @@ namespace Shared.UiTest.Common
 
         static void Pump() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
 
-        [Test]
+        // Moves real keyboard focus, which a locked or non-interactive session refuses; the test is then inconclusive, not failed.
+        // Faking the focus events instead would fake the ordering (binding writes, then the report) this test is about
+        [Test, Category("InteractiveDesktop")]
         public void A_field_losing_focus_is_reported_after_its_value_is_written()
         {
             var row = new Row();
@@ -35,11 +37,13 @@ namespace Shared.UiTest.Common
                 Pump();
                 Keyboard.Focus(field);
                 Pump();
+                Assume.That(field.IsKeyboardFocused, Is.True, "keyboard focus can't be moved in this session");
                 seen.Clear();
 
                 field.Text = "new";
                 Keyboard.Focus(other);
                 Pump();
+                Assume.That(other.IsKeyboardFocused, Is.True, "keyboard focus can't be moved in this session");
 
                 Assert.That(seen, Is.EqualTo(new[] { "new" }), "one call, after the binding wrote the value");
             }

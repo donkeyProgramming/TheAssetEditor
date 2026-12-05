@@ -14,7 +14,7 @@ using Editors.MusicProjectEditor.MusicProject;
 using Editors.MusicProjectEditor.MusicProject.Compiler;
 using Editors.MusicProjectEditor.MusicProject.Models;
 
-namespace Test.Audio
+namespace Test.MusicProjectEditor
 {
     /// <summary>
     /// A culture whose battle music is a decision tree rather than one playlist, built against a real
@@ -25,24 +25,25 @@ namespace Test.Audio
     /// six-level in-battle container, and the compile in between. It looks paths up the way Wwise does
     /// - the exact key at each level, else the default - but it cannot show the game plays them.
     /// </summary>
-    [Explicit("End to end run, needs a WH3 install and a wav on disk, run manually")]
+    [Explicit("End to end run, needs WH3_DATA and MUSIC_RUN_WAV, run manually")]
     internal class MusicTreeEndToEndRun
     {
-        const string WavDiskFilePath = @"C:\Users\rob\Desktop\tw modding\projects\araby audio projects\music\241 Adrian von Ziegler - Hual Hadi.wav";
+        // A .wav of your own to give the new culture: set MUSIC_RUN_WAV to its path
+        static string WavDiskFilePath => Environment.GetEnvironmentVariable("MUSIC_RUN_WAV") ?? "";
         const string BattleEvent = "music_b_faction_araby";
         const uint PreBattleContainerId = 26264058;
         const uint InBattleContainerId = 67383790;
 
         [SetUp]
-        public void RequireInstall() => VanillaBankReader.RequireOnDisk(VanillaBankReader.GameDirectory, WavDiskFilePath);
+        public void RequireInstall() => VanillaBankReader.RequireInstall(WavDiskFilePath);
 
         [Test]
         public void EachPartOfTheTreeIsReachedWhereItSaysInTheShippedBanks()
         {
-            using var provider = VanillaBankReader.CreateProvider(VanillaBankReader.GameDirectory);
+            using var provider = VanillaBankReader.CreateProvider(VanillaBankReader.DataDirectory);
             var packFileService = provider.GetRequiredService<IPackFileService>();
             foreach (var packName in new[] { "audio_base_bnk.pack", "audio_base.pack" })
-                VanillaBankReader.OpenPack(provider, Path.Combine(VanillaBankReader.GameDirectory, "data", packName));
+                VanillaBankReader.OpenPack(provider, VanillaBankReader.DataPack(packName));
             packFileService.CreateNewPackFileContainer("araby_tree", PackFileVersion.PFH5, PackFileCAType.MOD, setEditablePack: true);
 
             var everywhereWav = ImportWav(packFileService, "araby_everywhere.wav");
@@ -109,10 +110,10 @@ namespace Test.Audio
         [Test]
         public void TheCampaignAndAdaptiveTreesAreBuiltTheWayTheGameIsLaidOut()
         {
-            using var provider = VanillaBankReader.CreateProvider(VanillaBankReader.GameDirectory);
+            using var provider = VanillaBankReader.CreateProvider(VanillaBankReader.DataDirectory);
             var packFileService = provider.GetRequiredService<IPackFileService>();
             foreach (var packName in new[] { "audio_base_bnk.pack", "audio_base.pack" })
-                VanillaBankReader.OpenPack(provider, Path.Combine(VanillaBankReader.GameDirectory, "data", packName));
+                VanillaBankReader.OpenPack(provider, VanillaBankReader.DataPack(packName));
             packFileService.CreateNewPackFileContainer("araby_campaign_tree", PackFileVersion.PFH5, PackFileCAType.MOD, setEditablePack: true);
 
             var everywhereWav = ImportWav(packFileService, "araby_everywhere.wav");
@@ -204,7 +205,8 @@ namespace Test.Audio
                     Assert.That(SourcesFor(keyName, AmsMusicLayout.Call), Is.EqualTo(new[] { everywhereId }), keyName);
                 Assert.That(Packages(keySwitch).Any(package => package.SwitchId == WwiseHash.Compute("None")), Is.False, "None stays silent");
 
-                Assert.That(pulseSources, Has.Count.EqualTo(9));
+                // One per vanilla pulse track, however many the game has; empty would make the loop below check nothing
+                Assert.That(pulseSources, Is.Not.Empty);
                 foreach (var (key, variation, source) in pulseSources)
                     Assert.That(source, Is.EqualTo(key == "Eb" ? specialId : everywhereId), $"pulse in {key}, variation {variation}");
             });

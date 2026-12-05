@@ -31,7 +31,7 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
             var normalExporter = new Mock<IDdsToNormalPngExporter>();
             var materialExporter = new Mock<IDdsToMaterialPngExporter>();
             var eventHub = new Mock<IGlobalEventHub>();
-            var skeletonLookup = new SkeletonAnimationLookUpHelper(pfs, eventHub.Object);
+            using var skeletonLookup = new SkeletonAnimationLookUpHelper(pfs, eventHub.Object);
             var compositionResolver = new VariantMeshCompositionResolver(pfs, new ModelAssetResolver(pfs));
             var sceneSaver = new TestGltfSceneSaver();
             var exporter = new RmvToGltfExporter(
@@ -71,7 +71,7 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
             var normalExporter = new Mock<IDdsToNormalPngExporter>();
             var materialExporter = new Mock<IDdsToMaterialPngExporter>();
             var eventHub = new Mock<IGlobalEventHub>();
-            var skeletonLookup = new SkeletonAnimationLookUpHelper(pfs, eventHub.Object);
+            using var skeletonLookup = new SkeletonAnimationLookUpHelper(pfs, eventHub.Object);
             var compositionResolver = new VariantMeshCompositionResolver(pfs, new ModelAssetResolver(pfs));
             var exporter = new RmvToGltfExporter(
                 new FileGltfSceneSaver(),
@@ -109,49 +109,38 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
         }
 
         [Test]
-        public void Test()
+        public void ExportsKarlRmvWithItsMaterialsMeshesAndSkeleton()
         {
-            // Arrange 
             var pfs = PackFileSerivceTestHelper.Create(_inputPackFileKarl);
-            var meshBuilder = new GltfMeshBuilder();
-            var normalExporter = new Mock<IDdsToNormalPngExporter>();
-            var materialExporter = new Mock<IDdsToMaterialPngExporter>();
-            var eventHub = new Mock<IGlobalEventHub>();
-            var skeletontonLookupHelper = new SkeletonAnimationLookUpHelper(pfs, eventHub.Object);            
-            var skeletontonBuilder = new GltfSkeletonBuilder(pfs);
-            var animationBuilder = new GltfAnimationBuilder(pfs);
-            var textureHandler = new GltfTextureHandler(normalExporter.Object, materialExporter.Object);
+            using var skeletonLookupHelper = new SkeletonAnimationLookUpHelper(pfs, new Mock<IGlobalEventHub>().Object);
+            var textureHandler = new GltfTextureHandler(new Mock<IDdsToNormalPngExporter>().Object, new Mock<IDdsToMaterialPngExporter>().Object);
             var sceneSaver = new TestGltfSceneSaver();
-
-            // Act
-            var mesh = pfs.FindFile(_rmvFilePathKarl);
             var exporter = new RmvToGltfExporter(
                 sceneSaver,
-                meshBuilder,
+                new GltfMeshBuilder(),
                 textureHandler,
-                skeletontonBuilder,
-                animationBuilder,
-                skeletontonLookupHelper,
+                new GltfSkeletonBuilder(pfs),
+                new GltfAnimationBuilder(pfs),
+                skeletonLookupHelper,
                 new ModelAssetResolver(pfs));
-            var settings = new RmvToGltfExporterSettings(mesh!, [], @"C:\test\myExport.glb", true, true, true, true, true);
-            exporter.Export(settings);
+            var mesh = pfs.FindFile(_rmvFilePathKarl);
 
-            // Assert
+            // The scene saver only records the scene, so nothing is written to this path
+            exporter.Export(new RmvToGltfExporterSettings(mesh!, [], Path.Combine(Path.GetTempPath(), "karl_export.glb"), true, true, true, true, true));
+
             Assert.That(sceneSaver.IsSaveCalled, Is.True);
             Assert.That(sceneSaver.FullSystemPath, Does.EndWith(".glb"));
-
-            Assert.That(sceneSaver.ModelRoot, Is.Not.Null);
-            Assert.That(sceneSaver.ModelRoot!.LogicalMaterials.Count(), Is.EqualTo(4));
-
-            // Validate a materials and textues. Texture paths are not easy to validate, as gltf check file exists on disk 
-            // which we do not want
-            //sceneSaver.ModelRoot!.LogicalMaterials[0].Channels
-
-            Assert.That(sceneSaver.ModelRoot!.LogicalMeshes.Count(), Is.EqualTo(4));
-            // Validate a mesh
-
-            // Validate skeleton
-
+            var model = sceneSaver.ModelRoot!;
+            Assert.That(model, Is.Not.Null);
+            Assert.Multiple(() =>
+            {
+                // Texture paths aren't checked: glTF validation wants the files on disk
+                Assert.That(model.LogicalMaterials, Has.Count.EqualTo(4));
+                Assert.That(model.LogicalMeshes, Has.Count.EqualTo(4));
+                Assert.That(model.LogicalMeshes.Select(x => x.Primitives.Count), Is.All.GreaterThan(0), "a mesh with no primitives");
+                Assert.That(model.LogicalSkins, Is.Not.Empty, "the skeleton was not exported");
+                Assert.That(model.LogicalSkins.Select(x => x.JointsCount), Is.All.GreaterThan(1));
+            });
         }
 
         [Test]

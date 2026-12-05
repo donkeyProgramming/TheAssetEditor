@@ -33,7 +33,11 @@ namespace Test.SuperView
         AssetEditorTestRunner _runner = null!;
 
         [TearDown]
-        public void TearDown() => _builder.Dispose();
+        public void TearDown()
+        {
+            _builder.Dispose();
+            _runner.Dispose();
+        }
 
         [SetUp]
         public void Setup()

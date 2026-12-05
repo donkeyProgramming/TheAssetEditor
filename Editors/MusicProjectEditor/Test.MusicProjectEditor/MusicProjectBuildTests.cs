@@ -12,7 +12,7 @@ using Editors.MusicProjectEditor.MusicProject;
 using Editors.MusicProjectEditor.MusicProject.Compiler;
 using Editors.MusicProjectEditor.MusicProject.Models;
 
-namespace Test.Audio
+namespace Test.MusicProjectEditor
 {
     // The music project is the one file a mixer mod's maintainer keeps: every culture is added to
     // it, and the scripts are rebuilt from vanilla with all of them. The installed game's scripts
@@ -25,7 +25,7 @@ namespace Test.Audio
         [SetUp]
         public void SetUp()
         {
-            _provider = VanillaBankReader.CreateProvider(Path.GetTempPath());
+            _provider = VanillaBankReader.CreateProvider();
             _packFileService = _provider.GetRequiredService<IPackFileService>();
 
             var game = _packFileService.CreateNewPackFileContainer("game", PackFileVersion.PFH5, PackFileCAType.RELEASE);

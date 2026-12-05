@@ -45,7 +45,7 @@ namespace Test.Ipc
             using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
             var accept = server.WaitForConnectionAsync();
             client.Connect(5000);
-            accept.Wait(5000);
+            Assert.That(accept.Wait(5000), Is.True, "the server never saw the client connect");
 
             using var reader = new StreamReader(server, leaveOpen: true);
             using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));

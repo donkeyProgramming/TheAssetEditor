@@ -57,15 +57,10 @@ namespace Shared.CoreTest.PackFiles.Utility
             if (_corruptedCaches.Contains(cacheFilePath))
                 return null;
 
-            try
-            {
-                var dbOptions = GetOrCreateDbOptions(cacheFilePath);
-                return CachedPackFileContainer.CreateFromFingerPrint(dbOptions, fingerprint);
-            }
-            catch
-            {
-                return null;
-            }
+            // No catch, unlike the real helper: an in-memory database can't be damaged on disk, so an exception here is a
+            // bug, and returning null would turn it into a quiet cache miss. Corruption is simulated with CorruptCache
+            var dbOptions = GetOrCreateDbOptions(cacheFilePath);
+            return CachedPackFileContainer.CreateFromFingerPrint(dbOptions, fingerprint);
         }
 
         /// <summary>

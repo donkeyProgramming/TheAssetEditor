@@ -68,8 +68,9 @@ namespace Editors.TextureImportExport.Exporting.Exporters.DdsToMaterialPng
         {
             using var ms = new MemoryStream(imgBytes);
 
-            using var image = Image.FromStream(ms);
-            using var bitmap = new Bitmap(image);
+            // Straight from the stream: new Bitmap(image) copies through a premultiplied draw, which
+            // shifts colour by a step wherever alpha is below 255 - and alpha carries data here.
+            using var bitmap = new Bitmap(ms);
             var pixels = BitmapPixelBuffer.ReadBgra(bitmap);
             for (var index = 0; index < pixels.Length; index += 4)
             {

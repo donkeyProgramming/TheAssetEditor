@@ -5,9 +5,9 @@ namespace Test.SkeletonEditor
 {
     internal class GameSkeleton_DeleteBoneTests
     {
-        // A valid parent-before-child topological order that is NOT a depth-first pre-order
-        // traversal of the tree: boneB's subtree (boneD) is not contiguous with boneB, because
-        // boneC (a child of boneA) sits between boneB and boneD in the flat list.
+        // A valid parent-before-child order that is NOT a depth-first pre-order traversal of the
+        // tree: boneA's subtree (boneC) is not contiguous with boneA, because boneB, a sibling of
+        // boneA, sits between them in the flat list.
         //   0 root
         //   ├─ 1 boneA
         //   │  └─ 3 boneC

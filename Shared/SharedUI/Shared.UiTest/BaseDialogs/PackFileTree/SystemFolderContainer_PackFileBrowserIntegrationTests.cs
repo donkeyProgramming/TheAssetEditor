@@ -64,6 +64,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
         {
             _viewModel.Dispose();
             _container?.Dispose();
+            _runner.Dispose();
             if (Directory.Exists(_tempDir))
                 Directory.Delete(_tempDir, true);
         }
@@ -756,11 +757,13 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             // If container already exists, dispose and recreate with new files
             if (_container != null)
             {
-                // Unload old container from service
+                // Unload and dispose the old container (unloading doesn't dispose it). It gets a watcher of its own
+                // so later raises only reach the new one
                 _packFileService.UnloadPackContainer(_container);
+                _container.Dispose();
 
-                // Recreate
                 var fileSystemAccess = new FileSystemAccess();
+                _mockWatcher = new Mock<IFileSystemWatcher>();
                 _container = new SystemFolderContainer(_tempDir, fileSystemAccess, _mockWatcher.Object);
                 _packFileService.AddContainer(_container);
                 _packFileService.SetEditablePack(_container);

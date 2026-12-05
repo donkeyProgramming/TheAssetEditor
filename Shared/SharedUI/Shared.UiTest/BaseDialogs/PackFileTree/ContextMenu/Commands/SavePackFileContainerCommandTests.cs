@@ -41,57 +41,44 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         [Test]
         public void Execute_SavesPackContainer()
         {
-            // Arrange
-            var container = AddPackFiles(false, "modfile", "c:\\mymod.pack", ["rootfolder\\file.txt"]);
-            var viewModel = PackFileBrowser();
-            var root = viewModel.Files.First();
-
+            var packPath = Path.Combine(Path.GetTempPath(), "mymod.pack");
+            var (container, root) = DirectPack(packPath);
+            var packFileService = new Mock<IPackFileService>();
             var dialogs = new Mock<IStandardDialogs>();
-            var appSettings = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
-
-            // Act
-            var command = new SavePackFileContainerCommand(_packFileService, dialogs.Object, appSettings, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new SavePackFileContainerCommand(packFileService.Object, dialogs.Object, new ApplicationSettingsService(GameTypeEnum.Warhammer3), new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(root);
 
             command.Execute();
 
-            // Assert - file was saved (no exception thrown, service called through)
-            Assert.That(container.SystemFilePath, Is.EqualTo("c:\\mymod.pack"));
+            packFileService.Verify(x => x.SavePackContainer(container.Object, packPath, It.IsAny<bool>(), It.IsAny<GameInformation>()), Times.Once);
+            dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
         }
 
         [Test]
-        public void Execute_Parameterless_NoEditablePack_ShowsError()
+        public void ExecuteForEditablePack_NoEditablePack_ShowsError()
         {
-            // Arrange
-            AddPackFiles(false, "modfile", "c:\\mymod.pack", ["rootfolder\\file.txt"]);
-
+            var packFileService = new Mock<IPackFileService>();
             var dialogs = new Mock<IStandardDialogs>();
-            var appSettings = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
+            var command = new SavePackFileContainerCommand(packFileService.Object, dialogs.Object, new ApplicationSettingsService(GameTypeEnum.Warhammer3), new LocalizationManager(), MockScopedLogger.Create());
 
-            // Act
-            var command = new SavePackFileContainerCommand(_packFileService, dialogs.Object, appSettings, new LocalizationManager(), MockScopedLogger.Create());
-            command.Execute();
+            command.ExecuteForEditablePack();
 
-            // Assert
-            dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+            dialogs.Verify(x => x.ShowDialogBox(It.Is<string>(m => m.Contains("No editable pack")), It.IsAny<string>()), Times.Once);
+            packFileService.Verify(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<GameInformation>()), Times.Never);
         }
 
         [Test]
-        public void Execute_Parameterless_WithEditablePack_SavesSuccessfully()
+        public void ExecuteForEditablePack_WithEditablePack_SavesIt()
         {
-            // Arrange
-            var container = AddPackFiles(false, "modfile", "c:\\mymod.pack", ["rootfolder\\file.txt"]);
-            _packFileService.SetEditablePack(container);
+            var packPath = Path.Combine(Path.GetTempPath(), "mymod.pack");
+            var (container, _) = DirectPack(packPath);
+            var packFileService = new Mock<IPackFileService>();
+            packFileService.Setup(x => x.GetEditablePack()).Returns(container.Object);
+            var command = new SavePackFileContainerCommand(packFileService.Object, new Mock<IStandardDialogs>().Object, new ApplicationSettingsService(GameTypeEnum.Warhammer3), new LocalizationManager(), MockScopedLogger.Create());
 
-            var dialogs = new Mock<IStandardDialogs>();
-            var appSettings = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
+            command.ExecuteForEditablePack();
 
-            // Act
-            var command = new SavePackFileContainerCommand(_packFileService, dialogs.Object, appSettings, new LocalizationManager(), MockScopedLogger.Create());
-            command.Execute();
-
-            // Assert - SavePackContainer was invoked (it will throw internally due to file I/O, caught by the command)
-            Assert.That(container.SystemFilePath, Is.EqualTo("c:\\mymod.pack"));
+            packFileService.Verify(x => x.SavePackContainer(container.Object, packPath, It.IsAny<bool>(), It.IsAny<GameInformation>()), Times.Once);
         }
 
         [Test]

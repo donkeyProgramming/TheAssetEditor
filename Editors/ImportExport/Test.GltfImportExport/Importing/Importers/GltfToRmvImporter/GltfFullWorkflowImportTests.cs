@@ -21,6 +21,7 @@ using SharpGLTF.Geometry.VertexTypes;
 using SharpGLTF.Materials;
 using SharpGLTF.Schema2;
 using Numerics = System.Numerics;
+using static Test.GltfImportExport.Importing.Importers.GltfImporterTest.GltfTestHelpers;
 
 namespace Test.GltfImportExport.Importing.Importers.GltfImporterTest;
 
@@ -141,9 +142,9 @@ public class GltfFullWorkflowImportTests
                 rmv.ModelList[0]
                     .SelectMany(model => model.Mesh.VertexList),
                 Has.All.Matches<CommonVertex>(vertex =>
-                    vertex.BoneWeight
-                        .Select(weight => (byte)(weight * byte.MaxValue))
-                        .Sum(value => value) == byte.MaxValue));
+                    // Normalised, to within the byte each weight is stored in
+                    Math.Abs(vertex.BoneWeight.Sum() - 1f) <= vertex.BoneWeight.Length / 255f),
+                "a vertex's bone weights don't add up to 1");
             Assert.That(
                 skeleton.Bones.Select(bone => bone.Name),
                 Is.EqualTo(new[]
@@ -762,56 +763,6 @@ public class GltfFullWorkflowImportTests
         return container;
     }
 
-    private static AnimationFile CreateHumanoidSkeleton()
-    {
-        var frame = new AnimationFile.Frame
-        {
-            Transforms =
-            [
-                new RmvVector3(0, 0, 0),
-                new RmvVector3(-0.25f, 0, 0),
-                new RmvVector3(0.25f, 0, 0),
-                new RmvVector3(0, 2, 0),
-            ],
-            Quaternion = Enumerable.Repeat(
-                new RmvVector4(0, 0, 0, 1),
-                4).ToList(),
-        };
-        var part = new AnimationFile.AnimationPart
-        {
-            DynamicFrames = [frame, CloneFrame(frame)],
-        };
-        for (var boneIndex = 0; boneIndex < 4; boneIndex++)
-        {
-            part.TranslationMappings.Add(
-                new AnimationFile.AnimationBoneMapping(boneIndex));
-            part.RotationMappings.Add(
-                new AnimationFile.AnimationBoneMapping(boneIndex));
-        }
-
-        return new AnimationFile
-        {
-            Header = new AnimationFile.AnimationHeader
-            {
-                Version = 7,
-                SkeletonName = "humanoid01",
-                AnimationTotalPlayTimeInSec = 0.1f,
-            },
-            Bones =
-            [
-                new AnimationFile.BoneInfo
-                    { Id = 0, ParentId = -1, Name = "root" },
-                new AnimationFile.BoneInfo
-                    { Id = 1, ParentId = 0, Name = "toe_left_0" },
-                new AnimationFile.BoneInfo
-                    { Id = 2, ParentId = 0, Name = "toe_right_0" },
-                new AnimationFile.BoneInfo
-                    { Id = 3, ParentId = 0, Name = "head" },
-            ],
-            AnimationParts = [part],
-        };
-    }
-
     private static string CreateScaledAncestorGlb()
     {
         const float ancestorScale = 0.003f;
@@ -936,10 +887,4 @@ public class GltfFullWorkflowImportTests
         vertex.Skinning.SetBindings((0, 1), (0, 0), (0, 0), (0, 0));
         return vertex;
     }
-
-    private static AnimationFile.Frame CloneFrame(AnimationFile.Frame frame) => new()
-    {
-        Transforms = frame.Transforms.ToList(),
-        Quaternion = frame.Quaternion.ToList(),
-    };
 }

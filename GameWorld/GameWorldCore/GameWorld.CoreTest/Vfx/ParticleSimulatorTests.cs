@@ -40,9 +40,13 @@ namespace GameWorld.Core.Test.Vfx
         [Test]
         public void HugeEmissionRate_StopsAtTheCap_AndReturns()
         {
-            var run = Task.Run(() => Run(Steady(x => { x.Rate = C(1e12f); x.MaxParticles = 1_000_000; }), 0.5f));
-            Assert.That(run.Wait(TimeSpan.FromSeconds(20)), Is.True, "AdvanceTo returned");
-            Assert.That(Count(run.Result), Is.EqualTo(ParticleSimulator.ParticleCap));
+            // On its own background thread, not the pool's: if the loop comes back it spins there until the test run ends,
+            // without taking a pool thread from the tests still to run
+            ParticleSimulator? simulator = null;
+            var run = new Thread(() => simulator = Run(Steady(x => { x.Rate = C(1e12f); x.MaxParticles = 1_000_000; }), 0.5f)) { IsBackground = true };
+            run.Start();
+            Assert.That(run.Join(TimeSpan.FromSeconds(20)), Is.True, "AdvanceTo returned");
+            Assert.That(Count(simulator!), Is.EqualTo(ParticleSimulator.ParticleCap));
         }
 
         // A NaN lifetime bias (a malformed override attribute) passed "life <= 0", and the particle never died.

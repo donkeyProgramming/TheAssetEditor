@@ -18,7 +18,7 @@ namespace E2EVerification
         [Test]
         public void Booting_one_plugin_registers_only_its_editors()
         {
-            var runner = new AssetEditorTestRunner([new CscEditorPlugin()]);
+            using var runner = new AssetEditorTestRunner([new CscEditorPlugin()]);
 
             Assert.That(RegisteredEditors(runner), Is.EquivalentTo(DeclaredEditors(typeof(CscEditorPlugin))));
             Assert.That(PluginLanguageOwners(runner), Is.EquivalentTo(new[] { "csc-editor" }));
@@ -28,7 +28,7 @@ namespace E2EVerification
         [Test]
         public void Booting_one_plugin_also_boots_the_plugins_it_references()
         {
-            var runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
+            using var runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
 
             var expected = DeclaredEditors(typeof(SkeletonEditorPlugin)).Concat(DeclaredEditors(typeof(SharedEditorsPlugin)));
             Assert.That(RegisteredEditors(runner), Is.EquivalentTo(expected));

@@ -17,6 +17,8 @@ namespace GameWorld.Core.Test.Vfx
     //   VFX_DISTANCE     camera distance in metres (default 6)
     //   VFX_FLIGHT       metres a second the effect flies along +X, 1 m up, passing x = 0 at each time (default 0)
     //   VFX_LOOSE        a folder of loose vfx *.xml read in place of the packs' copies, so a mod's effect draws
+    // A tool run by hand, not a test: it writes PNGs, and asserts nothing
+    [Category("Tool")]
     public class VfxPreviewRender
     {
         static string Env(string name, string fallback) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value : fallback;
@@ -24,7 +26,8 @@ namespace GameWorld.Core.Test.Vfx
         [Test, Explicit, Apartment(ApartmentState.STA)]
         public void RenderEffects()
         {
-            var (runner, _) = VanillaPacks.Load("vfx_desc.pack", "vfx.pack");
+            using var packs = VanillaPacks.Load("vfx_desc.pack", "vfx.pack");
+            var runner = packs.Runner;
             var names = Env("VFX_PREVIEW", "wh3_dlc23_warmachine_steam_engine_firebox").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             var times = Env("VFX_TIMES", "0.25,0.5,1,2").Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToList();
             var output = Env("VFX_PREVIEW_OUT", Path.Combine(TestContext.CurrentContext.WorkDirectory, "vfx_preview"));

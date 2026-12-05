@@ -24,7 +24,10 @@ namespace Test.RiderAnimationEditor
 {
     public class RiderAnimationEditorTests
     {
-        record Tool(AssetEditorTestRunner Runner, IPackFileContainer Output, MountAnimationCreatorViewModel Editor, SceneObject Rider, SceneObject Mount);
+        record Tool(AssetEditorTestRunner Runner, IPackFileContainer Output, MountAnimationCreatorViewModel Editor, SceneObject Rider, SceneObject Mount) : IDisposable
+        {
+            public void Dispose() => Runner.Dispose();
+        }
 
         static Tool Open(string riderSet)
         {
@@ -81,7 +84,7 @@ namespace Test.RiderAnimationEditor
         [Test]
         public void AttachConversion_ConvertsTheRiderAndFollowsTheSlot()
         {
-            var tool = Open(AttachedSet);
+            using var tool = Open(AttachedSet);
             var converter = tool.Editor.AttachedRiders;
             tool.Editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.AttachConversionTab;
 
@@ -136,6 +139,7 @@ namespace Test.RiderAnimationEditor
             tool.Editor.AttachPoint.SetAttachSkeleton(tool.Runner.PackFileService.FindFile(TechSkeleton)!);
             Assert.That(converter.CanConvertSet.Value, Is.True);
             if (toAttached) converter.ConvertSetToAttached(); else converter.ConvertSetToSynchronized();
+            Assert.That(log, Is.Not.Null, "no result log was shown");
             foreach (var line in log!.Errors)
                 TestContext.Out.WriteLine($"{line.ErrorType} {line.ItemName}: {line.Description}");
             Assert.That(log.Errors.Where(x => x.IsError), Is.Empty);
@@ -147,7 +151,7 @@ namespace Test.RiderAnimationEditor
         public void AttachConversion_ConvertsTheWholeSet(bool toAttached)
         {
             // Empire is synchronized and Kislev attached; each converts to the other
-            var tool = Open(toAttached ? SynchronizedSet : AttachedSet);
+            using var tool = Open(toAttached ? SynchronizedSet : AttachedSet);
             Assert.That(tool.Editor.AttachedRiders.CanConvertSet.Value, Is.False, "no tech skeleton yet");
             ConvertSet(tool, toAttached);
 
@@ -190,7 +194,7 @@ namespace Test.RiderAnimationEditor
         [TestCase(false)]
         public void AttachConversion_ConvertsTheWholeSet_WithoutUniqueNames_GivesEachMountAnimationItsOwnFile(bool toAttached)
         {
-            var tool = Open(toAttached ? SynchronizedSet : AttachedSet);
+            using var tool = Open(toAttached ? SynchronizedSet : AttachedSet);
             tool.Editor.Output.EnsureUniqueFileName.Value = false;
             var log = ConvertSet(tool, toAttached);
 
@@ -203,7 +207,7 @@ namespace Test.RiderAnimationEditor
         [Test]
         public void ReloadingTheSets_KeepsBothPickedSlots()
         {
-            var tool = Open(SynchronizedSet);
+            using var tool = Open(SynchronizedSet);
             PickMountSlot(tool, "RUN_1");
             var sets = tool.Editor.Sets;
             sets.Rider.FragmentSlotList.SelectedItem = sets.Rider.FragmentSlotList.PossibleValues.First(x => x.SlotName == "RIDER_WALK_1");
@@ -235,7 +239,7 @@ namespace Test.RiderAnimationEditor
         [Test]
         public void AttachedMountChange_PreviewsTheRiderOnTheAttachBone()
         {
-            var tool = Open(AttachedSet);
+            using var tool = Open(AttachedSet);
             var tab = tool.Editor.AttachedMountChange;
             tool.Editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.AttachedMountChangeTab;
             tab.Settings.FitAnimation = false;
@@ -270,7 +274,7 @@ namespace Test.RiderAnimationEditor
         [Test]
         public void AttachedMountChange_MovesTheWholeSet()
         {
-            var tool = Open(AttachedSet);
+            using var tool = Open(AttachedSet);
             tool.Runner.Dialogs.Setup(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>())).Returns(new TextInputDialogResult(true, "test_riders"));
             ErrorList? log = null;
             tool.Runner.Dialogs.Setup(x => x.ShowErrorViewDialog(It.IsAny<string>(), It.IsAny<ErrorList>(), It.IsAny<bool>())).Callback<string, ErrorList, bool>((_, l, _) => log = l);
@@ -278,6 +282,7 @@ namespace Test.RiderAnimationEditor
             // Stretched to the mount, and moved up so every attached animation changes
             tool.Editor.AttachedMountChange.Settings.Translation.Set(0, 0.05f, 0);
             tool.Editor.AttachedMountChange.RefitSet();
+            Assert.That(log, Is.Not.Null, "no result log was shown");
             foreach (var line in log!.Errors)
                 TestContext.Out.WriteLine($"{line.ErrorType} {line.ItemName}: {line.Description}");
             Assert.That(log.Errors.Where(x => x.IsError), Is.Empty);
@@ -322,7 +327,7 @@ namespace Test.RiderAnimationEditor
         [Test]
         public void SynchronizedMountChange_GluesTheRiderToTheNewMountsVertex()
         {
-            var tool = Open(SynchronizedSet);
+            using var tool = Open(SynchronizedSet);
             PickMountSlot(tool, "RUN_1");
             Assert.That(tool.Editor.CanPreview.Value, Is.False, "no vertex yet");
             Assert.That(tool.Editor.PreviewStatus.Value, Is.Not.Empty, "says what's missing");
@@ -355,7 +360,7 @@ namespace Test.RiderAnimationEditor
         [Test]
         public void SynchronizedMountChange_RefitsTheWholeRiderSet()
         {
-            var tool = Open(SynchronizedSet);
+            using var tool = Open(SynchronizedSet);
             Assert.That(tool.Editor.CanBatchProcess.Value, Is.False);
             Assert.That(tool.Editor.BatchStatus.Value, Is.Not.Empty, "says what's missing");
             PickMountSlot(tool, "STAND");
@@ -382,7 +387,7 @@ namespace Test.RiderAnimationEditor
         [Test]
         public void Reset_ReplacesTheToolWithAnEmptyOne()
         {
-            var tool = Open(SynchronizedSet);
+            using var tool = Open(SynchronizedSet);
             var editors = tool.Runner.ServiceProvider.GetService(typeof(IEditorManager)) as IEditorManager;
             tool.Runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.OK);
             tool.Editor.ResetTool();

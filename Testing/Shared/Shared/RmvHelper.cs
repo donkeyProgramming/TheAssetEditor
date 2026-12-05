@@ -17,11 +17,11 @@ namespace Test.TestingUtility.Shared
             return rmv2;
         }
 
-        public static void AssertGeometryFile(RmvFile rmv2, uint expectedNumberOfLods, uint[] expectedMeshCountPerLod, uint[] vertexCountPerLod)
+        public static void AssertGeometryFile(RmvFile rmv2, uint expectedNumberOfLods, uint[] expectedMeshCountPerLod, uint[] indexCountPerLod)
         {
             // Sanity checks for input
             Assert.That(expectedMeshCountPerLod.Length, Is.EqualTo(expectedNumberOfLods));
-            Assert.That(vertexCountPerLod.Length, Is.EqualTo(expectedNumberOfLods));
+            Assert.That(indexCountPerLod.Length, Is.EqualTo(expectedNumberOfLods));
 
             // Verify input file is valid
             Assert.That(rmv2, Is.Not.Null);
@@ -32,9 +32,8 @@ namespace Test.TestingUtility.Shared
             var processedMeshes = 0;
             for (var lodIndex = 0; lodIndex < expectedNumberOfLods; lodIndex++)
             {
-                // verify Vertex count
-                var lodVertexCount = rmv2.ModelList[lodIndex].Sum(x => x.Mesh.IndexList.Length);
-                Assert.That(lodVertexCount, Is.EqualTo(vertexCountPerLod[lodIndex]), $"LodIndex:{lodIndex} - Unexpected vertex ciybt");
+                var lodIndexCount = rmv2.ModelList[lodIndex].Sum(x => x.Mesh.IndexList.Length);
+                Assert.That(lodIndexCount, Is.EqualTo(indexCountPerLod[lodIndex]), $"LodIndex:{lodIndex} - Unexpected index count");
 
                 // Verify number of sum meshes
                 var meshesInLod = rmv2.ModelList[lodIndex].Length;
@@ -72,7 +71,8 @@ namespace Test.TestingUtility.Shared
                     Assert.That(meshVertexType, Is.EqualTo(expectedVertexType[lodIndex][meshIndex]), "VertexType check: " + errorText);
 
                     // Verify alpha
-                    var meshAlpha = (rmv2.ModelList[lodIndex][meshIndex].Material as WeightedMaterial).IntParams.Get(WeightedParamterIds.IntParams_Alpha_index);
+                    Assert.That(rmv2.ModelList[lodIndex][meshIndex].Material, Is.InstanceOf<WeightedMaterial>(), "Material type: " + errorText);
+                    var meshAlpha = ((WeightedMaterial)rmv2.ModelList[lodIndex][meshIndex].Material).IntParams.Get(WeightedParamterIds.IntParams_Alpha_index);
                     var meshAlphaBool = meshAlpha == 1 ? true : false;
                     Assert.That(meshAlphaBool, Is.EqualTo(expectedAlpha[lodIndex][meshIndex]), "Alpha check: " + errorText);
 

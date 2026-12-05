@@ -35,9 +35,26 @@ namespace Test.KitbashEditor.LoadAndSave
 
     internal class LoadAndSaveBase
     {
+        // The runners this test's helpers started, disposed once it ends
+        readonly List<AssetEditorTestRunner> _runners = [];
+
+        [TearDown]
+        public void DisposeRunners()
+        {
+            foreach (var runner in _runners)
+                runner.Dispose();
+            _runners.Clear();
+        }
+
+        protected AssetEditorTestRunner StartRunner(AssetEditorTestRunner runner)
+        {
+            _runners.Add(runner);
+            return runner;
+        }
+
         public (AssetEditorTestRunner Runner, KitbasherViewModel Editor) CreateKitbashTool(string meshPath)
         {
-            var runner = new AssetEditorTestRunner([new KitbasherPlugin()], GameTypeEnum.Rome2);
+            var runner = StartRunner(new AssetEditorTestRunner([new KitbasherPlugin()], GameTypeEnum.Rome2));
             runner.CreateCaContainer();
             runner.LoadFolderPackFile(TestFiles.RomePackFileFolder);
             var outputPackFile = runner.CreateOutputPack();
@@ -99,8 +116,7 @@ namespace Test.KitbashEditor.LoadAndSave
                 }
             }
 
-            if (expected && foundAndNotEmpty == false)
-                Assert.Fail($"Texture {textureType} not found ");
+            Assert.That(foundAndNotEmpty, Is.EqualTo(expected), expected ? $"Texture {textureType} not found" : $"Texture {textureType} should not be there");
         }
 
         public void AssertParameterList<T>(ParamList<T> paramList, params T[] expected)

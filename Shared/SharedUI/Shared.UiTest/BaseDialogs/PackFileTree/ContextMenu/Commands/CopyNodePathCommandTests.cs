@@ -34,19 +34,19 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         }
 
         [Test]
-        [Apartment(ApartmentState.STA)]
         public void Execute_CopiesNodePathToClipboard()
         {
             var container = AddPackFiles(false, "modfile", "c:\\mymod.pack", ["folder\\file.txt"]);
             var viewModel = PackFileBrowser();
             var file = TreeNodeHelper.FindNode(viewModel, container, "folder\\file.txt");
 
-            var command = new CopyNodePathCommand(MockScopedLogger.Create());
+            string? copied = null;
+            var command = new CopyNodePathCommand(MockScopedLogger.Create(), text => copied = text);
             command.Configure(file);
 
             command.Execute();
 
-            Assert.That(System.Windows.Clipboard.GetText(), Is.EqualTo("folder\\file.txt"));
+            Assert.That(copied, Is.EqualTo("folder\\file.txt"));
         }
     }
 }

@@ -23,21 +23,31 @@ namespace Test.TestingUtility.Shared
                 var mock = new GraphicsDeviceServiceMock();
                 var services = new GameServiceContainer();
                 services.AddService<IGraphicsDeviceService>(mock);
-                var fullPath = PathHelper.GetDataFolder("GameWorld\\ContentProject\\bin\\Debug\\net10.0-windows\\Content");
-
-                //var fullPath = Path.GetFullPath(@"..\..\..\..\..\GameWorld\ContentProject\bin\Debug\net10.0-windows\Content");
-                if (Directory.Exists(fullPath) == false)
-                {
-                    throw new Exception("Unable to determine full path of content folder");
-                }
-
                 s_instance = mock;
-                s_contentManager = new ContentManager(services, fullPath);
+                s_contentManager = new ContentManager(services, FindContentFolder());
             }
 
 
             GraphicsDevice = s_instance.GraphicsDevice;
             Content = s_contentManager!;
+        }
+
+        // The built shaders and fonts are copied next to the test assemblies. Failing that, ContentProject's own
+        // output for the configuration and framework the tests were built for, never a hard-coded Debug
+        static string FindContentFolder()
+        {
+            var testOutput = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+            var besideTests = Path.Combine(testOutput, "Content");
+            if (Directory.Exists(besideTests))
+                return besideTests;
+
+            var framework = Path.GetFileName(testOutput);
+            var configuration = Path.GetFileName(Path.GetDirectoryName(testOutput));
+            var contentProject = PathHelper.GetDataFolder(Path.Combine("GameWorld", "ContentProject", "bin", configuration!, framework, "Content"));
+            if (Directory.Exists(contentProject))
+                return contentProject;
+
+            throw new DirectoryNotFoundException($"No built content folder at '{besideTests}' or '{contentProject}'. Build GameWorld\\ContentProject.");
         }
 
         public T AddComponent<T>(T comp) where T : IGameComponent

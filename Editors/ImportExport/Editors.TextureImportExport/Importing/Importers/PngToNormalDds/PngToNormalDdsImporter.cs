@@ -34,7 +34,9 @@ namespace Editors.TextureImportExport.Importing.Importers.PngToNormalDds
             //var ms = new MemoryStream(imgBytes);
 
             //using Image img = Image.FromStream(ms);
-            using Bitmap bitmap = new Bitmap(image);
+            // The loaded bitmap itself, not new Bitmap(image): that copy draws through premultiplied alpha and
+            // shifts colour by a step wherever alpha is below 255, and alpha carries data in these maps
+            using Bitmap bitmap = image;
             {
                 for (int x = 0; x < bitmap.Width; x++)
                 {

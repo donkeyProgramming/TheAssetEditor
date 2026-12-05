@@ -13,7 +13,7 @@ namespace GameWorld.Core.Rendering.Geometry
         public VertexPositionNormalTextureCustom[] VertexArray; // Vector3 for pos at some point
         public ushort[] IndexArray;
 
-        public BoundingBox BoundingBox { get; private set; }
+        public BoundingBox BoundingBox { get; internal set; }
         public Vector3 MeshCenter { get; private set; }
 
         public int WeightCount { get => GetWeightCount(); } // reduce the use of this

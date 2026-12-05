@@ -15,7 +15,7 @@ namespace Test.AnimationMeta
         [Test]
         public void TheSecondClose_IsIgnored()
         {
-            var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
+            using var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), false);
             var file = runner.PackFileService.FindFile(@"animations/battle/humanoid17/throt_whip_catcher/attacks/hu17_whip_catcher_attack_05.anm.meta")!;

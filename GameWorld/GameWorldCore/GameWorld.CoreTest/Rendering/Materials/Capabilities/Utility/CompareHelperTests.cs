@@ -10,7 +10,7 @@ namespace Test.GameWorld.Core.Rendering.Materials.Capabilities.Utility
         public void CompareFloat_WithinTolerance_ReturnsTrue()
         {
             var a = 1.00f;
-            var b = 1.00019f;
+            var b = 1.00f + CompareHelper.FloatComparisonTolerance / 2;
 
             var ok = CompareHelper.Compare(a, b, "float", out var result);
             Assert.That(ok, Is.True);
@@ -21,7 +21,7 @@ namespace Test.GameWorld.Core.Rendering.Materials.Capabilities.Utility
         public void CompareFloat_OutsideTolerance_ReturnsFalse()
         {
             var a = 1.00f;
-            var b = 1.03f; // outside 0.02 tolerance
+            var b = 1.00f + CompareHelper.FloatComparisonTolerance * 2;
 
             var ok = CompareHelper.Compare(a, b, "float", out var result);
             Assert.That(ok, Is.False);
