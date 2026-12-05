@@ -21,11 +21,12 @@ namespace Test.KitbashEditor.MeshFitter
     {
         private const string CelestialGeneralBodyPath = @"variantmeshes\wh_variantmodels\hu1e\cth\cth_celestial_general\cth_celestial_general_body_02.wsmodel";
 
-        // This started with "return;" (commit 2a6cae2e), so it passed without running. Run for real it fails: the
-        // fitted celestial general's bounding box grows (volume 1.30 to 2.16) instead of shrinking. Whether the fitter
-        // or the expectation is wrong hasn't been looked into, so it shows as ignored rather than passing
-        [Test, Ignore("Fails when run: the bounding box grows (1.30 to 2.16). Not yet looked into")]
-        public void Warhammer3_AutoMapByName_Apply_MakesImportedGeneralBoundingBoxSmaller()
+        // Fits the celestial general's body (humanoid01e) onto Karl (humanoid01). Mapped by name, each mesh bone goes to
+        // where the same-named bone sits on Karl's skeleton, so a vertex bound to one bone only must end up where that
+        // bone carries it. The two skeletons are nearly the same size, so "the mesh shrinks" was never the right check;
+        // the general's cape does move a lot, because Karl's cape bones hang about 0.4 m lower
+        [Test]
+        public void Warhammer3_AutoMapByName_Apply_MovesEachVertexWithItsMappedBone()
         {
             using var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
             runner.CreateCaContainer();
@@ -51,8 +52,7 @@ namespace Test.KitbashEditor.MeshFitter
             foreach (var mesh in importedMeshNodes)
                 mesh.IsSelectable = true;
 
-            var boundingBoxBefore = CombineBoundingBox(importedMeshNodes);
-            var boundingBoxVolumeBefore = GetBoundingBoxVolume(boundingBoxBefore);
+            var positionsBefore = importedMeshNodes.Select(x => x.Geometry.VertexArray.Select(v => new Vector3(v.Position.X, v.Position.Y, v.Position.Z)).ToArray()).ToList();
 
             var selectionManager = runner.GetRequiredServiceInCurrentEditorScope<SelectionManager>();
             var selectionState = selectionManager.CreateSelectionSate(GeometrySelectionMode.Object, null) as ObjectSelectionState;
@@ -68,19 +68,43 @@ namespace Test.KitbashEditor.MeshFitter
             var meshFitter = runner.GetRequiredServiceInCurrentEditorScope<MeshFitterViewModel>();
             meshFitter.Initialize(sceneSetup.Config, selectedMeshNodes, sceneSetup.TargetSkeleton, sceneSetup.CurrentSkeletonFile);
             meshFitter.AutoMapSelfAndChildrenByName();
+            var mapping = AnimatedBoneHelper.BuildRemappingList(meshFitter.MeshBones.PossibleValues.First());
+            Assert.That(mapping, Is.Not.Empty, "auto-map found no bones with the same name");
 
             var okPressed = meshFitter.OnOkButton();
             meshFitter.Dispose();
 
             Assert.That(okPressed, Is.True);
 
-            var boundingBoxAfter = CombineBoundingBox(selectedMeshNodes);
-            var boundingBoxVolumeAfter = GetBoundingBoxVolume(boundingBoxAfter);
+            // Where each mapped bone takes a vertex: out of the mesh skeleton's bind pose, into the target bone's place
+            var meshSkeleton = new GameSkeleton(sceneSetup.CurrentSkeletonFile, null);
+            var boneToTarget = mapping.ToDictionary(
+                x => x.OriginalValue,
+                x => Matrix.Invert(meshSkeleton.GetWorldTransform(x.OriginalValue)) * sceneSetup.TargetSkeleton.GetWorldTransform(x.NewValue));
 
-            Assert.That(
-                boundingBoxVolumeAfter,
-                Is.LessThan(boundingBoxVolumeBefore),
-                $"Expected imported mesh bounding box to shrink after mesh fitting. Before volume: {boundingBoxVolumeBefore}, after volume: {boundingBoxVolumeAfter}");
+            var checkedVertices = 0;
+            var largestMove = 0f;
+            for (var meshIndex = 0; meshIndex < selectedMeshNodes.Count; meshIndex++)
+            {
+                var vertices = selectedMeshNodes[meshIndex].Geometry.VertexArray;
+                for (var i = 0; i < vertices.Length; i++)
+                {
+                    var bone = (int)vertices[i].BlendIndices.X;
+                    if (vertices[i].BlendWeights.X < 0.999f || boneToTarget.TryGetValue(bone, out var toTarget) == false)
+                        continue;
+
+                    var before = positionsBefore[meshIndex][i];
+                    var expected = Vector3.Transform(before, toTarget);
+                    var actual = new Vector3(vertices[i].Position.X, vertices[i].Position.Y, vertices[i].Position.Z);
+                    Assert.That(Vector3.Distance(actual, expected), Is.LessThan(0.001f), $"mesh {meshIndex} vertex {i} on bone {meshSkeleton.BoneNames[bone]}: {actual}, expected {expected}");
+
+                    checkedVertices++;
+                    largestMove = Math.Max(largestMove, Vector3.Distance(before, actual));
+                }
+            }
+
+            Assert.That(checkedVertices, Is.GreaterThan(1000), "vertices bound to one mapped bone only");
+            Assert.That(largestMove, Is.GreaterThan(0.05f), "the fit moved nothing much, so the check above proved little");
         }
 
         private static (RemappedAnimatedBoneConfiguration Config, GameSkeleton TargetSkeleton, AnimationFile CurrentSkeletonFile) CreateMeshFitterSetup(SceneManager sceneManager, ISkeletonAnimationLookUpHelper skeletonHelper, List<Rmv2MeshNode> meshNodes)
@@ -118,27 +142,6 @@ namespace Test.KitbashEditor.MeshFitter
             };
 
             return (config, targetSkeleton, currentSkeletonFile!);
-        }
-
-        private static BoundingBox CombineBoundingBox(IEnumerable<Rmv2MeshNode> meshNodes)
-        {
-            var boxes = meshNodes
-                .Select(x => x.Geometry.BoundingBox)
-                .ToList();
-
-            Assert.That(boxes, Is.Not.Empty);
-
-            var combined = boxes[0];
-            for (var i = 1; i < boxes.Count; i++)
-                combined = BoundingBox.CreateMerged(combined, boxes[i]);
-
-            return combined;
-        }
-
-        private static float GetBoundingBoxVolume(BoundingBox boundingBox)
-        {
-            var size = boundingBox.Max - boundingBox.Min;
-            return Math.Abs(size.X * size.Y * size.Z);
         }
     }
 }
