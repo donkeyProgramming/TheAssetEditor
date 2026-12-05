@@ -9,15 +9,12 @@ namespace Test.KitbashEditor.Keyboard
     /// Tests for <see cref="MenuBarKeyboardDispatcher"/> which guards keyboard
     /// dispatch with a visibility check and TextBox-source filtering.
     ///
-    /// Bug guarded against:
-    /// 1. When multiple KitbasherEditor tabs are open, each MenuBarView subscribes
-    ///    its handler to the main Window's KeyUp/KeyDown. Without the visibility
-    ///    guard, background (non-visible) editors receive keyboard events and
-    ///    dispatch commands against stale or disposed scopes.
-    /// 2. When an editor tab is closed, the Unloaded event fires after the control
-    ///    is disconnected from the visual tree. The old code called
-    ///    Window.GetWindow(this) which returned null, so the handler was never
-    ///    unsubscribed. The fix stores the window reference on Load.
+    /// Bug guarded against: when multiple KitbasherEditor tabs are open, each
+    /// MenuBarView subscribes its handler to the main Window's KeyUp/KeyDown.
+    /// Without the visibility guard, background (non-visible) editors receive
+    /// keyboard events and dispatch commands against stale or disposed scopes.
+    /// (MenuBarView keeping its window reference for Unloaded is view code-behind
+    /// and isn't covered here.)
     /// </summary>
     [TestFixture]
     public class MenuBarKeyboardDispatcherTests
