@@ -8,6 +8,7 @@
     <WarningsAsErrors>true</WarningsAsErrors>
     <PluginId>texture-import-export</PluginId>
     <PluginDescription>Exports .dds textures as PNG, including material maps and normal maps in the layout Blender uses, and imports PNG and JPEG images back as .dds. Adds these to the Export and Import windows, which you open by right-clicking a file or folder in the pack tree.</PluginDescription>
+    <PluginHelpPage>..\..\docs\Documentation\TextureViewer.html</PluginHelpPage>
     <PluginName>Texture Import and Export (PNG/DDS)</PluginName>
   </PropertyGroup>
   <Import Project="..\..\Plugin.props" />
