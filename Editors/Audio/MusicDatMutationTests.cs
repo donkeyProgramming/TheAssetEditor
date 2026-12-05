@@ -241,6 +241,7 @@ namespace Test.Audio
             var slot = PrimarySlot(file, "battle_music.dat");
 
             Assert.That(slot.Chains, Has.Count.GreaterThan(1), "this test needs a multi-chain slot to be meaningful");
+            Assert.That(slot.ReferenceCandidates, Is.Not.Empty, "no candidates offered, so nothing to check");
 
             foreach (var candidate in slot.ReferenceCandidates)
                 foreach (var chain in slot.Chains)
@@ -346,6 +347,8 @@ namespace Test.Audio
                 .Where(i => i.Opcode is 3 or 4 or 55)
                 .ToDictionary(i => i.Address, i => (int)i.Operands[0]);
 
+            // The new code goes in front of the instruction at the splice point: that instruction moves
+            // (>=), but a jump that targeted it now lands on the new code, so it keeps its target (>).
             foreach (var (address, target) in before)
             {
                 var newAddress = address >= splice ? address + shift : address;
