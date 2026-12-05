@@ -42,13 +42,17 @@ namespace Test.HelloEditor
             Assert.That(ReadManifest().AssetEditorVersion, Is.EqualTo(hostVersion));
         }
 
-        // The host has the core assemblies, so a plugin folder doesn't carry copies of them
+        // The host has the core assemblies, so a plugin folder doesn't carry copies of them. Checked against what the
+        // plugin references rather than "only one DLL", so a stale file an incremental build left behind can't fail it
         [Test]
         public void The_output_has_no_core_assemblies()
         {
-            var assemblies = Directory.GetFiles(PluginOutputFolder(), "*.dll").Select(Path.GetFileName);
+            var assemblies = Directory.GetFiles(PluginOutputFolder(), "*.dll").Select(Path.GetFileName).ToList();
+            var referenced = typeof(HelloPlugin).Assembly.GetReferencedAssemblies().Select(x => x.Name + ".dll").ToList();
+            Assert.That(referenced, Does.Contain("Shared.Core.dll"), "precondition: the plugin references the core it must not copy");
 
-            Assert.That(assemblies, Is.EquivalentTo(new[] { "Editors.HelloEditor.dll" }));
+            Assert.That(assemblies, Does.Contain("Editors.HelloEditor.dll"));
+            Assert.That(assemblies.Intersect(referenced, StringComparer.OrdinalIgnoreCase), Is.Empty);
         }
     }
 }
