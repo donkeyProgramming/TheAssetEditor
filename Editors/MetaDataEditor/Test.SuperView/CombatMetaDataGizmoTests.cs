@@ -1,4 +1,3 @@
-using System.Reflection;
 using Editors.SuperView.Editing;
 using GameWorld.Core.Components.Gizmo;
 using Microsoft.Xna.Framework;
@@ -14,21 +13,28 @@ namespace Test.SuperView
         {
             readonly TestMouse _mouse = new();
             public CombatMetaDataEditSession Session { get; } = new();
-            public CombatMetaDataGizmoComponent Gizmo { get; }
+            public TestableGizmo Gizmo { get; }
             public FirePos_v10 Fire { get; } = new() { Position = new Vector3(1, 2, 3) };
 
             public IGameComponent? Owner => _mouse.MouseOwner;
 
             public Harness()
             {
-                Gizmo = new CombatMetaDataGizmoComponent(null!, _mouse, null!, null!, null!, null!, Session) { IsEnabled = true };
+                Gizmo = new TestableGizmo(_mouse, Session) { IsEnabled = true };
                 Session.SetTarget(new object(), Fire, CombatMetaDataPoint.Position);
             }
 
-            public void Invoke(string handler, params object[] args) =>
-                typeof(CombatMetaDataGizmoComponent).GetMethod(handler, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(Gizmo, args);
+            public void Translate(Vector3 delta) => Gizmo.Translate(new TransformationEventArgs(delta, PivotType.ObjectCenter));
+        }
 
-            public void Translate(Vector3 delta) => Invoke("OnTranslate", null!, new TransformationEventArgs(delta, PivotType.ObjectCenter));
+        // Exposes the handlers the low-level Gizmo's events are wired to, so the compiler checks the names
+        sealed class TestableGizmo(TestMouse mouse, CombatMetaDataEditSession session)
+            : CombatMetaDataGizmoComponent(null!, mouse, null!, null!, null!, null!, session)
+        {
+            public void DragStart() => OnDragStart();
+            public void DragEnd() => OnDragEnd();
+            public void Cancel() => CancelDrag();
+            public void Translate(TransformationEventArgs e) => OnTranslate(null!, e);
         }
 
         [Test]
@@ -36,11 +42,11 @@ namespace Test.SuperView
         {
             var h = new Harness();
 
-            h.Invoke("OnDragStart");
+            h.Gizmo.DragStart();
             Assert.That(h.Owner, Is.SameAs(h.Gizmo));
             h.Translate(new Vector3(1, 0, 0));
             h.Translate(new Vector3(1, 0, 0));
-            h.Invoke("OnDragEnd");
+            h.Gizmo.DragEnd();
 
             Assert.Multiple(() =>
             {
@@ -58,11 +64,11 @@ namespace Test.SuperView
         {
             var h = new Harness();
 
-            h.Invoke("OnDragStart");
+            h.Gizmo.DragStart();
             h.Translate(new Vector3(1, 0, 0));
-            h.Invoke("CancelDrag");
+            h.Gizmo.Cancel();
             h.Translate(new Vector3(1, 0, 0));
-            h.Invoke("OnDragEnd");
+            h.Gizmo.DragEnd();
 
             Assert.Multiple(() =>
             {
@@ -77,11 +83,11 @@ namespace Test.SuperView
         {
             var h = new Harness();
 
-            h.Invoke("OnDragStart");
+            h.Gizmo.DragStart();
             h.Translate(new Vector3(1, 0, 0));
             h.Gizmo.InterruptDrag();
             h.Translate(new Vector3(1, 0, 0));
-            h.Invoke("OnDragStart"); // the button is still held: no new drag starts
+            h.Gizmo.DragStart(); // the button is still held: no new drag starts
 
             Assert.Multiple(() =>
             {
@@ -97,7 +103,7 @@ namespace Test.SuperView
             var h = new Harness();
             h.Gizmo.IsEnabled = false;
 
-            h.Invoke("OnDragStart");
+            h.Gizmo.DragStart();
             h.Translate(new Vector3(1, 0, 0));
 
             Assert.That(h.Fire.Position, Is.EqualTo(new Vector3(1, 2, 3)));
@@ -110,7 +116,7 @@ namespace Test.SuperView
             var h = new Harness();
             h.Gizmo.TransformMode = CombatMetaDataTransformMode.Rotate;
 
-            h.Invoke("OnDragStart");
+            h.Gizmo.DragStart();
 
             Assert.That(h.Gizmo.IsDragActive, Is.False);
             Assert.That(h.Owner, Is.Null);
