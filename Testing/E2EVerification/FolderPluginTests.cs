@@ -13,7 +13,6 @@ namespace E2EVerification
     // reference it; this project builds it first (ReferenceOutputAssembly="false") and copies its DLL into a temporary
     // Plugins folder with a hand-written plugin.json. An assembly loads once per process, so every test here shares one
     // runner.
-    [Apartment(ApartmentState.STA)]
     public class FolderPluginTests
     {
         static readonly EditorId HelloTextEditor = new("Hello_Editor");

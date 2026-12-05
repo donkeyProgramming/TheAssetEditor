@@ -9,7 +9,6 @@ using Test.TestingUtility.Shared;
 
 namespace E2EVerification
 {
-    [Apartment(ApartmentState.STA)]
     public class AnimPackEditorUndoTests
     {
         static AnimationBinWh3 Set(string name) => new($@"animations/database/battle/bin/{name}.bin")

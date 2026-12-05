@@ -23,7 +23,6 @@ namespace E2EVerification
 {
     // Every editor in the Tools menu opens with no file, as the menu opens it, and the ones added to the menu can then
     // pick a file with Open.
-    [Apartment(ApartmentState.STA)]
     public class ToolsMenuEditorsTests
     {
         static IEnumerable<EditorId> ToolsMenuEditors()

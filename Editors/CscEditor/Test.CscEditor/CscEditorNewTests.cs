@@ -9,7 +9,6 @@ using Test.TestingUtility.Shared;
 
 namespace Test.CscEditor
 {
-    [Apartment(ApartmentState.STA)]
     public class CscEditorNewTests
     {
         [Test]

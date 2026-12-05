@@ -4,7 +4,6 @@ using Shared.Ui.Common;
 
 namespace Shared.UiTest.Common
 {
-    [Apartment(ApartmentState.STA)]
     public class FilterCollectionTests
     {
         record Slot(string Name);

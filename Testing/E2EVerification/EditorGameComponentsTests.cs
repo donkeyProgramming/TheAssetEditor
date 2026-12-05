@@ -17,7 +17,6 @@ namespace E2EVerification
     // An editor's own 3D components (EditorInfoBuilder.AddGameComponent) go into that editor's view
     // only. They used to go into every 3D editor, so Kitbash, SuperView and the Skeleton Tool each built the BMD,
     // CSC and VFX editors' gizmos and previews, and every new 3D editor would have added its own to all the others.
-    [Apartment(ApartmentState.STA)]
     public class EditorGameComponentsTests
     {
         AssetEditorTestRunner? _runner;

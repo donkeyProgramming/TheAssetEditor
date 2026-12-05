@@ -14,7 +14,6 @@ namespace E2EVerification
     // The IPC server and the game-files audio cache build used to be started by App.xaml.cs, and IPC referenced
     // Kitbash to import into it. Now they are their plugins' startup tasks, and IPC finds Kitbash through
     // IAcceptsImportedFile.
-    [Apartment(ApartmentState.STA)]
     public class PluginStartupAndImportTests
     {
         [Test]

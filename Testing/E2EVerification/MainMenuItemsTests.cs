@@ -8,7 +8,6 @@ namespace E2EVerification
 {
     // The Reports menu and File > New AnimPack come from the plugins' menu registrations, in the order the plugins load:
     // the Animation Pack Editor's META JSON report, the audio library's dialogue event reports, then Game File Reports'.
-    [Apartment(ApartmentState.STA)]
     public class MainMenuItemsTests
     {
         [Test]

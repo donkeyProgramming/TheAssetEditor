@@ -9,7 +9,6 @@ using Shared.Core.Services;
 
 namespace Test.CampaignAnimationSetEditor
 {
-    [TestFixture, Apartment(ApartmentState.STA)]
     public class CampaignAnimationSetEditorUndoTests
     {
         static CampaignAnimationSetEditorViewModel Open()
@@ -22,7 +21,7 @@ namespace Test.CampaignAnimationSetEditor
 
         static StatusItemViewModel FirstWithIdle(CampaignAnimationSetEditorViewModel editor) => editor.Statuses.First(x => x.IsNormal && x.Idle.Count > 0);
 
-        [Test]
+        [Test, Apartment(ApartmentState.STA)]
         public void A_grid_edit_is_unsaved_and_undoes_and_redoes()
         {
             var editor = Open();
@@ -45,7 +44,7 @@ namespace Test.CampaignAnimationSetEditor
             Assert.That(editor.HasUnsavedChanges, Is.True);
         }
 
-        [Test]
+        [Test, Apartment(ApartmentState.STA)]
         public void Adding_a_row_undoes()
         {
             var editor = Open();
@@ -60,7 +59,7 @@ namespace Test.CampaignAnimationSetEditor
             Assert.That(editor.Statuses[statusIndex].Idle, Has.Count.EqualTo(count));
         }
 
-        [Test]
+        [Test, Apartment(ApartmentState.STA)]
         public void Undo_keeps_the_set_name()
         {
             var editor = Open();

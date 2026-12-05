@@ -18,7 +18,6 @@ namespace Test.HelloEditor
 {
     // The runner boots core plus the Hello plugin, and the plugins it references (Editors.Shared.Core's, for
     // EditorHostBase). No other editor is loaded.
-    [Apartment(ApartmentState.STA)]
     public class HelloPluginTests
     {
         static AssetEditorTestRunner Boot() => new([new HelloPlugin()]);
@@ -119,7 +118,7 @@ namespace Test.HelloEditor
         }
 
         // The host builds the views itself, so this is the only place a broken XAML file shows up before the app runs
-        [Test]
+        [Test, Apartment(ApartmentState.STA)]
         public void The_views_load()
         {
             using var runner = Boot();
