@@ -1,7 +1,9 @@
+#nullable disable
 using System.Collections.Generic;
 using System.Linq;
+using Editors.Audio.Shared.AudioProject.Models;
 
-namespace Editors.Audio.Shared.AudioProject.Models
+namespace Editors.MusicProjectEditor.MusicProject.Models
 {
     /// <summary>
     /// Everything a music project has that a Dialogue Event project does not: the cultures wired into

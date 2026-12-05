@@ -1,9 +1,11 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.IO;
 using Editors.TextureImportExport.Misc;
 using Editors.TextureImportExport;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
+using Shared.GameFormats.RigidModel.Types;
+using Editors.TextureImportExport.Importing.Presentation.PngToDds;
 
 namespace Editors.TextureImportExport.Exporting.Exporters.DdsToNormalPng
 {
@@ -27,11 +29,11 @@ namespace Editors.TextureImportExport.Exporting.Exporters.DdsToNormalPng
 
         public ExportSupportEnum CanExportFile(PackFile file)
         {
-            if (FileExtensionHelper.IsDdsMaterialFile(file.Name))
+            if (!FileExtensionHelper.IsDdsFile(file.Name))
+                return ExportSupportEnum.NotSupported;
+            if (PngToDdsImporterViewModel.GuessTextureType(Path.GetFileNameWithoutExtension(file.Name)) == TextureType.Normal)
                 return ExportSupportEnum.HighPriority;
-            else if (FileExtensionHelper.IsDdsFile(file.Name))
-                return ExportSupportEnum.Supported;
-            return ExportSupportEnum.NotSupported;
+            return ExportSupportEnum.Supported;
         }
 
         public string Export(string filePath, string outputPath, bool convertToBlueNormalMap)

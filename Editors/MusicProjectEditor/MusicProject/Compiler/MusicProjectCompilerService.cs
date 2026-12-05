@@ -1,3 +1,4 @@
+#nullable disable
 using System.IO;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.Dat;
@@ -6,12 +7,15 @@ using Editors.Audio.Shared.Storage;
 using Editors.Audio.Shared.Wwise.Generators;
 using Shared.Core.Misc;
 using Shared.GameFormats.Wwise.Wem.V132;
+using Editors.MusicProjectEditor.MusicProject.Models;
+using Editors.MusicProjectEditor.Wwise.Generators;
+using Editors.Audio.Shared.AudioProject.Compiler;
 
-namespace Editors.Audio.Shared.AudioProject.Compiler
+namespace Editors.MusicProjectEditor.MusicProject.Compiler
 {
     public interface IMusicProjectCompilerService
     {
-        void Compile(AudioProjectFile musicProject, string musicProjectFileName);
+        void Compile(MusicProjectFile musicProject, string musicProjectFileName);
     }
 
     /// <summary>
@@ -34,7 +38,7 @@ namespace Editors.Audio.Shared.AudioProject.Compiler
 
         private readonly ILogger _logger = Logging.Create<MusicProjectCompilerService>();
 
-        public void Compile(AudioProjectFile musicProject, string musicProjectFileName)
+        public void Compile(MusicProjectFile musicProject, string musicProjectFileName)
         {
             var music = musicProject.Music ?? throw new InvalidOperationException($"{musicProjectFileName} is not a music project.");
 
@@ -62,7 +66,7 @@ namespace Editors.Audio.Shared.AudioProject.Compiler
             _datGeneratorService.GenerateEventDatFile(Path.GetFileNameWithoutExtension(musicProjectFileName), soundBank.ActionEvents, stateGroups);
         }
 
-        private void GenerateWems(AudioProjectFile musicProject, MusicProjectData music, SoundBank soundBank)
+        private void GenerateWems(MusicProjectFile musicProject, MusicProjectData music, SoundBank soundBank)
         {
             if (Directory.Exists(DirectoryHelper.AudioTempDirectory))
             {
@@ -120,7 +124,7 @@ namespace Editors.Audio.Shared.AudioProject.Compiler
         /// clip's source duration, and a wrong value desynchronises the music from the file rather than
         /// failing. The encoded wem is what ships, so the sample count and rate are read back out of it.
         /// </summary>
-        private static void UpdateMusicAudioData(AudioProjectFile musicProject, MusicProjectData music)
+        private static void UpdateMusicAudioData(MusicProjectFile musicProject, MusicProjectData music)
         {
             foreach (var segment in music.Segments)
             {
@@ -135,7 +139,7 @@ namespace Editors.Audio.Shared.AudioProject.Compiler
             }
         }
 
-        private static bool TryReadWemAudioData(AudioProjectFile musicProject, uint sourceId, out long size, out double durationMs)
+        private static bool TryReadWemAudioData(MusicProjectFile musicProject, uint sourceId, out long size, out double durationMs)
         {
             (size, durationMs) = (0, 0);
             var audioFile = musicProject.GetAudioFile(sourceId);

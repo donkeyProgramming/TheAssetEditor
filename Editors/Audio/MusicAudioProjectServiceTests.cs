@@ -1,4 +1,5 @@
 using Editors.Audio.Shared.GameInformation.Warhammer3;
+using Editors.MusicProjectEditor.GameInformation;
 
 namespace Test.Audio
 {

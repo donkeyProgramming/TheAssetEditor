@@ -36,6 +36,7 @@ namespace Test.Audio
             var services = new ServiceCollection();
             new Shared.Core.DependencyInjectionContainer().ConfigureServices(services);
             new Editors.Audio.AudioPlugin().ConfigureServices(services);
+            new Editors.MusicProjectEditor.MusicProjectEditorPlugin().ConfigureServices(services);
 
             var dialogs = new Mock<IStandardDialogs>();
             dialogs.Setup(x => x.ShowWaitCursor()).Returns(new Mock<IWaitCursor>().Object);

@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.MusicProjectEditor.MusicProject.Models;
 
 namespace Editors.MusicProjectEditor.ViewModels
 {

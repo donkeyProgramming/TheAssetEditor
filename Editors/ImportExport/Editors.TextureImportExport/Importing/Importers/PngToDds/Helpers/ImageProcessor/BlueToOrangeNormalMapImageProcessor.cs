@@ -33,7 +33,6 @@ namespace Editors.TextureImportExport.Importing.Importers.PngToDds.Helpers.Image
                 rgbaBytes[index + layout.RedOffset] = 255;
                 rgbaBytes[index + 3] = x_red;
 
-                rgbaBytes[index + 1] = ColorChannels.GammaComponent(rgbaBytes[index + 1], 1 / 2.2f);
             }
 
             // copy processed pixel back to the image pixel pointer½

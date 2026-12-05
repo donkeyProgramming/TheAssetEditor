@@ -1,8 +1,11 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.Audio.Shared.AudioProject.Models;
 
-namespace Editors.Audio.Shared.AudioProject.Models
+namespace Editors.MusicProjectEditor.MusicProject.Models
 {
     /// <summary>
     /// Which of a music event's audio plays when: a decision tree over the other things the vanilla

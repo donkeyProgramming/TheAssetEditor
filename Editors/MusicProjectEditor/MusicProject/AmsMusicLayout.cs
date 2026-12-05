@@ -1,13 +1,17 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Editors.Audio.Shared.Wwise.HircExploration;
+using Shared.GameFormats.Wwise;
+using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
 using Shared.GameFormats.Wwise.Hirc.V136;
+using Editors.Audio.Shared.AudioProject;
 
-namespace Editors.Audio.Shared.AudioProject
+namespace Editors.MusicProjectEditor.MusicProject
 {
     /// <summary>One vanilla pulse track: the musical key the campaign score is in when it plays,
     /// and which of that key's segments it sits under, counting from 1.</summary>
@@ -69,7 +73,7 @@ namespace Editors.Audio.Shared.AudioProject
             var slots = new List<AmsPulseSlot>();
             var keysBySequenceId = new Dictionary<uint, string>();
 
-            foreach (var track in _audioRepository.GetVanillaAmsPulseTracks(stateGroupName).DistinctBy(track => track.Id))
+            foreach (var track in GetVanillaPulseTracks(_audioRepository, stateGroupName).DistinctBy(track => track.Id))
             {
                 if (GetVanillaHirc(track.NodeBaseParams.DirectParentId) is not CAkMusicSegment_V136 segment)
                     continue;
@@ -135,6 +139,24 @@ namespace Editors.Audio.Shared.AudioProject
 
             _fragmentKeysByContainer[fragmentContainerId] = keys;
             return keys;
+        }
+
+        /// <summary>
+        /// The vanilla switch tracks that pick a pulse layer on a State Group. Found by asking which
+        /// tracks name the Group rather than from a table of ids, since there are nine per Group and
+        /// a table would go stale the moment a patch moved one. Ordered by id so a mod supplying
+        /// fewer clips than there are tracks distributes them the same way on every compile.
+        /// </summary>
+        public static List<CAkMusicTrack_V136> GetVanillaPulseTracks(IAudioRepository audioRepository, string stateGroupName)
+        {
+            var stateGroupId = WwiseHash.Compute(stateGroupName);
+
+            return audioRepository.GetHircs(AkBkHircType.Music_Track)
+                .Where(hirc => hirc.IsCA)
+                .OfType<CAkMusicTrack_V136>()
+                .Where(track => track.SwitchParams != null && track.SwitchParams.GroupId == stateGroupId)
+                .OrderBy(track => track.Id)
+                .ToList();
         }
 
         private HircItem GetVanillaHirc(uint id) => _audioRepository.GetHircs(id).FirstOrDefault(hirc => hirc.IsCA);

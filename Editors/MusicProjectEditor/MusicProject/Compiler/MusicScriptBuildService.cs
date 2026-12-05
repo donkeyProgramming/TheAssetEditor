@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,8 +7,10 @@ using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.GameFormats.MusicDat;
+using Editors.MusicProjectEditor.MusicProject.Models;
+using Editors.Audio.Shared.AudioProject.Compiler;
 
-namespace Editors.Audio.Shared.AudioProject.Compiler
+namespace Editors.MusicProjectEditor.MusicProject.Compiler
 {
     public interface IMusicScriptBuildService
     {

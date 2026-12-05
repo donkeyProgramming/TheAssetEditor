@@ -19,6 +19,10 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Shared.GameFormats.MusicDat;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.MusicProjectEditor.MusicProject;
+using Editors.MusicProjectEditor.MusicProject.Compiler;
+using Editors.MusicProjectEditor.MusicProject.Models;
 
 namespace Editors.MusicProjectEditor.ViewModels
 {
@@ -42,7 +46,7 @@ namespace Editors.MusicProjectEditor.ViewModels
         readonly IMusicVanillaReferenceService _musicVanillaReferenceService;
         readonly IAudioRepository _audioRepository;
 
-        AudioProjectFile? _audioProject;
+        MusicProjectFile? _audioProject;
         string _filePath = MusicAudioProjectService.ProjectFilePath;
 
         // What each slot is for, read off the game's own scripts the first time it is needed.
@@ -136,7 +140,7 @@ namespace Editors.MusicProjectEditor.ViewModels
 
         void ApplySnapshot(byte[] bytes, MusicSelection selection)
         {
-            _audioProject = JsonSerializer.Deserialize<AudioProjectFile>(Encoding.UTF8.GetString(bytes))!;
+            _audioProject = JsonSerializer.Deserialize<MusicProjectFile>(Encoding.UTF8.GetString(bytes))!;
             _audioProject.Music ??= new MusicProjectData();
             if (selection.EventName != null && selection.TreeNodeId is int nodeId)
                 _treeNodeToSelect = (selection.EventName, nodeId);
@@ -200,7 +204,7 @@ namespace Editors.MusicProjectEditor.ViewModels
         {
             try
             {
-                var audioProject = _audioProjectFileService.DeserialiseAudioProject(file);
+                var audioProject = _audioProjectFileService.DeserialiseAudioProject<MusicProjectFile>(file);
                 CurrentFile = file;
                 Show(audioProject, _packFileService.GetFullPath(file));
                 StatusText = $"{(audioProject.Music?.Cultures.Count ?? 0)} culture(s)";
@@ -212,7 +216,7 @@ namespace Editors.MusicProjectEditor.ViewModels
             }
         }
 
-        void Show(AudioProjectFile audioProject, string filePath)
+        void Show(MusicProjectFile audioProject, string filePath)
         {
             audioProject.Music ??= new MusicProjectData();
             _audioProject = audioProject;

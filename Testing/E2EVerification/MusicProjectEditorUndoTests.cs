@@ -6,6 +6,9 @@ using Editors.MusicProjectEditor.ViewModels;
 using Moq;
 using Shared.Core.PackFiles;
 using Shared.Core.Services;
+using Editors.MusicProjectEditor.MusicProject;
+using Editors.MusicProjectEditor.MusicProject.Compiler;
+using Editors.MusicProjectEditor.MusicProject.Models;
 
 namespace E2EVerification
 {
@@ -17,12 +20,12 @@ namespace E2EVerification
             dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.OK);
 
             var music = new Mock<IMusicAudioProjectService>();
-            music.Setup(x => x.CreateNew()).Returns(() => new AudioProjectFile
+            music.Setup(x => x.CreateNew()).Returns(() => new MusicProjectFile
             {
                 Music = new MusicProjectData { Cultures = [new MusicCulture { AudioState = "first" }, new MusicCulture { AudioState = "second" }] },
             });
-            music.Setup(x => x.RemoveCulture(It.IsAny<AudioProjectFile>(), It.IsAny<MusicCulture>()))
-                .Callback<AudioProjectFile, MusicCulture>((project, culture) => project.Music.Cultures.Remove(culture));
+            music.Setup(x => x.RemoveCulture(It.IsAny<MusicProjectFile>(), It.IsAny<MusicCulture>()))
+                .Callback<MusicProjectFile, MusicCulture>((project, culture) => project.Music.Cultures.Remove(culture));
 
             return new MusicProjectEditorViewModel(Mock.Of<IPackFileService>(), dialogs.Object, Mock.Of<IAudioProjectFileService>(), music.Object,
                 Mock.Of<IMusicScriptBuildService>(), Mock.Of<IMusicProjectCompilerService>(), Mock.Of<IMusicVanillaReferenceService>(), Mock.Of<IAudioRepository>(), null!);

@@ -15,13 +15,6 @@ namespace Editors.Shared.Core.ImportExport
             return isDdsFile;
         }
 
-        public static bool IsDdsMaterialFile(string fileName)
-        {
-            var isDdsFile = IsDdsFile(fileName);
-            var isMaterialFile = fileName.EndsWith("material", StringComparison.InvariantCultureIgnoreCase);
-            return isDdsFile && isMaterialFile;
-        }
-
         public static bool IsRmvFile(string fileName)
         {
             var isRmv = fileName.EndsWith(".rigid_model_v2", StringComparison.InvariantCultureIgnoreCase);

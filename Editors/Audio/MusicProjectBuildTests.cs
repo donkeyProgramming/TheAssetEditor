@@ -7,6 +7,10 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Settings;
 using Shared.GameFormats.MusicDat;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.MusicProjectEditor.MusicProject;
+using Editors.MusicProjectEditor.MusicProject.Compiler;
+using Editors.MusicProjectEditor.MusicProject.Models;
 
 namespace Test.Audio
 {
@@ -119,6 +123,25 @@ namespace Test.Audio
                 Assert.That(json, Does.Not.Contain("Music"));
                 Assert.That(json, Does.Not.Contain("Ams"));
                 Assert.That(json, Does.Not.Contain("StateGroupId"));
+            });
+        }
+
+        // The music data lives on MusicProjectFile, which the audio library only knows as an AudioProjectFile.
+        // Saving through the library's file service must still write it, after the project's own data, as
+        // .mproj files were written before it had its own type.
+        [Test]
+        public void AMusicProjectSavesItsMusicAfterTheAudioProject()
+        {
+            var audioProject = Service().CreateNew();
+            audioProject.Music.Cultures.Add(new MusicCulture { SubcultureKey = "test_culture" });
+
+            var reloaded = SaveAndReload(audioProject);
+            var json = System.Text.Encoding.UTF8.GetString(_packFileService.FindFile(MusicAudioProjectService.ProjectFilePath)!.DataSource.ReadData());
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(reloaded.Music.Cultures.Select(culture => culture.SubcultureKey), Is.EqualTo(new[] { "test_culture" }));
+                Assert.That(json.IndexOf("\"Music\""), Is.GreaterThan(json.IndexOf("\"AudioFiles\"")));
             });
         }
 
@@ -305,7 +328,7 @@ namespace Test.Audio
             });
         }
 
-        (IMusicAudioProjectService Service, AudioProjectFile AudioProject) ProjectWithABattleCulture()
+        (IMusicAudioProjectService Service, MusicProjectFile AudioProject) ProjectWithABattleCulture()
         {
             var service = Service();
             var audioProject = service.CreateNew();
@@ -317,12 +340,12 @@ namespace Test.Audio
 
         IMusicAudioProjectService Service() => _provider.GetRequiredService<IMusicAudioProjectService>();
 
-        AudioProjectFile SaveAndReload(AudioProjectFile audioProject)
+        MusicProjectFile SaveAndReload(MusicProjectFile audioProject)
         {
             const string filePath = MusicAudioProjectService.ProjectFilePath;
             var fileService = _provider.GetRequiredService<IAudioProjectFileService>();
             fileService.Save(audioProject, Path.GetFileName(filePath), filePath);
-            return fileService.DeserialiseAudioProject(_packFileService.FindFile(filePath));
+            return fileService.DeserialiseAudioProject<MusicProjectFile>(_packFileService.FindFile(filePath));
         }
 
         const string FirstWav = @"audio\wwise\first.wav";

@@ -45,6 +45,10 @@
         <li><b>Dds_to_NormalPng</b> - for a normal map: rebuilds the full direction from the game's two channels and saves
         an ordinary blue normal map.</li>
     </ul>
+    <p>A texture whose name contains <code>material_map</code> starts on <b>Dds_to_MaterialPng</b>, one whose name contains
+    <code>normal</code> on <b>Dds_to_NormalPng</b>, and any other on <b>Dds_to_Png</b>. Select <b>Browse</b> to choose
+    where to save. <b>Dds_to_Png</b> saves under the name you give; the other two save into the folder you pick, under
+    the texture's own name.</p>
     <p>The glTF importer converts these back when you bring a model in. See
     <a href="GltfImport.html">glTF/GLB Import</a>.</p>
 

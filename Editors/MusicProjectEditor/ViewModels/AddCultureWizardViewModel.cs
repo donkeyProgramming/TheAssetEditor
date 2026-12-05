@@ -3,6 +3,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Editors.Audio.Shared.AudioProject.Models;
 using Shared.GameFormats.MusicDat;
+using Editors.MusicProjectEditor.MusicProject.Models;
 
 namespace Editors.MusicProjectEditor.ViewModels
 {

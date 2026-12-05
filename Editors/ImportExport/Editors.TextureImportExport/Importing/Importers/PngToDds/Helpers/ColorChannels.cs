@@ -35,13 +35,6 @@ namespace Editors.TextureImportExport.Importing.Importers.PngToDds.Helpers
             a = (byte)(Math.Pow(rgbaFloat.W, gamma) * 255.0f);
         }
 
-        public static byte GammaComponent(byte c, float gamma)
-        {           
-            var processed = (byte) (Math.Pow( ((double)c/255.0f ), gamma) * 255.0f);
-
-            return processed;
-        }
-
 
 
         public float gamma_accurate_component(float linear_val)

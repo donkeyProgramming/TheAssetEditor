@@ -4,6 +4,7 @@ using Shared.GameFormats.Wwise;
 using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc.V136;
 using Shared.GameFormats.Wwise.Hirc.V136.Shared;
+using Editors.MusicProjectEditor.Wwise.Generators;
 
 namespace Test.Audio
 {

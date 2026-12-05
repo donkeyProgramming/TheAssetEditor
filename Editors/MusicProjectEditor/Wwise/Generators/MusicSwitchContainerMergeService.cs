@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -6,8 +7,11 @@ using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Shared.GameFormats.Wwise;
 using Shared.GameFormats.Wwise.Hirc.V136;
 using Shared.GameFormats.Wwise.Hirc.V136.Shared;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.MusicProjectEditor.MusicProject.Models;
+using Editors.Audio.Shared.Wwise.Generators;
 
-namespace Editors.Audio.Shared.Wwise.Generators
+namespace Editors.MusicProjectEditor.Wwise.Generators
 {
     /// <summary>
     /// One branch to add to a vanilla Music Switch container's decision tree. The State Group is

@@ -1,10 +1,15 @@
+#nullable disable
 using System;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Shared.GameFormats.Wwise.Hirc.V136;
 using Shared.GameFormats.Wwise.Hirc.V136.Shared;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.MusicProjectEditor.MusicProject.Models;
+using Editors.Audio.Shared.Wwise.Generators;
+using Editors.Audio.Shared.Wwise.Generators.Hirc.V136;
 
-namespace Editors.Audio.Shared.Wwise.Generators.Hirc.V136
+namespace Editors.MusicProjectEditor.Wwise.Generators.Hirc.V136
 {
     /// <summary>
     /// Builds the Music Segment for a piece of music, matching the vanilla shape recorded in

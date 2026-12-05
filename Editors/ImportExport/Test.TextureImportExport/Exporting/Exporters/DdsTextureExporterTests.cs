@@ -4,6 +4,10 @@ using System.Text;
 using Editors.TextureImportExport;
 using Editors.TextureImportExport.Exporting.Exporters.DdsToMaterialPng;
 using Editors.TextureImportExport.Exporting.Exporters.DdsToNormalPng;
+using Editors.TextureImportExport.Exporting.Exporters.DdsToPng;
+using Editors.TextureImportExport.Exporting.Presentation.DdsToMaterialPng;
+using Editors.TextureImportExport.Exporting.Presentation.DdsToNormalPng;
+using Editors.TextureImportExport.Exporting.Presentation.DdsToPng;
 using Moq;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
@@ -152,6 +156,43 @@ public sealed class DdsTextureExporterTests
         var expected = raw.Select(DecodePackedNormal).ToArray();
 
         Assert.That(actual.Select(pixel => pixel.ToArgb()), Is.EqualTo(expected.Select(pixel => pixel.ToArgb())));
+    }
+
+    [Test]
+    public void PlainExportSavesToThePathPickedInTheExportWindow()
+    {
+        // The export window passes the full path from its save dialog.
+        const string sourcePath = "textures/base_colour.dds";
+        var file = PackFile.CreateFromBytes(sourcePath, CreateA8R8G8B8Dds(new Pixel(17, 34, 201, 255)));
+        var capture = new CapturedImage();
+        var outputPath = Path.Combine(Path.GetTempPath(), "asset-host-textures", "picked_name.png");
+
+        new DdsToPngExporter(new Mock<IPackFileService>().Object, capture).Export(outputPath, file);
+
+        Assert.That(capture.Path, Is.EqualTo(outputPath));
+        Assert.That(ReadPixel(capture.PngData).R, Is.EqualTo(17));
+    }
+
+    [TestCase("wh3_main_x_material_map.dds", "Dds_to_MaterialPng")]
+    [TestCase("wh3_main_x_normal.dds", "Dds_to_NormalPng")]
+    [TestCase("wh3_main_x_base_colour.dds", "Dds_to_Png")]
+    [TestCase("wh3_main_x_mask.dds", "Dds_to_Png")]
+    public void ExportWindowPicksTheExporterThatFitsTheTexture(string fileName, string expectedExporter)
+    {
+        var packFileService = new Mock<IPackFileService>().Object;
+        var saveHandler = new CapturedImage();
+        IExporterViewModel[] exporters =
+        [
+            new DdsToPngExporterViewModel(new DdsToPngExporter(packFileService, saveHandler)),
+            new DdsToMaterialPngViewModel(new DdsToMaterialPngExporter(packFileService, saveHandler)),
+            new DdsToNormalPngViewModel(new DdsToNormalPngExporter(packFileService, saveHandler)),
+        ];
+        var window = new Editors.Shared.Core.ImportExport.Exporting.ExporterCoreViewModel(exporters);
+
+        window.Initialize(PackFile.CreateFromBytes(fileName, []));
+
+        Assert.That(window.PossibleExporters, Has.Count.EqualTo(3));
+        Assert.That(window.SelectedExporter!.DisplayName, Is.EqualTo(expectedExporter));
     }
 
     [Test]

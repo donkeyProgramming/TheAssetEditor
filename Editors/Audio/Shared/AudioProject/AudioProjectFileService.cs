@@ -16,6 +16,8 @@ namespace Editors.Audio.Shared.AudioProject
     {
         void Save(AudioProjectFile audioProject, string fileName, string filePath);
         AudioProjectFile DeserialiseAudioProject(PackFile packFile);
+        /// <summary>For a project type that extends <see cref="AudioProjectFile"/>, such as a music project.</summary>
+        T DeserialiseAudioProject<T>(PackFile packFile) where T : AudioProjectFile;
         AudioProjectFileServiceLoadResult Load(string fileName, string filePath);
         AudioProjectFileServiceLoadResult LoadFromDialog();
     }
@@ -34,7 +36,8 @@ namespace Editors.Audio.Shared.AudioProject
             var cleanedAudioProject = audioProject.Clean();
 
             var options = new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, WriteIndented = true };
-            var audioProjectJson = JsonSerializer.Serialize(cleanedAudioProject, options);
+            // By its runtime type, so a project type that extends AudioProjectFile keeps its own data.
+            var audioProjectJson = JsonSerializer.Serialize(cleanedAudioProject, cleanedAudioProject.GetType(), options);
 
             var packFile = PackFile.CreateFromASCII(fileName, audioProjectJson);
             _fileSaveService.Save(filePath, packFile.DataSource.ReadData(), false);
@@ -59,12 +62,13 @@ namespace Editors.Audio.Shared.AudioProject
             return null;
         }
 
-        public AudioProjectFile DeserialiseAudioProject(PackFile packFile)
+        public AudioProjectFile DeserialiseAudioProject(PackFile packFile) => DeserialiseAudioProject<AudioProjectFile>(packFile);
+
+        public T DeserialiseAudioProject<T>(PackFile packFile) where T : AudioProjectFile
         {
             var bytes = packFile.DataSource.ReadData();
             var audioProjectJson = Encoding.UTF8.GetString(bytes);
-            var audioProject = JsonSerializer.Deserialize<AudioProjectFile>(audioProjectJson);
-            return audioProject;
+            return JsonSerializer.Deserialize<T>(audioProjectJson);
         }
     }
 }

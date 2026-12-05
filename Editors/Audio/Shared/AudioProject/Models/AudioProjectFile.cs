@@ -14,9 +14,6 @@ namespace Editors.Audio.Shared.AudioProject.Models
         public List<StateGroup> StateGroups { get; set; } = [];
         public List<AudioFile> AudioFiles { get; set; } = [];
 
-        /// <summary>Only set in a music project (.mproj); null, and so not written, in an .aproj.</summary>
-        public MusicProjectData Music { get; set; }
-
         public static AudioProjectFile CreateNew(string language, string audioProjectNameWithoutExtension)
         {
             return new AudioProjectFile
@@ -97,7 +94,8 @@ namespace Editors.Audio.Shared.AudioProject.Models
             return stateGroups;
         }
 
-        public AudioProjectFile Clean()
+        /// <summary>A copy without empty items, as saved. A project type with more data overrides it to carry that data over.</summary>
+        public virtual AudioProjectFile Clean()
         {
             var cleanSoundBanks = SoundBanks
                 .Select(soundBank => soundBank.Clean())
@@ -109,9 +107,7 @@ namespace Editors.Audio.Shared.AudioProject.Models
                 .Where(stateGroup => stateGroup != null)
                 .ToList();
 
-            var clean = CreateFromExisting(Language, cleanSoundBanks, cleanStateGroups, AudioFiles);
-            clean.Music = Music?.Clean();
-            return clean;
+            return CreateFromExisting(Language, cleanSoundBanks, cleanStateGroups, AudioFiles);
         }
 
         public List<SoundBank> GetEditedActionEventSoundBanks()

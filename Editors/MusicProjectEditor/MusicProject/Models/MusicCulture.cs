@@ -1,8 +1,10 @@
+#nullable disable
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Serialization;
+using Editors.Audio.Shared.AudioProject.Models;
 
-namespace Editors.Audio.Shared.AudioProject.Models
+namespace Editors.MusicProjectEditor.MusicProject.Models
 {
     /// <summary>
     /// One culture the music project wires into the music scripts - what the Add Culture wizard

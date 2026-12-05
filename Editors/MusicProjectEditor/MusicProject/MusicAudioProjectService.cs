@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,8 +12,13 @@ using Editors.Audio.Shared.Storage;
 using Shared.Core.Misc;
 using Shared.GameFormats.Wwise;
 using Shared.GameFormats.Wwise.Enums;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.MusicProjectEditor.MusicProject.Factories;
+using Editors.MusicProjectEditor.MusicProject.Models;
+using Editors.MusicProjectEditor.Wwise.Generators;
+using Editors.Audio.Shared.AudioProject;
 
-namespace Editors.Audio.Shared.AudioProject
+namespace Editors.MusicProjectEditor.MusicProject
 {
     public record MusicCultureAddResult(
         IReadOnlyList<string> CreatedEvents,
@@ -36,7 +42,7 @@ namespace Editors.Audio.Shared.AudioProject
     public interface IMusicAudioProjectService
     {
         /// <summary>An empty music project, ready for cultures.</summary>
-        AudioProjectFile CreateNew();
+        MusicProjectFile CreateNew();
 
         /// <summary>Loads the game's audio data and the vanilla ids new items must not reuse, which
         /// takes a while, so a UI can start it early off the UI thread. Everything else here waits
@@ -47,18 +53,18 @@ namespace Editors.Audio.Shared.AudioProject
         /// the same Audio State and subculture key - or <paramref name="replacing"/>, when editing one
         /// changed either - is replaced in place, so adding it again updates it; events it no longer
         /// needs are removed, and ones it keeps keep their audio.</summary>
-        MusicCultureAddResult AddCulture(AudioProjectFile audioProject, MusicCulture musicCulture, MusicCulture replacing = null);
+        MusicCultureAddResult AddCulture(MusicProjectFile audioProject, MusicCulture musicCulture, MusicCulture replacing = null);
 
         /// <summary>Removes the culture, and with it every event and branch no other culture in the
         /// project still needs.</summary>
-        void RemoveCulture(AudioProjectFile audioProject, MusicCulture musicCulture);
+        void RemoveCulture(MusicProjectFile audioProject, MusicCulture musicCulture);
 
         /// <summary>The audio at the root of the event's <see cref="MusicTree"/>, in playlist order.</summary>
-        IReadOnlyList<AudioFile> GetAudio(AudioProjectFile audioProject, string eventName);
+        IReadOnlyList<AudioFile> GetAudio(MusicProjectFile audioProject, string eventName);
 
         /// <summary>Replaces the audio at the root of the event's <see cref="MusicTree"/> with the wavs at
         /// these pack paths, in playlist order.</summary>
-        void SetAudio(AudioProjectFile audioProject, string eventName, IReadOnlyList<string> wavPackFilePaths);
+        void SetAudio(MusicProjectFile audioProject, string eventName, IReadOnlyList<string> wavPackFilePaths);
 
         /// <summary>The event's decision tree, saying which of its audio plays when; null for an event
         /// that cannot carry audio of its own. An event that has none yet gets an empty root.
@@ -66,21 +72,21 @@ namespace Editors.Audio.Shared.AudioProject
         /// Every slot has one, though only the battle and campaign themes compile to a Wwise decision
         /// tree: the pulses and the fragments are laid out differently in the game, and their trees
         /// split by what those layouts tell apart - see <see cref="AmsMusicLayout"/>.</summary>
-        MusicTree GetTree(AudioProjectFile audioProject, string eventName);
+        MusicTree GetTree(MusicProjectFile audioProject, string eventName);
 
-        IReadOnlyList<AudioFile> GetNodeAudio(AudioProjectFile audioProject, string eventName, int nodeId);
+        IReadOnlyList<AudioFile> GetNodeAudio(MusicProjectFile audioProject, string eventName, int nodeId);
 
         /// <summary>Replaces one tree node's audio and regenerates the music it plays.</summary>
-        void SetNodeAudio(AudioProjectFile audioProject, string eventName, int nodeId, IReadOnlyList<string> wavPackFilePaths);
+        void SetNodeAudio(MusicProjectFile audioProject, string eventName, int nodeId, IReadOnlyList<string> wavPackFilePaths);
 
         /// <summary>Adds a branch for <paramref name="value"/> of <paramref name="level"/> under a node,
         /// which then splits on that level; null <paramref name="value"/> adds its "any other value"
         /// branch. A new branch has no audio, so it plays its parent's until it is given some.
         /// Returns its id.</summary>
-        int AddBranch(AudioProjectFile audioProject, string eventName, int parentNodeId, string level, string value);
+        int AddBranch(MusicProjectFile audioProject, string eventName, int parentNodeId, string level, string value);
 
         /// <summary>Removes a branch and everything below it. The root cannot be removed.</summary>
-        void RemoveBranch(AudioProjectFile audioProject, string eventName, int nodeId);
+        void RemoveBranch(MusicProjectFile audioProject, string eventName, int nodeId);
     }
 
     public class MusicAudioProjectService(
@@ -119,16 +125,14 @@ namespace Editors.Audio.Shared.AudioProject
         // will actually be compiled into.
         private static string Language => Wh3LanguageInformation.GetLanguageAsString(Wh3Language.Sfx);
 
-        public AudioProjectFile CreateNew()
+        public MusicProjectFile CreateNew()
         {
-            var audioProject = AudioProjectFile.CreateNew(Language, ProjectName);
-            audioProject.Music = new MusicProjectData();
-            return audioProject;
+            return MusicProjectFile.From(AudioProjectFile.CreateNew(Language, ProjectName), new MusicProjectData());
         }
 
         public Task WarmUpAsync() => Task.Run(EnsureVanillaIds);
 
-        public MusicCultureAddResult AddCulture(AudioProjectFile audioProject, MusicCulture musicCulture, MusicCulture replacing = null)
+        public MusicCultureAddResult AddCulture(MusicProjectFile audioProject, MusicCulture musicCulture, MusicCulture replacing = null)
         {
             ArgumentNullException.ThrowIfNull(audioProject);
             ArgumentNullException.ThrowIfNull(musicCulture);
@@ -181,7 +185,7 @@ namespace Editors.Audio.Shared.AudioProject
             return new MusicCultureAddResult(created, skipped);
         }
 
-        public void RemoveCulture(AudioProjectFile audioProject, MusicCulture musicCulture)
+        public void RemoveCulture(MusicProjectFile audioProject, MusicCulture musicCulture)
         {
             ArgumentNullException.ThrowIfNull(audioProject);
             ArgumentNullException.ThrowIfNull(musicCulture);
@@ -190,7 +194,7 @@ namespace Editors.Audio.Shared.AudioProject
             RemoveEventsNoCultureNeeds(audioProject);
         }
 
-        public IReadOnlyList<AudioFile> GetAudio(AudioProjectFile audioProject, string eventName)
+        public IReadOnlyList<AudioFile> GetAudio(MusicProjectFile audioProject, string eventName)
         {
             var soundBank = GetMusicSoundBank(audioProject);
             var setStateAction = GetSetStateAction(soundBank, eventName);
@@ -205,7 +209,7 @@ namespace Editors.Audio.Shared.AudioProject
                 : [];
         }
 
-        public void SetAudio(AudioProjectFile audioProject, string eventName, IReadOnlyList<string> wavPackFilePaths)
+        public void SetAudio(MusicProjectFile audioProject, string eventName, IReadOnlyList<string> wavPackFilePaths)
         {
             ArgumentNullException.ThrowIfNull(wavPackFilePaths);
 
@@ -222,7 +226,7 @@ namespace Editors.Audio.Shared.AudioProject
             SetNodeAudio(audioProject, eventName, GetTree(audioProject, eventName).Root.Id, wavPackFilePaths);
         }
 
-        public MusicTree GetTree(AudioProjectFile audioProject, string eventName)
+        public MusicTree GetTree(MusicProjectFile audioProject, string eventName)
         {
             var soundBank = GetMusicSoundBank(audioProject);
             var setStateAction = GetSetStateAction(soundBank, eventName);
@@ -242,13 +246,13 @@ namespace Editors.Audio.Shared.AudioProject
             return tree;
         }
 
-        public IReadOnlyList<AudioFile> GetNodeAudio(AudioProjectFile audioProject, string eventName, int nodeId)
+        public IReadOnlyList<AudioFile> GetNodeAudio(MusicProjectFile audioProject, string eventName, int nodeId)
         {
             var node = RequireNode(audioProject, eventName, nodeId, out _, out _);
             return GetAudioFiles(audioProject, node.AudioFileIds);
         }
 
-        public void SetNodeAudio(AudioProjectFile audioProject, string eventName, int nodeId, IReadOnlyList<string> wavPackFilePaths)
+        public void SetNodeAudio(MusicProjectFile audioProject, string eventName, int nodeId, IReadOnlyList<string> wavPackFilePaths)
         {
             ArgumentNullException.ThrowIfNull(wavPackFilePaths);
 
@@ -260,7 +264,7 @@ namespace Editors.Audio.Shared.AudioProject
             RegenerateTreeHierarchy(audioProject, soundBank, tree, audioFiles);
         }
 
-        public int AddBranch(AudioProjectFile audioProject, string eventName, int parentNodeId, string level, string value)
+        public int AddBranch(MusicProjectFile audioProject, string eventName, int parentNodeId, string level, string value)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(level);
 
@@ -289,7 +293,7 @@ namespace Editors.Audio.Shared.AudioProject
             return node.Id;
         }
 
-        public void RemoveBranch(AudioProjectFile audioProject, string eventName, int nodeId)
+        public void RemoveBranch(MusicProjectFile audioProject, string eventName, int nodeId)
         {
             var node = RequireNode(audioProject, eventName, nodeId, out var soundBank, out var tree);
             var parent = tree.GetParent(node)
@@ -305,7 +309,7 @@ namespace Editors.Audio.Shared.AudioProject
 
         private static bool HasTree(string stateGroupName) => Wh3MusicHierarchyInformation.CanCarryOwnAudio(stateGroupName);
 
-        private MusicTreeNode RequireNode(AudioProjectFile audioProject, string eventName, int nodeId, out SoundBank soundBank, out MusicTree tree)
+        private MusicTreeNode RequireNode(MusicProjectFile audioProject, string eventName, int nodeId, out SoundBank soundBank, out MusicTree tree)
         {
             tree = GetTree(audioProject, eventName)
                 ?? throw new InvalidOperationException($"'{eventName}' is not a music event with a decision tree.");
@@ -325,7 +329,7 @@ namespace Editors.Audio.Shared.AudioProject
         ///                   from the tree, since the tracks are the game's.
         ///   fragments       the whole hierarchy below the faction container - see <see cref="AmsFragment"/>.
         /// </summary>
-        private void RegenerateTreeHierarchy(AudioProjectFile audioProject, SoundBank soundBank, MusicTree tree, IEnumerable<AudioFile> newAudioFiles)
+        private void RegenerateTreeHierarchy(MusicProjectFile audioProject, SoundBank soundBank, MusicTree tree, IEnumerable<AudioFile> newAudioFiles)
         {
             // Taken before the old hierarchy goes, since that drops audio files nothing plays any more.
             var audioFilesById = audioProject.AudioFiles
@@ -397,7 +401,7 @@ namespace Editors.Audio.Shared.AudioProject
             return true;
         }
 
-        private List<AudioFile> GetOrCreateAudioFiles(AudioProjectFile audioProject, IReadOnlyList<string> wavPackFilePaths)
+        private List<AudioFile> GetOrCreateAudioFiles(MusicProjectFile audioProject, IReadOnlyList<string> wavPackFilePaths)
         {
             var usedSourceIds = new HashSet<uint>(_vanillaSourceIds);
             usedSourceIds.UnionWith(audioProject.GetAudioFileIds());
@@ -428,7 +432,7 @@ namespace Editors.Audio.Shared.AudioProject
         private static bool IsFor(string itemStateGroupName, string itemStateName, string stateGroupName, string stateName) =>
             itemStateName == stateName && itemStateGroupName == stateGroupName;
 
-        private static List<AudioFile> GetAudioFiles(AudioProjectFile audioProject, IEnumerable<uint> sourceIds)
+        private static List<AudioFile> GetAudioFiles(MusicProjectFile audioProject, IEnumerable<uint> sourceIds)
         {
             return sourceIds
                 .Distinct()
@@ -438,16 +442,16 @@ namespace Editors.Audio.Shared.AudioProject
         }
 
         // A project opened from an older or hand-made file may not have one yet.
-        private static MusicProjectData Music(AudioProjectFile audioProject) => audioProject.Music ??= new MusicProjectData();
+        private static MusicProjectData Music(MusicProjectFile audioProject) => audioProject.Music ??= new MusicProjectData();
 
-        private static SoundBank GetMusicSoundBank(AudioProjectFile audioProject) =>
+        private static SoundBank GetMusicSoundBank(MusicProjectFile audioProject) =>
             audioProject.SoundBanks.FirstOrDefault(soundBank => soundBank.GameSoundBank == Wh3SoundBank.GlobalMusic);
 
-        private static Models.Action GetSetStateAction(SoundBank soundBank, string eventName) =>
+        private static Editors.Audio.Shared.AudioProject.Models.Action GetSetStateAction(SoundBank soundBank, string eventName) =>
             soundBank?.GetActionEvent(eventName)?.Actions.FirstOrDefault(action => action.ActionType == AkActionType.SetState);
 
         // A saved project leaves out empty SoundBanks, so a reopened one may not have it.
-        private static SoundBank GetOrCreateMusicSoundBank(AudioProjectFile audioProject)
+        private static SoundBank GetOrCreateMusicSoundBank(MusicProjectFile audioProject)
         {
             var soundBank = GetMusicSoundBank(audioProject);
             if (soundBank != null)
@@ -459,7 +463,7 @@ namespace Editors.Audio.Shared.AudioProject
             return soundBank;
         }
 
-        private void AddMusicEvent(AudioProjectFile audioProject, SoundBank soundBank, string eventName, HashSet<uint> usedHircIds)
+        private void AddMusicEvent(MusicProjectFile audioProject, SoundBank soundBank, string eventName, HashSet<uint> usedHircIds)
         {
             if (!Wh3MusicEventInformation.TryResolveStateTarget(eventName, out var stateGroupName, out var stateName))
                 throw new InvalidOperationException(
@@ -483,7 +487,7 @@ namespace Editors.Audio.Shared.AudioProject
         /// State selected and the State itself, so removing or reshaping a culture leaves nothing
         /// behind for the compile to ship.
         /// </summary>
-        private static void RemoveEventsNoCultureNeeds(AudioProjectFile audioProject)
+        private static void RemoveEventsNoCultureNeeds(MusicProjectFile audioProject)
         {
             var soundBank = GetMusicSoundBank(audioProject);
             if (soundBank == null)
@@ -528,7 +532,7 @@ namespace Editors.Audio.Shared.AudioProject
         /// one variation, and the compile asks the tree which node plays in each and hands the track one
         /// of that node's wavs - see <see cref="Wwise.Generators.MusicSoundBankGeneratorService"/>.
         /// </summary>
-        private static void RegenerateAmsPulse(AudioProjectFile audioProject, SoundBank soundBank, MusicTree tree, Func<MusicTreeNode, List<AudioFile>> audioFilesOf)
+        private static void RegenerateAmsPulse(MusicProjectFile audioProject, SoundBank soundBank, MusicTree tree, Func<MusicTreeNode, List<AudioFile>> audioFilesOf)
         {
             var audioFiles = tree.GetNodes().SelectMany(audioFilesOf).DistinctBy(audioFile => audioFile.Id).ToList();
             if (audioFiles.Count == 0)
@@ -552,7 +556,7 @@ namespace Editors.Audio.Shared.AudioProject
         /// A Sound has one parent, so a node playing under two switches gets its Sounds twice.
         /// </summary>
         private void RegenerateAmsFragment(
-            AudioProjectFile audioProject, SoundBank soundBank, MusicTree tree, Func<MusicTreeNode, List<AudioFile>> audioFilesOf, uint fragmentContainerId)
+            MusicProjectFile audioProject, SoundBank soundBank, MusicTree tree, Func<MusicTreeNode, List<AudioFile>> audioFilesOf, uint fragmentContainerId)
         {
             var usedHircIds = GetUsedHircIds(audioProject);
             var amsFragment = new AmsFragment
@@ -632,7 +636,7 @@ namespace Editors.Audio.Shared.AudioProject
 
         /// <summary>Whatever the State selects, in every container that branches on it, and any
         /// audio file nothing else in the project plays.</summary>
-        private static void RemoveMusicBranch(AudioProjectFile audioProject, SoundBank soundBank, string stateGroupName, string stateName)
+        private static void RemoveMusicBranch(MusicProjectFile audioProject, SoundBank soundBank, string stateGroupName, string stateName)
         {
             Music(audioProject).AmsPulses.RemoveAll(amsPulse => IsFor(amsPulse.StateGroupName, amsPulse.StateName, stateGroupName, stateName));
 
@@ -661,14 +665,14 @@ namespace Editors.Audio.Shared.AudioProject
             RemoveUnplayedAudioFiles(audioProject);
         }
 
-        private static void RemoveUnplayedAudioFiles(AudioProjectFile audioProject)
+        private static void RemoveUnplayedAudioFiles(MusicProjectFile audioProject)
         {
             var playedSourceIds = Music(audioProject).GetDirectSourceIds().ToHashSet();
 
             audioProject.AudioFiles.RemoveAll(audioFile => audioFile.Sounds.Count == 0 && !playedSourceIds.Contains(audioFile.Id));
         }
 
-        private static void AddAudioFile(AudioProjectFile audioProject, AudioFile audioFile)
+        private static void AddAudioFile(MusicProjectFile audioProject, AudioFile audioFile)
         {
             if (audioProject.GetAudioFile(audioFile.Id) == null)
                 audioProject.AudioFiles.TryAdd(audioFile);
@@ -678,7 +682,7 @@ namespace Editors.Audio.Shared.AudioProject
         /// Registers the State the event selects, so it reaches the generated .dat. Vanilla States
         /// are already known to the game, so re-adding one would only produce a duplicate.
         /// </summary>
-        private void AddStateToStateGroup(AudioProjectFile audioProject, string stateGroupName, string stateName)
+        private void AddStateToStateGroup(MusicProjectFile audioProject, string stateGroupName, string stateName)
         {
             var stateGroup = audioProject.GetStateGroup(stateGroupName);
 
@@ -705,7 +709,7 @@ namespace Editors.Audio.Shared.AudioProject
         /// <summary>The reverse of <see cref="AddStateToStateGroup"/>, for a State no remaining event
         /// sets. A State is registered in more than one Group for some events, so each Group keeps it
         /// while any remaining event would still register it there.</summary>
-        private static void RemoveStateFromStateGroups(AudioProjectFile audioProject, SoundBank soundBank, string stateGroupName, string stateName)
+        private static void RemoveStateFromStateGroups(MusicProjectFile audioProject, SoundBank soundBank, string stateGroupName, string stateName)
         {
             foreach (var stateGroupToRegisterIn in Wh3StateGroupInformation.GetStateGroupsToRegisterIn(stateGroupName))
             {
@@ -722,7 +726,7 @@ namespace Editors.Audio.Shared.AudioProject
 
         /// <summary>The same set <see cref="IdGenerator.GetUsedHircIds"/> builds, from the vanilla
         /// ids fetched once rather than every time, plus the music's own.</summary>
-        private HashSet<uint> GetUsedHircIds(AudioProjectFile audioProject)
+        private HashSet<uint> GetUsedHircIds(MusicProjectFile audioProject)
         {
             var usedHircIds = new HashSet<uint>(_vanillaHircIds);
             usedHircIds.UnionWith(audioProject.GetGeneratableItemIds());

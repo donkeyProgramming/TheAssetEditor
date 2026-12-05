@@ -2,6 +2,7 @@ using System.Windows;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.MusicProjectEditor.ViewModels;
 using Shared.GameFormats.MusicDat;
+using Editors.MusicProjectEditor.MusicProject.Models;
 
 namespace Editors.MusicProjectEditor.Views
 {
