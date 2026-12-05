@@ -112,10 +112,17 @@ namespace Test.AnimatioReTarget
 
         private void Step4_GenerateAnimation(AssetEditorTestRunner runner, AnimationRetargetEditor editor)
         {
+            var source = editor.GetSceneObjectFromId(AnimationRetargetIds.Source).Data;
+            var generated = editor.GetSceneObjectFromId(AnimationRetargetIds.Generated).Data;
+            Assert.That(generated.AnimationClip, Is.Null, "precondition: nothing generated yet");
+
             editor.UpdateAnimation();
 
-            // Check anim click
-            // Check player
+            // The source's animation, remapped onto the target's (humanoid01e) skeleton
+            var clip = generated.AnimationClip;
+            Assert.That(clip, Is.Not.Null);
+            Assert.That(clip.DynamicFrames, Has.Count.EqualTo(source.AnimationClip.DynamicFrames.Count));
+            Assert.That(clip.DynamicFrames[0].Position, Has.Count.EqualTo(generated.Skeleton.BoneCount));
         }
 
         private void Step5_UpdateAnimationSettingsAndGenerateAnimation(AssetEditorTestRunner runner, AnimationRetargetEditor editor, IPackFileContainer outputPackFile)
