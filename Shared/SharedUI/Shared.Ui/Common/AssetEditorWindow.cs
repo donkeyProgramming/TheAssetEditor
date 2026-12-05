@@ -27,6 +27,14 @@ namespace WindowHandling
             Deactivated += AssetEdWindow_Deactivated;
         }
 
+        // For a window that is already open: restores it if it was minimized and puts it in front
+        public void BringToFront()
+        {
+            if (WindowState == WindowState.Minimized)
+                WindowState = WindowState.Normal;
+            Activate();
+        }
+
         private void AssetEdWindow_Deactivated(object? sender, EventArgs e)
         {
             if (AlwaysOnTop && sender != null)

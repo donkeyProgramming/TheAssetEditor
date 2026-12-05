@@ -22,9 +22,9 @@ namespace Editors.CscEditor
             serviceCollection.AddScoped<CscPlaybackContext>();
             serviceCollection.AddScoped<CscSceneGraphBuilder>();
 
-            // Game components (picked up by IComponentInserter)
-            RegisterGameComponent<CscAnimationComponent>(serviceCollection);
-            RegisterGameComponent<CscGizmoComponent>(serviceCollection);
+            // Game components for this editor's 3D view only (picked up by IComponentInserter)
+            RegisterEditorGameComponent<CscEditorViewModel, CscAnimationComponent>(serviceCollection);
+            RegisterEditorGameComponent<CscEditorViewModel, CscGizmoComponent>(serviceCollection);
         }
 
         public override void RegisterTools(IEditorDatabase editorDatabase)

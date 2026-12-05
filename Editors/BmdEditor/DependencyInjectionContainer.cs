@@ -34,8 +34,8 @@ namespace Editors.BmdEditor
             serviceCollection.AddScoped<SelectionManager>();
             serviceCollection.AddScoped<BmdElementLoader>();
 
-            // Game components (picked up by IComponentInserter)
-            RegisterGameComponent<BmdGizmoComponent>(serviceCollection);
+            // Game components for this editor's 3D view only (picked up by IComponentInserter)
+            RegisterEditorGameComponent<BmdEditorViewModel, BmdGizmoComponent>(serviceCollection);
 
             serviceCollection.AddScoped<ExportBmdAsTerryProjectCommand>();
             serviceCollection.AddSingleton<IPackFileContextMenuRegistration, BmdPackFileContextMenuRegistration>();

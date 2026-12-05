@@ -5,7 +5,7 @@ using Shared.Ui.Common.MenuSystem;
 
 namespace Editors.KitbasherEditor.ChildEditors.PhotoStudio
 {
-    internal class OpenPhotoStudioCommand : IScopedKitbasherUiCommand
+    internal class OpenPhotoStudioCommand : IScopedKitbasherUiCommand, IDisposable
     {
         private readonly IAbstractFormFactory<PhotoStudioWindow> _windowFactory;
         PhotoStudioWindow? _windowInstance;
@@ -31,7 +31,7 @@ namespace Editors.KitbasherEditor.ChildEditors.PhotoStudio
             }
             else
             {
-                _windowInstance.BringIntoView();
+                _windowInstance.BringToFront();
             }
         }
 

@@ -84,7 +84,6 @@ namespace Editors.KitbasherEditor
             serviceCollection.AddTransient<SkinWrapRiggingCommand>();
 
             // PhotoStudio
-            serviceCollection.AddTransient<OpenPhotoStudioCommand>();
             serviceCollection.AddScoped<PhotoStudioViewModel>();
             RegisterWindow<PhotoStudioWindow>(serviceCollection);
 

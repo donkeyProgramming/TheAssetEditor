@@ -1,6 +1,8 @@
-﻿using System.Collections.Generic;
+﻿using System;
 using GameWorld.Core.WpfWindow;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework;
+using Shared.Core.ToolCreation;
 
 namespace GameWorld.Core.Components
 {
@@ -9,22 +11,32 @@ namespace GameWorld.Core.Components
         void Execute();
     }
 
-    public class ComponentInserter : IComponentInserter
+    // Adds the shared components, plus those registered for the editor that owns the scope
+    // (DependencyContainer.RegisterEditorGameComponent). Every scope builds this to tell it its owner,
+    // so it resolves the game and the components only when an editor calls Execute.
+    public class ComponentInserter : IComponentInserter, IScopeOwnerAware
     {
-        private readonly IWpfGame _wpfGame;
-        private readonly IEnumerable<IGameComponent> _components;
+        private readonly IServiceProvider _serviceProvider;
+        private Type? _scopeOwner;
 
-        public ComponentInserter(IWpfGame wpfGame, IEnumerable<IGameComponent> components)
+        public ComponentInserter(IServiceProvider serviceProvider)
         {
-            _wpfGame = wpfGame;
-            _components = components;
+            _serviceProvider = serviceProvider;
         }
+
+        public void SetScopeOwner(Type ownerType) => _scopeOwner = ownerType;
 
         public void Execute()
         {
-            _wpfGame.ForceEnsureCreated();
-            foreach (var component in _components)
-                _wpfGame.AddComponent(component);
+            var wpfGame = _serviceProvider.GetRequiredService<IWpfGame>();
+            wpfGame.ForceEnsureCreated();
+            foreach (var component in _serviceProvider.GetServices<IGameComponent>())
+                wpfGame.AddComponent(component);
+
+            if (_scopeOwner == null)
+                return;
+            foreach (var component in _serviceProvider.GetKeyedServices<IGameComponent>(_scopeOwner))
+                wpfGame.AddComponent(component);
         }
     }
 }

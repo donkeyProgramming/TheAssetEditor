@@ -845,33 +845,6 @@
   "AnimationPack.ContextMenu.Remove": "Remove",
   "AnimationPack.ContextMenu.CopyFullPath": "Copy Full Path",
 
-  "FbxSettings.SkeletonFile": "Skeleton File:",
-  "FbxSettings.SkeletonName": "Skeleton Name:",
-  "FbxSettings.BrowseAnim": "Browse .ANIM...",
-  "FbxSettings.AttemptAutoRig": "Attemp Auto-Rig",
-  "FbxSettings.Import": "Import",
-  "FbxSettings.Cancel": "Cancel",
-  "FbxSettings.NotImplementedYet": "Not implemented yet",
-  "FbxSettings.Tooltips.SkeletonNameLine1": "Skeleton name stored in .FBX File",
-  "FbxSettings.Tooltips.SkeletonNameLine2": "Used in the .rigid_model_v2",
-  "FbxSettings.Tooltips.SkeletonNameLine3": "Enter name manually if needed.",
-
-  "FbxFileInfo.Header": "File Info",
-  "FbxFileInfo.FileName": "File Name",
-  "FbxFileInfo.SdkVersion": "Sdk Version",
-  "FbxFileInfo.Units": "Units",
-  "FbxFileInfo.NodeCount": "NodeCount",
-  "FbxFileInfo.MeshCount": "Mesh Count",
-  "FbxFileInfo.MaterialCount": "Material Count",
-  "FbxFileInfo.AnimationCount": "Animation Count",
-  "FbxFileInfo.BoneCount": "Bone Count",
-  "FbxFileInfo.DeformationData": "Derformation Data",
-
-  "FbxAnimationPanel.Header": "Animations Info",
-  "FbxAnimationPanel.ApplyWeighting": "Apply Weighting",
-  "FbxAnimationPanel.Skeleton": "Skeleton",
-  "FbxAnimationPanel.Browse": "Browse...",
-
   "Dialog.Filter.Browse": "Browse",
   "Dialog.Filter.Hide": "Hide",
 
@@ -1189,8 +1162,6 @@
   "KitbashTool.BloodView.BloodMapTexture": "Texture - Blood map",
 
   "AnimationReTarget.BoneSettings.Title": "Bone settings:",
-  "FbxSettingsDialog.Import": "Import",
-  "FbxSettingsDialog.Cancel": "Cancel",
 
   "PackFileCache.InvalidReason.Title": "Cache Rebuild Required",
   "PackFileCache.InvalidReason.NotFound": "No cache found for {0}. Building cache for the first time - this may take a moment.",
