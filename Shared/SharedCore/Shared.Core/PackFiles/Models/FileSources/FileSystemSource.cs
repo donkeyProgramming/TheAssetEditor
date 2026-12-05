@@ -42,9 +42,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
         public byte[] PeekData(int size)
         {
             using var reader = new BinaryReader(new FileStream(_filepath, FileMode.Open));
-            var output = new byte[size];
-            reader.Read(output, 0, size);
-            return output;
+            return reader.ReadBytes(size);
         }
 
         public ByteChunk ReadDataAsChunk() => new ByteChunk(ReadData());

@@ -17,7 +17,7 @@ All fixed (2026-12-05); the commits say why each was fixed the way it was. Left 
 
 Second pass (2026-12-05, branch test-audit-leftovers): the Tools-menu TestCaseSources list editors without booting a runner, the last type-compare in MetaDataEditorMultiSelectTests compares instances, every test PackFileService fails on a message box, SkeletonAnimationLookUpHelperTests holds a real load instead of using reflection, a PackFileContainer save has a passing test, SimpleSystemFolderContainerFactory is renamed FolderSnapshotContainerFactory (it is a snapshot on purpose), and CI uses setup-dotnet@v4.
 
-Found while fixing, not fixed: `MemorySource.PeekData(size)` throws for data shorter than `size`. SkeletonAnimationLookUpHelper peeks 100 bytes of every in-memory .anim, and nothing catches the throw, so one short in-memory .anim stops the initial skeleton index at its pack, and every lookup that waits for that index rethrows the exception.
+Found while fixing, and fixed: `MemorySource.PeekData(size)` threw for data shorter than `size`. SkeletonAnimationLookUpHelper peeks 100 bytes of every in-memory .anim, and nothing caught the throw, so one short in-memory .anim stopped the initial skeleton index at its pack, and every lookup that waited for that index rethrew the exception. PeekData now gives at most the file's own bytes in every source, and the initial load logs and skips a pack it can't index.
 
 Status:
 - Shared.CoreTest, ByteParsingTest, Shared.UiTest, Testing\Shared, CI: done (below)

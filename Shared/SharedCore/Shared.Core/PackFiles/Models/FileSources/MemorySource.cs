@@ -20,12 +20,8 @@ namespace Shared.Core.PackFiles.Models.FileSources
             return _data;
         }
 
-        public byte[] PeekData(int size)
-        {
-            var output = new byte[size];
-            Array.Copy(_data, 0, output, 0, size);
-            return output;
-        }
+        /// <summary>The first <paramref name="size"/> bytes, or the whole file if it is shorter.</summary>
+        public byte[] PeekData(int size) => _data[..Math.Min(size, _data.Length)];
 
         public ByteChunk ReadDataAsChunk() => new ByteChunk(ReadData());
 
