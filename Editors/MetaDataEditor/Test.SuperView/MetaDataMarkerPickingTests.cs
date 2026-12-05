@@ -43,15 +43,13 @@ public sealed class MetaDataMarkerPickingTests
     }
 
     [Test]
-    public void Pick_IgnoresHiddenOrRemovedMarkersAndKeepsFarMarkersUsable()
+    public void Pick_IgnoresHiddenMarkersAndKeepsFarMarkersUsable()
     {
+        // The hidden marker sits on the ray, so it would win if it were picked
         var hidden = CreateCandidate(
             new Vector3(0, 0, 2),
             stableOrder: 0,
             isVisible: false);
-        var removed = CreateCandidate(
-            new Vector3(0, 0, 3),
-            stableOrder: 1);
         var current = CreateCandidate(
             new Vector3(0.5f, 0, 100),
             stableOrder: 2);
@@ -62,11 +60,7 @@ public sealed class MetaDataMarkerPickingTests
             [hidden, current],
             useAngularTolerance: true);
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(hit?.Candidate, Is.SameAs(current));
-            Assert.That(hit?.Candidate, Is.Not.SameAs(removed));
-        });
+        Assert.That(hit?.Candidate, Is.SameAs(current));
     }
 
     [Test]
