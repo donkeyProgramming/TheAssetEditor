@@ -7,6 +7,11 @@ using GameWorld.Core.Services;
 using Moq;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Models.Containers;
+using Shared.Core.PackFiles.Models.FileSources;
+using Shared.GameFormats.Animation;
+using Shared.GameFormats.RigidModel.Transforms;
+using Shared.TestUtility;
 using SharpGLTF.Geometry;
 using SharpGLTF.Geometry.VertexTypes;
 
@@ -55,4 +60,80 @@ internal static class GltfTestHelpers
             });
         return new GltfImporter(packFileService.Object, Mock.Of<ISkeletonAnimationLookUpHelper>(), new RmvMaterialBuilder());
     }
+
+    // An importer over the Karl test pack that writes into the settings' destination
+    public static GltfImporter CreateImporter() => new(
+        PackFileSerivceTestHelper.Create(TestData.InputPack),
+        Mock.Of<ISkeletonAnimationLookUpHelper>(),
+        new RmvMaterialBuilder());
+
+    // A destination already holding models\existing.bin, for checking a failed import leaves it alone
+    public static PackFileContainer CreateDestinationWithExistingFile(
+        out PackFile existingFile)
+    {
+        var destination = PackFileContainer.CreatePackFile("test");
+        existingFile = new PackFile("existing.bin", new MemorySource([7, 8, 9]));
+        destination.FileList[@"models\existing.bin"] = existingFile;
+        return destination;
+    }
+
+    public static void AssertDestinationUnchanged(
+        PackFileContainer destination,
+        PackFile existingFile)
+    {
+        Assert.That(destination.FileList, Has.Count.EqualTo(1));
+        Assert.That(destination.FileList[@"models\existing.bin"], Is.SameAs(existingFile));
+        Assert.That(existingFile.DataSource.ReadData(), Is.EqualTo(new byte[] { 7, 8, 9 }));
+    }
+
+    // A four-bone humanoid01 skeleton (root, two toes, head) whose head is height above the root
+    public static AnimationFile CreateHumanoidSkeleton(float height = 2)
+    {
+        var frame = new AnimationFile.Frame
+        {
+            Transforms =
+            [
+                new RmvVector3(0, 0, 0),
+                new RmvVector3(-0.25f, 0, 0),
+                new RmvVector3(0.25f, 0, 0),
+                new RmvVector3(0, height, 0),
+            ],
+            Quaternion = Enumerable.Repeat(
+                new RmvVector4(0, 0, 0, 1),
+                4).ToList(),
+        };
+        var part = new AnimationFile.AnimationPart
+        {
+            DynamicFrames = [frame, CloneFrame(frame)],
+        };
+        for (var boneIndex = 0; boneIndex < 4; boneIndex++)
+        {
+            part.TranslationMappings.Add(new AnimationFile.AnimationBoneMapping(boneIndex));
+            part.RotationMappings.Add(new AnimationFile.AnimationBoneMapping(boneIndex));
+        }
+
+        return new AnimationFile
+        {
+            Header = new AnimationFile.AnimationHeader
+            {
+                Version = 7,
+                SkeletonName = "humanoid01",
+                AnimationTotalPlayTimeInSec = 0.1f,
+            },
+            Bones =
+            [
+                new AnimationFile.BoneInfo { Id = 0, ParentId = -1, Name = "root" },
+                new AnimationFile.BoneInfo { Id = 1, ParentId = 0, Name = "toe_left_0" },
+                new AnimationFile.BoneInfo { Id = 2, ParentId = 0, Name = "toe_right_0" },
+                new AnimationFile.BoneInfo { Id = 3, ParentId = 0, Name = "head" },
+            ],
+            AnimationParts = [part],
+        };
+    }
+
+    public static AnimationFile.Frame CloneFrame(AnimationFile.Frame frame) => new()
+    {
+        Transforms = frame.Transforms.ToList(),
+        Quaternion = frame.Quaternion.ToList(),
+    };
 }
