@@ -1,6 +1,6 @@
 using Shared.GameFormats.MusicDat;
 
-namespace Test.Audio
+namespace Test.MusicProjectEditor
 {
     // Coverage for campaign_music.dat / battle_music.dat: the container parse/write and
     // the bytecode disassembly of the embedded music script.

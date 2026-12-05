@@ -10,7 +10,7 @@ using Editors.MusicProjectEditor.GameInformation;
 using Editors.MusicProjectEditor.MusicProject.Models;
 using Editors.MusicProjectEditor.Wwise.Generators;
 
-namespace Test.Audio
+namespace Test.MusicProjectEditor
 {
     // Adding a culture to the adaptive music system's pulse layers. The shape asserted here was read
     // out of the shipped banks (October 2026): sixteen

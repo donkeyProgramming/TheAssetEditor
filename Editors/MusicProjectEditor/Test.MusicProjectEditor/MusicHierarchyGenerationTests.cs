@@ -9,7 +9,7 @@ using Editors.MusicProjectEditor.GameInformation;
 using Editors.MusicProjectEditor.MusicProject.Models;
 using Editors.MusicProjectEditor.Wwise.Generators.Hirc.V136;
 
-namespace Test.Audio
+namespace Test.MusicProjectEditor
 {
     // The shape asserted here is the vanilla one, read out of the shipped banks and
     // recorded in Wh3MusicHierarchyInformation. The round-trip checks

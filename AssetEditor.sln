@@ -39,7 +39,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Editors.TextureEditor", "Ed
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Editors.Audio", "Editors\Audio\Editors.Audio.csproj", "{410AC3F4-021C-4993-BCCA-1810D153075D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Test.Audio", "Editors\Audio\Test.Audio.csproj", "{5597E9B9-8BEF-407B-A72F-F9D05A540EB5}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Test.Audio", "Editors\Audio\Test.Audio\Test.Audio.csproj", "{5597E9B9-8BEF-407B-A72F-F9D05A540EB5}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Editors.RiderAnimationEditor", "Editors\RiderAnimationEditor\Editors.RiderAnimationEditor.csproj", "{F513A090-CC3F-4DB4-8332-50EB3FDA5A37}"
 EndProject
@@ -173,6 +173,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Editors.AudioEditor", "Editors\AudioEditor\Editors.AudioEditor.csproj", "{28FCD3B2-2BF9-44F0-8F9F-1EF6BBBF83E7}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Editors.AudioExplorer", "Editors\AudioExplorer\Editors.AudioExplorer.csproj", "{1EF81F2A-0E3B-4EE4-84E1-BE6EBF7C6320}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Test.MusicProjectEditor", "Editors\MusicProjectEditor\Test.MusicProjectEditor\Test.MusicProjectEditor.csproj", "{E7B4E277-2B37-44F0-A840-3C1C72724F33}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -892,6 +894,18 @@ Global
 		{1EF81F2A-0E3B-4EE4-84E1-BE6EBF7C6320}.Release|x64.Build.0 = Release|Any CPU
 		{1EF81F2A-0E3B-4EE4-84E1-BE6EBF7C6320}.Release|x86.ActiveCfg = Release|Any CPU
 		{1EF81F2A-0E3B-4EE4-84E1-BE6EBF7C6320}.Release|x86.Build.0 = Release|Any CPU
+		{E7B4E277-2B37-44F0-A840-3C1C72724F33}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E7B4E277-2B37-44F0-A840-3C1C72724F33}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E7B4E277-2B37-44F0-A840-3C1C72724F33}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{E7B4E277-2B37-44F0-A840-3C1C72724F33}.Debug|x64.Build.0 = Debug|Any CPU
+		{E7B4E277-2B37-44F0-A840-3C1C72724F33}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{E7B4E277-2B37-44F0-A840-3C1C72724F33}.Debug|x86.Build.0 = Debug|Any CPU
+		{E7B4E277-2B37-44F0-A840-3C1C72724F33}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E7B4E277-2B37-44F0-A840-3C1C72724F33}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E7B4E277-2B37-44F0-A840-3C1C72724F33}.Release|x64.ActiveCfg = Release|Any CPU
+		{E7B4E277-2B37-44F0-A840-3C1C72724F33}.Release|x64.Build.0 = Release|Any CPU
+		{E7B4E277-2B37-44F0-A840-3C1C72724F33}.Release|x86.ActiveCfg = Release|Any CPU
+		{E7B4E277-2B37-44F0-A840-3C1C72724F33}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -973,6 +987,7 @@ Global
 		{C604EFA6-DAD4-45A3-9AC3-7EA2D722C969} = {3123DC8F-5FAD-45A9-8DCC-7C5E0E61FAEB}
 		{28FCD3B2-2BF9-44F0-8F9F-1EF6BBBF83E7} = {4D35FFE2-8490-4694-8981-654016F2BD3D}
 		{1EF81F2A-0E3B-4EE4-84E1-BE6EBF7C6320} = {4D35FFE2-8490-4694-8981-654016F2BD3D}
+		{E7B4E277-2B37-44F0-A840-3C1C72724F33} = {733340D1-E911-38CD-0E7F-95ABCE332DBD}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {AB5968F3-98ED-4AFF-98EA-0DBEDCACADF2}

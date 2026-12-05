@@ -6,7 +6,7 @@ using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 
-namespace Test.Audio
+namespace Test.MusicProjectEditor
 {
     // Shared plumbing for the audio tests that read real game data: opens a shipped .pack through the
     // app's own container loader rather than re-reading the format by hand, so what the tests see is

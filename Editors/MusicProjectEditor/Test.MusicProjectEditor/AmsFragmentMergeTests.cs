@@ -6,7 +6,7 @@ using Shared.GameFormats.Wwise.Hirc.V136;
 using Shared.GameFormats.Wwise.Hirc.V136.Shared;
 using Editors.MusicProjectEditor.Wwise.Generators;
 
-namespace Test.Audio
+namespace Test.MusicProjectEditor
 {
     // Adding a culture to the ambient fragments Switch container. The shape asserted here was read
     // out of campaign_music__core.bnk (October 2026):

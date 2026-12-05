@@ -4,7 +4,7 @@ using Editors.Audio.Shared.AudioProject.Models;
 using Editors.MusicProjectEditor.MusicProject.Factories;
 using Editors.MusicProjectEditor.MusicProject.Models;
 
-namespace Test.Audio
+namespace Test.MusicProjectEditor
 {
     // The hierarchy a music branch points at, as built when a modder picks wavs for a music Action
     // Event. Everything here has to be reproducible from the audio project alone, since the project

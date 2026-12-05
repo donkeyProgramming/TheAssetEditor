@@ -5,7 +5,7 @@ using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
 using Shared.GameFormats.MusicDat;
 
-namespace Test.Audio
+namespace Test.MusicProjectEditor
 {
     // battle_music.dat and campaign_music.dat as the installed game loads them, so the music script
     // tests always check the current build rather than a copy that goes stale with each game update.

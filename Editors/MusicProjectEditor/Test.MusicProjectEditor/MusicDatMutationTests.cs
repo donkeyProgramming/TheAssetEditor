@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Shared.GameFormats.MusicDat;
 
-namespace Test.Audio
+namespace Test.MusicProjectEditor
 {
     // Coverage for the two pieces that let the editor change a music script rather than
     // only read one: the code splice with its address relocation, and the culture chain
@@ -143,16 +143,17 @@ namespace Test.Audio
         [TestCase("campaign_music.dat")]
         public void AddingManyCulturesStaysValid(string name)
         {
+            const int cultures = 5;
             var file = Load(name);
 
-            for (var i = 0; i < 5; i++)
+            for (var i = 0; i < cultures; i++)
             {
                 var problems = MusicDatCultureWiring.AddCulture(file, $"{NewSubcultureKey}_{i}",
                     $"{NewMusicalCulture}{i}", JustThisSlot(PrimarySlot(file, name)));
                 Assert.That(problems, Is.Empty, $"iteration {i}: {string.Join("\n", problems)}");
             }
 
-            Assert.That(RequireChain(file).Cases.Count(c => c.MatchKey.StartsWith(NewSubcultureKey)), Is.EqualTo(5));
+            Assert.That(RequireChain(file).Cases.Count(c => c.MatchKey.StartsWith(NewSubcultureKey)), Is.EqualTo(cultures));
         }
 
         // Patching everything is the default the wizard offers, and the case most likely to go

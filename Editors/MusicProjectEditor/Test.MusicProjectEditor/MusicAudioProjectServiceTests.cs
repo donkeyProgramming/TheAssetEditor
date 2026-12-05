@@ -1,7 +1,7 @@
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.MusicProjectEditor.GameInformation;
 
-namespace Test.Audio
+namespace Test.MusicProjectEditor
 {
     // Pins the event-name to State Group mapping the wizard depends on. The pairings were read
     // out of the shipped banks, not inferred from the names.
