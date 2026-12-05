@@ -5,6 +5,7 @@ using GameWorld.Core.Components.Input;
 using GameWorld.Core.Services;
 using GameWorld.Core.WpfWindow;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
@@ -159,32 +160,26 @@ namespace Test.TestingUtility.Shared
 
         void MockServices(IServiceCollection services)
         {
-            // Find a way to disable the whole rendering loop, we dont want it! 
-
-            var gameDescriptor = new ServiceDescriptor(typeof(IWpfGame), typeof(WpfGame), ServiceLifetime.Scoped);
-            services.Remove(gameDescriptor);
-            services.AddScoped<IWpfGame, WpfGameMock>();
-
-            var keyboardDescriptor = new ServiceDescriptor(typeof(IKeyboardComponent), typeof(KeyboardComponent), ServiceLifetime.Scoped);
-            services.Remove(keyboardDescriptor);
-            services.AddScoped(x => new Mock<IKeyboardComponent>().Object);
-
-            var mouseDescriptor = new ServiceDescriptor(typeof(IMouseComponent), typeof(MouseComponent), ServiceLifetime.Scoped);
-            services.Remove(mouseDescriptor);
-            services.AddScoped(x => new Mock<IMouseComponent>().Object);
-
-            var windowsd = new ServiceDescriptor(typeof(IWindowsKeyboard), typeof(WindowKeyboard), ServiceLifetime.Scoped);
-            services.Remove(mouseDescriptor);
-            services.AddScoped<IWindowsKeyboard>(x => new TestKeyboard());
-
-            var fileaccess = new ServiceDescriptor(typeof(ISystemFolderContainerFactory), typeof(SystemFolderContainerFactory), ServiceLifetime.Singleton);
-            services.Remove(fileaccess);
-            services.AddScoped<ISystemFolderContainerFactory>(x => new SimpleSystemFolderContainerFactory());
+            Replace<IWpfGame>(services, _ => new WpfGameMock());
+            Replace<IKeyboardComponent>(services, _ => new Mock<IKeyboardComponent>().Object);
+            Replace<IMouseComponent>(services, _ => new Mock<IMouseComponent>().Object);
+            Replace<IWindowsKeyboard>(services, _ => new TestKeyboard());
+            Replace<ISystemFolderContainerFactory>(services, _ => new SimpleSystemFolderContainerFactory());
 
             Dialogs = new Mock<IStandardDialogs>();
-            var dialogDescriptor = new ServiceDescriptor(typeof(IStandardDialogs), typeof(StandardDialogs), ServiceLifetime.Scoped);
-            services.Remove(dialogDescriptor);
-            services.AddScoped(x => Dialogs.Object);
+            Replace<IStandardDialogs>(services, _ => Dialogs.Object);
+        }
+
+        // Takes every registration of T out, so nothing resolves the real one, and adds the test's in its place with
+        // the same lifetime
+        static void Replace<T>(IServiceCollection services, Func<IServiceProvider, object> create)
+        {
+            var registered = services.Where(x => x.ServiceType == typeof(T)).ToList();
+            if (registered.Count == 0)
+                throw new InvalidOperationException($"{typeof(T).Name} isn't registered, so there is nothing to replace");
+
+            services.RemoveAll<T>();
+            services.Add(new ServiceDescriptor(typeof(T), create, registered[0].Lifetime));
         }
     }
 }
