@@ -44,6 +44,9 @@ namespace Test.CampaignAnimationSetEditor
                     Assert.That(reloaded.Status[i].Action?.Count ?? 0, Is.EqualTo(bin.Status[i].Action?.Count ?? 0), $"status[{i}].Action");
                 }
             }
+
+            // The counts above name the list that differs; this checks every field of every entry
+            Assert.That(reloaded.Status, Is.EqualTo(bin.Status).UsingPropertiesComparer());
         }
 
         [Test]
