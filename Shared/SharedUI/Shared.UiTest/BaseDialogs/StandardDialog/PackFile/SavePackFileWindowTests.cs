@@ -1,5 +1,4 @@
-﻿using System.Reflection;
-using Moq;
+﻿using Moq;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
@@ -18,7 +17,7 @@ namespace Shared.UiTest.BaseDialogs.StandardDialog.PackFile
             var owner = PackFileContainer.CreatePackFile("test.pack", "test.pack");
             var root = new RootTreeNode("test.pack", owner);
 
-            var path = InvokeBuildTargetPath(root, null, "new_file.txt", new Mock<IPackFileService>().Object);
+            var path = SavePackFileWindow.BuildTargetPath(root, null, "new_file.txt", new Mock<IPackFileService>().Object);
 
             Assert.That(path, Is.EqualTo("new_file.txt"));
         }
@@ -28,20 +27,25 @@ namespace Shared.UiTest.BaseDialogs.StandardDialog.PackFile
         {
             var owner = PackFileContainer.CreatePackFile("test.pack", "test.pack");
             var root = new RootTreeNode("test.pack", owner);
-            var existingFile = new Shared.Core.PackFiles.Models.PackFile("existing.txt", new MemorySource([1]));
             var fileNode = new TreeNode("existing.txt", NodeType.File, root);
 
-            var path = InvokeBuildTargetPath(fileNode, null, "renamed.txt", new Mock<IPackFileService>().Object);
+            var path = SavePackFileWindow.BuildTargetPath(fileNode, null, "renamed.txt", new Mock<IPackFileService>().Object);
 
             Assert.That(path, Is.EqualTo("renamed.txt"));
         }
 
-        private static string InvokeBuildTargetPath(TreeNode? selectedNode, Shared.Core.PackFiles.Models.PackFile? selectedFile, string currentFileName, IPackFileService packFileService)
+        [Test]
+        public void BuildTargetPath_PickedFile_UsesThatFilesPath()
         {
-            var method = typeof(SavePackFileWindow).GetMethod("BuildTargetPath", BindingFlags.NonPublic | BindingFlags.Static);
-            Assert.That(method, Is.Not.Null, "Expected SavePackFileWindow to expose the private path builder helper");
+            var owner = PackFileContainer.CreatePackFile("test.pack", "test.pack");
+            var root = new RootTreeNode("test.pack", owner);
+            var picked = new Shared.Core.PackFiles.Models.PackFile("existing.txt", new MemorySource([1]));
+            var packFileService = new Mock<IPackFileService>();
+            packFileService.Setup(x => x.GetFullPath(picked)).Returns(@"folder\existing.txt");
 
-            return (string)method!.Invoke(null, [selectedNode, selectedFile, currentFileName, packFileService])!;
+            var path = SavePackFileWindow.BuildTargetPath(root, picked, "typed_name.txt", packFileService.Object);
+
+            Assert.That(path, Is.EqualTo(@"folder\existing.txt"));
         }
     }
 }

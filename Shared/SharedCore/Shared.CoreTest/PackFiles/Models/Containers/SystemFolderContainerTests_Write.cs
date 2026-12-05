@@ -91,22 +91,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         }
 
         [Test]
-        public void AddOrUpdateFile_SuppressesWatcher()
-        {
-            var data = "test"u8.ToArray();
-            var file = new PackFile("new.txt", new MemorySource(data));
-
-            bool wasSuppressed = false;
-            _fileSystemAccess.Setup(x => x.FileWriteAllBytes(It.IsAny<string>(), It.IsAny<byte[]>()))
-                .Callback((string p, byte[] d) => { wasSuppressed = _container._suppressWatcher; File.WriteAllBytes(p, d); });
-
-            _container.AddOrUpdateFile(@"test\new.txt", file);
-
-            Assert.That(wasSuppressed, Is.True);
-            Assert.That(_container._suppressWatcher, Is.False); // restored after
-        }
-
-        [Test]
         public void AddFiles_MultipleFiles_AllWrittenToDisk()
         {
             var newFiles = new List<NewPackFileEntry>

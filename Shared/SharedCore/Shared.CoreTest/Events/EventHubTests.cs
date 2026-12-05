@@ -145,8 +145,6 @@ namespace Shared.CoreTest.Events
             var isEventC_Triggered = false;
             editorb_local.Register<BaseEvent>(this, x => isEventC_Triggered = true);
 
-
-            BaseEvent t = new ExampleEvent();
             // Act
             editorA_local.Publish(new ExampleEvent());
 
@@ -200,8 +198,8 @@ namespace Shared.CoreTest.Events
             var isEventC_Triggered = false;
             editorb_local.Register<BaseEvent>(this, x => isEventC_Triggered = true);
 
-            // Act
-            editorA_local.Publish(new ExampleEventNoBase());
+            // Act: an ExampleEvent reaches a BaseEvent handler in its own hub, so only the UnRegister keeps B from firing
+            editorA_local.Publish(new ExampleEvent());
 
             // Assert
             Assert.That(isEventA_Triggered, Is.False);

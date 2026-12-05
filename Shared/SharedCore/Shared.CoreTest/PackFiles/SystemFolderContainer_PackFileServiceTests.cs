@@ -1,4 +1,5 @@
-﻿using Moq;
+﻿using Shared.TestUtility;
+using Moq;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
@@ -54,8 +55,7 @@ namespace Shared.CoreTest.PackFiles
             _mockWatcher = new Mock<IFileSystemWatcher>();
             _eventHub = new Mock<IGlobalEventHub>();
 
-            _pfs = new PackFileService(_eventHub.Object);
-            _pfs.MessageBoxProvider = new Mock<ISimpleMessageBox>().Object;
+            _pfs = TestPackFileService.Create(_eventHub.Object);
             _pfs.EnforceGameFilesMustBeLoaded = false;
         }
 
@@ -86,6 +86,8 @@ namespace Shared.CoreTest.PackFiles
         [Test]
         public void AddContainer_DuplicateFolderPath_Rejected()
         {
+            var messageBox = new Mock<ISimpleMessageBox>();
+            _pfs.MessageBoxProvider = messageBox.Object;
             var container1 = CreateContainer();
             _pfs.AddContainer(container1);
 
@@ -94,6 +96,7 @@ namespace Shared.CoreTest.PackFiles
 
             Assert.That(result, Is.Null);
             Assert.That(_pfs.GetAllPackfileContainers().Count, Is.EqualTo(1));
+            messageBox.Verify(x => x.ShowDialogBox(It.Is<string>(m => m.Contains("already loaded")), It.IsAny<string>()), Times.Once);
         }
 
         [Test]

@@ -1,4 +1,5 @@
-﻿using Moq;
+﻿using Shared.TestUtility;
+using Moq;
 using Serilog;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
@@ -17,8 +18,8 @@ namespace Shared.CoreTest.PackFiles.Utility
     {
         IPackFileService _pfs;
         IPackFileContainer _container;
-        Mock<IStandardDialogs> _uiProvider = new();
-        Mock<IGlobalEventHub> _eventHub = new();
+        Mock<IStandardDialogs> _uiProvider = null!;
+        Mock<IGlobalEventHub> _eventHub = null!;
         IScopedLogger _scopedLogger;
         PackFile _fileHandle;
 
@@ -26,10 +27,11 @@ namespace Shared.CoreTest.PackFiles.Utility
         public void Setup()
         {
             _scopedLogger = MockScopedLogger.Create();
+            // New mocks for every test, so one test's DisplaySaveDialog setup doesn't answer for the next
+            _uiProvider = new();
+            _eventHub = new();
 
-            var dialogProvider = new Mock<ISimpleMessageBox>();
-            _pfs = new PackFileService(_eventHub.Object);
-            (_pfs as PackFileService).MessageBoxProvider = dialogProvider.Object;
+            _pfs = TestPackFileService.Create(_eventHub.Object);
             var container = PackFileContainer.CreateCaPackFile("MyTest", "SystemPath");
   
             _pfs.AddContainer(container);

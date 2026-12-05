@@ -54,7 +54,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         private PackFileContainerLoader CreateLoader() => new PackFileContainerLoader(_settingsService, _dialogs.Object, _localizationManager, _cacheHelper, new SimpleSystemFolderContainerFactory());
 
         [Test]
-        public void LoadAllCaFiles_MissingGameDirectory_ShowsErrorAndSkipsBuild()
+        public void LoadAllCaFiles_NoGameDirectoryConfigured_ReturnsNull()
         {
             _settingsService.CurrentSettings.GameDirectories.Clear();
             var loader = CreateLoader();

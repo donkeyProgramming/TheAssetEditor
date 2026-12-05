@@ -3,6 +3,7 @@ using Shared.Core.Events;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
+using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 
@@ -134,39 +135,56 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             Assert.That(_container.ContainsFile("renamed.txt"), Is.True);
         }
 
+        // The real watcher reports the container's own writes too. Raising the event from inside the write is the same timing
+        void RaiseWatcherDuringWrites(WatcherChangeTypes change, string name)
+        {
+            _fileSystemAccess.Setup(x => x.FileWriteAllBytes(It.IsAny<string>(), It.IsAny<byte[]>()))
+                .Callback((string p, byte[] d) => { File.WriteAllBytes(p, d); _mockWatcher.Raise(w => w.Created += null, new FileSystemEventArgs(change, _tempDir, name)); });
+            _fileSystemAccess.Setup(x => x.FileDelete(It.IsAny<string>()))
+                .Callback((string p) => { File.Delete(p); _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(change, _tempDir, name)); });
+        }
+
+        void AssertNoExternalEvents()
+        {
+            _mockEventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFilesAddedEvent>()), Times.Never);
+            _mockEventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFilesRemovedEvent>()), Times.Never);
+            _mockEventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFilesChangedOnDiskEvent>()), Times.Never);
+        }
+
         [Test]
         public void InternalAdd_DoesNotTriggerExternalEvent()
         {
-            // Create file on disk so it could be picked up
-            var filePath = Path.Combine(_tempDir, "suppressed.txt");
-            File.WriteAllText(filePath, "data");
+            RaiseWatcherDuringWrites(WatcherChangeTypes.Created, "added.txt");
 
-            // Simulate watcher firing while suppression is active (e.g., during internal write)
-            _container._suppressWatcher = true;
-            _mockWatcher.Raise(w => w.Created += null, new FileSystemEventArgs(WatcherChangeTypes.Created, _tempDir, "suppressed.txt"));
-            _container._suppressWatcher = false;
-
+            _container.AddOrUpdateFile("added.txt", new PackFile("added.txt", new MemorySource([1, 2, 3])));
             _container.ProcessPendingEvents(null);
 
-            // The suppressed event should not have been queued
-            _mockEventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFilesAddedEvent>()), Times.Never);
-            // File should NOT be in container since the event was suppressed
-            Assert.That(_container.ContainsFile("suppressed.txt"), Is.False);
+            AssertNoExternalEvents();
+            Assert.That(_container.ContainsFile("added.txt"), Is.True);
         }
 
         [Test]
         public void InternalDelete_DoesNotTriggerExternalEvent()
         {
-            _container._suppressWatcher = true;
-            _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(WatcherChangeTypes.Deleted, _tempDir, "existing.txt"));
-            _container._suppressWatcher = false;
+            RaiseWatcherDuringWrites(WatcherChangeTypes.Deleted, "existing.txt");
 
+            _container.DeleteFile(_container.FindFile("existing.txt")!);
             _container.ProcessPendingEvents(null);
 
-            // Event should not be published since it was suppressed
-            _mockEventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFilesRemovedEvent>()), Times.Never);
-            // File should still be in the list
-            Assert.That(_container.ContainsFile("existing.txt"), Is.True);
+            AssertNoExternalEvents();
+            Assert.That(_container.ContainsFile("existing.txt"), Is.False);
+        }
+
+        [Test]
+        public void AfterAnInternalWrite_ExternalEventsAreSeenAgain()
+        {
+            _container.AddOrUpdateFile("added.txt", new PackFile("added.txt", new MemorySource([1, 2, 3])));
+            File.WriteAllText(Path.Combine(_tempDir, "external.txt"), "data");
+
+            _mockWatcher.Raise(w => w.Created += null, new FileSystemEventArgs(WatcherChangeTypes.Created, _tempDir, "external.txt"));
+            _container.ProcessPendingEvents(null);
+
+            Assert.That(_container.ContainsFile("external.txt"), Is.True);
         }
 
         [Test]
