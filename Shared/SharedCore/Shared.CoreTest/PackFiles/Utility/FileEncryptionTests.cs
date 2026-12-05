@@ -41,6 +41,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             {
                 var originalData = file.Value.DataSource.ReadData();
                 var encryptedData = FileEncryption.Encrypt(originalData);
+                Assert.That(encryptedData, Is.Not.EqualTo(originalData), $"{file.Value.Name} wasn't changed by encrypting it");
                 file.Value.DataSource = new MemorySource(encryptedData);
             }
 
