@@ -8,6 +8,16 @@ All fixed (2026-12-05); the commits say why each was fixed the way it was. Left 
 - VanillaAnimations keeps one static runner for the whole run, deliberately.
 - "Gltf tests rebuild the Karl pack per test" turned out not to matter: sharing it saved nothing measurable (most time is in two import tests).
 - SystemFolderContainer's `_suppressWatcher` has no test that fails without it, because it is redundant: the 300 ms debounce and the on-disk comparison already ignore AE's own writes. Production code left as is.
+- TimelineControlTests still forces a GC and checks a WeakReference: that is how a leak test works. The audit's "Keyboard.Focus" was wrong; the file never called it.
+- FolderPluginTests still loads the plugin into the default AssemblyLoadContext, because the app does and the test checks that the plugin binds to the host's Shared.Core. The DLL stays locked, so each run deletes the folders earlier runs left.
+- MusicEndToEndRun leaves `%TEMP%\ArabyMusicRun`: it is [Explicit], and the pack it writes there is what a person runs it for.
+- RmvMeshBuilderSceneTests' `...QuantizesTo255` still requires exactly 255: pinning the quantiser is that test's job. It rounds now, and the other two bone-weight checks allow for rounding.
+- LanguageFilesTests.Owners never built a runner (the audit was wrong there). It loads the plugin assemblies, which it needs to list their language files.
+- FindMusicDat's "dereference before the null assert" can't throw: it reads a value tuple, so `.Pack` is just null and the assert fires.
+
+Second pass (2026-12-05, branch test-audit-leftovers): the Tools-menu TestCaseSources list editors without booting a runner, the last type-compare in MetaDataEditorMultiSelectTests compares instances, every test PackFileService fails on a message box, SkeletonAnimationLookUpHelperTests holds a real load instead of using reflection, a PackFileContainer save has a passing test, SimpleSystemFolderContainerFactory is renamed FolderSnapshotContainerFactory (it is a snapshot on purpose), and CI uses setup-dotnet@v4.
+
+Found while fixing, not fixed: `MemorySource.PeekData(size)` throws for data shorter than `size`. SkeletonAnimationLookUpHelper peeks 100 bytes of every in-memory .anim, and nothing catches the throw, so one short in-memory .anim stops the initial skeleton index at its pack, and every lookup that waits for that index rethrows the exception.
 
 Status:
 - Shared.CoreTest, ByteParsingTest, Shared.UiTest, Testing\Shared, CI: done (below)
