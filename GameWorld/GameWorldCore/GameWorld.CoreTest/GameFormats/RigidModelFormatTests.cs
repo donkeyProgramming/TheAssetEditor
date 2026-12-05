@@ -12,12 +12,29 @@ public class RigidModelFormatTests
 
     static IEnumerable<string> ModelsOfVersion(params uint[] versions) => Directory
         .GetFiles(s_dataFolder, "*.rigid_model_v2", SearchOption.AllDirectories)
-        .Where(path => versions.Contains(BitConverter.ToUInt32(File.ReadAllBytes(path), 4)))
+        .Where(path => versions.Contains(ReadVersion(path)))
         .Select(path => Path.GetRelativePath(s_dataFolder, path))
         .OrderBy(path => path);
 
+    // The version sits after the 4-byte signature; only the header is read while the tests are being found
+    static uint ReadVersion(string path)
+    {
+        using var stream = File.OpenRead(path);
+        Span<byte> header = stackalloc byte[8];
+        stream.ReadExactly(header);
+        return BitConverter.ToUInt32(header[4..]);
+    }
+
     public static IEnumerable<string> PreV8Models => ModelsOfVersion(6, 7);
     public static IEnumerable<string> V8Models => ModelsOfVersion(8);
+
+    // A source that finds nothing runs no cases and passes quietly
+    [Test]
+    public void TheTestDataHasModelsOfEachVersion()
+    {
+        Assert.That(PreV8Models, Is.Not.Empty, "v6/v7 models");
+        Assert.That(V8Models, Is.Not.Empty, "v8 models");
+    }
 
     // Before v8, CA writes positions as plain halves, so every field of a vanilla file can be
     // reproduced exactly: static vertex colour, the material's alignment bytes and position W.
