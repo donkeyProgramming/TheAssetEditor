@@ -1,12 +1,19 @@
-﻿namespace Test.SuperView
+﻿using Test.TestingUtility.Shared;
+
+namespace Test.SuperView
 {
     [Apartment(ApartmentState.STA)]
     public class SuperViewUndoTests
     {
+        AssetEditorTestRunner _runner = null!;
+
+        [TearDown]
+        public void DisposeRunner() => _runner.Dispose();
+
         [Test]
         public void SuperViews_undo_is_the_open_tabs_file()
         {
-            var (_, _, superView) = ThrotSuperView.Open();
+            (_runner, _, var superView) = ThrotSuperView.Open();
             superView.SelectedTabControllerIndex = 1;
             var editor = superView.MetaEditor;
             var count = editor.Tags.Count;

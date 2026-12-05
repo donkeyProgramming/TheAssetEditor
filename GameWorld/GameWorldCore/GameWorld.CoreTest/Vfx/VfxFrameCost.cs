@@ -23,7 +23,8 @@ namespace GameWorld.Core.Test.Vfx
         [Test, Explicit, Apartment(ApartmentState.STA)]
         public void TimeAFrame()
         {
-            var (runner, _) = VanillaPacks.Load("vfx_desc.pack", "vfx.pack");
+            using var packs = VanillaPacks.Load("vfx_desc.pack", "vfx.pack");
+            var runner = packs.Runner;
             const string Legs = "wh3_dlc23_entity_bale_taurus_leg_fire";
             const string Wings = "wh3_dlc23_entity_bale_taurus_wing_fire";
             var names = Env("VFX_PREVIEW", string.Join(",", Enumerable.Repeat(Legs, 4).Concat(Enumerable.Repeat(Wings, 4))))

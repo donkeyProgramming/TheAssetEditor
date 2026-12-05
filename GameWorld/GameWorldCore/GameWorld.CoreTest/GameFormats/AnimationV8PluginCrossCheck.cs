@@ -31,7 +31,8 @@ namespace GameWorld.Core.Test.GameFormats
         public void Export()
         {
             var folder = OutputFolder();
-            var (_, containers) = VanillaPacks.Load("anim.pack", "anim2.pack", "anim_3.pack");
+            using var packs = VanillaPacks.Load("anim.pack", "anim2.pack", "anim_3.pack");
+            var containers = packs.Containers;
 
             var all = containers.SelectMany(c => c.GetAllFiles())
                 .Where(x => x.Key.EndsWith(".anim", StringComparison.OrdinalIgnoreCase))

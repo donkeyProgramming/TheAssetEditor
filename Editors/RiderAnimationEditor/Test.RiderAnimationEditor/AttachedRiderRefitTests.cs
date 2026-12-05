@@ -11,7 +11,8 @@ namespace Test.RiderAnimationEditor
         [Test]
         public void StretchesAndRepeats_AndStaysAttached()
         {
-            var pfs = VanillaRiders.Load(new RiderAnimationEditorPlugin()).PackFileService;
+            using var runner = VanillaRiders.Load(new RiderAnimationEditorPlugin());
+            var pfs = runner.PackFileService;
             var rider = Skeleton(pfs, @"animations\skeletons\humanoid01.anim");
             var mount = Skeleton(pfs, @"animations\skeletons\horse01.anim");
             var riderRun = SlotClip(pfs, Set(pfs, AttachedSet), "RIDER_RUN_1", rider);

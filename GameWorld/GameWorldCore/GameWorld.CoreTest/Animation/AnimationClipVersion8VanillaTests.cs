@@ -13,7 +13,8 @@ namespace GameWorld.Core.Test.Animation
         [Test]
         public void Warhammer3_Version8Animations_SaveBackThroughAClip()
         {
-            var (runner, containers) = VanillaPacks.Load("anim.pack", "anim2.pack", "anim_3.pack");
+            using var packs = VanillaPacks.Load("anim.pack", "anim2.pack", "anim_3.pack");
+            var (runner, containers) = packs;
             var skeletons = new Dictionary<string, GameSkeleton?>();
 
             var files = containers.SelectMany(c => c.GetAllFiles())

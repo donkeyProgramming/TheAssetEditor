@@ -26,7 +26,8 @@ namespace GameWorld.Core.Test.Vfx
         [Test, Explicit, Apartment(ApartmentState.STA)]
         public void RenderEffects()
         {
-            var (runner, _) = VanillaPacks.Load("vfx_desc.pack", "vfx.pack");
+            using var packs = VanillaPacks.Load("vfx_desc.pack", "vfx.pack");
+            var runner = packs.Runner;
             var names = Env("VFX_PREVIEW", "wh3_dlc23_warmachine_steam_engine_firebox").Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
             var times = Env("VFX_TIMES", "0.25,0.5,1,2").Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToList();
             var output = Env("VFX_PREVIEW_OUT", Path.Combine(TestContext.CurrentContext.WorkDirectory, "vfx_preview"));

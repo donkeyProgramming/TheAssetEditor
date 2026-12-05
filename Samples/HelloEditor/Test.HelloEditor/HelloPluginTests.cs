@@ -26,7 +26,7 @@ namespace Test.HelloEditor
         [Test]
         public void Registers_its_editors()
         {
-            var runner = Boot();
+            using var runner = Boot();
             var editors = runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos();
 
             var hello = editors.Where(x => x.Id == HelloPlugin.HelloTextEditor || x.Id == HelloPlugin.HelloSceneEditor).ToList();
@@ -42,7 +42,7 @@ namespace Test.HelloEditor
         [Test]
         public void Opens_a_hello_file_and_saves_the_edit()
         {
-            var runner = Boot();
+            using var runner = Boot();
             var pack = runner.CreateOutputPack();
             runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("hello", PackFile.CreateFromBytes("greeting.hello", Encoding.UTF8.GetBytes("hi there")))]);
             var file = runner.PackFileService.FindFile(@"hello\greeting.hello")!;
@@ -64,7 +64,7 @@ namespace Test.HelloEditor
         [Test]
         public void A_tab_from_the_tools_menu_asks_where_to_save()
         {
-            var runner = Boot();
+            using var runner = Boot();
             runner.CreateOutputPack();
             runner.Dialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
                 .Returns(new SaveDialogResult(true, null, @"hello\new.hello"));
@@ -80,7 +80,7 @@ namespace Test.HelloEditor
         [Test]
         public void The_3D_editor_gets_its_cube_and_drives_it()
         {
-            var runner = Boot();
+            using var runner = Boot();
             var editor = (HelloSceneViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(HelloPlugin.HelloSceneEditor);
             var game = (WpfGameMock)runner.ScopeRepository.GetRequiredService<IWpfGame>(editor);
             var cube = game.Components.OfType<HelloCubeComponent>().Single();
@@ -94,7 +94,7 @@ namespace Test.HelloEditor
         [Test]
         public void Each_3D_tab_has_its_own_cube()
         {
-            var runner = Boot();
+            using var runner = Boot();
             var open = runner.CommandFactory.Create<OpenEditorCommand>();
             var first = (HelloSceneViewModel)open.Execute(HelloPlugin.HelloSceneEditor);
             var second = (HelloSceneViewModel)open.Execute(HelloPlugin.HelloSceneEditor);
@@ -109,7 +109,7 @@ namespace Test.HelloEditor
         [Test]
         public void The_menu_item_shows_the_greeting_from_settings()
         {
-            var runner = Boot();
+            using var runner = Boot();
             runner.ServiceProvider.GetRequiredService<HelloSettings>().Greeting = "Hi from the test";
 
             var item = runner.ServiceProvider.GetRequiredService<MainMenuRegistry>().Get(HelloPlugin.Menu).Single();
@@ -122,7 +122,7 @@ namespace Test.HelloEditor
         [Test]
         public void The_views_load()
         {
-            var runner = Boot();
+            using var runner = Boot();
             var open = runner.CommandFactory.Create<OpenEditorCommand>();
 
             Assert.DoesNotThrow(() => _ = new HelloTextView { DataContext = open.Execute(HelloPlugin.HelloTextEditor) });
@@ -132,7 +132,7 @@ namespace Test.HelloEditor
         [Test]
         public void The_startup_task_runs()
         {
-            var runner = Boot();
+            using var runner = Boot();
             Assert.That(StartupTasks.RunAll(runner.ServiceProvider), Is.Empty);
         }
     }

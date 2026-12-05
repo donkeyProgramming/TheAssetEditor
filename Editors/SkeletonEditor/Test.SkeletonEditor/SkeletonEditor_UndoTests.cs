@@ -12,9 +12,14 @@ namespace Test.SkeletonEditor
     {
         const string SkeletonPath = @"animations\skeletons\humanoid01.anim";
 
-        static SkeletonEditorViewModel Open()
+        AssetEditorTestRunner _runner = null!;
+
+        [TearDown]
+        public void DisposeRunner() => _runner.Dispose();
+
+        SkeletonEditorViewModel Open()
         {
-            var runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
+            var runner = _runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(PathHelper.GetDataFile("Karl_and_celestialgeneral.pack"), true);
             return runner.CommandFactory.Create<OpenEditorCommand>().Execute<SkeletonEditorViewModel>(runner.PackFileService.FindFile(SkeletonPath)!, SkeletonEditorPlugin.SkeletonEditor);
