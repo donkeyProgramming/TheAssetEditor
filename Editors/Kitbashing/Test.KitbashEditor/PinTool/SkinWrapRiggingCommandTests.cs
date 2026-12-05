@@ -1,4 +1,3 @@
-using System.Reflection;
 using Editors.KitbasherEditor.ChildEditors.PinTool;
 using Editors.KitbasherEditor.ChildEditors.PinTool.Commands;
 using GameWorld.Core.Components.Selection;
@@ -18,42 +17,20 @@ using Test.TestingUtility.TestUtility;
 
 namespace Test.KitbashEditor.PinTool
 {
-    // Test cases:
-    // 1. Execute_NotConfigured_Throws — calling Execute without Configure should throw
-    // 2. Execute_SingleSource_CopiesSkeletonAndFormat — verifies skeleton name and vertex format are set from source
-    // 3. Execute_VertexOnSourceVertex_GetsExactWeights — target vertex exactly on a source vertex gets that vertex's weights
-    // 4. Execute_VertexBetweenTwoTriangles_GetsCloserTriangleWeights — target closer to one triangle gets its weights
-    // 5. Execute_MultipleSourceMeshes_PicksClosestMesh — with two source meshes, uses the nearest one
-    // 6. Execute_WeightedFormat_LimitsTo2Bones — Weighted format should keep only top 2 bone influences
-    // 7. Execute_CinematicFormat_Allows4Bones — Cinematic format should keep all 4 bone influences
-    // 8. Execute_MultipleTargets_AllTargetsUpdated — all target meshes get new weights
-    // 9. Execute_WeightsAreNormalized — output weights sum to 1.0
-    // 10. Undo_RestoresOriginalGeometry — after undo, geometry is restored to pre-execute state
-    // 11. Undo_BeforeExecute_DoesNotThrow — calling undo without execute should not throw
-    // 12. Execute_TargetWithPosition_AccountsForWorldSpace — target mesh position offset is applied
-
     [TestFixture]
     public class SkinWrapRiggingCommandTests
     {
-        private Mock<SelectionManager> _selectionManagerMock = null!;
         private SkinWrapRiggingCommand _command = null!;
 
         [SetUp]
         public void Setup()
         {
-            // SelectionManager has complex constructor and non-virtual methods;
-            // use reflection to set _currentState so GetStateCopy() works.
-            _selectionManagerMock = new Mock<SelectionManager>(MockBehavior.Loose,
-                null!, null!, null!, null!, null!, null!);
+            // The command only saves and restores the selection state. A real SelectionManager does that without its
+            // rendering dependencies, which it only touches in Initialize and Draw
+            var selectionManager = new SelectionManager(Mock.Of<IEventHub>(), null!, null!, null!, null!, null!);
+            selectionManager.CreateSelectionSate(GeometrySelectionMode.Object, null!, false);
 
-            var selectionState = Mock.Of<ISelectionState>(s => s.Clone() == Mock.Of<ISelectionState>());
-            var stateField = typeof(SelectionManager).GetField("_currentState", BindingFlags.NonPublic | BindingFlags.Instance)!;
-            stateField.SetValue(_selectionManagerMock.Object, selectionState);
-
-            var eventHubField = typeof(SelectionManager).GetField("_eventHub", BindingFlags.NonPublic | BindingFlags.Instance)!;
-            eventHubField.SetValue(_selectionManagerMock.Object, Mock.Of<IEventHub>());
-
-            _command = new SkinWrapRiggingCommand(_selectionManagerMock.Object, CreateMockScopedLogger());
+            _command = new SkinWrapRiggingCommand(selectionManager, CreateMockScopedLogger());
         }
 
         [Test]
@@ -166,18 +143,25 @@ namespace Test.KitbashEditor.PinTool
             var source = CreateMeshNode(Vector3.Zero, "skel", UiVertexFormat.Weighted, [v0, v1, v2], [0, 1, 2]);
 
             // Target vertex at center of triangle → would get influence from all 3 bones
-            // but Weighted format limits to 2
+            // but Weighted format limits to 2. Its old weights fill all four slots, so a command that
+            // did nothing would leave Z and W set
             var target = CreateMeshNode(Vector3.Zero, "old", UiVertexFormat.Weighted,
-                [CreateVertex(0.33f, 0.33f, 0)], [0, 0, 0]);
+                [CreateVertex(0.33f, 0.33f, 0, new Vector4(9, 9, 9, 9), new Vector4(0.25f, 0.25f, 0.25f, 0.25f))], [0, 0, 0]);
 
             _command.Configure([target], [source]);
             _command.Execute();
 
-            // Weighted format zeroes out Z and W components
-            Assert.That(target.Geometry.VertexArray[0].BlendIndices.Z, Is.EqualTo(0));
-            Assert.That(target.Geometry.VertexArray[0].BlendIndices.W, Is.EqualTo(0));
-            Assert.That(target.Geometry.VertexArray[0].BlendWeights.Z, Is.EqualTo(0));
-            Assert.That(target.Geometry.VertexArray[0].BlendWeights.W, Is.EqualTo(0));
+            var vertex = target.Geometry.VertexArray[0];
+            Assert.Multiple(() =>
+            {
+                Assert.That(vertex.BlendIndices.Z, Is.EqualTo(0));
+                Assert.That(vertex.BlendIndices.W, Is.EqualTo(0));
+                Assert.That(vertex.BlendWeights.Z, Is.EqualTo(0));
+                Assert.That(vertex.BlendWeights.W, Is.EqualTo(0));
+                Assert.That(vertex.BlendWeights.X, Is.GreaterThan(0), "first influence kept");
+                Assert.That(vertex.BlendWeights.Y, Is.GreaterThan(0), "second influence kept");
+                Assert.That(vertex.BlendWeights.X + vertex.BlendWeights.Y, Is.EqualTo(1).Within(0.01f));
+            });
         }
 
         [Test]
