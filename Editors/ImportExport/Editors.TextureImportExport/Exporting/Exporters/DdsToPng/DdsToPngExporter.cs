@@ -23,12 +23,12 @@ namespace Editors.TextureImportExport.Exporting.Exporters.DdsToPng
             return ExportSupportEnum.NotSupported;
         }
 
+        /// <param name="outputPath">The full path of the .png to write, as picked in the export window.</param>
         public void Export(string outputPath, PackFile file)
         {
             var bytes = file.DataSource.ReadData();
-            var fileDirectory = outputPath + "/" + Path.GetFileNameWithoutExtension(file.Name) + ".png";
             var imgBytes = TextureHelper.ConvertDdsToPng(bytes);
-            _imageSaveHandler.Save(imgBytes, fileDirectory);
+            _imageSaveHandler.Save(imgBytes, outputPath);
         }
 
     }
