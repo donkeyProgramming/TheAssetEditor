@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.Reflection;
 using GameWorld.Core.Services;
 using Moq;
@@ -11,31 +10,36 @@ namespace GameWorld.Core.Test.Services
 {
     internal class SkeletonAnimationLookUpHelperTests
     {
+        // A call that waited for the initial load would never return here: the load is held until the end of the test
+        static readonly TimeSpan CallLimit = TimeSpan.FromSeconds(10);
+
         [Test]
-        public void GetAnimationsForSkeleton_ReturnsImmediately_WhenDataAlreadyExists()
+        public void GetAnimationsForSkeleton_DoesNotWaitForInitialLoad_WhenDataAlreadyExists()
         {
             var releaseInitialLoad = new ManualResetEventSlim(false);
             var packFileService = CreatePackFileServiceThatBlocksInitialLoad(releaseInitialLoad);
             var eventHub = new Mock<IGlobalEventHub>();
             var helper = new SkeletonAnimationLookUpHelper(packFileService.Object, eventHub.Object);
-
-            var container = new Mock<IPackFileContainer>().Object;
-            var expected = new ObservableCollection<AnimationReference>
+            try
             {
-                new AnimationReference("animations\\battle\\unit\\idle.anim", container)
-            };
+                var container = new Mock<IPackFileContainer>().Object;
+                var expected = new ObservableCollection<AnimationReference>
+                {
+                    new AnimationReference("animations\\battle\\unit\\idle.anim", container)
+                };
 
-            SetAnimationLookupEntry(helper, "human_skeleton", expected);
+                SetAnimationLookupEntry(helper, "human_skeleton", expected);
 
-            var stopwatch = Stopwatch.StartNew();
-            var result = helper.GetAnimationsForSkeleton("human_skeleton");
-            stopwatch.Stop();
+                var call = Task.Run(() => helper.GetAnimationsForSkeleton("human_skeleton"));
 
-            Assert.That(result, Is.SameAs(expected));
-            Assert.That(stopwatch.ElapsedMilliseconds, Is.LessThan(200));
-
-            releaseInitialLoad.Set();
-            helper.Dispose();
+                Assert.That(call.Wait(CallLimit), Is.True, "returned while the initial load was still held");
+                Assert.That(call.Result, Is.SameAs(expected));
+            }
+            finally
+            {
+                releaseInitialLoad.Set();
+                helper.Dispose();
+            }
         }
 
         [Test]
@@ -45,22 +49,27 @@ namespace GameWorld.Core.Test.Services
             var packFileService = CreatePackFileServiceThatBlocksInitialLoad(releaseInitialLoad);
             var eventHub = new Mock<IGlobalEventHub>();
             var helper = new SkeletonAnimationLookUpHelper(packFileService.Object, eventHub.Object);
+            try
+            {
+                var pendingCall = Task.Run(() => helper.GetAnimationsForSkeleton("missing_skeleton"));
+                await Task.Delay(100);
 
-            var pendingCall = Task.Run(() => helper.GetAnimationsForSkeleton("missing_skeleton"));
-            await Task.Delay(100);
+                Assert.That(pendingCall.IsCompleted, Is.False);
 
-            Assert.That(pendingCall.IsCompleted, Is.False);
+                releaseInitialLoad.Set();
 
-            releaseInitialLoad.Set();
+                var completed = await Task.WhenAny(pendingCall, Task.Delay(CallLimit));
+                Assert.That(completed, Is.SameAs(pendingCall));
 
-            var completed = await Task.WhenAny(pendingCall, Task.Delay(3000));
-            Assert.That(completed, Is.SameAs(pendingCall));
-
-            var result = await pendingCall;
-            Assert.That(result, Is.Not.Null);
-            Assert.That(result.Count, Is.EqualTo(0));
-
-            helper.Dispose();
+                var result = await pendingCall;
+                Assert.That(result, Is.Not.Null);
+                Assert.That(result.Count, Is.EqualTo(0));
+            }
+            finally
+            {
+                releaseInitialLoad.Set();
+                helper.Dispose();
+            }
         }
 
         private static Mock<IPackFileService> CreatePackFileServiceThatBlocksInitialLoad(ManualResetEventSlim releaseInitialLoad)

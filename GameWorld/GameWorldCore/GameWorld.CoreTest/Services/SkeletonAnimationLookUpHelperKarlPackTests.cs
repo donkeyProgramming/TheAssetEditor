@@ -1,6 +1,4 @@
-﻿using System.Collections.ObjectModel;
-using System.Reflection;
-using GameWorld.Core.Services;
+﻿using GameWorld.Core.Services;
 using Moq;
 using Shared.Core.Events;
 using Shared.Core.Events.Global;
@@ -17,13 +15,10 @@ namespace GameWorld.Core.Test.Services
 {
     internal class SkeletonAnimationLookUpHelperKarlPackTests
     {
-        // Set these to concrete values after validating the Karl test pack content.
-        // Keep as -1 to only assert "> 0".
-        private const int ExpectedKarlSkeletonCount = 2;
-        private const int ExpectedKarlAnimationReferenceCount = 3;
+        // Updates run in the background; waiting longer than this means one hangs
+        static readonly TimeSpan UpdateLimit = TimeSpan.FromSeconds(60);
 
         [Test]
-        [Timeout(60000)]
         public void LoadAndUnload_KarlPack_UpdatesSkeletonAndAnimationLookup()
         {
             var eventHub = new InMemoryGlobalEventHub();
@@ -37,99 +32,40 @@ namespace GameWorld.Core.Test.Services
             var loader = new PackFileContainerLoader(settingsService, new Mock<IStandardDialogs>().Object, new LocalizationManager(), new PackFileContainerCacheHelper(), new SimpleSystemFolderContainerFactory());
             var karlPackPath = PathHelper.GetDataFile("Karl_and_celestialgeneral.pack");
             var karlContainer = loader.CreateFromPackFile(PackFileContainerType.Normal, karlPackPath, false);
-
             Assert.That(karlContainer, Is.Not.Null);
 
             using var helper = new SkeletonAnimationLookUpHelper(packFileService.Object, eventHub);
 
             containers.Add(karlContainer!);
             eventHub.PublishGlobalEvent(new PackFileContainerAddedEvent(karlContainer!));
+            WaitForUpdates(helper);
 
-            WaitForCondition(() =>
+            // humanoid01.anim, humanoid01e.anim and one humanoid01 animation
+            Assert.That(helper.GetAllSkeletonFileNames(), Is.EquivalentTo(new[]
             {
-                var (animationCount, skeletonCount) = GetLookupCounts(helper);
-                return IsAnimationCountSatisfied(animationCount) && IsSkeletonCountSatisfied(skeletonCount);
-            },
-            timeoutMs: 45000,
-            failMessage: "Karl pack load did not populate skeleton/animation lookup in time.");
-
-            var (loadedAnimationCount, loadedSkeletonCount) = GetLookupCounts(helper);
-            AssertLoadedCounts(loadedAnimationCount, loadedSkeletonCount);
+                @"animations\skeletons\humanoid01.anim",
+                @"animations\skeletons\humanoid01e.anim",
+            }));
+            Assert.That(helper.GetAnimationsForSkeleton("humanoid01").Select(x => x.AnimationFile), Is.EquivalentTo(new[]
+            {
+                @"animations\skeletons\humanoid01.anim",
+                @"animations\battle\humanoid01\2handed_hammer\stand\hu1_2hh_stand_idle_01.anim",
+            }));
+            Assert.That(helper.GetAnimationsForSkeleton("humanoid01e").Select(x => x.AnimationFile), Is.EqualTo(new[] { @"animations\skeletons\humanoid01e.anim" }));
 
             containers.Remove(karlContainer!);
             eventHub.PublishGlobalEvent(new PackFileContainerRemovedEvent(karlContainer!));
+            WaitForUpdates(helper);
 
-            WaitForCondition(() =>
-            {
-                var (animationCount, skeletonCount) = GetLookupCounts(helper);
-                return animationCount == 0 && skeletonCount == 0;
-            },
-            timeoutMs: 10000,
-            failMessage: "Karl pack unload did not clear skeleton/animation lookup in time.");
-
-            var (unloadedAnimationCount, unloadedSkeletonCount) = GetLookupCounts(helper);
-            Assert.That(unloadedAnimationCount, Is.EqualTo(0));
-            Assert.That(unloadedSkeletonCount, Is.EqualTo(0));
+            Assert.That(helper.GetAllSkeletonFileNames(), Is.Empty);
+            Assert.That(helper.GetAnimationsForSkeleton("humanoid01"), Is.Empty);
+            Assert.That(helper.GetAnimationsForSkeleton("humanoid01e"), Is.Empty);
         }
 
-        private static void AssertLoadedCounts(int animationCount, int skeletonCount)
+        static void WaitForUpdates(SkeletonAnimationLookUpHelper helper)
         {
-            if (ExpectedKarlAnimationReferenceCount >= 0)
-                Assert.That(animationCount, Is.EqualTo(ExpectedKarlAnimationReferenceCount));
-            else
-                Assert.That(animationCount, Is.GreaterThan(0));
-
-            if (ExpectedKarlSkeletonCount >= 0)
-                Assert.That(skeletonCount, Is.EqualTo(ExpectedKarlSkeletonCount));
-            else
-                Assert.That(skeletonCount, Is.GreaterThan(0));
-        }
-
-        private static bool IsAnimationCountSatisfied(int count)
-        {
-            if (ExpectedKarlAnimationReferenceCount >= 0)
-                return count == ExpectedKarlAnimationReferenceCount;
-            return count > 0;
-        }
-
-        private static bool IsSkeletonCountSatisfied(int count)
-        {
-            if (ExpectedKarlSkeletonCount >= 0)
-                return count == ExpectedKarlSkeletonCount;
-            return count > 0;
-        }
-
-        private static (int AnimationCount, int SkeletonCount) GetLookupCounts(SkeletonAnimationLookUpHelper helper)
-        {
-            var animationField = typeof(SkeletonAnimationLookUpHelper)
-                .GetField("_skeletonNameToAnimationMap", BindingFlags.NonPublic | BindingFlags.Instance);
-            var skeletonField = typeof(SkeletonAnimationLookUpHelper)
-                .GetField("_skeletonFileNames", BindingFlags.NonPublic | BindingFlags.Instance);
-
-            Assert.That(animationField, Is.Not.Null);
-            Assert.That(skeletonField, Is.Not.Null);
-
-            var animationMap = animationField!.GetValue(helper) as Dictionary<string, ObservableCollection<AnimationReference>>;
-            var skeletonNames = skeletonField!.GetValue(helper) as ObservableCollection<string>;
-
-            Assert.That(animationMap, Is.Not.Null);
-            Assert.That(skeletonNames, Is.Not.Null);
-
-            var animationCount = animationMap!.Values.Sum(x => x.Count);
-            var skeletonCount = skeletonNames!.Count;
-            return (animationCount, skeletonCount);
-        }
-
-        private static void WaitForCondition(Func<bool> condition, int timeoutMs, string failMessage)
-        {
-            var sw = System.Diagnostics.Stopwatch.StartNew();
-            while (sw.ElapsedMilliseconds < timeoutMs)
-            {
-                if (condition())
-                    return;
-                System.Threading.Thread.Sleep(50);
-            }
-            Assert.That(false, Is.True, failMessage);
+            if (helper.WhenUpdatesDone().Wait(UpdateLimit) == false)
+                Assert.Fail($"The lookup's background updates didn't finish within {UpdateLimit.TotalSeconds} s");
         }
 
         private sealed class InMemoryGlobalEventHub : IGlobalEventHub
