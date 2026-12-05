@@ -662,7 +662,8 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             using var reader = new BinaryReader(fs);
             var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver());
 
-            Assert.That(loaded.GetFileCount(), Is.EqualTo(5));
+            // The two files, plus the three corruption-detection files every saved pack gets
+            Assert.That(loaded.GetFileCount(), Is.EqualTo(2 + 3));
             Assert.That(loaded.FindFile(@"initial.txt"), Is.Not.Null);
             Assert.That(loaded.FindFile(@"data\added_file.bin"), Is.Not.Null);
 
