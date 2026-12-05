@@ -94,7 +94,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
 
                 if (!IsEncrypted && !IsCompressed)
                 {
-                    data = new byte[size];
+                    data = new byte[Math.Min(size, Size)];
                     stream.ReadExactly(data);
                 }
                 else

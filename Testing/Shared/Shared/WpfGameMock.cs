@@ -43,7 +43,8 @@ namespace Test.TestingUtility.Shared
 
             var framework = Path.GetFileName(testOutput);
             var configuration = Path.GetFileName(Path.GetDirectoryName(testOutput));
-            var contentProject = PathHelper.GetDataFolder(Path.Combine("GameWorld", "ContentProject", "bin", configuration!, framework, "Content"));
+            // GetDataFolder throws for a missing folder, so only ask it for one that is always there
+            var contentProject = Path.Combine(PathHelper.GetDataFolder("GameWorld"), "ContentProject", "bin", configuration!, framework, "Content");
             if (Directory.Exists(contentProject))
                 return contentProject;
 

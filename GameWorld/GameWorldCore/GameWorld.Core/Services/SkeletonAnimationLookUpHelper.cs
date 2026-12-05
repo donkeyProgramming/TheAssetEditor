@@ -92,7 +92,17 @@ namespace GameWorld.Core.Services
             {
                 if (_isDisposed)
                     return;
-                LoadFromPackFileContainer(container);
+
+                // One pack that can't be read mustn't stop the rest being indexed, or every lookup that waits for
+                // this load from rethrowing its error
+                try
+                {
+                    LoadFromPackFileContainer(container);
+                }
+                catch (Exception e)
+                {
+                    _logger.Here().Error($"Skeleton animation lookup skipped [{container.Name}]: indexing it failed\n{e}");
+                }
             }
 
             stopwatch.Stop();

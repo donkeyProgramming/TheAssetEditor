@@ -128,7 +128,7 @@ public class GltfImporterAtomicImportTests
         try
         {
             var destination = PackFileContainer.CreatePackFile("test");
-            var packFileService = new PackFileService(null) { EnforceGameFilesMustBeLoaded = false };
+            var packFileService = TestPackFileService.Create(enforceGameFilesMustBeLoaded: false);
             packFileService.AddContainer(destination);
             var importer = new GltfImporter(
                 packFileService,
@@ -219,7 +219,7 @@ public class GltfImporterAtomicImportTests
         game.IsCaPackFile = true;
         game.FileList[$@"animations\skeletons\{skeletonName}.anim"] = new PackFile($"{skeletonName}.anim", new MemorySource([1, 2, 3]));
         var destination = PackFileContainer.CreatePackFile("test");
-        var packFileService = new PackFileService(null) { EnforceGameFilesMustBeLoaded = false };
+        var packFileService = TestPackFileService.Create(enforceGameFilesMustBeLoaded: false);
         packFileService.AddContainer(game);
         packFileService.AddContainer(destination);
         return (packFileService, destination);

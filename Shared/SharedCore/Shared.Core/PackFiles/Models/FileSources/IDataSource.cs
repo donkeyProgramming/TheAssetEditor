@@ -7,6 +7,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
     {
         long Size { get; }
         byte[] ReadData();
+        /// <summary>The first <paramref name="size"/> bytes, or the whole file if it is shorter.</summary>
         byte[] PeekData(int size);
         ByteChunk ReadDataAsChunk();
 

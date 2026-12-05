@@ -24,11 +24,7 @@ namespace E2EVerification
         [TearDown]
         public void DisposeRunner() => _runner?.Dispose();
 
-        static IEnumerable<EditorId> ToolsMenuEditors()
-        {
-            using var runner = new AssetEditorTestRunner();
-            return runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos().Where(x => x.ShowInToolsMenu).Select(x => x.Id).ToList();
-        }
+        static IEnumerable<EditorId> ToolsMenuEditors() => BuiltInEditors.ToolsMenu();
 
         [TestCaseSource(nameof(ToolsMenuEditors))]
         public void An_editor_gets_no_other_editors_components(EditorId editor)
