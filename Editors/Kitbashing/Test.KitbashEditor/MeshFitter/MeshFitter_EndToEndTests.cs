@@ -21,11 +21,12 @@ namespace Test.KitbashEditor.MeshFitter
     {
         private const string CelestialGeneralBodyPath = @"variantmeshes\wh_variantmodels\hu1e\cth\cth_celestial_general\cth_celestial_general_body_02.wsmodel";
 
-        [Test]
+        // This started with "return;" (commit 2a6cae2e), so it passed without running. Run for real it fails: the
+        // fitted celestial general's bounding box grows (volume 1.30 to 2.16) instead of shrinking. Whether the fitter
+        // or the expectation is wrong hasn't been looked into, so it shows as ignored rather than passing
+        [Test, Ignore("Fails when run: the bounding box grows (1.30 to 2.16). Not yet looked into")]
         public void Warhammer3_AutoMapByName_Apply_MakesImportedGeneralBoundingBoxSmaller()
         {
-            return;
-
             var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(TestFiles.KarlPackFile, true);
@@ -33,7 +34,7 @@ namespace Test.KitbashEditor.MeshFitter
             var karlFile = runner.PackFileService.FindFile(TestFiles.WsFilePathKarl);
             Assert.That(karlFile, Is.Not.Null);
 
-            var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute(karlFile!) as KitbasherViewModel;
+            var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute(karlFile!, KitbasherPlugin.KitbashEditor) as KitbasherViewModel;
             Assert.That(editor, Is.Not.Null);
 
             var scopedCommandFactory = runner.GetRequiredServiceInCurrentEditorScope<IUiCommandFactory>();
