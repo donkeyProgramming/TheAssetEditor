@@ -1,98 +1,87 @@
 ﻿using System.Windows.Input;
+using Editors.KitbasherEditor;
+using Editors.KitbasherEditor.Core.MenuBarViews;
+using KitbasherEditor.ViewModels.MenuBarViews;
+using Shared.Core.Commands;
 using Shared.Ui.Common.MenuSystem;
-using Test.TestingUtility.Keyboard;
+using Test.KitbashEditor.LoadAndSave;
+using Test.TestingUtility.Shared;
 
 namespace Test.KitbashEditor.Keyboard
 {
-    /// <summary>
-    /// Regression tests for keyboard hotkey dispatch in the kitbash tool.
-    ///
-    /// Root cause guarded against: MenuBarView.HandleKeyDown previously invoked
-    /// both OnKeyDown AND OnKeyReleased for the same event, causing hotkeys bound
-    /// to key-release (e.g. spacebar / ToggleViewSelectedCommand) to fire twice —
-    /// once during KeyDown and again during the real KeyUp — producing a flicker
-    /// where state was toggled on then immediately toggled off again.
-    ///
-    /// Correct contract:
-    ///   • OnKeyDown  → hotkeys are NOT triggered.
-    ///   • OnKeyReleased → hotkeys ARE triggered exactly once per call.
-    /// </summary>
+    // Hotkeys in the kitbash tool fire when the key is released, never when it goes down. MenuBarView used to pass
+    // KeyDown on as a release too, so a key-release hotkey (space toggles "view only selected") fired twice per press
+    // and undid itself. These drive the editor's real MenuBarViewModel through the real dispatcher, with W, which
+    // switches the transform tool to Translate
     [TestFixture]
     public class MenuBarKeyboardHandlingTests
     {
-        private int _triggerCount;
-        private ActionHotkeyHandler _handler = null!;
-        private MenuAction _spaceAction = null!;
+        MenuBarViewModel _menuBar = null!;
+        MenuBarKeyboardDispatcher _dispatcher = null!;
 
         [SetUp]
         public void Setup()
         {
-            _triggerCount = 0;
-            _handler = new ActionHotkeyHandler();
+            var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
+            runner.CreateCaContainer();
+            runner.LoadPackFile(TestFiles.KarlPackFile, true);
+            runner.CommandFactory.Create<OpenEditorCommand>().Execute(runner.PackFileService.FindFile(TestFiles.WsFilePathKarl)!, KitbasherPlugin.KitbashEditor);
 
-            _spaceAction = new MenuAction
-            {
-                Hotkey = new Hotkey(Key.Space, ModifierKeys.None),
-                ActionTriggeredCallback = () => _triggerCount++
-            };
-
-            _handler.Register(_spaceAction);
+            _menuBar = runner.GetRequiredServiceInCurrentEditorScope<MenuBarViewModel>();
+            _dispatcher = new MenuBarKeyboardDispatcher(() => true, () => _menuBar);
+            Assert.That(_menuBar.TransformTool.IsVisible, Is.False, "precondition: no transform mode");
         }
 
         [Test]
-        public void TriggerCommand_SpaceKey_IncrementsCountByOne()
+        public void KeyDown_DoesNotTriggerTheHotkey()
         {
-            _handler.TriggerCommand(Key.Space, ModifierKeys.None);
+            _dispatcher.HandleKeyDown(Key.W, Key.W, ModifierKeys.None, isSourceTextBox: false);
 
-            Assert.That(_triggerCount, Is.EqualTo(1));
+            Assert.That(_menuBar.TransformTool.IsVisible, Is.False);
         }
 
         [Test]
-        public void TriggerCommand_CalledTwice_IncrementsCountByTwo()
+        public void KeyRelease_TriggersTheHotkey()
         {
-            // Simulates the broken behaviour: if the caller invokes TriggerCommand
-            // inside both KeyDown and KeyUp, the count would reach 2.
-            _handler.TriggerCommand(Key.Space, ModifierKeys.None);
-            _handler.TriggerCommand(Key.Space, ModifierKeys.None);
+            _dispatcher.HandleKeyUp(Key.W, Key.W, ModifierKeys.None, isSourceTextBox: false);
 
-            Assert.That(_triggerCount, Is.EqualTo(2),
-                "Calling TriggerCommand twice (old bug: once during KeyDown, once during KeyUp) fires the action twice.");
+            Assert.That(_menuBar.TransformTool.IsVisible, Is.True);
+            Assert.That(_menuBar.TransformTool.Text, Is.EqualTo("Translate:"));
         }
 
         [Test]
-        public void OnKeyDown_DoesNotTriggerHotkey()
+        public void KeyRelease_InATextBox_DoesNotTriggerTheHotkey()
         {
-            // MenuBarViewModel.OnKeyDown is intentionally empty for hotkeys —
-            // they are only triggered from OnKeyReleased.
-            var vm = KeyboardHandlerHelper.CreateForAction(_spaceAction);
-            vm.OnKeyDown(Key.Space, Key.Space, ModifierKeys.None);
+            _dispatcher.HandleKeyUp(Key.W, Key.W, ModifierKeys.None, isSourceTextBox: true);
 
-            Assert.That(_triggerCount, Is.EqualTo(0),
-                "OnKeyDown must not trigger hotkey actions.");
+            Assert.That(_menuBar.TransformTool.IsVisible, Is.False);
+        }
+    }
+
+    [TestFixture]
+    public class ActionHotkeyHandlerTests
+    {
+        [Test]
+        public void TriggerCommand_RunsTheRegisteredActionOnce()
+        {
+            var count = 0;
+            var handler = new ActionHotkeyHandler();
+            handler.Register(new MenuAction { Hotkey = new Hotkey(Key.Space, ModifierKeys.None), ActionTriggeredCallback = () => count++ });
+
+            Assert.That(handler.TriggerCommand(Key.Space, ModifierKeys.None), Is.True);
+            Assert.That(count, Is.EqualTo(1));
         }
 
         [Test]
-        public void OnKeyReleased_TriggersHotkeyOnce()
+        public void TriggerCommand_OtherKey_RunsNothing()
         {
-            var vm = KeyboardHandlerHelper.CreateForAction(_spaceAction);
-            vm.OnKeyReleased(Key.Space, Key.Space, ModifierKeys.None);
+            var count = 0;
+            var handler = new ActionHotkeyHandler();
+            handler.Register(new MenuAction { Hotkey = new Hotkey(Key.Space, ModifierKeys.None), ActionTriggeredCallback = () => count++ });
 
-            Assert.That(_triggerCount, Is.EqualTo(1),
-                "OnKeyReleased must trigger the hotkey exactly once.");
-        }
+            handler.TriggerCommand(Key.W, ModifierKeys.None);
 
-        [Test]
-        public void OnKeyDown_ThenOnKeyReleased_TriggersHotkeyOnce()
-        {
-            // Simulates the normal key press sequence that the WPF window generates:
-            // HandleKeyDown fires → HandleKeyUp fires.
-            // The action must be triggered exactly once.
-            var vm = KeyboardHandlerHelper.CreateForAction(_spaceAction);
-            vm.OnKeyDown(Key.Space, Key.Space, ModifierKeys.None);
-            vm.OnKeyReleased(Key.Space, Key.Space, ModifierKeys.None);
-
-            Assert.That(_triggerCount, Is.EqualTo(1),
-                "A full key press (KeyDown + KeyUp) must trigger the hotkey exactly once.");
+            Assert.That(count, Is.EqualTo(0));
         }
     }
 }

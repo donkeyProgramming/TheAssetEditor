@@ -99,8 +99,7 @@ namespace Test.KitbashEditor.LoadAndSave
                 }
             }
 
-            if (expected && foundAndNotEmpty == false)
-                Assert.Fail($"Texture {textureType} not found ");
+            Assert.That(foundAndNotEmpty, Is.EqualTo(expected), expected ? $"Texture {textureType} not found" : $"Texture {textureType} should not be there");
         }
 
         public void AssertParameterList<T>(ParamList<T> paramList, params T[] expected)

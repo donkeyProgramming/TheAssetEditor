@@ -4,11 +4,13 @@ using Editors.VfxEditor.Vocabulary;
 
 namespace Test.VfxEditor
 {
+    // Skipped without WH3_DATA. Counts are floors, not exact, so a game patch that adds effects doesn't break them;
+    // the numbers each run found are written to the test output
     class VanillaVfxTests
     {
         // Every vfx/*.xml CA ships saves back byte-identical unedited, and reads into the same elements, attributes and
         // text as the .NET XML parser reads.
-        [Test, Explicit("reads vfx_desc.pack; set WH3_DATA")]
+        [Test]
         public void Every_vanilla_file_round_trips_and_reads_like_the_xml_parser()
         {
             var problems = new List<string>();
@@ -39,17 +41,18 @@ namespace Test.VfxEditor
             }
             TestContext.Out.WriteLine($"{files.Count} files, {curves} curves, {problems.Count} problems");
             Assert.That(problems.Take(20), Is.Empty);
-            Assert.That(files, Has.Count.EqualTo(8308));
+            Assert.That(files, Has.Count.GreaterThan(8000), "vfx_desc.pack held 8,308 effect files when this was written");
+            Assert.That(curves, Is.GreaterThan(0));
         }
 
         // The vocabulary over CA's files: every effect at vfx/ root named, materials left out, and the fragments vanilla uses.
-        [Test, Explicit("reads vfx_desc.pack; set WH3_DATA")]
+        [Test]
         public void The_vocabulary_reads_every_vanilla_effect()
         {
             var vocabulary = VfxVocabulary.Build(VanillaVfx.Files().Select(f => (f.Path, VfxDocument.Load(f.Bytes))));
             TestContext.Out.WriteLine($"{vocabulary.EffectNames.Count} effects; fragments: {string.Join(", ", vocabulary.Fragments)}");
-            Assert.That(vocabulary.EffectNames, Has.Count.EqualTo(7470));
-            Assert.That(vocabulary.Fragments, Has.Count.EqualTo(18));
+            Assert.That(vocabulary.EffectNames, Has.Count.GreaterThan(7000), "7,470 when this was written");
+            Assert.That(vocabulary.Fragments, Has.Count.GreaterThanOrEqualTo(18), "18 when this was written");
         }
 
         internal static IEnumerable<SpanElement> All(SpanElement element) => element.Children.SelectMany(All).Prepend(element);

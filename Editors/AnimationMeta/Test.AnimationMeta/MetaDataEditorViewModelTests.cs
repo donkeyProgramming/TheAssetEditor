@@ -67,9 +67,9 @@ namespace Test.AnimationMeta
             var vectorValue = 120;
             (editor.Tags[4].Variables[7] as VectorAttributeViewModel)!.Value.X.Value = vectorValue;
 
-            // HasUnsavedChanges should be signaled via events in superview, but editor itself doesn't track it automatically.
-            // Ensure saving works and the saved file exists in output pack
+            Assert.That(editor.HasUnsavedChanges, Is.True);
             editor.SaveActionCommand.Execute(null);
+            Assert.That(editor.HasUnsavedChanges, Is.False);
 
             var savedFile = runner.PackFileService.FindFile(filePath, outputPackFile);
             Assert.That(savedFile, Is.Not.Null);
@@ -140,7 +140,9 @@ namespace Test.AnimationMeta
 
             Assert.That(editor.ParsedFile, Is.Not.Null);
 
-            // Move second entry up
+            // Move the SplashAttack at index 4 up
+            Assert.That(editor.ParsedFile.Attributes[4], Is.InstanceOf<SplashAttack_v10>(), "precondition");
+            Assert.That(editor.ParsedFile.Attributes[3], Is.Not.InstanceOf<SplashAttack_v10>(), "precondition: the move is visible in the type");
             editor.Tags[4].IsSelected = true;
             editor.MoveUpActionCommand.Execute(null);
 

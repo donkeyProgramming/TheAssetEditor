@@ -182,7 +182,7 @@ internal class CombatMetaDataEditSessionTests
         {
             Assert.That(readPosition(source), Is.EqualTo(start));
             Assert.That(session.CanUndo, Is.False);
-            Assert.That(session.CanUndo, Is.False);
+            Assert.That(session.CanRedo, Is.False);
         });
 
         Assert.That(session.BeginGesture(), Is.True);
@@ -193,7 +193,7 @@ internal class CombatMetaDataEditSessionTests
         {
             Assert.That(readPosition(source), Is.EqualTo(start + delta));
             Assert.That(session.CanUndo, Is.True);
-            Assert.That(session.CanUndo, Is.True);
+            Assert.That(session.CanRedo, Is.False);
         });
 
         Assert.That(session.Undo(), Is.True);

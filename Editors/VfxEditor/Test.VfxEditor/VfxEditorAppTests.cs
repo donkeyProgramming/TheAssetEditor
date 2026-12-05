@@ -359,8 +359,17 @@ namespace Test.VfxEditor
             }
             finally
             {
-                if (Directory.Exists(folder))
-                    Directory.Delete(folder, true);
+                // A virus scanner can hold the new PNG open for a moment. Leaving a folder in %TEMP% isn't a test
+                // failure, so say so instead of failing
+                try
+                {
+                    if (Directory.Exists(folder))
+                        Directory.Delete(folder, true);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    TestContext.Out.WriteLine($"Couldn't delete {folder}: {ex.Message}");
+                }
             }
         }
 
@@ -990,14 +999,16 @@ namespace Test.VfxEditor
         }
 
         // Opens the tab the way the app does and waits for the vocabulary, whose arrival rebuilds the rows and the status
-        // line. The wait pumps the dispatcher: the arrival is posted back to this thread when it has a context.
+        // line. The wait pumps the dispatcher: the arrival is posted back to this thread when it has a context. It gives
+        // up after a minute, so a load that never finishes fails the test instead of hanging the run
         static VfxEditorViewModel Open(AssetEditorTestRunner runner, string? path = "vfx\\fx.xml")
         {
             var command = runner.CommandFactory.Create<OpenEditorCommand>();
             var editor = (VfxEditorViewModel)(path == null ? command.Execute(VfxEditorPlugin.VfxEditor) : command.Execute(path, VfxEditorPlugin.VfxEditor));
             var frame = new System.Windows.Threading.DispatcherFrame();
-            editor.VocabularyLoaded.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+            Task.WhenAny(editor.VocabularyLoaded, Task.Delay(TimeSpan.FromMinutes(1))).ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
             System.Windows.Threading.Dispatcher.PushFrame(frame);
+            Assert.That(editor.VocabularyLoaded.IsCompleted, Is.True, "the vocabulary didn't load within a minute");
             return editor;
         }
 

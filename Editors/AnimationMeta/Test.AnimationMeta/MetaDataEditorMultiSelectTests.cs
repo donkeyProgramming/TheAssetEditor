@@ -134,15 +134,16 @@ namespace Test.AnimationMeta
             tag1.IsSelected = true;
             tag2.IsSelected = true;
 
-            var type1 = tag1._input.GetType();
-            var type2 = tag2._input.GetType();
+            // The tags themselves, not their types: two neighbours of the same type would pass a type check unmoved
+            var input1 = tag1._input;
+            var input2 = tag2._input;
 
             // Act
             editor.MoveUpActionCommand.Execute(null);
 
             // Assert: Both tags should move up together, maintaining their order
-            Assert.That(editor.Tags[1]._input, Is.InstanceOf(type1));
-            Assert.That(editor.Tags[2]._input, Is.InstanceOf(type2));
+            Assert.That(editor.Tags[1]._input, Is.SameAs(input1));
+            Assert.That(editor.Tags[2]._input, Is.SameAs(input2));
             Assert.That(editor.Tags[1].IsSelected, Is.True);
             Assert.That(editor.Tags[2].IsSelected, Is.True);
         }
@@ -171,15 +172,15 @@ namespace Test.AnimationMeta
             tag1.IsSelected = true;
             tag2.IsSelected = true;
 
-            var type1 = tag1._input.GetType();
-            var type2 = tag2._input.GetType();
+            var input1 = tag1._input;
+            var input2 = tag2._input;
 
             // Act
             editor.MoveDownActionCommand.Execute(null);
 
             // Assert: Both tags should move down together, maintaining their order
-            Assert.That(editor.Tags[2]._input, Is.InstanceOf(type1));
-            Assert.That(editor.Tags[3]._input, Is.InstanceOf(type2));
+            Assert.That(editor.Tags[2]._input, Is.SameAs(input1));
+            Assert.That(editor.Tags[3]._input, Is.SameAs(input2));
             Assert.That(editor.Tags[2].IsSelected, Is.True);
             Assert.That(editor.Tags[3].IsSelected, Is.True);
         }
@@ -203,19 +204,19 @@ namespace Test.AnimationMeta
 
             // Act: Select a single tag using IsSelected
             editor.Tags[4].IsSelected = true;
-            var originalType = editor.Tags[4]._input.GetType();
+            var input = editor.Tags[4]._input;
 
             editor.MoveUpActionCommand.Execute(null);
 
             // Assert: Tag should move up one position
-            Assert.That(editor.Tags[3]._input, Is.InstanceOf(originalType));
+            Assert.That(editor.Tags[3]._input, Is.SameAs(input));
 
             // Verify persistence
             editor.SaveActionCommand.Execute(null);
             var savedFile = runner.PackFileService.FindFile(filePath, outputPackFile);
             var parser = runner.GetRequiredServiceInCurrentEditorScope<MetaDataFileParser>();
             var parsedFile = parser.ParseFile(savedFile);
-            Assert.That(parsedFile.Attributes[3], Is.InstanceOf(originalType));
+            Assert.That(parsedFile.Attributes[3], Is.InstanceOf(input.GetType()), "a re-read file has new objects, so only the type can be compared");
         }
 
         [Test]
@@ -237,12 +238,12 @@ namespace Test.AnimationMeta
 
             // Act
             editor.Tags[0].IsSelected = true;
-            var originalType = editor.Tags[0]._input.GetType();
+            var input = editor.Tags[0]._input;
 
             editor.MoveUpActionCommand.Execute(null);
 
             // Assert: Tag should remain at position 0
-            Assert.That(editor.Tags[0]._input, Is.InstanceOf(originalType));
+            Assert.That(editor.Tags[0]._input, Is.SameAs(input));
         }
 
         [Test]
@@ -264,12 +265,12 @@ namespace Test.AnimationMeta
 
             // Act
             editor.Tags[^1].IsSelected = true;
-            var originalType = editor.Tags[^1]._input.GetType();
+            var input = editor.Tags[^1]._input;
 
             editor.MoveDownActionCommand.Execute(null);
 
             // Assert: Tag should remain at the last position
-            Assert.That(editor.Tags[^1]._input, Is.InstanceOf(originalType));
+            Assert.That(editor.Tags[^1]._input, Is.SameAs(input));
         }
 
         [Test]

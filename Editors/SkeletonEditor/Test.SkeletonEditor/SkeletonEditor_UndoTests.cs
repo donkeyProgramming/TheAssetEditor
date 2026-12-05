@@ -60,6 +60,10 @@ namespace Test.SkeletonEditor
             var before = editor.SelectedBoneTranslationOffset.Z.Value;
 
             editor.SelectedBoneTranslationOffset.Z.Value = before + 10;
+            // Reading the offset back would only echo the field just set; an undo step and the unsaved flag show the
+            // move reached the skeleton
+            Assert.That(editor.CanUndo, Is.True, "precondition: the move was recorded");
+            Assert.That(editor.HasUnsavedChanges, Is.True, "precondition: the move changed the skeleton");
             editor.UndoCommand.Execute(null);
 
             Assert.That(editor.SelectedBoneTranslationOffset.Z.Value, Is.EqualTo(before).Within(1e-4));

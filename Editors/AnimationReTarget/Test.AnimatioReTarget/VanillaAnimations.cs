@@ -1,6 +1,3 @@
-using System.IO;
-using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Utility;
 using Shared.GameFormats.Animation;
 using Test.TestingUtility.Shared;
 using Editors.AnimatioReTarget;
@@ -11,6 +8,10 @@ namespace Test.AnimatioReTarget
     // Paths are relative to animations\, as in "skeletons/humanoid01.anim".
     static class VanillaAnimations
     {
+        // Only reads files, so every test shares one runner instead of booting one per animation; the packs themselves
+        // come from VanillaPacks' cache. Locked in case NUnit ever runs these tests in parallel, and not a Lazy, which
+        // would cache a failed load and fail every later test with it
+        static readonly object s_lock = new();
         static AssetEditorTestRunner? s_runner;
 
         public static readonly string[] HumanoidRigs = ["humanoid01", "humanoid01b", "humanoid01c", "humanoid01d", "humanoid01e"];
@@ -49,17 +50,17 @@ namespace Test.AnimatioReTarget
 
         static AssetEditorTestRunner Runner()
         {
-            var dataFolder = Environment.GetEnvironmentVariable("WH3_DATA");
-            Assume.That(dataFolder != null && Directory.Exists(dataFolder), "set WH3_DATA");
-            if (s_runner != null)
-                return s_runner;
+            _ = VanillaPacks.DataFolder; // skip before booting anything
+            lock (s_lock)
+                return s_runner ??= CreateRunner();
+        }
 
+        static AssetEditorTestRunner CreateRunner()
+        {
             var runner = new AssetEditorTestRunner([new AnimationRetargetPlugin()]);
             runner.CreateCaContainer();
-            var loader = (IPackFileContainerLoader)runner.ServiceProvider.GetService(typeof(IPackFileContainerLoader))!;
-            foreach (var pack in new[] { "anim.pack", "anim2.pack", "anim_3.pack" })
-                runner.PackFileService.AddContainer(loader.CreateFromPackFile(PackFileContainerType.Normal, Path.Combine(dataFolder!, pack), true));
-            return s_runner = runner;
+            VanillaPacks.AddTo(runner, "anim.pack", "anim2.pack", "anim_3.pack");
+            return runner;
         }
     }
 }
