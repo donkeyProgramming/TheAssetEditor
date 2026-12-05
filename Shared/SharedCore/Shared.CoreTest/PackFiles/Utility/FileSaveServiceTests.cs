@@ -1,4 +1,5 @@
-﻿using Moq;
+﻿using Shared.TestUtility;
+using Moq;
 using Serilog;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
@@ -27,9 +28,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         {
             _scopedLogger = MockScopedLogger.Create();
 
-            var dialogProvider = new Mock<ISimpleMessageBox>();
-            _pfs = new PackFileService(_eventHub.Object);
-            (_pfs as PackFileService).MessageBoxProvider = dialogProvider.Object;
+            _pfs = TestPackFileService.Create(_eventHub.Object);
             var container = PackFileContainer.CreateCaPackFile("MyTest", "SystemPath");
   
             _pfs.AddContainer(container);

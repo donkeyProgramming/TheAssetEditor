@@ -1,4 +1,5 @@
-﻿using Shared.Core.PackFiles;
+﻿using Shared.TestUtility;
+using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 
@@ -10,7 +11,7 @@ namespace Shared.CoreTest.PackFiles
         public void DeleteFolder()
         {
             // Arrange
-            var pfs = new PackFileService(null);
+            var pfs = TestPackFileService.Create(null);
             pfs.AddContainer(PackFileContainer.CreateCaPackFile("CaPackFile"));
             var container = CreateTestPack(pfs);
 
@@ -25,7 +26,7 @@ namespace Shared.CoreTest.PackFiles
         public void DeleteMissingFolder() // THere might be nodes in the tree view that have no files in them, that will trigger this
         {
             // Arrange
-            var pfs = new PackFileService(null);
+            var pfs = TestPackFileService.Create(null);
             pfs.AddContainer(PackFileContainer.CreateCaPackFile("CaPackFile"));
             var container = CreateTestPack(pfs);
 
@@ -40,7 +41,7 @@ namespace Shared.CoreTest.PackFiles
         public void DeleteFolderWithSubFolder()
         {
             // Arrange
-            var pfs = new PackFileService(null);
+            var pfs = TestPackFileService.Create(null);
             pfs.AddContainer(PackFileContainer.CreateCaPackFile("CaPackFile"));
             var container = CreateTestPack(pfs);
 

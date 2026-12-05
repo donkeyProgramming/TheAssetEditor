@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using Shared.TestUtility;
+using System.Text;
 using Moq;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
@@ -17,7 +18,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         public void Setup()
         {
             var eventHub = new Mock<IGlobalEventHub>();
-            _packFileService = new PackFileService(eventHub.Object);
+            _packFileService = TestPackFileService.Create(eventHub.Object);
             _container = _packFileService.CreateNewPackFileContainer("EncryptedOutput", PackFileVersion.PFH5, PackFileCAType.MOD, true);
 
             // Use files that are large enough for compression to be effective as files that are too small may actually increase in size when compressed
