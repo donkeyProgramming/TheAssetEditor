@@ -14,6 +14,8 @@ namespace GameWorld.Core.Test.Vfx
     //   VFX_PREVIEW   effect names, comma-separated, each run as many times as it is named (default: a Bale Taurus's)
     //   VFX_FRAMES    frames timed (default 600, ten seconds)
     //   VFX_LOOP      the clip's length in seconds, where it loops (default 2.2)
+    // A tool run by hand, not a test: it prints timings, and asserts nothing
+    [Category("Tool")]
     public class VfxFrameCost
     {
         static string Env(string name, string fallback) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value : fallback;

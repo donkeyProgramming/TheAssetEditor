@@ -17,6 +17,8 @@ namespace GameWorld.Core.Test.Vfx
     //   VFX_DISTANCE     camera distance in metres (default 6)
     //   VFX_FLIGHT       metres a second the effect flies along +X, 1 m up, passing x = 0 at each time (default 0)
     //   VFX_LOOSE        a folder of loose vfx *.xml read in place of the packs' copies, so a mod's effect draws
+    // A tool run by hand, not a test: it writes PNGs, and asserts nothing
+    [Category("Tool")]
     public class VfxPreviewRender
     {
         static string Env(string name, string fallback) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } value ? value : fallback;

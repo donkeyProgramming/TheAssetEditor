@@ -6,6 +6,8 @@ namespace GameWorld.Core.Test.Vfx
 {
     // Needs the game installed (WH3_DATA). Parses every vanilla vfx file, resolves every effect and reads
     // every emitter; prints the counts, the problems, the gaps and candidates for a set of effects to compare against CA's editor.
+    // A tool run by hand, not a test: it prints, and asserts nothing
+    [Category("Tool")]
     public class VanillaVfxSurvey
     {
         const string Firebox = "wh3_dlc23_warmachine_steam_engine_firebox";
