@@ -34,7 +34,7 @@ namespace Test.TestingUtility.Shared
 
         // The built shaders and fonts are copied next to the test assemblies. Failing that, ContentProject's own
         // output for the configuration and framework the tests were built for, never a hard-coded Debug
-        static string FindContentFolder()
+        public static string FindContentFolder()
         {
             var testOutput = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
             var besideTests = Path.Combine(testOutput, "Content");

@@ -17,7 +17,7 @@ namespace GameWorld.Core.Test.Services
             var device = new WpfGameMock().GraphicsDevice;
             var services = new GameServiceContainer();
             services.AddService(typeof(IGraphicsDeviceService), new GraphicsDeviceServiceMock());
-            var firstEditorsContent = new ContentManager(services, PathHelper.GetDataFolder(Path.Combine("GameWorld", "ContentProject", "bin", "Debug", "net10.0-windows", "Content")));
+            var firstEditorsContent = new ContentManager(services, WpfGameMock.FindContentFolder());
 
             var library = new ResourceLibrary(null!);
             library.Initialize(device, firstEditorsContent);
