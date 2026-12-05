@@ -280,8 +280,8 @@ public sealed class DdsTextureExporterTests
         Assert.That(pngData, Is.Not.Null);
         Assert.That(pngData, Is.Not.Empty);
         using var stream = new MemoryStream(pngData!);
-        using var image = Image.FromStream(stream);
-        using var bitmap = new Bitmap(image);
+        // Not new Bitmap(image): that copies through a premultiplied draw and loses a step where alpha < 255
+        using var bitmap = new Bitmap(stream);
 
         var pixels = new Color[checked(bitmap.Width * bitmap.Height)];
         for (var y = 0; y < bitmap.Height; y++)
