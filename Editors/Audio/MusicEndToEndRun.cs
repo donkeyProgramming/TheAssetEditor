@@ -32,10 +32,11 @@ namespace Test.Audio
     /// have to agree on a name, and they end up in one pack together or the mod is half a mod.
     /// It cannot show the game plays it; that still needs a person and a copy of WH3.
     /// </summary>
-    [Explicit("End to end run, needs a WH3 install and a wav on disk, run manually")]
+    [Explicit("End to end run, needs WH3_DATA and MUSIC_RUN_WAV, run manually")]
     internal class MusicEndToEndRun
     {
-        const string WavDiskFilePath = @"C:\Users\rob\Desktop\tw modding\projects\araby audio projects\music\241 Adrian von Ziegler - Hual Hadi.wav";
+        // A .wav of your own to give the new culture: set MUSIC_RUN_WAV to its path
+        static string WavDiskFilePath => Environment.GetEnvironmentVariable("MUSIC_RUN_WAV") ?? "";
 
         // What a modder types into the wizard. The Audio State is also what event names are built
         // from, lower-cased; the subculture key is what campaign_music.dat matches against.
@@ -53,19 +54,19 @@ namespace Test.Audio
         static string OutputDirectory => Path.Combine(Path.GetTempPath(), "ArabyMusicRun");
 
         [SetUp]
-        public void RequireInstall() => VanillaBankReader.RequireOnDisk(VanillaBankReader.GameDirectory, WavDiskFilePath);
+        public void RequireInstall() => VanillaBankReader.RequireInstall(WavDiskFilePath);
 
         [Test]
         public void AddArabyThroughTheWizardThenGiveItAudioAndCompile()
         {
-            using var provider = VanillaBankReader.CreateProvider(VanillaBankReader.GameDirectory);
+            using var provider = VanillaBankReader.CreateProvider(VanillaBankReader.DataDirectory);
             var packFileService = provider.GetRequiredService<IPackFileService>();
             var containerLoader = provider.GetRequiredService<IPackFileContainerLoader>();
 
             foreach (var packName in new[] { "audio_base_bnk.pack", "audio_base.pack" })
             {
                 var container = containerLoader.CreateFromPackFile(
-                    PackFileContainerType.Normal, Path.Combine(VanillaBankReader.GameDirectory, "data", packName), true);
+                    PackFileContainerType.Normal, VanillaBankReader.DataPack(packName), true);
                 container.IsCaPackFile = true;
                 packFileService.AddContainer(container);
             }

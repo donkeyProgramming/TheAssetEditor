@@ -9,12 +9,13 @@ namespace Test.Audio
 {
     // battle_music.dat and campaign_music.dat as the installed game loads them, so the music script
     // tests always check the current build rather than a copy that goes stale with each game update.
-    // Without an install they are skipped - see VanillaBankReader.GameDirectory.
+    // Without WH3_DATA they are skipped - see VanillaBankReader.DataDirectory.
     internal static class MusicDatFixtures
     {
         public const string ScriptFolder = @"audio\scripts";
 
-        static readonly Lazy<Dictionary<string, byte[]>> Scripts = new(ReadFromInstall);
+        // PublicationOnly: a failed read isn't cached, so one failure doesn't fail every later test with it
+        static readonly Lazy<Dictionary<string, byte[]>> Scripts = new(ReadFromInstall, LazyThreadSafetyMode.PublicationOnly);
 
         public static MusicDatFile Load(string name) => MusicDatParser.Parse(ReadBytes(name));
 
@@ -25,17 +26,13 @@ namespace Test.Audio
             return (byte[])Scripts.Value[name].Clone();
         }
 
-        public static void RequireInstall()
-        {
-            if (!VanillaBankReader.HasInstall)
-                Assert.Ignore($"No WH3 install at {VanillaBankReader.GameDirectory}; set WH3_GAME_DIRECTORY to run the music script tests.");
-        }
+        public static void RequireInstall() => VanillaBankReader.RequireInstall();
 
         // Every pack in the game's manifest, through the same loader and cache the editor uses, so a
         // patch pack overriding a script wins here exactly as it does in the editor and the game.
         static Dictionary<string, byte[]> ReadFromInstall()
         {
-            var dataDirectory = Path.Combine(VanillaBankReader.GameDirectory, "data");
+            var dataDirectory = VanillaBankReader.DataDirectory!;
             using var provider = VanillaBankReader.CreateProvider(dataDirectory);
             var packFileService = provider.GetRequiredService<IPackFileService>();
 

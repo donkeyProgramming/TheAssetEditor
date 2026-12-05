@@ -141,9 +141,9 @@ public class GltfFullWorkflowImportTests
                 rmv.ModelList[0]
                     .SelectMany(model => model.Mesh.VertexList),
                 Has.All.Matches<CommonVertex>(vertex =>
-                    vertex.BoneWeight
-                        .Select(weight => (byte)(weight * byte.MaxValue))
-                        .Sum(value => value) == byte.MaxValue));
+                    // Normalised, to within the byte each weight is stored in
+                    Math.Abs(vertex.BoneWeight.Sum() - 1f) <= vertex.BoneWeight.Length / 255f),
+                "a vertex's bone weights don't add up to 1");
             Assert.That(
                 skeleton.Bones.Select(bone => bone.Name),
                 Is.EqualTo(new[]

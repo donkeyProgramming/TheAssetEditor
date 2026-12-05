@@ -68,8 +68,9 @@ namespace Editors.TextureImportExport.Exporting.Exporters.DdsToNormalPng
         private static byte[] ConvertPackedNormalToStandard(byte[] pngBytes)
         {
             using var inputStream = new MemoryStream(pngBytes);
-            using var image = Image.FromStream(inputStream);
-            using var source = new Bitmap(image);
+            // Straight from the stream: new Bitmap(image) copies through a premultiplied draw, which
+            // shifts colour by a step wherever alpha is below 255 - and alpha carries data here.
+            using var source = new Bitmap(inputStream);
             var sourcePixels = BitmapPixelBuffer.ReadBgra(source);
             var outputPixels = new byte[sourcePixels.Length];
 

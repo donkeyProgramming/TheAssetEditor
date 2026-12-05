@@ -49,30 +49,20 @@ namespace Test.GltfImportExport.Importing.Importers.GltfImporterTest
     class GltfToRmv2ImporterTest
     {
         [Test]
-        public void Test()
+        public void ImportsKarlIntoOneRmvInTheDestinationFolder()
         {
-            // Arrange 
             var pfs = PackFileSerivceTestHelper.Create(TestData.InputPack);
-
-            var meshBuilder = new GltfMeshBuilder();
-            var eventHub = new Mock<IGlobalEventHub>();
-            var skeletontonLookupHelper = new SkeletonAnimationLookUpHelper(pfs, eventHub.Object);
-            var skeletontonBuilder = new GltfSkeletonBuilder(pfs);
-            var animationBuilder = new GltfAnimationBuilder(pfs);
-            var sceneSaver = new TestGltfSceneSaver();
-            var standardDialog = new Mock<IStandardDialogs>();
-            var sceneLoader = new GltfSceneLoader(standardDialog.Object);
-            var materialBuilder = new RmvMaterialBuilder();
-            var importer = new GltfImporter(pfs, skeletontonLookupHelper, materialBuilder);
+            using var skeletonLookupHelper = new SkeletonAnimationLookUpHelper(pfs, new Mock<IGlobalEventHub>().Object);
+            var importer = new GltfImporter(pfs, skeletonLookupHelper, new RmvMaterialBuilder());
             var packFileContainer = PackFileContainer.CreatePackFile("new");
             var settings = new GltfImporterSettings(TestData.InputGtlfFile, "skeletons", packFileContainer, Shared.Core.Settings.GameTypeEnum.Warhammer3, true, true, true, true, true, 20.0f);
 
-            // Act
-            importer.Import(settings);
+            var result = importer.Import(settings);
+
+            Assert.That(result.Succeeded, Is.True, string.Join("; ", result.Errors));
             var rmv2FileName = @$"{settings.DestinationPackPath}\{Path.GetFileNameWithoutExtension(settings.InputGltfFile)}.rigid_model_v2".ToLower();
             var isPackFileAddedToContainer = packFileContainer.FileList.TryGetValue(rmv2FileName, out var packFile);
-                         
-            //  Assert                        
+
             Assert.That(isPackFileAddedToContainer, Is.EqualTo(true));            
             var rmv2File = ModelFactory.Create().Load(packFile!.DataSource!.ReadData());
             Assert.That(rmv2File, Is.Not.Null);
@@ -134,7 +124,7 @@ namespace Test.GltfImportExport.Importing.Importers.GltfImporterTest
             var meshBuilder = new GltfMeshBuilder();
             var eventHub = new Mock<IGlobalEventHub>();
             var standardDialog = new Mock<IStandardDialogs>();
-            var skeletontonLookupHelper = new SkeletonAnimationLookUpHelper(pfs, eventHub.Object);
+            using var skeletontonLookupHelper = new SkeletonAnimationLookUpHelper(pfs, eventHub.Object);
             var skeletontonBuilder = new GltfSkeletonBuilder(pfs);
             var animationBuilder = new GltfAnimationBuilder(pfs);
             var materialBuilder = new RmvMaterialBuilder();
@@ -168,7 +158,7 @@ namespace Test.GltfImportExport.Importing.Importers.GltfImporterTest
             var meshBuilder = new GltfMeshBuilder();
             var eventHub = new Mock<IGlobalEventHub>();
             var standardDialog = new Mock<IStandardDialogs>();
-            var skeletontonLookupHelper = new SkeletonAnimationLookUpHelper(pfs, eventHub.Object);
+            using var skeletontonLookupHelper = new SkeletonAnimationLookUpHelper(pfs, eventHub.Object);
             var skeletontonBuilder = new GltfSkeletonBuilder(pfs);
             var animationBuilder = new GltfAnimationBuilder(pfs);
             var materialBuilder = new RmvMaterialBuilder();

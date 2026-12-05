@@ -18,7 +18,18 @@ namespace Test.Audio
 
         [TestCase("battle_music.dat")]
         [TestCase("campaign_music.dat")]
-        public void ParsesWholeFile(string name) => Load(name);
+        public void ParsesWholeFile(string name)
+        {
+            var file = Load(name);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(file.Triggers, Is.Not.Empty, "triggers");
+                Assert.That(file.Variables, Is.Not.Empty, "variables");
+                Assert.That(file.Functions, Is.Not.Empty, "functions");
+                Assert.That(file.Instructions, Is.Not.Empty, "instructions");
+            });
+        }
 
         // What a layout change in a game update looks like to the reader: some other value lands
         // where a string length is expected. It has to fail with where, not try to allocate it.
@@ -304,17 +315,21 @@ namespace Test.Audio
         // every result name onto the wrong slot.
         [TestCase("battle_music.dat")]
         [TestCase("campaign_music.dat")]
-        public void DeclaredResultSlotsAreNumericAndNamed(string name)
+        public void DeclaredResultSlotsAreNumeric(string name)
         {
             var file = Load(name);
+            var resultTypes = file.Functions.SelectMany(f => f.ReturnOrLocalTypes).ToList();
 
-            Assert.That(file.Functions.SelectMany(f => f.ReturnOrLocalTypes), Is.All.Not.EqualTo(2u),
-                "a string-typed result would not be four units wide");
+            Assert.That(resultTypes, Is.Not.Empty, "no declared results to check");
+            Assert.That(resultTypes, Is.All.Not.EqualTo(2u), "a string-typed result would not be four units wide");
+        }
 
-            // update_Check_Battle_End_Status declares two, and its caller reads both - so both ends
-            // of the convention should be named rather than showing raw frame offsets.
-            if (name != "battle_music.dat")
-                return;
+        // update_Check_Battle_End_Status declares two results, and its caller reads both - so both ends
+        // of the convention should be named rather than showing raw frame offsets.
+        [Test]
+        public void DeclaredResultSlotsAreNamed()
+        {
+            var file = Load("battle_music.dat");
 
             var text = MusicDatDecompiler.ToText(file,
                 MusicDatFixtures.RequireFunction(file, "update_Check_Battle_End_Status"));
@@ -469,6 +484,8 @@ namespace Test.Audio
             Assert.That(unbalanced, Is.Empty);
         }
 
+        // A tool, not a test: writes the disassembly and pseudocode to %TEMP%\MusicDatDumps for reading by hand
+        [Explicit("Writes dumps to %TEMP% for reading, asserts nothing")]
         [TestCase("battle_music.dat", "battle")]
         [TestCase("campaign_music.dat", "campaign")]
         public void WriteDumps(string name, string prefix)

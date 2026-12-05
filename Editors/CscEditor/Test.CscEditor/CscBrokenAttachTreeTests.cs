@@ -40,7 +40,8 @@ namespace Test.CscEditor
             var scene = CscScene.Load(bytes);
 
             Assert.That(scene.RootElements.Select(x => x.Id), Is.EqualTo(new[] { first, second }));
-            Assert.DoesNotThrow(() => CscSceneWriter.Write(scene));
+            var reloaded = CscScene.Load(CscSceneWriter.Write(scene));
+            Assert.That(reloaded.RootElements.Select(x => x.Id), Is.EqualTo(new[] { first, second }));
         }
     }
 }

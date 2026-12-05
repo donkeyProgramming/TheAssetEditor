@@ -1,4 +1,4 @@
-using Editors.Shared.Core.ImportExport.Importing;
+﻿using Editors.Shared.Core.ImportExport.Importing;
 using Editors.GltfImportExport.Importing;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
 using Editors.GltfImportExport.Importing.Presentation.RmvToGltf;
@@ -133,7 +133,10 @@ public class GltfToRmvImporterViewModelTests
                 inputPath,
                 new FileSystemSource(inputPath))));
 
-            Assert.That(initializeTask.Wait(TimeSpan.FromSeconds(1)), Is.True);
+            // A cycle in the node graph used to loop forever. The limit only tells a hang from a slow run,
+            // so it's generous: one second failed on a loaded machine. A hung loop is left spinning on a
+            // background thread, which doesn't keep the test run from ending.
+            Assert.That(initializeTask.Wait(TimeSpan.FromSeconds(30)), Is.True, "Initialize hung on the cyclic node graph");
             Assert.That(viewModel.NewSkeletonName, Is.EqualTo(Path.GetFileNameWithoutExtension(inputPath)));
         }
         finally

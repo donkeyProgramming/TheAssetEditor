@@ -333,9 +333,14 @@ namespace Test.Audio
             var bnk = new PackFile("missing.bnk", new PackedFileSource(packParent, 0, 100, false, false, CompressionFormat.None, 0));
             var container = CreateContainer(true, [(@"audio\wwise\missing.bnk", bnk)]);
 
-            var fingerprint = CreateAudioCacheHelper().ComputeFingerprint([container.Object], "game files");
+            var helper = CreateAudioCacheHelper();
+            var whileMissing = helper.ComputeFingerprint([container.Object], "game files");
+            File.WriteAllBytes(packParent.FilePath, new byte[100]);
+            var onceThere = helper.ComputeFingerprint([container.Object], "game files");
 
-            Assert.That(fingerprint, Is.Not.Null.And.Not.Empty);
+            // A missing pack doesn't stop the fingerprint, and the pack turning up changes it, so the cache is rebuilt
+            Assert.That(whileMissing, Is.Not.Null.And.Not.Empty);
+            Assert.That(onceThere, Is.Not.EqualTo(whileMissing));
         }
 
         [Test]
@@ -396,17 +401,25 @@ namespace Test.Audio
         public void LoadOrBuildCache_ConcurrentCallersShareOneBuild()
         {
             // The startup prebuild runs on a background thread while an audio tool may ask for the same cache.
+            // A build reads the .bnk and loading a built cache doesn't, so counting reads counts the builds.
             const string bnkPath = @"audio\wwise\test.bnk";
             const uint eventId = 555;
-            var bnk = PackFile.CreateFromBytes("test.bnk", CreateBnk(eventId, 1, 0));
+            var bnkSource = new CountingSource(CreateBnk(eventId, 1, 0));
+            var bnk = new PackFile("test.bnk", bnkSource);
             var container = CreateContainer(true, [(bnkPath, bnk)]);
             var packFileService = new Mock<IPackFileService>();
             packFileService.Setup(x => x.GetAllPackfileContainers()).Returns([container.Object]);
             var settings = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
             var helper = new AudioCacheHelper(settings, new DatLoader(packFileService.Object, settings), new BnkLoader(packFileService.Object));
-            var source = new AudioCacheSource(_dbFilePath, "fingerprint", true, [container.Object], [container.Object]);
             var resolvedBnkPaths = new HashSet<string>([bnkPath], StringComparer.OrdinalIgnoreCase);
 
+            var oneBuild = new AudioCacheSource(Path.Combine(_tempDir, "one_build.db"), "fingerprint", true, [container.Object], [container.Object]);
+            helper.LoadOrBuildCache(oneBuild).Dispose();
+            var readsPerBuild = bnkSource.Reads;
+            Assert.That(readsPerBuild, Is.GreaterThan(0), "a build should read the .bnk");
+            bnkSource.Reads = 0;
+
+            var source = new AudioCacheSource(_dbFilePath, "fingerprint", true, [container.Object], [container.Object]);
             var tasks = Enumerable.Range(0, 4)
                 .Select(_ => Task.Run(() => helper.LoadOrBuildCache(source)))
                 .ToList();
@@ -414,6 +427,7 @@ namespace Test.Audio
 
             try
             {
+                Assert.That(bnkSource.Reads, Is.EqualTo(readsPerBuild), "the callers should share one build");
                 foreach (var cache in caches)
                     Assert.That(cache.FindHircs(eventId, resolvedBnkPaths), Has.Count.EqualTo(1));
             }
@@ -431,7 +445,7 @@ namespace Test.Audio
             var dbOptions = CreateFileDbOptions();
             SaveCache("fingerprint", [container.Object], dbOptions);
 
-            var result = CreateAudioCacheHelper().TryLoadFromCache(_dbFilePath, "fingerprint");
+            using var result = CreateAudioCacheHelper().TryLoadFromCache(_dbFilePath, "fingerprint");
 
             Assert.That(result, Is.Not.Null);
         }
@@ -602,11 +616,11 @@ namespace Test.Audio
             using (var header = new MemoryStream())
             using (var writer = new BinaryWriter(header, Encoding.UTF8, true))
             {
-                writer.Write((uint)2147483784);
-                writer.Write((uint)55);
+                writer.Write(0x80000000u | 136);    // bank generator version: 136, WH3's, with the high bit Wwise sets
+                writer.Write((uint)55);             // sound bank id, any
                 writer.Write(languageId);
-                writer.Write((uint)0);
-                writer.Write((uint)999);
+                writer.Write((uint)0);              // alignment / feedback flags
+                writer.Write((uint)999);            // project id, any
                 WriteChunk(bnk, "BKHD", header.ToArray());
             }
 
@@ -644,6 +658,19 @@ namespace Test.Audio
             using var writer = new BinaryWriter(output, Encoding.UTF8, true);
             writer.Write((uint)payload.Length);
             output.Write(payload);
+        }
+
+        // Counts how often the file is read
+        private sealed class CountingSource(byte[] data) : IDataSource
+        {
+            private int _reads;
+            public int Reads { get => _reads; set => _reads = value; }
+
+            public long Size => data.Length;
+            public CompressionFormat CompressionFormat => CompressionFormat.None;
+            public byte[] ReadData() { Interlocked.Increment(ref _reads); return (byte[])data.Clone(); }
+            public byte[] PeekData(int size) { Interlocked.Increment(ref _reads); return data.Take(size).ToArray(); }
+            public Shared.ByteParsing.ByteChunk ReadDataAsChunk() => new(ReadData());
         }
     }
 }

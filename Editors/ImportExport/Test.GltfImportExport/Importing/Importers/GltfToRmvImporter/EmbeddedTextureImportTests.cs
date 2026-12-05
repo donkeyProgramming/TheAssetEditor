@@ -1,3 +1,4 @@
+using Shared.Core.PackFiles.Models.FileSources;
 using Editors.TextureImportExport.Common.Interfaces;
 using Editors.TextureImportExport.Importing.Importers.PngToDds;
 using Editors.TextureImportExport.Importing.Importers.PngToDds.Helpers.ImageProcessor;
@@ -25,7 +26,14 @@ public class EmbeddedTextureImportTests
             GameTypeEnum.Warhammer3,
             "embedded.dds");
 
-        Assert.That(packFile.DataSource.ReadData(), Is.Not.Empty);
+        // Read from the stream: a DDS named for the pack, with nothing on disk behind it
+        var bytes = packFile.DataSource.ReadData();
+        Assert.Multiple(() =>
+        {
+            Assert.That(packFile.Name, Is.EqualTo("embedded.dds"));
+            Assert.That(packFile.DataSource, Is.Not.InstanceOf<FileSystemSource>());
+            Assert.That(bytes.Take(4), Is.EqualTo("DDS "u8.ToArray()));
+        });
     }
 
     [TestCase(TextureType.MaterialMap)]
