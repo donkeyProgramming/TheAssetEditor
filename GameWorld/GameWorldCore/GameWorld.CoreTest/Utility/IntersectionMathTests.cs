@@ -85,15 +85,21 @@ namespace GameWorld.Core.Test.Utility
             Assert.That(result.Max.X, Is.EqualTo(2).Within(0.001f));
         }
 
+        // A ray straight down onto the triangle, so only the bounding-box check can make it miss
+        static readonly Ray RayOntoTheTriangle = new(new Vector3(0.25f, 0.25f, 5), new Vector3(0, 0, -1));
+
+        // Somewhere the ray doesn't pass through
+        static readonly BoundingBox BoxAwayFromTheRay = new(new Vector3(5, 5, -0.1f), new Vector3(6, 6, 0.1f));
+
         [Test]
         public void IntersectObject_ReturnNull_WhenRayMissesBoundingBox()
         {
             var mesh = MeshTestHelper.CreateTriangleMesh();
-            typeof(MeshObject).GetProperty("BoundingBox")?.SetValue(mesh,
-                new BoundingBox(new Vector3(-0.1f, -0.1f, -0.1f), new Vector3(1.1f, 1.1f, 0.1f)));
+            mesh.BuildBoundingBox();
+            Assert.That(IntersectionMath.IntersectObject(RayOntoTheTriangle, mesh, Matrix.Identity), Is.Not.Null, "the ray hits the triangle");
 
-            var ray = new Ray(new Vector3(100, 100, 5), new Vector3(0, 0, -1));
-            var result = IntersectionMath.IntersectObject(ray, mesh, Matrix.Identity);
+            mesh.BoundingBox = BoxAwayFromTheRay;
+            var result = IntersectionMath.IntersectObject(RayOntoTheTriangle, mesh, Matrix.Identity);
 
             Assert.That(result, Is.Null);
         }
@@ -102,11 +108,11 @@ namespace GameWorld.Core.Test.Utility
         public void IntersectFace_ReturnNull_WhenRayMissesBoundingBox()
         {
             var mesh = MeshTestHelper.CreateTriangleMesh();
-            typeof(MeshObject).GetProperty("BoundingBox")?.SetValue(mesh,
-                new BoundingBox(new Vector3(-0.1f, -0.1f, -0.1f), new Vector3(1.1f, 1.1f, 0.1f)));
+            mesh.BuildBoundingBox();
+            Assert.That(IntersectionMath.IntersectFace(RayOntoTheTriangle, mesh, Matrix.Identity, out _), Is.Not.Null, "the ray hits the triangle");
 
-            var ray = new Ray(new Vector3(100, 100, 5), new Vector3(0, 0, -1));
-            var result = IntersectionMath.IntersectFace(ray, mesh, Matrix.Identity, out var face);
+            mesh.BoundingBox = BoxAwayFromTheRay;
+            var result = IntersectionMath.IntersectFace(RayOntoTheTriangle, mesh, Matrix.Identity, out var face);
 
             Assert.That(result, Is.Null);
             Assert.That(face, Is.Null);
