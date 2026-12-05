@@ -85,7 +85,7 @@ namespace Shared.Ui.BaseDialogs.StandardDialog.PackFile
             DataContext = null;
         }
 
-        private static string BuildTargetPath(TreeNode? selectedNode, Core.PackFiles.Models.PackFile? selectedFile, string currentFileName, IPackFileService packfileService)
+        internal static string BuildTargetPath(TreeNode? selectedNode, Core.PackFiles.Models.PackFile? selectedFile, string currentFileName, IPackFileService packfileService)
         {
             if (selectedFile != null)
                 return packfileService.GetFullPath(selectedFile);
