@@ -1,7 +1,10 @@
+#nullable disable
 using System.Collections.Generic;
 using Shared.GameFormats.Wwise.Enums;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.Audio.Shared.AudioProject.Models;
 
-namespace Editors.Audio.Shared.AudioProject.Models
+namespace Editors.MusicProjectEditor.MusicProject.Models
 {
     /// <summary>
     /// The Music Random Sequence for one branch of a music decision tree. This is the node the tree

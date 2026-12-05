@@ -1,6 +1,9 @@
+#nullable disable
 using System.Collections.Generic;
+using Editors.MusicProjectEditor.MusicProject;
+using Editors.Audio.Shared.AudioProject.Models;
 
-namespace Editors.Audio.Shared.AudioProject.Models
+namespace Editors.MusicProjectEditor.MusicProject.Models
 {
     /// <summary>
     /// The ambient fragment hierarchy one State's <see cref="MusicTree"/> generates, laid out the way

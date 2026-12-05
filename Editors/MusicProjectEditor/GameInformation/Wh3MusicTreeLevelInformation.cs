@@ -1,7 +1,11 @@
+#nullable disable
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using Editors.MusicProjectEditor.MusicProject;
+using Editors.MusicProjectEditor.MusicProject.Models;
+using Editors.Audio.Shared.GameInformation.Warhammer3;
 
-namespace Editors.Audio.Shared.GameInformation.Warhammer3
+namespace Editors.MusicProjectEditor.GameInformation
 {
     /// <summary>
     /// What to call the levels of the vanilla culture music containers, and their values, for a

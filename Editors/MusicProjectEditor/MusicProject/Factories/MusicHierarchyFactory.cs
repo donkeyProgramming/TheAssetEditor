@@ -1,10 +1,14 @@
+#nullable disable
 using System.Collections.Generic;
 using System.IO;
 using Editors.Audio.Shared.AudioProject.Compiler;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.MusicProjectEditor.MusicProject.Models;
+using Editors.Audio.Shared.AudioProject.Factories;
 
-namespace Editors.Audio.Shared.AudioProject.Factories
+namespace Editors.MusicProjectEditor.MusicProject.Factories
 {
     public record MusicBranchResult(MusicRandomSequence MusicRandomSequence, List<MusicSegment> MusicSegments);
 

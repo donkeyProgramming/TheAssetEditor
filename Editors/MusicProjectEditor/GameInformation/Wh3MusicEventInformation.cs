@@ -1,8 +1,10 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Editors.Audio.Shared.GameInformation.Warhammer3;
 
-namespace Editors.Audio.Shared.GameInformation.Warhammer3
+namespace Editors.MusicProjectEditor.GameInformation
 {
     /// <summary>
     /// Maps a music event name onto the State Group its SetState action targets.

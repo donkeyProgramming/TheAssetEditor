@@ -1,4 +1,7 @@
-namespace Editors.Audio.Shared.GameInformation.Warhammer3
+#nullable disable
+using Editors.MusicProjectEditor.Wwise.Generators;
+using Editors.Audio.Shared.GameInformation.Warhammer3;
+namespace Editors.MusicProjectEditor.GameInformation
 {
     /// <summary>
     /// The shape of a vanilla music branch, read out of the shipped banks rather

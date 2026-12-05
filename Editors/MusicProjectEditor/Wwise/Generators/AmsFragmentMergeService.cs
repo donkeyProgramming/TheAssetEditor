@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -5,8 +6,10 @@ using Shared.GameFormats.Wwise;
 using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc.V136;
 using Shared.GameFormats.Wwise.Hirc.V136.Shared;
+using Editors.MusicProjectEditor.MusicProject;
+using Editors.Audio.Shared.Wwise.Generators;
 
-namespace Editors.Audio.Shared.Wwise.Generators
+namespace Editors.MusicProjectEditor.Wwise.Generators
 {
     /// <summary>One culture to add to the vanilla ambient fragments container.</summary>
     public record AmsFragmentBranch(string StateName, uint KeySwitchContainerId);
@@ -118,7 +121,7 @@ namespace Editors.Audio.Shared.Wwise.Generators
                     $"No culture under Switch container {vanillaContainer.Id} splits its fragments by call and response, so there is none to mirror.");
 
             var callResponse = CreateSwitchLike(sibling, id, parentId);
-            foreach (var (name, target) in new[] { (AudioProject.AmsMusicLayout.Call, callTargetId), (AudioProject.AmsMusicLayout.Response, responseTargetId) })
+            foreach (var (name, target) in new[] { (MusicProject.AmsMusicLayout.Call, callTargetId), (MusicProject.AmsMusicLayout.Response, responseTargetId) })
             {
                 if (target != 0)
                     callResponse.SwitchList.Add(new CAkSwitchCntr_V136.CAkSwitchPackage_V136 { SwitchId = WwiseHash.Compute(name), NodeIdList = [target] });

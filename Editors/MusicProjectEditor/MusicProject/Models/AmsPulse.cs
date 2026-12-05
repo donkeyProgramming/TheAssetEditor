@@ -1,6 +1,9 @@
+#nullable disable
 using System.Collections.Generic;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.Audio.Shared.AudioProject.Models;
 
-namespace Editors.Audio.Shared.AudioProject.Models
+namespace Editors.MusicProjectEditor.MusicProject.Models
 {
     /// <summary>
     /// Audio contributed to the adaptive music system's pulse layers for one State. These State

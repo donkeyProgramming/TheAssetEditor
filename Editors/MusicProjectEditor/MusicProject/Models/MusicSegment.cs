@@ -1,6 +1,9 @@
+#nullable disable
 using Shared.GameFormats.Wwise.Enums;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.Audio.Shared.AudioProject.Models;
 
-namespace Editors.Audio.Shared.AudioProject.Models
+namespace Editors.MusicProjectEditor.MusicProject.Models
 {
     /// <summary>
     /// One piece of music: a Music Segment wrapping a single Music Track wrapping one audio file.

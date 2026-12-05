@@ -9,6 +9,10 @@ using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
 using Shared.GameFormats.Wwise;
 using Shared.GameFormats.Wwise.Hirc.V136;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.MusicProjectEditor.MusicProject;
+using Editors.MusicProjectEditor.MusicProject.Compiler;
+using Editors.MusicProjectEditor.MusicProject.Models;
 
 namespace Test.Audio
 {

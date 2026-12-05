@@ -1,3 +1,4 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,8 +10,11 @@ using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
 using Shared.GameFormats.Wwise.Hirc.V136;
 using Shared.GameFormats.Wwise.Wem.V132;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.MusicProjectEditor.MusicProject.Models;
+using Editors.Audio.Shared.AudioProject;
 
-namespace Editors.Audio.Shared.AudioProject
+namespace Editors.MusicProjectEditor.MusicProject
 {
     /// <param name="Where">What part of the music the clip plays in, e.g. which container and
     /// which branch below the culture.</param>

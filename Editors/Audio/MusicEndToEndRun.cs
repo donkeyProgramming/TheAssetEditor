@@ -15,6 +15,10 @@ using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
 using Shared.GameFormats.Wwise.Hirc.V136;
 using Shared.GameFormats.Wwise.Hirc.V136.Shared;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.MusicProjectEditor.MusicProject;
+using Editors.MusicProjectEditor.MusicProject.Compiler;
+using Editors.MusicProjectEditor.MusicProject.Models;
 
 namespace Test.Audio
 {
@@ -117,7 +121,7 @@ namespace Test.Audio
             return wizard;
         }
 
-        static AudioProjectFile AddTheCulture(ServiceProvider provider, AddCultureWizardViewModel wizard)
+        static MusicProjectFile AddTheCulture(ServiceProvider provider, AddCultureWizardViewModel wizard)
         {
             var service = provider.GetRequiredService<IMusicAudioProjectService>();
             var audioProject = service.CreateNew();
@@ -149,7 +153,7 @@ namespace Test.Audio
         /// Gives every event that can carry audio of its own the same wav, saves the project and
         /// builds it, the way the tool's Add wav and Build buttons do.
         /// </summary>
-        static AudioProjectFile GiveEveryEventTheWavAndBuild(ServiceProvider provider, AudioProjectFile audioProject, string wavPackFilePath)
+        static MusicProjectFile GiveEveryEventTheWavAndBuild(ServiceProvider provider, MusicProjectFile audioProject, string wavPackFilePath)
         {
             var service = provider.GetRequiredService<IMusicAudioProjectService>();
             foreach (var actionEvent in audioProject.GetActionEvents())
@@ -174,7 +178,7 @@ namespace Test.Audio
         /// Event hirc in a compiled .bnk, or the script posts a name into nothing - and in the .bnk
         /// its vanilla siblings live in, or the context that posts it never has it loaded.
         /// </summary>
-        static void AssertTheScriptsAndTheBankAgree(IPackFileService packFileService, AudioProjectFile compiledProject)
+        static void AssertTheScriptsAndTheBankAgree(IPackFileService packFileService, MusicProjectFile compiledProject)
         {
             var hircsByBank = ShippedBanks(packFileService).ToDictionary(path => path, path => ReadHircs(packFileService, path));
             var hircs = hircsByBank.Values.SelectMany(bankHircs => bankHircs).ToList();
@@ -215,7 +219,7 @@ namespace Test.Audio
         /// merely missing - it is a culture that had music and now has none.
         /// </summary>
         static void AssertTheMergedContainersKeepVanilla(
-            IPackFileService packFileService, IAudioRepository audioRepository, AudioProjectFile compiledProject)
+            IPackFileService packFileService, IAudioRepository audioRepository, MusicProjectFile compiledProject)
         {
             var music = compiledProject.Music;
             var containerIds = music.RandomSequences
@@ -321,7 +325,7 @@ namespace Test.Audio
         /// some of them falls back to Cathay for the rest of the loop.
         /// </summary>
         static void AssertThePulseTracksCarryTheNewCulture(
-            IPackFileService packFileService, IAudioRepository audioRepository, AudioProjectFile compiledProject)
+            IPackFileService packFileService, IAudioRepository audioRepository, MusicProjectFile compiledProject)
         {
             var music = compiledProject.Music;
             var stateId = WwiseHash.Compute(MusicalCulture);
@@ -340,7 +344,7 @@ namespace Test.Audio
             {
                 foreach (var amsPulse in music.AmsPulses)
                 {
-                    var vanillaTracks = audioRepository.GetVanillaAmsPulseTracks(amsPulse.StateGroupName);
+                    var vanillaTracks = AmsMusicLayout.GetVanillaPulseTracks(audioRepository, amsPulse.StateGroupName);
                     Assert.That(vanillaTracks, Is.Not.Empty, $"no vanilla switch track reads {amsPulse.StateGroupName}");
 
                     foreach (var vanillaTrack in vanillaTracks)
@@ -376,7 +380,7 @@ namespace Test.Audio
         /// because every link in it is generated and a break anywhere is silence rather than an error.
         /// </summary>
         static void AssertTheFragmentsReachTheNewCulturesAudio(
-            IPackFileService packFileService, IAudioRepository audioRepository, AudioProjectFile compiledProject)
+            IPackFileService packFileService, IAudioRepository audioRepository, MusicProjectFile compiledProject)
         {
             var music = compiledProject.Music;
             var amsFragment = music.AmsFragments.Single();
@@ -468,7 +472,7 @@ namespace Test.Audio
         /// the campaign's Update_PreBattle, so the copy of the music under the in-battle container
         /// has to carry those and every other copy keeps the campaign's cue.
         /// </summary>
-        static void AssertEachSegmentCarriesTheCuesItsScriptReads(IPackFileService packFileService, AudioProjectFile compiledProject)
+        static void AssertEachSegmentCarriesTheCuesItsScriptReads(IPackFileService packFileService, MusicProjectFile compiledProject)
         {
             var music = compiledProject.Music;
             // Only the mod's own: vanilla defines some of its segments in more than one .bnk.

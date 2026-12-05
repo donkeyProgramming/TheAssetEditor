@@ -1,10 +1,12 @@
+#nullable disable
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Shared.GameFormats.Wwise.Hirc;
+using Editors.Audio.Shared.Wwise.Generators;
 
-namespace Editors.Audio.Shared.Wwise.Generators
+namespace Editors.MusicProjectEditor.Wwise.Generators
 {
     /// <summary>
     /// A vanilla .bnk's bytes with some hircs swapped for edited copies and new ones added, for

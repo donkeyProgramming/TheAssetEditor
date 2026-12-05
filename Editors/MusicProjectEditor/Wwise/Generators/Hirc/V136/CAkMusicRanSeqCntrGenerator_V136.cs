@@ -1,10 +1,15 @@
+#nullable disable
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Shared.GameFormats.Wwise.Hirc;
 using Shared.GameFormats.Wwise.Hirc.V136;
 using Shared.GameFormats.Wwise.Hirc.V136.Shared;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.MusicProjectEditor.MusicProject.Models;
+using Editors.Audio.Shared.Wwise.Generators;
+using Editors.Audio.Shared.Wwise.Generators.Hirc.V136;
 
-namespace Editors.Audio.Shared.Wwise.Generators.Hirc.V136
+namespace Editors.MusicProjectEditor.Wwise.Generators.Hirc.V136
 {
     /// <summary>
     /// Builds the Music Random Sequence a decision tree branch points at, matching the vanilla

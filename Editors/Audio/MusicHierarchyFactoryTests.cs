@@ -1,6 +1,8 @@
 ﻿using System;
 using Editors.Audio.Shared.AudioProject.Factories;
 using Editors.Audio.Shared.AudioProject.Models;
+using Editors.MusicProjectEditor.MusicProject.Factories;
+using Editors.MusicProjectEditor.MusicProject.Models;
 
 namespace Test.Audio
 {

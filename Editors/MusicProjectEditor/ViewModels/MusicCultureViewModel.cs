@@ -1,4 +1,5 @@
 using Editors.Audio.Shared.AudioProject.Models;
+using Editors.MusicProjectEditor.MusicProject.Models;
 
 namespace Editors.MusicProjectEditor.ViewModels
 {
