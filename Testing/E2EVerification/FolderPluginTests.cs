@@ -23,10 +23,13 @@ namespace E2EVerification
         string _helloFolder = null!;
         AssetEditorTestRunner _runner = null!;
 
+        const string FolderPrefix = "AeFolderPlugins_";
+
         [OneTimeSetUp]
         public void LoadHelloFromAFolder()
         {
-            _pluginsFolder = Path.Combine(Path.GetTempPath(), "AeFolderPlugins_" + Guid.NewGuid().ToString("N"));
+            DeleteFoldersEarlierRunsLeft();
+            _pluginsFolder = Path.Combine(Path.GetTempPath(), FolderPrefix + Guid.NewGuid().ToString("N"));
             _helloFolder = Path.Combine(_pluginsFolder, "Hello");
             Directory.CreateDirectory(_helloFolder);
 
@@ -46,13 +49,21 @@ namespace E2EVerification
             _runner = AssetEditorTestRunner.WithFolderPlugins([_pluginsFolder]);
         }
 
+        // The plugin DLL stays loaded, and so locked, until the process ends, so this run's folders can't always go now.
+        // The next run deletes them
         [OneTimeTearDown]
-        public void DeleteThePluginsFolder()
+        public void DeleteThePluginsFolder() => TryDelete(_pluginsFolder);
+
+        static void DeleteFoldersEarlierRunsLeft()
         {
-            // The DLL stays loaded, and so locked, until the process ends
-            try { Directory.Delete(_pluginsFolder, true); }
-            catch (UnauthorizedAccessException) { }
-            catch (IOException) { }
+            foreach (var folder in Directory.GetDirectories(Path.GetTempPath(), FolderPrefix + "*"))
+                TryDelete(folder);
+        }
+
+        static void TryDelete(string folder)
+        {
+            try { Directory.Delete(folder, true); }
+            catch (Exception e) when (e is UnauthorizedAccessException or IOException) { }
         }
 
         static string HelloEditorBuild()
@@ -132,7 +143,7 @@ namespace E2EVerification
             try
             {
                 var config = new AssetEditor.Services.DependencyInjectionConfig(false, pluginSearchPaths: [copy]);
-                config.Build(false);
+                using var provider = (ServiceProvider)config.Build(false);
 
                 var again = config.Catalog.Plugins.Single(x => x.Id == "hello-again");
                 Assert.That(again.Status, Is.EqualTo(PluginStatus.Failed));
@@ -140,8 +151,7 @@ namespace E2EVerification
             }
             finally
             {
-                try { Directory.Delete(_pluginsFolder + "_copy", true); }
-                catch (IOException) { }
+                TryDelete(_pluginsFolder + "_copy");
             }
         }
     }
