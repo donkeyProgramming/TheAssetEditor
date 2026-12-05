@@ -874,6 +874,19 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             Assert.That(container.ContainsFile(@"my folder\renamed file.txt"), Is.True);
             Assert.That(File.Exists(Path.Combine(_tempDir, "My Folder", "Renamed File.txt")), Is.True);
 
+            // Move it into another spaced, nested folder
+            pfs.MoveFile(container, container.FindFile(@"my folder\renamed file.txt")!, @"Other Folder\Sub Folder");
+            Assert.That(container.ContainsFile(@"my folder\renamed file.txt"), Is.False);
+            Assert.That(container.ContainsFile(@"OTHER FOLDER\sub folder\Renamed File.txt"), Is.True);
+            Assert.That(File.Exists(Path.Combine(_tempDir, "My Folder", "Renamed File.txt")), Is.False);
+            Assert.That(File.Exists(Path.Combine(_tempDir, "Other Folder", "Sub Folder", "Renamed File.txt")), Is.True);
+
+            // Delete a file next to the deep one
+            pfs.AddFilesToPack(container, [new NewPackFileEntry(@"a\b\c\d\e\f", PackFile.CreateFromASCII("Gone.TXT", "deleted"))]);
+            pfs.DeleteFile(container, container.FindFile(@"A\B\C\D\E\F\gone.txt")!);
+            Assert.That(container.ContainsFile(@"a\b\c\d\e\f\gone.txt"), Is.False);
+            Assert.That(File.Exists(Path.Combine(_tempDir, "a", "b", "c", "d", "e", "f", "Gone.TXT")), Is.False);
+
             // Save and reload — structure and content preserved
             var packPath = Path.Combine(_tempDir, "edgecases.pack");
             var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
@@ -883,7 +896,9 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             using var reader = new BinaryReader(fs);
             var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver());
 
-            Assert.That(loaded.FindFile(@"my folder\renamed file.txt"), Is.Not.Null);
+            Assert.That(loaded.FindFile(@"other folder\sub folder\renamed file.txt"), Is.Not.Null);
+            Assert.That(loaded.FindFile(@"my folder\renamed file.txt"), Is.Null);
+            Assert.That(loaded.FindFile(@"a\b\c\d\e\f\gone.txt"), Is.Null);
             Assert.That(loaded.FindFile(@"a\b\c\d\e\f\leaf.bin"), Is.Not.Null);
 
             var deepData = loaded.FindFile(@"a\b\c\d\e\f\leaf.bin")!.DataSource.ReadData();
