@@ -1,4 +1,7 @@
-﻿namespace Shared.Core.ToolCreation
+﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Xna.Framework;
+
+namespace Shared.Core.ToolCreation
 {
     /// <summary>Where a tool sits in the Tools menu. Sections are shown in declaration order,
     /// each under a small titled rule except <see cref="Top"/>, which has no title.</summary>
@@ -12,60 +15,61 @@
 
     public class EditorInfo
     {
-        public record ExtentionInfo(string Extention, int Priority);
+        public record ExtensionInfo(string Extension, int Priority);
 
-        public EditorInfo(EditorEnums editorEnum, Type view, Type viewModel)
+        public EditorInfo(EditorId id, string displayName, Type view, Type viewModel)
         {
-            EditorEnum = editorEnum;
+            // default(EditorId) skips EditorId's own check
+            if (string.IsNullOrWhiteSpace(id.Value))
+                throw new ArgumentException($"{viewModel.Name} was registered without an editor id", nameof(id));
+
+            Id = id;
+            DisplayName = displayName;
             View = view;
             ViewModel = viewModel;
         }
-        public List<ExtentionInfo> Extensions { get; set; } = new List<ExtentionInfo>();
-        public List<string> FolderRules { get; set; } = new List<string>();
-        public string ToolbarName { get; set; } = "";
-        public bool AddToolbarButton { get; set; } = false;
-        public bool IsToolbarButtonEnabled { get; set; } = false;
-        public ToolsMenuSection ToolsMenuSection { get; set; } = ToolsMenuSection.Misc;
-        public EditorEnums EditorEnum { get; }
+
+        public EditorId Id { get; }
+
+        /// <summary>The English name. MenuBar.Tools.&lt;id&gt; translates it.</summary>
+        public string DisplayName { get; }
         public Type View { get; }
         public Type ViewModel { get; }
+        public List<ExtensionInfo> Extensions { get; } = [];
+        public List<string> FolderRules { get; } = [];
+        public bool ShowInToolsMenu { get; set; }
+        public ToolsMenuSection ToolsMenuSection { get; set; } = ToolsMenuSection.Misc;
     }
 
-    public static class EditorPriorites
+    public static class EditorPriority
     {
         public static int Low => 0;
         public static int Default => 50;
         public static int High => 100;
     }
 
+    /// <summary>Describes an editor that <see cref="Plugins.IPluginRegistrar.AddEditor"/> added.</summary>
     public class EditorInfoBuilder
     {
-        protected EditorInfo _instance;
+        private readonly EditorInfo _instance;
+        private readonly IServiceCollection _services;
 
-        protected EditorInfoBuilder(EditorEnums editorType, Type tView, Type tViewModel)
+        public EditorInfoBuilder(EditorInfo instance, IServiceCollection services)
         {
-            _instance = new EditorInfo(editorType, tView, tViewModel);
+            _instance = instance;
+            _services = services;
         }
 
-        public static EditorInfoBuilder Create<TViewModel, TView>(EditorEnums editorType) where TViewModel : IEditorInterface
+        public EditorInfoBuilder AddToToolsMenu(ToolsMenuSection section = ToolsMenuSection.Misc)
         {
-            return new EditorInfoBuilder(editorType, typeof(TView), typeof(TViewModel));
-        }
-
-        public EditorInfoBuilder AddToToolbar(string toolbarLabel, bool enabled = true, ToolsMenuSection section = ToolsMenuSection.Misc)
-        {
-            _instance.ToolbarName = toolbarLabel;
-            _instance.AddToolbarButton = true;
-            _instance.IsToolbarButtonEnabled = enabled;
+            _instance.ShowInToolsMenu = true;
             _instance.ToolsMenuSection = section;
             return this;
         }
 
-        public EditorInfoBuilder AddExtention(string extention, int priority)
+        public EditorInfoBuilder AddExtension(string extension, int priority)
         {
-            // Ensure type is IFileEditor
-
-            _instance.Extensions.Add(new EditorInfo.ExtentionInfo(extention.Trim().ToLower(), priority));
+            _instance.Extensions.Add(new EditorInfo.ExtensionInfo(extension.Trim().ToLower(), priority));
             return this;
         }
 
@@ -75,10 +79,13 @@
             return this;
         }
 
-        public void Build(IEditorDatabase editorDatabase)
+        /// <summary>A 3D component only this editor's view gets. It's keyed by the editor's view model type, which
+        /// ScopeRepository hands to IScopeOwnerAware services, so other editors' scopes never build it.</summary>
+        public EditorInfoBuilder AddGameComponent<TComponent>() where TComponent : class, IGameComponent
         {
-            _instance.Extensions = _instance.Extensions.OrderBy(x => x.Priority).ToList();
-            editorDatabase.Register(_instance);
+            _services.AddScoped<TComponent>();
+            _services.AddKeyedScoped<IGameComponent>(_instance.ViewModel, (x, _) => x.GetRequiredService<TComponent>());
+            return this;
         }
     }
 }

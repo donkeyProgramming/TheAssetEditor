@@ -21,7 +21,7 @@ namespace Shared.Core
         {
         }
 
-        public override void Register(IServiceCollection services)
+        public override void ConfigureServices(IServiceCollection services)
         {
             services.AddSingleton<ApplicationSettingsService>();
             services.AddSingleton<IEditorDatabase, EditorDatabase>();

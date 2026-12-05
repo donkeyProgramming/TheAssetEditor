@@ -24,16 +24,21 @@ using KitbasherEditor.ViewModels.SceneExplorerNodeViews;
 using KitbasherEditor.Views;
 using Microsoft.Extensions.DependencyInjection;
 using GameWorld.Core.Rendering.Geometry;
-using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
-using Shared.Ui.Common.MenuSystem;
+
+[assembly: AssetEditorPlugin(typeof(Editors.KitbasherEditor.KitbasherPlugin))]
 
 namespace Editors.KitbasherEditor
 {
-    public class DependencyInjectionContainer : DependencyContainer
+    public class KitbasherPlugin : AssetEditorPlugin
     {
-        public override void Register(IServiceCollection serviceCollection)
+        public static readonly EditorId KitbashEditor = new("Kitbash_Editor");
+
+        public override PluginInfo Info => new("kitbash", "Kitbash Tool");
+
+        public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             // Node views
             serviceCollection.AddTransient<MainEditableNodeViewModel>();
@@ -116,15 +121,14 @@ namespace Editors.KitbasherEditor
             serviceCollection.AddTransient<RemapBoneIndexesCommand>();
         }
 
-        public override void RegisterTools(IEditorDatabase factory)
+        public override void Register(IPluginRegistrar registrar)
         {
-            EditorInfoBuilder
-                .Create<KitbasherViewModel, KitbasherView>(EditorEnums.Kitbash_Editor)
-                .AddToToolbar("Kitbash Tool", section: ToolsMenuSection.Top)
-                .AddExtention(".rigid_model_v2", EditorPriorites.High)
-                .AddExtention(".variantmeshdefinition", EditorPriorites.Default)
-                .AddExtention(".wsmodel", EditorPriorites.High)
-                .Build(factory);
+            registrar
+                .AddEditor<KitbasherViewModel, KitbasherView>(KitbashEditor, "Kitbash Tool")
+                .AddToToolsMenu(ToolsMenuSection.Top)
+                .AddExtension(".rigid_model_v2", EditorPriority.High)
+                .AddExtension(".variantmeshdefinition", EditorPriority.Default)
+                .AddExtension(".wsmodel", EditorPriority.High);
         }
     }
 }

@@ -15,7 +15,7 @@ namespace AssetEditor
 {
     internal class DependencyInjectionContainer : DependencyContainer
     {
-        public override void Register(IServiceCollection serviceCollection)
+        public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             serviceCollection.AddScoped<MainWindow>();
             serviceCollection.AddScoped<MainViewModel>();

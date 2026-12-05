@@ -27,6 +27,7 @@ using GameWorld.Core.Services.SceneSaving.Material.Strategies;
 using GameWorld.Core.Utility;
 using GameWorld.Core.WpfWindow;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Xna.Framework;
 using Shared.Core.DependencyInjection;
 using Shared.Core.ErrorHandling;
 using Shared.Core.ErrorHandling.Exceptions;
@@ -36,7 +37,7 @@ namespace GameWorld.Core
 {
     public class DependencyInjectionContainer : DependencyContainer
     {
-        public override void Register(IServiceCollection serviceCollection)
+        public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             // Graphics scene
             serviceCollection.AddScoped<IGeometryGraphicsContextFactory, GeometryGraphicsContextFactory>();
@@ -169,6 +170,18 @@ namespace GameWorld.Core
             serviceCollection.AddTransient<InterpolateFramesSelectedBonesBoneCommand>();
         }
 
+        // A component every 3D editor's view gets. Only the shared ones belong here: an editor adds its own with
+        // EditorInfoBuilder.AddGameComponent, so other editors don't build them.
+        static void RegisterGameComponent<T>(IServiceCollection serviceCollection) where T : class, IGameComponent
+        {
+            serviceCollection.AddScoped<T>();
+            serviceCollection.AddScoped<IGameComponent, T>(x => x.GetRequiredService<T>());
+        }
 
+        static void RegisterGameComponent<TInterface, TActual>(IServiceCollection serviceCollection) where TInterface : class, IGameComponent where TActual : class, TInterface
+        {
+            serviceCollection.AddScoped<TInterface, TActual>();
+            serviceCollection.AddScoped<IGameComponent, TInterface>(x => x.GetRequiredService<TInterface>());
+        }
     }
 }

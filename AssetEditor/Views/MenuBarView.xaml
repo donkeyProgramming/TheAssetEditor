@@ -116,7 +116,6 @@
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsSectionHeader}" Value="False">
                                 <Setter Property="Command" Value="{Binding OpenEditorCommand}" />
-                                <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsSectionHeader}" Value="True">
                                 <Setter Property="Focusable" Value="False" />

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using Editors.VfxEditor;
 using Editors.VfxEditor.Preview;
 using Editors.VfxEditor.ViewModels;
 using GameWorld.Core.Components.Rendering;
@@ -10,7 +11,6 @@ using Microsoft.Xna.Framework.Graphics;
 using Shared.Core.Commands;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 
 namespace Test.VfxEditor
@@ -55,7 +55,7 @@ namespace Test.VfxEditor
                 var loader = runner.ServiceProvider.GetRequiredService<IPackFileContainerLoader>();
                 foreach (var pack in packs)
                     runner.PackFileService.AddContainer(loader.CreateFromPackFile(PackFileContainerType.Normal, Path.Combine(data!, pack), true));
-                var editor = (VfxEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute($"vfx\\{name}.xml", EditorEnums.Vfx_Editor);
+                var editor = (VfxEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute($"vfx\\{name}.xml", VfxEditorPlugin.VfxEditor);
                 var preview = runner.GetRequiredServiceInCurrentEditorScope<VfxPreviewComponent>();
                 var camera = runner.GetRequiredServiceInCurrentEditorScope<ArcBallCamera>();
                 var components = runner.GetRequiredServiceInCurrentEditorScope<IEnumerable<IGameComponent>>().ToList();

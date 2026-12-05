@@ -5,15 +5,21 @@ using Editors.AnimatioReTarget.Editor.BoneHandling.Presentation;
 using Editors.AnimatioReTarget.Editor.Saving;
 using Editors.AnimatioReTarget.Editor.Settings;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
+
+[assembly: AssetEditorPlugin(typeof(Editors.AnimatioReTarget.AnimationRetargetPlugin))]
 
 namespace Editors.AnimatioReTarget
 {
-    public class DependencyInjectionContainer : DependencyContainer
+    public class AnimationRetargetPlugin : AssetEditorPlugin
     {
-        public override void Register(IServiceCollection serviceCollection)
+        public static readonly EditorId AnimationRetargetEditor = new("AnimationRetarget_Editor");
+
+        public override PluginInfo Info => new("animation-retarget", "Animation ReTarget Tool");
+
+        public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             serviceCollection.AddScoped<AnimationRetargetEditor>();
             serviceCollection.AddScoped<BoneManager>();
@@ -27,12 +33,11 @@ namespace Editors.AnimatioReTarget
             RegisterAllAsInterface<IDeveloperConfiguration>(serviceCollection, ServiceLifetime.Transient);
         }
 
-        public override void RegisterTools(IEditorDatabase database)
+        public override void Register(IPluginRegistrar registrar)
         {
-            EditorInfoBuilder
-              .Create<AnimationRetargetEditor, EditorHostView>(EditorEnums.AnimationRetarget_Editor)
-              .AddToToolbar("Animation ReTarget Tool", true, ToolsMenuSection.Animation)
-              .Build(database);
+            registrar
+                .AddEditor<AnimationRetargetEditor, EditorHostView>(AnimationRetargetEditor, "Animation ReTarget Tool")
+                .AddToToolsMenu(ToolsMenuSection.Animation);
         }
     }
 }

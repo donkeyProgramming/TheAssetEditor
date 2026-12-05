@@ -113,7 +113,7 @@ namespace Editors.KitbasherEditor.ViewModels
             if (_inputFileReference == null)
                 LoadFile(request.File);
             else
-                _uiCommandFactory.Create<global::Shared.Core.Commands.OpenEditorCommand>().Execute(request.File, EditorEnums.Kitbash_Editor);
+                _uiCommandFactory.Create<global::Shared.Core.Commands.OpenEditorCommand>().Execute(request.File, KitbasherPlugin.KitbashEditor);
         }
 
         public void Close()

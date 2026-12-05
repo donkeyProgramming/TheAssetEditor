@@ -20,7 +20,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
 {
     public partial class CampaignAnimationSetEditorViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveableEditor
     {
-        // Matches the folder this editor is registered against in DependencyInjectionContainer's
+        // Matches the folder this editor is registered against in CampaignAnimationSetEditorPlugin's
         // ValidForFoldersContaining(@"animations\campaign\database").
         const string CampaignBinFolder = @"animations\campaign\database\bin";
 

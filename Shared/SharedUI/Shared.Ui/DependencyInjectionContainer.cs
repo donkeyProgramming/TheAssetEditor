@@ -18,7 +18,7 @@ namespace Shared.Ui
         {
         }
 
-        public override void Register(IServiceCollection services)
+        public override void ConfigureServices(IServiceCollection services)
         {
             // Implement required interfaces
             services.AddScoped<IWindowsKeyboard, WindowKeyboard>();
@@ -99,10 +99,6 @@ namespace Shared.Ui
             registry.RegisterPackFileContextMenuItem<ExpandNodeCommand>(ContextMenuType.Simple, path: "", priority: 0, ContextMenuCluster.FolderOperation);
             registry.RegisterPackFileContextMenuItem<CollapseNodeCommand>(ContextMenuType.Simple, path: "", priority: 10, ContextMenuCluster.FolderOperation);
             registry.RegisterPackFileContextMenuItem<CreateFolderCommand>(ContextMenuType.Simple, path: "", priority: 20, ContextMenuCluster.FolderOperation);
-        }
-
-        public override void RegisterTools(IEditorDatabase factory)
-        {
         }
     }
 }

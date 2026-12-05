@@ -14,25 +14,32 @@
       <None Remove="AssetEditorIcon.png" />
     </ItemGroup>
 
+    <!-- The built-in editors, in registration order. GenerateBuiltInPluginList (at the end of this file) lists this
+         project's ProjectReferences in the order they're written, and the host registers the ones that are plugins in
+         that order. -->
     <ItemGroup>
-        <ProjectReference Include="..\Editors\AnimationEditor\Editors.AnimationVisualEditors.csproj" />
+        <ProjectReference Include="..\Editors\Shared\Editors.Shared.Core\Editors.Shared.Core.csproj" />
         <ProjectReference Include="..\Editors\AnimationFragmentEditor\Editor.AnimationFragmentEditor\Editors.AnimationFragmentEditor.csproj" />
-        <ProjectReference Include="..\Editors\AnimationReTarget\Editors.AnimatioReTarget\Editors.AnimatioReTarget.csproj" />
-        <ProjectReference Include="..\Editors\Audio\Editors.Audio.csproj" />
-        <ProjectReference Include="..\Editors\ImportExportEditor\Editors.ImportExport\Editors.ImportExport.csproj" />
-        <ProjectReference Include="..\Editors\Ipc\IpcEditor\Editors.Ipc.csproj" />
+        <ProjectReference Include="..\Editors\Reports\Editors.Reports.csproj" />
         <ProjectReference Include="..\Editors\Kitbashing\KitbasherEditor\Editors.KitbasherEditor.csproj" />
         <ProjectReference Include="..\Editors\MetaDataEditor\AnimationMeta\Editors.AnimationMeta.csproj" />
-        <ProjectReference Include="..\Editors\Reports\Editors.Reports.csproj" />
-        <ProjectReference Include="..\Editors\SkeletonEditor\Editor.VisualSkeletonEditor\Editor.VisualSkeletonEditor.csproj" />
+        <ProjectReference Include="..\Editors\Audio\Editors.Audio.csproj" />
         <ProjectReference Include="..\Editors\TextureEditor\Editors.TextureEditor.csproj" />
+        <ProjectReference Include="..\Editors\AnimationEditor\Editors.AnimationVisualEditors.csproj" />
+        <ProjectReference Include="..\Editors\ImportExportEditor\Editors.ImportExport\Editors.ImportExport.csproj" />
+        <ProjectReference Include="..\Editors\SkeletonEditor\Editor.VisualSkeletonEditor\Editor.VisualSkeletonEditor.csproj" />
+        <ProjectReference Include="..\Editors\AnimationReTarget\Editors.AnimatioReTarget\Editors.AnimatioReTarget.csproj" />
         <ProjectReference Include="..\Editors\TwuiEditor\Editor.Twui\Editors.Twui.csproj" />
+        <ProjectReference Include="..\Editors\Ipc\IpcEditor\Editors.Ipc.csproj" />
         <ProjectReference Include="..\Editors\BmdEditor\Editors.BmdEditor.csproj" />
         <ProjectReference Include="..\Editors\CscEditor\Editors.CscEditor\Editors.CscEditor.csproj" />
         <ProjectReference Include="..\Editors\VfxEditor\Editors.VfxEditor\Editors.VfxEditor.csproj" />
         <ProjectReference Include="..\Editors\CampaignAnimationSetEditor\Editors.CampaignAnimationSetEditor\Editors.CampaignAnimationSetEditor.csproj" />
         <ProjectReference Include="..\Editors\MusicDatEditor\Editors.MusicDatEditor.csproj" />
         <ProjectReference Include="..\Editors\MusicProjectEditor\Editors.MusicProjectEditor.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
         <ProjectReference Include="..\GameWorld\GameWorldCore\GameWorld.Core\GameWorld.Core.csproj" />
         <ProjectReference Include="..\Shared\EmbeddedResources\Shared.EmbeddedResources.csproj" />
         <ProjectReference Include="..\Shared\SharedUI\Shared.Ui\Shared.Ui.csproj" />
@@ -123,5 +130,32 @@
         </PropertyGroup>
 
         <MSBuild Projects="$(UpdaterProject)" Targets="Restore;Publish" Properties="PublishDir=$(AbsolutePublishDir);Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=$(SelfContained);PublishSingleFile=$(PublishSingleFile);PublishReadyToRun=$(PublishReadyToRun)" />
+    </Target>
+
+    <!-- BuiltInPlugins.AssemblyNames, generated into obj: the assemblies of the ProjectReferences above, in order. The
+         host loads each one and registers those whose [assembly: AssetEditorPlugin] names a plugin. The list is taken
+         here, at evaluation, because by the time targets run the SDK has added the transitive references as well. The
+         names are the project file names, so a referenced project mustn't set a different AssemblyName. References
+         that don't give the host an assembly to load (analyzers, source generators, build-order-only references) are
+         left out. -->
+    <ItemGroup>
+        <_BuiltInPluginReference Include="@(ProjectReference)" />
+        <_BuiltInPluginReference Remove="@(ProjectReference->WithMetadataValue('ReferenceOutputAssembly', 'false'))" />
+        <_BuiltInPluginReference Remove="@(ProjectReference->HasMetadata('OutputItemType'))" />
+    </ItemGroup>
+
+    <Target Name="GenerateBuiltInPluginList" BeforeTargets="CoreCompile" DependsOnTargets="PrepareForBuild">
+        <PropertyGroup>
+            <_BuiltInPluginListFile>$(IntermediateOutputPath)BuiltInPlugins.g.cs</_BuiltInPluginListFile>
+            <_BuiltInPluginListCode>// &lt;auto-generated/&gt; by the GenerateBuiltInPluginList target in AssetEditor.csproj%0D%0A#nullable enable%0D%0A%0D%0Anamespace AssetEditor.Services%0D%0A{%0D%0A    public static partial class BuiltInPlugins%0D%0A    {%0D%0A        /// &lt;summary&gt;The assemblies of AssetEditor.csproj's own ProjectReferences, in the order it lists them.&lt;/summary&gt;%0D%0A        public static IReadOnlyList&lt;string&gt; AssemblyNames { get%3B } =%0D%0A        [%0D%0A@(_BuiltInPluginReference->'            &quot;%(Filename)&quot;,', '%0D%0A')%0D%0A        ]%3B%0D%0A    }%0D%0A}</_BuiltInPluginListCode>
+        </PropertyGroup>
+
+        <WriteLinesToFile File="$(_BuiltInPluginListFile)" Lines="$(_BuiltInPluginListCode)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+
+        <ItemGroup>
+            <Compile Remove="$(_BuiltInPluginListFile)" />
+            <Compile Include="$(_BuiltInPluginListFile)" />
+            <FileWrites Include="$(_BuiltInPluginListFile)" />
+        </ItemGroup>
     </Target>
 </Project>

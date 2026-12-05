@@ -1,10 +1,10 @@
+using Editors.CscEditor;
 using Editors.CscEditor.Data;
 using Editors.CscEditor.ViewModels;
 using Moq;
 using Shared.Core.Commands;
 using Shared.Core.PackFiles;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 
 namespace Test.CscEditor
@@ -19,7 +19,7 @@ namespace Test.CscEditor
             runner.CreateOutputPack();
             runner.Dialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
                 .Returns(new SaveDialogResult(true, null, @"composite_scene\my_scene.csc"));
-            var editor = (CscEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.Csc_Editor);
+            var editor = (CscEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(CscEditorPlugin.CscEditor);
 
             editor.NewCommand.Execute(null);
             Assert.That(editor.SceneData, Is.Not.Null);

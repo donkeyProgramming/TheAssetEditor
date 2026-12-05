@@ -5,17 +5,23 @@ using Editors.AnimationMeta.Presentation.View;
 using Editors.AnimationMeta.SuperView;
 using Editors.AnimationMeta.SuperView.Editing;
 using Editors.AnimationMeta.SuperView.Visualisation;
-using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
+
+[assembly: AssetEditorPlugin(typeof(Editors.AnimationMeta.AnimationMetaPlugin))]
 
 namespace Editors.AnimationMeta
 {
-    public class DependencyInjectionContainer : DependencyContainer
+    public class AnimationMetaPlugin : AssetEditorPlugin
     {
-        public override void Register(IServiceCollection serviceCollection)
+        public static readonly EditorId SuperViewEditor = new("SuperView_Editor");
+        public static readonly EditorId MetaEditor = new("Meta_Editor");
+
+        public override PluginInfo Info => new("animation-meta", "META Editor and SuperView");
+
+        public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             serviceCollection.AddTransient<MainEditorView>();
             serviceCollection.AddTransient<MetaDataEditorViewModel>();
@@ -38,20 +44,18 @@ namespace Editors.AnimationMeta
             RegisterAllAsInterface<IDeveloperConfiguration>(serviceCollection, ServiceLifetime.Transient);
         }
 
-        public override void RegisterTools(IEditorDatabase factory)
+        public override void Register(IPluginRegistrar registrar)
         {
-            EditorInfoBuilder
-                .Create<SuperViewViewModel, EditorHostView>(EditorEnums.SuperView_Editor)
-                .AddToToolbar("SuperView", section: ToolsMenuSection.Top)
-                .Build(factory);
+            registrar
+                .AddEditor<SuperViewViewModel, EditorHostView>(SuperViewEditor, "SuperView")
+                .AddToToolsMenu(ToolsMenuSection.Top);
 
-            EditorInfoBuilder
-                .Create<MetaDataEditorViewModel, MainEditorView> (EditorEnums.Meta_Editor)
-                .AddToToolbar("META Editor", section: ToolsMenuSection.Animation)
-                .AddExtention(".anm.meta", EditorPriorites.High)
-                .AddExtention(".meta", EditorPriorites.High)
-                .AddExtention(".snd.meta", EditorPriorites.High)
-                .Build(factory);
+            registrar
+                .AddEditor<MetaDataEditorViewModel, MainEditorView>(MetaEditor, "META Editor")
+                .AddToToolsMenu(ToolsMenuSection.Animation)
+                .AddExtension(".anm.meta", EditorPriority.High)
+                .AddExtension(".meta", EditorPriority.High)
+                .AddExtension(".snd.meta", EditorPriority.High);
         }
     }
 }

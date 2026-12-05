@@ -31,16 +31,23 @@ using Editors.Audio.Shared.Wwise;
 using Editors.Audio.Shared.Wwise.Generators;
 using Editors.Audio.WaveformVisualiser.Presentation;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 
+[assembly: AssetEditorPlugin(typeof(Editors.Audio.AudioPlugin))]
+
 namespace Editors.Audio
 {
-    public class DependencyInjectionContainer : DependencyContainer
+    public class AudioPlugin : AssetEditorPlugin
     {
-        public override void Register(IServiceCollection serviceCollection)
+        public static readonly EditorId AudioEditor = new("Audio_Editor");
+        public static readonly EditorId AudioExplorerEditor = new("AudioExplorer_Editor");
+
+        public override PluginInfo Info => new("audio", "Audio Editor and Audio Explorer");
+
+        public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             // Audio Editor stuff
             serviceCollection.AddScoped<IAudioEditorStateService, AudioEditorStateService>();
@@ -156,17 +163,15 @@ namespace Editors.Audio
             RegisterAllAsInterface<IDeveloperConfiguration>(serviceCollection, ServiceLifetime.Transient);
         }
 
-        public override void RegisterTools(IEditorDatabase factory)
+        public override void Register(IPluginRegistrar registrar)
         {
-            EditorInfoBuilder
-                .Create<AudioEditorViewModel, AudioEditorView>(EditorEnums.Audio_Editor)
-                .AddToToolbar("Audio Editor", section: ToolsMenuSection.Audio)
-                .Build(factory);
+            registrar
+                .AddEditor<AudioEditorViewModel, AudioEditorView>(AudioEditor, "Audio Editor")
+                .AddToToolsMenu(ToolsMenuSection.Audio);
 
-            EditorInfoBuilder
-                .Create<AudioExplorerViewModel, AudioExplorerView>(EditorEnums.AudioExplorer_Editor)
-                .AddToToolbar("Audio Explorer", section: ToolsMenuSection.Audio)
-                .Build(factory);
+            registrar
+                .AddEditor<AudioExplorerViewModel, AudioExplorerView>(AudioExplorerEditor, "Audio Explorer")
+                .AddToToolsMenu(ToolsMenuSection.Audio);
         }
     }
 

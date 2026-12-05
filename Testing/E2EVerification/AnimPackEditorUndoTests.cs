@@ -1,8 +1,8 @@
 using CommonControls.Editors.AnimationPack;
+using Editors.AnimationFragmentEditor;
 using Shared.Core.Commands;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3;
 using Test.TestingUtility.Shared;
@@ -33,7 +33,7 @@ namespace E2EVerification
             var output = runner.CreateOutputPack();
             runner.PackFileService.AddFilesToPack(output, [new NewPackFileEntry("animations/database/battle/bin", PackFile.CreateFromBytes("undo_test.animpack", AnimationPackSerializer.ConvertToBytes(pack)))]);
             var file = runner.PackFileService.FindFile(@"animations\database\battle\bin\undo_test.animpack")!;
-            return runner.CommandFactory.Create<OpenEditorCommand>().Execute<AnimPackViewModel>(file, EditorEnums.AnimationPack_Editor);
+            return runner.CommandFactory.Create<OpenEditorCommand>().Execute<AnimPackViewModel>(file, AnimationFragmentEditorPlugin.AnimationPackEditor);
         }
 
         [Test]

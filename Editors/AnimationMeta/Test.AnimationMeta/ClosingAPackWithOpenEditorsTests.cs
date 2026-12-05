@@ -1,4 +1,5 @@
 using AssetEditor.Services;
+using Editors.AnimationMeta;
 using Editors.AnimationMeta.Presentation;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Commands;
@@ -20,7 +21,7 @@ namespace Test.AnimationMeta
             runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), false);
             var file = runner.PackFileService.FindFile(@"animations/battle/humanoid17/throt_whip_catcher/attacks/hu17_whip_catcher_attack_05.anm.meta")!;
             var pack = runner.PackFileService.GetPackFileContainer(file)!;
-            var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute<MetaDataEditorViewModel>(file, EditorEnums.Meta_Editor);
+            var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute<MetaDataEditorViewModel>(file, AnimationMetaPlugin.MetaEditor);
 
             var editors = (EditorManager)runner.ServiceProvider.GetRequiredService<IEditorManager>();
             var asked = 0;

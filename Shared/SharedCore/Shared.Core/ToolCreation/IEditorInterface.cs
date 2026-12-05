@@ -24,9 +24,9 @@ namespace Shared.Core.ToolCreation
 
     public interface IEditorManager
     {
-        IEditorInterface CreateFromFile(PackFile file, EditorEnums? preferedEditor = null);
-        IEditorInterface Create(EditorEnums editor, Action<IEditorInterface>? onInitializeCallback = null);
-        Window CreateWindow(PackFile packFile, EditorEnums? preferedEditor = null);
+        IEditorInterface CreateFromFile(PackFile file, EditorId? preferredEditor = null);
+        IEditorInterface Create(EditorId editor, Action<IEditorInterface>? onInitializeCallback = null);
+        Window CreateWindow(PackFile packFile, EditorId? preferredEditor = null);
 
         IList<IEditorInterface> GetAllEditors();
         int GetCurrentEditor();

@@ -211,6 +211,11 @@ namespace AssetEditor
                 MessageBox.Show(args.Exception.ToString(), "Error");
 
             args.Handled = true;
+
+            // Building the services failed, so there's no main window and nothing to recover. ShutdownMode is
+            // OnExplicitShutdown, so without this the process would stay running with no window.
+            if (_serviceProvider == null)
+                Shutdown(1);
         }
     }
 }

@@ -15,7 +15,7 @@ namespace Shared.CoreTest.DependencyInjection
 
         class TestContainer : DependencyContainer
         {
-            public override void Register(IServiceCollection serviceCollection)
+            public override void ConfigureServices(IServiceCollection serviceCollection)
             {
                 RegisterAllAsInterface<IScopedThing>(serviceCollection, ServiceLifetime.Scoped);
                 RegisterAllAsOriginalType<IScopedThing>(serviceCollection, ServiceLifetime.Scoped);
@@ -27,7 +27,7 @@ namespace Shared.CoreTest.DependencyInjection
         static ServiceCollection Register()
         {
             var services = new ServiceCollection();
-            new TestContainer().Register(services);
+            new TestContainer().ConfigureServices(services);
             return services;
         }
 

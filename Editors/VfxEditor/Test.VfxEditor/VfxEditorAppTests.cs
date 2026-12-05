@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Editors.VfxEditor;
 using Editors.VfxEditor.Preview;
 using Editors.VfxEditor.ViewModels;
 using Editors.VfxEditor.Views;
@@ -218,8 +219,8 @@ namespace Test.VfxEditor
             runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, file));
 
             var database = (IEditorDatabase)runner.ServiceProvider.GetService(typeof(IEditorDatabase))!;
-            var info = database.GetEditorInfos().Single(x => x.EditorEnum == EditorEnums.Vfx_Editor);
-            Assert.That((info.AddToolbarButton, info.ToolbarName, info.IsToolbarButtonEnabled), Is.EqualTo((true, "VFX Editor", true)));
+            var info = database.GetEditorInfos().Single(x => x.Id == Editors.VfxEditor.VfxEditorPlugin.VfxEditor);
+            Assert.That((info.ShowInToolsMenu, info.DisplayName), Is.EqualTo((true, "VFX Editor")));
 
             var editor = Open(runner, null);
             Assert.That((editor.Tree.Count, editor.CurrentFile), Is.EqualTo((0, (PackFile?)null)));
@@ -991,7 +992,7 @@ namespace Test.VfxEditor
         static VfxEditorViewModel Open(AssetEditorTestRunner runner, string? path = "vfx\\fx.xml")
         {
             var command = runner.CommandFactory.Create<OpenEditorCommand>();
-            var editor = (VfxEditorViewModel)(path == null ? command.Execute(EditorEnums.Vfx_Editor) : command.Execute(path, EditorEnums.Vfx_Editor));
+            var editor = (VfxEditorViewModel)(path == null ? command.Execute(VfxEditorPlugin.VfxEditor) : command.Execute(path, VfxEditorPlugin.VfxEditor));
             var frame = new System.Windows.Threading.DispatcherFrame();
             editor.VocabularyLoaded.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
             System.Windows.Threading.Dispatcher.PushFrame(frame);

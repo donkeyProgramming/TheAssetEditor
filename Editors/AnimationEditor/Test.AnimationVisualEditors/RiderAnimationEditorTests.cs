@@ -1,5 +1,6 @@
 using AnimationEditor.MountAnimationCreator;
 using AnimationEditor.MountAnimationCreator.Services;
+using Editors.AnimationVisualEditors;
 using Editors.AnimationVisualEditors.MountAnimationCreator.Services;
 using Editors.Shared.Core.Common;
 using GameWorld.Core.Animation;
@@ -29,7 +30,7 @@ namespace Test.AnimationVisualEditors
         {
             var runner = VanillaRiders.Load();
             var output = runner.CreateOutputPack();
-            var editor = (MountAnimationCreatorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.MountTool_Editor);
+            var editor = (MountAnimationCreatorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationVisualEditorsPlugin.MountToolEditor);
             var sceneObjectEditor = runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
             var rider = editor.GetSceneObjectFromId(MountToolIds.Rider)!.Data;
             var mount = editor.GetSceneObjectFromId(MountToolIds.Mount)!.Data;

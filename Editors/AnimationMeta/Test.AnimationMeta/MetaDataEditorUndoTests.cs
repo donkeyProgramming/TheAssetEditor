@@ -1,3 +1,4 @@
+using Editors.AnimationMeta;
 using Editors.AnimationMeta.Presentation;
 using Shared.Core.Commands;
 using Test.TestingUtility.Shared;
@@ -16,7 +17,7 @@ namespace Test.AnimationMeta
             runner.CreateCaContainer();
             runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), true);
             return runner.CommandFactory.Create<OpenEditorCommand>()
-                .Execute<MetaDataEditorViewModel>(runner.PackFileService.FindFile(FilePath)!, Shared.Core.ToolCreation.EditorEnums.Meta_Editor);
+                .Execute<MetaDataEditorViewModel>(runner.PackFileService.FindFile(FilePath)!, AnimationMetaPlugin.MetaEditor);
         }
 
         [Test]

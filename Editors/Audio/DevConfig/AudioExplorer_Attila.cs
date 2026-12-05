@@ -2,7 +2,6 @@
 using Shared.Core.DevConfig;
 using Shared.Core.Events;
 using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
 
 namespace Editors.Audio.DevConfig
 {
@@ -24,7 +23,7 @@ namespace Editors.Audio.DevConfig
 
         public void OpenFileOnLoad()
         {
-            _uiCommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.AudioExplorer_Editor);
+            _uiCommandFactory.Create<OpenEditorCommand>().Execute(AudioPlugin.AudioExplorerEditor);
         }
     }
 }

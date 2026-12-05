@@ -5,7 +5,6 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
 using Shared.EmbeddedResources;
 
 namespace Editors.KitbasherEditor.DevConfig
@@ -26,7 +25,7 @@ namespace Editors.KitbasherEditor.DevConfig
         public void OpenFileOnLoad()
         {
             var file = _packFileService.FindFile(@"variantmeshes\wh_variantmodels\hu1\emp\emp_karl_franz\emp_karl_franz.wsmodel");
-            _uiCommandFactory.Create<OpenEditorCommand>().Execute(file, EditorEnums.Kitbash_Editor);
+            _uiCommandFactory.Create<OpenEditorCommand>().Execute(file, KitbasherPlugin.KitbashEditor);
         }
 
         public void OverrideSettings(ApplicationSettings currentSettings)

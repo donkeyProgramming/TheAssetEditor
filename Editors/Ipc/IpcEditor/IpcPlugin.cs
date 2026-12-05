@@ -1,12 +1,15 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.DependencyInjection;
-using Shared.Core.ToolCreation;
+using Shared.Core.Plugins;
+
+[assembly: AssetEditorPlugin(typeof(Editors.Ipc.IpcPlugin))]
 
 namespace Editors.Ipc
 {
-    public class DependencyInjectionContainer : DependencyContainer
+    public class IpcPlugin : AssetEditorPlugin
     {
-        public override void Register(IServiceCollection serviceCollection)
+        public override PluginInfo Info => new("ipc", "Open files sent from other programs");
+
+        public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             serviceCollection.AddTransient<IExternalPackFileLookup, ExternalPackFileLookup>();
             serviceCollection.AddTransient<IExternalPackLoader, ExternalPackLoader>();
@@ -15,11 +18,6 @@ namespace Editors.Ipc
             serviceCollection.AddTransient<IIpcRequestHandler, IpcRequestHandler>();
             serviceCollection.AddSingleton<IUiDispatcher, WpfUiDispatcher>();
             serviceCollection.AddSingleton<AssetEditorIpcServer>();
-        }
-
-        public override void RegisterTools(IEditorDatabase factory)
-        {
-    
         }
     }
 }

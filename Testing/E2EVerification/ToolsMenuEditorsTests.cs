@@ -1,6 +1,12 @@
+using System.Reflection;
+using AssetEditor.Services;
 using CommonControls.Editors.AnimationPack;
-using CommonControls.Editors.TextEditor;
+using Editors.AnimationFragmentEditor;
+using Editors.AnimationMeta;
 using Editors.AnimationMeta.Presentation;
+using Editors.KitbasherEditor;
+using Editors.Shared.Core;
+using Editors.Twui;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Shared.Core.Commands;
@@ -20,14 +26,14 @@ namespace E2EVerification
     [Apartment(ApartmentState.STA)]
     public class ToolsMenuEditorsTests
     {
-        static IEnumerable<EditorEnums> ToolsMenuEditors()
+        static IEnumerable<EditorId> ToolsMenuEditors()
         {
             var runner = new AssetEditorTestRunner();
-            return runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos().Where(x => x.AddToolbarButton).Select(x => x.EditorEnum).ToList();
+            return runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos().Where(x => x.ShowInToolsMenu).Select(x => x.Id).ToList();
         }
 
         [TestCaseSource(nameof(ToolsMenuEditors))]
-        public void Opens_with_no_file(EditorEnums editor)
+        public void Opens_with_no_file(EditorId editor)
         {
             var runner = new AssetEditorTestRunner();
             runner.CreateCaContainer();
@@ -41,21 +47,30 @@ namespace E2EVerification
         {
             var infos = new AssetEditorTestRunner().ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos();
             // File-type views that need a specific file, and the debug-only Twui editor
-            var notInMenu = new[] { EditorEnums.XML_Anim_Editor, EditorEnums.XML_InvBoneEditor, EditorEnums.XML_VariantMesh_Editor, EditorEnums.Twui_Editor };
-            var missing = infos.Where(x => !x.AddToolbarButton && !notInMenu.Contains(x.EditorEnum)).Select(x => x.EditorEnum).ToList();
+            var notInMenu = new EditorId[] { AnimationFragmentEditorPlugin.AnimTextEditor, AnimationFragmentEditorPlugin.InvBoneTextEditor, SharedEditorsPlugin.VariantMeshTextEditor, TwuiPlugin.TwuiEditor };
+            var missing = infos.Where(x => !x.ShowInToolsMenu && !notInMenu.Contains(x.Id)).Select(x => x.Id).ToList();
             Assert.That(missing, Is.Empty);
         }
 
-        // The Tools menu shows MenuBar.Tools.<editor>, so a Chinese or French UI lists every tool in its own language
+        // The Tools menu and the "which editor?" dialog show MenuBar.Tools.<editor>, so a Chinese or French UI names
+        // every editor in its own language, including the file-type views that only the dialog lists. It checks every
+        // id the plugins declare, not just the registered editors, because Twui only registers under a debugger.
         [TestCase("en")]
         [TestCase("cn")]
         [TestCase("fr")]
-        public void Every_tool_has_a_name_in_the_language_files(string language)
+        public void Every_editor_has_a_name_in_the_language_files(string language)
         {
             var runner = new AssetEditorTestRunner();
             var localization = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
             localization.LoadLanguage(language);
-            var unnamed = ToolsMenuEditors().Where(x => localization.Get($"MenuBar.Tools.{x}") == $"MenuBar.Tools.{x}").ToList();
+            var declared = BuiltInPlugins.Load()
+                .SelectMany(x => x.GetType().GetFields(BindingFlags.Public | BindingFlags.Static))
+                .Where(x => x.FieldType == typeof(EditorId))
+                .Select(x => (EditorId)x.GetValue(null)!)
+                .ToList();
+            Assert.That(declared, Has.Count.GreaterThan(20));
+
+            var unnamed = declared.Select(EditorNames.LanguageKey).Where(key => localization.Get(key) == key).ToList();
             Assert.That(unnamed, Is.Empty);
         }
 
@@ -74,7 +89,7 @@ namespace E2EVerification
         {
             const string path = @"animations/battle/humanoid17/throt_whip_catcher/attacks/hu17_whip_catcher_attack_05.anm.meta";
             var runner = RunnerPicking(path);
-            var editor = (MetaDataEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.Meta_Editor);
+            var editor = (MetaDataEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationMetaPlugin.MetaEditor);
 
             editor.OpenActionCommand.Execute(null);
 
@@ -93,7 +108,7 @@ namespace E2EVerification
             var picks = new Queue<PackFile>(models.Select(x => x.Pack));
             runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(() => new BrowseDialogResultFile(true, picks.Dequeue()));
             var editors = (AssetEditor.Services.EditorManager)runner.ServiceProvider.GetRequiredService<IEditorManager>();
-            var editor = (Editors.KitbasherEditor.ViewModels.KitbasherViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.Kitbash_Editor);
+            var editor = (Editors.KitbasherEditor.ViewModels.KitbasherViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(KitbasherPlugin.KitbashEditor);
             var open = runner.GetRequiredServiceInCurrentEditorScope<Editors.KitbasherEditor.UiCommands.OpenModelCommand>();
 
             open.Execute();
@@ -114,7 +129,7 @@ namespace E2EVerification
             runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("db", PackFile.CreateFromASCII("notes.xml", "<a/>"))]);
             runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
                 .Returns(() => new BrowseDialogResultFile(true, runner.PackFileService.FindFile(@"db\notes.xml")));
-            var editor = (TextEditorViewModel<DefaultTextConverter>)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.XML_Editor);
+            var editor = (TextEditorViewModel<DefaultTextConverter>)runner.CommandFactory.Create<OpenEditorCommand>().Execute(SharedEditorsPlugin.TextEditor);
             Assert.That(editor.Save(), Is.False, "nothing to save before a file is open");
 
             editor.OpenCommand.Execute(null);
@@ -132,7 +147,7 @@ namespace E2EVerification
             runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry(@"animations\database\battle\bin", PackFile.CreateFromBytes("test.animpack", AnimationPackSerializer.ConvertToBytes(animPack)))]);
             runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
                 .Returns(() => new BrowseDialogResultFile(true, runner.PackFileService.FindFile(@"animations\database\battle\bin\test.animpack")));
-            var editor = (AnimPackViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(EditorEnums.AnimationPack_Editor);
+            var editor = (AnimPackViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationFragmentEditorPlugin.AnimationPackEditor);
 
             editor.OpenActionCommand.Execute(null);
 
