@@ -43,11 +43,6 @@ namespace GameWorld.Core.Test.Rendering.Materials
         [Test]
         public void Create_FromWs_Wh3_Default()
         {
-            var rmvMaterial = RmvMaterialHelper
-                .Create(ModelMaterialEnum.weighted)
-                .SetAlpha(true)
-                .AssignMaterials([TextureType.Normal, TextureType.MaterialMap]);
-
             var wsMaterial = new WsModelMaterialFile()
             {
                 Alpha = false,
@@ -152,6 +147,13 @@ namespace GameWorld.Core.Test.Rendering.Materials
             
             var dirtCap = material.TryGetCapability<AdvancedMaterialCapability>();
             Assert.That(dirtCap, Is.Not.Null);
+            Assert.That(dirtCap!.UseDirt, Is.True);
+            Assert.That(dirtCap.UseDecal, Is.True);
+            Assert.That(dirtCap.UvScale, Is.EqualTo(new Microsoft.Xna.Framework.Vector2(2, 3)));
+            Assert.That(dirtCap.TextureTransform, Is.EqualTo(new Microsoft.Xna.Framework.Vector4(1, 2, 3, 4)));
+            Assert.That(dirtCap.DirtMap.TexturePath, Is.EqualTo($"texturePath/{TextureType.Decal_dirtmap}.dds"));
+            Assert.That(dirtCap.DirtMask.TexturePath, Is.EqualTo($"texturePath/{TextureType.Decal_dirtmask}.dds"));
+            Assert.That(dirtCap.DecalMask.TexturePath, Is.EqualTo($"texturePath/{TextureType.Decal_mask}.dds"));
         }
     }
 }

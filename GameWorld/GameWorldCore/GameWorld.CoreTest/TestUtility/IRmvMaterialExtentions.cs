@@ -16,8 +16,7 @@ namespace GameWorld.Core.Test.TestUtility
 
         public static IRmvMaterial SetAlpha(this IRmvMaterial material, bool useAlpha)
         {
-
-            (material as WeightedMaterial).IntParams.Set(WeightedParamterIds.IntParams_Alpha_index, useAlpha ? 1 : 0);
+            ((WeightedMaterial)material).IntParams.Set(WeightedParamterIds.IntParams_Alpha_index, useAlpha ? 1 : 0);
             return material;
         }
 
@@ -27,7 +26,7 @@ namespace GameWorld.Core.Test.TestUtility
             {
                 // Uv scale
                 weightedMaterial.FloatParams.Set(WeightedParamterIds.FloatParams_UvScaleX, 2);
-                weightedMaterial.FloatParams.Set(WeightedParamterIds.FloatParams_UvScaleX, 3);
+                weightedMaterial.FloatParams.Set(WeightedParamterIds.FloatParams_UvScaleY, 3);
                 weightedMaterial.Vec4Params.Set(WeightedParamterIds.Vec4Params_TextureDecalTransform, new RmvVector4(1, 2, 3, 4));
                 weightedMaterial.IntParams.Set(WeightedParamterIds.IntParams_Dirt_index, useDirt ? 1: 0);
                 weightedMaterial.IntParams.Set(WeightedParamterIds.IntParams_Decal_index, useDecal ? 1 : 0);
