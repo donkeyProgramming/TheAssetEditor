@@ -11,4 +11,10 @@
     <NuGetAuditSuppress Include="https://github.com/advisories/GHSA-2m69-gcr7-jv3q" />
   </ItemGroup>
 
+  <!-- A plugin's UI strings: Language_<code>.json beside its csproj, embedded under that name for LocalizationManager
+       to merge with the host's. The host keeps its own as loose files beside the exe. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'AssetEditor' And !$(MSBuildProjectName.StartsWith('Test.'))">
+    <EmbeddedResource Include="Language_*.json" LogicalName="%(Filename)%(Extension)" />
+  </ItemGroup>
+
 </Project>

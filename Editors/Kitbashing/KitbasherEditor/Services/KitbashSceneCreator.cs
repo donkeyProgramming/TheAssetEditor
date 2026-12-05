@@ -40,6 +40,7 @@ namespace Editors.KitbasherEditor.Services
             GeometrySaveSettings saveSettings,
             IScopedLogger scopedLogger,
             IStandardDialogs standardDialogs,
+            KitbashSettings kitbashSettings,
             IModelAssetResolver? modelAssetResolver = null)
         {
             _logger = scopedLogger.ForContext<KitbashSceneCreator>();
@@ -51,6 +52,8 @@ namespace Editors.KitbasherEditor.Services
             _sceneManager = sceneManager;
             _rmv2ModelNodeLoader = rmv2ModelNodeLoader;
             _saveSettings = saveSettings;
+            // A new model starts from the save choices last made for this game
+            kitbashSettings.ApplyDefaults(saveSettings, settingsService.CurrentSettings.CurrentGame);
             _modelAssetResolver = modelAssetResolver ?? new ModelAssetResolver(packFileService);
         }
 

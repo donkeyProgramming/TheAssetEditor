@@ -3,14 +3,35 @@ using Microsoft.Xna.Framework;
 
 namespace Shared.Core.ToolCreation
 {
-    /// <summary>Where a tool sits in the Tools menu. Sections are shown in declaration order,
-    /// each under a small titled rule except <see cref="Top"/>, which has no title.</summary>
-    public enum ToolsMenuSection
+    /// <summary>The Tools menu sections AssetEditor knows. A section is a string, so a plugin can add its own:
+    /// known sections come first, in the order below, then any others by name. Each has a small titled rule
+    /// (MenuBar.Tools.Section.&lt;name&gt;, or the name itself if no language has the key) except
+    /// <see cref="Top"/>, which has no title.</summary>
+    public static class ToolsMenuSection
     {
-        Top,
-        Audio,
-        Animation,
-        Misc,
+        public const string Top = "Top";
+        public const string Audio = "Audio";
+        public const string Animation = "Animation";
+        public const string Misc = "Misc";
+
+        private static readonly string[] s_knownOrder = [Top, Audio, Animation, Misc];
+
+        /// <summary>Sorts sections: the known ones in their fixed order, then the rest by ordinal name.</summary>
+        public static IComparer<string> Comparer { get; } = Comparer<string>.Create((a, b) =>
+        {
+            var indexA = Array.IndexOf(s_knownOrder, a);
+            var indexB = Array.IndexOf(s_knownOrder, b);
+            if (indexA >= 0 && indexB >= 0)
+                return indexA.CompareTo(indexB);
+            if (indexA >= 0)
+                return -1;
+            if (indexB >= 0)
+                return 1;
+            return string.CompareOrdinal(a, b);
+        });
+
+        /// <summary>The language key that titles a section.</summary>
+        public static string LanguageKey(string section) => $"MenuBar.Tools.Section.{section}";
     }
 
     public class EditorInfo
@@ -38,7 +59,7 @@ namespace Shared.Core.ToolCreation
         public List<ExtensionInfo> Extensions { get; } = [];
         public List<string> FolderRules { get; } = [];
         public bool ShowInToolsMenu { get; set; }
-        public ToolsMenuSection ToolsMenuSection { get; set; } = ToolsMenuSection.Misc;
+        public string ToolsMenuSection { get; set; } = ToolCreation.ToolsMenuSection.Misc;
     }
 
     public static class EditorPriority
@@ -60,8 +81,12 @@ namespace Shared.Core.ToolCreation
             _services = services;
         }
 
-        public EditorInfoBuilder AddToToolsMenu(ToolsMenuSection section = ToolsMenuSection.Misc)
+        /// <param name="section">One of <see cref="ToolsMenuSection"/>'s constants, or a new section's name.</param>
+        public EditorInfoBuilder AddToToolsMenu(string section = ToolsMenuSection.Misc)
         {
+            if (string.IsNullOrWhiteSpace(section))
+                throw new ArgumentException($"{_instance.Id} was added to the Tools menu without a section", nameof(section));
+
             _instance.ShowInToolsMenu = true;
             _instance.ToolsMenuSection = section;
             return this;

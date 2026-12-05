@@ -8,8 +8,6 @@ using AssetEditor.UiCommands;
 using AssetEditor.ViewModels;
 using AssetEditor.Views;
 using CommunityToolkit.Diagnostics;
-using Editors.Audio.Shared.Storage;
-using Editors.Ipc;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.ErrorHandling;
@@ -18,6 +16,7 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.Core.ToolCreation;
@@ -28,7 +27,6 @@ namespace AssetEditor
     public partial class App : Application, IAssetEditorMain
     {
         IServiceProvider? _serviceProvider;
-        AssetEditorIpcServer? _ipcServer;
 
         public IServiceProvider ServiceProvider 
         {
@@ -89,8 +87,8 @@ namespace AssetEditor
 
             ShowMainWindow();
 
-            _ipcServer = _serviceProvider.GetRequiredService<AssetEditorIpcServer>();
-            _ipcServer.Start();
+            // The plugins' startup work, such as the IPC server and the game-files audio cache build
+            StartupTasks.RunAll(_serviceProvider);
 
             _ = CheckVersion(uiCommandFactory);
         }
@@ -129,30 +127,8 @@ namespace AssetEditor
                         ? $"Unable to load all CA packfiles in {gamePath}"
                         : $"The game folder '{gamePath}' does not exist, so no game packs were loaded. Set the right folder in Settings, then load them from File > Open Game files.");
                 else
-                {
                     packfileService.AddContainer(loadRes);
-                    StartGameFilesAudioCacheBuild();
-                }
             }
-        }
-
-        // Takes minutes after a game update, so don't block the main window. Audio tools wait for it or build it on first use.
-        private void StartGameFilesAudioCacheBuild()
-        {
-            var scopeFactory = _serviceProvider!.GetRequiredService<IServiceScopeFactory>();
-            _ = Task.Run(() =>
-            {
-                try
-                {
-                    // IAudioRepository is scoped; resolving it from the root provider fails when scope validation is on.
-                    using var scope = scopeFactory.CreateScope();
-                    scope.ServiceProvider.GetRequiredService<IAudioRepository>().EnsureGameFilesCache();
-                }
-                catch (Exception exception)
-                {
-                    Logging.Create<App>().Here().Warning($"Failed to build the game-files audio cache: {exception.Message}");
-                }
-            });
         }
 
         void ShowMainWindow()
@@ -175,21 +151,35 @@ namespace AssetEditor
                 SystemCommands.MaximizeWindow(mainWindow);
         }
 
-       private void OnMainWindowClosed(object sender, EventArgs e)
+        private void OnMainWindowClosed(object sender, EventArgs e)
         {
-            _ipcServer?.Dispose();
-            _ipcServer = null;
-
             foreach (Window window in Current.Windows)
                 window.Close();
+            DisposeServices();
             Shutdown();
         }
 
         protected override void OnExit(ExitEventArgs e)
         {
-            _ipcServer?.Dispose();
-            _ipcServer = null;
+            DisposeServices();
             base.OnExit(e);
+        }
+
+        // Stops what the plugins started, such as the IPC server, by disposing the singletons that need it
+        private void DisposeServices()
+        {
+            if (_serviceProvider is not IDisposable disposable)
+                return;
+            _serviceProvider = null;
+
+            try
+            {
+                disposable.Dispose();
+            }
+            catch (Exception exception)
+            {
+                Logging.Create<App>().Here().Error(exception, "Disposing the services on exit failed");
+            }
         }
 
 

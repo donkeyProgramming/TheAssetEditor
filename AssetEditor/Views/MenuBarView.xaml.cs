@@ -1,5 +1,8 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Shell;
+using AssetEditor.ViewModels;
+using Shared.Core.ToolCreation;
 
 namespace AssetEditor.Views
 {
@@ -8,9 +11,51 @@ namespace AssetEditor.Views
     /// </summary>
     public partial class MenuBarView : UserControl
     {
+        private bool _pluginItemsAdded;
+
         public MenuBarView()
         {
             InitializeComponent();
+            DataContextChanged += OnDataContextChanged;
+        }
+
+        // The menu bar's own items are in the XAML; the items plugins registered (MainMenuRegistry) are added here,
+        // once, at the slot each known menu names.
+        private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (_pluginItemsAdded || e.NewValue is not MainViewModel { MenuBar: { } menuBar })
+                return;
+            _pluginItemsAdded = true;
+
+            InsertGroup(FileMenu, FileMenu.Items.IndexOf(FileMenuPluginItems) + 1, menuBar.GetPluginMenuItems(MainMenu.File), ruleAfter: true);
+            InsertGroup(ReportsMenu, 0, menuBar.GetPluginMenuItems(MainMenu.Reports), ruleAfter: true);
+            InsertGroup(ViewMenu, ViewMenu.Items.Count, menuBar.GetPluginMenuItems(MainMenu.View), ruleBefore: true);
+            InsertGroup(HelpMenu, HelpMenu.Items.Count, menuBar.GetPluginMenuItems(MainMenu.Help), ruleBefore: true);
+
+            foreach (var (menu, title) in menuBar.GetPluginOnlyMenus())
+            {
+                var item = new MenuItem { Header = title, BorderThickness = DebugMenu.BorderThickness };
+                WindowChrome.SetIsHitTestVisibleInChrome(item, true);
+                InsertGroup(item, 0, menuBar.GetPluginMenuItems(menu));
+                MainMenuBar.Items.Insert(MainMenuBar.Items.IndexOf(DebugMenu), item);
+            }
+        }
+
+        private static void InsertGroup(MenuItem menu, int index, IReadOnlyList<PluginMenuItemViewModel> items, bool ruleBefore = false, bool ruleAfter = false)
+        {
+            if (items.Count == 0)
+                return;
+
+            var controls = new List<Control>();
+            if (ruleBefore && menu.Items.Count != 0)
+                controls.Add(new Separator());
+            foreach (var item in items)
+                controls.Add(item.IsSeparator ? new Separator() : new MenuItem { Header = item.Header, Command = item.Command });
+            if (ruleAfter)
+                controls.Add(new Separator());
+
+            foreach (var control in controls)
+                menu.Items.Insert(index++, control);
         }
 
         // Same path as the title bar's close button, so the unsaved-changes prompt still runs.

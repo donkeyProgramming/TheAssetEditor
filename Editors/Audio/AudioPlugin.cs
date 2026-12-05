@@ -165,6 +165,8 @@ namespace Editors.Audio
 
         public override void Register(IPluginRegistrar registrar)
         {
+            registrar.AddStartupTask<GameFilesAudioCacheStartupTask>();
+
             registrar
                 .AddEditor<AudioEditorViewModel, AudioEditorView>(AudioEditor, "Audio Editor")
                 .AddToToolsMenu(ToolsMenuSection.Audio);

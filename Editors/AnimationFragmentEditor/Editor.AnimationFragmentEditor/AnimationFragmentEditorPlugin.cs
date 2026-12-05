@@ -56,6 +56,9 @@ namespace Editors.AnimationFragmentEditor
             registrar
                 .AddEditor<AnimationBatchExportViewModel, AnimationBatchExportView>(AnimationBatchExporterEditor, "Animation Batch Exporter")
                 .AddToToolsMenu(ToolsMenuSection.Animation);
+
+            registrar.AddMenuItem<CreateExampleAnimationDbCommand>(MainMenu.File, "MenuBar.File.NewAnimPackWh3", x => x.CreateAnimationDbWarhammer3());
+            registrar.AddMenuItem<CreateExampleAnimationDbCommand>(MainMenu.File, "MenuBar.File.NewAnimPack3K", x => x.CreateAnimationDb3k());
         }
 
         private static void RegisterAnimFileViewer(IServiceCollection services)

@@ -1,0 +1,26 @@
+{
+  "MenuBar.Tools.AnimationBatchExporter_Editor": "动画批量导出器",
+  "MenuBar.Tools.AnimationPack_Editor": "动画包编辑器",
+  "MenuBar.Tools.XML_Anim_Editor": "动画文本查看器",
+  "MenuBar.Tools.XML_InvBoneEditor": "骨骼逆矩阵查看器",
+
+  "AnimationBatchExporter.PackfilesToConvert": "要转换的 Pack 文件:",
+  "AnimationBatchExporter.OutputFormat": "输出格式:",
+  "AnimationBatchExporter.Buttons.Apply": "应用",
+  "AnimationBatchExporter.Messages.CannotBatchActivePackfile": "注意：无法批量处理当前 Pack 文件",
+
+  "AnimationPack.Menu.File": "_文件",
+  "AnimationPack.Menu.Open": "打开",
+  "AnimationPack.Menu.Save": "保存",
+  "AnimationPack.Menu.Undo": "撤销",
+  "AnimationPack.Menu.Redo": "重做",
+  "AnimationPack.Menu.NewAnimationSetWh3Or3k": "新建动画集 (Wh3/3K)",
+  "AnimationPack.Menu.ExportAnimationSlotsWh3": "导出动画槽位 (Wh3)",
+  "AnimationPack.Menu.ExportAnimationSlotsWh2": "导出动画槽位 (Wh2)",
+  "AnimationPack.FilterWatermark": "筛选，正则表达式",
+  "AnimationPack.ContextMenu.Rename": "重命名",
+  "AnimationPack.ContextMenu.Remove": "移除",
+  "AnimationPack.ContextMenu.CopyFullPath": "复制完整路径",
+  "MenuBar.File.NewAnimPackWh3": "新建 AnimPack (战锤 III)",
+  "MenuBar.File.NewAnimPack3K": "新建 AnimPack (三国)"
+}

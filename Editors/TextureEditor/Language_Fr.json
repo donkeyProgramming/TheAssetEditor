@@ -1,0 +1,11 @@
+{
+  "MenuBar.Tools.Texture_Editor":  "Texture Viewer",
+  "TextureEditor.Buttons.ImageDetails":  "Image Details",
+  "TextureEditor.Open":  "Open",
+  "TextureEditor.OpenTooltip":  "Open a texture from the loaded packs",
+  "TextureEditor.Labels.ImagePath":  "Image Path:",
+  "TextureEditor.Labels.Format":  "Format",
+  "TextureEditor.Labels.Width":  "Width",
+  "TextureEditor.Labels.Height":  "Height",
+  "TextureEditor.Labels.NumMipMaps":  "Num MipMaps"
+}

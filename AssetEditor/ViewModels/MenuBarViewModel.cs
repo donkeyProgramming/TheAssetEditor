@@ -4,13 +4,6 @@ using System.IO;
 using AssetEditor.Services;
 using AssetEditor.UiCommands;
 using CommunityToolkit.Mvvm.Input;
-using Editors.AnimationFragmentEditor.AnimationPack.Commands;
-using Editors.Reports.Animation;
-using Editors.Reports.Audio;
-using Editors.Reports.Bmd;
-using Editors.Reports.DeepSearch;
-using Editors.Reports.Files;
-using Editors.Reports.Geometry;
 using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
@@ -34,6 +27,7 @@ namespace AssetEditor.ViewModels
         private readonly IPackFileContainerLoader _packFileContainerLoader;
         private readonly IStandardDialogs _standardDialogs;
         private readonly LocalizationManager _localizationManager;
+        private readonly MainMenuRegistry _mainMenuRegistry;
 
         public ObservableCollection<RecentPackFileItem> RecentPackFiles { get; set; } = [];
         /// <summary>Tools menu entries: <see cref="EditorShortcutViewModel"/>s, with a
@@ -48,7 +42,8 @@ namespace AssetEditor.ViewModels
             IFileSaveService packFileSaveService,
             IPackFileContainerLoader packFileContainerLoader,
             IStandardDialogs standardDialogs,
-            LocalizationManager localizationManager)
+            LocalizationManager localizationManager,
+            MainMenuRegistry mainMenuRegistry)
         {
             _packfileService = packfileService;
             _settingsService = settingsService;
@@ -59,6 +54,7 @@ namespace AssetEditor.ViewModels
             _packFileContainerLoader = packFileContainerLoader;
             _standardDialogs = standardDialogs;
             _localizationManager = localizationManager;
+            _mainMenuRegistry = mainMenuRegistry;
             var settings = settingsService.CurrentSettings;
             settings.RecentPackFiles.CollectionChanged += OnRecentPackFilePathsChanged;
             CreateRecentPackFilesItems();
@@ -88,18 +84,7 @@ namespace AssetEditor.ViewModels
         public bool IsDirectPackEditingEnabled => _settingsService.CurrentSettings.EnableDirectPackEditing;
         public bool IsDirectPackEditingDisabled => IsDirectPackEditingEnabled == false;
         
-        [RelayCommand] private void CreateAnimPackWarhammer3() => _uiCommandFactory.Create<CreateExampleAnimationDbCommand>().CreateAnimationDbWarhammer3();
-        [RelayCommand] private void CreateAnimPack3k() => _uiCommandFactory.Create<CreateExampleAnimationDbCommand>().CreateAnimationDb3k();
         [RelayCommand] private void SaveActivePack() => _uiCommandFactory.Create<SavePackFileContainerCommand>().ExecuteForEditablePack();
-        [RelayCommand] private void GenerateRmv2Report() => _uiCommandFactory.Create<Rmv2ReportCommand>().Execute();
-        [RelayCommand] private void GenerateBmdReport() => _uiCommandFactory.Create<BmdReportCommand>().Execute();
-        [RelayCommand] private void GenerateMetaDataReport() => _uiCommandFactory.Create<GenerateMetaDataReportCommand>().Execute();
-        [RelayCommand] private void GenerateFileListReport() => _uiCommandFactory.Create<FileListReportCommand>().Execute();
-        [RelayCommand] private void GenerateMetaDataJsonsReport() => _uiCommandFactory.Create<GenerateMetaJsonDataReportCommand>().Execute();
-        [RelayCommand] private void GenerateMaterialReport() => _uiCommandFactory.Create<MaterialReportCommand>().Execute();
-        [RelayCommand] private void GenerateDialogueEventInfoPrinterReport() => _uiCommandFactory.Create<GenerateDialogueEventInfoPrinterReportCommand>().Execute();
-        [RelayCommand] private void GenerateDialogueEventAndEventNamePrinterReport() => _uiCommandFactory.Create<GenerateDialogueEventAndEventNamePrinterReportCommand>().Execute();
-        [RelayCommand] private void GenerateDatDumperReport() => _uiCommandFactory.Create<GenerateDatDumperReportCommand>().Execute();
 
 
         [RelayCommand] private void TouchedFileRecorderStart() => _touchedFilesRecorder.Start();
@@ -112,7 +97,6 @@ namespace AssetEditor.ViewModels
         [RelayCommand] private void ClearConsole() => Console.Clear();
         [RelayCommand] private void PrintScope() => _uiCommandFactory.Create<PrintScopesCommand>().Execute();
         [RelayCommand] private void PrintTrackedGraphicsResources() => _uiCommandFactory.Create<PrintTrackedGraphicsResourcesCommand>().Execute();
-        [RelayCommand] private void Search() => _uiCommandFactory.Create<DeepSearchCommand>().Execute();
         [RelayCommand] private void OpenAttilaPacks() => _uiCommandFactory.Create<OpenGamePackCommand>(x => x.Configure(GameTypeEnum.Attila)).Execute();
         [RelayCommand] private void OpenRomeRemasteredPacks() => _uiCommandFactory.Create<OpenGamePackCommand>(x => x.Configure(GameTypeEnum.RomeRemastered)).Execute();
         [RelayCommand] private void OpenThreeKingdomsPacks() => _uiCommandFactory.Create<OpenGamePackCommand>(x => x.Configure(GameTypeEnum.ThreeKingdoms)).Execute();
@@ -200,18 +184,53 @@ namespace AssetEditor.ViewModels
             }
         }
 
+        /// <summary>The items plugins added to one menu, with a separator between groups.</summary>
+        public IReadOnlyList<PluginMenuItemViewModel> GetPluginMenuItems(string menu)
+        {
+            var output = new List<PluginMenuItemViewModel>();
+            string? previousGroup = null;
+            foreach (var item in _mainMenuRegistry.Get(menu))
+            {
+                if (previousGroup != null && previousGroup != item.Group)
+                    output.Add(PluginMenuItemViewModel.Separator);
+                previousGroup = item.Group;
+
+                var execute = item.Execute;
+                output.Add(new PluginMenuItemViewModel(_localizationManager.Get(item.LanguageKey), new RelayCommand(() => execute(_uiCommandFactory))));
+            }
+            return output;
+        }
+
+        /// <summary>The menus plugins added that the menu bar doesn't have, with their titles.</summary>
+        public IReadOnlyList<(string Menu, string Title)> GetPluginOnlyMenus()
+        {
+            return _mainMenuRegistry.Menus
+                .Where(x => MainMenu.Known.Contains(x) == false)
+                .Select(x =>
+                {
+                    var key = MainMenu.LanguageKey(x);
+                    var title = _localizationManager.Get(key);
+                    return (x, title == key ? x : title);
+                })
+                .ToList();
+        }
+
         void CreateTools()
         {
             var sections = _editorDatabase
                 .GetEditorInfos()
                 .Where(x => x.ShowInToolsMenu)
                 .GroupBy(x => x.ToolsMenuSection)
-                .OrderBy(x => x.Key);
+                .OrderBy(x => x.Key, ToolsMenuSection.Comparer);
 
             foreach (var section in sections)
             {
                 if (section.Key != ToolsMenuSection.Top)
-                    Editors.Add(new ToolsMenuSectionHeaderViewModel(_localizationManager.Get($"MenuBar.Tools.Section.{section.Key}")));
+                {
+                    var key = ToolsMenuSection.LanguageKey(section.Key);
+                    var title = _localizationManager.Get(key);
+                    Editors.Add(new ToolsMenuSectionHeaderViewModel(title == key ? section.Key : title));
+                }
 
                 foreach (var item in section.OrderBy(x => x.DisplayName))
                     Editors.Add(new EditorShortcutViewModel(item, _uiCommandFactory) { DisplayName = _localizationManager.GetEditorName(item) });

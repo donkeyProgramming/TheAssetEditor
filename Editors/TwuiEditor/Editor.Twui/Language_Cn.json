@@ -1,0 +1,12 @@
+{
+  "MenuBar.Tools.Twui_Editor": "Twui 编辑器",
+
+  "TwuiEditor.HierarchyView.Filter": "筛选",
+  "TwuiEditor.HierarchyView.SearchPlaceholder": "搜索...",
+  "TwuiEditor.HierarchyView.ToggleSelected": "切换选中",
+
+  "TwuiEditor.Component.String": "字符串",
+  "TwuiEditor.Component.Float": "浮点数",
+  "TwuiEditor.Component.Vector2": "Vector2",
+  "TwuiEditor.Component.Bool": "布尔值"
+}

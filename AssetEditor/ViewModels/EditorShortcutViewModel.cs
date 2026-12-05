@@ -29,4 +29,14 @@ namespace AssetEditor.ViewModels
         public string Title { get; } = title;
         public bool IsSectionHeader => true;
     }
+
+    /// <summary>An item a plugin added to the menu bar, or a separator between its groups.</summary>
+    public class PluginMenuItemViewModel(string header, System.Windows.Input.ICommand? command)
+    {
+        public static PluginMenuItemViewModel Separator { get; } = new(string.Empty, null);
+
+        public string Header { get; } = header;
+        public System.Windows.Input.ICommand? Command { get; } = command;
+        public bool IsSeparator => Command == null;
+    }
 }

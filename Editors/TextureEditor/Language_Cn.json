@@ -1,0 +1,12 @@
+{
+  "MenuBar.Tools.Texture_Editor": "纹理查看器",
+
+  "TextureEditor.Buttons.ImageDetails": "图像详情",
+  "TextureEditor.Open": "打开",
+  "TextureEditor.OpenTooltip": "从已加载的 Pack 中打开一张纹理",
+  "TextureEditor.Labels.ImagePath": "图像路径:",
+  "TextureEditor.Labels.Format": "格式",
+  "TextureEditor.Labels.Width": "宽度",
+  "TextureEditor.Labels.Height": "高度",
+  "TextureEditor.Labels.NumMipMaps": "MipMap 数量"
+}

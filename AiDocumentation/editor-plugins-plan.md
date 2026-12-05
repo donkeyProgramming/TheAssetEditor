@@ -40,20 +40,20 @@ core files.
 
 Phase 1 removed the first two items below: `EditorEnums` (23 identities, 89 references) and the "which
 editor?" dialog's raw enum values gave way to plugin `EditorId` fields and display names, and the 19 hard-coded
-containers in `DependencyInjectionConfig.cs` to a list generated from the host's references. What remains:
+containers in `DependencyInjectionConfig.cs` to a list generated from the host's references. Phase 2 moved
+the Reports menu, New AnimPack, the IPC server and audio cache startup, Kitbash's settings and the
+`ToolsMenuSection` enum out of the host, so `AssetEditor.dll` now references no editor assembly (a test checks
+this). What remains:
 
 - `AssetEditor/AssetEditor.csproj` has the editor `ProjectReference`s, one per plugin. Adding a plugin still
   means adding a reference there until Phase 5.
-- `AssetEditor/App.xaml.cs` starts the IPC server (`Editors.Ipc`) and the game-files audio cache build
-  (`Editors.Audio`).
-- `AssetEditor/ViewModels/MenuBarViewModel.cs` and `Views/MenuBarView.xaml` build the Reports menu (ten commands
-  from `Editors.Reports`) and File > New AnimPack (`Editors.AnimationFragmentEditor`).
-- About 1,300 of the roughly 1,500 keys in `AssetEditor/Language_{En,Cn,Fr}.json` belong to editors.
-- Editors have nowhere to keep their own settings. Kitbash's save defaults (`ModelSaveDefaultsPerGame`) sit in
-  core `ApplicationSettings`, stored "by name" because Shared.Core can't see the GameWorld enums.
-- 19 editor XAML files use converters defined only in `AssetEditor/App.xaml`. Theme fixes for editors land in
-  `AssetEditor/Themes/Controls.xaml`.
-- A new Tools menu section means editing the `ToolsMenuSection` enum in `EditorInfoBuilder.cs`.
+- Phase 2 split the language files. Each plugin keeps its strings in `Language_{En,Cn,Fr}.json` beside its csproj,
+  which `Directory.Build.props` embeds, and `LocalizationManager` merges them with the host's, falling back to
+  English per key. The host kept 188 of 1,524 keys. After merging a branch that added keys to the host files, run
+  `python Tools/split_language_files.py` to move them to their plugin (`--check` only reports).
+- Editor XAML gets its converters from Shared.Ui's `CommonConverters.xaml` (moved out of `App.xaml` in Phase 2),
+  but its brushes and named styles still come from the host's theme files, and theme fixes for editors land in
+  `AssetEditor/Themes/Controls.xaml`. [plugin-theme-keys.md](plugin-theme-keys.md) lists the keys plugins may use.
 - `Shared.Core/Assembly.cs` grants `InternalsVisibleTo` to editor test projects, because `PackFileContainer` is
   internal.
 - `Testing/Shared/Test.TestingUtility.csproj` references the host exe, and `AssetEditorTestRunner` boots every
@@ -90,7 +90,6 @@ It now closes with the tab, like the other three.
 
 | From | To | Why |
 |---|---|---|
-| Editors.Ipc | Editors.KitbasherEditor | Open a file in Kitbash, or import into an open Kitbash tab. |
 | Editors.KitbasherEditor | Editors.ImportExport | One command (`QuickExportPosedMeshCommand`). |
 | Editors.MusicDatEditor, Editors.MusicProjectEditor, Editors.Reports | Editors.Audio | Audio's `Shared/` folder is really a library. |
 | Editors.Reports | Editors.AnimationFragmentEditor | One converter (`AnimationBinWh3Converter`). |
@@ -109,9 +108,8 @@ It now closes with the tab, like the other three.
 ## Target design
 
 A plugin is an assembly with one attribute and one class. Built-in editors and plugins loaded from a folder use
-the same contract. Phase 1 built the attribute, the class, `AddEditor` and the builder calls below. The
-`Add…` calls marked "Phase 2" don't exist yet, and Tools menu sections are still the `ToolsMenuSection` enum until
-Phase 2 makes them strings:
+the same contract. Phase 1 built the attribute, the class, `AddEditor` and the builder calls below, and Phase 2
+the rest (`AddMenuItem`, `AddSettings`, `AddStartupTask`):
 
 ```csharp
 [assembly: AssetEditorPlugin(typeof(HelloPlugin))]
@@ -128,11 +126,11 @@ public class HelloPlugin : AssetEditorPlugin
     {
         r.AddEditor<HelloViewModel, HelloView>(HelloEditor, "Hello Editor")  // registers the VM as scoped if needed
             .AddExtension(".hello", EditorPriority.Default)
-            .AddToToolsMenu(ToolsMenuSection.Misc)
+            .AddToToolsMenu("Hello Tools")                                    // a new section, after the known ones
             .AddGameComponent<HelloGizmoComponent>();                         // this editor's scope only
-        r.AddMenuItem<HelloReportCommand>("Reports", "Hello.Menu.Report");  // Phase 2
-        r.AddSettings<HelloSettings>();                                      // Phase 2
-        r.AddStartupTask<WarmHelloCache>();                                  // Phase 2
+        r.AddMenuItem<HelloReportCommand>(MainMenu.Reports, "Hello.Menu.Report");
+        r.AddSettings<HelloSettings>();                                      // inject HelloSettings to use it
+        r.AddStartupTask<WarmHelloCache>();
     }
 }
 ```
@@ -153,10 +151,15 @@ The English name passed to `AddEditor` is a fallback. The menu and the "which ed
 
 - Editors and their file rules, through the existing `EditorInfoBuilder` reached via the registrar. `AddEditor`
   also registers the view model if the plugin didn't.
-- Tools menu entries, with sections as strings instead of the `ToolsMenuSection` enum.
-- Main-menu items, through a `MainMenuRegistry` modeled on `PackFileContextMenuRegistry`.
+- Tools menu entries. A section is a string: `ToolsMenuSection`'s constants (Top, Audio, Animation, Misc) come
+  first in that order, then any new section by name, titled by `MenuBar.Tools.Section.<name>` or the name itself.
+- Menu bar items, through `AddMenuItem<TCommand>(menu, languageKey, execute, group)` and `MainMenuRegistry`. Each
+  registration is a singleton service, so rolling back a plugin's descriptors removes its items too. File, View,
+  Reports and Help each have a slot in `MenuBarView`. Any other menu name becomes a new menu before Debug, titled by
+  `MenuBar.<name>`. Items keep registration order, with a rule between groups.
 - Pack-tree context-menu items, unchanged (`IPackFileContextMenuRegistration`).
-- Settings: a typed section per plugin in `ApplicationSettings.json`, plus an optional page in the Settings window.
+- Settings: a typed section per plugin in `ApplicationSettings.json`, plus an optional page in the Settings window
+  (not built yet).
 - Startup tasks (`IStartupTask`, run after the main window shows). Shutdown happens through container disposal.
 - 3D components for its own editors only. They are keyed by editor type, and `ComponentInserter` reads the scope
   owner that `ScopeRepository` already passes to `IScopeOwnerAware` services.
@@ -168,8 +171,7 @@ The English name passed to `AddEditor` is a fallback. The menu and the "which ed
 ### How editors talk to each other
 
 Where one editor needs another, it goes through an interface in core instead of a project reference. For
-example, an "accepts an imported file" interface lets IPC import into an open Kitbash tab without referencing
-Kitbasher.
+example, `IAcceptsImportedFile` lets IPC import into an open Kitbash tab without referencing Kitbasher.
 
 Where a plugin really needs another plugin's code, it declares the dependency in `PluginInfo.DependsOn`. Disabling
 a plugin also disables the plugins that depend on it.
@@ -234,16 +236,32 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
 
 ### Phase 2 — Editor wiring out of the host
 
-- [ ] The Reports menu and New AnimPack become menu registrations, and Tools sections become strings.
-- [ ] The IPC server and the audio cache build become startup tasks. IPC reaches Kitbash through a capability
-      interface, which removes the Ipc → Kitbasher reference.
-- [ ] Per-plugin settings. Move `ModelSaveDefaultsPerGame` into Kitbash's, with a one-time migration from the old
-      field.
-- [ ] Split the language files per plugin by key prefix with a script, keeping the CN translations. Add a test
-      that every plugin has the same keys in every language.
-- [ ] Move the `App.xaml` converters into a Shared.Ui resource dictionary, and document which theme keys plugins
-      may use.
-- [ ] Add an architecture test: `AssetEditor.dll` references no `Editors.*` assembly.
+- [x] The Reports menu and New AnimPack become menu registrations, and Tools sections become strings. The
+      Touched Files submenu stays in the host's Reports menu, under the plugins' items.
+- [x] The IPC server and the audio cache build become startup tasks. IPC reaches Kitbash through a capability
+      interface, which removes the Ipc → Kitbasher reference. `AddStartupTask<T>()` registers an `IStartupTask`,
+      and the host runs each on its own after the main window shows, so one that fails is logged and the rest
+      still run. The host disposes the service provider on exit, which stops the IPC server. The capability is
+      `IAcceptsImportedFile` in `Shared.Core.ToolCreation`: IPC imports into the last open editor that accepts
+      the file, and opens a .wsmodel or .variantmeshdefinition in the editor that accepts imports of it.
+- [x] Per-plugin settings. Move `ModelSaveDefaultsPerGame` into Kitbash's, with a one-time migration from the old
+      field. `r.AddSettings<T>()` gives a plugin one settings type, stored under `Plugins.<plugin id>` and injected
+      as `T`. Sections of plugins that aren't loaded, and top-level fields this version doesn't know, survive a
+      save, and a section that fails to read is left as it is on disk. A settings type that implements
+      `IMigratesRetiredSettings` takes over retired core fields the first time its section is created, which drops
+      the old field on the next save. `KitbashSettings` stores the strategies as enums, by name.
+- [x] Split the language files per plugin by key prefix with a script, keeping the CN translations. Add a test
+      that every plugin has the same keys in every language. `Tools/split_language_files.py` goes by where the
+      source uses each key rather than by prefix alone: one plugin's keys go to it, keys the host or several plugins
+      use stay in the host, and only keys no source names in full follow their prefix. `LanguageFilesTests` checks
+      the key sets, duplicates, that every key resolves once merged, and that every `{loc:Loc}` key exists.
+- [x] Move the `App.xaml` converters into a Shared.Ui resource dictionary, and document which theme keys plugins
+      may use. The converters are in `Shared.Ui/Common/ValueConverters/CommonConverters.xaml`, which `App.xaml`
+      merges last, and the keys are listed in [plugin-theme-keys.md](plugin-theme-keys.md). The theme itself stays
+      in the host.
+- [x] Add an architecture test: `AssetEditor.dll` references no `Editors.*` assembly.
+      `BuiltInPluginsTests.The_host_assembly_references_no_editor_assembly` fails on any reference to an assembly
+      that declares a plugin or is named `Editors.*`/`Editor.*`. It caught a planted `typeof` of a Reports type.
 
 ### Phase 3 — Developer experience
 

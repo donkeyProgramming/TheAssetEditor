@@ -3,9 +3,6 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using Editors.KitbasherEditor;
-using Editors.KitbasherEditor.UiCommands;
-using Editors.KitbasherEditor.ViewModels;
 using Shared.Core.Commands;
 using Shared.Core.Events;
 using Shared.Core.PackFiles.Models;
@@ -16,14 +13,14 @@ namespace Editors.Ipc
     public class ExternalFileOpenExecutor : IExternalFileOpenExecutor
     {
         private readonly IUiCommandFactory _uiCommandFactory;
-        private readonly IScopeRepository _scopeRepository;
         private readonly IEditorManager _editorManager;
+        private readonly IEditorDatabase _editorDatabase;
 
-        public ExternalFileOpenExecutor(IUiCommandFactory uiCommandFactory, IScopeRepository scopeRepository, IEditorManager editorManager)
+        public ExternalFileOpenExecutor(IUiCommandFactory uiCommandFactory, IEditorManager editorManager, IEditorDatabase editorDatabase)
         {
             _uiCommandFactory = uiCommandFactory;
-            _scopeRepository = scopeRepository;
             _editorManager = editorManager;
+            _editorDatabase = editorDatabase;
         }
 
         public async Task OpenAsync(PackFile file, bool bringToFront, bool openInExistingKitbashTab, CancellationToken cancellationToken)
@@ -48,7 +45,9 @@ namespace Editors.Ipc
 
         private void OpenOnUiThread(PackFile file, bool bringToFront, bool openInExistingKitbashTab)
         {
-            if (openInExistingKitbashTab && CanImportIntoKitbash(file) && TryImportIntoExistingKitbash(file))
+            // The flag keeps its Kitbash name for the callers that send it. Kitbash is the editor that accepts
+            // imported files.
+            if (openInExistingKitbashTab && TryImportIntoOpenEditor(file))
             {
                 if (bringToFront)
                     BringMainWindowToFront();
@@ -56,10 +55,10 @@ namespace Editors.Ipc
             }
 
             var command = _uiCommandFactory.Create<OpenEditorCommand>();
-            var forceKitbash = ShouldForceKitbash(file);
+            var importEditor = ShouldOpenInImportEditor(file) ? FindImportEditor(file) : null;
 
-            if (forceKitbash)
-                command.Execute(file, KitbasherPlugin.KitbashEditor);
+            if (importEditor != null)
+                command.Execute(file, importEditor.Value);
             else
                 command.Execute(file);
 
@@ -91,37 +90,33 @@ namespace Editors.Ipc
             window.Activate();
         }
 
-        private bool TryImportIntoExistingKitbash(PackFile file)
+        internal bool TryImportIntoOpenEditor(PackFile file)
         {
-            var existingKitbash = _editorManager.GetAllEditors().OfType<KitbasherViewModel>().LastOrDefault();
-            if (existingKitbash == null)
+            var target = _editorManager.GetAllEditors()
+                .OfType<IAcceptsImportedFile>()
+                .LastOrDefault(x => x.CanImport(file));
+            if (target == null)
                 return false;
 
-            var localCommandFactory = _scopeRepository.GetRequiredService<IUiCommandFactory>(existingKitbash);
-            localCommandFactory.Create<ImportReferenceMeshCommand>(x => x.Configure(file)).Execute();
-
-            SelectEditor(existingKitbash);
+            target.Import(file);
+            _editorManager.SetEditorAsCurrent((IEditorInterface)target);
             return true;
         }
 
-        private void SelectEditor(IEditorInterface editor)
+        /// <summary>The editor that accepts imported files of this type, so a mesh sent here opens in Kitbash
+        /// without asking which editor to use. Null if no loaded editor does.</summary>
+        public EditorId? FindImportEditor(PackFile file)
         {
-            if (_editorManager is not IEditorManager concreteEditorManager)
-                return;
-
-            _editorManager.SetEditorAsCurrent(editor);
+            var editor = _editorDatabase.GetEditorInfos().FirstOrDefault(info =>
+                typeof(IAcceptsImportedFile).IsAssignableFrom(info.ViewModel)
+                && info.Extensions.Any(x => string.Equals(x.Extension, file.Extension, StringComparison.InvariantCultureIgnoreCase)));
+            return editor?.Id;
         }
 
-        public static bool ShouldForceKitbash(PackFile file)
+        /// <summary>Files that open in the editor that imports them, instead of asking which editor to use.</summary>
+        public static bool ShouldOpenInImportEditor(PackFile file)
         {
             return string.Equals(file.Extension, ".wsmodel", StringComparison.InvariantCultureIgnoreCase)
-                || string.Equals(file.Extension, ".variantmeshdefinition", StringComparison.InvariantCultureIgnoreCase);
-        }
-
-        public static bool CanImportIntoKitbash(PackFile file)
-        {
-            return string.Equals(file.Extension, ".rigid_model_v2", StringComparison.InvariantCultureIgnoreCase)
-                || string.Equals(file.Extension, ".wsmodel", StringComparison.InvariantCultureIgnoreCase)
                 || string.Equals(file.Extension, ".variantmeshdefinition", StringComparison.InvariantCultureIgnoreCase);
         }
     }

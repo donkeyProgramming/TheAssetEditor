@@ -123,6 +123,8 @@ namespace Editors.KitbasherEditor
 
         public override void Register(IPluginRegistrar registrar)
         {
+            registrar.AddSettings<KitbashSettings>();
+
             registrar
                 .AddEditor<KitbasherViewModel, KitbasherView>(KitbashEditor, "Kitbash Tool")
                 .AddToToolsMenu(ToolsMenuSection.Top)

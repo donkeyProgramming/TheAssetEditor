@@ -1,0 +1,12 @@
+{
+  "MenuBar.Reports.Rmv2": "Rmv2",
+  "MenuBar.Reports.Bmd": "Bmd 地图报告",
+  "MenuBar.Reports.MetaData": "元数据",
+  "MenuBar.Reports.FileList": "文件列表",
+  "MenuBar.Reports.MetaJsons": "元数据 Json",
+  "MenuBar.Reports.Materials": "材质",
+  "MenuBar.Reports.DialogueEventsStateGroups": "带状态组的对话事件",
+  "MenuBar.Reports.DialogueEventNames": "对话事件和事件名称",
+  "MenuBar.Reports.DatDump": "Dat 导出",
+  "MenuBar.Reports.Search": "搜索"
+}
