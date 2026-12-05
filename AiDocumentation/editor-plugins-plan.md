@@ -90,11 +90,20 @@ It now closes with the tab, like the other three.
 
 ### Editors that reference other editors
 
+Before the plan, Kitbash referenced the old Editors.ImportExport for one command (`QuickExportPosedMeshCommand`),
+the music editors and Reports referenced Editors.Audio, whose `Shared/` folder was really a library, and Reports
+referenced Editors.AnimationFragmentEditor for one converter. After Phase 5 and the review splits (2026-12-04),
+these are the references left, each one a `dependsOn` in the plugin's manifest:
+
 | From | To | Why |
 |---|---|---|
-| Editors.KitbasherEditor | Editors.ImportExport | One command (`QuickExportPosedMeshCommand`). |
-| Editors.MusicDatEditor, Editors.MusicProjectEditor, Editors.Reports | Editors.Audio | Audio's `Shared/` folder is really a library. |
-| Editors.Reports | Editors.AnimationFragmentEditor | One converter (`AnimationBinWh3Converter`). |
+| Editors.AudioEditor, Editors.AudioExplorer, Editors.MusicProjectEditor | Editors.Audio | The shared audio library. |
+| Editors.MusicDatEditor | Editors.AudioExplorer | "Find in Audio Explorer" opens an Audio Explorer tab. |
+| Editors.GltfImportExport | Editors.TextureImportExport | The models' textures. |
+| Editors.SuperView | Editors.AnimationMeta | The META Editor's tag editor. |
+
+Kitbash no longer depends on glTF: Quick Export finds an exporter through Editors.Shared.Core and shows a message
+when none is turned on.
 
 ### Constraints
 
