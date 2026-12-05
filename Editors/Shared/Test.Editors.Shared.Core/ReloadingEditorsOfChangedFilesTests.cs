@@ -28,6 +28,9 @@ namespace Test.Editors.Shared.Core
         int _asked;
         bool _answer;
 
+        [TearDown]
+        public void DisposeRunner() => _runner.Dispose();
+
         [SetUp]
         public void Setup()
         {

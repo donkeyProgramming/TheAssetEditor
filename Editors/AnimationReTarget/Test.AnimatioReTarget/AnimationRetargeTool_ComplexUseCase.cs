@@ -21,7 +21,7 @@ namespace Test.AnimatioReTarget
             // Target (The one that gets the animation)  = celestialgeneral
             // Source (The one we take animation from)   = Karl
 
-            var runner = new AssetEditorTestRunner([new AnimationRetargetPlugin()]);
+            using var runner = new AssetEditorTestRunner([new AnimationRetargetPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(_inputPackFileKarl, true);
 

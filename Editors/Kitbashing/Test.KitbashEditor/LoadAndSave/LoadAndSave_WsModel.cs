@@ -27,7 +27,7 @@ namespace Test.KitbashEditor.LoadAndSave
         [Test]
         public void Warhammer3_SaveKarl_Default()
         {
-            var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
+            using var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(TestFiles.KarlPackFile, true, loadAsGamePack: true);
 

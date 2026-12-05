@@ -52,7 +52,11 @@ namespace E2EVerification
         // The plugin DLL stays loaded, and so locked, until the process ends, so this run's folders can't always go now.
         // The next run deletes them
         [OneTimeTearDown]
-        public void DeleteThePluginsFolder() => TryDelete(_pluginsFolder);
+        public void DeleteThePluginsFolder()
+        {
+            _runner?.Dispose();
+            TryDelete(_pluginsFolder);
+        }
 
         static void DeleteFoldersEarlierRunsLeft()
         {

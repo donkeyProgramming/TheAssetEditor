@@ -22,7 +22,8 @@ using Test.TestingUtility.TestUtility;
 
 namespace Test.TestingUtility.Shared
 {
-    public class AssetEditorTestRunner
+    // Dispose it when the test is done: that disposes the service provider, and with it the singletons the run created
+    public class AssetEditorTestRunner : IDisposable
     {
         private IServiceProvider _serviceProvider;
 
@@ -156,6 +157,12 @@ namespace Test.TestingUtility.Shared
         public IPackFileContainer CreateEmptyPackFile(string packFileName, bool setAsEditable)
         {
             return PackFileService.CreateNewPackFileContainer(packFileName, PackFileVersion.PFH5, PackFileCAType.MOD, setAsEditable);
+        }
+
+        public void Dispose()
+        {
+            (_serviceProvider as IDisposable)?.Dispose();
+            GC.SuppressFinalize(this);
         }
 
         void MockServices(IServiceCollection services)

@@ -33,7 +33,11 @@ namespace GameWorld.Core.Test.Rendering
         }
 
         [TearDown]
-        public void TearDown() => _scope.Dispose();
+        public void TearDown()
+        {
+            _scope.Dispose();
+            _runner.Dispose();
+        }
 
         // One frame onto a 64 x 64 target, of the items `add` puts in the engine's buckets.
         void Frame(Action<RenderEngineComponent> add)

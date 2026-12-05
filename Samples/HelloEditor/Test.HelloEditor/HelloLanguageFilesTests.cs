@@ -36,7 +36,7 @@ namespace Test.HelloEditor
         [TestCase("fr")]
         public void Every_key_the_plugin_uses_resolves(string language)
         {
-            var runner = new AssetEditorTestRunner([new HelloPlugin()]);
+            using var runner = new AssetEditorTestRunner([new HelloPlugin()]);
             var localization = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
             localization.LoadLanguage(language);
 

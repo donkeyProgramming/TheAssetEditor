@@ -28,14 +28,14 @@ namespace E2EVerification
     {
         static IEnumerable<EditorId> ToolsMenuEditors()
         {
-            var runner = new AssetEditorTestRunner();
+            using var runner = new AssetEditorTestRunner();
             return runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos().Where(x => x.ShowInToolsMenu).Select(x => x.Id).ToList();
         }
 
         [TestCaseSource(nameof(ToolsMenuEditors))]
         public void Opens_with_no_file(EditorId editor)
         {
-            var runner = new AssetEditorTestRunner();
+            using var runner = new AssetEditorTestRunner();
             runner.CreateCaContainer();
             var opened = runner.CommandFactory.Create<OpenEditorCommand>().Execute(editor);
             Assert.That(opened, Is.Not.Null);
@@ -45,7 +45,8 @@ namespace E2EVerification
         [Test]
         public void Every_editor_is_in_the_tools_menu()
         {
-            var infos = new AssetEditorTestRunner().ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos();
+            using var runner = new AssetEditorTestRunner();
+            var infos = runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos();
             // File-type views that need a specific file, and the debug-only Twui editor
             var notInMenu = new EditorId[] { AnimationFragmentEditorPlugin.AnimTextEditor, AnimationFragmentEditorPlugin.InvBoneTextEditor, SharedEditorsPlugin.VariantMeshTextEditor, TwuiPlugin.TwuiEditor };
             var missing = infos.Where(x => !x.ShowInToolsMenu && !notInMenu.Contains(x.Id)).Select(x => x.Id).ToList();
@@ -60,7 +61,7 @@ namespace E2EVerification
         [TestCase("fr")]
         public void Every_editor_has_a_name_in_the_language_files(string language)
         {
-            var runner = new AssetEditorTestRunner();
+            using var runner = new AssetEditorTestRunner();
             var localization = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
             localization.LoadLanguage(language);
             var declared = BuiltInPlugins.Load()
@@ -100,7 +101,7 @@ namespace E2EVerification
         [Test]
         public void Kitbash_loads_the_first_model_and_opens_the_next_in_a_new_tab()
         {
-            var runner = new AssetEditorTestRunner();
+            using var runner = new AssetEditorTestRunner();
             runner.CreateCaContainer();
             runner.LoadPackFile(PathHelper.GetDataFile("Karl_and_celestialgeneral.pack"), false);
             var models = runner.PackFileService.FindAllWithExtention(".rigid_model_v2").Take(2).ToList();
@@ -124,7 +125,7 @@ namespace E2EVerification
         [Test]
         public void Text_editor_opens_a_file()
         {
-            var runner = new AssetEditorTestRunner();
+            using var runner = new AssetEditorTestRunner();
             var pack = runner.CreateOutputPack();
             runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("db", PackFile.CreateFromASCII("notes.xml", "<a/>"))]);
             runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
@@ -141,7 +142,7 @@ namespace E2EVerification
         [Test]
         public void Animation_pack_editor_opens_a_file()
         {
-            var runner = new AssetEditorTestRunner();
+            using var runner = new AssetEditorTestRunner();
             var pack = runner.CreateOutputPack();
             var animPack = new AnimationPackFileDatabase(@"animations\database\battle\bin\test.animpack");
             runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry(@"animations\database\battle\bin", PackFile.CreateFromBytes("test.animpack", AnimationPackSerializer.ConvertToBytes(animPack)))]);

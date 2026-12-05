@@ -16,13 +16,17 @@ namespace Test.KitbashEditor.Keyboard
     [TestFixture]
     public class MenuBarKeyboardHandlingTests
     {
+        AssetEditorTestRunner _runner = null!;
         MenuBarViewModel _menuBar = null!;
         MenuBarKeyboardDispatcher _dispatcher = null!;
+
+        [TearDown]
+        public void DisposeRunner() => _runner.Dispose();
 
         [SetUp]
         public void Setup()
         {
-            var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
+            var runner = _runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(TestFiles.KarlPackFile, true);
             runner.CommandFactory.Create<OpenEditorCommand>().Execute(runner.PackFileService.FindFile(TestFiles.WsFilePathKarl)!, KitbasherPlugin.KitbashEditor);

@@ -64,6 +64,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
         {
             _viewModel.Dispose();
             _container?.Dispose();
+            _runner.Dispose();
             if (Directory.Exists(_tempDir))
                 Directory.Delete(_tempDir, true);
         }

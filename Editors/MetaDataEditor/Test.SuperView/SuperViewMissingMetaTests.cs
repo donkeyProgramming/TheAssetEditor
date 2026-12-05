@@ -17,6 +17,9 @@ namespace Test.SuperView
         IPackFileContainer _output = null!;
         SuperViewViewModel _superView = null!;
 
+        [TearDown]
+        public void DisposeRunner() => _runner.Dispose();
+
         [SetUp]
         public void Setup()
         {

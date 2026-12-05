@@ -56,6 +56,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
         public void Cleanup()
         {
             _viewModel.Dispose();
+            _runner.Dispose();
         }
 
         [Test]

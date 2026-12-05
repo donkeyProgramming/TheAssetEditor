@@ -25,7 +25,7 @@ namespace Test.CscEditor
         static List<(string Path, byte[] Bytes)> ReadFiles()
         {
             var dataFolder = Environment.GetEnvironmentVariable("WH3_DATA")!;
-            var runner = new AssetEditorTestRunner([new CscEditorPlugin()]);
+            using var runner = new AssetEditorTestRunner([new CscEditorPlugin()]);
             runner.CreateCaContainer();
             var loader = (IPackFileContainerLoader)runner.ServiceProvider.GetService(typeof(IPackFileContainerLoader))!;
             var files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);

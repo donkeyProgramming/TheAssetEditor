@@ -15,7 +15,7 @@ namespace Test.AnimationMeta
         {
             var packFile = PathHelper.GetDataFile("Throt.pack");
 
-            var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
+            using var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(packFile, true);
 
@@ -42,7 +42,7 @@ namespace Test.AnimationMeta
         {
             var packFile = PathHelper.GetDataFile("Throt.pack");
 
-            var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
+            using var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(packFile, true);
 
@@ -91,7 +91,7 @@ namespace Test.AnimationMeta
         {
             var packFile = PathHelper.GetDataFile("Throt.pack");
 
-            var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
+            using var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(packFile, true);
 
@@ -128,7 +128,7 @@ namespace Test.AnimationMeta
         {
             var packFile = PathHelper.GetDataFile("Throt.pack");
 
-            var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
+            using var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(packFile, true);
 
@@ -163,7 +163,7 @@ namespace Test.AnimationMeta
         {
             var packFile = PathHelper.GetDataFile("Throt.pack");
 
-            var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
+            using var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(packFile, true);
 
@@ -201,7 +201,7 @@ namespace Test.AnimationMeta
         {
             var packFile = PathHelper.GetDataFile("Throt.pack");
 
-            var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
+            using var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(packFile, true);
 

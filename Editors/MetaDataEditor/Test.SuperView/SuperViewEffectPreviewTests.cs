@@ -20,6 +20,9 @@ namespace Test.SuperView
         IMetaDataBuilder _builder = null!;
         MetaDataEntry _effect = null!;
 
+        [TearDown]
+        public void DisposeRunner() => _runner.Dispose();
+
         [SetUp]
         public void Setup()
         {

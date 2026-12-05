@@ -27,7 +27,7 @@ namespace Test.KitbashEditor.MeshFitter
         [Test, Ignore("Fails when run: the bounding box grows (1.30 to 2.16). Not yet looked into")]
         public void Warhammer3_AutoMapByName_Apply_MakesImportedGeneralBoundingBoxSmaller()
         {
-            var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
+            using var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(TestFiles.KarlPackFile, true);
 

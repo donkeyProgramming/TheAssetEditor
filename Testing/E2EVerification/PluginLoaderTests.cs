@@ -217,7 +217,7 @@ namespace E2EVerification
         [Test]
         public void The_catalog_is_a_service()
         {
-            var runner = new AssetEditorTestRunner([]);
+            using var runner = new AssetEditorTestRunner([]);
 
             var catalog = runner.ServiceProvider.GetRequiredService<PluginCatalog>();
 

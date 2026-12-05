@@ -22,7 +22,7 @@ namespace E2EVerification
     {
         static IEnumerable<EditorId> ToolsMenuEditors()
         {
-            var runner = new AssetEditorTestRunner();
+            using var runner = new AssetEditorTestRunner();
             return runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos().Where(x => x.ShowInToolsMenu).Select(x => x.Id).ToList();
         }
 
@@ -58,6 +58,7 @@ namespace E2EVerification
 
         static (IEditorInterface Editor, List<IGameComponent> Components) Open(EditorId editor)
         {
+            // Not disposed: the caller inspects the editor and its components after this returns
             var runner = new AssetEditorTestRunner();
             runner.CreateCaContainer();
             var opened = runner.CommandFactory.Create<OpenEditorCommand>().Execute(editor);

@@ -33,7 +33,8 @@ namespace Test.HelloEditor
             Assert.That(hello, Has.Count.EqualTo(2));
             Assert.That(hello.Select(x => x.ToolsMenuSection), Is.All.EqualTo(HelloPlugin.ToolsSection));
             // Compared with what SharedEditorsPlugin registers on its own, so adding an editor there doesn't break this
-            var sharedOnly = new AssetEditorTestRunner([new SharedEditorsPlugin()]).ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos();
+            using var sharedOnlyRunner = new AssetEditorTestRunner([new SharedEditorsPlugin()]);
+            var sharedOnly = sharedOnlyRunner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos();
             Assert.That(editors.Select(x => x.Id).Except([HelloPlugin.HelloTextEditor, HelloPlugin.HelloSceneEditor]),
                 Is.EquivalentTo(sharedOnly.Select(x => x.Id)));
         }

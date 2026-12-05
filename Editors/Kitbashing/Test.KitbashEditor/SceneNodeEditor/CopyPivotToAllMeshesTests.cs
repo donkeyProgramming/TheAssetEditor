@@ -16,7 +16,7 @@ namespace Test.KitbashEditor.SceneNodeEditor
         [Test]
         public void Undo_puts_back_each_meshes_own_pivot()
         {
-            var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
+            using var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(TestFiles.KarlPackFile, true);
             var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute(TestFiles.RmvFilePathKarl) as KitbasherViewModel;

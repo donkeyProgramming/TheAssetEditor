@@ -31,7 +31,7 @@ namespace Test.AnimatioReTarget
         [Test]
         public void SelectedFolder_KeepsTheContainingFolder()
         {
-            var context = new BatchContext(_inputPackFile);
+            using var context = new BatchContext(_inputPackFile);
 
             var result = Run(context, Request([context.Source]));
 
@@ -43,7 +43,7 @@ namespace Test.AnimatioReTarget
         [Test]
         public void SelectedFolder_AcceptsForwardSlashesAndATrailingSlash()
         {
-            var context = new BatchContext(_inputPackFile);
+            using var context = new BatchContext(_inputPackFile);
 
             var result = Run(context, Request([context.Source], folder: "animations/battle/batch-output/"));
 
@@ -53,7 +53,7 @@ namespace Test.AnimatioReTarget
         [Test]
         public void SourcePath_MatchesTheSingleSaveRule()
         {
-            var context = new BatchContext(_inputPackFile);
+            using var context = new BatchContext(_inputPackFile);
 
             var result = Run(context, Request([context.Source], mode: BatchRetargetPathMode.SourcePath, folder: null));
 
@@ -64,7 +64,7 @@ namespace Test.AnimatioReTarget
         [Test]
         public void ExistingOutput_IsSkippedByDefault()
         {
-            var context = new BatchContext(_inputPackFile);
+            using var context = new BatchContext(_inputPackFile);
             byte[] existing = [1, 2, 3, 4];
             context.AddOutputFile(FolderOutputPath, existing);
 
@@ -78,7 +78,7 @@ namespace Test.AnimatioReTarget
         [Test]
         public void ExistingOutput_IsOverwrittenWhenAsked()
         {
-            var context = new BatchContext(_inputPackFile);
+            using var context = new BatchContext(_inputPackFile);
             byte[] existing = [1, 2, 3, 4];
             context.AddOutputFile(FolderOutputPath, existing);
 
@@ -92,7 +92,7 @@ namespace Test.AnimatioReTarget
         [Test]
         public void DuplicateOutputs_SkipTheLaterItemEvenWhenOverwriting()
         {
-            var context = new BatchContext(_inputPackFile);
+            using var context = new BatchContext(_inputPackFile);
 
             var result = Run(context, Request([context.Source, context.Source], overwrite: true));
 
@@ -104,7 +104,7 @@ namespace Test.AnimatioReTarget
         [Test]
         public void MissingAnimation_FailsAndTheRestStillRun()
         {
-            var context = new BatchContext(_inputPackFile);
+            using var context = new BatchContext(_inputPackFile);
             const string missing = "animations\\battle\\humanoid01\\2handed_hammer\\attacks\\missing.anim";
 
             var result = Run(context, Request([new AnimationReference(missing, context.Source.Container), context.Source]));
@@ -118,7 +118,7 @@ namespace Test.AnimatioReTarget
         [Test]
         public void AnimationOutsideAFolder_FailsAndTheRestStillRun()
         {
-            var context = new BatchContext(_inputPackFile);
+            using var context = new BatchContext(_inputPackFile);
 
             var result = Run(context, Request([new AnimationReference("orphan.anim", context.Source.Container), context.Source]));
 
@@ -130,7 +130,7 @@ namespace Test.AnimatioReTarget
         [Test]
         public void SelectedFolderWithoutAFolder_Throws()
         {
-            var context = new BatchContext(_inputPackFile);
+            using var context = new BatchContext(_inputPackFile);
 
             Assert.That(() => Run(context, Request([context.Source], folder: " ")), Throws.InvalidOperationException);
             Assert.That(context.Output.GetFileCount(), Is.Zero);
@@ -139,7 +139,7 @@ namespace Test.AnimatioReTarget
         [Test]
         public void CancelAfterTheFirstItem_ReportsTheRestAsNotProcessed()
         {
-            var context = new BatchContext(_inputPackFile);
+            using var context = new BatchContext(_inputPackFile);
             using var cancellation = new CancellationTokenSource();
             var progress = new InlineProgress<BatchProgress>(x =>
             {
@@ -157,7 +157,7 @@ namespace Test.AnimatioReTarget
         [Test]
         public void NoBoneMapped_ThrowsAndWritesNothing()
         {
-            var context = new BatchContext(_inputPackFile);
+            using var context = new BatchContext(_inputPackFile);
             foreach (var bone in context.Editor.BoneManager.FlatBones)
             {
                 bone.HasMapping = false;
@@ -173,7 +173,7 @@ namespace Test.AnimatioReTarget
         [TestCase(float.NaN)]
         public void InvalidSpeed_ThrowsAndWritesNothing(float speed)
         {
-            var context = new BatchContext(_inputPackFile);
+            using var context = new BatchContext(_inputPackFile);
             context.Editor.Settings.AnimationSpeedMult = speed;
 
             Assert.That(() => Run(context, Request([context.Source])), Throws.InvalidOperationException);
@@ -186,7 +186,7 @@ namespace Test.AnimatioReTarget
         [TestCase(8u)]
         public void SavesInTheChosenFormat(uint format)
         {
-            var context = new BatchContext(_inputPackFile);
+            using var context = new BatchContext(_inputPackFile);
             context.Editor.SaveManager.Settings.AnimationFormat = format;
 
             var result = Run(context, Request([context.Source]));
@@ -201,7 +201,7 @@ namespace Test.AnimatioReTarget
         [Test]
         public void Candidates_LeaveOutSkeletonFiles()
         {
-            var context = new BatchContext(_inputPackFile);
+            using var context = new BatchContext(_inputPackFile);
 
             var candidates = context.Editor.SaveManager.GetBatchCandidates().Select(x => x.AnimationFile).ToList();
 
@@ -225,8 +225,10 @@ namespace Test.AnimatioReTarget
             Assert.That(SaveManager.IsTechAnimation(new AnimationReference("animations\\battle\\humanoid16\\attacks\\technique.anim", null!)), Is.False);
         }
 
-        class BatchContext
+        class BatchContext : IDisposable
         {
+            readonly AssetEditorTestRunner _runner;
+
             public AnimationRetargetEditor Editor { get; }
             public IPackFileContainer Output { get; }
             public AnimationReference Source { get; }
@@ -235,7 +237,7 @@ namespace Test.AnimatioReTarget
 
             public BatchContext(string inputPackFile)
             {
-                var runner = new AssetEditorTestRunner([new AnimationRetargetPlugin()]);
+                var runner = _runner = new AssetEditorTestRunner([new AnimationRetargetPlugin()]);
                 runner.CreateCaContainer();
                 Output = runner.LoadPackFile(inputPackFile, true)!;
                 _pfs = runner.PackFileService;
@@ -252,6 +254,8 @@ namespace Test.AnimatioReTarget
                 sceneObjectEditor.SetMesh(target, _pfs.FindFile(@"variantmeshes\wh_variantmodels\hu1e\cth\cth_celestial_general\cth_celestial_general_body_02.wsmodel")!);
                 Editor.BoneManager.ApplyDefaultMapping();
             }
+
+            public void Dispose() => _runner.Dispose();
 
             public PackFile? FindOutput(string path) => _pfs.FindFile(path, Output);
 

@@ -21,7 +21,7 @@ namespace Test.SkeletonEditor
         [Test]
         public void LoadRefMesh_RenameMoveDeleteBone_AndSave()
         {
-            var runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
+            using var runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(_inputPackFileKarl, true);
 
@@ -41,7 +41,7 @@ namespace Test.SkeletonEditor
         [Test]
         public void OpenTechSkeleton_SameNameAsVanillaSkeleton_LoadsTechSkeleton()
         {
-            var runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
+            using var runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(_inputPackFileKarl, true)!;
 
