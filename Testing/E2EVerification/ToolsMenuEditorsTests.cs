@@ -25,11 +25,7 @@ namespace E2EVerification
     // pick a file with Open.
     public class ToolsMenuEditorsTests
     {
-        static IEnumerable<EditorId> ToolsMenuEditors()
-        {
-            using var runner = new AssetEditorTestRunner();
-            return runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos().Where(x => x.ShowInToolsMenu).Select(x => x.Id).ToList();
-        }
+        static IEnumerable<EditorId> ToolsMenuEditors() => BuiltInEditors.ToolsMenu();
 
         [TestCaseSource(nameof(ToolsMenuEditors))]
         public void Opens_with_no_file(EditorId editor)
