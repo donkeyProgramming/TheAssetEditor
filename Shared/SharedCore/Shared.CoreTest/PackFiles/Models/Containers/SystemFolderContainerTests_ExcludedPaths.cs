@@ -14,11 +14,13 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
     internal class SystemFolderContainerTests_ExcludedPaths
     {
         string _tempDir = null!;
-        readonly Mock<IFileSystemWatcher> _watcher = new();
+        Mock<IFileSystemWatcher> _watcher = null!;
 
         [SetUp]
         public void Setup()
         {
+            // A new watcher for every test, so containers from earlier tests don't get this test's events
+            _watcher = new();
             _tempDir = Path.Combine(Path.GetTempPath(), "SysFolderExcluded_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_tempDir);
             Write(@"db\units.tsv");
