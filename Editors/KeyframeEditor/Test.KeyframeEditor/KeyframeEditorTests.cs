@@ -220,8 +220,7 @@ namespace Test.KeyframeEditor
         static void Click(AssetEditorTestRunner runner, Vector2 pixel, bool shift = false, bool ctrl = false)
         {
             var selection = runner.GetRequiredServiceInCurrentEditorScope<SelectionComponent>();
-            typeof(SelectionComponent).GetMethod("SelectFromPoint", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
-                .Invoke(selection, [pixel, shift, ctrl]);
+            selection.SelectFromPoint(pixel, shift, ctrl);
         }
 
         [Test]
