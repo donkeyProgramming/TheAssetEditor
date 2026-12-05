@@ -1,6 +1,6 @@
 ﻿using System.Data;
 using System.IO;
-using Editors.Audio.AudioEditor.Core;
+using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;

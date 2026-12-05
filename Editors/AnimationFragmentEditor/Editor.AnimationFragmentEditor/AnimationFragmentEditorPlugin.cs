@@ -3,6 +3,7 @@ using CommonControls.Editors.AnimationPack;
 using CommonControls.Editors.TextEditor;
 using Editors.AnimationFragmentEditor.AnimationFilePreviewEditor;
 using Editors.AnimationFragmentEditor.AnimationPack.Commands;
+using Editors.AnimationFragmentEditor.Reports;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.Plugins;
@@ -34,6 +35,9 @@ namespace Editors.AnimationFragmentEditor
             RegisterAnimFileViewer(services);
             RegisterBatchConverter(services);
 
+            services.AddTransient<GenerateMetaJsonDataReportCommand>();
+            services.AddTransient<AnimMetaDataJsonGenerator>();
+
             RegisterAllAsInterface<IDeveloperConfiguration>(services, ServiceLifetime.Transient);
         }
 
@@ -59,6 +63,9 @@ namespace Editors.AnimationFragmentEditor
 
             registrar.AddMenuItem<CreateExampleAnimationDbCommand>(MainMenu.File, "MenuBar.File.NewAnimPackWh3", x => x.CreateAnimationDbWarhammer3());
             registrar.AddMenuItem<CreateExampleAnimationDbCommand>(MainMenu.File, "MenuBar.File.NewAnimPack3K", x => x.CreateAnimationDb3k());
+
+            // Dumps the animation tables as XML, which needs this plugin's converter, with the META files and .anim headers as JSON
+            registrar.AddMenuItem<GenerateMetaJsonDataReportCommand>(MainMenu.Reports, "MenuBar.Reports.MetaJsons");
         }
 
         private static void RegisterAnimFileViewer(IServiceCollection services)

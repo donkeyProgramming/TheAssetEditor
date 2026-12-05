@@ -1,5 +1,5 @@
 ﻿using System.IO;
-using Editors.ImportExport.ContextMenu;
+using Editors.Shared.Core.ImportExport;
 using Editors.KitbasherEditor.Core.MenuBarViews;
 using GameWorld.Core.Commands.Object;
 using GameWorld.Core.Components;
@@ -16,6 +16,7 @@ namespace Editors.KitbasherEditor.UiCommands
 {
     public class QuickExportPosedMeshCommand : ITransientKitbasherUiCommand
     {
+        // The formats on offer come from the exporter plugins that are turned on, such as glTF Import and Export
         public string ToolTip { get; set; } = "Pose selected mesh at current frame and open export dialog";
         public ActionEnabledRule EnabledRule => ActionEnabledRule.AtleastOneObjectSelected;
         public Hotkey? HotKey { get; } = null;
@@ -68,6 +69,14 @@ namespace Editors.KitbasherEditor.UiCommands
                 if (!selectedMeshNodes.Any())
                 {
                     MessageBox.Show("No mesh objects selected");
+                    return;
+                }
+
+                // Says which plugins add exporters, before any work is done
+                var exportTarget = PackFile.CreateFromBytes("posed.rigid_model_v2", []);
+                if (!_exportFileContextMenuHelper.CanExportFile(exportTarget))
+                {
+                    _exportFileContextMenuHelper.ShowDialog(exportTarget);
                     return;
                 }
 

@@ -6,6 +6,8 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <PluginId>skeleton-tool</PluginId>
+        <PluginDescription>Shows a skeleton in 3D and lets you add, remove, rename and move its bones, for example to add an attach bone to a tech skeleton.</PluginDescription>
+        <PluginHelpPage>..\..\docs\Documentation\SkeletonTool.html</PluginHelpPage>
         <PluginName>Skeleton Tool</PluginName>
     </PropertyGroup>
     <Import Project="..\..\Plugin.props" />

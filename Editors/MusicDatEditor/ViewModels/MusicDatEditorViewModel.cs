@@ -102,7 +102,7 @@ namespace Editors.MusicDatEditor.ViewModels
                 return;
 
             var eventName = item.Value;
-            _editorManager.Create(AudioPlugin.AudioExplorerEditor, editor =>
+            _editorManager.Create(AudioExplorerPlugin.AudioExplorerEditor, editor =>
             {
                 if (editor is not AudioExplorerViewModel vm)
                     return;

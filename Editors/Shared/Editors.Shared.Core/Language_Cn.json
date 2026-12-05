@@ -62,5 +62,17 @@
   "AnimationPlayer.Column.Player": "播放器",
   "AnimationPlayer.Column.Frames": "帧数",
   "AnimationPlayer.Column.Animation": "动画",
-  "TextEditor.OpenTooltip": "从已加载的 Pack 中打开一个文件"
+  "TextEditor.OpenTooltip": "从已加载的 Pack 中打开一个文件",
+  "ImportWindow.Title": "导入",
+  "ImportWindow.SelectedFile": "选中文件",
+  "ImportWindow.AvailableImporters": "可用导入器",
+  "ImportWindow.ImporterSettings": "导入器设置:",
+  "ImportWindow.ImportButton": "导入",
+  "ImportWindow.CancelButton": "取消",
+
+  "ExportWindow.Title": "导出",
+  "ExportWindow.SystemPath": "系统路径",
+  "ExportWindow.Browse": "浏览",
+  "ExportWindow.AvailableExporters": "可用导出器",
+  "ExportWindow.ExportButton": "导出"
 }

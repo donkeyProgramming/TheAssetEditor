@@ -5,6 +5,8 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <PluginId>music-project-editor</PluginId>
+    <PluginDescription>Gives cultures their own music (battle themes, campaign map themes and ambient layers), built from one music project (.mproj) into the files the game needs.</PluginDescription>
+    <PluginHelpPage>..\..\docs\Documentation\MusicProjectEditor.html</PluginHelpPage>
     <PluginName>Music Project Editor</PluginName>
   </PropertyGroup>
   <Import Project="..\Plugin.props" />

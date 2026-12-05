@@ -1,7 +1,7 @@
 using System.Reflection;
-using Editors.AnimationFragmentEditor;
 using Editors.Audio;
 using Editors.CscEditor;
+using Editors.MusicDatEditor;
 using Editors.Reports;
 using Editors.Shared.Core;
 using Editor.VisualSkeletonEditor;
@@ -38,14 +38,16 @@ namespace E2EVerification
         [Test]
         public void A_plugins_dependencies_come_before_it()
         {
-            var reports = new ReportsPlugin();
-            var plugins = AssetEditorTestRunner.WithDependencies([reports]);
+            var musicDat = new MusicDatEditorPlugin();
+            var plugins = AssetEditorTestRunner.WithDependencies([musicDat]);
             var types = plugins.Select(x => x.GetType()).ToList();
 
-            Assert.That(types, Does.Contain(typeof(AudioPlugin)).And.Contain(typeof(AnimationFragmentEditorPlugin)));
+            Assert.That(types, Does.Contain(typeof(AudioPlugin)));
+            Assert.That(types, Does.Contain(typeof(AudioExplorerPlugin)));
             Assert.That(types, Is.Unique);
-            Assert.That(plugins[^1], Is.SameAs(reports), "the plugin passed in is used, after its dependencies");
-            Assert.That(types.IndexOf(typeof(SharedEditorsPlugin)), Is.LessThan(types.IndexOf(typeof(AnimationFragmentEditorPlugin))));
+            Assert.That(plugins[^1], Is.SameAs(musicDat), "the plugin passed in is used, after its dependencies");
+            Assert.That(types.IndexOf(typeof(AudioPlugin)), Is.LessThan(types.IndexOf(typeof(AudioExplorerPlugin))));
+            Assert.That(types.IndexOf(typeof(AudioExplorerPlugin)), Is.LessThan(types.IndexOf(typeof(MusicDatEditorPlugin))));
         }
 
         [Test]

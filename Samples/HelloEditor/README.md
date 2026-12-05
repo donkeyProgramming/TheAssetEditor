@@ -11,7 +11,7 @@ A sample plugin to copy when starting a new editor. It has:
 The sample is in `AssetEditor.sln`, so CI builds and tests it, but `AssetEditor.csproj` doesn't reference it, so it
 isn't part of the app. It's built as a folder plugin with `Editors/Plugin.props`: each build writes `plugin.json` beside
 the DLL and copies the plugin to `DevPlugins/hello/` at the repo root. To try it in the app, start AssetEditor with the
-`AssetEditor (dev plugins)` launch profile, which loads the plugins in `DevPlugins`, or add a `ProjectReference` to
-it in `AssetEditor.csproj` to bundle it.
+`AssetEditor (dev plugins)` launch profile, which loads the plugins in `DevPlugins`, or add a `PluginReference` to
+it in `AssetEditor.csproj` to make it a built-in plugin.
 
 See [AiDocumentation/plugin-developer-guide.md](../../AiDocumentation/plugin-developer-guide.md).

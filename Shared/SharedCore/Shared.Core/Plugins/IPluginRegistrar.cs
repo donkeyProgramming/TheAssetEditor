@@ -33,9 +33,11 @@ namespace Shared.Core.Plugins
     public sealed class PluginRegistrar(IServiceCollection services, string pluginId) : IPluginRegistrar
     {
         private readonly List<EditorInfo> _editors = [];
+        private readonly List<MainMenuItemRegistration> _menuItems = [];
         private Type? _settingsType;
 
         public IReadOnlyList<EditorInfo> Editors => _editors;
+        public IReadOnlyList<MainMenuItemRegistration> MenuItems => _menuItems;
 
         public EditorInfoBuilder AddEditor<TViewModel, TView>(EditorId id, string displayName) where TViewModel : class, IEditorInterface
         {
@@ -75,14 +77,16 @@ namespace Shared.Core.Plugins
                 services.AddTransient<TCommand>();
 
             var run = execute ?? (x => x.Execute());
-            services.AddSingleton(new MainMenuItemRegistration
+            var item = new MainMenuItemRegistration
             {
                 Menu = menu,
                 Group = group ?? string.Empty,
                 LanguageKey = languageKey,
                 CommandType = typeof(TCommand),
                 Execute = factory => run(factory.Create<TCommand>()),
-            });
+            };
+            services.AddSingleton(item);
+            _menuItems.Add(item);
         }
     }
 }

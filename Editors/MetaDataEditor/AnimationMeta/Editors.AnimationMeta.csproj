@@ -4,8 +4,11 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <UseWPF>true</UseWPF>
         <Nullable>enable</Nullable>
-        <PluginId>animation-meta</PluginId>
-        <PluginName>META Editor and SuperView</PluginName>
+        <PluginId>meta-editor</PluginId>
+        <PluginDescription>Edits META files (.anm.meta, .snd.meta), which time impacts, effects and sounds to an animation: add, remove, reorder and change their tags.</PluginDescription>
+        <!-- No page of its own: SuperView.html's Editing tags section covers the same panel -->
+        <PluginHelpPage>..\..\docs\Documentation\SuperView.html</PluginHelpPage>
+        <PluginName>META Editor</PluginName>
     </PropertyGroup>
     <Import Project="..\..\Plugin.props" />
     <ItemGroup>

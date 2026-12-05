@@ -4,6 +4,8 @@
     <UseWPF>true</UseWPF>
       <Nullable>enable</Nullable>
       <PluginId>csc-editor</PluginId>
+      <PluginDescription>Shows and edits composite scenes (.csc): models, VFX, sounds, lights and cameras placed in 3D and animated on a timeline.</PluginDescription>
+      <PluginHelpPage>..\..\docs\Documentation\CscEditor.html</PluginHelpPage>
       <PluginName>Composite Scene Editor</PluginName>
   </PropertyGroup>
   <Import Project="..\..\Plugin.props" />

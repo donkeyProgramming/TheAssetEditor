@@ -5,7 +5,8 @@
 		<TargetFramework>net10.0-windows</TargetFramework>
 		<UseWPF>true</UseWPF>
 		<PluginId>audio</PluginId>
-		<PluginName>Audio Editor and Audio Explorer</PluginName>
+		<PluginDescription>The audio plugins' shared library: reads and builds the game's sound banks (.bnk), audio (.wem) and audio .dat files, plays and draws sounds, and keeps a cache of the game files' audio so the audio tools start quickly. Also adds the Dialogue Events reports to the Reports menu, and exports .ca_vp8 videos from the pack tree.</PluginDescription>
+		<PluginName>Audio Library</PluginName>
 	</PropertyGroup>
 	<Import Project="..\Plugin.props" />
 

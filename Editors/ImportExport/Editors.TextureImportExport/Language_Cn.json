@@ -1,0 +1,9 @@
+{
+  "PngToDdsImporter.TextureType": "纹理类型",
+  "PngToDdsImporter.Tooltips.TextureType": "纹理的用途。它决定游戏所需的 .dds 压缩格式。根据文件名自动推测。",
+  "PngToDdsImporter.ConvertFromBlender": "从 Blender 布局转换",
+  "PngToDdsImporter.Tooltips.ConvertFromBlender": "用于以 Dds_to_MaterialPng 或 Dds_to_NormalPng 导出、或在 Blender 中制作的材质贴图或法线贴图：将其转换回游戏的布局。若图像已是游戏布局，请关闭此项。",
+  "PngToDdsImporter.OverwriteExisting": "覆盖已有文件",
+  "PngToDdsImporter.Tooltips.OverwriteExisting": "若 Pack 中已存在该 .dds 则替换它。关闭时，若文件已存在，导入会停止且不写入任何文件。",
+  "DdsToMaterialPng.SwapMaterialRoughness": "交换材质/粗糙度 (Blender)"
+}

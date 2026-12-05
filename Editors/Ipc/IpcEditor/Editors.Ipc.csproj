@@ -5,6 +5,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <PluginId>ipc</PluginId>
+        <PluginDescription>Lets other programs open files in AssetEditor, through a named pipe that runs while AssetEditor is open.</PluginDescription>
         <PluginName>Open files sent from other programs</PluginName>
     </PropertyGroup>
     <Import Project="..\..\Plugin.props" />

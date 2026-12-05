@@ -4,6 +4,8 @@
     <UseWPF>true</UseWPF>
       <Nullable>enable</Nullable>
       <PluginId>campaign-animation-set-editor</PluginId>
+      <PluginDescription>Edits campaign animation sets (.bin files under animations/campaign/database): which animations a lord or hero plays on the campaign map, standing, selected, moving and in each stance.</PluginDescription>
+      <PluginHelpPage>..\..\docs\Documentation\CampaignAnimationSetEditor.html</PluginHelpPage>
       <PluginName>Campaign Animation Set Editor</PluginName>
   </PropertyGroup>
   <Import Project="..\..\Plugin.props" />

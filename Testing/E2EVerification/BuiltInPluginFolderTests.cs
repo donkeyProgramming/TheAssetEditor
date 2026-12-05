@@ -43,26 +43,59 @@ namespace E2EVerification
             }
         }
 
+        // Settings > Plugins shows each plugin's description, and a Documentation button for its help page, which for a
+        // built-in plugin is one of the pages in the host's docs folder
+        [Test]
+        public void Every_plugin_has_a_description_and_any_help_page_it_names_exists()
+        {
+            foreach (var candidate in FindAll())
+            {
+                var manifest = candidate.Manifest!;
+                Assert.That(manifest.Description, Is.Not.Null.And.Not.Empty, $"{manifest.Id}: set PluginDescription in its csproj");
+
+                var helpPage = PluginLoader.ResolveHelpPage(manifest.HelpPage, candidate.Folder);
+                if (helpPage != null)
+                    Assert.That(File.Exists(helpPage), Is.True, $"{manifest.Id}: {helpPage}");
+            }
+        }
+
         // Plugin.props fills dependsOn from the plugin projects a plugin references, so the plugin whose code it uses
-        // loads first, and turning that one off turns this one off too
+        // loads first, and turning that one off turns this one off too. MSBuild passes on project references, so that
+        // includes the plugins those plugins reference: the Music Script Viewer references the Audio Explorer, which
+        // references the audio library, so it lists both.
         [Test]
         public void Each_plugin_depends_on_the_plugins_it_references()
         {
             var candidates = FindAll();
             var idByAssembly = candidates.ToDictionary(x => Path.GetFileNameWithoutExtension(x.Manifest!.EntryAssembly), x => x.Manifest!.Id);
 
+            IEnumerable<string> ReferencedPluginAssemblies(string assemblyName) => Assembly.Load(assemblyName).GetReferencedAssemblies()
+                .Select(x => x.Name!)
+                .Where(idByAssembly.ContainsKey)
+                .SelectMany(x => ReferencedPluginAssemblies(x).Prepend(x));
+
             foreach (var candidate in candidates)
             {
                 var name = Path.GetFileNameWithoutExtension(candidate.Manifest!.EntryAssembly);
-                var referenced = Assembly.Load(name).GetReferencedAssemblies()
-                    .Where(x => idByAssembly.ContainsKey(x.Name!))
-                    .Select(x => idByAssembly[x.Name!]);
+                var referenced = ReferencedPluginAssemblies(name).Distinct().Select(x => idByAssembly[x]);
 
                 Assert.That(candidate.Manifest.DependsOn, Is.EquivalentTo(referenced), name);
             }
 
             Assert.That(idByAssembly.Values.Where(x => candidates.Any(c => c.Manifest!.DependsOn.Contains(x))),
-                Is.EquivalentTo(new[] { "audio", "animation-pack-editor", "import-export" }), "the plugins other plugins use");
+                Is.EquivalentTo(new[] { "audio", "audio-explorer", "meta-editor", "texture-import-export" }), "the plugins other plugins use");
+        }
+
+        // The Export window is core and exporters are plugins, so Kitbash's Quick Export offers whichever are turned on.
+        // Turning glTF off must not turn Kitbash off with it.
+        [Test]
+        public void Kitbash_does_not_depend_on_the_gltf_plugin()
+        {
+            var kitbash = FindAll().Single(x => x.Manifest!.Id == "kitbash").Manifest!;
+
+            Assert.That(kitbash.DependsOn, Does.Not.Contain("gltf"));
+            Assert.That(Assembly.Load(Path.GetFileNameWithoutExtension(kitbash.EntryAssembly)).GetReferencedAssemblies().Select(x => x.Name),
+                Does.Not.Contain("Editors.GltfImportExport"));
         }
 
         // One copy of each assembly: core ones are beside the exe (inside it, once published), and a plugin's own ones

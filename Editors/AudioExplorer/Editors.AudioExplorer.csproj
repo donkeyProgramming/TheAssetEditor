@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <PluginId>audio-explorer</PluginId>
+    <PluginDescription>Shows how the game's sound banks are put together, so you can find, play and export the sound an event plays.</PluginDescription>
+    <PluginHelpPage>..\..\docs\Documentation\AudioExplorer.html</PluginHelpPage>
+    <PluginName>Audio Explorer</PluginName>
+  </PropertyGroup>
+  <Import Project="..\Plugin.props" />
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Test.Audio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Shared\GameFiles\Shared.GameFormats.csproj" />
+    <ProjectReference Include="..\..\Shared\SharedCore\Shared.Core\Shared.Core.csproj" />
+    <ProjectReference Include="..\..\Shared\SharedUI\Shared.Ui\Shared.Ui.csproj" />
+    <ProjectReference Include="..\Audio\Editors.Audio.csproj" />
+  </ItemGroup>
+
+</Project>

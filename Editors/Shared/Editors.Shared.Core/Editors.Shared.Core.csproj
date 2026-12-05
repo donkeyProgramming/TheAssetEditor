@@ -19,4 +19,12 @@
     <InternalsVisibleTo Include="Test.Editors.Shared.Core" />
   </ItemGroup>
 
+  <!-- Settings > Plugins shows this. It's inside the exe and has no plugin.json, so Plugin.props doesn't write it. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>PluginDescription</_Parameter1>
+      <_Parameter2>The 3D editor framework the other editors build on, and the Text Editor, which opens XML, JSON, text and other text-based files. It's part of AssetEditor and can't be turned off.</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+
 </Project>

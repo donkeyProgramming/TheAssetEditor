@@ -5,6 +5,7 @@
 [assembly: InternalsVisibleTo("GameWorld.CoreTest")]
 [assembly: InternalsVisibleTo("Shared.CoreTest")]
 [assembly: InternalsVisibleTo("Shared.UiTest")]
-[assembly: InternalsVisibleTo("Test.ImportExport")]
+[assembly: InternalsVisibleTo("Test.GltfImportExport")]
+[assembly: InternalsVisibleTo("Test.TextureImportExport")]
 [assembly: InternalsVisibleTo("Test.AnimatioReTarget")]
 [assembly: InternalsVisibleTo("Test.VfxEditor")]

@@ -5,6 +5,7 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <PluginId>music-script-viewer</PluginId>
+    <PluginDescription>Shows what's inside the game's music scripts (.dat files): which music plays in which situation. It doesn't edit them.</PluginDescription>
     <PluginName>Music Script Viewer</PluginName>
   </PropertyGroup>
   <Import Project="..\Plugin.props" />
@@ -13,7 +14,8 @@
     <ProjectReference Include="..\..\Shared\SharedCore\Shared.Core\Shared.Core.csproj" />
     <ProjectReference Include="..\..\Shared\GameFiles\Shared.GameFormats.csproj" />
     <ProjectReference Include="..\..\Shared\SharedUI\Shared.Ui\Shared.Ui.csproj" />
-    <ProjectReference Include="..\Audio\Editors.Audio.csproj" />
+    <!-- For its Find in Audio Explorer button -->
+    <ProjectReference Include="..\AudioExplorer\Editors.AudioExplorer.csproj" />
   </ItemGroup>
 
 </Project>

@@ -11,13 +11,19 @@ namespace Shared.Core.Plugins
     /// <param name="AssetEditorVersion">The version of AssetEditor the plugin was built against.</param>
     /// <param name="EntryAssembly">The DLL, beside plugin.json, whose [assembly: AssetEditorPlugin] names the plugin.</param>
     /// <param name="DependsOn">Ids of plugins this one needs loaded first.</param>
+    /// <param name="Description">What the plugin is for, in English, shown in Settings > Plugins.</param>
+    /// <param name="Author">Who made it.</param>
+    /// <param name="HelpPage">A web address, or a file path relative to the plugin's folder, that documents it.</param>
     public sealed record PluginManifest(
         string Id,
         string Name,
         string Version,
         string AssetEditorVersion,
         string EntryAssembly,
-        IReadOnlyList<string>? DependsOn = null)
+        IReadOnlyList<string>? DependsOn = null,
+        string? Description = null,
+        string? Author = null,
+        string? HelpPage = null)
     {
         public const string FileName = "plugin.json";
 

@@ -89,7 +89,7 @@ namespace E2EVerification
         {
             const string path = @"animations/battle/humanoid17/throt_whip_catcher/attacks/hu17_whip_catcher_attack_05.anm.meta";
             var runner = RunnerPicking(path);
-            var editor = (MetaDataEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationMetaPlugin.MetaEditor);
+            var editor = (MetaDataEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(MetaEditorPlugin.MetaEditor);
 
             editor.OpenActionCommand.Execute(null);
 

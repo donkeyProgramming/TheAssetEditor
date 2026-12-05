@@ -24,6 +24,9 @@ namespace AssetEditor.Views.Settings
 
         private void Window_OnContentRendered(object sender, EventArgs e)
         {
+            // The window opens sized to the General tab. Keep that size, so switching to the Plugins tab doesn't resize it:
+            // the plugin list fills the same space instead.
+            SizeToContent = SizeToContent.Manual;
             InvalidateVisual();
         }
     }

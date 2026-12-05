@@ -15,7 +15,6 @@ using Shared.Core.Settings;
 using Shared.Core.ToolCreation;
 using Shared.Ui.Editors.TextEditor;
 using Test.TestingUtility.Shared;
-using Editors.AnimationMeta;
 
 namespace Test.AnimationMeta
 {
@@ -37,7 +36,7 @@ namespace Test.AnimationMeta
             File.WriteAllText(Path.Combine(_dir, "project", "db", "a.xml"), "<a>one</a>");
             File.WriteAllText(Path.Combine(_dir, "project", "db", "b.xml"), "<b>one</b>");
 
-            _runner = new AssetEditorTestRunner([new AnimationMetaPlugin()]);
+            _runner = new AssetEditorTestRunner([new SharedEditorsPlugin()]); // only the Text Editor
             _runner.CreateCaContainer(); // packs and projects are refused, with a message box, until game packs are loaded
             _editors = (EditorManager)_runner.ServiceProvider.GetRequiredService<IEditorManager>();
             _asked = 0;

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UseWPF>true</UseWPF>
+    <WarningsAsErrors>true</WarningsAsErrors>
+    <PluginId>gltf</PluginId>
+    <PluginDescription>Imports glTF and GLB models and animations into the game's formats, and exports the game's models and animations to glTF. Adds glTF to the Export and Import windows, which you open by right-clicking a file or folder in the pack tree, and to Kitbash's Quick Export. Uses Texture Import and Export for the models' textures.</PluginDescription>
+    <PluginHelpPage>..\..\docs\Documentation\GltfImport.html</PluginHelpPage>
+    <PluginName>glTF Import and Export</PluginName>
+  </PropertyGroup>
+  <Import Project="..\..\Plugin.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\GameWorld\GameWorldCore\GameWorld.Core\GameWorld.Core.csproj" />
+    <ProjectReference Include="..\..\..\Shared\SharedCore\Shared.Core\Shared.Core.csproj" />
+    <ProjectReference Include="..\..\..\Shared\GameFiles\Shared.GameFormats.csproj" />
+    <ProjectReference Include="..\..\..\Shared\SharedUI\Shared.Ui\Shared.Ui.csproj" />
+    <ProjectReference Include="..\..\Shared\Editors.Shared.Core\Editors.Shared.Core.csproj" />
+    <ProjectReference Include="..\Editors.TextureImportExport\Editors.TextureImportExport.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SharpGLTF.Core" Version="1.0.6" />
+    <PackageReference Include="SharpGLTF.Toolkit" Version="1.0.6" />
+  </ItemGroup>
+
+</Project>

@@ -5,9 +5,13 @@ using Editors.Shared.Core.Common;
 using Editors.Shared.Core.Common.AnimationPlayer;
 using Editors.Shared.Core.Common.BaseControl;
 using Editors.Shared.Core.Editors.VariantMeshDefinition;
+using Editors.Shared.Core.ImportExport;
+using Editors.Shared.Core.ImportExport.Exporting;
+using Editors.Shared.Core.ImportExport.Importing;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
+using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 using Shared.Ui.Editors.BoneMapping;
 using Shared.Ui.Editors.TextEditor;
 
@@ -43,6 +47,20 @@ namespace Editors.Shared.Core
 
             serviceCollection.AddScoped<IEditorHostParameters, EditorHostParameters>();
 
+            // The Export and Import windows. Plugins add the formats, as IExporterViewModel and IImporterViewModel.
+            RegisterWindow<ExportWindow>(serviceCollection);
+            serviceCollection.AddTransient<ExporterCoreViewModel>();
+            serviceCollection.AddTransient<IExportFileContextMenuHelper, ExportFileContextMenuHelper>();
+            serviceCollection.AddTransient<DisplayExportFileToolCommand>();
+            serviceCollection.AddTransient<AdvancedExportCommand>();
+
+            RegisterWindow<ImportWindow>(serviceCollection);
+            serviceCollection.AddTransient<ImporterCoreViewModel>();
+            serviceCollection.AddTransient<IImportFileContextMenuHelper, ImportFileContextMenuHelper>();
+            serviceCollection.AddTransient<DisplayImportFileToolCommand>();
+            serviceCollection.AddTransient<AdvancedImportCommand>();
+
+            serviceCollection.AddSingleton<IPackFileContextMenuRegistration, ImportExportPackFileContextMenuRegistration>();
         }
 
         public override void Register(IPluginRegistrar registrar)
@@ -66,6 +84,15 @@ namespace Editors.Shared.Core
                 .AddExtension(".bnk.xml", EditorPriority.Default)
                 .AddExtension(".aproj", EditorPriority.Default)
                 .AddExtension(".twui.xml", EditorPriority.Default);
+        }
+    }
+
+    public class ImportExportPackFileContextMenuRegistration : IPackFileContextMenuRegistration
+    {
+        public void Register(PackFileContextMenuRegistry registry)
+        {
+            registry.RegisterPackFileContextMenuItem<AdvancedExportCommand>(ContextMenuType.MainApplication, path: "Export", priority: 10, ContextMenuCluster.Export);
+            registry.RegisterPackFileContextMenuItem<AdvancedImportCommand>(ContextMenuType.MainApplication, path: "Import", priority: 20, ContextMenuCluster.FolderOperation);
         }
     }
 }

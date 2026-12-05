@@ -1,5 +1,6 @@
 {
   "SettingsWindow.Application": "应用程序",
+  "SettingsWindow.General": "常规",
   "SettingsWindow.SelectedLanguage": "选择语言",
   "SettingsWindow.Theme": "主题",
   "SettingsWindow.StartMaximised": "启动时最大化",
@@ -65,6 +66,16 @@
   "SettingsWindow.Plugins.Status.Loaded": "已加载",
   "SettingsWindow.Plugins.Status.Disabled": "已禁用",
   "SettingsWindow.Plugins.Status.Failed": "加载失败",
+  "SettingsWindow.Plugins.Location": "位置",
+  "SettingsWindow.Plugins.LocationNotLoaded": "插件加载后显示",
+  "SettingsWindow.Plugins.FileTypes": "可打开",
+  "SettingsWindow.Plugins.Author": "作者",
+  "SettingsWindow.Plugins.DependsOn": "依赖",
+  "SettingsWindow.Plugins.NeededBy": "被依赖",
+  "SettingsWindow.Plugins.Folder": "文件夹",
+  "SettingsWindow.Plugins.InsideExe": "内置于 AssetEditor.exe",
+  "SettingsWindow.Plugins.Documentation": "文档",
+  "SettingsWindow.Plugins.OpenFolder": "打开文件夹",
 
   "MenuBar.File": "_文件",
   "MenuBar.File.NewPack": "新建项目",

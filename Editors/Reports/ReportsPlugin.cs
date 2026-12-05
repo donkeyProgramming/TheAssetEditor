@@ -15,7 +15,7 @@ namespace Editors.Reports
 {
     public class ReportsPlugin : AssetEditorPlugin
     {
-        public override PluginInfo Info => new("reports", "Reports");
+        public override PluginInfo Info => new("game-file-reports", "Game File Reports and Search");
 
         public override void ConfigureServices(IServiceCollection serviceCollection)
         {
@@ -27,9 +27,6 @@ namespace Editors.Reports
 
             serviceCollection.AddTransient<FileListReportCommand>();
             serviceCollection.AddTransient<FileListReportGenerator>();
-
-            serviceCollection.AddTransient<GenerateMetaJsonDataReportCommand>();
-            serviceCollection.AddTransient<AnimMetaDataJsonGenerator>();
 
             serviceCollection.AddTransient<GenerateMetaDataReportCommand>();
             serviceCollection.AddTransient<AnimMetaDataReportGenerator>();
@@ -44,12 +41,6 @@ namespace Editors.Reports
             serviceCollection.AddTransient<RmvToTextReport>();
             serviceCollection.AddSingleton<IPackFileContextMenuRegistration, ReportsPackFileContextMenuRegistration>();
 
-            serviceCollection.AddTransient<GenerateDialogueEventInfoPrinterReportCommand>();
-            serviceCollection.AddTransient<DialogueEventInfoPrinter>();
-
-            serviceCollection.AddTransient<GenerateDialogueEventAndEventNamePrinterReportCommand>();
-            serviceCollection.AddTransient<DialogueEventAndEventNamePrinter>();
-
             serviceCollection.AddTransient<GenerateDatDumperReportCommand>();
             serviceCollection.AddTransient<DatDumper>();
         }
@@ -60,10 +51,7 @@ namespace Editors.Reports
             registrar.AddMenuItem<BmdReportCommand>(MainMenu.Reports, "MenuBar.Reports.Bmd");
             registrar.AddMenuItem<GenerateMetaDataReportCommand>(MainMenu.Reports, "MenuBar.Reports.MetaData");
             registrar.AddMenuItem<FileListReportCommand>(MainMenu.Reports, "MenuBar.Reports.FileList");
-            registrar.AddMenuItem<GenerateMetaJsonDataReportCommand>(MainMenu.Reports, "MenuBar.Reports.MetaJsons");
             registrar.AddMenuItem<MaterialReportCommand>(MainMenu.Reports, "MenuBar.Reports.Materials");
-            registrar.AddMenuItem<GenerateDialogueEventInfoPrinterReportCommand>(MainMenu.Reports, "MenuBar.Reports.DialogueEventsStateGroups");
-            registrar.AddMenuItem<GenerateDialogueEventAndEventNamePrinterReportCommand>(MainMenu.Reports, "MenuBar.Reports.DialogueEventNames");
             registrar.AddMenuItem<GenerateDatDumperReportCommand>(MainMenu.Reports, "MenuBar.Reports.DatDump");
 
             registrar.AddMenuItem<DeepSearchCommand>(MainMenu.Reports, "MenuBar.Reports.Search", group: "Search");

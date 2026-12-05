@@ -4,6 +4,8 @@
     <UseWPF>true</UseWPF>
       <Nullable>enable</Nullable>
       <PluginId>bmd-editor</PluginId>
+      <PluginDescription>Shows battle map definitions in 3D (.bmd prefabs and the battle map .bin files that place them), edits and adds their common elements, and exports a prefab as a Terry project.</PluginDescription>
+      <PluginHelpPage>..\..\docs\Documentation\BmdEditor.html</PluginHelpPage>
       <PluginName>BMD Editor</PluginName>
   </PropertyGroup>
   <Import Project="..\Plugin.props" />

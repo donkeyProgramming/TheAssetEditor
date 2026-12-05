@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net10.0-windows</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <UseWPF>true</UseWPF>
+        <Nullable>enable</Nullable>
+        <PluginId>rider-animation-editor</PluginId>
+        <PluginDescription>Makes a rider's animation set fit another mount, or converts it between the two kinds of riding: synchronized, where the rider moves with the mount, and attached, where the rider is glued to an attach bone of the mount.</PluginDescription>
+        <PluginHelpPage>..\..\docs\Documentation\RiderAnimationEditor.html</PluginHelpPage>
+        <PluginName>Rider Animation Editor</PluginName>
+    </PropertyGroup>
+    <Import Project="..\Plugin.props" />
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\GameWorld\GameWorldCore\GameWorld.Core\GameWorld.Core.csproj" />
+    <ProjectReference Include="..\..\Shared\SharedUI\Shared.Ui\Shared.Ui.csproj" />
+    <ProjectReference Include="..\Shared\Editors.Shared.Core\Editors.Shared.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="Test.RiderAnimationEditor\**" />
+    <EmbeddedResource Remove="Test.RiderAnimationEditor\**" />
+    <None Remove="Test.RiderAnimationEditor\**" />
+    <Page Remove="Test.RiderAnimationEditor\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Test.RiderAnimationEditor" />
+  </ItemGroup>
+
+</Project>

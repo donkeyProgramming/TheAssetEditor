@@ -4,6 +4,8 @@
     <UseWPF>true</UseWPF>
       <Nullable>enable</Nullable>
       <PluginId>texture-viewer</PluginId>
+      <PluginDescription>Shows a texture (.dds, .png, .jpeg) and each of its colour channels on its own, with its format, size and mipmap count.</PluginDescription>
+      <PluginHelpPage>..\..\docs\Documentation\TextureViewer.html</PluginHelpPage>
       <PluginName>Texture Viewer</PluginName>
   </PropertyGroup>
   <Import Project="..\Plugin.props" />

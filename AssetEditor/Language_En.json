@@ -1,5 +1,6 @@
 {
   "SettingsWindow.Application": "Application",
+  "SettingsWindow.General": "General",
   "SettingsWindow.SelectedLanguage": "Selected language",
   "SettingsWindow.Theme": "Theme",
   "SettingsWindow.StartMaximised": "Start maximised",
@@ -65,6 +66,16 @@
   "SettingsWindow.Plugins.Status.Loaded": "Loaded",
   "SettingsWindow.Plugins.Status.Disabled": "Disabled",
   "SettingsWindow.Plugins.Status.Failed": "Failed",
+  "SettingsWindow.Plugins.Location": "Location",
+  "SettingsWindow.Plugins.LocationNotLoaded": "Shown once the plugin is loaded",
+  "SettingsWindow.Plugins.FileTypes": "Opens",
+  "SettingsWindow.Plugins.Author": "Author",
+  "SettingsWindow.Plugins.DependsOn": "Needs",
+  "SettingsWindow.Plugins.NeededBy": "Needed by",
+  "SettingsWindow.Plugins.Folder": "Folder",
+  "SettingsWindow.Plugins.InsideExe": "Inside AssetEditor.exe",
+  "SettingsWindow.Plugins.Documentation": "Documentation",
+  "SettingsWindow.Plugins.OpenFolder": "Open folder",
 
   "MenuBar.File": "_File",
   "MenuBar.File.NewPack": "New Project",

@@ -6,7 +6,8 @@ using Test.TestingUtility.Shared;
 
 namespace E2EVerification
 {
-    // The Reports menu and File > New AnimPack come from the Reports and Animation Pack plugins' menu registrations.
+    // The Reports menu and File > New AnimPack come from the plugins' menu registrations, in the order the plugins load:
+    // the Animation Pack Editor's META JSON report, the audio library's dialogue event reports, then Game File Reports'.
     [Apartment(ApartmentState.STA)]
     public class MainMenuItemsTests
     {
@@ -22,8 +23,9 @@ namespace E2EVerification
             var reports = menuBar.GetPluginMenuItems(MainMenu.Reports).Select(x => x.IsSeparator ? "-" : x.Header);
             Assert.That(reports, Is.EqualTo(new[]
             {
-                "Rmv2", "Bmd Report", "Meta Data", "File List", "Meta Jsons", "Materials",
-                "Dialogue Events with State Groups", "Dialogue Event and Event Names", "Dat Dump", "-", "Search",
+                "Meta Jsons", "-",
+                "Dialogue Events with State Groups", "Dialogue Event and Event Names", "-",
+                "Rmv2", "Bmd Report", "Meta Data", "File List", "Materials", "Dat Dump", "-", "Search",
             }));
 
             var file = menuBar.GetPluginMenuItems(MainMenu.File).Select(x => x.Header);

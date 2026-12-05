@@ -6,6 +6,10 @@
            <PluginId>hello</PluginId>                  required: the same id as the plugin class's PluginInfo.Id
            <PluginName>Hello Editor</PluginName>       optional: defaults to the AssemblyName
            <Version>1.2.0</Version>                    optional: the plugin's version, 1.0.0 by default
+           <PluginDescription>...</PluginDescription>  optional: what it's for, in English, shown in Settings > Plugins
+           <PluginAuthor>...</PluginAuthor>            optional: who made it
+           <PluginHelpPage>...</PluginHelpPage>        optional: a web address, or a path relative to the plugin's
+                                                       folder, opened by Documentation in Settings > Plugins
            <PluginDependsOn>some-plugin</PluginDependsOn>     optional: ids of plugins it needs loaded first, other
                                                               than those of the plugin projects it references
          </PropertyGroup>
@@ -42,6 +46,22 @@
     <!-- A class library copies no NuGet packages by default; a plugin needs its private ones beside it -->
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
+
+  <!-- The same fields as plugin.json's, for a plugin loaded without it: one a test loads by name -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(PluginDescription)' != ''">
+      <_Parameter1>PluginDescription</_Parameter1>
+      <_Parameter2>$(PluginDescription)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(PluginAuthor)' != ''">
+      <_Parameter1>PluginAuthor</_Parameter1>
+      <_Parameter2>$(PluginAuthor)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute" Condition="'$(PluginHelpPage)' != ''">
+      <_Parameter1>PluginHelpPage</_Parameter1>
+      <_Parameter2>$(PluginHelpPage)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
 
   <ItemDefinitionGroup>
     <ProjectReference>
@@ -104,6 +124,13 @@
       <_PluginManifestName Condition="'$(PluginName)' != ''">$(PluginName)</_PluginManifestName>
       <_PluginManifestName Condition="'$(PluginName)' == ''">$(AssemblyName)</_PluginManifestName>
       <_PluginManifestPath>$(OutDir)plugin.json</_PluginManifestPath>
+      <_PluginOptionalJson />
+      <_PluginOptionalJson Condition="'$(PluginDescription)' != ''">$(_PluginOptionalJson),
+  "description": "$(PluginDescription.Trim().Replace('\', '\\').Replace('&quot;', '\&quot;'))"</_PluginOptionalJson>
+      <_PluginOptionalJson Condition="'$(PluginAuthor)' != ''">$(_PluginOptionalJson),
+  "author": "$(PluginAuthor.Trim().Replace('\', '\\').Replace('&quot;', '\&quot;'))"</_PluginOptionalJson>
+      <_PluginOptionalJson Condition="'$(PluginHelpPage)' != ''">$(_PluginOptionalJson),
+  "helpPage": "$(PluginHelpPage.Trim().Replace('\', '\\').Replace('&quot;', '\&quot;'))"</_PluginOptionalJson>
     </PropertyGroup>
     <!-- Called the way the SDK calls referenced projects, so it reuses their evaluation rather than starting another -->
     <MSBuild Projects="@(_MSBuildProjectReferenceExistent)" Targets="GetPluginInfo" BuildInParallel="$(BuildInParallel)"
@@ -129,7 +156,7 @@
   "version": "$(Version.Replace('\', '\\').Replace('&quot;', '\&quot;'))",
   "assetEditorVersion": "$(_PluginHostVersion.Trim())",
   "entryAssembly": "$(TargetFileName.Replace('\', '\\').Replace('&quot;', '\&quot;'))",
-  "dependsOn": [$(_PluginDependsOnJson)]
+  "dependsOn": [$(_PluginDependsOnJson)]$(_PluginOptionalJson)
 }</_PluginJson>
     </PropertyGroup>
 

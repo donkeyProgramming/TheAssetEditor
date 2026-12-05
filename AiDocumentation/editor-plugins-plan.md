@@ -334,6 +334,14 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       stops at the screen's height, scrolls and opens centred, because the list made it taller than a 1080p screen
       and Windows' default placement put the Save button off the bottom.
       `PluginListViewModelTests` (E2E) covers it.
+      Later the list moved to a Plugins tab of its own, beside a General tab with the other settings, because the
+      single page was still too tall.
+      Then, after Blender's add-on details, a panel beside the list shows the selected plugin's description, where
+      to find what it adds (worked out from its registrations), the file types it opens, author, versions, what it
+      needs and what needs it, its folder, its status with any message, and Documentation and Open folder buttons.
+      The description, author and help page come from the csproj (`PluginDescription`, `PluginAuthor`,
+      `PluginHelpPage`) through plugin.json, so a turned-off plugin has them too. That covers the help page URL
+      Phase 3 found missing; built-in plugins point at their page in `docs/Documentation`.
 - [x] Clear AssetEditor folder leaves the `Plugins` folder alone. `ApplicationFolderCleaner` deletes each entry
       of `%USERPROFILE%\AssetEditor` except `Plugins`, and skips what it can't delete, such as the open log file.
       Before, one locked file stopped the delete partway through, silently.

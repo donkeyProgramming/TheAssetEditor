@@ -28,12 +28,17 @@
     <ItemGroup>
         <PluginReference Include="..\Editors\AnimationFragmentEditor\Editor.AnimationFragmentEditor\Editors.AnimationFragmentEditor.csproj" />
         <PluginReference Include="..\Editors\Audio\Editors.Audio.csproj" />
+        <PluginReference Include="..\Editors\AudioEditor\Editors.AudioEditor.csproj" />
+        <PluginReference Include="..\Editors\AudioExplorer\Editors.AudioExplorer.csproj" />
         <PluginReference Include="..\Editors\Reports\Editors.Reports.csproj" />
-        <PluginReference Include="..\Editors\ImportExportEditor\Editors.ImportExport\Editors.ImportExport.csproj" />
+        <PluginReference Include="..\Editors\ImportExport\Editors.TextureImportExport\Editors.TextureImportExport.csproj" />
+        <PluginReference Include="..\Editors\ImportExport\Editors.GltfImportExport\Editors.GltfImportExport.csproj" />
         <PluginReference Include="..\Editors\Kitbashing\KitbasherEditor\Editors.KitbasherEditor.csproj" />
         <PluginReference Include="..\Editors\MetaDataEditor\AnimationMeta\Editors.AnimationMeta.csproj" />
+        <PluginReference Include="..\Editors\MetaDataEditor\SuperView\Editors.SuperView.csproj" />
         <PluginReference Include="..\Editors\TextureEditor\Editors.TextureEditor.csproj" />
-        <PluginReference Include="..\Editors\AnimationEditor\Editors.AnimationVisualEditors.csproj" />
+        <PluginReference Include="..\Editors\RiderAnimationEditor\Editors.RiderAnimationEditor.csproj" />
+        <PluginReference Include="..\Editors\KeyframeEditor\Editors.KeyframeEditor.csproj" />
         <PluginReference Include="..\Editors\SkeletonEditor\Editor.VisualSkeletonEditor\Editor.VisualSkeletonEditor.csproj" />
         <PluginReference Include="..\Editors\AnimationReTarget\Editors.AnimatioReTarget\Editors.AnimatioReTarget.csproj" />
         <PluginReference Include="..\Editors\TwuiEditor\Editor.Twui\Editors.Twui.csproj" />
@@ -71,11 +76,6 @@
             <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
             <CopyToPublishDirectory>Always</CopyToPublishDirectory>
         </Content>
-                <Content Include="..\AiDocumentation\**\*.*">
-            <Link>AiDocumentation\%(RecursiveDir)%(Filename)%(Extension)</Link>
-            <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-            <CopyToPublishDirectory>Always</CopyToPublishDirectory>
-        </Content>        
     </ItemGroup>
 
     <PropertyGroup>
@@ -160,14 +160,7 @@
     <!-- Copies each built-in plugin's build to Plugins\<PluginId>\ in the publish folder, replacing whatever an older
          publish left there. They're built with the same configuration as the host, which is what building it built. The
          files aren't publish items, because a single-file publish would bundle the DLLs into the exe. -->
-    <Target Name="PublishBuiltInPlugins" AfterTargets="ComputeFilesToPublish" DependsOnTargets="PrepareProjectReferences">
-        <MSBuild Projects="@(_MSBuildProjectReferenceExistent)" Targets="GetPluginInfo" BuildInParallel="$(BuildInParallel)"
-                 Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration); %(_MSBuildProjectReferenceExistent.SetPlatform); %(_MSBuildProjectReferenceExistent.SetTargetFramework)"
-                 RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove)$(_GlobalPropertiesToRemoveFromProjectReferences)"
-                 Condition="'%(_MSBuildProjectReferenceExistent.AssetEditorPlugin)' == 'true'">
-            <Output TaskParameter="TargetOutputs" ItemName="_BuiltInPluginInfo" />
-        </MSBuild>
-
+    <Target Name="PublishBuiltInPlugins" AfterTargets="ComputeFilesToPublish" DependsOnTargets="GetBuiltInPluginInfo">
         <PropertyGroup>
             <_PublishPluginsDir>$([System.IO.Path]::GetFullPath('$(PublishDir)'))Plugins\</_PublishPluginsDir>
         </PropertyGroup>
@@ -178,6 +171,31 @@
         <Error Condition="'@(_BuiltInPluginInfo->WithMetadataValue('PluginId', ''))' != ''" Text="These PluginReferences don't set a PluginId: @(_BuiltInPluginInfo->WithMetadataValue('PluginId', ''))" />
         <RemoveDir Directories="$(_PublishPluginsDir)" />
         <Copy SourceFiles="@(_BuiltInPluginPublishFile)" DestinationFiles="@(_BuiltInPluginPublishFile->'$(_PublishPluginsDir)%(PluginId)\%(RecursiveDir)%(Filename)%(Extension)')" />
+    </Target>
+
+    <!-- Each PluginReference's PluginId and output folder, from Plugin.props' GetPluginInfo. -->
+    <Target Name="GetBuiltInPluginInfo" DependsOnTargets="PrepareProjectReferences">
+        <MSBuild Projects="@(_MSBuildProjectReferenceExistent)" Targets="GetPluginInfo" BuildInParallel="$(BuildInParallel)"
+                 Properties="%(_MSBuildProjectReferenceExistent.SetConfiguration); %(_MSBuildProjectReferenceExistent.SetPlatform); %(_MSBuildProjectReferenceExistent.SetTargetFramework)"
+                 RemoveProperties="%(_MSBuildProjectReferenceExistent.GlobalPropertiesToRemove)$(_GlobalPropertiesToRemoveFromProjectReferences)"
+                 Condition="'%(_MSBuildProjectReferenceExistent.AssetEditorPlugin)' == 'true'">
+            <Output TaskParameter="TargetOutputs" ItemName="_BuiltInPluginInfo" />
+        </MSBuild>
+    </Target>
+
+    <!-- The built-in plugins mirror themselves into Plugins\<PluginId>\ in this project's output, and nothing else goes
+         there (other plugins live in %USERPROFILE%\AssetEditor\Plugins). A plugin that's renamed, split or removed
+         would leave its old folder behind, and the host would find the same DLL in two folders, so after each build
+         this deletes the folders no PluginReference writes. Publishing replaces its whole Plugins folder instead. -->
+    <Target Name="RemoveStaleBuiltInPluginFolders" AfterTargets="Build" DependsOnTargets="GetBuiltInPluginInfo">
+        <PropertyGroup>
+            <_OutputPluginsDir>$([System.IO.Path]::GetFullPath('$(OutDir)'))Plugins\</_OutputPluginsDir>
+        </PropertyGroup>
+        <ItemGroup>
+            <_OutputPluginFolder Include="$([System.IO.Directory]::GetDirectories('$(_OutputPluginsDir)'))" Condition="Exists('$(_OutputPluginsDir)')" />
+            <_OutputPluginFolder Remove="@(_BuiltInPluginInfo->'$(_OutputPluginsDir)%(PluginId)')" />
+        </ItemGroup>
+        <RemoveDir Directories="@(_OutputPluginFolder)" />
     </Target>
 
     <!-- BuiltInPlugins.g.cs, generated into obj, lists the built-in plugins' assemblies in order:

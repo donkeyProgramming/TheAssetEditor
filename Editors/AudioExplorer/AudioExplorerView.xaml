@@ -1,0 +1,411 @@
+﻿<UserControl 
+    x:Class="Editors.Audio.AudioExplorer.AudioExplorerView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:b="http://schemas.microsoft.com/xaml/behaviors"
+    xmlns:s="http://schemas.singulink.com/xaml"
+    xmlns:Behaviors="clr-namespace:Shared.Ui.Common.Behaviors;assembly=Shared.Ui" 
+    xmlns:ValueConverters="clr-namespace:Editors.Audio.Shared.UI.ValueConverters;assembly=Editors.Audio" 
+    xmlns:AudioExplorer="clr-namespace:Editors.Audio.AudioExplorer" 
+    xmlns:WaveformVisualiser="clr-namespace:Editors.Audio.WaveformVisualiser.Presentation;assembly=Editors.Audio"
+    xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"
+    d:DataContext="{d:DesignInstance Type=AudioExplorer:AudioExplorerViewModel}"
+    mc:Ignorable="d" 
+    d:DesignHeight="450" d:DesignWidth="800">
+
+    <UserControl.Resources>
+        <ValueConverters:EnumConverter 
+            x:Key="EnumConverter"/>
+        <DataTemplate 
+            x:Key="EnumToStringTemplate">
+            <TextBlock 
+                Text="{Binding Converter={StaticResource EnumConverter}}"/>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition 
+                Width="1*"/>
+            <ColumnDefinition 
+                Width="Auto"/>
+            <ColumnDefinition
+                Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <Grid.RowDefinitions>
+            <RowDefinition 
+                Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Grid 
+            Grid.Row="0" 
+            Grid.Column="0">
+
+            <Grid.RowDefinitions>
+                <RowDefinition
+                    Height="Auto"/>
+                <RowDefinition
+                    Height="Auto"/>
+                <RowDefinition
+                    Height="Auto"/>
+                <RowDefinition
+                    Height="Auto"/>
+                <RowDefinition
+                    Height="Auto"/>
+                <RowDefinition
+                    Height="Auto"/>
+                <RowDefinition
+                    Height="*"/>
+                <RowDefinition
+                    Height="Auto"/>
+                <RowDefinition
+                    Height="161"/>
+            </Grid.RowDefinitions>
+
+            <Grid
+                Grid.Row="0"
+                Margin="5, 5, 5, 5">
+
+                <Grid.RowDefinitions>
+                    <RowDefinition
+                        Height="Auto"/>
+                    <RowDefinition
+                        Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <ComboBox
+                    Grid.Row="1"
+                    Height="25"
+                    IsEditable="True"
+                    IsTextSearchEnabled="False"
+                    DisplayMemberPath="DisplayName"
+                    Text="{Binding ExplorerFilter.ExplorerList.Filter, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                    ItemsSource="{Binding ExplorerFilter.ExplorerList.Values}"
+                    SelectedItem="{Binding ExplorerFilter.ExplorerList.SelectedItem, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                    <ComboBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <VirtualizingStackPanel/>
+                        </ItemsPanelTemplate>
+                    </ComboBox.ItemsPanel>
+                </ComboBox>
+            </Grid>
+
+            <Grid
+                Grid.Row="1"
+                Margin="5, 0, 0, 0">
+
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition 
+                        Width="Auto"/>
+                    <ColumnDefinition
+                        Width="Auto"/>
+                    <ColumnDefinition
+                        Width="Auto"/>
+                    <ColumnDefinition
+                        Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <CheckBox
+                    Margin="0, 0, 5, 0"
+                    Grid.Column="0"
+                    DockPanel.Dock="Top" 
+                    Content="{loc:Loc AudioExplorer.SearchByActionEvent}" 
+                    IsChecked="{Binding SearchByActionEvent, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"/>
+
+                <CheckBox 
+                    Grid.Column="1"
+                    Margin="5, 0, 5, 0"
+                    DockPanel.Dock="Top" 
+                    Content="{loc:Loc AudioExplorer.SearchByDialogueEvent}" 
+                    IsChecked="{Binding SearchByDialogueEvent, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                
+                <CheckBox 
+                    Grid.Column="2"
+                    Margin="5, 0, 5, 0"
+                    DockPanel.Dock="Top" 
+                    Content="{loc:Loc AudioExplorer.SearchByVOActor}" 
+                    IsChecked="{Binding SearchByVOActor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                
+                <CheckBox 
+                    Grid.Column="3"
+                    Margin="5, 0, 5, 0"
+                    DockPanel.Dock="Top" 
+                    Content="{loc:Loc AudioExplorer.SearchById}" 
+                    IsChecked="{Binding SearchByHircId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+            </Grid>
+
+            <Expander
+                Grid.Row="3"
+                Margin="4, 5, 4, 0"
+                Header="{loc:Loc AudioExplorer.Languages}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition
+                            Height="Auto"/>
+                        <RowDefinition
+                            Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <ListBox
+                        Grid.Row="0"
+                        Margin="0, 5, 0, 0"
+                        MaxHeight="500"
+                        ItemsSource="{Binding Languages}"
+                        SelectionMode="Extended"
+                        VerticalAlignment="Stretch"
+                        ScrollViewer.VerticalScrollBarVisibility="Auto">
+
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox
+                                    IsChecked="{Binding IsChecked, Mode=TwoWay}">
+                                    <ContentPresenter
+                                        Content="{Binding Language}"
+                                        ContentTemplate="{StaticResource EnumToStringTemplate}"/>
+                                </CheckBox>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    
+                    <Button
+                        Margin="0, 5, 0, 0"
+                        Grid.Row="1"
+                        Content="{loc:Loc AudioExplorer.LoadLanguages}"
+                        Height="25"
+                        Command="{Binding LoadAudioRepositoryForSelectedLanguagesCommand}"/>
+                    
+                </Grid>
+            </Expander>
+
+            <Border 
+                Grid.Row="4"
+                Height="5" 
+                Background="{DynamicResource App.Border}"/>
+
+            <Label 
+                Grid.Row="5" 
+                Margin="0, 0, 0, 0"
+                Content="{loc:Loc AudioExplorer.WwiseHierarchyGraph}"/>
+
+            <TreeView
+                Grid.Row="6"
+                Margin="0, 2, 0, 0"
+                Padding="0, 5, 0, 0"
+                BorderBrush="{DynamicResource App.Border}"
+                ItemsSource="{Binding TreeList, UpdateSourceTrigger=PropertyChanged}"
+                VirtualizingPanel.IsVirtualizing="True"
+                VirtualizingPanel.VirtualizationMode="Recycling"
+                VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+                PreviewMouseDoubleClick="OnNodeDoubleClick"
+                PreviewMouseRightButtonDown="OnNodeRightClick">
+
+                <TreeView.ContextMenu>
+                    <ContextMenu>
+                        <MenuItem
+                            Header="{loc:Loc AudioExplorer.ExportAsWav}"
+                            Command="{Binding ExportSelectedAsWavCommand}"/>
+                        <MenuItem
+                            Header="{loc:Loc AudioExplorer.ExportAsWem}"
+                            Command="{Binding ExportSelectedAsWemCommand}"/>
+                    </ContextMenu>
+                </TreeView.ContextMenu>
+
+                <TreeView.ItemContainerStyle>
+                    <Style 
+                        TargetType="{x:Type TreeViewItem}">
+                        <EventSetter
+                            Event="Expanded"
+                            Handler="OnNodeExpanded"/>
+                        <Setter 
+                            Property="IsExpanded" 
+                            Value="{Binding IsExpanded, Mode=TwoWay}"/>
+                        <Setter 
+                            Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate 
+                                    TargetType="{x:Type TreeViewItem}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition 
+                                                MinWidth="19" 
+                                                Width="Auto"/>
+                                            <ColumnDefinition 
+                                                Width="Auto"/>
+                                            <ColumnDefinition 
+                                                Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition 
+                                                Height="Auto"/>
+                                            <RowDefinition/>
+                                        </Grid.RowDefinitions>
+                                        <ToggleButton 
+                                            x:Name="Expander" 
+                                            ClickMode="Press" 
+                                            IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}}"
+                                            Style="{StaticResource ExpandCollapseToggleStyle}"/>
+                                        <Border 
+                                            x:Name="Bd"
+                                            BorderBrush="{TemplateBinding BorderBrush}" 
+                                            BorderThickness="{TemplateBinding BorderThickness}" 
+                                            Background="{TemplateBinding Background}" 
+                                            Grid.Column="1"
+                                            Padding="{TemplateBinding Padding}" 
+                                            SnapsToDevicePixels="true">
+                                            <ContentPresenter 
+                                                x:Name="PART_Header" 
+                                                ContentSource="Header" 
+                                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" 
+                                                SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+                                        </Border>
+                                        <ItemsPresenter 
+                                            x:Name="ItemsHost" Grid.ColumnSpan="2" 
+                                            Grid.Column="1" 
+                                            Grid.Row="1"/>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger 
+                                            Property="IsExpanded" 
+                                            Value="false">
+                                            <Setter 
+                                                Property="Visibility" 
+                                                TargetName="ItemsHost" 
+                                                Value="Collapsed"/>
+                                        </Trigger>
+                                        <Trigger 
+                                            Property="HasItems" 
+                                            Value="false">
+                                            <Setter 
+                                                Property="Visibility" 
+                                                TargetName="Expander" 
+                                                Value="Hidden"/>
+                                        </Trigger>
+                                        <Trigger 
+                                            Property="IsSelected" 
+                                            Value="true">
+                                            <Setter 
+                                                Property="Background" 
+                                                TargetName="Bd" 
+                                                Value="{DynamicResource TreeViewItem.Selected.Background}"/>
+                                            <Setter 
+                                                Property="BorderBrush" 
+                                                TargetName="Bd" 
+                                                Value="{DynamicResource TreeViewItem.Selected.Border}"/>
+                                            <Setter 
+                                                Property="Foreground" 
+                                                Value="{DynamicResource ABrush.Foreground.Deeper}"/>
+                                        </Trigger>
+                                        <MultiTrigger>
+                                            <MultiTrigger.Conditions>
+                                                <Condition 
+                                                    Property="IsSelected" 
+                                                    Value="true"/>
+                                                <Condition 
+                                                    Property="IsSelectionActive" 
+                                                    Value="false"/>
+                                            </MultiTrigger.Conditions>
+                                            <Setter 
+                                                Property="Background" 
+                                                TargetName="Bd" 
+                                                Value="{DynamicResource TreeViewItem.Selected.Inactive.Background}"/>
+                                            <Setter 
+                                                Property="BorderBrush" 
+                                                TargetName="Bd" 
+                                                Value="{DynamicResource TreeViewItem.Selected.Inactive.Border}"/>
+                                            <Setter 
+                                                Property="Foreground" 
+                                                Value="{DynamicResource ABrush.Foreground.Disabled}"/>
+                                        </MultiTrigger>
+                                        <Trigger 
+                                            Property="IsEnabled" 
+                                            Value="false">
+                                            <Setter 
+                                                Property="Foreground" 
+                                                Value="{DynamicResource ABrush.Foreground.Disabled}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </TreeView.ItemContainerStyle>
+
+                <b:Interaction.Behaviors>
+                    <Behaviors:BindableSelectedItemBehavior
+                        SelectedItem="{Binding SelectedNode, Mode=TwoWay}"/>
+                </b:Interaction.Behaviors>
+
+                <TreeView.ItemTemplate>
+                    <HierarchicalDataTemplate
+                        ItemsSource="{Binding Path=Children, UpdateSourceTrigger=PropertyChanged}">
+                        <StackPanel 
+                            Orientation="Horizontal">
+                            <TextBlock
+                                Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                    </HierarchicalDataTemplate>
+                </TreeView.ItemTemplate>
+            </TreeView>
+
+            <GridSplitter
+                Grid.Row="7"
+                Height="5"
+                Background="{DynamicResource App.Border}"
+                VerticalAlignment="Center"
+                HorizontalAlignment="Stretch"
+                ResizeBehavior="PreviousAndNext"
+                ResizeDirection="Rows"/>
+
+            <WaveformVisualiser:WaveformVisualiserView
+                Grid.Row="8"
+                DataContext="{Binding WaveformVisualiserViewModel}"/>
+
+        </Grid>
+
+        <GridSplitter
+            Grid.Row="0"
+            Grid.Column="1" 
+            Width="5" 
+            Background="{DynamicResource App.Border}" 
+            VerticalAlignment="Stretch" 
+            HorizontalAlignment="Center"
+            ResizeBehavior="PreviousAndNext" 
+            ResizeDirection="Columns"/>
+
+        <Grid 
+            Grid.Row="1" 
+            Grid.Column="2"
+            Background="{DynamicResource TreeView.Static.Background}">
+
+            <Grid.RowDefinitions>
+                <RowDefinition
+                    Height="Auto"/>
+                <RowDefinition
+                    Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Label 
+                Grid.Row="0"
+                Padding="5, 5, 5, 7"
+                Content="{Binding WwiseObjectLabel}"
+                Background="{DynamicResource Window.Static.Background}"
+                BorderBrush="{DynamicResource App.Border}"
+                BorderThickness="0, 0, 0, 1"/>
+            
+            <ScrollViewer
+                Grid.Row="1"
+                Padding="10, 10, 10, 10">
+                <TextBox 
+                    DockPanel.Dock="Top"
+                    IsReadOnly="True" 
+                    Background="{DynamicResource TreeView.Static.Background}"
+                    BorderThickness="0, 0, 0, 0"
+                    Text="{Binding SelectedNodeText, UpdateSourceTrigger=PropertyChanged}"/>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>
