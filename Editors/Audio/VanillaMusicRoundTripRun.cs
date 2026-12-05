@@ -42,7 +42,8 @@ namespace Test.Audio
                 foreach (var hirc in hircs)
                 {
                     hirc.UpdateSectionSize();
-                    if (!hirc.WriteData().AsSpan().SequenceEqual(rawSections[hirc.Id]))
+                    var written = hirc.WriteData();
+                    if (!rawSections[((byte)hirc.HircType, hirc.Id)].Any(raw => written.AsSpan().SequenceEqual(raw)))
                         mismatches.Add($"{Path.GetFileName(path)}: {hirc.HircType} {hirc.Id}");
 
                     checkedByType[hirc.HircType] = checkedByType.GetValueOrDefault(hirc.HircType) + 1;
@@ -57,10 +58,11 @@ namespace Test.Audio
             });
         }
 
-        /// <summary>Each hirc's bytes as they are in the .bnk - type, size, id and body - keyed by id.</summary>
-        static Dictionary<uint, byte[]> ReadRawSections(byte[] bankBytes)
+        /// <summary>Each hirc's bytes as they are in the .bnk - type, size, id and body - keyed by type and id.
+        /// Ids are only unique within a type, and a bank can repeat one, so a key holds every copy.</summary>
+        static Dictionary<(byte Type, uint Id), List<byte[]>> ReadRawSections(byte[] bankBytes)
         {
-            var sections = new Dictionary<uint, byte[]>();
+            var sections = new Dictionary<(byte Type, uint Id), List<byte[]>>();
             var offset = 0;
             while (offset + 8 <= bankBytes.Length)
             {
@@ -77,7 +79,10 @@ namespace Test.Audio
                 for (var i = 0; i < count; i++)
                 {
                     var total = 5 + (int)BitConverter.ToUInt32(bankBytes, cursor + 1);
-                    sections.TryAdd(BitConverter.ToUInt32(bankBytes, cursor + 5), bankBytes[cursor..(cursor + total)]);
+                    var key = (bankBytes[cursor], BitConverter.ToUInt32(bankBytes, cursor + 5));
+                    if (!sections.TryGetValue(key, out var copies))
+                        sections[key] = copies = [];
+                    copies.Add(bankBytes[cursor..(cursor + total)]);
                     cursor += total;
                 }
                 break;
