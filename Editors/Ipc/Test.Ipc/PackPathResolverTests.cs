@@ -33,7 +33,7 @@ namespace Test.Ipc
         {
             var input = @"custom_folder\mesh.rigid_model_v2";
             var result = PackPathResolver.ResolvePackPath(input);
-            Assert.That(input, Is.EqualTo(result));
+            Assert.That(result, Is.EqualTo(input));
         }
     }
 }
