@@ -58,7 +58,7 @@ namespace GameWorld.Core.Test.Selection
             var state = new VertexSelectionState(selectable, 0);
             state.ModifySelection(new[] { 0 }, onlyRemove: false);
 
-            var clone = state.Clone() as VertexSelectionState;
+            var clone = (VertexSelectionState)state.Clone();
             clone.ModifySelection(new[] { 1 }, onlyRemove: false);
 
             Assert.That(state.SelectionCount(), Is.EqualTo(1));

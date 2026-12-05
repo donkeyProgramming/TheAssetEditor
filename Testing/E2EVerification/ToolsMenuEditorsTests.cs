@@ -68,7 +68,7 @@ namespace E2EVerification
                 .Where(x => x.FieldType == typeof(EditorId))
                 .Select(x => (EditorId)x.GetValue(null)!)
                 .ToList();
-            Assert.That(declared, Has.Count.GreaterThan(20));
+            Assert.That(declared, Has.Count.GreaterThan(20), "the built-in plugins' editors were found");
 
             var unnamed = declared.Select(EditorNames.LanguageKey).Where(key => localization.Get(key) == key).ToList();
             Assert.That(unnamed, Is.Empty);
@@ -93,7 +93,7 @@ namespace E2EVerification
 
             editor.OpenActionCommand.Execute(null);
 
-            Assert.That(editor.Tags, Has.Count.EqualTo(7));
+            Assert.That(editor.Tags, Has.Count.EqualTo(7), "the tags in that file in Throt.pack");
             Assert.That(editor.DisplayName, Is.EqualTo("hu17_whip_catcher_attack_05.anm.meta"));
         }
 
