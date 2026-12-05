@@ -203,7 +203,8 @@ namespace Test.AnimationMeta
         {
             Assert.That(_editor.ParsedFile, Is.Not.Null);
 
-            var initialTypes = _editor.Tags.Select(t => t._input.GetType()).ToList();
+            var initial = _editor.Tags.Select(t => t._input).ToList();
+            Assert.That(initial, Has.Count.GreaterThan(1), "there is something that could move");
 
             // Clear all selection states
             foreach (var tag in _editor.Tags)
@@ -212,9 +213,11 @@ namespace Test.AnimationMeta
             // Act
             _editor.MoveDownActionCommand.Execute(null);
 
-            // Assert: Order should remain unchanged
-            var currentTypes = _editor.Tags.Select(t => t._input.GetType()).ToList();
-            Assert.That(currentTypes, Is.EqualTo(initialTypes));
+            // Assert: the same tag objects, in the same order
+            var current = _editor.Tags.Select(t => t._input).ToList();
+            Assert.That(current, Has.Count.EqualTo(initial.Count));
+            for (var i = 0; i < initial.Count; i++)
+                Assert.That(current[i], Is.SameAs(initial[i]), $"tag {i}");
         }
     }
 }
