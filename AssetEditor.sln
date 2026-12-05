@@ -39,7 +39,7 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Editors.TextureEditor", "Ed
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Editors.Audio", "Editors\Audio\Editors.Audio.csproj", "{410AC3F4-021C-4993-BCCA-1810D153075D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Test.Audio", "Editors\Audio\Test.Audio.csproj", "{5597E9B9-8BEF-407B-A72F-F9D05A540EB5}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Test.Audio", "Editors\Audio\Test.Audio\Test.Audio.csproj", "{5597E9B9-8BEF-407B-A72F-F9D05A540EB5}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Editors.RiderAnimationEditor", "Editors\RiderAnimationEditor\Editors.RiderAnimationEditor.csproj", "{F513A090-CC3F-4DB4-8332-50EB3FDA5A37}"
 EndProject
