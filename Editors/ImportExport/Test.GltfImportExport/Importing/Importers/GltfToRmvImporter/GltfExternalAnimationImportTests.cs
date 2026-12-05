@@ -315,11 +315,6 @@ public class GltfExternalAnimationImportTests
         }
     }
 
-    private static GltfImporter CreateImporter() => new(
-        PackFileSerivceTestHelper.Create(TestData.InputPack),
-        Mock.Of<ISkeletonAnimationLookUpHelper>(),
-        new RmvMaterialBuilder());
-
     private static GltfImporterSettings CreateSettings(
         string glbPath,
         PackFileContainer destination) => new(
@@ -333,28 +328,6 @@ public class GltfExternalAnimationImportTests
         false,
         true,
         20);
-
-    private static PackFileContainer CreateDestinationWithExistingFile(
-        out PackFile existingFile)
-    {
-        var destination = PackFileContainer.CreatePackFile("test");
-        existingFile = new PackFile(
-            "existing.bin",
-            new MemorySource([7, 8, 9]));
-        destination.FileList[@"animations\existing.bin"] = existingFile;
-        return destination;
-    }
-
-    private static void AssertDestinationUnchanged(
-        PackFileContainer destination,
-        PackFile existingFile)
-    {
-        Assert.That(destination.FileList, Has.Count.EqualTo(1));
-        Assert.That(destination.FileList[@"animations\existing.bin"], Is.SameAs(existingFile));
-        Assert.That(
-            existingFile.DataSource.ReadData(),
-            Is.EqualTo(new byte[] { 7, 8, 9 }));
-    }
 
     private static string CreateExternalSkinnedGlb(
         Action<ModelRoot, Node, Node, Node> createAnimations)

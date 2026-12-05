@@ -417,11 +417,6 @@ public class GltfPbrMaterialImportTests
         }
     }
 
-    private static GltfImporter CreateImporter() => new(
-        PackFileSerivceTestHelper.Create(TestData.InputPack),
-        Mock.Of<ISkeletonAnimationLookUpHelper>(),
-        new RmvMaterialBuilder());
-
     private static GltfImporterSettings CreateSettings(
         string gltfPath,
         PackFileContainer destination,
