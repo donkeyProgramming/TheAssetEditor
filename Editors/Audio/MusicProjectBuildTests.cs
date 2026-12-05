@@ -25,7 +25,7 @@ namespace Test.Audio
         [SetUp]
         public void SetUp()
         {
-            _provider = VanillaBankReader.CreateProvider(Path.GetTempPath());
+            _provider = VanillaBankReader.CreateProvider();
             _packFileService = _provider.GetRequiredService<IPackFileService>();
 
             var game = _packFileService.CreateNewPackFileContainer("game", PackFileVersion.PFH5, PackFileCAType.RELEASE);

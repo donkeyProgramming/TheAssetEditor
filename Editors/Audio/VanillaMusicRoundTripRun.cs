@@ -19,7 +19,7 @@ namespace Test.Audio
             [AkBkHircType.Music_Segment, AkBkHircType.Music_Track, AkBkHircType.Music_Random_Sequence, AkBkHircType.Music_Switch, AkBkHircType.SwitchContainer];
 
         [SetUp]
-        public void RequireInstall() => VanillaBankReader.RequireOnDisk(VanillaBankReader.GameDirectory);
+        public void RequireInstall() => VanillaBankReader.RequireInstall();
 
         [Test]
         public void EveryShippedMusicHircWritesBackByteForByte()
@@ -28,7 +28,7 @@ namespace Test.Audio
             var mismatches = new List<string>();
 
             var musicBanks = new[] { "audio_base_bnk.pack", "audio_base.pack" }
-                .SelectMany(pack => VanillaBankReader.ReadMusicBanks(Path.Combine(VanillaBankReader.GameDirectory, "data", pack)))
+                .SelectMany(pack => VanillaBankReader.ReadMusicBanks(VanillaBankReader.DataPack(pack)))
                 .Where(bank => Path.GetFileName(bank.Path).Contains("music", StringComparison.OrdinalIgnoreCase));
 
             foreach (var (path, bytes) in musicBanks)
