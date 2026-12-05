@@ -12,6 +12,7 @@
 
 	<ItemGroup>
 	  <InternalsVisibleTo Include="Test.Audio" />
+	  <InternalsVisibleTo Include="Test.MusicProjectEditor" />
 	</ItemGroup>
 
 	<ItemGroup>

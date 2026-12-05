@@ -3,7 +3,7 @@ using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
 using Shared.GameFormats.Wwise.Hirc.V136;
 
-namespace Test.Audio
+namespace Test.MusicProjectEditor
 {
     /// <summary>
     /// Every shipped hirc of a type the music build re-emits, written back out and compared with the

@@ -14,7 +14,7 @@ using Editors.MusicProjectEditor.MusicProject;
 using Editors.MusicProjectEditor.MusicProject.Compiler;
 using Editors.MusicProjectEditor.MusicProject.Models;
 
-namespace Test.Audio
+namespace Test.MusicProjectEditor
 {
     /// <summary>
     /// A culture whose battle music is a decision tree rather than one playlist, built against a real

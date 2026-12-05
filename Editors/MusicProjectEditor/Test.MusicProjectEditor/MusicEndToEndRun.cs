@@ -20,7 +20,7 @@ using Editors.MusicProjectEditor.MusicProject;
 using Editors.MusicProjectEditor.MusicProject.Compiler;
 using Editors.MusicProjectEditor.MusicProject.Models;
 
-namespace Test.Audio
+namespace Test.MusicProjectEditor
 {
     /// <summary>
     /// One run of the whole thing, in the order a modder does it in the Music Project Editor: the Add

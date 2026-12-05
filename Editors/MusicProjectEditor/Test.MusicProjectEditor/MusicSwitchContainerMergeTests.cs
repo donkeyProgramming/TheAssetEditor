@@ -10,7 +10,7 @@ using Editors.MusicProjectEditor.GameInformation;
 using Editors.MusicProjectEditor.MusicProject.Models;
 using Editors.MusicProjectEditor.Wwise.Generators;
 
-namespace Test.Audio
+namespace Test.MusicProjectEditor
 {
     // A music Action Event only sets a State, so a mod's music is unreachable until a branch for
     // that State exists in the vanilla Music Switch container. These cover the merge that adds it.

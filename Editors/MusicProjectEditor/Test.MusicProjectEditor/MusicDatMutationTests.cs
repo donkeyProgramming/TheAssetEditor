@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
 using Shared.GameFormats.MusicDat;
 
-namespace Test.Audio
+namespace Test.MusicProjectEditor
 {
     // Coverage for the two pieces that let the editor change a music script rather than
     // only read one: the code splice with its address relocation, and the culture chain
