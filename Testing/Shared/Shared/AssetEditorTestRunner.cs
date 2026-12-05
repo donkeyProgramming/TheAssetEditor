@@ -1,4 +1,6 @@
-﻿using AssetEditor.Services;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
+using AssetEditor.Services;
 using GameWorld.Core.Components.Input;
 using GameWorld.Core.Services;
 using GameWorld.Core.WpfWindow;
@@ -9,6 +11,7 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.Core.ToolCreation;
@@ -20,7 +23,7 @@ namespace Test.TestingUtility.Shared
 {
     public class AssetEditorTestRunner
     {
-        private readonly IServiceProvider _serviceProvider;
+        private IServiceProvider _serviceProvider;
 
         public IServiceProvider ServiceProvider => _serviceProvider;
         public IPackFileService PackFileService { get; private set; }
@@ -30,10 +33,55 @@ namespace Test.TestingUtility.Shared
         public TestKeyboard Keyboard { get; private set; }
 
 
+        /// <summary>Boots core and every built-in plugin, as the app does.</summary>
         public AssetEditorTestRunner(GameTypeEnum gameEnum = GameTypeEnum.Warhammer3, bool forceValidateServiceScopes = false)
         {
-            _serviceProvider = new DependencyInjectionConfig(false).Build(forceValidateServiceScopes, MockServices);
-  
+            Boot(null, gameEnum, forceValidateServiceScopes);
+        }
+
+        /// <summary>Boots core, <paramref name="plugins"/> and the plugins their assemblies reference, such as
+        /// Editors.Shared.Core's, so an editor's tests also show it doesn't need the other editors.</summary>
+        public AssetEditorTestRunner(IEnumerable<AssetEditorPlugin> plugins, GameTypeEnum gameEnum = GameTypeEnum.Warhammer3, bool forceValidateServiceScopes = false)
+        {
+            Boot(WithDependencies(plugins), gameEnum, forceValidateServiceScopes);
+        }
+
+        /// <summary><paramref name="plugins"/> in order, each after the plugins its assembly references, directly
+        /// or through a library that references Shared.Core.</summary>
+        public static IReadOnlyList<AssetEditorPlugin> WithDependencies(IEnumerable<AssetEditorPlugin> plugins)
+        {
+            var ordered = new List<AssetEditorPlugin>();
+            var visited = new HashSet<string>();
+
+            foreach (var plugin in plugins)
+                Visit(plugin.GetType().Assembly, plugin);
+            return ordered;
+
+            void Visit(Assembly assembly, AssetEditorPlugin? given)
+            {
+                if (visited.Add(assembly.GetName().Name!) == false)
+                    return;
+
+                foreach (var reference in assembly.GetReferencedAssemblies())
+                {
+                    if (visited.Contains(reference.Name!))
+                        continue;
+                    var referenced = Assembly.Load(reference);
+                    if (referenced.GetReferencedAssemblies().Any(x => x.Name == "Shared.Core"))
+                        Visit(referenced, null);
+                }
+
+                var toAdd = given ?? BuiltInPlugins.CreatePlugin(assembly);
+                if (toAdd != null)
+                    ordered.Add(toAdd);
+            }
+        }
+
+        [MemberNotNull(nameof(_serviceProvider), nameof(PackFileService), nameof(CommandFactory), nameof(ScopeRepository), nameof(Keyboard))]
+        void Boot(IReadOnlyList<AssetEditorPlugin>? plugins, GameTypeEnum gameEnum, bool forceValidateServiceScopes)
+        {
+            _serviceProvider = new DependencyInjectionConfig(false, plugins).Build(forceValidateServiceScopes, MockServices);
+
             var settings = ServiceProvider.GetRequiredService<ApplicationSettingsService>();
             settings.CurrentSettings.CurrentGame = gameEnum;
 
@@ -44,7 +92,7 @@ namespace Test.TestingUtility.Shared
             PackFileService = ServiceProvider.GetRequiredService<IPackFileService>();
             CommandFactory = ServiceProvider.GetRequiredService<IUiCommandFactory>();
             ScopeRepository = ServiceProvider.GetRequiredService<IScopeRepository>();
-            Keyboard = ServiceProvider.GetRequiredService<IWindowsKeyboard>() as TestKeyboard;
+            Keyboard = (TestKeyboard)ServiceProvider.GetRequiredService<IWindowsKeyboard>();
         }
 
         // loadAsGamePack: the pack stands in for the game's own packs, as when AE loads the game's data

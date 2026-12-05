@@ -3,6 +3,7 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.GameFormats.Animation;
 using Test.TestingUtility.Shared;
+using Editors.AnimatioReTarget;
 
 namespace Test.AnimatioReTarget
 {
@@ -53,7 +54,7 @@ namespace Test.AnimatioReTarget
             if (s_runner != null)
                 return s_runner;
 
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new AnimationRetargetPlugin()]);
             runner.CreateCaContainer();
             var loader = (IPackFileContainerLoader)runner.ServiceProvider.GetService(typeof(IPackFileContainerLoader))!;
             foreach (var pack in new[] { "anim.pack", "anim2.pack", "anim_3.pack" })

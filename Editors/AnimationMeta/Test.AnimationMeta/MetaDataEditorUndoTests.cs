@@ -13,7 +13,7 @@ namespace Test.AnimationMeta
 
         static MetaDataEditorViewModel Open()
         {
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new AnimationMetaPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), true);
             return runner.CommandFactory.Create<OpenEditorCommand>()

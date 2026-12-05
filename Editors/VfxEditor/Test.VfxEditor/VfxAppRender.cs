@@ -50,7 +50,7 @@ namespace Test.VfxEditor
 
             foreach (var name in names)
             {
-                var runner = new AssetEditorTestRunner();
+                var runner = new AssetEditorTestRunner([new VfxEditorPlugin()]);
                 runner.CreateCaContainer();
                 var loader = runner.ServiceProvider.GetRequiredService<IPackFileContainerLoader>();
                 foreach (var pack in packs)

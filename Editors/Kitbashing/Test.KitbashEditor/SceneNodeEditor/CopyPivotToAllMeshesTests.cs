@@ -7,6 +7,7 @@ using Shared.Core.Commands;
 using Shared.Core.Events;
 using Test.KitbashEditor.LoadAndSave;
 using Test.TestingUtility.Shared;
+using Editors.KitbasherEditor;
 
 namespace Test.KitbashEditor.SceneNodeEditor
 {
@@ -15,7 +16,7 @@ namespace Test.KitbashEditor.SceneNodeEditor
         [Test]
         public void Undo_puts_back_each_meshes_own_pivot()
         {
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(TestFiles.KarlPackFile, true);
             var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute(TestFiles.RmvFilePathKarl) as KitbasherViewModel;

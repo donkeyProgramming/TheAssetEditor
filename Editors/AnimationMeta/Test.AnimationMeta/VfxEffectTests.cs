@@ -14,6 +14,7 @@ using Shared.GameFormats.AnimationMeta.Definitions;
 using Shared.GameFormats.AnimationMeta.Parsing;
 using Shared.GameFormats.RigidModel.Transforms;
 using Test.TestingUtility.Shared;
+using Editors.AnimationMeta;
 
 namespace Test.AnimationMeta
 {
@@ -38,7 +39,7 @@ namespace Test.AnimationMeta
         public void Setup()
         {
             // PackFileService is internal to Shared.Core; the runner's is the public way to an in-memory pack.
-            var runner = _runner = new AssetEditorTestRunner();
+            var runner = _runner = new AssetEditorTestRunner([new AnimationMetaPlugin()]);
             runner.CreateCaContainer();
             var pack = runner.CreateOutputPack();
             runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("vfx", PackFile.CreateFromBytes("test_smoke.xml", Utf16(Smoke)))]);

@@ -265,11 +265,22 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
 
 ### Phase 3 — Developer experience
 
-- [ ] Add `Samples/HelloEditor` to the .sln so CI builds it and contract breaks show up. It has a plugin class, a
-      file editor, a 3D editor built on `EditorHostBase`, a language file and tests.
-- [ ] `AssetEditorTestRunner` takes the plugins to load and boots core plus those only.
-- [ ] Write a developer guide in AiDocumentation, covering the contract, registration points, theme keys, testing
-      and versioning.
+- [x] Add `Samples/HelloEditor` to the .sln so CI builds it and contract breaks show up. It has a plugin class, a
+      file editor, a 3D editor built on `EditorHostBase`, a language file and tests. It also uses `AddMenuItem`
+      (a new Hello menu), `AddSettings` and `AddStartupTask`. The host doesn't reference it, so it isn't in the app,
+      and its tests check its own language files because `LanguageFilesTests` only covers built-in plugins. Adding
+      it showed that `split_language_files.py` gave the core Tools section keys to any plugin that names its own
+      section key, which is now fixed.
+- [x] `AssetEditorTestRunner` takes the plugins to load and boots core plus those only.
+      `new AssetEditorTestRunner([new CscEditorPlugin()])` also boots any plugin whose assembly the given ones
+      reference (such as Editors.Shared.Core's), dependencies first. The parameterless constructor still boots every
+      built-in plugin, and the E2E tests keep it. The ten editor and core test projects now boot only their own
+      plugin, or core alone. Nothing broke, so no editor needed a service from a plugin it doesn't reference. One VFX
+      test also boots the shared editors plugin, because it opens a `.xml.material` in the Text Editor.
+- [x] Write a developer guide in AiDocumentation, covering the contract, registration points, theme keys, testing
+      and versioning: [plugin-developer-guide.md](plugin-developer-guide.md). Writing it found two items in this
+      plan that aren't built: the help page URL, and the plugin's name and version in the exception report
+      (`PluginInfo` has only `Id` and `Name`). The guide lists both as not built.
 
 ### Phase 4 — Loading plugins from a folder
 

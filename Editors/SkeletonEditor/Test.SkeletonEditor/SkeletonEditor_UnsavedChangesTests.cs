@@ -35,7 +35,7 @@ namespace Test.SkeletonEditor
         [SetUp]
         public void Setup()
         {
-            _runner = new AssetEditorTestRunner();
+            _runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
             _runner.CreateCaContainer();
             _editors = (EditorManager)_runner.ServiceProvider.GetRequiredService<IEditorManager>();
             _asked = 0;

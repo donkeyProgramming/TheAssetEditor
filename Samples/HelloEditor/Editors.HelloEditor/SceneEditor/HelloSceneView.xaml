@@ -1,0 +1,19 @@
+<UserControl x:Class="Editors.HelloEditor.SceneEditor.HelloSceneView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"
+             mc:Ignorable="d"
+             d:DesignHeight="450" d:DesignWidth="300">
+    <!-- The panel beside the 3D view. Its DataContext is the tab's HelloSceneViewModel. -->
+    <StackPanel Margin="5">
+        <Label Content="{loc:Loc MenuBar.Tools.Hello_Scene_Editor}" FontSize="18" FontWeight="Bold"/>
+        <Label Content="{loc:Loc Hello.Scene.CubeSize}"/>
+        <DockPanel>
+            <TextBlock DockPanel.Dock="Right" Width="40" Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding CubeSize, StringFormat=0.0}"/>
+            <Slider Minimum="0.1" Maximum="5" Value="{Binding CubeSize}"/>
+        </DockPanel>
+        <Button Margin="0,10,0,0" Content="{loc:Loc Hello.Scene.ResetCamera}" Command="{Binding ResetCameraCommand}"/>
+    </StackPanel>
+</UserControl>

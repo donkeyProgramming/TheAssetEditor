@@ -2,6 +2,7 @@ using System.IO;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Test.TestingUtility.Shared;
+using Editors.VfxEditor;
 
 namespace Test.VfxEditor
 {
@@ -13,7 +14,7 @@ namespace Test.VfxEditor
             var dataFolder = Environment.GetEnvironmentVariable("WH3_DATA");
             Assume.That(dataFolder != null && Directory.Exists(dataFolder), "set WH3_DATA");
 
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new VfxEditorPlugin()]);
             runner.CreateCaContainer();
             var loader = (IPackFileContainerLoader)runner.ServiceProvider.GetService(typeof(IPackFileContainerLoader))!;
             var container = runner.PackFileService.AddContainer(

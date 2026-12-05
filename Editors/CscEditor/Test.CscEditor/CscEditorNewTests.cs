@@ -15,7 +15,7 @@ namespace Test.CscEditor
         [Test]
         public void New_is_unsaved_and_the_first_save_asks_where()
         {
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new CscEditorPlugin()]);
             runner.CreateOutputPack();
             runner.Dialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
                 .Returns(new SaveDialogResult(true, null, @"composite_scene\my_scene.csc"));

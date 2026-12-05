@@ -4,6 +4,7 @@ using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Test.TestingUtility.Shared;
+using Editors.KitbasherEditor;
 
 namespace Test.KitbashEditor.LoadAndSave
 {
@@ -14,7 +15,7 @@ namespace Test.KitbashEditor.LoadAndSave
         [Test]
         public void Warhammer3Decal_OpensWithoutMeshes()
         {
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
             runner.CreateCaContainer();
             var pack = runner.CreateOutputPack();
             var file = PackFile.CreateFromBytes("chd_coal_decal_01.rigid_model_v2", RmvTestFiles.BuildWarhammer3Decal("rigidmodels/decals/chd/chd_coal_decal_01"));

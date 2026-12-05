@@ -13,6 +13,7 @@ using Shared.Ui.Editors.BoneMapping;
 using Test.KitbashEditor.LoadAndSave;
 using Test.TestingUtility.Shared;
 using Shared.Core.Commands;
+using Editors.KitbasherEditor;
 
 namespace Test.KitbashEditor.MeshFitter
 {
@@ -25,7 +26,7 @@ namespace Test.KitbashEditor.MeshFitter
         {
             return;
 
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(TestFiles.KarlPackFile, true);
 

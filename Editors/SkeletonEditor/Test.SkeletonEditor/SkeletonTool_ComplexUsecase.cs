@@ -26,7 +26,7 @@ namespace Test.SkeletonEditor
         [Test]
         public void IntegrationTest_0()
         {
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(_inputPackFileKarl, true);
 
@@ -47,7 +47,7 @@ namespace Test.SkeletonEditor
         [Test]
         public void OpenTechSkeleton_SameNameAsVanillaSkeleton_LoadsTechSkeleton()
         {
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(_inputPackFileKarl, true)!;
 

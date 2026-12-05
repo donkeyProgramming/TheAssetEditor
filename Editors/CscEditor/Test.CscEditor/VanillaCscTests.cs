@@ -3,6 +3,7 @@ using Editors.CscEditor.ViewModels;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Test.TestingUtility.Shared;
+using Editors.CscEditor;
 
 namespace Test.CscEditor
 {
@@ -16,7 +17,7 @@ namespace Test.CscEditor
             var dataFolder = Environment.GetEnvironmentVariable("WH3_DATA");
             Assume.That(dataFolder != null && Directory.Exists(dataFolder), "set WH3_DATA");
 
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new CscEditorPlugin()]);
             runner.CreateCaContainer();
             var loader = (IPackFileContainerLoader)runner.ServiceProvider.GetService(typeof(IPackFileContainerLoader))!;
             var files = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);

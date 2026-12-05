@@ -16,7 +16,7 @@ namespace Test.AnimationMeta
         [TestCase(true)]
         public void TheAnswer_DecidesWhetherThePackAndItsEditorsClose(bool answer)
         {
-            var runner = new AssetEditorTestRunner();
+            var runner = new AssetEditorTestRunner([new AnimationMetaPlugin()]);
             runner.CreateCaContainer();
             runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), false);
             var file = runner.PackFileService.FindFile(@"animations/battle/humanoid17/throt_whip_catcher/attacks/hu17_whip_catcher_attack_05.anm.meta")!;
