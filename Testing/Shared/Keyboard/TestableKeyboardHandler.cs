@@ -22,21 +22,4 @@ namespace Test.TestingUtility.Keyboard
         public bool OnKeyReleased(Key key, Key systemKey, ModifierKeys modifierKeys)
             => _hotkeys.TriggerCommand(key, modifierKeys);
     }
-
-    /// <summary>
-    /// Factory helpers for creating keyboard-related test doubles.
-    /// </summary>
-    public static class KeyboardHandlerHelper
-    {
-        /// <summary>
-        /// Creates a <see cref="TestableKeyboardHandler"/> wired to the supplied
-        /// <paramref name="action"/> through a fresh <see cref="ActionHotkeyHandler"/>.
-        /// </summary>
-        public static IKeyboardHandler CreateForAction(MenuAction action)
-        {
-            var hotkeyHandler = new ActionHotkeyHandler();
-            hotkeyHandler.Register(action);
-            return new TestableKeyboardHandler(hotkeyHandler);
-        }
-    }
 }
