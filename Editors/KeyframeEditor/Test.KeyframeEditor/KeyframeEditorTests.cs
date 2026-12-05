@@ -20,13 +20,34 @@ namespace Test.KeyframeEditor
         const string RiderAnimation = @"animations\battle\humanoid01\rider\horse01\spear_and_shield\stand\hu1_hr1_sps_rider1_stand_01.anim";
         const string IdleAnimation = @"animations\battle\humanoid01\rider\horse01\spear_and_shield\stand\hu1_hr1_sps_rider1_stand_idle_01.anim";
 
-        static (AnimationKeyframeEditorViewModel Editor, SceneObject Rider, AnimationPlayerViewModel Controls) Open()
+        // The runners this test started, disposed once it ends
+        readonly List<AssetEditorTestRunner> _runners = [];
+
+        [TearDown]
+        public void DisposeRunners()
+        {
+            foreach (var runner in _runners)
+                runner.Dispose();
+            _runners.Clear();
+        }
+
+        // The Keyframe Editor on the vanilla rider mesh, playing the rider animation unless withAnimation is false
+        (AssetEditorTestRunner Runner, AnimationKeyframeEditorViewModel Editor, SceneObjectEditor SceneObjectEditor) OpenOnRider(bool withAnimation = true)
         {
             var runner = VanillaRiders.Load(new KeyframeEditorPlugin());
+            _runners.Add(runner);
             var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(KeyframeEditorPlugin.KeyframeEditor);
             var sceneObjectEditor = runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
             sceneObjectEditor.SetMesh(editor.Rider, runner.PackFileService.FindFile(RiderMesh)!);
-            sceneObjectEditor.SetAnimation(editor.Rider, RiderAnimation);
+            if (withAnimation)
+                sceneObjectEditor.SetAnimation(editor.Rider, RiderAnimation);
+            return (runner, editor, sceneObjectEditor);
+        }
+
+        // As OpenOnRider, with the controls under the viewport turned on
+        (AnimationKeyframeEditorViewModel Editor, SceneObject Rider, AnimationPlayerViewModel Controls) Open()
+        {
+            var (runner, editor, _) = OpenOnRider();
             var controls = runner.GetRequiredServiceInCurrentEditorScope<AnimationPlayerViewModel>();
             controls.IsEnabled.Value = true;
             return (editor, editor.Rider, controls);
@@ -156,11 +177,7 @@ namespace Test.KeyframeEditor
         [Test]
         public void LoadingAMountAnimationLeavesTheRiderEditAlone()
         {
-            var runner = VanillaRiders.Load(new KeyframeEditorPlugin());
-            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(KeyframeEditorPlugin.KeyframeEditor);
-            var sceneObjectEditor = runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
-            sceneObjectEditor.SetMesh(editor.Rider, runner.PackFileService.FindFile(RiderMesh)!);
-            sceneObjectEditor.SetAnimation(editor.Rider, RiderAnimation);
+            var (runner, editor, sceneObjectEditor) = OpenOnRider();
             var riderDuration = editor.Rider.AnimationClip.PlayTimeInSec;
 
             editor.FramesDurationInSeconds = "2";
@@ -182,12 +199,8 @@ namespace Test.KeyframeEditor
         [Test]
         public void BrowsingToAMeshWithAnotherSkeletonAsksBeforeDroppingTheEdits()
         {
-            var runner = VanillaRiders.Load(new KeyframeEditorPlugin());
-            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(KeyframeEditorPlugin.KeyframeEditor);
-            var sceneObjectEditor = runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
+            var (runner, editor, sceneObjectEditor) = OpenOnRider();
             var rider = editor.Rider;
-            sceneObjectEditor.SetMesh(rider, runner.PackFileService.FindFile(RiderMesh)!);
-            sceneObjectEditor.SetAnimation(rider, RiderAnimation);
             rider.Player.CurrentFrame = 2;
             editor.DuplicateFrame();
             var clip = rider.AnimationClip;
@@ -226,11 +239,7 @@ namespace Test.KeyframeEditor
         [Test]
         public void ClickingNearAJointSelectsItsBoneAndTheLabelNamesIt()
         {
-            var runner = VanillaRiders.Load(new KeyframeEditorPlugin());
-            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(KeyframeEditorPlugin.KeyframeEditor);
-            var sceneObjectEditor = runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
-            sceneObjectEditor.SetMesh(editor.Rider, runner.PackFileService.FindFile(RiderMesh)!);
-            sceneObjectEditor.SetAnimation(editor.Rider, RiderAnimation);
+            var (runner, editor, sceneObjectEditor) = OpenOnRider();
             Assert.That(editor.SelectedBonesText.Value, Is.EqualTo("bone selection is off, click Select bones"));
 
             var controls = runner.GetRequiredServiceInCurrentEditorScope<AnimationPlayerViewModel>();
@@ -288,11 +297,7 @@ namespace Test.KeyframeEditor
         [Test]
         public void MovingABoneWorksAfterSelectBonesIsClickedAgain()
         {
-            var runner = VanillaRiders.Load(new KeyframeEditorPlugin());
-            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(KeyframeEditorPlugin.KeyframeEditor);
-            var sceneObjectEditor = runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
-            sceneObjectEditor.SetMesh(editor.Rider, runner.PackFileService.FindFile(RiderMesh)!);
-            sceneObjectEditor.SetAnimation(editor.Rider, RiderAnimation);
+            var (_, editor, sceneObjectEditor) = OpenOnRider();
 
             // The first Select bones, then back out of bone mode, then a second one: a new selection state
             editor.EnterSelectMode();
@@ -325,10 +330,7 @@ namespace Test.KeyframeEditor
         [Test]
         public void EditingIsGreyedOutUntilThereIsAnAnimation()
         {
-            var runner = VanillaRiders.Load(new KeyframeEditorPlugin());
-            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(KeyframeEditorPlugin.KeyframeEditor);
-            var sceneObjectEditor = runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
-            sceneObjectEditor.SetMesh(editor.Rider, runner.PackFileService.FindFile(RiderMesh)!);
+            var (_, editor, sceneObjectEditor) = OpenOnRider(withAnimation: false);
             Assert.That(editor.HasAnimation.Value, Is.False);
 
             editor.EnterSelectMode();
