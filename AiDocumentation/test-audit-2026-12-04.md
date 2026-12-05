@@ -2,12 +2,12 @@
 
 Read-only audit by four agents, one per area. Findings are from reading the code unless marked.
 
-Fixed on branch test-audit-fixes (2026-12-05), except for the items each fix commit says it left; see `git log` there. Still open:
-- MeshFitter_EndToEndTests is [Ignore]d: with its early `return;` gone it fails (fitted bounding box 1.30 -> 2.16). Fitter or expectation, not yet known.
-- PngToNormalDds / PngToMaterialDds still copy through `new Bitmap(image)`, the premultiplied-alpha shift fixed in the PNG exporters.
-- Reflection left in CscSaveFailureTests, CscGizmoDragTests, MouseMiddleClickTests and the SelectionManagerTests Draw tests.
-- Test.Audio still shares its folder with Editors.Audio; ESF/CSC format tests still in Test.CscEditor; Gltf tests still rebuild the Karl pack per test.
-- Runners returned from helpers as tuples (VanillaRiders, ThrotSuperView, LoadAndSaveBase...) aren't disposed.
+All fixed (2026-12-05); the commits say why each was fixed the way it was. Left on purpose:
+- MouseMiddleClickTests reads WPF's internal handler list: a simulated click can't tell one handler from two, and two is the v0.79 double-close bug.
+- SelectionManagerTests' Draw tests still build RenderEngineComponent by hand; Draw needs GPU render items. The logic is tested through PickSampleIndices / ClampSampleIndices.
+- VanillaAnimations keeps one static runner for the whole run, deliberately.
+- "Gltf tests rebuild the Karl pack per test" turned out not to matter: sharing it saved nothing measurable (most time is in two import tests).
+- SystemFolderContainer's `_suppressWatcher` has no test that fails without it, because it is redundant: the 300 ms debounce and the on-disk comparison already ignore AE's own writes. Production code left as is.
 
 Status:
 - Shared.CoreTest, ByteParsingTest, Shared.UiTest, Testing\Shared, CI: done (below)
