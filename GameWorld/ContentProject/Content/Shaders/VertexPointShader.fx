@@ -1,5 +1,5 @@
 // Vertex point shader for rendering edit mode vertices as camera-facing circular points.
-// Based on Blender's overlay_edit_mesh_vert.glsl approach.
+// Based on Blender's overlay_edit_mesh_vert.glsl approach, plus a light outline ring.
 // Renders instanced quads as billboarded circles with Z-bias for selected vertices.
 
 #if OPENGL
@@ -77,8 +77,12 @@ VSOutput VertexPointVS(VSInput input, VSInstanceInput instance)
     return output;
 }
 
-// Pixel shader: circle clipping with anti-aliasing
-// Blender 3D viewport style: solid circle with AA edge, no outline ring
+// Light ring drawn around every point. Unselected points are black, and without
+// the ring they vanish on dark textures (issue #404); it also keeps selected
+// points readable on light ones.
+static const float3 OutlineColour = float3(0.9, 0.9, 0.9);
+
+// Pixel shader: circle clipping with anti-aliasing, coloured centre, light ring
 float4 VertexPointPS(VSOutput input) : COLOR0
 {
     // Distance from center (0.5, 0.5) in UV space
@@ -92,8 +96,11 @@ float4 VertexPointPS(VSOutput input) : COLOR0
     // Anti-aliased outer edge using smoothstep
     float alpha = smoothstep(0.5, 0.42, dist);
 
-    // Solid circle with AA edge (Blender 3D viewport style - no outline ring)
-    return float4(input.Color.rgb, alpha);
+    // Centre in the vertex colour, blending into the ring towards the edge
+    float ring = smoothstep(0.28, 0.34, dist);
+    float3 colour = lerp(input.Color.rgb, OutlineColour, ring);
+
+    return float4(colour, alpha);
 }
 
 technique VertexPoint
