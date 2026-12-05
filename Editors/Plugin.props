@@ -1,0 +1,122 @@
+<Project>
+
+  <!-- Builds a project as a folder plugin. Import it from the plugin's csproj and set PluginId:
+
+         <PropertyGroup>
+           <PluginId>hello</PluginId>                  required: the same id as the plugin class's PluginInfo.Id
+           <PluginName>Hello Editor</PluginName>       optional: defaults to the AssemblyName
+           <Version>1.2.0</Version>                    optional: the plugin's version, 1.0.0 by default
+           <PluginDependsOn>audio;kitbash</PluginDependsOn>   optional: ids of plugins it needs loaded first
+         </PropertyGroup>
+         <Import Project="..\..\Editors\Plugin.props" />
+
+       It then
+       - doesn't copy referenced projects into the output. They're AssetEditor's own assemblies (Shared.*, GameWorld.Core,
+         the built-in editors), which the host already has, or another plugin's. Set Private="true" on a
+         ProjectReference to a library that only this plugin uses.
+       - copies the plugin's NuGet packages, except those AssetEditor already has: any package named in the host's
+         obj\project.assets.json, which includes everything the referenced core projects bring. The host's copy of
+         those loads first anyway. If the host hasn't been restored (building the plugin project on its own, before
+         anything else), every package is copied, which is harmless but bigger.
+       - writes plugin.json (Shared.Core.Plugins.PluginManifest) beside the DLL, with the AssetEditor version it was
+         built against, read from AssetEditor.csproj.
+       - copies the output to <repo>\DevPlugins\<PluginId>\. The "AssetEditor (dev plugins)" launch profile loads plugins
+         from there. Set CopyToDevPlugins to false to skip the copy.
+
+       A plugin's referenced projects may come from another plugin: that plugin's own NuGet packages are copied here
+       too. -->
+
+  <PropertyGroup>
+    <CopyToDevPlugins Condition="'$(CopyToDevPlugins)' == ''">true</CopyToDevPlugins>
+    <_AssetEditorRepoRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..'))\</_AssetEditorRepoRoot>
+    <_AssetEditorHostProject>$(_AssetEditorRepoRoot)AssetEditor\AssetEditor.csproj</_AssetEditorHostProject>
+    <DevPluginsDirectory Condition="'$(DevPluginsDirectory)' == ''">$(_AssetEditorRepoRoot)DevPlugins\</DevPluginsDirectory>
+    <_AssetEditorHostAssetsFile>$(_AssetEditorRepoRoot)AssetEditor\obj\project.assets.json</_AssetEditorHostAssetsFile>
+    <!-- A class library copies no NuGet packages by default; a plugin needs its private ones beside it -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemDefinitionGroup>
+    <ProjectReference>
+      <Private>false</Private>
+    </ProjectReference>
+  </ItemDefinitionGroup>
+
+  <Target Name="CheckPluginId" BeforeTargets="CoreCompile">
+    <Error Condition="'$(PluginId)' == ''" Text="$(MSBuildProjectName) imports Editors\Plugin.props but doesn't set PluginId. Set it to the same id as the plugin class's PluginInfo.Id." />
+  </Target>
+
+  <!-- Drops the packages the host already has from what's copied to the output. The assets file names each package
+       as "<id>/<version>", so a package is the host's if that file contains "<id>/. -->
+  <Target Name="RemoveHostPackagesFromPluginOutput" AfterTargets="ResolvePackageAssets" BeforeTargets="ResolveLockFileCopyLocalFiles"
+          Condition="Exists('$(_AssetEditorHostAssetsFile)')">
+    <PropertyGroup>
+      <_AssetEditorHostAssets>$([System.IO.File]::ReadAllText('$(_AssetEditorHostAssetsFile)').ToLowerInvariant())</_AssetEditorHostAssets>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PluginHostPackageItem Include="@(RuntimeCopyLocalItems);@(NativeCopyLocalItems);@(ResourceCopyLocalItems);@(RuntimeTargetsCopyLocalItems)"
+                              Condition="'%(NuGetPackageId)' != '' And $(_AssetEditorHostAssets.Contains('&quot;$([System.String]::Copy('%(NuGetPackageId)').ToLowerInvariant())/'))" />
+      <RuntimeCopyLocalItems Remove="@(_PluginHostPackageItem)" />
+      <NativeCopyLocalItems Remove="@(_PluginHostPackageItem)" />
+      <ResourceCopyLocalItems Remove="@(_PluginHostPackageItem)" />
+      <RuntimeTargetsCopyLocalItems Remove="@(_PluginHostPackageItem)" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_AssetEditorHostAssets />
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="WritePluginManifest" AfterTargets="CopyFilesToOutputDirectory" Condition="'$(PluginId)' != ''">
+    <XmlPeek XmlInputPath="$(_AssetEditorHostProject)" Query="/Project/PropertyGroup/Version/text()">
+      <Output TaskParameter="Result" PropertyName="_PluginHostVersion" />
+    </XmlPeek>
+    <Error Condition="'$(_PluginHostVersion)' == ''" Text="Couldn't read the Version of $(_AssetEditorHostProject) for plugin.json." />
+
+    <PropertyGroup>
+      <_PluginManifestName Condition="'$(PluginName)' != ''">$(PluginName)</_PluginManifestName>
+      <_PluginManifestName Condition="'$(PluginName)' == ''">$(AssemblyName)</_PluginManifestName>
+      <_PluginManifestPath>$(OutDir)plugin.json</_PluginManifestPath>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PluginDependency Include="$(PluginDependsOn)" />
+      <_PluginDependency>
+        <Json>&quot;$([System.String]::Copy('%(Identity)').Trim().Replace('\', '\\').Replace('&quot;', '\&quot;'))&quot;</Json>
+      </_PluginDependency>
+    </ItemGroup>
+    <PropertyGroup>
+      <_PluginDependsOnJson>@(_PluginDependency->'%(Json)', ', ')</_PluginDependsOnJson>
+      <_PluginJson>{
+  "id": "$(PluginId.Trim().Replace('\', '\\').Replace('&quot;', '\&quot;'))",
+  "name": "$(_PluginManifestName.Replace('\', '\\').Replace('&quot;', '\&quot;'))",
+  "version": "$(Version.Replace('\', '\\').Replace('&quot;', '\&quot;'))",
+  "assetEditorVersion": "$(_PluginHostVersion.Trim())",
+  "entryAssembly": "$(TargetFileName.Replace('\', '\\').Replace('&quot;', '\&quot;'))",
+  "dependsOn": [$(_PluginDependsOnJson)]
+}</_PluginJson>
+    </PropertyGroup>
+
+    <WriteLinesToFile File="$(_PluginManifestPath)" Lines="$([MSBuild]::Escape($(_PluginJson)))" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <FileWrites Include="$(_PluginManifestPath)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Mirrors the output folder into DevPlugins\<PluginId>\: copies it, then deletes what the output doesn't have, such
+       as a file an older build left. It runs after Build, so after IncrementalClean has removed the files older builds
+       left in the output folder (before Plugin.props, that was every core DLL). A running AssetEditor holds the
+       plugin's DLL open, so a failed copy or delete is a warning, not a broken build. -->
+  <Target Name="CopyToDevPlugins" AfterTargets="Build" Condition="'$(PluginId)' != '' And '$(CopyToDevPlugins)' == 'true'">
+    <PropertyGroup>
+      <_DevPluginFolder>$([System.IO.Path]::GetFullPath('$(DevPluginsDirectory)$(PluginId)\'))</_DevPluginFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <_PluginOutputFile Include="$(OutDir)**\*" />
+      <_DevPluginExpectedFile Include="@(_PluginOutputFile->'$(_DevPluginFolder)%(RecursiveDir)%(Filename)%(Extension)')" />
+      <_DevPluginStaleFile Include="$(_DevPluginFolder)**\*" Exclude="@(_DevPluginExpectedFile)" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PluginOutputFile)" DestinationFiles="@(_DevPluginExpectedFile)"
+          SkipUnchangedFiles="true" Retries="0" ContinueOnError="WarnAndContinue" />
+    <Delete Files="@(_DevPluginStaleFile)" ContinueOnError="WarnAndContinue" />
+  </Target>
+
+</Project>

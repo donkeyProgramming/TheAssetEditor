@@ -128,10 +128,8 @@ namespace AssetEditor.ViewModels
 
         [RelayCommand] private static void OpenAssetEditorFolder() => Process.Start("explorer.exe", DirectoryHelper.ApplicationDirectory);
 
-        [RelayCommand] private static void ClearAssetEditorFolder()
-        {
-            try { Directory.Delete(DirectoryHelper.ApplicationDirectory, true); } catch { }
-        }
+        // Keeps the Plugins folder, so the user's installed plugins survive
+        [RelayCommand] private static void ClearAssetEditorFolder() => ApplicationFolderCleaner.Clear(DirectoryHelper.ApplicationDirectory);
 
         [RelayCommand] private void TogglePackFileExplorer() => _uiCommandFactory.Create<TogglePackFileExplorerCommand>().Execute();
 

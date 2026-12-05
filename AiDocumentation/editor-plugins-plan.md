@@ -145,7 +145,7 @@ The English name passed to `AddEditor` is a fallback. The menu and the "which ed
 - Built-in editors keep their enum names as IDs (`"Kitbash_Editor"`), so the `MenuBar.Tools.<id>` keys and test
   expectations don't change.
 - Each plugin exposes its IDs as static fields.
-- A duplicate ID disables the second plugin instead of stopping startup (Phase 4; until then it stops startup).
+- A duplicate ID fails the second plugin, which is rolled back, instead of stopping startup (Phase 4).
 
 ### What a plugin registers
 
@@ -284,18 +284,57 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
 
 ### Phase 4 — Loading plugins from a folder
 
-- [ ] Start with a spike, which can be done any time earlier. Drop a sample plugin with a XAML view, a DI service
+- [x] Start with a spike, which can be done any time earlier. Drop a sample plugin with a XAML view, a DI service
       and a 3D component beside a published single-file build. Confirm it binds to the core assemblies inside the
       exe and its XAML loads. The rest of this phase and Phase 5 depend on this.
-- [ ] `Editors/Plugin.props`: plugin projects reference core projects without copying them, generate
-      `plugin.json`, and copy their build to the dev plugins folder.
-- [ ] Loader: plugin folders, `plugin.json`, dependency order, the built-for version, failure isolation, and a
-      warning when a plugin replaces a core service. Until this lands, a duplicate editor id stops startup
-      (`EditorDatabase.Register` throws), and a duplicate `PluginInfo` id is only caught by
-      `BuiltInPluginsTests`. To disable just the second plugin, the check has to move before the service
-      provider is built, since by then its services are already registered.
-- [ ] Settings > Plugins, with each plugin's enabled state saved in settings.
-- [ ] Clear AssetEditor folder leaves the `Plugins` folder alone.
+      Done 2026-12-03 with throwaway code: a host hook that `Assembly.LoadFrom`s one DLL, and a dev config in
+      HelloEditor that opened both of its editors and reported what loaded. The published single-file exe loaded
+      `Editors.HelloEditor.dll` from another folder into the default load context. Its references to Shared.Core,
+      Editors.Shared.Core and the rest bound to the copies inside the exe (`Location` is empty), and a later
+      `Assembly.Load("Editors.HelloEditor")` by name returned the loaded copy. Both editors opened, the 3D tab's XAML
+      panel was in the visual tree, `HelloCubeComponent` drew (154 frames in 8 s), and the Hello menu and the tab
+      names came from the plugin's own language file. With the plugin's whole bin folder dropped in, its own copies
+      of the core DLLs were ignored, because the bundled ones are found first. So the loader only loads the
+      entry DLL, and copies of core assemblies beside it are harmless dead weight.
+- [x] `Editors/Plugin.props`: plugin projects reference core projects without copying them, generate
+      `plugin.json`, and copy their build to the dev plugins folder. A plugin csproj sets `PluginId` (and optionally
+      `PluginName`, `Version`, `PluginDependsOn`) and imports it. `ProjectReference`s default to `Private=false`.
+      NuGet packages are copied (a class library copies none by default) except those named in the host's
+      `obj/project.assets.json`, so the folder holds only the plugin's private packages. `plugin.json` takes the AE
+      version from `<Version>` in `AssetEditor.csproj`. The build is copied to `DevPlugins/<PluginId>/` (gitignored),
+      which the `AssetEditor (dev plugins)` launch profile puts in `ASSETEDITOR_PLUGIN_PATHS`. HelloEditor is built
+      with it, and its folder holds only `Editors.HelloEditor.dll`, `.pdb`, `.deps.json` and `plugin.json`, which
+      `HelloPluginManifestTests` checks.
+- [x] Loader: plugin folders, `plugin.json`, dependency order, the built-for version, failure isolation, and a
+      warning when a plugin replaces a core service. `AssetEditor/Services/Plugins`: `PluginDiscovery` finds the
+      folders (`ASSETEDITOR_PLUGIN_PATHS` first, a relative entry being relative to the exe's folder, then
+      `%USERPROFILE%\AssetEditor\Plugins`) and reads `DisabledPlugins` from the settings file before the services
+      are built. `PluginLoader` registers every plugin, built-in ones too, on its own: it snapshots the service
+      collection, and if the plugin throws, or reuses a plugin id or an editor id, it restores the snapshot exactly
+      and records the plugin as Failed. Folder plugins come after the built-in ones, each after its `dependsOn`; a
+      missing, failed or turned-off dependency, or a cycle, keeps a plugin out. A folder plugin whose DLL name is
+      already loaded fails, since the default load context holds one assembly per name.
+      `FolderPluginAssemblies` loads the entry DLL into the default context, with an `AssemblyDependencyResolver`
+      per plugin for its private and native dependencies. The `PluginCatalog` singleton lists every plugin and what
+      became of it. A plugin that registers a service core registers once, other than core's own registration of
+      it, or removes one of core's, loads with a warning; adding to the lists core reads (3D components, dev
+      configs, context menus, menu items, startup tasks and so on) doesn't count. The first run of that check
+      flagged the BMD editor's `AddScoped<SelectionManager>()`, which repeats core's own registration, so identical
+      registrations aren't flagged. `AssetEditorTestRunner` loads no folder plugin unless asked
+      (`WithFolderPlugins`) and throws if any plugin fails. `FolderPluginTests` (E2E) loads the HelloEditor build
+      from a temporary Plugins folder.
+- [x] Settings > Plugins, with each plugin's enabled state saved in settings. A Plugins section at the end of the
+      Settings window lists every `PluginRecord` in the `PluginCatalog`: name, version, built-for version, source
+      (Built-in, or the last two folders with the full path as tooltip), and status with its message and warnings
+      under it. Folder plugins have a checkbox that writes `ApplicationSettings.DisabledPlugins` on Save. Built-in
+      ones show checked and can't be changed until Phase 5. A line saying changes apply on restart appears once a
+      checkbox differs from startup, and one plain line says plugins have the same access as AE. The window now
+      stops at the screen's height, scrolls and opens centred, because the list made it taller than a 1080p screen
+      and Windows' default placement put the Save button off the bottom.
+      `PluginListViewModelTests` (E2E) covers it.
+- [x] Clear AssetEditor folder leaves the `Plugins` folder alone. `ApplicationFolderCleaner` deletes each entry
+      of `%USERPROFILE%\AssetEditor` except `Plugins`, and skips what it can't delete, such as the open log file.
+      Before, one locked file stopped the delete partway through, silently.
 
 ### Phase 5 — All editors as plugins
 
@@ -313,5 +352,8 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
 - Plugins effectively depend on about 1,500 public types across Shared.*, GameWorld.Core and
   Editors.Shared.Core, with no stability promise. Plugins built outside upstream will need a rebuild most
   releases. The design contains the breakage rather than preventing it.
-- Loading WPF plugins into a single-file build stays unverified until the Phase 4 spike.
+- The Phase 4 spike showed WPF plugins load into a single-file build. Two assemblies with the same simple name
+  can't both load into the default load context, so two plugins can't ship an entry DLL of the same name.
+- Core assemblies all have version 1.0.0.0, so a plugin built against another AE version always binds. A
+  member it uses that's gone fails only when that code first runs (`MissingMethodException`), not at load.
 - Plugins run with the user's full access; .NET has no sandbox.

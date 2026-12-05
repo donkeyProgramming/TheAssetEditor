@@ -11,6 +11,10 @@ namespace AssetEditor.Views.Settings
         public SettingsWindow()
         {
             InitializeComponent();
+
+            // Fits the window on the screen; the settings scroll above the Save button. The XAML centres it, so a window
+            // this tall isn't placed down and to the right of the last one, with the Save button off the screen.
+            MaxHeight = SystemParameters.WorkArea.Height;
         }
 
         private void Button_Click(object sender, RoutedEventArgs e)

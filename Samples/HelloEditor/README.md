@@ -9,6 +9,9 @@ A sample plugin to copy when starting a new editor. It has:
 - `Test.HelloEditor/`: tests that boot core plus this plugin only.
 
 The sample is in `AssetEditor.sln`, so CI builds and tests it, but `AssetEditor.csproj` doesn't reference it, so it
-isn't part of the app. To try it in the app, add a `ProjectReference` to it in `AssetEditor.csproj`.
+isn't part of the app. It's built as a folder plugin with `Editors/Plugin.props`: each build writes `plugin.json` beside
+the DLL and copies the plugin to `DevPlugins/hello/` at the repo root. To try it in the app, start AssetEditor with the
+`AssetEditor (dev plugins)` launch profile, which loads the plugins in `DevPlugins`, or add a `ProjectReference` to
+it in `AssetEditor.csproj` to bundle it.
 
 See [AiDocumentation/plugin-developer-guide.md](../../AiDocumentation/plugin-developer-guide.md).

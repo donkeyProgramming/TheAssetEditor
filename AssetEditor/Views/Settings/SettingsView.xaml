@@ -31,6 +31,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0">
@@ -187,6 +188,67 @@
 
             <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc SettingsWindow.BackupPacksOnFirstSave}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.BackupPacksOnFirstSaveTooltip}"/>
             <CheckBox Grid.Row="3" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding BackupPacksOnFirstSave, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" IsEnabled="{Binding EnableDirectPackEditing}" ToolTip="{loc:Loc SettingsWindow.BackupPacksOnFirstSaveTooltip}"/>
+        </Grid>
+
+        <!-- Every plugin found at startup. Folder plugins can be turned off from the next start; built-in ones can't yet. -->
+        <Grid Grid.Row="4" DataContext="{Binding PluginList}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Text="{loc:Loc SettingsWindow.Plugins}" Margin="5, 10, 0, 0" FontSize="15"/>
+            <Separator Grid.Row="1" Height="1" Margin="5, 5, 10, 10"/>
+            <TextBlock Grid.Row="2" Text="{loc:Loc SettingsWindow.Plugins.AccessNote}" Margin="5, 0, 0, 5" TextWrapping="Wrap"/>
+
+            <DataGrid Grid.Row="3" ItemsSource="{Binding Plugins}" AutoGenerateColumns="False" IsReadOnly="True"
+                      CanUserAddRows="False" CanUserDeleteRows="False" CanUserReorderColumns="False" CanUserResizeRows="False"
+                      HeadersVisibility="Column" GridLinesVisibility="None" SelectionMode="Single"
+                      Width="830" MaxHeight="200" HorizontalAlignment="Left" Margin="5, 0, 0, 5">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="{loc:Loc SettingsWindow.Plugins.Enabled}" Width="Auto">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanToggle}"
+                                          HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0, 2, 0, 0"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="{loc:Loc SettingsWindow.Plugins.Name}" Width="190">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" ToolTip="{Binding Id}" TextTrimming="CharacterEllipsis" Margin="2"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="{loc:Loc SettingsWindow.Plugins.Version}" Binding="{Binding Version}" Width="70"/>
+                    <DataGridTextColumn Header="{loc:Loc SettingsWindow.Plugins.BuiltFor}" Binding="{Binding BuiltForVersion}" Width="70"/>
+                    <DataGridTemplateColumn Header="{loc:Loc SettingsWindow.Plugins.Source}" Width="160">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Source}" ToolTip="{Binding SourceToolTip}" TextTrimming="CharacterEllipsis" Margin="2"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="{loc:Loc SettingsWindow.Plugins.Status}" Width="*">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="2">
+                                    <TextBlock Text="{Binding Status}"/>
+                                    <TextBlock Text="{Binding Details}" TextWrapping="Wrap" Foreground="{DynamicResource ABrush.Foreground.Deeper}"
+                                               Visibility="{Binding Details, Converter={StaticResource NullToVisibilityConverter}}"/>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <TextBlock Grid.Row="4" Text="{loc:Loc SettingsWindow.Plugins.RestartNote}" Margin="5, 0, 0, 5"
+                       Visibility="{Binding HasChanges, Converter={StaticResource BoolToCollapsedConverter}}"/>
         </Grid>
 
     </Grid>

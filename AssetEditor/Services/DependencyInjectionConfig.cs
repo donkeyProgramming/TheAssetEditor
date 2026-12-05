@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using AssetEditor.Services.Plugins;
+using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
 using Shared.Core.Misc;
 using Shared.Core.Plugins;
@@ -11,13 +12,21 @@ namespace AssetEditor.Services
     {
         private readonly DependencyContainer[] _coreContainers;
         private readonly DependencyContainer _hostContainer = new DependencyInjectionContainer();
-        private readonly List<EditorInfo> _editors = [];
         private readonly IReadOnlyList<AssetEditorPlugin>? _plugins;
+        private readonly IReadOnlyList<string> _pluginSearchPaths;
+        private readonly IReadOnlySet<string> _disabledPlugins;
+        private PluginLoader? _loader;
 
-        /// <param name="plugins">The plugins to register, in order. Null registers every built-in plugin.</param>
-        public DependencyInjectionConfig(bool loadResources = true, IReadOnlyList<AssetEditorPlugin>? plugins = null)
+        /// <param name="plugins">The built-in plugins to register, in order. Null registers every built-in plugin.</param>
+        /// <param name="pluginSearchPaths">Where to look for plugins in folders (see <see cref="PluginDiscovery.Find"/>).
+        /// Null or empty loads none; the app passes <see cref="PluginDiscovery.DefaultSearchPaths"/>.</param>
+        /// <param name="disabledPlugins">Ids of folder plugins not to load.</param>
+        public DependencyInjectionConfig(bool loadResources = true, IReadOnlyList<AssetEditorPlugin>? plugins = null,
+            IReadOnlyList<string>? pluginSearchPaths = null, IReadOnlySet<string>? disabledPlugins = null)
         {
             _plugins = plugins;
+            _pluginSearchPaths = pluginSearchPaths ?? [];
+            _disabledPlugins = disabledPlugins ?? new HashSet<string>();
             _coreContainers =
             [
                 new Shared.Core.DependencyInjectionContainer(),
@@ -27,6 +36,13 @@ namespace AssetEditor.Services
                 new GameWorld.Core.DependencyInjectionContainer(),
             ];
         }
+
+        /// <summary>The running AssetEditor's version, such as 0.79.0, which folder plugins record as the version they
+        /// were built against.</summary>
+        public static string AssetEditorVersion { get; } = typeof(DependencyInjectionConfig).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+
+        /// <summary>The plugins found by the last <see cref="Build"/>, and what became of each.</summary>
+        public PluginCatalog Catalog => _loader?.CreateCatalog() ?? new PluginCatalog([]);
 
         public IServiceProvider Build(bool forceValidateServiceScopes, Action<IServiceCollection> replaceServices = null)
         {
@@ -45,9 +61,9 @@ namespace AssetEditor.Services
             serviceCollection.AddSingleton<IServiceProvider>(initialServiceProvider);
             var serviceProvider = serviceCollection.BuildServiceProvider();
 
-            // Register all tools
+            // Register all tools. The loader already turned away any plugin that reused an editor id.
             var editorDatabase = serviceProvider.GetRequiredService<IEditorDatabase>();
-            foreach (var editor in _editors)
+            foreach (var editor in _loader!.Editors)
                 editorDatabase.Register(editor);
             return serviceProvider;
         }
@@ -60,17 +76,29 @@ namespace AssetEditor.Services
                 container.ConfigureServices(services);
 
             // The editors, from the list AssetEditor.csproj generates from its project references unless the caller
-            // chose the plugins. Loaded after Logging.Configure, so a plugin that fails to load is in the log.
-            _editors.Clear();
-            foreach (var plugin in _plugins ?? BuiltInPlugins.Load())
+            // chose the plugins, then the plugins in folders. Loaded after Logging.Configure, so a plugin that fails
+            // to load is in the log. Each registers on its own: one that fails is rolled back and the rest go on.
+            var loader = _loader = new PluginLoader(services, AssetEditorVersion);
+            if (_plugins != null)
             {
-                plugin.ConfigureServices(services);
-                services.AddSingleton(new LanguageResources(plugin.Info.Id, plugin.GetType().Assembly));
-
-                var registrar = new PluginRegistrar(services, plugin.Info.Id);
-                plugin.Register(registrar);
-                _editors.AddRange(registrar.Editors);
+                foreach (var plugin in _plugins)
+                    loader.RegisterBuiltIn(plugin);
             }
+            else
+            {
+                foreach (var (assemblyName, plugin, error) in BuiltInPlugins.LoadEach())
+                {
+                    if (plugin != null)
+                        loader.RegisterBuiltIn(plugin);
+                    else
+                        loader.RecordBuiltInFailure(assemblyName, error!);
+                }
+            }
+
+            if (_pluginSearchPaths.Count != 0)
+                loader.RegisterFolderPlugins(PluginDiscovery.Find(_pluginSearchPaths), _disabledPlugins);
+
+            services.AddSingleton(loader.CreateCatalog());
 
             _hostContainer.ConfigureServices(services);
 

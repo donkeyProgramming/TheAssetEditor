@@ -1,12 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <!-- A sample plugin: a starting point for a new editor, and a build check on the plugin contract. It's in the .sln,
-         so CI builds and tests it, but AssetEditor.csproj doesn't reference it, so it isn't part of the app. -->
+         so CI builds and tests it, but AssetEditor.csproj doesn't reference it, so it isn't part of the app. Plugin.props
+         builds it as a folder plugin: plugin.json beside the DLL, and a copy in DevPlugins\hello. -->
     <PropertyGroup>
         <TargetFramework>net10.0-windows</TargetFramework>
         <UseWPF>true</UseWPF>
         <Nullable>enable</Nullable>
+        <PluginId>hello</PluginId>
+        <PluginName>Hello Editor</PluginName>
     </PropertyGroup>
+    <Import Project="..\..\..\Editors\Plugin.props" />
 
     <ItemGroup>
         <ProjectReference Include="..\..\..\Shared\SharedCore\Shared.Core\Shared.Core.csproj" />

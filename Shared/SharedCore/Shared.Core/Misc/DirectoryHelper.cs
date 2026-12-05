@@ -31,6 +31,8 @@ namespace Shared.Core.Misc
         public static string ApplicationDirectory { get { return UserDirectory + "\\AssetEditor"; } }
         public static string SchemaDirectory { get { return ApplicationDirectory + "\\Schemas"; } }
         public static string LogDirectory { get { return ApplicationDirectory + "\\Logs"; } }
+        /// <summary>Where users install plugins, one folder each. Not created until one is installed.</summary>
+        public static string PluginsDirectory { get { return ApplicationDirectory + "\\Plugins"; } }
         public static string ReportsDirectory { get { return ApplicationDirectory + "\\Reports"; } }
         public static string Applications { get { return ApplicationDirectory + "\\Applications"; } }
         public static string Temp { get { return ApplicationDirectory + "\\Temp"; } }

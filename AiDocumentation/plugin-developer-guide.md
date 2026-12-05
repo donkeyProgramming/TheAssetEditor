@@ -12,11 +12,12 @@ own folder, the .sln and one `ProjectReference` in `AssetEditor/AssetEditor.cspr
 
 | Works | Not built yet |
 |---|---|
-| Plugins bundled in the exe, as `ProjectReference`s of the host | Loading plugins from a folder (Phase 4) |
+| Plugins bundled in the exe, as `ProjectReference`s of the host, or loaded from a folder | |
 | Every registration point below | `PluginInfo.DependsOn`. A plugin that needs another references its project |
 | Per-plugin settings, stored in `ApplicationSettings.json` | A Settings window page for plugin settings |
-| Per-plugin `Language_*.json` | Failure isolation. A plugin that throws while registering stops startup |
-| Tests that boot core plus chosen plugins | Settings > Plugins, enable/disable, built-for version |
+| Per-plugin `Language_*.json`, and failure isolation while registering | |
+| Tests that boot core plus chosen plugins | |
+| Settings > Plugins: version, built-for version, status, and turning folder plugins off | |
 | | A help page URL. Plugin name and version in the exception report |
 
 ## Start from the sample
@@ -64,6 +65,45 @@ you need otherwise.
 The host's own code must not use your types. The compiler drops a reference that the code doesn't use, and
 `BuiltInPluginsTests.The_host_assembly_references_no_editor_assembly` fails if `AssetEditor.dll` references an
 editor assembly.
+
+## Building a folder plugin
+
+A plugin that isn't bundled in the exe is built into a folder of its own and loaded from there. Skip step 5 above.
+Instead, import `Editors/Plugin.props` in the plugin's csproj and set `PluginId`, as the sample does:
+
+```xml
+<PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <PluginId>hello</PluginId>                   <!-- required: the same id as PluginInfo.Id -->
+    <PluginName>Hello Editor</PluginName>        <!-- optional: the AssemblyName by default -->
+    <Version>1.0.0</Version>                     <!-- optional: the plugin's own version, 1.0.0 by default -->
+    <PluginDependsOn>audio</PluginDependsOn>     <!-- optional: ids of plugins it needs, separated by ; -->
+</PropertyGroup>
+<Import Project="..\..\..\Editors\Plugin.props" />
+```
+
+A build then:
+- writes `plugin.json` beside the DLL: the id, name, version, the AE version it was built against (read from
+  `AssetEditor/AssetEditor.csproj`), the DLL's name and the dependencies. The host reads it before loading any of the
+  plugin's code. A build without `PluginId` fails.
+- leaves referenced projects out of the output. They're AE's own assemblies, which the host already has, or another
+  plugin's. For a library only your plugin uses, set `Private="true"` on its `ProjectReference`.
+- copies your NuGet packages, except those AE already has: any package in the host's `obj/project.assets.json`. The
+  host's copy of those is the one that loads. Building the plugin project on its own before the host has been
+  restored copies every package, which works but makes the folder bigger.
+- copies the output to `DevPlugins/<PluginId>/` at the repo root (gitignored). Set `CopyToDevPlugins` to `false` to
+  skip it. AE holds a loaded plugin's DLL open, so the copy only warns while AE is running with it.
+
+For the sample, the folder holds `Editors.HelloEditor.dll`, its `.pdb` and `.deps.json`, and `plugin.json`.
+
+To run AE with the plugins in `DevPlugins`, start it with the `AssetEditor (dev plugins)` launch profile, which sets
+`ASSETEDITOR_PLUGIN_PATHS` to that folder. The profile gives it relative to the Debug exe's folder, because
+`dotnet run` doesn't expand `$(ProjectDir)` in a launch profile. To hand a plugin to someone, give them its folder; it goes in
+`%USERPROFILE%\AssetEditor\Plugins\<Name>\`.
+
+Two assemblies with the same name can't both load, so keep the `Editors.<Name>` naming to avoid clashing with
+another plugin.
 
 ## The plugin class
 
@@ -307,15 +347,43 @@ as soon as the host references it:
 
 These checks cover only the plugins the host references, so the sample is covered by its own tests.
 
+## Loading from a folder
+
+AssetEditor looks for plugins in folders when it starts, after it has registered the built-in ones:
+
+- Each folder in `ASSETEDITOR_PLUGIN_PATHS` (semicolon-separated), then `%USERPROFILE%\AssetEditor\Plugins`. A
+  folder with a `plugin.json` is a plugin; otherwise each of its subfolders with one is, in name order. A relative
+  entry in the variable is relative to the exe's folder, not the working directory, so a launch profile can point at
+  the repo's dev plugins.
+- `plugin.json` names the plugin's id (the same as `PluginInfo.Id`), name, version, the AE version it was built
+  against, its DLL, and `dependsOn`, the ids of plugins it needs first, built-in ones included.
+- Only the named DLL is loaded, into the default load context, so the plugin uses the core assemblies inside
+  AssetEditor; copies of them beside it are ignored. Other DLLs it brings, managed or native, are found through its
+  `.deps.json` or beside it. Its DLL name has to be unique: a plugin whose DLL name is already loaded fails.
+- A plugin that throws in `ConfigureServices` or `Register`, or reuses a plugin id or an editor id, fails on its own.
+  Everything it registered is removed, and startup goes on without it. The same goes for built-in plugins. The log
+  has the exception, and Settings > Plugins shows the plugin as failed with the reason.
+- A plugin turned off in Settings > Plugins isn't loaded, and nor are the plugins that need it. A plugin that needs
+  one that failed or isn't installed, or that is part of a dependency cycle, fails.
+- A plugin built for another AE version loads, with a warning. So does one that replaces or removes a service core
+  registers (registering a 3D component, dev config, context menu item and the like only adds to core's, so it
+  doesn't count). Warnings are in the log and in Settings > Plugins.
+- Nothing unloads, so turning a plugin on or off takes effect the next time AssetEditor starts. A failure after
+  startup, such as a `MissingMethodException` from a plugin built for another version, isn't contained: it shows in
+  the exception window like any other error.
+
+In tests, `AssetEditorTestRunner.WithFolderPlugins([folder])` boots the built-in plugins plus the plugins in
+`folder`; the other constructors load nothing from folders. The runner throws if any plugin fails to register.
+
 ## Versioning
 
 - There's no stable API. Plugins use about 1,500 public types across Shared.*, GameWorld.Core and
   Editors.Shared.Core, and any of them can change in a release. A plugin in this repo is fixed along with the change.
   A plugin kept on an unmerged branch needs a rebase and rebuild most releases.
 - There's no SDK or NuGet package. Plugins build against the projects in this repo.
-- Loading from `%USERPROFILE%\AssetEditor\Plugins\<Name>\` comes in Phase 4. Each plugin will get a generated
-  `plugin.json` that includes the AE version it was built against. Plugins built for another version will still load,
-  with failures contained to that plugin and its built-for version shown in Settings > Plugins. Until then, a plugin
-  reaches users only by being merged and bundled in the exe.
+- A plugin's `plugin.json` records the AE version it was built against. A plugin built for another version still
+  loads, with a warning; failures while it registers are contained to it (see "Loading from a folder"). The core
+  assemblies all have version 1.0.0.0, so it always binds, and a member it uses that has gone only fails when that
+  code first runs.
 - Nothing plugin-related may become a second release asset or a release of its own. The updater requires exactly
   one asset.
