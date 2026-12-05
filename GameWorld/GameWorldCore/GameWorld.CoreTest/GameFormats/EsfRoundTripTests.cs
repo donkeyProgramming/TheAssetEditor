@@ -1,6 +1,6 @@
 using Shared.GameFormats.Esf;
 
-namespace Test.CscEditor
+namespace GameWorld.Core.Test.GameFormats
 {
     public class EsfRoundTripTests
     {

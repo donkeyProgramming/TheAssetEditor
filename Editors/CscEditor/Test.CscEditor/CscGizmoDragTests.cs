@@ -1,35 +1,62 @@
-using System.Reflection;
+using Editors.CscEditor;
 using Editors.CscEditor.Data;
 using Editors.CscEditor.Services;
+using GameWorld.Core.Components.Input;
+using GameWorld.Core.Components.Rendering;
+using GameWorld.Core.Services;
+using GameWorld.Core.Utility;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using Shared.Core.Commands;
 using Test.TestingUtility.Shared;
 
 namespace Test.CscEditor
 {
     /// <summary>The gizmo's drag bracketing (DragStarted/DragCompleted, one undo step per drag),
-    /// driven through the handlers the low-level Gizmo calls, without a graphics device.</summary>
+    /// driven through the handlers the low-level Gizmo calls, without building the widget.</summary>
+    [Apartment(ApartmentState.STA)]
     public class CscGizmoDragTests
     {
-        sealed class Harness
+        // Calls the handlers the widget's StartEvent/StopEvent are wired to
+        sealed class DraggableGizmo(ArcBallCamera camera, IMouseComponent mouse, IKeyboardComponent keyboard, RenderEngineComponent renderEngine,
+            IDeviceResolver deviceResolver, IGraphicsResourceCreator graphicsResourceCreator, CscPlaybackContext context, CscSceneGraphBuilder sceneBuilder)
+            : CscGizmoComponent(camera, mouse, keyboard, renderEngine, deviceResolver, graphicsResourceCreator, context, sceneBuilder)
         {
-            readonly TestMouse _mouse = new();
-            public int Started;
-            public int Completed;
-            public CscGizmoComponent Gizmo { get; }
+            public void PressOnWidget() => OnDragStart();
+            public void ReleaseOnWidget() => OnDragEnd();
+        }
 
-            public IGameComponent? Owner { get => _mouse.MouseOwner; set => _mouse.MouseOwner = value; }
-            public ButtonState LeftButton { get => _mouse.LeftButton; set => _mouse.LeftButton = value; }
+        AssetEditorTestRunner _runner = null!;
+        TestMouse _mouse = null!;
+        DraggableGizmo _gizmo = null!;
+        int _started;
+        int _completed;
 
-            public Harness()
-            {
-                Gizmo = new CscGizmoComponent(null!, _mouse, null!, null!, null!, null!, null!, null!);
-                Gizmo.DragStarted += () => Started++;
-                Gizmo.DragCompleted += () => Completed++;
-            }
+        [SetUp]
+        public void Setup()
+        {
+            // The Csc editor's own services, apart from a mouse the test holds
+            _mouse = new TestMouse();
+            _started = _completed = 0;
+            _runner = new AssetEditorTestRunner([new CscEditorPlugin()]);
+            _runner.CommandFactory.Create<OpenEditorCommand>().Execute(CscEditorPlugin.CscEditor);
+            _gizmo = new DraggableGizmo(
+                _runner.GetRequiredServiceInCurrentEditorScope<ArcBallCamera>(), _mouse,
+                _runner.GetRequiredServiceInCurrentEditorScope<IKeyboardComponent>(),
+                _runner.GetRequiredServiceInCurrentEditorScope<RenderEngineComponent>(),
+                _runner.GetRequiredServiceInCurrentEditorScope<IDeviceResolver>(),
+                _runner.GetRequiredServiceInCurrentEditorScope<IGraphicsResourceCreator>(),
+                _runner.GetRequiredServiceInCurrentEditorScope<CscPlaybackContext>(),
+                _runner.GetRequiredServiceInCurrentEditorScope<CscSceneGraphBuilder>());
+            _gizmo.DragStarted += () => _started++;
+            _gizmo.DragCompleted += () => _completed++;
+        }
 
-            public void Invoke(string handler) =>
-                typeof(CscGizmoComponent).GetMethod(handler, BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(Gizmo, null);
+        [TearDown]
+        public void DisposeRunner()
+        {
+            _gizmo.Dispose();
+            _runner.Dispose();
         }
 
         static CscElement Locator() => new() { Kind = CscElementKind.Locator };
@@ -37,71 +64,67 @@ namespace Test.CscEditor
         [Test]
         public void A_drag_raises_started_and_completed_once_and_owns_the_mouse_meanwhile()
         {
-            var h = new Harness();
-            h.Gizmo.SetTarget(Locator());
+            _gizmo.SetTarget(Locator());
 
-            h.Invoke("OnDragStart");
-            Assert.That(h.Gizmo.IsDragActive, Is.True);
-            Assert.That(h.Owner, Is.SameAs(h.Gizmo));
+            _gizmo.PressOnWidget();
+            Assert.That(_gizmo.IsDragActive, Is.True);
+            Assert.That(_mouse.MouseOwner, Is.SameAs(_gizmo));
 
-            h.Invoke("OnDragEnd");
-            h.Invoke("OnDragEnd");
+            _gizmo.ReleaseOnWidget();
+            _gizmo.ReleaseOnWidget();
             Assert.Multiple(() =>
             {
-                Assert.That(h.Started, Is.EqualTo(1));
-                Assert.That(h.Completed, Is.EqualTo(1));
-                Assert.That(h.Gizmo.IsDragActive, Is.False);
-                Assert.That(h.Owner, Is.Null);
+                Assert.That(_started, Is.EqualTo(1));
+                Assert.That(_completed, Is.EqualTo(1));
+                Assert.That(_gizmo.IsDragActive, Is.False);
+                Assert.That(_mouse.MouseOwner, Is.Null);
             });
         }
 
         [Test]
         public void Changing_the_target_mid_drag_ends_the_step_and_ignores_the_rest_of_the_held_drag()
         {
-            var h = new Harness();
-            h.Gizmo.SetTarget(Locator());
-            h.Invoke("OnDragStart");
+            _gizmo.SetTarget(Locator());
+            _gizmo.PressOnWidget();
 
-            h.Gizmo.SetTarget(Locator());
-            Assert.That(h.Completed, Is.EqualTo(1));
-            Assert.That(h.Gizmo.IsDragActive, Is.False);
+            _gizmo.SetTarget(Locator());
+            Assert.That(_completed, Is.EqualTo(1));
+            Assert.That(_gizmo.IsDragActive, Is.False);
 
             // Still holding the button: the Gizmo widget keeps dragging, but nothing starts.
-            h.Invoke("OnDragStart");
-            Assert.That(h.Started, Is.EqualTo(1));
+            _gizmo.PressOnWidget();
+            Assert.That(_started, Is.EqualTo(1));
 
             // Released: the next press is a new drag.
-            h.LeftButton = ButtonState.Released;
-            h.Gizmo.Update(new GameTime());
-            h.LeftButton = ButtonState.Pressed;
-            h.Invoke("OnDragStart");
-            Assert.That(h.Started, Is.EqualTo(2));
+            _mouse.LeftButton = ButtonState.Released;
+            _gizmo.Update(new GameTime());
+            _mouse.LeftButton = ButtonState.Pressed;
+            _gizmo.PressOnWidget();
+            Assert.That(_started, Is.EqualTo(2));
         }
 
         [Test]
         public void Losing_the_mouse_to_another_component_ends_the_drag()
         {
-            var h = new Harness();
-            h.Gizmo.SetTarget(Locator());
-            h.Invoke("OnDragStart");
+            _gizmo.SetTarget(Locator());
+            _gizmo.PressOnWidget();
 
-            h.Owner = null;
-            h.Gizmo.Update(new GameTime());
+            _mouse.MouseOwner = null;
+            _gizmo.Update(new GameTime());
 
-            Assert.That(h.Completed, Is.EqualTo(1));
-            Assert.That(h.Gizmo.IsDragActive, Is.False);
+            Assert.That(_completed, Is.EqualTo(1));
+            Assert.That(_gizmo.IsDragActive, Is.False);
         }
 
         [Test]
         public void Turning_the_gizmo_off_mid_drag_ends_the_drag()
         {
-            var h = new Harness();
-            h.Gizmo.SetTarget(Locator());
-            h.Invoke("OnDragStart");
+            _gizmo.SetTarget(Locator());
+            _gizmo.PressOnWidget();
 
-            h.Gizmo.Disable();
+            _gizmo.Disable();
 
-            Assert.That(h.Completed, Is.EqualTo(1));
+            Assert.That(_completed, Is.EqualTo(1));
         }
     }
 }

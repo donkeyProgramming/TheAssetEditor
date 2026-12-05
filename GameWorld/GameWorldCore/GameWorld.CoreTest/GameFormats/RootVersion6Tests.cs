@@ -1,7 +1,7 @@
 using Shared.GameFormats.Csc;
 using Shared.GameFormats.Esf;
 
-namespace Test.CscEditor
+namespace GameWorld.Core.Test.GameFormats
 {
     public class RootVersion6Tests
     {

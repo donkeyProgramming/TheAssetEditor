@@ -1,7 +1,7 @@
 using Shared.GameFormats.Csc;
 using Shared.GameFormats.Esf;
 
-namespace Test.CscEditor
+namespace GameWorld.Core.Test.GameFormats
 {
     // Focused, isolated tests of CompositeSceneDetector's own grammar parsing (Group*, EntrySection,
     // Footer), independent of the full CscScene/CscSceneWriter pipeline - CscSceneRoundTripTests
