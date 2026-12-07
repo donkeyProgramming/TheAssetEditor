@@ -1,7 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
+using GameWorld.Core.Rendering.Materials.Capabilities;
+using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
 using GameWorld.Core.Rendering.Materials.Shaders;
 using GameWorld.Core.Services;
+using Shared.Core.PackFiles;
 using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Shared.GameFormats.WsModel;
@@ -56,11 +59,13 @@ namespace GameWorld.Core.Rendering.Materials
     {
         private readonly ApplicationSettingsService _applicationSettingsService;
         private readonly IScopedResourceLibrary _resourceLibrary;
+        private readonly IPackFileService? _packFileService;
 
-        public CapabilityMaterialFactory(ApplicationSettingsService applicationSettingsService, IScopedResourceLibrary resourceLibrary)
+        public CapabilityMaterialFactory(ApplicationSettingsService applicationSettingsService, IScopedResourceLibrary resourceLibrary, IPackFileService? packFileService = null)
         {
             _applicationSettingsService = applicationSettingsService;
             _resourceLibrary = resourceLibrary;
+            _packFileService = packFileService;
         }
 
         public CapabilityMaterial Create(IRmvMaterial rmvMaterial, WsModelMaterialFile? wsModelMaterial = null)
@@ -77,11 +82,35 @@ namespace GameWorld.Core.Rendering.Materials
             {
                 var material = CreateMaterial(preferredMaterial);
                 material.Initialize(wsModelMaterial, rmvMaterial);
+                FillInWh3Textures(material, rmvMaterial);
                 return material;
             }
             catch (Exception ex)
             {
                 throw new Exception($"Failed to initialize material '{preferredMaterial}' for game {currentGame}. RmrMaterial={rmvMaterial.MaterialId} wsModelMaterial={wsModelMaterial?.Name} ", ex);
+            }
+        }
+
+        void FillInWh3Textures(CapabilityMaterial material, IRmvMaterial? rmvMaterial)
+        {
+            var metalRough = material.TryGetCapability<MetalRoughCapability>();
+            if (_packFileService == null || rmvMaterial == null || metalRough == null)
+                return;
+
+            FillIn(metalRough.BaseColour);
+            FillIn(metalRough.MaterialMap);
+
+            void FillIn(TextureInput texture)
+            {
+                if (texture.UseTexture)
+                    return;
+
+                var path = MissingTextureResolver.FindWh3Texture(_packFileService, rmvMaterial, texture.Type);
+                if (path == null)
+                    return;
+
+                texture.TexturePath = path;
+                texture.UseTexture = true;
             }
         }
 

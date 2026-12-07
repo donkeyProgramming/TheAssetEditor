@@ -187,7 +187,7 @@ public sealed class ModelAssetResolver : IModelAssetResolver
                     }
                 }
 
-                var effectiveMaterial = ResolvedModelMaterial.Create(rmvModel.Material, wsMaterial, wsMaterialPath);
+                var effectiveMaterial = ResolvedModelMaterial.Create(rmvModel.Material, wsMaterial, wsMaterialPath, _packFileService);
                 parts.Add(new ResolvedModelPart(lodIndex, partIndex, rmvModel, effectiveMaterial));
             }
 
@@ -373,7 +373,8 @@ public sealed class ResolvedModelMaterial
     public static ResolvedModelMaterial Create(
         IRmvMaterial sourceMaterial,
         WsModelMaterialFile? wsModelMaterial = null,
-        string? wsModelMaterialPath = null)
+        string? wsModelMaterialPath = null,
+        IPackFileService? packFileService = null)
     {
         ArgumentNullException.ThrowIfNull(sourceMaterial);
 
@@ -391,6 +392,31 @@ public sealed class ResolvedModelMaterial
                 // a present slot as an override, even when it disables a
                 // texture; the exporter will omit the empty path later.
                 textures[texture.Key] = texture.Value ?? string.Empty;
+        }
+
+        if (packFileService != null)
+        {
+            // The WH2 textures a WH3 one stands in for go to the same glTF channels, so they are left out
+            if (FillInWh3Texture(TextureType.BaseColour))
+                textures.Remove(TextureType.Diffuse);
+            if (FillInWh3Texture(TextureType.MaterialMap))
+            {
+                textures.Remove(TextureType.Specular);
+                textures.Remove(TextureType.Gloss);
+            }
+        }
+
+        bool FillInWh3Texture(TextureType type)
+        {
+            if (textures.ContainsKey(type))
+                return false;
+
+            var path = MissingTextureResolver.FindWh3Texture(packFileService, sourceMaterial, type);
+            if (path == null)
+                return false;
+
+            textures[type] = path;
+            return true;
         }
 
         var hasRmvAlpha = false;

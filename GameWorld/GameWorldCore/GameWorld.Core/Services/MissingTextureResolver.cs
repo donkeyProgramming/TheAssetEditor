@@ -1,81 +1,44 @@
-﻿namespace GameWorld.Core.Services
+using Shared.Core.PackFiles;
+using Shared.GameFormats.RigidModel.MaterialHeaders;
+using Shared.GameFormats.RigidModel.Types;
+
+namespace GameWorld.Core.Services
 {
-   // public class MissingTextureResolver
-//{
-        /*
-        public void ResolveMissingTextures(Rmv2MeshNode meshNode, PackFileService pfs)
+    /// <summary>
+    /// Many vanilla WH3 models, mostly buildings and siege engines, still name the WH2 textures (x_diffuse, x_specular,
+    /// x_gloss_map) in the rmv2, while the packs only hold x_base_colour and x_material_map.
+    /// </summary>
+    public static class MissingTextureResolver
+    {
+        static readonly (TextureType Type, string Suffix)[] s_wh2Textures =
+        [
+            (TextureType.Diffuse, "_diffuse.dds"),
+            (TextureType.Specular, "_specular.dds"),
+            (TextureType.Gloss, "_gloss_map.dds"),
+        ];
+
+        /// <summary>The path of the base colour or material map next to the material's WH2 textures, or null when the packs hold none.</summary>
+        public static string? FindWh3Texture(IPackFileService packFileService, IRmvMaterial material, TextureType wh3Type)
         {
-            var textureTypes = Enum.GetValues(typeof(TextureType)).Cast<TextureType>().ToList();
-
-            var filePath = meshNode.OriginalFilePath;
-            if (string.IsNullOrWhiteSpace(filePath))
-                return;
-
-            var newPath = Path.ChangeExtension(filePath, ".wsmodel");
-            var wsModelFile = pfs.FindFile(newPath);
-            if (wsModelFile != null)
+            var wh3Suffix = wh3Type switch
             {
-                var wsModel = new WsModelFile(wsModelFile);
-                var material = wsModel.MaterialList.FirstOrDefault(x => x.LodIndex == meshNode.LodIndex && x.PartIndex == meshNode.OriginalPartIndex);
-                if (material != null)
-                {
-                    var wsMaterialFile = pfs.FindFile(material.MaterialPath);
-                    if (wsMaterialFile != null)
-                    {
-                        var wsMaterialFileContent = new WsModelMaterialFile(wsMaterialFile);
-                        foreach (var wsModelTexture in wsMaterialFileContent.Textures)
-                            UpdateTextureIfMissing(meshNode, pfs, wsModelTexture.Key, wsModelTexture.Value);
+                TextureType.BaseColour => "_base_colour.dds",
+                TextureType.MaterialMap => "_material_map.dds",
+                _ => throw new ArgumentOutOfRangeException(nameof(wh3Type), wh3Type, "Only the base colour and material map replace WH2 textures"),
+            };
 
-                        meshNode.Material.AlphaMode = AlphaMode.Opaque;
-                        if (wsMaterialFileContent.Alpha)
-                            meshNode.Material.AlphaMode = AlphaMode.Transparent;
-                    }
-                }
-            }
-            else
+            foreach (var (type, suffix) in s_wh2Textures)
             {
-                // Ws model not found, try resolving using pattern
-                var diffusePath = GetTexturePath(meshNode, TextureType.Diffuse);
-                if (diffusePath == string.Empty)
-                    return;
+                var path = material.GetTexture(type)?.Path;
+                if (path == null || path.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) == false)
+                    continue;
 
-                var baseColourBasedOnDiffuse = diffusePath.Replace("diffuse.dds", "base_colour.dds", StringComparison.InvariantCultureIgnoreCase);
-                var materialMapPathBasedOnDiffuse = diffusePath.Replace("diffuse.dds", "material_map.dds", StringComparison.InvariantCultureIgnoreCase);
-                UpdateTextureIfMissing(meshNode, pfs, TextureType.BaseColour, baseColourBasedOnDiffuse);
-                UpdateTextureIfMissing(meshNode, pfs, TextureType.MaterialMap, materialMapPathBasedOnDiffuse);
-
-
-                var specularPath = GetTexturePath(meshNode, TextureType.Specular);
-                if (specularPath == string.Empty)
-                    return;
-
-                var baseColourBasedOnSpec = specularPath.Replace("specular.dds", "base_colour.dds", StringComparison.InvariantCultureIgnoreCase);
-                var materialMapPathBasedOnSpec = specularPath.Replace("specular.dds", "material_map.dds", StringComparison.InvariantCultureIgnoreCase);
-                UpdateTextureIfMissing(meshNode, pfs, TextureType.BaseColour, baseColourBasedOnSpec);
-                UpdateTextureIfMissing(meshNode, pfs, TextureType.MaterialMap, materialMapPathBasedOnSpec);
+                var wh3Path = path[..^suffix.Length] + wh3Suffix;
+                if (packFileService.FindFile(wh3Path) != null)
+                    return wh3Path;
             }
-        }*/
 
-       /* string GetTexturePath(Rmv2MeshNode meshNode, TextureType texureType)
-        {
-            var texture = meshNode.Material.GetTexture(texureType);
-            if (texture == null)
-                return "";
-            return texture.Value.Path;
-        }*/
-        /*
-        void UpdateTextureIfMissing(Rmv2MeshNode meshNode, PackFileService pfs, TextureType texureType, string newPath)
-        {
-            var newFile = pfs.FindFile(newPath);
-            if (newFile == null)
-                return;
-
-            var currentPath = GetTexturePath(meshNode, texureType);
-            var currentFile = pfs.FindFile(currentPath);
-            if (currentFile == null)
-            {
-                meshNode.UpdateTexture(newPath, texureType);
-            }
-        }*/
-  //  }
+            return null;
+        }
+    }
 }
