@@ -124,8 +124,9 @@ namespace GameWorld.Core.Utility
             if (images.Count == 0)
                 return null;
 
-            var width = Math.Min(MaxArrayTextureSize, images.Values.Min(x => x.Width));
-            var height = images.Values.First() is var first ? Math.Max(1, first.Height * width / first.Width) : 0;
+            var smallest = images.Values.OrderBy(x => x.Width).ThenBy(x => x.Height).First();
+            var width = Math.Min(MaxArrayTextureSize, smallest.Width);
+            var height = Math.Max(1, smallest.Height * width / smallest.Width);
             var texture = graphicsResourceCreator.CreateTextureArray(width, height, fileNames.Count, SurfaceFormat.Bgra32);
             for (var slice = 0; slice < fileNames.Count; slice++)
             {
