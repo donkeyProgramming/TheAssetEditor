@@ -70,6 +70,20 @@ namespace GameWorld.Core.Test.Services.SceneSaving
             Assert.That(keptFraction, Is.EqualTo(factor).Within(0.05), $"Kept {keptFraction:P1} of triangles for factor {factor}");
         }
 
+        [Test]
+        public void GetReducedMeshCopy_KeepsVertexColoursUnblended()
+        {
+            var mesh = CreateBumpyGrid(30);
+            var left = new Vector4(70, 40, 255, 0) / 255;
+            var right = new Vector4(80, 80, 0, 0) / 255;
+            for (var i = 0; i < mesh.VertexArray.Length; i++)
+                mesh.VertexArray[i].Colour = mesh.VertexArray[i].Position.X < 15 ? left : right;
+
+            var reduced = DecimatorMeshOptimizer.GetReducedMeshCopy(mesh, 0.3f);
+
+            Assert.That(reduced.VertexArray.Select(x => x.Colour).Distinct(), Is.EquivalentTo(new[] { left, right }));
+        }
+
         // The bumpy grid split down the middle into two UV islands: the seam column is in the mesh twice,
         // at the same positions, once with each island's UVs (left island u 0..0.4, right island u 0.6..1)
         static MeshObject CreateBumpyGridWithUvSeam(int quadsPerSide)

@@ -720,16 +720,9 @@ namespace MeshDecimator.Algorithms
                     }
                 }
             }
-            if (vertColors != null)
-            {
-                var c0 = vertColors[i0];
-                var c1 = vertColors[i1];
-                vertColors[i0] = new Vector4(
-                    (float)(c0.x * (1 - t) + c1.x * t),
-                    (float)(c0.y * (1 - t) + c1.y * t),
-                    (float)(c0.z * (1 - t) + c1.z * t),
-                    (float)(c0.w * (1 - t) + c1.w * t));
-            }
+            // Colours can hold texture numbers, and a blend of two numbers is a third texture: keep the nearest
+            if (vertColors != null && t > 0.5)
+                vertColors[i0] = vertColors[i1];
 
             // TODO: Do we have to blend bone weights at all or can we just keep them as it is in this scenario?
         }

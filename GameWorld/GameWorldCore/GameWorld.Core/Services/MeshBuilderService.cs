@@ -33,6 +33,7 @@ namespace GameWorld.Core.Services
                 mesh.VertexArray[i].Tangent = vertex.Tangent;
                 mesh.VertexArray[i].TextureCoordinate = vertex.Uv;
                 mesh.VertexArray[i].TextureCoordinate1 = vertex.Uv1;
+                mesh.VertexArray[i].Colour = vertex.Colour;
 
                 if (mesh.VertexFormat == UiVertexFormat.Static)
                 {
@@ -81,8 +82,7 @@ namespace GameWorld.Core.Services
                     BiNormal = x.BiNormal,
                     Tangent = x.Tangent,
 
-                    // The scene keeps no vertex colour. Zero is what CA's own skinned meshes store.
-                    Colour = Vector4.Zero,
+                    Colour = x.Colour,
                     Uv = x.TextureCoordinate,
                     Uv1 = x.TextureCoordinate1,
 

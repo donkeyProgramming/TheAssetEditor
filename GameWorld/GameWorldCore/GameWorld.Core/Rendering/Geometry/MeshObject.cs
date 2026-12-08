@@ -264,6 +264,13 @@ namespace GameWorld.Core.Rendering.Geometry
             if (VertexFormat == newFormat)
                 return;
 
+            // CA's skinned meshes store a zero colour; a static mesh's means nothing to their shaders
+            if (VertexFormat == UiVertexFormat.Static && VertexArray != null)
+            {
+                for (var i = 0; i < VertexArray.Length; i++)
+                    VertexArray[i].Colour = Vector4.Zero;
+            }
+
             VertexFormat = newFormat;
             if (VertexFormat == UiVertexFormat.Static)
                 UpdateSkeletonName(string.Empty);
