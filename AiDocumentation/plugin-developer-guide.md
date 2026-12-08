@@ -1,8 +1,8 @@
 # Writing an editor plugin
 
 This guide is for developers, people or coding agents, who are adding an editor or tool to AssetEditor (AE). It
-assumes you know C# and WPF, but not how AE works inside. Plugins are built from a clone of this repo. There's no SDK
-or NuGet package.
+assumes you know C# and WPF, but not how AE works inside. Plugins are built against AE's source: either in a clone of
+this repo, or in a repo of their own that has this one as a submodule. There's no SDK or NuGet package.
 
 ## What a plugin is
 
@@ -18,11 +18,18 @@ There are two kinds of plugin:
 
 - **Built-in plugins** live in this repo, under `Editors/`, and ship with every release. Most new editors should be
   built-in plugins: open a pull request for yours.
-- **Folder plugins** are built the same way, but AE doesn't ship them. The user copies the plugin's folder into
-  `%USERPROFILE%\AssetEditor\Plugins\`. Use this for something too niche to merge, or to try a plugin out before
-  merging it.
+- **Folder plugins** are built the same way, but AE doesn't ship them. Their authors publish them from their own repos,
+  and users install them in Settings > Plugins > Browse. Use this for something too niche to merge, or that you want to
+  release on your own schedule.
 
-## Quick start
+## Quick start: a plugin in your own repo
+
+Make a repo from the [plugin template](https://github.com/TheAssetEditorGroup/TheAssetEditor-PluginTemplate), which is the
+HelloEditor sample with AE as a submodule. Its README covers setting it up, trying it, making it yours, publishing a
+release, getting it listed, and moving it to a new AE. The rest of this guide applies to it too, except that paths such as
+`Editors/Plugin.props` are in the `TheAssetEditor` submodule.
+
+## Quick start: a plugin in this repo
 
 1. Copy `Samples/HelloEditor` to `Editors/<Name>/` and rename it: the folders, the projects (`Editors.<Name>` and
    `Test.<Name>`), the namespaces, the plugin class and `PluginId`. The sample registers a text editor for `.hello`
@@ -312,8 +319,12 @@ reads it before loading any of the plugin's code.
 - **Trying a plugin during development.** Each build of a plugin that isn't built-in also copies its folder to
   `DevPlugins/<PluginId>/` at the repo root (gitignored). Start AE with the `AssetEditor (dev plugins)` launch
   profile to load the plugins there. AE keeps a loaded plugin's DLL open, so rebuild with AE closed.
-- **Giving a plugin to someone.** Send them its folder. They put it in `%USERPROFILE%\AssetEditor\Plugins\`, and AE
-  loads it at the next start.
+- **Giving a plugin to someone.** Zip its folder. They choose the zip with **Install from file** in Settings > Plugins >
+  Browse, and restart AE. To share it with everyone, publish it from its own repo and
+  [add it to the list](https://github.com/TheAssetEditorGroup/TheAssetEditor-Plugins#add-your-plugin).
+- **Installing, updating and removing.** A loaded plugin can't be unloaded, so AE prepares these changes in
+  `%USERPROFILE%\AssetEditor\PluginChanges` and makes them at the next start (`PluginInstaller`). It only changes plugins
+  in `%USERPROFILE%\AssetEditor\Plugins`, not built-in ones or dev builds.
 - **Where AE looks.** First the built-in plugins in `Plugins\` beside the exe, then each folder in the
   `ASSETEDITOR_PLUGIN_PATHS` environment variable (separated by `;`), then `%USERPROFILE%\AssetEditor\Plugins`. A
   folder with a `plugin.json` is a plugin; otherwise AE looks for plugins in its subfolders.
@@ -336,8 +347,19 @@ reads it before loading any of the plugin's code.
   folder plugin will usually need a rebuild against each new release.
 - AE loads a plugin built for another version, with a warning in Settings > Plugins. If it uses something that has
   since changed, it fails when that code first runs (a `MissingMethodException`), not when it loads.
-- A plugin must not become a second asset in an AE release, or a release of its own: the updater requires exactly
-  one asset per release.
+- A plugin must not become a second asset in an AE release, or a release of its own in this repo: the updater requires
+  exactly one asset per release.
+
+### After each AE release
+
+For AE's maintainers:
+
+1. Update `built-in.json` in the [list repo](https://github.com/TheAssetEditorGroup/TheAssetEditor-Plugins#for-maintainers),
+   so that no listed plugin can take the id or DLL name of a new built-in one.
+2. Run **Actions > Update AssetEditor** in the template repo, merge the result, and publish a new version of the sample.
+   This also shows whether the workflows that plugin authors use still work.
+3. Tell plugin authors that the release is out, and which changes to Shared.*, GameWorld.Core and Editors.Shared.Core are
+   likely to break plugins. The same workflow in their own repos shows whether their plugin still builds.
 
 ## Not built yet
 
