@@ -47,12 +47,21 @@ namespace AssetEditor
             Current.DispatcherUnhandledException += new DispatcherUnhandledExceptionEventHandler(DispatcherUnhandledExceptionHandler);
 
             var forceValidateServiceScopes = Debugger.IsAttached;
+            // Before any plugin is loaded, since a loaded plugin's files can't be replaced
+            var pluginInstaller = PluginInstaller.CreateDefault();
+            pluginInstaller.ApplyPending();
+
             // Plugins in folders, the built-in ones in the Plugins folder beside the exe included, are found, and the
             // ones turned off in Settings > Plugins skipped, before the settings service exists, so the disabled list is
             // read from the settings file directly
             var pluginSearchPaths = PluginDiscovery.DefaultSearchPaths();
             var disabledPlugins = PluginDiscovery.ReadDisabledPlugins(ApplicationSettingsService.SettingsFile);
-            _serviceProvider = new DependencyInjectionConfig(pluginSearchPaths: pluginSearchPaths, disabledPlugins: disabledPlugins, builtInPluginsFolder: PluginDiscovery.BuiltInPluginsFolder).Build(forceValidateServiceScopes);
+            _serviceProvider = new DependencyInjectionConfig(pluginSearchPaths: pluginSearchPaths, disabledPlugins: disabledPlugins, builtInPluginsFolder: PluginDiscovery.BuiltInPluginsFolder)
+                .Build(forceValidateServiceScopes, services => services.AddSingleton(pluginInstaller));
+
+            // Building the services set up the log
+            foreach (var failure in pluginInstaller.Failures)
+                Logging.Create<App>().Here().Error($"Couldn't install, update or remove the plugin {failure.Id}: {failure.Message}");
 
             _ = _serviceProvider.GetRequiredService<RecentFilesTracker>(); // Force instance of the RecentFilesTracker
             _ = _serviceProvider.GetRequiredService<IScopeRepository>();  // Force instance of the IScopeRepository

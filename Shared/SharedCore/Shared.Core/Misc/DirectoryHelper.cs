@@ -33,6 +33,9 @@ namespace Shared.Core.Misc
         public static string LogDirectory { get { return ApplicationDirectory + "\\Logs"; } }
         /// <summary>Where users install plugins, one folder each. Not created until one is installed.</summary>
         public static string PluginsDirectory { get { return ApplicationDirectory + "\\Plugins"; } }
+        /// <summary>Plugin installs, updates and removals that wait for the next start. Beside the Plugins folder, so that
+        /// moving a plugin between them is a rename.</summary>
+        public static string PluginChangesDirectory { get { return ApplicationDirectory + "\\PluginChanges"; } }
         public static string ReportsDirectory { get { return ApplicationDirectory + "\\Reports"; } }
         public static string Applications { get { return ApplicationDirectory + "\\Applications"; } }
         public static string Temp { get { return ApplicationDirectory + "\\Temp"; } }

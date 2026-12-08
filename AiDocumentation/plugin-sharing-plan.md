@@ -72,7 +72,7 @@ changes. What it took:
       the fallback has been tried: the run shows a link for opening it by hand.
 - [ ] Run it for real once there's an AE release with the plugin system. It has only been tried with AE commits.
 
-## Step 3: the list repo
+## Step 3: the list repo (done)
 
 ### What an author submits
 
@@ -98,10 +98,12 @@ organisation and repo can't be renamed once Browse ships:
       "author": "Some Author",
       "description": "Opens .hello files.",
       "repo": "https://github.com/someauthor/ae-hello-editor",
+      "repoId": 123456789,
       "releases": [
         {
           "version": "1.2.0",
           "assetEditorVersion": "0.80.0",
+          "entryAssembly": "HelloEditor.dll",
           "dependsOn": [],
           "published": "2027-01-15",
           "downloadUrl": "https://github.com/.../hello-1.2.0.zip",
@@ -114,24 +116,28 @@ organisation and repo can't be renamed once Browse ships:
 }
 ```
 
-It keeps older releases, so people on an older AE can still get one that matches.
+It keeps older releases, so people on an older AE can still get one that matches. Releases are sorted newest version
+first, and pre-releases are left out. AE doesn't need `repoId` or `entryAssembly`: the list uses them to notice when
+someone else takes over a deleted repo's name, and when two plugins have the same DLL name.
 
-### What to build
+### What was built
 
-- [ ] Pull request check: the repo is public and has an open-source licence, its latest release has the expected
+How it works and how to look after it is in the list repo's README. `tools/plugin_list.py` does the work.
+
+- [x] Pull request check: the repo is public and has an open-source licence, its latest release has the expected
       files, the id matches, and no listed or built-in plugin uses that id or DLL name.
-- [ ] Scheduled update, every few hours: find new releases, run the same checks, record each zip's SHA-256, and
-      regenerate `plugins.json`. One broken plugin repo must not stop the others from updating.
-- [ ] If a listed release's zip changes, keep the old hash and flag it. Authors should publish a new version instead.
-- [ ] A VirusTotal scan of each new zip. It's a basic safety net and doesn't prove a plugin is safe.
-- [ ] A simple web page made from the same file, for people browsing outside AE.
-- [ ] README with the rules:
-  - Listed doesn't mean reviewed.
-  - Broken or malicious plugins get removed.
-  - Someone else can take over a listing if the plugin has been outdated for three months and the author can't be
-    reached, or after six months regardless. This is Dalamud's rule.
+- [x] Scheduled update, every three hours and after each merge: finds new releases, runs the same checks, records each
+      zip's SHA-256, and publishes `plugins.json`. A plugin that can't be checked keeps its old entry, and an issue in the
+      list repo says what's wrong until it's fixed.
+- [x] If a listed release's zip changes, the list keeps the old hash and flags it. If a release is deleted, it leaves the
+      list.
+- [x] A web page made from the same file: https://theasseteditorgroup.github.io/TheAssetEditor-Plugins/
+- [x] README with the rules, including Dalamud's rule for taking over an outdated plugin.
+- [x] The sample plugin is listed, through a pull request.
+- [x] VirusTotal scan of each new zip, with the list repo's `VIRUSTOTAL_API_KEY` secret. It's a basic safety net and
+      doesn't prove a plugin is safe.
 
-## Step 4: browse and install in AE
+## Step 4: browse and install in AE (done, except trying it by hand)
 
 Settings > Plugins already lists the installed plugins, with a details panel and on/off checkboxes. That becomes the
 **Installed** tab, and stays the default. A second tab, **Browse**, shows the plugins in `plugins.json`.
@@ -149,38 +155,40 @@ Settings > Plugins already lists the installed plugins, with a details panel and
 
 ### Installing, updating and removing
 
-AE keeps a loaded plugin's DLL open, so it can't be replaced while AE runs. All three therefore finish at the next
-start, as turning a plugin on or off does today:
+A loaded plugin can't be unloaded, so all three finish at the next start, as turning a plugin on or off does today:
 
 1. Download the zip and check its SHA-256 against the list.
-2. Unpack it to a staging folder outside `Plugins\`, and check that its `plugin.json` has the expected id and version.
-3. Do the same for any plugin it depends on that isn't built in or already installed.
-4. Show "Restart to finish", with a way to cancel.
-5. At the next start, before AE looks for plugins (`PluginDiscovery.DefaultSearchPaths` in `App.xaml.cs`), move the
-   staged folders into `%USERPROFILE%\AssetEditor\Plugins\<plugin id>\`, and delete the removed ones.
+2. Unpack it in `%USERPROFILE%\AssetEditor\PluginChanges\`, and check that its `plugin.json` has the expected id and
+   version.
+3. Do the same for any plugin it depends on that isn't built in or already installed. If one fails, none are installed.
+4. List the change under "Restart AssetEditor to finish", below both tabs, with a Cancel button.
+5. At the next start, before AE looks for plugins, `PluginInstaller.ApplyPending` moves the unpacked folders into
+   `%USERPROFILE%\AssetEditor\Plugins\<plugin id>\`, and the replaced and removed ones out of it.
 
-If a step fails, the old version stays in place and the Installed tab says why.
+If a step fails, the old version stays or goes back, and the Plugins page says why.
 
 AE only updates or removes plugins in `%USERPROFILE%\AssetEditor\Plugins\`. It leaves built-in plugins and dev builds
-alone. Removing a plugin keeps its settings. If other plugins need it, AE names them before removing it.
+alone. Removing a plugin keeps its settings. If other plugins need it, AE names them and asks first. Plugins that aren't in
+the list can be removed on the Installed tab.
 
-### What to build
+### What was built
 
-Each of these can be its own commit:
-
-- [ ] Reading `plugins.json` and choosing the release to offer, with tests.
-- [ ] Download, check and staging, with tests for a wrong hash, a wrong id and a damaged zip.
-- [ ] Applying staged changes at startup, with tests for a locked or half-finished folder.
-- [ ] The Browse tab, with its text in all three `Language_*.json` files.
-- [ ] **Install from file**, for a zip from outside the list. It uses the same staging, without the hash check.
-- [ ] An end-to-end check in a published build: install, update and remove the sample plugin from a test list.
+- [x] Reading `plugins.json` and choosing the release to offer: `PluginList`.
+- [x] Download, check and staging: `PluginListService` and `PluginInstaller`.
+- [x] Applying staged changes at startup, also after one that stopped halfway: `PluginInstaller`.
+- [x] The Browse tab, with its text in all three `Language_*.json` files: `PluginBrowserViewModel` and
+      `PluginChangesViewModel`.
+- [x] **Install from file**, for a zip from outside the list. It uses the same staging, without the hash check.
+- [x] Installed the sample from the live list and loaded it, in a test with the real settings page.
+- [ ] Try it by hand in a published build: install, update and remove the sample plugin.
 
 ## Step 5: launch
 
-- [ ] List the sample plugin, and one real plugin that someone wants, before announcing it.
+- [x] A plugin on the list: the sample.
 - [ ] Update `plugin-developer-guide.md`: start from the template, how to publish, and how to get listed.
 - [ ] Add a help page for installing plugins.
-- [ ] Add "check which listed plugins still build" to the AE release steps, and tell authors about breaking changes.
+- [ ] Add these to the AE release steps: check which listed plugins still build, tell authors about breaking changes,
+      and update the list repo's `built-in.json`.
 
 ## Order
 
