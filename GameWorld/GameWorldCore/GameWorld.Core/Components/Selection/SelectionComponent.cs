@@ -1,4 +1,4 @@
-﻿using System.Windows.Forms;
+using System.Windows.Forms;
 using GameWorld.Core.Commands;
 using GameWorld.Core.Commands.Bone;
 using GameWorld.Core.Commands.Face;
@@ -30,7 +30,6 @@ namespace GameWorld.Core.Components.Selection
         private readonly IMouseComponent _mouseComponent;
         private readonly ArcBallCamera _camera;
         private readonly SelectionManager _selectionManager;
-        private readonly IDeviceResolver _deviceResolverComponent;
         private readonly IUiCommandFactory _commandFactory;
         private readonly SceneManager _sceneManger;
         private readonly RenderEngineComponent _resourceLibrary;
@@ -39,14 +38,13 @@ namespace GameWorld.Core.Components.Selection
         public SelectionComponent(
             IMouseComponent mouseComponent, IKeyboardComponent keyboardComponent,
             ArcBallCamera camera, SelectionManager selectionManager,
-            IDeviceResolver deviceResolverComponent, IUiCommandFactory commandFactory,
+            IUiCommandFactory commandFactory,
             SceneManager sceneManager, RenderEngineComponent resourceLibrary, IGraphicsResourceCreator graphicsResourceCreator)
         {
             _mouseComponent = mouseComponent;
             _keyboardComponent = keyboardComponent;
             _camera = camera;
             _selectionManager = selectionManager;
-            _deviceResolverComponent = deviceResolverComponent;
             _commandFactory = commandFactory;
             _sceneManger = sceneManager;
             _resourceLibrary = resourceLibrary;
@@ -58,7 +56,6 @@ namespace GameWorld.Core.Components.Selection
             UpdateOrder = (int)ComponentUpdateOrderEnum.SelectionComponent;
             DrawOrder = (int)ComponentDrawOrderEnum.SelectionComponent;
 
-            //_spriteBatch = new SpriteBatch(_deviceResolverComponent.Device);
             _textTexture = _graphicsResourceCreator.CreateTexture2D(1, 1);
             _textTexture.SetData(new Color[1 * 1] { Color.White });
 
@@ -73,10 +70,12 @@ namespace GameWorld.Core.Components.Selection
             ChangeSelectionMode();
 
             _currentMousePos = _mouseComponent.Position();
+            if (_isMouseDown && _mouseComponent.MouseOwner != this)
+                _isMouseDown = false;
 
             if (_mouseComponent.IsMouseButtonPressed(MouseButton.Left))
             {
-                _startDrag = _mouseComponent.Position();
+                _startDrag = GetButtonPosition(pressed: true);
                 _isMouseDown = true;
 
                 if (_mouseComponent.MouseOwner != this)
@@ -85,6 +84,7 @@ namespace GameWorld.Core.Components.Selection
 
             if (_mouseComponent.IsMouseButtonReleased(MouseButton.Left))
             {
+                _currentMousePos = GetButtonPosition(pressed: false);
                 if (_isMouseDown)
                 {
                     var selectionRectangle = CreateSelectionRectangle(_startDrag, _currentMousePos);
@@ -111,6 +111,10 @@ namespace GameWorld.Core.Components.Selection
             }
         }
 
+        private Vector2 GetButtonPosition(bool pressed) => _mouseComponent is MouseComponent input
+            ? input.ButtonPosition(MouseButton.Left, pressed)
+            : _mouseComponent.Position();
+
         public void SelectFromIndex(int index)
         {
             var selectable = _sceneManger.GetByIndex(index);
@@ -123,12 +127,12 @@ namespace GameWorld.Core.Components.Selection
 
         void SelectFromRectangle(Rectangle screenRect, bool isSelectionModification, bool removeSelection)
         {
-            var unprojectedSelectionRect = _camera.UnprojectRectangle(screenRect);
+            var unprojectedSelectionRect = _camera.UnprojectRectangle(screenRect, _camera.GetViewportMetrics());
 
             var currentState = _selectionManager.GetState();
             if (currentState.Mode == GeometrySelectionMode.Face && currentState is FaceSelectionState faceState)
             {
-                if (IntersectionMath.IntersectFaces(unprojectedSelectionRect, faceState.RenderObject.Geometry, faceState.RenderObject.RenderMatrix, out var faces))
+                if (IntersectionMath.IntersectFaces(unprojectedSelectionRect, faceState.RenderObject.Geometry, SceneManager.GetRenderWorldMatrix(faceState.RenderObject), out var faces))
                 {
                     _commandFactory.CreateWithBuilder<FaceSelectionCommand>().Configure(x => x.Configure(faces, isSelectionModification, removeSelection)).BuildAndExecute();
                     return;
@@ -136,7 +140,7 @@ namespace GameWorld.Core.Components.Selection
             }
             else if (currentState.Mode == GeometrySelectionMode.Vertex && currentState is VertexSelectionState vertexState)
             {
-                if (IntersectionMath.IntersectVertices(unprojectedSelectionRect, vertexState.RenderObject.Geometry, vertexState.RenderObject.RenderMatrix, out var vertices))
+                if (IntersectionMath.IntersectVertices(unprojectedSelectionRect, vertexState.RenderObject.Geometry, SceneManager.GetRenderWorldMatrix(vertexState.RenderObject), out var vertices))
                 {
                     _commandFactory.CreateWithBuilder<VertexSelectionCommand>().Configure(x => x.Configure(vertices, isSelectionModification, removeSelection)).BuildAndExecute();
                     return;
@@ -155,7 +159,7 @@ namespace GameWorld.Core.Components.Selection
                     return;
                 }
                 var vertexObject = boneState.RenderObject as Rmv2MeshNode;
-                if (IntersectionMath.IntersectBones(unprojectedSelectionRect, vertexObject, boneState.Skeleton, vertexObject.RenderMatrix, out var bones))
+                if (IntersectionMath.IntersectBones(unprojectedSelectionRect, vertexObject, boneState.Skeleton, SceneManager.GetRenderWorldMatrix(vertexObject), out var bones))
                 {
                     foreach (var bone in bones)
                     {
@@ -186,11 +190,12 @@ namespace GameWorld.Core.Components.Selection
 
         internal void SelectFromPoint(Vector2 mousePosition, bool isSelectionModification, bool removeSelection)
         {
-            var ray = _camera.CreateCameraRay(mousePosition);
+            var metrics = _camera.GetViewportMetrics();
+            var ray = _camera.CreateCameraRay(mousePosition, metrics);
             var currentState = _selectionManager.GetState();
             if (currentState is FaceSelectionState faceState)
             {
-                if (IntersectionMath.IntersectFace(ray, faceState.RenderObject.Geometry, faceState.RenderObject.RenderMatrix, out var selectedFace) != null)
+                if (IntersectionMath.IntersectFace(ray, faceState.RenderObject.Geometry, SceneManager.GetRenderWorldMatrix(faceState.RenderObject), out var selectedFace) != null)
                 {
                     _commandFactory.CreateWithBuilder<FaceSelectionCommand>().Configure(x => x.Configure(selectedFace.Value, isSelectionModification, removeSelection)).BuildAndExecute();
                     return;
@@ -200,9 +205,8 @@ namespace GameWorld.Core.Components.Selection
             if (currentState is VertexSelectionState vertexState)
             {
                 var viewProjection = _camera.ViewMatrix * _camera.ProjectionMatrix;
-                var viewport = _deviceResolverComponent.Device.Viewport;
-                if (IntersectionMath.IntersectVertex(mousePosition, vertexState.RenderObject.Geometry, vertexState.RenderObject.RenderMatrix,
-                    viewProjection, viewport.Width, viewport.Height, out var selecteVert) != null)
+                if (IntersectionMath.IntersectVertex(mousePosition, vertexState.RenderObject.Geometry, SceneManager.GetRenderWorldMatrix(vertexState.RenderObject),
+                    viewProjection, metrics.LogicalSize.X, metrics.LogicalSize.Y, out var selecteVert) != null)
                 {
                     _commandFactory.CreateWithBuilder<VertexSelectionCommand>().Configure(x => x.Configure(new List<int>() { selecteVert }, isSelectionModification, removeSelection)).BuildAndExecute();
                     return;
@@ -213,9 +217,8 @@ namespace GameWorld.Core.Components.Selection
             if (currentState is BoneSelectionState boneState && boneState.RenderObject is Rmv2MeshNode boneMesh && boneState.CurrentAnimation != null)
             {
                 var viewProjection = _camera.ViewMatrix * _camera.ProjectionMatrix;
-                var viewport = _deviceResolverComponent.Device.Viewport;
-                if (IntersectionMath.IntersectBone(mousePosition, boneMesh, boneState.Skeleton, boneMesh.RenderMatrix,
-                    viewProjection, viewport.Width, viewport.Height, out var selectedBone) != null)
+                if (IntersectionMath.IntersectBone(mousePosition, boneMesh, boneState.Skeleton, SceneManager.GetRenderWorldMatrix(boneMesh),
+                    viewProjection, metrics.LogicalSize.X, metrics.LogicalSize.Y, out var selectedBone) != null)
                     _commandFactory.CreateWithBuilder<BoneSelectionCommand>().Configure(x => x.Configure(new List<int>() { selectedBone }, isSelectionModification, removeSelection)).BuildAndExecute();
                 else if (!isSelectionModification && !removeSelection && boneState.SelectionCount() != 0)
                     _commandFactory.CreateWithBuilder<BoneSelectionCommand>().Configure(x => x.Configure(new List<int>(), false, false)).BuildAndExecute();
@@ -335,7 +338,9 @@ namespace GameWorld.Core.Components.Selection
         {
             if (_isMouseDown)
             {
-                var destination = CreateSelectionRectangle(_startDrag, _currentMousePos);
+                var metrics = _camera.GetViewportMetrics();
+                var destination = metrics.ToRenderPixels(CreateSelectionRectangle(_startDrag, _currentMousePos));
+                destination.Offset(-metrics.RenderViewport.X, -metrics.RenderViewport.Y);
                 var lineWidth = 2;
                 var top = new Rectangle(destination.X, destination.Y, destination.Width, lineWidth);
                 var bottom = new Rectangle(destination.X, destination.Y + destination.Height, destination.Width + 2, lineWidth);
@@ -354,8 +359,8 @@ namespace GameWorld.Core.Components.Selection
 
         Rectangle CreateSelectionRectangle(Vector2 start, Vector2 stop)
         {
-            var width = Math.Abs((int)(_currentMousePos.X - _startDrag.X));
-            var height = Math.Abs((int)(_currentMousePos.Y - _startDrag.Y));
+            var width = Math.Abs((int)(stop.X - start.X));
+            var height = Math.Abs((int)(stop.Y - start.Y));
 
             var x = (int)Math.Min(start.X, stop.X);
             var y = (int)Math.Min(start.Y, stop.Y);

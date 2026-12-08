@@ -28,13 +28,19 @@ namespace GameWorld.Core.Animation
             var geo = _mesh.Geometry as MeshObject;
             var vert = geo.GetVertexExtented(vertexId);
 
-            var blendIndex = new int[4] { (int)vert.BlendIndices.X, (int)vert.BlendIndices.Y, (int)vert.BlendIndices.Z, (int)vert.BlendIndices.W };
-            var blendWeight = new float[4] { vert.BlendWeights.X, vert.BlendWeights.Y, vert.BlendWeights.Z, vert.BlendWeights.W };
+            ReadOnlySpan<int> blendIndex = [(int)vert.BlendIndices.X, (int)vert.BlendIndices.Y, (int)vert.BlendIndices.Z, (int)vert.BlendIndices.W];
+            ReadOnlySpan<float> blendWeight = [vert.BlendWeights.X, vert.BlendWeights.Y, vert.BlendWeights.Z, vert.BlendWeights.W];
 
             var transformSum = new Matrix();
-            for (var i = 0; i < geo.WeightCount; i++)
+            var weightCount = geo.WeightCount;
+            for (var i = 0; i < weightCount; i++)
             {
-                var simpleMatrix = frame.BoneTransforms[blendIndex[i]].WorldTransform;
+                if (blendWeight[i] == 0)
+                    continue;
+                var index = blendIndex[i];
+                var simpleMatrix = (uint)index < (uint)Math.Min(frame.BoneTransforms.Count, Rmv2MeshNode.ShaderBoneCount)
+                    ? frame.BoneTransforms[index].WorldTransform
+                    : Matrix.Identity;
                 transformSum += simpleMatrix * blendWeight[i];
             }
 

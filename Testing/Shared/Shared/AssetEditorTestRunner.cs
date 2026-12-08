@@ -43,9 +43,10 @@ namespace Test.TestingUtility.Shared
 
         /// <summary>Boots core, <paramref name="plugins"/> and the plugins their assemblies reference, such as
         /// Editors.Shared.Core's, so an editor's tests also show it doesn't need the other editors.</summary>
-        public AssetEditorTestRunner(IEnumerable<AssetEditorPlugin> plugins, GameTypeEnum gameEnum = GameTypeEnum.Warhammer3, bool forceValidateServiceScopes = false)
+        public AssetEditorTestRunner(IEnumerable<AssetEditorPlugin> plugins, GameTypeEnum gameEnum = GameTypeEnum.Warhammer3,
+            bool forceValidateServiceScopes = false, Action<IServiceCollection>? configureServices = null)
         {
-            Boot(WithDependencies(plugins), gameEnum, forceValidateServiceScopes);
+            Boot(WithDependencies(plugins), gameEnum, forceValidateServiceScopes, configureServices: configureServices);
         }
 
         /// <summary>Boots core, every built-in plugin, and the plugins in <paramref name="pluginSearchPaths"/>' folders,
@@ -90,10 +91,15 @@ namespace Test.TestingUtility.Shared
         }
 
         [MemberNotNull(nameof(_serviceProvider), nameof(PackFileService), nameof(CommandFactory), nameof(ScopeRepository), nameof(Keyboard))]
-        void Boot(IReadOnlyList<AssetEditorPlugin>? plugins, GameTypeEnum gameEnum, bool forceValidateServiceScopes, IReadOnlyList<string>? pluginSearchPaths = null)
+        void Boot(IReadOnlyList<AssetEditorPlugin>? plugins, GameTypeEnum gameEnum, bool forceValidateServiceScopes,
+            IReadOnlyList<string>? pluginSearchPaths = null, Action<IServiceCollection>? configureServices = null)
         {
             var config = new DependencyInjectionConfig(false, plugins, pluginSearchPaths);
-            _serviceProvider = config.Build(forceValidateServiceScopes, MockServices);
+            _serviceProvider = config.Build(forceValidateServiceScopes, services =>
+            {
+                MockServices(services);
+                configureServices?.Invoke(services);
+            });
 
             // The app carries on without a plugin that fails to register; a test shouldn't
             var failed = config.Catalog.Plugins.Where(x => x.Status == PluginStatus.Failed).ToList();

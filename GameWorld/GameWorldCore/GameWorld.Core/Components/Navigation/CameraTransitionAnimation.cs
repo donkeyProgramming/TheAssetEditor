@@ -19,7 +19,8 @@ namespace GameWorld.Core.Components.Navigation
         private float _startYaw, _startPitch, _startZoom;
         private float _targetYaw, _targetPitch, _targetZoom;
         private Vector3 _startLookAt, _targetLookAt;
-        private ProjectionType _startProjection, _targetProjection;
+        private ProjectionType _targetProjection;
+        private long _cameraRevision;
 
         public bool IsTransitioning => _isTransitioning;
 
@@ -33,12 +34,13 @@ namespace GameWorld.Core.Components.Navigation
         /// </summary>
         public void StartTransition(ViewPresetType targetView, Vector3? customLookAt = null)
         {
+            _camera.UseNativeOrbit();
+            _cameraRevision = _camera.Revision;
             // Record start state
             _startYaw = _camera.Yaw;
             _startPitch = _camera.Pitch;
             _startZoom = _camera.Zoom;
             _startLookAt = _camera.LookAt;
-            _startProjection = _camera.CurrentProjectionType;
 
             // Calculate target state
             if (targetView == ViewPresetType.Perspective)
@@ -81,6 +83,11 @@ namespace GameWorld.Core.Components.Navigation
         {
             if (!_isTransitioning)
                 return;
+            if (_camera.Revision != _cameraRevision)
+            {
+                CancelTransition();
+                return;
+            }
 
             _elapsedTime += (float)gameTime.ElapsedGameTime.TotalSeconds;
             _transitionProgress = Math.Min(1f, _elapsedTime / _transitionDuration);
@@ -114,6 +121,7 @@ namespace GameWorld.Core.Components.Navigation
                 _camera.CurrentProjectionType = _targetProjection;
                 _camera.OrthoSize = _targetZoom * 0.5f;
             }
+            _cameraRevision = _camera.Revision;
         }
 
         /// <summary>

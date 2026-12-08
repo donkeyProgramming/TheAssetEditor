@@ -1,247 +1,210 @@
 ﻿using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using GameWorld.Core.WpfWindow.Internals;
+using GameWorld.Core.Components.Navigation;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using MouseButton = GameWorld.Core.Components.Input.MouseButton;
+using Point = System.Windows.Point;
+using Mouse = System.Windows.Input.Mouse;
 
 namespace GameWorld.Core.WpfWindow.Input
 {
-
-    /// <summary>
-    /// Helper class that converts WPF mouse input to the XNA/MonoGame <see cref="_mouseState"/>.
-    /// Required for any WPF hosted control.
-    /// </summary>
-    public class WpfMouse : IDisposable
+    public partial class WpfMouse : IDisposable
     {
-        private FrameworkElement _focusElement;
-
+        private readonly FrameworkElement _focusElement;
+        private readonly List<ViewportButtonTransition> _buttonTransitions = [];
         private MouseState _mouseState;
-        private bool _captureMouseWithin = true;
-
-        // Cache window Z-order enumeration (expensive P/Invoke + VisualTree per mouse move)
-        private List<Window> _cachedWindowOrder;
+        private Vector2 _position;
+        private bool _disposed;
+        private bool _captureMouseWithin;
+        private bool _releasingCapture;
+        private List<Window> _cachedWindowOrder = [];
         private DateTime _windowOrderCacheTime;
-        private static readonly TimeSpan _windowOrderCacheDuration = TimeSpan.FromMilliseconds(100);
+        private static readonly TimeSpan s_windowOrderCacheDuration = TimeSpan.FromMilliseconds(100);
 
-        /// <summary>
-        /// Creates a new instance of the mouse helper.
-        /// </summary>
-        /// <param name="focusElement">The element that will be used as the focus point. Provide your implementation of <see cref="WpfGame"/> here.</param>
         public WpfMouse(IWpfGame focusElement, bool captureMouseWithin)
         {
-            if (focusElement == null)
-                throw new ArgumentNullException(nameof(focusElement));
-
             _focusElement = focusElement.GetFocusElement();
+            _captureMouseWithin = captureMouseWithin;
             _focusElement.MouseWheel += HandleMouse;
-            // movement
             _focusElement.MouseMove += HandleMouse;
             _focusElement.MouseEnter += HandleMouse;
             _focusElement.MouseLeave += HandleMouse;
-            // clicks
-            _focusElement.MouseLeftButtonDown += HandleMouse;
-            _focusElement.MouseLeftButtonUp += HandleMouse;
-            _focusElement.MouseRightButtonDown += HandleMouse;
-            _focusElement.MouseRightButtonUp += HandleMouse;
-
-            _captureMouseWithin = captureMouseWithin;
+            _focusElement.MouseDown += HandleMouse;
+            _focusElement.MouseUp += HandleMouse;
+            _focusElement.LostMouseCapture += OnCaptureLost;
+            _focusElement.LostKeyboardFocus += OnInputFocusLost;
+            _focusElement.Unloaded += OnInputUnloaded;
+            if (_focusElement is D3D11Host viewport)
+                viewport.Deactivated += OnViewportDeactivated;
         }
 
-
-        /// <summary>
-        /// Gets or sets the mouse capture behaviour.
-        /// If true, the mouse will be captured within the control. This means that the control will still capture mouse events when the user drags the mouse outside the control.
-        /// E.g. mouse down on game window, mouse drag to outside of the window, mouse release -> the game will still register the mouse release. The downside is that overlayed elements (textbox, etc.) will never be able to receive focus.
-        /// If false, mouse events outside the game window are never registered. E.g. mouse down on game window, mouse drag to outside of the window, mouse release -> the game will still thing the mouse is pressed until the cursor enters the window again.
-        /// The upside is that overlayed controls (e.g. textboxes) can receive focus and input.
-        /// Defaults to true.
-        /// </summary>
         public bool CaptureMouseWithin
         {
-            get { return _captureMouseWithin; }
+            get => _captureMouseWithin;
             set
             {
-                if (!value)
-                {
-                    if (_focusElement.IsMouseCaptured)
-                    {
-                        _focusElement.ReleaseMouseCapture();
-                    }
-                }
                 _captureMouseWithin = value;
+                if (!value && _captureMode == null)
+                    ReleaseWpfCapture();
             }
         }
+
         public MouseState GetState() => _mouseState;
+        internal Vector2 Position => _position;
+
+        internal ViewportButtonTransition[] DrainButtonTransitions()
+        {
+            if (_buttonTransitions.Count == 0)
+                return [];
+
+            var result = _buttonTransitions.ToArray();
+            _buttonTransitions.Clear();
+            return result;
+        }
+
+        internal static ViewportButtons PhysicalButtons =>
+            (Mouse.LeftButton == MouseButtonState.Pressed ? ViewportButtons.Left : ViewportButtons.None) |
+            (Mouse.RightButton == MouseButtonState.Pressed ? ViewportButtons.Right : ViewportButtons.None) |
+            (Mouse.MiddleButton == MouseButtonState.Pressed ? ViewportButtons.Middle : ViewportButtons.None) |
+            (Mouse.XButton1 == MouseButtonState.Pressed ? ViewportButtons.XButton1 : ViewportButtons.None) |
+            (Mouse.XButton2 == MouseButtonState.Pressed ? ViewportButtons.XButton2 : ViewportButtons.None);
+
         private void HandleMouse(object sender, MouseEventArgs e)
         {
-            if (e.Handled)
+            if (e.Handled || _disposed)
                 return;
 
-            // Detect if there is a window that is on top of the main application. If so, we dont want to capture the mouse
-            // Cache the window enumeration to avoid P/Invoke + VisualTree on every mouse move
-            GetCursorPos(out var p);
-            var now = DateTime.UtcNow;
-            if (_cachedWindowOrder == null || (now - _windowOrderCacheTime) > _windowOrderCacheDuration)
+            var position = e.GetPosition(_focusElement);
+            var captured = _focusElement.IsMouseCaptured;
+            if (_captureMode == null)
             {
-                _cachedWindowOrder = SortWindowsTopToBottom(Application.Current.Windows.OfType<Window>()).ToList();
-                _windowOrderCacheTime = now;
-            }
-            var topToBottom = _cachedWindowOrder;
-            foreach (var window in topToBottom)
-            {
-                var hitPoint = window.PointFromScreen(new Point() { X = p.X, Y = p.Y });
-                var hitResult = VisualTreeHelper.HitTest(window, hitPoint);
-                if (hitResult?.VisualHit != null)
+                if (!captured && !_focusElement.IsMouseDirectlyOver)
+                    return;
+                if (IsCoveredByAnotherWindow())
                 {
-                    if (window.ToString() != "AssetEditor.Views.MainWindow")
-                    {
-                        _focusElement.ReleaseMouseCapture();
-                        return;
-                    }
-                }
-            }
-
-            var pos = e.GetPosition(_focusElement);
-            if (_focusElement.IsMouseDirectlyOver && System.Windows.Input.Keyboard.FocusedElement != _focusElement)
-            {
-                if (e.LeftButton == MouseButtonState.Pressed)
-                {
-                    var res = LogicalTreeHelperEx.FindParent<Grid>(_focusElement);
-                    if (res != null)
-                    {
-                        if (res.InputHitTest(pos) == _focusElement)
-                        {
-                            _focusElement.Focus();
-                        }
-                    }
-                }
-            }
-
-            if ((!_focusElement.IsMouseDirectlyOver || _focusElement.IsMouseCaptured) && CaptureMouseWithin)
-            {
-                var v = (Visual)_focusElement;
-                var hit = false;
-                var res = LogicalTreeHelperEx.FindParent<Grid>(_focusElement);
-                //if (res == null) return; <-- please see: https://github.com/donkeyProgramming/TheAssetEditor/pull/90#:~:text=Monogame.WpfInterop/Input/WpfMouse.cs
-                if (res != null)
-                {
-                    // InputHitTest (not VisualTreeHelper.HitTest) - the latter is a raw-geometry
-                    // test that ignores Visibility/IsHitTestVisible entirely, so a Collapsed,
-                    // non-hit-test-visible overlay sharing _focusElement's cell (e.g. CSC's porthole
-                    // preview) can still come back as the "hit" even though it's fully invisible.
-                    if (res.InputHitTest(pos) == _focusElement)
-                        hit = true;
-                }
-
-                if (!hit)
-                {
-                    if (_focusElement.IsMouseCaptured)
-                    {
-                        _mouseState = new MouseState(_mouseState.X, _mouseState.Y, _mouseState.ScrollWheelValue,
-                            (ButtonState)e.LeftButton, (ButtonState)e.MiddleButton, (ButtonState)e.RightButton, (ButtonState)e.XButton1,
-                            (ButtonState)e.XButton2);
-                        // only release if LeftMouse is up
-                        if (e.LeftButton == MouseButtonState.Released)
-                        {
-                            _focusElement.ReleaseMouseCapture();
-                        }
-                        e.Handled = true;
-                    }
-
-                    // mouse is outside the control and not captured, so don't update the mouse state
+                    if (captured)
+                        InterruptInput();
                     return;
                 }
-            }
 
-            if (!_focusElement.IsMouseCaptured)
-            {
-                if (e.LeftButton == MouseButtonState.Pressed)
-                {
+                if (_focusElement.IsMouseDirectlyOver && e is MouseButtonEventArgs { ButtonState: MouseButtonState.Pressed })
+                    _focusElement.Focus();
+                if (!captured && _captureMouseWithin && e is MouseButtonEventArgs
+                    { ChangedButton: System.Windows.Input.MouseButton.Left, ButtonState: MouseButtonState.Pressed })
                     _focusElement.CaptureMouse();
-                }
-
             }
 
+            _position = new Vector2((float)position.X, (float)position.Y);
+            if (e is MouseButtonEventArgs edge)
+            {
+                var button = edge.ChangedButton switch
+                {
+                    System.Windows.Input.MouseButton.Left => MouseButton.Left,
+                    System.Windows.Input.MouseButton.Right => MouseButton.Right,
+                    System.Windows.Input.MouseButton.Middle => MouseButton.Middle,
+                    System.Windows.Input.MouseButton.XButton1 => MouseButton.XButton1,
+                    _ => MouseButton.XButton2
+                };
+                _buttonTransitions.Add(new ViewportButtonTransition(button, edge.ButtonState == MouseButtonState.Pressed,
+                    _position, WpfKeyboard.Modifiers));
+            }
+
+            if (_captureMode == ViewportPointerCaptureMode.ContinuousWrap)
+                SampleContinuousPointer();
+
+            _mouseState = new MouseState((int)_position.X, (int)_position.Y,
+                _mouseState.ScrollWheelValue + ((e as MouseWheelEventArgs)?.Delta ?? 0),
+                (ButtonState)e.LeftButton, (ButtonState)e.MiddleButton, (ButtonState)e.RightButton,
+                (ButtonState)e.XButton1, (ButtonState)e.XButton2);
+
+            if (_captureMode == null && e is MouseButtonEventArgs
+                { ChangedButton: System.Windows.Input.MouseButton.Left, ButtonState: MouseButtonState.Released })
+                ReleaseWpfCapture();
             e.Handled = true;
-            var m = _mouseState;
-            var w = e as MouseWheelEventArgs;
-            _mouseState = new MouseState((int)pos.X, (int)pos.Y, m.ScrollWheelValue + (w?.Delta ?? 0), (ButtonState)e.LeftButton, (ButtonState)e.MiddleButton, (ButtonState)e.RightButton, (ButtonState)e.XButton1, (ButtonState)e.XButton2);
         }
 
-        private static double Clamp(double v, int min, double max)
+        private bool IsCoveredByAnotherWindow()
         {
-            return v < min ? min : v > max ? max : v;
+            if (!GetCursorPos(out var cursor))
+                return false;
+            var now = DateTime.UtcNow;
+            if (now - _windowOrderCacheTime > s_windowOrderCacheDuration)
+            {
+                _cachedWindowOrder = SortWindowsTopToBottom(Application.Current?.Windows.OfType<Window>() ?? []).ToList();
+                _windowOrderCacheTime = now;
+            }
+            var ownWindow = Window.GetWindow(_focusElement);
+            foreach (var window in _cachedWindowOrder)
+            {
+                var position = window.PointFromScreen(new Point(cursor.X, cursor.Y));
+                if (window.InputHitTest(position) != null)
+                    return window != ownWindow;
+            }
+            return false;
         }
 
-        /// <summary>
-        /// Sets the cursor to the specific coordinates within the attached game.
-        /// This is required as the monogame Mouse.SetPosition function relies on the underlying Winforms implementation and will not work with WPF.
-        /// Also updates the internal mouse state immediately to ensure correct position in next frame.
-        /// </summary>
-        /// <param name="x"></param>
-        /// <param name="y"></param>
         public void SetCursor(int x, int y)
         {
-            var p = _focusElement.PointToScreen(new Point(x, y));
-            SetCursorPos((int)p.X, (int)p.Y);
-
-            // Immediately update mouse state to prevent stale position in next frame
-            // This is critical for infinite drag to work smoothly at high frame rates
-            var m = _mouseState;
-            _mouseState = new MouseState(x, y, m.ScrollWheelValue, m.LeftButton, m.MiddleButton, m.RightButton, m.XButton1, m.XButton2);
+            var point = _focusElement.PointToScreen(new Point(x, y));
+            SetCursorPos((int)point.X, (int)point.Y);
+            _position = new Vector2(x, y);
+            var state = _mouseState;
+            _mouseState = new MouseState(x, y, state.ScrollWheelValue, state.LeftButton, state.MiddleButton,
+                state.RightButton, state.XButton1, state.XButton2);
         }
 
-        /// <summary>
-        /// Sets the mouse cursor appearance for modal transform operations.
-        /// </summary>
-        /// <param name="cursor">The cursor type to display, or null to reset to default.</param>
-        public void SetCursorType(System.Windows.Input.Cursor cursor)
+        public void SetCursorType(Cursor? cursor)
         {
-            if (_focusElement != null)
-            {
-                if (cursor == null)
-                {
-                    _focusElement.Cursor = System.Windows.Input.Cursors.Arrow;
-                    System.Windows.Input.Mouse.OverrideCursor = null;
-                }
-                else
-                {
-                    _focusElement.Cursor = cursor;
-                    System.Windows.Input.Mouse.OverrideCursor = cursor;
-                }
-            }
+            _focusElement.Cursor = cursor ?? Cursors.Arrow;
+            Mouse.OverrideCursor = cursor;
         }
 
-        /// <summary>
-        /// Resets the mouse cursor to the default arrow.
-        /// </summary>
-        public void ResetCursor()
+        public void ResetCursor() => SetCursorType(null);
+        public Vector2 GetElementSize() => new((float)_focusElement.ActualWidth, (float)_focusElement.ActualHeight);
+
+        private void ReleaseWpfCapture()
         {
-            SetCursorType(null);
+            if (!_focusElement.IsMouseCaptured)
+                return;
+            _releasingCapture = true;
+            try { _focusElement.ReleaseMouseCapture(); }
+            finally { _releasingCapture = false; }
         }
 
-        /// <summary>
-        /// Get the size of the focus element (viewport size)
-        /// </summary>
-        public Microsoft.Xna.Framework.Vector2 GetElementSize()
+        public IEnumerable<Window> SortWindowsTopToBottom(IEnumerable<Window> unsorted)
         {
-            if (_focusElement != null)
-            {
-                return new Microsoft.Xna.Framework.Vector2((float)_focusElement.ActualWidth, (float)_focusElement.ActualHeight);
-            }
-            return Microsoft.Xna.Framework.Vector2.Zero;
+            var byHandle = unsorted.Where(window => window.IsVisible)
+                .Select(window => (window, handle: (PresentationSource.FromVisual(window) as HwndSource)?.Handle))
+                .Where(item => item.handle.HasValue)
+                .ToDictionary(item => item.handle!.Value, item => item.window);
+
+            for (var handle = GetTopWindow(0); handle != 0; handle = GetWindow(handle, 2))
+                if (byHandle.TryGetValue(handle, out var window))
+                    yield return window;
         }
 
-        [DllImport("User32.dll")]
-        private static extern bool SetCursorPos(int x, int y);
-
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool GetCursorPos(out POINT lpPoint);
+        public void Dispose()
+        {
+            if (_disposed)
+                return;
+            _disposed = true;
+            InterruptInput();
+            _focusElement.MouseWheel -= HandleMouse;
+            _focusElement.MouseMove -= HandleMouse;
+            _focusElement.MouseEnter -= HandleMouse;
+            _focusElement.MouseLeave -= HandleMouse;
+            _focusElement.MouseDown -= HandleMouse;
+            _focusElement.MouseUp -= HandleMouse;
+            _focusElement.LostMouseCapture -= OnCaptureLost;
+            _focusElement.LostKeyboardFocus -= OnInputFocusLost;
+            _focusElement.Unloaded -= OnInputUnloaded;
+            if (_focusElement is D3D11Host viewport)
+                viewport.Deactivated -= OnViewportDeactivated;
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         public struct POINT
@@ -250,44 +213,9 @@ namespace GameWorld.Core.WpfWindow.Input
             public int Y;
         }
 
-
-        const uint GW_HWNDNEXT = 2;
-        [DllImport("User32")] static extern nint GetTopWindow(nint hWnd);
-        [DllImport("User32")] static extern nint GetWindow(nint hWnd, uint wCmd);
-
-        public IEnumerable<Window> SortWindowsTopToBottom(IEnumerable<Window> unsorted)
-        {
-            var byHandle = unsorted.Select(win =>
-            {
-                var a = PresentationSource.FromVisual(win);
-                var s = (HwndSource)a;
-                return (win, s?.Handle);
-            })
-                .Where(x => x.Handle != null)
-                .Where(x => x.win.ToString() != "Microsoft.VisualStudio.DesignTools.WpfTap.WpfVisualTreeService.Adorners.AdornerWindow")
-                .ToDictionary(x => x.Handle);
-
-
-            for (var hWnd = GetTopWindow(nint.Zero); hWnd != nint.Zero; hWnd = GetWindow(hWnd, GW_HWNDNEXT))
-            {
-                if (byHandle.ContainsKey(hWnd))
-                    yield return byHandle[hWnd].win;
-            }
-        }
-
-        public void Dispose()
-        {
-            _focusElement.MouseWheel -= HandleMouse;
-            // movement
-            _focusElement.MouseMove -= HandleMouse;
-            _focusElement.MouseEnter -= HandleMouse;
-            _focusElement.MouseLeave -= HandleMouse;
-            // clicks
-            _focusElement.MouseLeftButtonDown -= HandleMouse;
-            _focusElement.MouseLeftButtonUp -= HandleMouse;
-            _focusElement.MouseRightButtonDown -= HandleMouse;
-            _focusElement.MouseRightButtonUp -= HandleMouse;
-            _focusElement = null;
-        }
+        [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
+        [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT point);
+        [DllImport("user32.dll")] private static extern nint GetTopWindow(nint hwnd);
+        [DllImport("user32.dll")] private static extern nint GetWindow(nint hwnd, uint command);
     }
 }

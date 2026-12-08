@@ -372,7 +372,7 @@ namespace GameWorld.Core.Components.Gizmo
             }
 
 
-            var ray = _camera.CreateCameraRay(mousePosition);
+            var ray = _camera.CreateCameraRay(mousePosition, _camera.GetViewportMetrics());
             var transform = Matrix.Invert(_rotationMatrix);
             ray.Position = Vector3.Transform(ray.Position, transform);
             ray.Direction = Vector3.TransformNormal(ray.Direction, transform);
@@ -526,7 +526,7 @@ namespace GameWorld.Core.Components.Gizmo
                 return;
 
             var closestintersection = float.MaxValue;
-            var ray = _camera.CreateCameraRay(mousePosition);
+            var ray = _camera.CreateCameraRay(mousePosition, _camera.GetViewportMetrics());
 
             var intersection = XSphere.Intersects(ray);
             if (intersection.HasValue)

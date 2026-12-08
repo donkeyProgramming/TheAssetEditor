@@ -8,7 +8,6 @@
   "SettingsWindow.LoadGameFileOnStartup": "Load game file on startup",
   "SettingsWindow.ShowCaWems": "Show WEM files",
   "SettingsWindow.Rendering": "Rendering",
-  "SettingsWindow.CameraMode": "3D camera mode",
   "SettingsWindow.RenderBackground": "Render engine background colour",
   "SettingsWindow.OnlyLoadLod0": "Only load Lod0 for reference meshes",
   "SettingsWindow.GridSize": "Grid Size",

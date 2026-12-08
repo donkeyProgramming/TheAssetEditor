@@ -1,4 +1,5 @@
-﻿using GameWorld.Core.WpfWindow;
+﻿using GameWorld.Core.Components.Navigation;
+using GameWorld.Core.WpfWindow;
 using GameWorld.Core.WpfWindow.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -15,11 +16,14 @@ namespace GameWorld.Core.Components.Input
         void Update(GameTime t);
     }
 
-    public class KeyboardComponent : BaseComponent, IKeyboardComponent
+    public class KeyboardComponent : BaseComponent, IKeyboardComponent, IDisposable
     {
-        KeyboardState _currentKeyboardState;
-        KeyboardState _lastKeyboardState;
-        WpfKeyboard _wpfKeyboard;
+        private readonly WpfKeyboard _wpfKeyboard;
+        private KeyboardState _currentKeyboardState;
+
+        internal ViewportKeyTransition[] Transitions { get; private set; } = [];
+        internal ViewportModifiers Modifiers { get; private set; }
+        internal Keys[] HeldKeys => _currentKeyboardState.GetPressedKeys();
 
         public KeyboardComponent(IWpfGame game)
         {
@@ -29,41 +33,27 @@ namespace GameWorld.Core.Components.Input
 
         public override void Update(GameTime t)
         {
-            var keyboardState = _wpfKeyboard.GetState();
-
-            _lastKeyboardState = _currentKeyboardState;
-            _currentKeyboardState = keyboardState;
-
-            if (_lastKeyboardState == null)
-                _lastKeyboardState = keyboardState;
+            _currentKeyboardState = _wpfKeyboard.GetState();
+            Transitions = _wpfKeyboard.DrainTransitions();
+            Modifiers = WpfKeyboard.Modifiers;
         }
 
-        public bool IsKeyReleased(Keys key)
+        public bool IsKeyReleased(Keys key) => Transitions.Any(edge => edge.Key == key && !edge.IsPressed);
+
+        internal bool IsKeyReleased(Keys key, ViewportModifiers modifiers) =>
+            Transitions.Any(edge => edge.Key == key && !edge.IsPressed && (edge.Modifiers & modifiers) == modifiers);
+
+        public bool IsKeyComboReleased(Keys key, Keys modificationKey) => modificationKey switch
         {
-            var currentUp = _currentKeyboardState.IsKeyUp(key);
-            var lastDown = _lastKeyboardState.IsKeyDown(key);
-            return currentUp && lastDown;
-        }
+            Keys.LeftControl or Keys.RightControl => IsKeyReleased(key, ViewportModifiers.Control),
+            Keys.LeftAlt or Keys.RightAlt => IsKeyReleased(key, ViewportModifiers.Alt),
+            Keys.LeftShift or Keys.RightShift => IsKeyReleased(key, ViewportModifiers.Shift),
+            _ => IsKeyReleased(key) && IsKeyDownOrReleased(modificationKey)
+        };
 
-        public bool IsKeyComboReleased(Keys key, Keys modificationKey)
-        {
-            var value = IsKeyReleased(key) && IsKeyDownOrReleased(modificationKey);
-            return value;
-        }
-
-        public bool IsKeyDown(Keys key)
-        {
-            return _currentKeyboardState.IsKeyDown(key);
-        }
-
-        public bool IsKeyDownOrReleased(Keys key)
-        {
-            return _currentKeyboardState.IsKeyDown(key) || IsKeyReleased(key);
-        }
-
-        public bool IsKeyUp(Keys key)
-        {
-            return _currentKeyboardState.IsKeyUp(key);
-        }
+        public bool IsKeyDown(Keys key) => _currentKeyboardState.IsKeyDown(key);
+        public bool IsKeyDownOrReleased(Keys key) => IsKeyDown(key) || IsKeyReleased(key);
+        public bool IsKeyUp(Keys key) => _currentKeyboardState.IsKeyUp(key);
+        public void Dispose() => _wpfKeyboard.Dispose();
     }
 }

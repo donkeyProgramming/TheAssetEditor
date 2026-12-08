@@ -1,4 +1,5 @@
-﻿using GameWorld.Core.WpfWindow;
+using GameWorld.Core.Components.Navigation;
+using GameWorld.Core.WpfWindow;
 using GameWorld.Core.WpfWindow.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -11,6 +12,8 @@ namespace GameWorld.Core.Components.Input
         Left,
         Right,
         Middle,
+        XButton1,
+        XButton2,
     }
 
     /// <summary>
@@ -56,9 +59,27 @@ namespace GameWorld.Core.Components.Input
     {
         readonly ILogger _logger;
 
-        MouseState _currentMouseState;
-        MouseState _lastMousesState;
-        WpfMouse _wpfMouse;
+        private MouseState _currentMouseState;
+        private MouseState _lastMouseState;
+        private readonly WpfMouse _wpfMouse;
+        private Vector2 _position;
+        private Vector2 _lastPosition;
+        private Vector2 _wrappedDelta;
+        private bool _hasSample;
+        private long _sourceGeneration;
+        private ViewportButtons _suppressed;
+        private ViewportButtons _awaitingRepress;
+        private ViewportButtons _physicalButtons;
+        private ViewportButtonTransition[] _legacyTransitions = [];
+        private MouseButton? _captureButton;
+        private bool _disposed;
+
+        internal long InputGeneration { get; private set; }
+        internal ViewportButtonTransition[] NavigationTransitions { get; private set; } = [];
+        internal ViewportButtons NavigationButtons => ButtonsOf(_currentMouseState) & ~_awaitingRepress;
+        internal Vector2 NavigationDelta => _wpfMouse.IsWrapping ? _wrappedDelta : _position - _lastPosition;
+        internal int NavigationWheel => _currentMouseState.ScrollWheelValue - _lastMouseState.ScrollWheelValue;
+        internal bool IsNavigationCaptured => _captureButton.HasValue;
 
         IGameComponent? _mouseOwner;
         public IGameComponent? MouseOwner
@@ -96,78 +117,146 @@ namespace GameWorld.Core.Components.Input
 
         public override void Update(GameTime t)
         {
-            var currentState = _wpfMouse.GetState();
-
-            _lastMousesState = _currentMouseState;
-            _currentMouseState = currentState;
-
-            if (_lastMousesState == null)
-                _lastMousesState = currentState;
+            _wrappedDelta = _wpfMouse.DrainContinuousDelta();
+            UpdateFrame(_wpfMouse.GetState(), _wpfMouse.Position, _wpfMouse.DrainButtonTransitions(),
+                WpfMouse.PhysicalButtons, _wpfMouse.InputGeneration);
         }
 
-        public bool IsMouseButtonReleased(MouseButton button)
+        internal void UpdateFrame(MouseState current, Vector2 position, ViewportButtonTransition[] transitions,
+            ViewportButtons physicalButtons, long sourceGeneration)
         {
-            switch (button)
+            _physicalButtons = physicalButtons;
+            _suppressed &= ButtonsOf(_currentMouseState) | _awaitingRepress;
+            if (_sourceGeneration != sourceGeneration)
             {
-                case MouseButton.Left:
-                    return _lastMousesState.LeftButton == ButtonState.Pressed && _currentMouseState.LeftButton == ButtonState.Released;
-                case MouseButton.Right:
-                    return _lastMousesState.RightButton == ButtonState.Pressed && _currentMouseState.RightButton == ButtonState.Released;
-                case MouseButton.Middle:
-                    return _lastMousesState.MiddleButton == ButtonState.Pressed && _currentMouseState.MiddleButton == ButtonState.Released;
+                _sourceGeneration = sourceGeneration;
+                InputGeneration++;
+                _captureButton = null;
+                _awaitingRepress |= physicalButtons;
+                _suppressed |= physicalButtons;
+                MouseOwner = null;
+                _hasSample = false;
             }
 
-            throw new NotImplementedException("trying to use a mouse button which is not added");
-        }
+            _lastMouseState = _hasSample ? _currentMouseState : current;
+            _lastPosition = _hasSample ? _position : position;
+            _currentMouseState = current;
+            _position = position;
+            _hasSample = true;
 
-        public bool IsMouseButtonDown(MouseButton button)
-        {
-            switch (button)
+            _legacyTransitions = transitions;
+            if (_awaitingRepress != ViewportButtons.None)
             {
-                case MouseButton.Left:
-                    return _currentMouseState.LeftButton == ButtonState.Pressed;
-                case MouseButton.Right:
-                    return _currentMouseState.RightButton == ButtonState.Pressed;
-                case MouseButton.Middle:
-                    return _currentMouseState.MiddleButton == ButtonState.Pressed;
+                var filtered = new List<ViewportButtonTransition>(transitions.Length);
+                foreach (var edge in transitions)
+                {
+                    var flag = FlagOf(edge.Button);
+                    if ((_awaitingRepress & flag) == 0)
+                        filtered.Add(edge);
+                    else if (!edge.IsPressed)
+                    {
+                        _awaitingRepress &= ~flag;
+                        _suppressed |= flag;
+                    }
+                }
+                _awaitingRepress &= physicalButtons;
+                transitions = filtered.ToArray();
             }
-
-            throw new NotImplementedException("trying to use a mouse button which is not added");
+            NavigationTransitions = transitions;
         }
 
-        public bool IsMouseButtonPressed(MouseButton button)
+        internal bool TryCaptureNavigation(MouseButton button, ViewportPointerCaptureMode mode)
         {
-            switch (button)
-            {
-                case MouseButton.Left:
-                    return _currentMouseState.LeftButton == ButtonState.Pressed && _lastMousesState.LeftButton == ButtonState.Released;
-                case MouseButton.Right:
-                    return _currentMouseState.RightButton == ButtonState.Pressed && _lastMousesState.RightButton == ButtonState.Released;
-                case MouseButton.Middle:
-                    return _currentMouseState.MiddleButton == ButtonState.Pressed && _lastMousesState.MiddleButton == ButtonState.Released;
-            }
+            if (MouseOwner != null || _captureButton.HasValue || !Enum.IsDefined(mode) ||
+                !NavigationTransitions.Any(edge => edge.Button == button && edge.IsPressed))
+                return false;
 
-            throw new NotImplementedException("trying to use a mouse button which is not added");
+            var flag = FlagOf(button);
+            var held = (NavigationButtons & flag) != 0;
+            if (held && !_wpfMouse.TryBeginCapture(mode))
+                return false;
+
+            _captureButton = button;
+            _suppressed |= flag;
+            return true;
         }
 
-        public Vector2 Position()
+        internal void SuppressNavigationButton(MouseButton button) => _suppressed |= FlagOf(button);
+
+        internal void FinishNavigationFrame()
         {
-            return new Vector2(_currentMouseState.X, _currentMouseState.Y);
+            if (_captureButton is { } button && (NavigationButtons & FlagOf(button)) == 0)
+                ReleaseNavigationCapture();
         }
 
-        public Vector2 DeltaPosition()
+        internal void ReleaseNavigationCapture(bool interrupted = false)
         {
-            var lastPos = new Vector2(_lastMousesState.X, _lastMousesState.Y);
-            return lastPos - Position();
+            if (!_captureButton.HasValue && !interrupted)
+                return;
+            _captureButton = null;
+            if (interrupted)
+                _wpfMouse.InterruptInput();
+            else
+                _wpfMouse.EndCapture();
+            _sourceGeneration = _wpfMouse.InputGeneration;
+            InputGeneration++;
+            _lastPosition = _position;
         }
 
-        public int DeletaScrollWheel()
+        internal void RebaseNavigationInput()
         {
-            return _lastMousesState.ScrollWheelValue - _currentMouseState.ScrollWheelValue;
+            var captured = _captureButton;
+            ReleaseNavigationCapture();
+            InputGeneration++;
+            _awaitingRepress |= _physicalButtons | ButtonsOf(_currentMouseState);
+            if (captured.HasValue)
+                _suppressed |= FlagOf(captured.Value);
+            NavigationTransitions = [];
+            _lastPosition = _position;
+            _lastMouseState = _currentMouseState;
         }
 
-        public MouseState State() { return _currentMouseState; }
-        public MouseState LastState() { return _lastMousesState; }
+        public bool IsMouseButtonReleased(MouseButton button) =>
+            (_suppressed & FlagOf(button)) == 0 &&
+            _legacyTransitions.Any(edge => edge.Button == button && !edge.IsPressed);
+
+        public bool IsMouseButtonDown(MouseButton button) => (ButtonsOf(_currentMouseState) & ~_suppressed & FlagOf(button)) != 0;
+
+        public bool IsMouseButtonPressed(MouseButton button) =>
+            (_suppressed & FlagOf(button)) == 0 &&
+            _legacyTransitions.Any(edge => edge.Button == button && edge.IsPressed);
+
+        internal Vector2 ButtonPosition(MouseButton button, bool pressed)
+        {
+            foreach (var edge in _legacyTransitions)
+                if (edge.Button == button && edge.IsPressed == pressed)
+                    return edge.LogicalPosition;
+            return _position;
+        }
+
+        public Vector2 Position() => _position;
+        public Vector2 DeltaPosition() => _lastPosition - _position;
+        public int DeletaScrollWheel() => -NavigationWheel;
+
+        public MouseState State() => MaskButtons(_currentMouseState);
+        public MouseState LastState() => MaskButtons(_lastMouseState);
+
+        private MouseState MaskButtons(MouseState state)
+        {
+            var buttons = ButtonsOf(state) & ~_suppressed;
+            ButtonState Get(ViewportButtons flag) => (buttons & flag) != 0 ? ButtonState.Pressed : ButtonState.Released;
+            return new MouseState(state.X, state.Y, state.ScrollWheelValue, Get(ViewportButtons.Left), Get(ViewportButtons.Middle),
+                Get(ViewportButtons.Right), Get(ViewportButtons.XButton1), Get(ViewportButtons.XButton2));
+        }
+
+        private static ViewportButtons FlagOf(MouseButton button) => (ViewportButtons)(1 << (int)button);
+
+        private static ViewportButtons ButtonsOf(MouseState state) =>
+            (state.LeftButton == ButtonState.Pressed ? ViewportButtons.Left : ViewportButtons.None) |
+            (state.RightButton == ButtonState.Pressed ? ViewportButtons.Right : ViewportButtons.None) |
+            (state.MiddleButton == ButtonState.Pressed ? ViewportButtons.Middle : ViewportButtons.None) |
+            (state.XButton1 == ButtonState.Pressed ? ViewportButtons.XButton1 : ViewportButtons.None) |
+            (state.XButton2 == ButtonState.Pressed ? ViewportButtons.XButton2 : ViewportButtons.None);
 
         /// <summary>
         /// Set cursor position in window coordinates (for infinite drag)
@@ -210,17 +299,20 @@ namespace GameWorld.Core.Components.Input
 
         public void ClearStates()
         {
-            // Preserve scroll wheel value to prevent sudden zoom when ClearStates is called
-            // after user has scrolled (see Camera.cs line 226-233)
-            var scrollWheelValue = _currentMouseState.ScrollWheelValue;
-            _currentMouseState = new MouseState(0, 0, scrollWheelValue, ButtonState.Released, ButtonState.Released, ButtonState.Released, ButtonState.Released, ButtonState.Released);
-            _lastMousesState = new MouseState(0, 0, scrollWheelValue, ButtonState.Released, ButtonState.Released, ButtonState.Released, ButtonState.Released, ButtonState.Released);
+            _suppressed |= ButtonsOf(_currentMouseState);
+            _legacyTransitions = [];
+            NavigationTransitions = [];
+            _lastMouseState = _currentMouseState;
+            _lastPosition = _position;
         }
 
         public void Dispose()
         {
-            _wpfMouse?.Dispose();
-            _wpfMouse = null;
+            if (_disposed)
+                return;
+            _disposed = true;
+            ReleaseNavigationCapture();
+            _wpfMouse.Dispose();
             _mouseOwner = null;
         }
     }

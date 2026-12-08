@@ -35,7 +35,7 @@ namespace GameWorld.Core.Utility
                 var worldPos = Vector3.Transform(geometry.GetVertexById(i), modelMatrix);
                 var clipPos = Vector4.Transform(new Vector4(worldPos, 1.0f), viewProjection);
 
-                if (clipPos.W <= 0.0f)
+                if (clipPos.W <= 0.0f || clipPos.Z < 0.0f || clipPos.Z > clipPos.W)
                     continue;
 
                 var invW = 1.0f / clipPos.W;
@@ -72,11 +72,11 @@ namespace GameWorld.Core.Utility
             const float pixelThreshold = 25.0f;
             var bestDist = float.MaxValue;
 
-            for (var boneIdx = 0; boneIdx < currentFrame.BoneTransforms.Count; boneIdx++)
+            for (var boneIdx = 0; boneIdx < Math.Min(currentFrame.BoneTransforms.Count, skeleton.BoneCount); boneIdx++)
             {
                 var worldPos = Vector3.Transform(currentFrame.GetSkeletonAnimatedWorld(skeleton, boneIdx).Translation, modelMatrix);
                 var clipPos = Vector4.Transform(new Vector4(worldPos, 1.0f), viewProjection);
-                if (clipPos.W <= 0.0f)
+                if (clipPos.W <= 0.0f || clipPos.Z < 0.0f || clipPos.Z > clipPos.W)
                     continue;
 
                 var invW = 1.0f / clipPos.W;

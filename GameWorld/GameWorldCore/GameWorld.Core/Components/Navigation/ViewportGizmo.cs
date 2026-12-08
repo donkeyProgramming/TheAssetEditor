@@ -67,27 +67,26 @@ namespace GameWorld.Core.Components.Navigation
         }
         public override void Update(GameTime gameTime)
         {
-            // Calculate screen position (top-right corner)
-            _screenPosition = new Vector2(
-                _deviceResolver.Device.Viewport.Width - GIZMO_MARGIN - GIZMO_SIZE / 2,
-                GIZMO_MARGIN + GIZMO_SIZE / 2
-            );
-
             _hoveredAxis = HitTestAxis(_mouse.Position());
         }
 
-        public NavigationAxis HitTestAxis(Vector2 mousePos)
+        public NavigationAxis HitTestAxis(Vector2 logicalPosition)
         {
+            var metrics = _camera.GetViewportMetrics(_mouse.GetScreenSize());
+            var viewport = metrics.RenderViewport;
+            var mousePos = metrics.ToRenderPixels(logicalPosition) - new Vector2(viewport.X, viewport.Y);
             var axisEndpoints = GetAllAxisScreenPositions();
             var minDist = float.MaxValue;
+            var nearestDepth = float.NegativeInfinity;
             var closestAxis = NavigationAxis.None;
 
             foreach (var data in axisEndpoints)
             {
                 var dist = Vector2.Distance(mousePos, data.ScreenPos);
-                if (dist < HIT_RADIUS && dist < minDist)
+                if (dist < HIT_RADIUS && (dist < minDist || (dist == minDist && data.Depth > nearestDepth)))
                 {
                     minDist = dist;
+                    nearestDepth = data.Depth;
                     closestAxis = data.Axis;
                 }
             }
@@ -101,7 +100,9 @@ namespace GameWorld.Core.Components.Navigation
         private List<AxisDrawData> GetAllAxisScreenPositions()
         {
             var result = new List<AxisDrawData>();
-            var rotationMatrix = Matrix.CreateFromYawPitchRoll(_camera.Yaw, _camera.Pitch, 0);
+            _screenPosition = new Vector2(_deviceResolver.Device.Viewport.Width - GIZMO_MARGIN - GIZMO_SIZE / 2,
+                GIZMO_MARGIN + GIZMO_SIZE / 2);
+            var viewMatrix = _camera.ViewMatrix;
             var scale = GIZMO_SIZE / (AXIS_LENGTH * 2);
 
             // 6 axes: +X, -X, +Y, -Y, +Z, -Z
@@ -125,7 +126,6 @@ namespace GameWorld.Core.Components.Navigation
 
                 // Apply sign and rotate
                 var axisEnd = baseDir * (isPositive ? AXIS_LENGTH : -AXIS_LENGTH);
-                var viewMatrix = _camera.ViewMatrix;
                 var rotatedAxis = Vector3.TransformNormal(axisEnd, viewMatrix);
 
                 // Calculate screen position
@@ -146,9 +146,8 @@ namespace GameWorld.Core.Components.Navigation
             if (hitAxis != NavigationAxis.None)
             {
                 var viewPreset = ViewPresets.AxisToViewPreset(hitAxis);
-               /// ViewPresetRequested?.Invoke(viewPreset);
 
-                _eventHub.PublishGlobalEvent(new ChangeViewportEvent(viewPreset));
+                _eventHub.Publish(new ChangeViewportEvent(viewPreset));
                 return true;
             }
             return false;
