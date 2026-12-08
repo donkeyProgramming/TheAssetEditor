@@ -1,3 +1,4 @@
+using GameWorld.Core.Components.Navigation;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.ErrorHandling.Exceptions;
@@ -33,6 +34,7 @@ namespace AssetEditor.Services.Plugins
         public static IReadOnlySet<Type> ExtensionPoints { get; } = new HashSet<Type>
         {
             typeof(IGameComponent),
+            typeof(IViewportNavigationProvider),
             typeof(IScopeOwnerAware),
             typeof(IDeveloperConfiguration),
             typeof(IExceptionInformationProvider),

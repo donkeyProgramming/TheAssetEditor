@@ -7,12 +7,6 @@ using Shared.Core.PackFiles.Models;
 
 namespace Shared.Core.Settings
 {
-    public enum CameraControlMode
-    {
-        BlenderStyle,
-        AssetEditorStyle,
-    }
-
     public record RecentPackFileInfo(string Path, PackFileContainerType ContainerType, bool IsReadOnly);
 
     public class ApplicationSettings
@@ -33,7 +27,6 @@ namespace Shared.Core.Settings
         public int VisualEditorsGridSize { get; set; } = 10;
         public Vector3 VertexSelectionColour { get; set; } = new Vector3(1.0f, 0.47f, 0.0f);
         public string SelectedLangauge { get; set; } = "en";
-        public CameraControlMode CameraControlMode { get; set; } = CameraControlMode.AssetEditorStyle;
 
         // Opening a .pack for editing in place instead of through a project folder. Off by default.
         public bool EnableDirectPackEditing { get; set; } = false;

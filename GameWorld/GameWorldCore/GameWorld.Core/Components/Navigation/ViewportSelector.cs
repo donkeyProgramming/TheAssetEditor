@@ -1,4 +1,4 @@
-﻿using GameWorld.Core.Components.Input;
+using GameWorld.Core.Components.Input;
 using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.Services;
 using Microsoft.Xna.Framework;
@@ -14,150 +14,97 @@ namespace GameWorld.Core.Components.Navigation
         private readonly IMouseComponent _mouse;
         private readonly FocusSelectableObjectService _focusService;
         private readonly ViewportGizmo _navigationGizmo;
-        private readonly IEventHub _eventHub;
         private readonly CameraTransitionAnimation _cameraTransition;
 
-        // Orthographic view state
-        private bool _isInOrthoView = false;
-        private ViewPresetType _currentOrthoView;
+        internal ViewportNavigationHost? NavigationHost { get; set; }
 
-        public ViewportSelector(
-            ArcBallCamera camera,
-            IKeyboardComponent keyboard,
-            IMouseComponent mouse,
-            FocusSelectableObjectService focusService,
-            ViewportGizmo viewportGizmo,
-            IEventHub eventHub)
+        public ViewportSelector(ArcBallCamera camera, IKeyboardComponent keyboard, IMouseComponent mouse,
+            FocusSelectableObjectService focusService, ViewportGizmo viewportGizmo, IEventHub eventHub)
         {
             _camera = camera;
             _keyboard = keyboard;
             _mouse = mouse;
             _focusService = focusService;
             _navigationGizmo = viewportGizmo;
-            _eventHub = eventHub;
-            _cameraTransition = new CameraTransitionAnimation(_camera);
-
-            UpdateOrder = (int)ComponentUpdateOrderEnum.Gizmo;
-            DrawOrder = (int)ComponentDrawOrderEnum.Default;
-
-            _eventHub.Register<ChangeViewportEvent>(this, e => SwitchToView(e.Type));
+            _cameraTransition = new CameraTransitionAnimation(camera);
+            UpdateOrder = (int)ComponentUpdateOrderEnum.ViewportSelection;
+            eventHub.Register<ChangeViewportEvent>(this, e => RequestView(e.Type));
         }
 
         public override void Update(GameTime gameTime)
         {
-            // Update camera transition animation
-            _cameraTransition.Update(gameTime);
-            if (_cameraTransition.IsTransitioning)
+            if (NavigationHost?.IsExternalActive == true)
                 return;
 
-            // Handle numpad shortcuts
-            HandleNumpadShortcuts();
-            _navigationGizmo.Update(gameTime);
+            HandleAxisClick();
+            _cameraTransition.Update(gameTime);
+            if (!_cameraTransition.IsTransitioning)
+                HandleNumpadShortcuts();
+        }
 
-            // Handle mouse click on navigation gizmo
-            // We need to take mouse ownership on mouse down to prevent other components from interfering while interacting with the gizmo
-            if (_mouse.MouseOwner == null || _mouse.IsMouseOwner(this))
+        private void HandleAxisClick()
+        {
+            if (!_mouse.IsMouseOwner(this))
+                return;
+
+            var pressedOverAxis = _mouse is MouseComponent pointer
+                ? pointer.NavigationTransitions.Any(edge => edge.Button == MouseButton.Left && edge.IsPressed &&
+                    _navigationGizmo.HitTestAxis(edge.LogicalPosition) != NavigationAxis.None)
+                : _mouse.IsMouseButtonPressed(MouseButton.Left) &&
+                    _navigationGizmo.HitTestAxis(_mouse.Position()) != NavigationAxis.None;
+
+            if (_mouse.MouseOwner == null && pressedOverAxis)
+                _mouse.MouseOwner = this;
+            if (_mouse.MouseOwner != this)
+                return;
+
+            if (_mouse.IsMouseButtonReleased(MouseButton.Left))
             {
-                if (_navigationGizmo.HitTestAxis(_mouse.Position()) != NavigationAxis.None && _mouse.IsMouseButtonDown(MouseButton.Left))
-                    _mouse.MouseOwner = this;
-
-                if (_mouse.IsMouseButtonReleased(MouseButton.Left) && _mouse.IsMouseOwner(this))
-                {
-                    if (_navigationGizmo.HandleClick(_mouse.Position()))
-                    {
-                        _mouse.MouseOwner = null;
-                        _mouse.ClearStates(); // Prevent clicks from affecting other components after interacting with the gizmo
-                    }
-                }
-
-                if (_mouse.IsMouseOwner(this) && _mouse.IsMouseButtonDown(MouseButton.Left) == false)
-                    _mouse.MouseOwner = null;
+                var position = _mouse is MouseComponent mouse ? mouse.ButtonPosition(MouseButton.Left, pressed: false) : _mouse.Position();
+                _navigationGizmo.HandleClick(position);
+                if (_mouse is MouseComponent input)
+                    input.SuppressNavigationButton(MouseButton.Left);
+                _mouse.MouseOwner = null;
+                _mouse.ClearStates();
             }
-
-
-            // In ortho view, exit ortho mode when middle mouse is pressed for rotation
-            // Camera.cs handles the actual rotation and mouse ownership
-            // We just need to detect the middle mouse press and exit ortho view
-            if (_isInOrthoView && _mouse.IsMouseButtonPressed(MouseButton.Middle))
-            {
-                if (!_keyboard.IsKeyDown(Keys.LeftShift) && !_keyboard.IsKeyDown(Keys.RightShift))
-                {
-                    ExitOrthoView();
-                }
-            }
+            else if (!_mouse.IsMouseButtonDown(MouseButton.Left))
+                _mouse.MouseOwner = null;
         }
 
         private void HandleNumpadShortcuts()
         {
-            // Numpad 1 - Front view / Ctrl+Numpad1 - Back view
-            if (_keyboard.IsKeyReleased(Keys.NumPad1))
+            if (Released(Keys.NumPad1))
+                RequestView(ControlOnRelease(Keys.NumPad1) ? ViewPresetType.Back : ViewPresetType.Front);
+            if (Released(Keys.NumPad3))
+                RequestView(ControlOnRelease(Keys.NumPad3) ? ViewPresetType.Left : ViewPresetType.Right);
+            if (Released(Keys.NumPad7))
+                RequestView(ControlOnRelease(Keys.NumPad7) ? ViewPresetType.Bottom : ViewPresetType.Top);
+            if (Released(Keys.NumPad5))
             {
-                var view = IsCtrlDown()
-                    ? ViewPresetType.Back
-                    : ViewPresetType.Front;
-                SwitchToView(view);
+                // The camera's applied projection is authoritative after a handoff or outside edit.
+                var view = _camera.CurrentProjectionType == ProjectionType.Orthographic
+                    ? ViewPresetType.Perspective
+                    : ViewPresets.DetectViewPreset(_camera.Yaw, _camera.Pitch) ?? ViewPresetType.Front;
+                RequestView(view);
             }
-
-            // Numpad 3 - Right view / Ctrl+Numpad3 - Left view
-            if (_keyboard.IsKeyReleased(Keys.NumPad3))
-            {
-                var view = IsCtrlDown()
-                    ? ViewPresetType.Left
-                    : ViewPresetType.Right;
-                SwitchToView(view);
-            }
-
-            // Numpad 7 - Top view / Ctrl+Numpad7 - Bottom view
-            if (_keyboard.IsKeyReleased(Keys.NumPad7))
-            {
-                var view = IsCtrlDown()
-                    ? ViewPresetType.Bottom
-                    : ViewPresetType.Top;
-                SwitchToView(view);
-            }
-
-            // Numpad 5 - Toggle perspective/orthographic
-            if (_keyboard.IsKeyReleased(Keys.NumPad5))
-            {
-                ToggleProjectionType();
-            }
-
-            // Numpad . (Decimal) - Focus on selection (Blender style)
-            if (_keyboard.IsKeyReleased(Keys.Decimal))
-            {
+            if (Released(Keys.Decimal))
                 _focusService.FocusSelection();
-            }
         }
 
-        private bool IsCtrlDown() => _keyboard.IsKeyDown(Keys.LeftControl) || _keyboard.IsKeyDown(Keys.RightControl);
+        private bool Released(Keys key) => NavigationHost?.AllowsNativeKey(key) != false && _keyboard.IsKeyReleased(key);
 
-        private void SwitchToView(ViewPresetType view)
+        private bool ControlOnRelease(Keys key) => _keyboard is KeyboardComponent keyboard
+            ? keyboard.IsKeyReleased(key, ViewportModifiers.Control)
+            : _keyboard.IsKeyDownOrReleased(Keys.LeftControl) || _keyboard.IsKeyDownOrReleased(Keys.RightControl);
+
+        private void RequestView(ViewPresetType view)
         {
-            _currentOrthoView = view;
-            _isInOrthoView = (view != ViewPresetType.Perspective);
+            if (NavigationHost?.TryRequestView(view) == true)
+                return;
             _cameraTransition.StartTransition(view, _camera.LookAt);
         }
 
-        private void ExitOrthoView()
-        {
-            _isInOrthoView = false;
-            _currentOrthoView = ViewPresetType.Perspective;
-            _cameraTransition.StartTransition(ViewPresetType.Perspective);
-        }
+        internal void CancelTransition() => _cameraTransition.CancelTransition();
 
-        private void ToggleProjectionType()
-        {
-            if (_isInOrthoView)
-            {
-                ExitOrthoView();
-            }
-            else
-            {
-                // Switch to the closest orthographic view
-                var detected = ViewPresets.DetectViewPreset(_camera.Yaw, _camera.Pitch);
-                var targetView = detected ?? ViewPresetType.Front;
-                SwitchToView(targetView);
-            }
-        }
     }
 }

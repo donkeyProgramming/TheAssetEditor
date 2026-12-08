@@ -1,79 +1,129 @@
-﻿using Microsoft.Xna.Framework.Input;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Runtime.InteropServices;
-using System.Windows;
+﻿using System.Windows;
+using System.Windows.Input;
+using GameWorld.Core.Components.Navigation;
+using Microsoft.Xna.Framework.Input;
 using Keyboard = System.Windows.Input.Keyboard;
 
 namespace GameWorld.Core.WpfWindow.Input
 {
-    /// <summary>
-    /// Helper class that accesses a native API to get the current keystate.
-    /// Required for any WPF hosted control.
-    /// </summary>
-    public class WpfKeyboard
+    public sealed class WpfKeyboard : IDisposable
     {
-        private readonly IWpfGame _focusElement;
+        private static readonly (Key WpfKey, Keys Key)[] s_modifierKeys =
+        [
+            (Key.LeftAlt, Keys.LeftAlt), (Key.RightAlt, Keys.RightAlt),
+            (Key.LeftShift, Keys.LeftShift), (Key.RightShift, Keys.RightShift),
+            (Key.LeftCtrl, Keys.LeftControl), (Key.RightCtrl, Keys.RightControl),
+        ];
 
-        /// <summary>
-        /// Creates a new instance of the keyboard helper.
-        /// </summary>
-        /// <param name="focusElement">The element that will be used as the focus point. Provide your implementation of <see cref="WpfGame"/> here.</param>
-        public WpfKeyboard(IWpfGame focusElement)
+        private readonly FrameworkElement _element;
+        private readonly Func<Key, bool> _isKeyDown;
+        private readonly HashSet<Keys> _held = [];
+        private readonly List<ViewportKeyTransition> _transitions = [];
+
+        public WpfKeyboard(IWpfGame focusElement) : this(focusElement, Keyboard.IsKeyDown) { }
+
+        internal WpfKeyboard(IWpfGame focusElement, Func<Key, bool> isKeyDown)
         {
-            if (focusElement == null)
-                throw new ArgumentNullException(nameof(focusElement));
-
-            _focusElement = focusElement;
+            _element = focusElement.GetFocusElement();
+            _isKeyDown = isKeyDown;
+            _element.PreviewKeyDown += OnKeyDown;
+            _element.PreviewKeyUp += OnKeyUp;
+            _element.GotKeyboardFocus += OnGotFocus;
+            _element.LostKeyboardFocus += OnLostFocus;
+            _element.Unloaded += OnUnloaded;
+            if (_element is D3D11Host viewport)
+                viewport.Deactivated += OnViewportDeactivated;
+            if (_element.IsKeyboardFocused)
+                SyncHeldModifiers();
         }
 
-        /// <summary>
-        /// Gets the active keyboardstate.
-        /// </summary>
-        /// <returns></returns>
-        public KeyboardState GetState()
+        public KeyboardState GetState() => new(_held.ToArray());
+
+        internal ViewportKeyTransition[] DrainTransitions()
         {
-            if (_focusElement.GetFocusElement().IsMouseDirectlyOver && Keyboard.FocusedElement != _focusElement)
+            if (_transitions.Count == 0)
+                return [];
+
+            var result = _transitions.ToArray();
+            _transitions.Clear();
+            return result;
+        }
+
+        internal static ViewportModifiers Modifiers
+        {
+            get
             {
-                if (System.Windows.Input.Mouse.Captured == _focusElement)
-                    _focusElement.GetFocusElement().Focus();
+                var modifiers = Keyboard.Modifiers;
+                var result = ViewportModifiers.None;
+                if ((modifiers & ModifierKeys.Shift) != 0) result |= ViewportModifiers.Shift;
+                if ((modifiers & ModifierKeys.Control) != 0) result |= ViewportModifiers.Control;
+                if ((modifiers & ModifierKeys.Alt) != 0) result |= ViewportModifiers.Alt;
+                if ((modifiers & ModifierKeys.Windows) != 0) result |= ViewportModifiers.Windows;
+                return result;
             }
-            return new KeyboardState(GetKeys(_focusElement.GetFocusElement()));
         }
 
-        private static Keys[] GetKeys(IInputElement focusElement)
+        private void OnKeyDown(object sender, KeyEventArgs e) => Record(e, true);
+        private void OnKeyUp(object sender, KeyEventArgs e) => Record(e, false);
+
+        private void Record(KeyEventArgs e, bool pressed)
         {
-            // the buffer must be exactly 256 bytes long as per API definition
-            var keyStates = new byte[256];
+            // Preview events from overlays must keep following WPF's normal routing.
+            if (!_element.IsKeyboardFocused || !ReferenceEquals(e.OriginalSource, _element))
+                return;
 
-            if (!NativeGetKeyboardState(keyStates))
-                throw new Win32Exception(Marshal.GetLastWin32Error());
+            var key = (Keys)KeyInterop.VirtualKeyFromKey(e.Key == Key.System ? e.SystemKey : e.Key);
+            var modifiers = Modifiers;
+            RecordTransition(key, pressed, modifiers);
 
-            var pressedKeys = new List<Keys>();
-            if (focusElement.IsKeyboardFocused)
-            {
-                // skip the first 8 entries as they are actually mouse events and not keyboard keys
-                const int skipMouseKeys = 8;
-                for (var i = skipMouseKeys; i < keyStates.Length; i++)
-                {
-                    var key = keyStates[i];
-
-                    //Logical 'and' so we can drop the low-order bit for toggled keys, else that key will appear with the value 1!
-                    if ((key & 0x80) != 0)
-                    {
-
-                        //This is just for a short demo, you may want this to return
-                        //multiple keys!
-                        if (key != 0)
-                            pressedKeys.Add((Keys)i);
-                    }
-                }
-            }
-            return pressedKeys.ToArray();
+            // The viewport handles F4 on release. Keep Kitbash's WPF binding available outside the viewport.
+            if (key == Keys.F4 && modifiers == ViewportModifiers.None)
+                e.Handled = true;
         }
 
-        [DllImport("user32.dll", EntryPoint = "GetKeyboardState", SetLastError = true)]
-        private static extern bool NativeGetKeyboardState([Out] byte[] keyStates);
+        internal void RecordTransition(Keys key, bool pressed, ViewportModifiers modifiers)
+        {
+            if (key != Keys.None && (pressed ? _held.Add(key) : _held.Remove(key)))
+                _transitions.Add(new ViewportKeyTransition(key, pressed, modifiers));
+        }
+
+        private void SyncHeldModifiers()
+        {
+            foreach (var (wpfKey, key) in s_modifierKeys)
+            {
+                if (_isKeyDown(wpfKey))
+                    _held.Add(key);
+                else
+                    _held.Remove(key);
+            }
+        }
+
+        private void Clear()
+        {
+            _held.Clear();
+            _transitions.Clear();
+        }
+
+        private void OnGotFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (ReferenceEquals(e.NewFocus, _element))
+                SyncHeldModifiers();
+        }
+
+        private void OnLostFocus(object sender, KeyboardFocusChangedEventArgs e) => Clear();
+        private void OnUnloaded(object sender, RoutedEventArgs e) => Clear();
+        private void OnViewportDeactivated(object? sender, EventArgs e) => Clear();
+
+        public void Dispose()
+        {
+            _element.PreviewKeyDown -= OnKeyDown;
+            _element.PreviewKeyUp -= OnKeyUp;
+            _element.GotKeyboardFocus -= OnGotFocus;
+            _element.LostKeyboardFocus -= OnLostFocus;
+            _element.Unloaded -= OnUnloaded;
+            if (_element is D3D11Host viewport)
+                viewport.Deactivated -= OnViewportDeactivated;
+            Clear();
+        }
     }
 }

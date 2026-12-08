@@ -1,139 +1,83 @@
-﻿using GameWorld.Core.Components.Input;
+using GameWorld.Core.Components.Input;
 using GameWorld.Core.Components.Rendering;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
-using Shared.Core.Settings;
 
 namespace GameWorld.Core.Components.Navigation
 {
     public class CameraController : BaseComponent
     {
-        private readonly ArcBallCamera _arcBallCamera;
-        private readonly IMouseComponent _mouseComponent;
-        private readonly IKeyboardComponent _keyboardComponent;
-        private readonly ApplicationSettingsService _applicationSettingsService;
+        private readonly ArcBallCamera _camera;
+        private readonly IMouseComponent _mouse;
+        private readonly IKeyboardComponent _keyboard;
 
-        public CameraController(ArcBallCamera arcBallCamera, IMouseComponent mouseComponent, IKeyboardComponent keyboardComponent, ApplicationSettingsService applicationSettingsService)
+        internal ViewportNavigationHost? NavigationHost { get; set; }
+
+        public CameraController(ArcBallCamera camera, IMouseComponent mouse, IKeyboardComponent keyboard)
         {
-            _arcBallCamera = arcBallCamera;
-            _mouseComponent = mouseComponent;
-            _keyboardComponent = keyboardComponent;
-            _applicationSettingsService = applicationSettingsService;
+            _camera = camera;
+            _mouse = mouse;
+            _keyboard = keyboard;
             UpdateOrder = (int)ComponentUpdateOrderEnum.Camera;
         }
 
-        public override void Update(GameTime gameTime)
-        {
-            Update(_mouseComponent, _keyboardComponent);
-        }
+        public override void Update(GameTime gameTime) => Update(_mouse, _keyboard);
 
         public void Update(IMouseComponent mouse, IKeyboardComponent keyboard)
         {
-            var deltaMouseX = -mouse.DeltaPosition().X;
-            var deltaMouseY = mouse.DeltaPosition().Y;
-            var deltaMouseWheel = mouse.DeletaScrollWheel();
-            var controlMode = _applicationSettingsService.CurrentSettings.CameraControlMode;
+            if (NavigationHost?.IsExternalActive == true)
+                return;
 
-            // Reset camera
-            if (keyboard.IsKeyReleased(Keys.F4))
+            var reset = keyboard is KeyboardComponent input
+                ? input.Transitions.Any(edge => edge.Key == Keys.F4 && !edge.IsPressed && edge.Modifiers == ViewportModifiers.None)
+                : keyboard.IsKeyReleased(Keys.F4);
+            if (reset && NavigationHost?.AllowsNativeKey(Keys.F4) != false)
             {
-                _arcBallCamera.Zoom = 10;
-                _arcBallCamera.LookAt = Vector3.Zero;
+                NavigationHost?.CancelTransition();
+                _camera.LookAt = Vector3.Zero;
+                _camera.Zoom = 10;
             }
 
-            // Zoom
-            // Check for controll if not blender! 
-            if (deltaMouseWheel != 0)
+            var wheel = Math.Clamp(mouse.DeletaScrollWheel(), -250, 250);
+            if (wheel != 0)
             {
-                if (Math.Abs(deltaMouseWheel) > 250)   // Weird bug, sometimes this value is very large, probably related to state clearing. Temp fix
-                    deltaMouseWheel = 250 * Math.Sign(deltaMouseWheel);
-
-                // In orthographic mode, adjust OrthoSize instead of Zoom
-                if (_arcBallCamera.CurrentProjectionType == ProjectionType.Orthographic)
-                {
-                    // Slower zoom in ortho mode for better control
-                    _arcBallCamera.OrthoSize += deltaMouseWheel * 0.001f * _arcBallCamera.OrthoSize;
-                    _arcBallCamera.OrthoSize = Math.Max(0.1f, _arcBallCamera.OrthoSize);  // Prevent zero or negative
-                    _arcBallCamera.SetDirtyProjectionMatrix();
-                }
+                NavigationHost?.CancelTransition();
+                if (_camera.CurrentProjectionType == ProjectionType.Orthographic)
+                    _camera.OrthoSize += wheel * 0.001f * _camera.OrthoSize;
                 else
-                {
-                    var oldZoom = _arcBallCamera.Zoom / 10;
-                    _arcBallCamera.Zoom += deltaMouseWheel * 0.005f * oldZoom;
-                }
+                    _camera.Zoom += wheel * 0.0005f * _camera.Zoom;
             }
 
-            // Check for middle mouse button (Blender-style navigation)
-            // Middle mouse navigation has priority and can take ownership from other components
-            var isMiddleMouseDown = mouse.IsMouseButtonDown(MouseButton.Middle);
-            var isShiftDown = keyboard.IsKeyDown(Keys.LeftShift);
+            if (!mouse.IsMouseOwner(this))
+                return;
 
-            if (controlMode == CameraControlMode.BlenderStyle)
+            if (!keyboard.IsKeyDown(Keys.LeftAlt) || NavigationHost?.AllowsNativeKey(Keys.LeftAlt) == false)
             {
-                // Blender-style: Middle mouse button navigation (no Alt required)
-                if (isMiddleMouseDown)
+                if (mouse.MouseOwner == this)
                 {
-                    // Take ownership for camera navigation (overrides other components)
-                    mouse.MouseOwner = this;
-
-                    if (isShiftDown)
-                    {
-                        // Shift + Middle mouse = Pan view
-                        _arcBallCamera.MoveCameraRight(deltaMouseX * 0.01f * _arcBallCamera.Zoom * .1f);
-                        _arcBallCamera.MoveCameraUp(-deltaMouseY * 0.01f * _arcBallCamera.Zoom * .1f);
-                    }
-                    else
-                    {
-                        // Middle mouse only = Rotate view
-                        _arcBallCamera.Yaw += deltaMouseX * 0.01f;
-                        _arcBallCamera.Pitch += deltaMouseY * 0.01f;
-
-                        _arcBallCamera.CurrentProjectionType = ProjectionType.Perspective;
-                    }
+                    mouse.MouseOwner = null;
+                    mouse.ClearStates();
                 }
+                return;
             }
-            else
+
+            mouse.MouseOwner = this;
+            var delta = mouse.DeltaPosition();
+            var buttons = (mouse as MouseComponent)?.NavigationButtons;
+            if (mouse.IsMouseButtonDown(MouseButton.Left) && (buttons == null || (buttons.Value & ViewportButtons.Left) != 0) && delta != Vector2.Zero)
             {
-                // Check mouse ownership for other operations
-                if (!mouse.IsMouseOwner(this) && mouse.MouseOwner != null)
-                    return;
-
-                // Original Alt+Left/Right mouse navigation (kept for compatibility)
-                var ownsMouse = mouse.MouseOwner;
-                if (keyboard.IsKeyDown(Keys.LeftAlt))
-                {
-                    mouse.MouseOwner = this;
-                }
-                else
-                {
-                    // Only release mouse ownership if middle mouse is not pressed
-                    if (ownsMouse == this && !isMiddleMouseDown)
-                    {
-                        mouse.MouseOwner = null;
-                        mouse.ClearStates();
-                        return;
-                    }
-                }
-
-                if (keyboard.IsKeyDown(Keys.LeftAlt))
-                {
-                    mouse.MouseOwner = this;
-                    if (mouse.IsMouseButtonDown(MouseButton.Left))
-                    {
-                        _arcBallCamera.Yaw += deltaMouseX * 0.01f;
-                        _arcBallCamera.Pitch += deltaMouseY * 0.01f;
-
-                        _arcBallCamera.CurrentProjectionType = ProjectionType.Perspective;
-                    }
-                    if (mouse.IsMouseButtonDown(MouseButton.Right))
-                    {
-                        _arcBallCamera.MoveCameraRight(deltaMouseX * 0.01f * _arcBallCamera.Zoom * .1f);
-                        _arcBallCamera.MoveCameraUp(-deltaMouseY * 0.01f * _arcBallCamera.Zoom * .1f);
-                    }
-                }
+                NavigationHost?.CancelTransition();
+                _camera.UseNativeOrbit();
+                _camera.Yaw -= delta.X * 0.01f;
+                _camera.Pitch += delta.Y * 0.01f;
+                _camera.CurrentProjectionType = ProjectionType.Perspective;
+            }
+            if (mouse.IsMouseButtonDown(MouseButton.Right) && (buttons == null || (buttons.Value & ViewportButtons.Right) != 0) && delta != Vector2.Zero)
+            {
+                NavigationHost?.CancelTransition();
+                _camera.MoveCameraRight(-delta.X * 0.001f * _camera.Zoom);
+                _camera.MoveCameraUp(-delta.Y * 0.001f * _camera.Zoom);
             }
         }
-
-
     }
 }

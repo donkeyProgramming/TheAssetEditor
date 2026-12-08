@@ -27,7 +27,6 @@ namespace AssetEditor.ViewModels
         public ObservableCollection<BackgroundColour> RenderEngineBackgroundColours { get; set; } = [];
         public ObservableCollection<GameTypeEnum> Games { get; set; } = [];
         public ObservableCollection<GamePathItem> GameDirectores { get; set; } = [];
-        public ObservableCollection<CameraControlMode> CameraModes { get; set; } = [];
 
         [ObservableProperty] private string _selectedLanguage;
         [ObservableProperty] private ThemeType _currentTheme;
@@ -39,7 +38,6 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] private bool _loadCaPacksByDefault;
         [ObservableProperty] private bool _showCAWemFiles;
         [ObservableProperty] private bool _onlyLoadLod0ForReferenceMeshes;
-        [ObservableProperty] private CameraControlMode _selectedCameraMode;
         [ObservableProperty] private bool _enableDirectPackEditing;
         [ObservableProperty] private bool _backupPacksOnFirstSave;
 
@@ -65,7 +63,6 @@ namespace AssetEditor.ViewModels
             CurrentRenderEngineBackgroundColour = _settingsService.CurrentSettings.RenderEngineBackgroundColour;
             VisualEditorsGridSize = _settingsService.CurrentSettings.VisualEditorsGridSize;
             VertexSelectionColour = new ColourPickerViewModel(_settingsService.CurrentSettings.VertexSelectionColour);
-            CameraModes = new ObservableCollection<CameraControlMode>((CameraControlMode[])Enum.GetValues(typeof(CameraControlMode)));
 
             StartMaximised = _settingsService.CurrentSettings.StartMaximised;
             Games = new ObservableCollection<GameTypeEnum>(GameInformationDatabase.Games.Values.OrderBy(game => game.DisplayName).Select(game => game.Type));
@@ -73,7 +70,6 @@ namespace AssetEditor.ViewModels
             LoadCaPacksByDefault = _settingsService.CurrentSettings.LoadCaPacksByDefault;
             ShowCAWemFiles = _settingsService.CurrentSettings.ShowCAWemFiles;
             OnlyLoadLod0ForReferenceMeshes = _settingsService.CurrentSettings.OnlyLoadLod0ForReferenceMeshes;
-            SelectedCameraMode = _settingsService.CurrentSettings.CameraControlMode;
             EnableDirectPackEditing = _settingsService.CurrentSettings.EnableDirectPackEditing;
             BackupPacksOnFirstSave = _settingsService.CurrentSettings.BackupPacksOnFirstSave;
 
@@ -105,7 +101,6 @@ namespace AssetEditor.ViewModels
             _settingsService.CurrentSettings.SelectedLangauge = SelectedLanguage;
             _settingsService.CurrentSettings.OnlyLoadLod0ForReferenceMeshes = OnlyLoadLod0ForReferenceMeshes;
             _settingsService.CurrentSettings.GameDirectories.Clear();
-            _settingsService.CurrentSettings.CameraControlMode = SelectedCameraMode;
             _settingsService.CurrentSettings.EnableDirectPackEditing = EnableDirectPackEditing;
             _settingsService.CurrentSettings.BackupPacksOnFirstSave = BackupPacksOnFirstSave;
             PluginList.ApplyTo(_settingsService.CurrentSettings);

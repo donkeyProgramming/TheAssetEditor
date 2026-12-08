@@ -142,6 +142,8 @@ namespace GameWorld.Core.Components.Gizmo
 
         private readonly ArcBallCamera _camera;
         private readonly IMouseComponent _mouse;
+        private bool _dragActive;
+        private IGameComponent? _dragOwner;
 
 
         public Gizmo(ArcBallCamera camera, IMouseComponent mouse, GraphicsDevice graphics, RenderEngineComponent renderEngineComponent, IGraphicsResourceCreator graphicsResourceCreator)
@@ -224,10 +226,25 @@ namespace GameWorld.Core.Components.Gizmo
         {
             _lastIntersectionPosition = Vector3.Zero;
             _intersectPosition = Vector3.Zero;
+            _rotationSnapDelta = 0;
+        }
+
+        internal void FinishDragIfNeeded()
+        {
+            if (!_dragActive ||
+                (_mouse.MouseOwner == _dragOwner && _mouse.IsMouseButtonDown(MouseButton.Left) &&
+                 !_mouse.IsMouseButtonReleased(MouseButton.Left)))
+                return;
+
+            _dragActive = false;
+            _dragOwner = null;
+            ResetDeltas();
+            StopEvent?.Invoke();
         }
 
         public void Update(GameTime gameTime, bool enableMove)
         {
+            FinishDragIfNeeded();
             if (_isActive && enableMove)
             {
                 var translateScaleLocal = Vector3.Zero;
@@ -236,11 +253,17 @@ namespace GameWorld.Core.Components.Gizmo
                 var rotationLocal = Matrix.Identity;
                 var rotationWorld = Matrix.Identity;
 
-                if (_mouse.IsMouseButtonDown(MouseButton.Left) && ActiveAxis != GizmoAxis.None)
+                var leftHeld = _mouse.IsMouseButtonDown(MouseButton.Left);
+                if (!_dragActive && leftHeld && ActiveAxis != GizmoAxis.None &&
+                    _mouse.MouseOwner == null && _mouse.IsMouseButtonPressed(MouseButton.Left))
                 {
-                    if (_mouse.LastState().LeftButton == ButtonState.Released)
-                        StartEvent?.Invoke();
+                    StartEvent?.Invoke();
+                    _dragOwner = _mouse.MouseOwner;
+                    _dragActive = true;
+                }
 
+                if (_dragActive && leftHeld && ActiveAxis != GizmoAxis.None)
+                {
                     switch (ActiveMode)
                     {
                         case GizmoMode.UniformScale:
@@ -255,9 +278,6 @@ namespace GameWorld.Core.Components.Gizmo
                 }
                 else
                 {
-                    if (_mouse.LastState().LeftButton == ButtonState.Pressed && _mouse.State().LeftButton == ButtonState.Released)
-                        StopEvent?.Invoke();
-
                     ResetDeltas();
                     if (_mouse.State().LeftButton == ButtonState.Released && _mouse.State().RightButton == ButtonState.Released)
                         SelectAxis(_mouse.Position());
@@ -372,7 +392,7 @@ namespace GameWorld.Core.Components.Gizmo
             }
 
 
-            var ray = _camera.CreateCameraRay(mousePosition);
+            var ray = _camera.CreateCameraRay(mousePosition, _camera.GetViewportMetrics());
             var transform = Matrix.Invert(_rotationMatrix);
             ray.Position = Vector3.Transform(ray.Position, transform);
             ray.Direction = Vector3.TransformNormal(ray.Direction, transform);
@@ -526,7 +546,7 @@ namespace GameWorld.Core.Components.Gizmo
                 return;
 
             var closestintersection = float.MaxValue;
-            var ray = _camera.CreateCameraRay(mousePosition);
+            var ray = _camera.CreateCameraRay(mousePosition, _camera.GetViewportMetrics());
 
             var intersection = XSphere.Intersects(ray);
             if (intersection.HasValue)
