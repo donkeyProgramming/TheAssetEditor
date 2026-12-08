@@ -185,10 +185,10 @@ the list can be removed on the Installed tab.
 ## Step 5: launch
 
 - [x] A plugin on the list: the sample.
-- [ ] Update `plugin-developer-guide.md`: start from the template, how to publish, and how to get listed.
-- [ ] Add a help page for installing plugins.
-- [ ] Add these to the AE release steps: check which listed plugins still build, tell authors about breaking changes,
-      and update the list repo's `built-in.json`.
+- [x] Update `plugin-developer-guide.md`: start from the template, how to publish, and how to get listed.
+- [x] Add a help page for installing plugins: `docs/Documentation/Plugins.html`.
+- [x] Write down what to do for plugins after each AE release: "After each AE release" in `plugin-developer-guide.md`.
+- [ ] Release an AE with the plugin system, do those steps for the first time, and announce it.
 
 ## Order
 

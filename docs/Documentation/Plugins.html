@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Plugins</title>
+    <link rel="stylesheet" href="DocumentationShared.css">
+    <script src="DocumentationShared.js" defer></script>
+</head>
+<body>
+    <h1>Plugins</h1>
+
+    <p>
+        Plugins add editors and tools to AssetEditor. AssetEditor's own editors are plugins too, and you can install more
+        that other people have made. You need a version of AssetEditor newer than v0.79.
+    </p>
+
+    <div class="warning">
+        Nobody reviews the plugins that other people make, and they run with the same access to your files and computer as
+        AssetEditor. Only install ones you trust.
+    </div>
+
+    <h2>Install a plugin</h2>
+    <ol>
+        <li>Open the settings window and go to <b>Plugins &gt; Browse</b>.</li>
+        <li>Select a plugin and click <b>Install</b>. If it needs other plugins, those are installed too.</li>
+        <li>Restart AssetEditor.</li>
+    </ol>
+
+    <figure>
+        <img class="doc-image" src="Images\AssetEditor_Plugins_Browse.png" alt="The Browse tab, with a list of plugins and the selected plugin's details">
+        <figcaption>The Browse tab. <b>Source and help</b> opens the plugin's own page.</figcaption>
+    </figure>
+
+    <p>
+        The same list is <a href="https://theasseteditorgroup.github.io/TheAssetEditor-Plugins/">on the web</a>. If you have
+        a plugin's zip from somewhere else, click <b>Install from file</b>.
+    </p>
+
+    <h2>Update or remove a plugin</h2>
+    <p>
+        In <b>Browse</b>, a plugin with a newer version says <b>Update available</b>. Select it and click <b>Update</b>.
+        AssetEditor doesn't update plugins by itself.
+    </p>
+    <p>
+        To remove a plugin, select it in <b>Browse</b> or <b>Installed</b> and click <b>Remove</b>. Its settings are kept, in
+        case you install it again.
+    </p>
+    <p>
+        Installing, updating and removing finish when you restart AssetEditor. Until then, the changes are listed at the
+        bottom of the page, where you can cancel them.
+    </p>
+
+    <h2>Turn a plugin off</h2>
+    <p>
+        In <b>Installed</b>, clear the checkbox in front of the plugin, click <b>Save</b>, and restart AssetEditor. This
+        works for most of AssetEditor's own editors too.
+    </p>
+
+    <h2>If a plugin doesn't work</h2>
+    <ul>
+        <li>
+            Select it in <b>Installed</b>. The details say if it failed to load, and why.
+        </li>
+        <li>
+            Compare <b>Built for</b> with your version of AssetEditor. Most plugins need an update for each new AssetEditor,
+            so one built for an older version may fail. Look for an update, or ask its author for one.
+        </li>
+        <li>
+            Report problems to the plugin's author, not to AssetEditor. <b>Source and help</b> in <b>Browse</b> takes you to
+            their page.
+        </li>
+        <li>
+            If AssetEditor no longer starts, close it and delete the plugin's folder in
+            <code>C:\Users\YourUserName\AssetEditor\Plugins</code>.
+        </li>
+    </ul>
+
+    <h2>Make a plugin</h2>
+    <p>
+        Start from the <a href="https://github.com/TheAssetEditorGroup/TheAssetEditor-PluginTemplate">plugin template</a>,
+        which explains how to build a plugin, publish it and add it to the list.
+    </p>
+</body>
+</html>
