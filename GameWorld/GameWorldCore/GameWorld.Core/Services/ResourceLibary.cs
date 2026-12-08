@@ -131,6 +131,8 @@ namespace GameWorld.Core.Services
             return texture;
         }
 
+        public Texture2D? LoadTextureArray(IReadOnlyList<string> fileNames, IGraphicsResourceCreator graphicsResourceCreator) => ImageLoader.LoadTextureArray(fileNames, _pfs, graphicsResourceCreator);
+
         public Effect LoadEffect(string fileName, ShaderTypes type)
         {
             if (_cachedShaders.TryGetValue(type, out var value))

@@ -50,6 +50,7 @@ namespace GameWorld.Core.Test.Services
         }
 
         const ushort Red = 0xF800;
+        const ushort Blue = 0x001F;
 
         [Test, Apartment(ApartmentState.STA)]
         public void LoadTexture_FillsEveryMip()
@@ -61,6 +62,26 @@ namespace GameWorld.Core.Test.Services
             Assert.That(texture.LevelCount, Is.EqualTo(5));
             for (var level = 0; level < texture.LevelCount; level++)
                 Assert.That(GetColours(texture, level, 0), Is.EqualTo(new[] { new Color(0, 0, 255) }), $"level {level}"); // BGRA
+        }
+
+        [Test, Apartment(ApartmentState.STA)]
+        public void LoadTextureArray_FillsASlicePerFileAtTheSmallestSize()
+        {
+            var device = new WpfGameMock().GraphicsDevice;
+            var creator = new Mock<IGraphicsResourceCreator>();
+            creator.Setup(x => x.CreateTextureArray(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<int>(), It.IsAny<SurfaceFormat>(), It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>()))
+                .Returns((int width, int height, int count, SurfaceFormat format, string _, string _, int _) => new Texture2D(device, width, height, true, format, count));
+            var pfs = CreatePack(("red.dds", CreateDds(16, Red)), ("blue.dds", CreateDds(32, Blue)));
+
+            using var texture = ImageLoader.LoadTextureArray(["red.dds", "blue.dds", "red.dds"], pfs, creator.Object)!;
+
+            Assert.That((texture.Width, texture.Height, texture.LevelCount), Is.EqualTo((16, 16, 5)));
+            for (var level = 0; level < texture.LevelCount; level++)
+            {
+                Assert.That(GetColours(texture, level, 0), Is.EqualTo(new[] { new Color(0, 0, 255) }), $"level {level}"); // BGRA
+                Assert.That(GetColours(texture, level, 1), Is.EqualTo(new[] { new Color(255, 0, 0) }), $"level {level}");
+                Assert.That(GetColours(texture, level, 2), Is.EqualTo(new[] { new Color(0, 0, 255) }), $"level {level}");
+            }
         }
 
         static Color[] GetColours(Texture2D texture, int level, int slice)

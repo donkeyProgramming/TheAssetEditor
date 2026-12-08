@@ -17,12 +17,18 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities
         public TextureInput Distortion { get; set; } = new TextureInput(TextureType.Distortion);
         public TextureInput DistortionNoise { get; set; } = new TextureInput(TextureType.DistortionNoise);
 
+        /// <summary>Set for a building material that holds lists of textures; the ones above are then one pick from each list.</summary>
+        public BuildingBlend? BuildingBlend { get; set; }
+
+        bool IsBlended => BuildingBlend != null && BuildingBlend.Holds(BaseColour, MaterialMap, NormalMap);
+
         public override void Apply(Effect effect, IScopedResourceLibrary resourceLibrary)
         {
             BaseColour.Apply(effect, resourceLibrary);
             MaterialMap.Apply(effect, resourceLibrary);
             NormalMap.Apply(effect, resourceLibrary);
             Mask.Apply(effect, resourceLibrary);
+            effect.Parameters["CapabilityFlag_ApplyBuildingBlend"].SetValue(IsBlended && BuildingBlend!.Apply(effect, resourceLibrary));
 
             base.Apply(effect, resourceLibrary);
         }
@@ -39,6 +45,7 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities
                 Mask = Mask.Clone(),
                 Distortion = Distortion.Clone(),
                 DistortionNoise = DistortionNoise.Clone(),
+                BuildingBlend = BuildingBlend,
             };
         }
 
@@ -52,6 +59,12 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities
         {
             if (otherCap is not MetalRoughCapability typedCap)
                 throw new System.Exception($"Comparing {GetType} against {otherCap?.GetType()}");
+
+            // Which texture was picked doesn't matter between two meshes drawn from the same lists
+            if (IsBlended && typedCap.IsBlended && BuildingBlend!.IsSameAs(typedCap.BuildingBlend))
+                return CompareHelper.Compare(Mask, typedCap.Mask, nameof(Mask), out var maskRes) ? base.AreEqual(otherCap) : maskRes;
+            if (IsBlended || typedCap.IsBlended)
+                return (false, "Texture lists - Different values");
 
             if (!CompareHelper.Compare(BaseColour, typedCap.BaseColour, nameof(BaseColour), out var res0))
                 return res0;
@@ -91,7 +104,7 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities
             CapabilityHelper.SetTextureFromModel(rmvMaterial, wsModelMaterial, output.Distortion, "commontextures/winds_of_magic_specular.dds");
             CapabilityHelper.SetTextureFromModel(rmvMaterial, wsModelMaterial, output.DistortionNoise, "commontextures/winds_of_magic_noise.dds");
 
-       
+            output.BuildingBlend = BuildingBlend.Create(wsModelMaterial);
         }
 
         public static void SerializeToWsModel(MetalRoughCapability typedCap, WsMaterialTemplateEditor templateHandler)

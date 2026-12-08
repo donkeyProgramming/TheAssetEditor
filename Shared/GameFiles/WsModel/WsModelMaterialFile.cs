@@ -25,6 +25,14 @@ namespace Shared.GameFormats.WsModel
     {
         public bool Alpha { get; set; } = false;
         public Dictionary<TextureType, string> Textures { get; set; } = [];
+        /// <summary>
+        /// The textures of slots that hold a ;-separated list, as the building blend shaders' do. Each vertex picks its
+        /// entry (see BuildingTextureLayers), so these are not in <see cref="Textures"/>.
+        /// </summary>
+        public Dictionary<TextureType, string[]> TextureLists { get; set; } = [];
+        /// <summary>The building blend shaders' noise, which frays the edge between two layers, and the dirt they put over everything.</summary>
+        public string? BlendNoiseTexture { get; set; }
+        public string? OverlayColourTexture { get; set; }
         public UiVertexFormat VertexType { get; set; } = UiVertexFormat.Unknown;
         public string Name { get; set; } = string.Empty;
 
@@ -116,6 +124,21 @@ namespace Shared.GameFormats.WsModel
                 VertexType = UiVertexFormat.Static;
         }
 
+        // The _overlay lists are the same as these in every vanilla material, so they are not read
+        void AddTextureList(string slotName, string texturePaths)
+        {
+            TextureType? type = slotName.ToLowerInvariant() switch
+            {
+                "t_xml_diffuse_base" => TextureType.BaseColour,
+                "t_xml_material_map_base" => TextureType.MaterialMap,
+                "t_xml_normal_base" => TextureType.Normal,
+                _ => null,
+            };
+
+            if (type != null)
+                TextureLists[type.Value] = texturePaths.Split(';', StringSplitOptions.TrimEntries);
+        }
+
         void ExtractTextures(XmlDocument doc)
         {
             var textureNodes = doc.SelectNodes(@"/material/textures/texture");
@@ -134,6 +157,16 @@ namespace Shared.GameFormats.WsModel
 
                 var textureSlotName = slotNode.InnerText;
 
+                if (texturePath.Contains(';'))
+                {
+                    AddTextureList(textureSlotName, texturePath);
+                    continue;
+                }
+
+                if (textureSlotName.Equals("t_xml_blend_noise", StringComparison.InvariantCultureIgnoreCase))
+                    BlendNoiseTexture = texturePath;
+                if (textureSlotName.Equals("t_xml_overlay_colour", StringComparison.InvariantCultureIgnoreCase))
+                    OverlayColourTexture = texturePath;
                 if (textureSlotName.Contains("diffuse", StringComparison.InvariantCultureIgnoreCase))
                     Textures[TextureType.Diffuse] = texturePath;
                 if (textureSlotName.Contains("gloss", StringComparison.InvariantCultureIgnoreCase))

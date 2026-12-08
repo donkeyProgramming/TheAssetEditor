@@ -13,7 +13,8 @@ struct VertexInputType
     float4 Weights : COLOR;
     float4 BoneIndices : BLENDINDICES0;
     
-    float2 tex1 : TEXCOORD0;
+    float2 tex1 : TEXCOORD1;
+    float4 colour : COLOR1;
 };
 
 struct PixelInputType
@@ -27,6 +28,9 @@ struct PixelInputType
 
     float3 viewDirection : TEXCOORD1;
     float3 worldPosition : TEXCOORD5;
+
+    float2 tex1 : TEXCOORD2;
+    float4 colour : COLOR1;
 
 };
 

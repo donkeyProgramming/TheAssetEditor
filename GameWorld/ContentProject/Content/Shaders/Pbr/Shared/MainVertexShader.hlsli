@@ -20,6 +20,8 @@ PixelInputType MainVertexShader(in VertexInputType input)
     output.position = mul(output.position, Projection);
 
     output.tex = input.tex;
+    output.tex1 = input.tex1;
+    output.colour = input.colour;
 
     output.normal = normalize(mul(output.normal, (float3x3) World));
     output.tangent = normalize(mul(output.tangent, (float3x3) World));

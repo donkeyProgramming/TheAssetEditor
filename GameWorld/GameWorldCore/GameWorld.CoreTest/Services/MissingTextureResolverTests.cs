@@ -87,9 +87,13 @@ namespace GameWorld.Core.Test.Services
             }));
         }
 
-        // The ram has no wsmodel, and its rmv2s name WH2 textures
+        // The ram has no wsmodel; the domes' wsmodels give one part a material with texture lists, whose layers are
+        // plaster walls and the metal roof the rmv2 names
         [TestCase(@"rigidmodels\buildings\ksl_batteringram\ksl_batteringram_piece01_destruct01_anim.rigid_model_v2")]
         [TestCase(@"rigidmodels\buildings\ksl_batteringram\ksl_batteringram_piece01_destruct02.rigid_model_v2")]
+        [TestCase(@"rigidmodels\buildings\ksl_hero_dome_01\ksl_hero_dome_01_piece01_destruct01.rigid_model_v2")]
+        [TestCase(@"rigidmodels\buildings\ksl_hero_dome_02\ksl_hero_dome_02_piece01_destruct01.rigid_model_v2")]
+        [TestCase(@"rigidmodels\buildings\ksl_hero_dome_03\ksl_hero_dome_03_piece01_destruct01.rigid_model_v2")]
         public void VanillaKislevModels_FindTheirTextures(string path)
         {
             using var packs = VanillaPacks.Load("models2.pack", "models3.pack", "models2e_dds.pack", "warmachines_dds.pack", "models2_dds.pack", "models2a_dds.pack", "models2b_dds.pack", "models2c_dds.pack", "models2d_dds.pack", "models3_dds.pack");

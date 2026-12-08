@@ -179,6 +179,7 @@ public sealed class ModelAssetResolver : IModelAssetResolver
                         try
                         {
                             wsMaterial = new WsModelMaterialFile(materialFile);
+                            BuildingTextureLayers.PickTextures(wsMaterial, rmvModel);
                         }
                         catch (Exception exception)
                         {

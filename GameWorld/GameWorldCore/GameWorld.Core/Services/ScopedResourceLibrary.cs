@@ -12,6 +12,8 @@ namespace GameWorld.Core.Services
         Texture2D? ForceLoadImage(string imagePath, out ImageInformation imageInformation);
         Effect GetStaticEffect(ShaderTypes type);
         Texture2D? LoadTexture(string fileName, bool forceRefreshTexture = false, bool fromFile = false);
+        /// <summary>One array texture with a slice per file, at most 1024 wide. Null when none of the files can be loaded.</summary>
+        Texture2D? LoadTextureArray(IReadOnlyList<string> fileNames);
     }
 
     public class ScopedResourceLibrary : IScopedResourceLibrary, IDisposable
@@ -56,6 +58,26 @@ namespace GameWorld.Core.Services
 
             var value = _cachedTextures[fileName];
             return value;
+        }
+
+        public Texture2D? LoadTextureArray(IReadOnlyList<string> fileNames)
+        {
+            var key = string.Join(';', fileNames);
+            if (_cachedTextures.TryGetValue(key, out var cached))
+                return cached;
+
+            Texture2D? texture = null;
+            try
+            {
+                texture = _resourceLibrary.LoadTextureArray(fileNames, _graphicsResourceCreator);
+            }
+            catch (Exception ex)
+            {
+                _standardDialogs.ShowExceptionWindow(ex, $"Failed to load textures {key}");
+            }
+
+            _cachedTextures[key] = texture;
+            return texture;
         }
 
         public Effect GetStaticEffect(ShaderTypes type) => _resourceLibrary.GetStaticEffect(type);

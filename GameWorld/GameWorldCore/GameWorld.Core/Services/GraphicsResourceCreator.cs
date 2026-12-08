@@ -32,6 +32,11 @@ namespace GameWorld.Core.Services
             [CallerFilePath] string sourceFile = "",
             [CallerLineNumber] int sourceLine = 0);
 
+        Texture2D CreateTextureArray(int width, int height, int arraySize, SurfaceFormat format,
+            [CallerMemberName] string sourceMember = "",
+            [CallerFilePath] string sourceFile = "",
+            [CallerLineNumber] int sourceLine = 0);
+
         Texture2D CreateTextureFromStream(Stream stream,
             [CallerMemberName] string sourceMember = "",
             [CallerFilePath] string sourceFile = "",
@@ -201,6 +206,9 @@ namespace GameWorld.Core.Services
 
         public Texture2D CreateTexture2D(int width, int height, bool mipMap, SurfaceFormat format, string sourceMember = "", string sourceFile = "", int sourceLine = 0)
             => Track(new Texture2D(GraphicsDevice, width, height, mipMap, format), sourceMember, sourceFile, sourceLine);
+
+        public Texture2D CreateTextureArray(int width, int height, int arraySize, SurfaceFormat format, string sourceMember = "", string sourceFile = "", int sourceLine = 0)
+            => Track(new Texture2D(GraphicsDevice, width, height, true, format, arraySize), sourceMember, sourceFile, sourceLine);
 
         public Texture2D CreateTextureFromStream(Stream stream, string sourceMember = "", string sourceFile = "", int sourceLine = 0)
             => Track(Texture2D.FromStream(GraphicsDevice, stream), sourceMember, sourceFile, sourceLine);
