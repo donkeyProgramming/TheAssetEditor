@@ -20,18 +20,20 @@ namespace AssetEditor.Services.Plugins
     /// <param name="WillRetry">Whether the next start tries again.</param>
     public sealed record FailedPluginChange(string Id, string Message, bool WillRetry);
 
-    /// <summary>Installs, updates and removes the plugins in %USERPROFILE%\AssetEditor\Plugins. AssetEditor keeps a loaded
-    /// plugin's DLL open, so a change is only prepared while it runs, and <see cref="ApplyPending"/> makes it at the next
-    /// start, before any plugin is loaded.</summary>
+    /// <summary>Installs, updates and removes the plugins in %USERPROFILE%\AssetEditor\Plugins. A loaded
+    /// plugin can't be unloaded, so a change is only prepared while AssetEditor runs, and <see cref="ApplyPending"/> makes
+    /// it at the next start, before any plugin is loaded.</summary>
     /// <remarks>The changes folder has:
     /// <code>
     /// Unpacked\(a new name)\   a plugin's files
     /// Pending\(id).install     the name of the folder in Unpacked to install. Written last, so a plugin that was only
     ///                          partly unpacked is never installed.
     /// Pending\(id).remove      an empty file
-    /// Old\(id)\                the installed version, while it's being replaced or removed
+    /// Old\(id)\                the installed version, while it's being replaced or removed. It goes back if that fails.
+    /// Deleted\(a new name)\    installed versions that were replaced or removed. If another AssetEditor has the plugin
+    ///                          loaded, its folder can be moved, but its DLL can't be deleted until that one closes.
     /// </code>
-    /// A file in Pending is deleted once its change is made. Until then, what's in Old may still have to go back.
+    /// A file in Pending is deleted once its change is made.
     /// </remarks>
     public sealed partial class PluginInstaller(string pluginsFolder, string changesFolder)
     {
@@ -43,6 +45,7 @@ namespace AssetEditor.Services.Plugins
         readonly string _unpackedFolder = Path.Combine(Path.GetFullPath(changesFolder), "Unpacked");
         readonly string _pendingFolder = Path.Combine(Path.GetFullPath(changesFolder), "Pending");
         readonly string _oldFolder = Path.Combine(Path.GetFullPath(changesFolder), "Old");
+        readonly string _deletedFolder = Path.Combine(Path.GetFullPath(changesFolder), "Deleted");
 
         /// <summary>For the user's own plugins folder.</summary>
         public static PluginInstaller CreateDefault() => new(DirectoryHelper.PluginsDirectory, DirectoryHelper.PluginChangesDirectory);
@@ -284,6 +287,12 @@ namespace AssetEditor.Services.Plugins
                 }
             }
 
+            if (Directory.Exists(old))
+            {
+                Directory.CreateDirectory(_deletedFolder);
+                Directory.Move(old, Path.Combine(_deletedFolder, Guid.NewGuid().ToString("N")));
+            }
+
             if (unpacked != null)
                 File.Delete(installFile);
             else
@@ -322,19 +331,15 @@ namespace AssetEditor.Services.Plugins
         // about to stage one of those, so they're only deleted after a day.
         void DeleteLeftovers()
         {
-            var pending = PendingIds();
-            if (Directory.Exists(_oldFolder))
+            if (Directory.Exists(_deletedFolder))
             {
-                foreach (var folder in Directory.GetDirectories(_oldFolder))
-                {
-                    if (pending.Contains(Path.GetFileName(folder), StringComparer.OrdinalIgnoreCase) == false)
-                        TryDelete(folder);
-                }
+                foreach (var folder in Directory.GetDirectories(_deletedFolder))
+                    TryDelete(folder);
             }
 
             if (Directory.Exists(_unpackedFolder))
             {
-                var used = pending
+                var used = PendingIds()
                     .Select(x => PendingFile(x, InstallExtension))
                     .Where(File.Exists)
                     .Select(x => FirstFolder(File.ReadAllText(x).Trim()))

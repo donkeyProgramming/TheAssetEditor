@@ -23,8 +23,11 @@ namespace E2EVerification
         [TearDown]
         public void TearDown()
         {
-            if (Directory.Exists(_root))
-                Directory.Delete(_root, true);
+            if (Directory.Exists(_root) == false)
+                return;
+            foreach (var file in Directory.GetFiles(_root, "*", SearchOption.AllDirectories))
+                File.SetAttributes(file, FileAttributes.Normal);
+            Directory.Delete(_root, true);
         }
 
         internal static string Manifest(string id, string version = "1.0.0", string entryAssembly = "Plugin.dll") =>
@@ -181,6 +184,31 @@ namespace E2EVerification
 
             Assert.That(Restart(), Is.EqualTo(new[] { "hello: hello 2.0.0", "other: other 1.0.0" }));
             Assert.That(_installer.Failures, Is.Empty);
+        }
+
+        [Test]
+        public void An_old_version_that_cant_be_deleted_doesnt_come_back()
+        {
+            // Another AssetEditor that has the plugin loaded lets its folder move, but not the DLL be deleted. A read-only
+            // file does the same.
+            var folder = AddInstalled("hello", "hello");
+            File.SetAttributes(Path.Combine(folder, "Plugin.dll"), FileAttributes.ReadOnly);
+
+            Stage("hello", "2.0.0");
+            Assert.That(Restart(), Is.EqualTo(new[] { "hello: hello 2.0.0" }));
+            Assert.That(_installer.Failures, Is.Empty);
+            Assert.That(Leftovers(), Is.Not.Empty);
+
+            Stage("hello", "3.0.0");
+            Assert.That(Restart(), Is.EqualTo(new[] { "hello: hello 3.0.0" }));
+            _installer.StageRemoval("hello");
+            Assert.That(Restart(), Is.Empty);
+            Assert.That(Directory.GetDirectories(_plugins), Is.Empty);
+
+            foreach (var file in Leftovers())
+                File.SetAttributes(file, FileAttributes.Normal);
+            Restart();
+            Assert.That(Leftovers(), Is.Empty);
         }
 
         [Test]
