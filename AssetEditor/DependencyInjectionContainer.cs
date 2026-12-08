@@ -2,6 +2,7 @@
 using AssetEditor.UiCommands;
 using AssetEditor.ViewModels;
 using AssetEditor.Views;
+using AssetEditor.Views.About;
 using AssetEditor.Views.Settings;
 using AssetEditor.Views.Updater;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,6 +30,7 @@ namespace AssetEditor
             serviceCollection.AddTransient<ImportReferencePackCommand>();
             serviceCollection.AddTransient<OpenProjectCommand>();
             serviceCollection.AddTransient<OpenSettingsDialogCommand>();
+            serviceCollection.AddTransient<OpenAboutWindowCommand>();
             serviceCollection.AddTransient<OpenUpdaterWindowCommand>();
             serviceCollection.AddTransient<OpenWebpageCommand>();
             serviceCollection.AddTransient<PrintScopesCommand>();
@@ -40,6 +42,8 @@ namespace AssetEditor
             serviceCollection.AddTransient<SettingsViewModel>();
             serviceCollection.AddTransient<UpdaterWindow>();
             serviceCollection.AddTransient<UpdaterViewModel>();
+            serviceCollection.AddTransient<AboutWindow>();
+            serviceCollection.AddTransient<AboutViewModel>();
             serviceCollection.AddScoped<MenuBarViewModel>();
 
             serviceCollection.AddScoped<MainWindow>();

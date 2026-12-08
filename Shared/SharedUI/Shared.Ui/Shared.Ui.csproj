@@ -7,7 +7,7 @@
 	</PropertyGroup>
 	<ItemGroup>
 		<PackageReference Include="Material.Icons.WPF" Version="2.4.1" />
-		<PackageReference Include="Extended.Wpf.Toolkit" Version="5.0.0" />
+		<PackageReference Include="DotNetProjects.Extended.Wpf.Toolkit" Version="5.0.129" />
         <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" Version="1.1.135" />
         <PackageReference Include="Singulink.WPF.Data.MethodBinding" Version="1.1.0" />
         <PackageReference Include="DotNetKit.Wpf.AutoCompleteComboBox" Version="2.0.1" />

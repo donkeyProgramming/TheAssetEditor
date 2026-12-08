@@ -1,0 +1,36 @@
+<Window
+    x:Class="AssetEditor.Views.About.AboutWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"
+    xmlns:viewModels="clr-namespace:AssetEditor.ViewModels"
+    d:DataContext="{d:DesignInstance Type=viewModels:AboutViewModel}"
+    mc:Ignorable="d"
+    Style="{StaticResource CustomWindowStyle}"
+    ResizeMode="NoResize"
+    WindowStartupLocation="CenterScreen"
+    SizeToContent="WidthAndHeight"
+    Title="{loc:Loc AboutWindow.Title}">
+
+    <StackPanel Margin="20">
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,15">
+            <Image Source="pack://application:,,,/AssetEditor;component/AssetEditorIcon.png" Width="64" Height="64" Margin="0,0,15,0"/>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="AssetEditor" FontSize="20" FontWeight="SemiBold"/>
+                <TextBlock Text="{Binding Version}"/>
+            </StackPanel>
+        </StackPanel>
+
+        <TextBlock Text="{Binding Copyright}"/>
+        <TextBlock Text="{loc:Loc AboutWindow.License}" Margin="0,5,0,0"/>
+
+        <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
+            <Button Content="{loc:Loc AboutWindow.OpenRepository}" Command="{Binding OpenRepositoryCommand}" Padding="10,0" Height="25" Margin="0,0,5,0"/>
+            <Button Content="{loc:Loc AboutWindow.OpenLicense}" Command="{Binding OpenLicenseCommand}" Padding="10,0" Height="25" Margin="0,0,5,0"/>
+            <Button Content="{loc:Loc AboutWindow.OpenThirdPartyNotices}" Command="{Binding OpenThirdPartyNoticesCommand}" Padding="10,0" Height="25" Margin="0,0,25,0"/>
+            <Button Content="{loc:Loc AboutWindow.Close}" IsCancel="True" IsDefault="True" Padding="10,0" Height="25" MinWidth="75"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

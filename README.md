@@ -67,4 +67,4 @@ Pull requests are welcome. The project uses a modular architecture with dependen
 
 ## License
 
-See the repository for license details.
+AssetEditor is licensed under the [MIT License](LICENSE).

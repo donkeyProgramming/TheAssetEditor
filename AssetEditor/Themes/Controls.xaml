@@ -6,9 +6,9 @@
     xmlns:themes="clr-namespace:Microsoft.Windows.Themes;assembly=PresentationFramework.Aero2"
     xmlns:windowstitlemenu="clr-namespace:AssetEditor.WindowsTitleMenu"
     xmlns:sys="clr-namespace:System;assembly=netstandard"
-    xmlns:extendedwpftoolkit="clr-namespace:Xceed.Wpf.Toolkit;assembly=Xceed.Wpf.Toolkit"
-    xmlns:prim="clr-namespace:Xceed.Wpf.Toolkit.Primitives;assembly=Xceed.Wpf.Toolkit"
-    xmlns:chrome="clr-namespace:Xceed.Wpf.Toolkit.Chromes;assembly=Xceed.Wpf.Toolkit"
+    xmlns:extendedwpftoolkit="clr-namespace:Xceed.Wpf.Toolkit;assembly=DotNetProjects.Wpf.Extended.Toolkit"
+    xmlns:prim="clr-namespace:Xceed.Wpf.Toolkit.Primitives;assembly=DotNetProjects.Wpf.Extended.Toolkit"
+    xmlns:chrome="clr-namespace:Xceed.Wpf.Toolkit.Chromes;assembly=DotNetProjects.Wpf.Extended.Toolkit"
     xmlns:MdXaml="clr-namespace:MdXaml;assembly=MdXaml"
     xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"
     xmlns:options="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options">
@@ -738,131 +738,6 @@
         </Setter>
     </Style>
 
-    <Style TargetType="{x:Type extendedwpftoolkit:ButtonSpinner}">
-        <Setter Property="Background"
-            Value="{DynamicResource TextBox.Static.Background}" />
-        <Setter Property="BorderBrush"
-            Value="{DynamicResource TextBox.Static.Border}" />
-        <Setter Property="BorderThickness"
-            Value="1" />
-        <Setter Property="Focusable"
-            Value="False" />
-        <Setter Property="HorizontalContentAlignment"
-            Value="Stretch" />
-        <Setter Property="IsTabStop"
-            Value="True" />
-        <Setter Property="Padding"
-            Value="1" />
-        <Setter Property="VerticalContentAlignment"
-            Value="Center" />
-        <Setter Property="SpinnerUpContentTemplate"
-            Value="{StaticResource IncreaseGlyphNormalKey}" />
-        <Setter Property="SpinnerDownContentTemplate"
-            Value="{StaticResource DecreaseGlyphNormalKey}" />
-        <Setter Property="SpinnerUpDisabledContentTemplate"
-            Value="{StaticResource IncreaseGlyphDisabledKey}" />
-        <Setter Property="SpinnerDownDisabledContentTemplate"
-            Value="{StaticResource DecreaseGlyphDisabledKey}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type extendedwpftoolkit:ButtonSpinner}">
-                    <Border x:Name="Border"
-                            SnapsToDevicePixels="True"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition x:Name="firstContentColumn"
-                                  Width="*" />
-                                <ColumnDefinition x:Name="secondContentColumn"
-                                  Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ContentPresenter x:Name="contentPresenter"
-                                Focusable="False"
-                                Margin="{TemplateBinding Padding}"
-                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
-                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-
-                            <Grid x:Name="gridContent"
-                                  Grid.Column="1"
-                                  Width="{TemplateBinding SpinnerWidth}"
-                                  Height="{TemplateBinding SpinnerHeight}">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="*" />
-                                    <RowDefinition Height="*" />
-                                </Grid.RowDefinitions>
-
-                                <RepeatButton x:Name="PART_IncreaseButton"
-                                              Style="{DynamicResource SpinnerButtonStyleKey}"
-                                              IsTabStop="{TemplateBinding IsTabStop}"
-                                              ContentTemplate="{TemplateBinding SpinnerUpContentTemplate}">     
-                                </RepeatButton>
-
-                                <RepeatButton x:Name="PART_DecreaseButton"
-                                              Grid.Row="1"
-                                              Style="{DynamicResource SpinnerButtonStyleKey}"
-                                              IsTabStop="{TemplateBinding IsTabStop}"
-                                              ContentTemplate="{TemplateBinding SpinnerDownContentTemplate}" >
-                                </RepeatButton>
-
-                            </Grid>
-                        </Grid>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="ShowButtonSpinner"
-                                 Value="False">
-                            <Setter Property="Visibility"
-                                    Value="Collapsed"
-                                    TargetName="gridContent" />
-                        </Trigger>
-                        <Trigger Property="ShowSpinner"
-                                 Value="False">
-                            <Setter Property="Visibility"
-                                    Value="Collapsed"
-                                    TargetName="gridContent" />
-                        </Trigger>
-                        <Trigger Property="IsEnabled"
-                                 Value="False">
-                            <Setter Property="Background"
-                                    Value="{DynamicResource TextBox.Static.Background}" />
-                        </Trigger>
-                        <Trigger SourceName="PART_IncreaseButton"
-                                 Property="IsEnabled"
-                                 Value="False">
-                            <Setter TargetName="PART_IncreaseButton"
-                                    Property="ContentTemplate"
-                                    Value="{Binding SpinnerUpDisabledContentTemplate, RelativeSource={RelativeSource TemplatedParent}}" />
-                        </Trigger>
-                        <Trigger SourceName="PART_DecreaseButton"
-                                 Property="IsEnabled"
-                                 Value="False">
-                            <Setter TargetName="PART_DecreaseButton"
-                                    Property="ContentTemplate"
-                                    Value="{Binding SpinnerDownDisabledContentTemplate, RelativeSource={RelativeSource TemplatedParent}}" />
-                        </Trigger>
-                        <Trigger Property="SpinnerLocation"
-                                 Value="Left">
-                            <Setter TargetName="firstContentColumn"
-                                    Property="Width"
-                                    Value="Auto" />
-                            <Setter TargetName="secondContentColumn"
-                                    Property="Width"
-                                    Value="*" />
-                            <Setter TargetName="contentPresenter"
-                                    Property="Grid.Column"
-                                    Value="1" />
-                            <Setter TargetName="gridContent"
-                                    Property="Grid.Column"
-                                    Value="0" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
     <Geometry x:Key="UpArrowGeometry">M0,5 L4.5,.5 9,5 6,5 4.5,3.5 3,5 z</Geometry>
     <Geometry x:Key="DownArrowGeometry">M0,0 L3,0 4.5,1.5 6,0 9,0 4.5,4.5 z</Geometry>
 
@@ -909,6 +784,116 @@
             Focusable="False" />
     </DataTemplate>
 
+    <Style TargetType="{x:Type extendedwpftoolkit:ButtonSpinner}">
+        <Setter Property="Background"
+            Value="{DynamicResource TextBox.Static.Background}" />
+        <Setter Property="BorderBrush"
+            Value="{DynamicResource TextBox.Static.Border}" />
+        <Setter Property="BorderThickness"
+            Value="1" />
+        <Setter Property="Focusable"
+            Value="False" />
+        <Setter Property="HorizontalContentAlignment"
+            Value="Stretch" />
+        <Setter Property="IsTabStop"
+            Value="True" />
+        <Setter Property="Padding"
+            Value="1" />
+        <Setter Property="VerticalContentAlignment"
+            Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type extendedwpftoolkit:ButtonSpinner}">
+                    <Border x:Name="Border"
+                            SnapsToDevicePixels="True"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition x:Name="firstContentColumn"
+                                  Width="*" />
+                                <ColumnDefinition x:Name="secondContentColumn"
+                                  Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ContentPresenter x:Name="contentPresenter"
+                                Focusable="False"
+                                Margin="{TemplateBinding Padding}"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+
+                            <Grid x:Name="gridContent"
+                                  Grid.Column="1"
+                                  Width="{DynamicResource {x:Static SystemParameters.VerticalScrollBarWidthKey}}">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <RepeatButton x:Name="PART_IncreaseButton"
+                                              Style="{DynamicResource SpinnerButtonStyleKey}"
+                                              IsTabStop="{TemplateBinding IsTabStop}"
+                                              ContentTemplate="{StaticResource IncreaseGlyphNormalKey}">     
+                                </RepeatButton>
+
+                                <RepeatButton x:Name="PART_DecreaseButton"
+                                              Grid.Row="1"
+                                              Style="{DynamicResource SpinnerButtonStyleKey}"
+                                              IsTabStop="{TemplateBinding IsTabStop}"
+                                              ContentTemplate="{StaticResource DecreaseGlyphNormalKey}" >
+                                </RepeatButton>
+
+                            </Grid>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="ShowButtonSpinner"
+                                 Value="False">
+                            <Setter Property="Visibility"
+                                    Value="Collapsed"
+                                    TargetName="gridContent" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled"
+                                 Value="False">
+                            <Setter Property="Background"
+                                    Value="{DynamicResource TextBox.Static.Background}" />
+                        </Trigger>
+                        <Trigger SourceName="PART_IncreaseButton"
+                                 Property="IsEnabled"
+                                 Value="False">
+                            <Setter TargetName="PART_IncreaseButton"
+                                    Property="ContentTemplate"
+                                    Value="{StaticResource IncreaseGlyphDisabledKey}" />
+                        </Trigger>
+                        <Trigger SourceName="PART_DecreaseButton"
+                                 Property="IsEnabled"
+                                 Value="False">
+                            <Setter TargetName="PART_DecreaseButton"
+                                    Property="ContentTemplate"
+                                    Value="{StaticResource DecreaseGlyphDisabledKey}" />
+                        </Trigger>
+                        <Trigger Property="ButtonSpinnerLocation"
+                                 Value="Left">
+                            <Setter TargetName="firstContentColumn"
+                                    Property="Width"
+                                    Value="Auto" />
+                            <Setter TargetName="secondContentColumn"
+                                    Property="Width"
+                                    Value="*" />
+                            <Setter TargetName="contentPresenter"
+                                    Property="Grid.Column"
+                                    Value="1" />
+                            <Setter TargetName="gridContent"
+                                    Property="Grid.Column"
+                                    Value="0" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="NumericUpDown" TargetType="{x:Type prim:InputBase}">
         <Setter Property="Foreground" Value="{DynamicResource ABrush.Foreground.Static}" />
         <Setter Property="Background" Value="{DynamicResource TextBox.Static.Background}" />
@@ -936,14 +921,8 @@
                                HorizontalContentAlignment="Stretch"
                                VerticalContentAlignment="Stretch"
                                AllowSpin="{Binding AllowSpin, RelativeSource={RelativeSource TemplatedParent}}"
-                               ShowSpinner="{Binding ShowButtonSpinner, RelativeSource={RelativeSource TemplatedParent}}"
-                               SpinnerLocation="{Binding ButtonSpinnerLocation, RelativeSource={RelativeSource TemplatedParent}}"
-                               SpinnerWidth="{Binding ButtonSpinnerWidth, RelativeSource={RelativeSource TemplatedParent}}"
-                               SpinnerHeight="{Binding ButtonSpinnerHeight, RelativeSource={RelativeSource TemplatedParent}}"
-                               SpinnerUpContentTemplate="{Binding ButtonSpinnerUpContentTemplate, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={StaticResource IncreaseGlyphNormalKey}}"
-                               SpinnerDownContentTemplate="{Binding ButtonSpinnerDownContentTemplate, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={StaticResource DecreaseGlyphNormalKey}}"
-                               SpinnerUpDisabledContentTemplate="{Binding ButtonSpinnerUpDisabledContentTemplate, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={StaticResource IncreaseGlyphDisabledKey}}"
-                               SpinnerDownDisabledContentTemplate="{Binding ButtonSpinnerDownDisabledContentTemplate, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue={StaticResource DecreaseGlyphDisabledKey}}">
+                               ShowButtonSpinner="{Binding ShowButtonSpinner, RelativeSource={RelativeSource TemplatedParent}}"
+                               ButtonSpinnerLocation="{Binding ButtonSpinnerLocation, RelativeSource={RelativeSource TemplatedParent}}">
                         <extendedwpftoolkit:WatermarkTextBox x:Name="PART_TextBox"
                                     BorderThickness="0"
                                     Background="Transparent"   

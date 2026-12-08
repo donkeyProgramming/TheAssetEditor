@@ -4,8 +4,6 @@ using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.Twui;
 using Shared.GameFormats.Twui.Data;
 using System.Collections.ObjectModel;
-using Xceed.Wpf.AvalonDock.Layout;
-using Xceed.Wpf.Toolkit.PropertyGrid.Converters;
 
 namespace Editors.Twui.Editor
 {

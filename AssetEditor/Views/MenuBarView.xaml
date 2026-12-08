@@ -177,6 +177,10 @@
                 <Separator/>
 
                 <MenuItem Header="{loc:Loc MenuBar.Help.Discord}" Command="{Binding MenuBar.OpenDiscordCommand}"/>
+
+                <Separator/>
+
+                <MenuItem Header="{loc:Loc MenuBar.Help.About}" Command="{Binding MenuBar.OpenAboutCommand}"/>
             </MenuItem>
         </Menu>
     </DockPanel>
