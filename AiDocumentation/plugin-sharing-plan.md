@@ -72,7 +72,7 @@ changes. What it took:
       the fallback has been tried: the run shows a link for opening it by hand.
 - [ ] Run it for real once there's an AE release with the plugin system. It has only been tried with AE commits.
 
-## Step 3: the list repo
+## Step 3: the list repo (done, except the VirusTotal key)
 
 ### What an author submits
 
@@ -98,10 +98,12 @@ organisation and repo can't be renamed once Browse ships:
       "author": "Some Author",
       "description": "Opens .hello files.",
       "repo": "https://github.com/someauthor/ae-hello-editor",
+      "repoId": 123456789,
       "releases": [
         {
           "version": "1.2.0",
           "assetEditorVersion": "0.80.0",
+          "entryAssembly": "HelloEditor.dll",
           "dependsOn": [],
           "published": "2027-01-15",
           "downloadUrl": "https://github.com/.../hello-1.2.0.zip",
@@ -114,22 +116,26 @@ organisation and repo can't be renamed once Browse ships:
 }
 ```
 
-It keeps older releases, so people on an older AE can still get one that matches.
+It keeps older releases, so people on an older AE can still get one that matches. Releases are sorted newest version
+first, and pre-releases are left out. AE doesn't need `repoId` or `entryAssembly`: the list uses them to notice when
+someone else takes over a deleted repo's name, and when two plugins have the same DLL name.
 
-### What to build
+### What was built
 
-- [ ] Pull request check: the repo is public and has an open-source licence, its latest release has the expected
+How it works and how to look after it is in the list repo's README. `tools/plugin_list.py` does the work.
+
+- [x] Pull request check: the repo is public and has an open-source licence, its latest release has the expected
       files, the id matches, and no listed or built-in plugin uses that id or DLL name.
-- [ ] Scheduled update, every few hours: find new releases, run the same checks, record each zip's SHA-256, and
-      regenerate `plugins.json`. One broken plugin repo must not stop the others from updating.
-- [ ] If a listed release's zip changes, keep the old hash and flag it. Authors should publish a new version instead.
-- [ ] A VirusTotal scan of each new zip. It's a basic safety net and doesn't prove a plugin is safe.
-- [ ] A simple web page made from the same file, for people browsing outside AE.
-- [ ] README with the rules:
-  - Listed doesn't mean reviewed.
-  - Broken or malicious plugins get removed.
-  - Someone else can take over a listing if the plugin has been outdated for three months and the author can't be
-    reached, or after six months regardless. This is Dalamud's rule.
+- [x] Scheduled update, every three hours and after each merge: finds new releases, runs the same checks, records each
+      zip's SHA-256, and publishes `plugins.json`. A plugin that can't be checked keeps its old entry, and an issue in the
+      list repo says what's wrong until it's fixed.
+- [x] If a listed release's zip changes, the list keeps the old hash and flags it. If a release is deleted, it leaves the
+      list.
+- [x] A web page made from the same file: https://theasseteditorgroup.github.io/TheAssetEditor-Plugins/
+- [x] README with the rules, including Dalamud's rule for taking over an outdated plugin.
+- [x] The sample plugin is listed, through a pull request.
+- [ ] VirusTotal scan of each new zip. It's written, but has only been tested with made-up answers, and stays off until
+      the list repo has a `VIRUSTOTAL_API_KEY` secret. It's a basic safety net and doesn't prove a plugin is safe.
 
 ## Step 4: browse and install in AE
 
@@ -177,10 +183,11 @@ Each of these can be its own commit:
 
 ## Step 5: launch
 
-- [ ] List the sample plugin, and one real plugin that someone wants, before announcing it.
+- [ ] List one real plugin that someone wants before announcing it. The sample is already listed.
 - [ ] Update `plugin-developer-guide.md`: start from the template, how to publish, and how to get listed.
 - [ ] Add a help page for installing plugins.
-- [ ] Add "check which listed plugins still build" to the AE release steps, and tell authors about breaking changes.
+- [ ] Add these to the AE release steps: check which listed plugins still build, tell authors about breaking changes,
+      and update the list repo's `built-in.json`.
 
 ## Order
 
