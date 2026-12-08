@@ -55,6 +55,16 @@ namespace GameWorld.Core.Utility
             return image;
         }
 
+        // Pfim pads the rows of mips smaller than a 4x4 block
+        internal static byte[] GetPixels(IImage image, MipMapOffset mipmap)
+        {
+            var rowLength = mipmap.Width * 4;
+            var pixels = new byte[rowLength * mipmap.Height];
+            for (var y = 0; y < mipmap.Height; y++)
+                Array.Copy(image.Data, mipmap.DataOffset + y * mipmap.Stride, pixels, y * rowLength, rowLength);
+            return pixels;
+        }
+
         private static Texture2D ConvertTexture2D(string fileName, IImage image, GraphicsDevice device, IGraphicsResourceCreator graphicsResourceCreator)
         {
             Texture2D? texture = null;
@@ -86,8 +96,8 @@ namespace GameWorld.Core.Utility
                 try
                 {
                     var mipmap = image.MipMaps[i];
-                    if (mipmap.Width > 4)
-                        texture.SetData(i + 1, null, image.Data, mipmap.DataOffset, mipmap.DataLen);
+                    var pixels = GetPixels(image, mipmap);
+                    texture.SetData(i + 1, null, pixels, 0, pixels.Length);
                 }
                 catch
                 {
