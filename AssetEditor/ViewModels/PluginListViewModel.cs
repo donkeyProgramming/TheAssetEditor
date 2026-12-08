@@ -10,7 +10,7 @@ using Shared.Core.ToolCreation;
 
 namespace AssetEditor.ViewModels
 {
-    /// <summary>Settings > Plugins: every plugin the host found at startup, and a checkbox per plugin loaded from a
+    /// <summary>Settings > Plugins > Installed: every plugin the host found at startup, and a checkbox per plugin loaded from a
     /// folder (the user's, a dev build's, or a built-in one shipped in the install's Plugins folder) that turns it off
     /// from the next start. A plugin bundled inside the exe can't be turned off.</summary>
     public partial class PluginListViewModel : ObservableObject
@@ -21,10 +21,21 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] private bool _hasChanges;
 
         // The plugin the details panel describes
-        [ObservableProperty] private PluginListItem? _selectedPlugin;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanRemoveSelected))]
+        private PluginListItem? _selectedPlugin;
 
-        public PluginListViewModel(PluginCatalog? catalog, ApplicationSettings settings, LocalizationManager localization)
+        private readonly PluginChangesViewModel? _changes;
+
+        /// <summary>Whether the selected plugin is one the user installed, and nothing is waiting to change it.</summary>
+        public bool CanRemoveSelected => SelectedPlugin != null && _changes?.CanRemove(SelectedPlugin.Record) == true;
+
+        public PluginListViewModel(PluginCatalog? catalog, ApplicationSettings settings, LocalizationManager localization, PluginChangesViewModel? changes = null)
         {
+            _changes = changes;
+            if (changes != null)
+                changes.Changed += () => OnPropertyChanged(nameof(CanRemoveSelected));
+
             var records = catalog?.Plugins ?? [];
             var disabled = settings.DisabledPlugins.ToHashSet(StringComparer.Ordinal);
             var items = records
@@ -53,6 +64,13 @@ namespace AssetEditor.ViewModels
             var kept = settings.DisabledPlugins.Where(x => listed.Contains(x) == false);
             var disabledNow = Plugins.Where(x => x.CanToggle && x.IsEnabled == false).Select(x => x.Id);
             settings.DisabledPlugins = kept.Concat(disabledNow).Distinct(StringComparer.Ordinal).ToList();
+        }
+
+        [RelayCommand]
+        private void RemoveSelected()
+        {
+            if (CanRemoveSelected)
+                _changes!.Remove(SelectedPlugin!.Record);
         }
 
         void OnItemChanged(PluginListItem changed)

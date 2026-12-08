@@ -1,4 +1,5 @@
 ﻿using AssetEditor.Services;
+using AssetEditor.Services.Plugins;
 using AssetEditor.UiCommands;
 using AssetEditor.ViewModels;
 using AssetEditor.Views;
@@ -37,6 +38,10 @@ namespace AssetEditor
             serviceCollection.AddTransient<PrintTrackedGraphicsResourcesCommand>();
             serviceCollection.AddTransient<OpenEditorCommand>();
             serviceCollection.AddTransient<TogglePackFileExplorerCommand>();
+
+            // The app replaces the installer with the one that made the last session's changes
+            serviceCollection.AddSingleton(_ => PluginInstaller.CreateDefault());
+            serviceCollection.AddSingleton(x => PluginListService.CreateDefault(x.GetRequiredService<PluginInstaller>()));
 
             serviceCollection.AddTransient<SettingsWindow>();
             serviceCollection.AddTransient<SettingsViewModel>();
