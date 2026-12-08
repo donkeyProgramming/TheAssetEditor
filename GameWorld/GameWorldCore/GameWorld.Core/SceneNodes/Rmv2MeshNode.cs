@@ -112,6 +112,9 @@ namespace GameWorld.Core.SceneNodes
                 animationCapability.ApplyAnimation = UsesSkinning;
             }
 
+            if (Material.TryGetCapability<MetalRoughCapability>() is { BuildingBlend: not null } metalRough)
+                metalRough.ApplyBuildingBlend = Material.KeepsBuildingBlend(Geometry.VertexFormat);
+
             RenderMatrix = modelWithOffset;
 
             renderEngine.AddRenderItem(RenderBuckedId.Normal, new GeometryRenderItem(Geometry, Material, modelWithOffset * parentWorld));

@@ -167,6 +167,24 @@ namespace Test.KitbashEditor.SceneSaving
         }
 
         [Test]
+        public void RegeneratingAMaterialWithTextureLists_StopsTheBlend([Values] bool regenerate)
+        {
+            const string lists = "<material><name>building.xml</name><shader>shaders/rigid_building_blend.xml.shader</shader><textures>"
+                + "<texture><slot>t_xml_diffuse_base</slot><source>a_base_colour.dds;b_base_colour.dds</source></texture>"
+                + "<texture><slot>t_xml_material_map_base</slot><source>a_material_map.dds;b_material_map.dds</source></texture>"
+                + "<texture><slot>t_xml_normal_base</slot><source>a_normal.dds;b_normal.dds</source></texture></textures></material>";
+            AddToReadOnlyPack(_vanillaPack, VanillaMaterialFolder, PackFile.CreateFromASCII("building.xml.material", lists));
+            var loadedPath = VanillaMaterialFolder + "/building.xml.material";
+            var material = LoadMaterial(loadedPath, UiVertexFormat.Static);
+            Assert.That(material.KeepsBuildingBlend(UiVertexFormat.Static), Is.True);
+
+            SaveMeshes(ElephantModel, regenerate, new Mesh("building", material, UiVertexFormat.Static));
+
+            Assert.That(GetMaterialPath(ElephantModel, 0) == loadedPath, Is.EqualTo(!regenerate));
+            Assert.That(material.KeepsBuildingBlend(UiVertexFormat.Static), Is.EqualTo(!regenerate));
+        }
+
+        [Test]
         public void SameMeshNameInSameFolder_SavingSecondModelKeepsFirstModelsTextures()
         {
             Save(ElephantModel, ("shield", CreateMaterial("textures/elephant_skin.dds")));

@@ -1,5 +1,6 @@
 ﻿using System.IO;
 using System.Text;
+using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Rendering.Materials.Serialization;
 using GameWorld.Core.Rendering.Materials.Shaders;
 using GameWorld.Core.SceneNodes;
@@ -83,7 +84,12 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Material
                 // Regenerated on purpose, so later saves compare against what this one wrote, not the file the model was
                 // opened with: that one would still match and be kept again. Other saves keep the loaded file reserved.
                 if (regenerateMaterials)
+                {
+                    // The template has no place for texture lists
+                    if (meshInfo.Material.TryGetCapability<MetalRoughCapability>() is { } metalRough)
+                        metalRough.BuildingBlend = null;
                     meshInfo.Material.RememberLoadedFrom(materialPath, meshInfo.MeshVertexFormat);
+                }
 
                 sb.Append($"\t\t\t<material lod_index=\"{meshInfo.LodIndex}\" part_index=\"{meshInfo.MeshIndex}\">");
                 sb.Append(materialPath);

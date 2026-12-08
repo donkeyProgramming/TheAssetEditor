@@ -37,6 +37,16 @@ namespace GameWorld.Core.Rendering.Materials.Shaders
 
         public void RememberLoadedFrom(string wsMaterialPath, UiVertexFormat vertexFormat) => LoadedFrom = new LoadedWsMaterial(wsMaterialPath, vertexFormat, Clone());
 
+        // Whether the material has texture lists that a save would keep. Only the loaded file holds them, so any edit or a
+        // changed vertex format makes the save write a material with the single textures instead.
+        public bool KeepsBuildingBlend(UiVertexFormat vertexFormat)
+        {
+            return TryGetCapability<MetalRoughCapability>()?.BuildingBlend != null
+                && LoadedFrom != null
+                && LoadedFrom.VertexFormat == vertexFormat
+                && AreEqual(LoadedFrom.Material).Result;
+        }
+
         protected CapabilityMaterial(CapabilityMaterialsEnum materialType, ShaderTypes shaderType, IScopedResourceLibrary resourceLibrary)
         {
             _shaderType = shaderType;
