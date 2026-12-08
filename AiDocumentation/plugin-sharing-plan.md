@@ -52,17 +52,25 @@ changes. What it took:
 - [ ] Move the submodule to the first AE release with the plugin system. v0.79.1-beta doesn't have it, so it's pinned
       to a commit on master. `plugin.json` says 0.79.0 until then, because that's still master's version.
 
-## Step 2: the template repo
+## Step 2: the template repo (done)
 
-- [ ] Turn the trial repo into a GitHub template, with a README, an MIT `LICENSE` and the tests. Check that a repo made
-      with "Use this template" keeps the submodule.
-- [ ] Release workflow: pushing a tag such as `v1.2.0` builds, tests and publishes a release with:
+- [x] The repo is a GitHub template, with a README, an MIT `LICENSE` and the tests. A repo made with "Use this template"
+      keeps the submodule.
+- [x] Release workflow: pushing a tag such as `v1.2.0` builds, tests and publishes a release with:
   - `<plugin id>-<version>.zip`, with `plugin.json` at its top level
   - `plugin.json` on its own, so the list can read it without opening the zip
-- [ ] Fail the workflow if the tag and the plugin's version differ.
-- [ ] Put the build steps in a reusable workflow that plugin repos call, so a fix reaches every author.
-- [ ] Add a manually started "update AE" workflow that moves the submodule to the newest AE release, builds, and opens
-      a pull request. Compiling doesn't prove that the plugin works, so the author still decides when to release.
+- [x] It publishes nothing if the tag and the plugin's version differ, if the repo builds more than one plugin, or if
+      the id has anything but letters, digits, dots, dashes and underscores. A version such as `1.2.0-beta` becomes a
+      pre-release.
+- [x] The steps are in two reusable workflows, `build-plugin.yml` and `update-asseteditor.yml`. They're in the list repo,
+      because everything in the template gets copied into each plugin repo. Plugin repos call them on `main`, so a fix
+      reaches every author, and so does a mistake.
+- [x] A manually started "Update AssetEditor" workflow moves the submodule to the newest AE release on a new branch,
+      builds, and opens a pull request, even if the build fails, so the author can fix the plugin there. Compiling
+      doesn't prove that the plugin works, so the author still decides when to release.
+- [ ] See it open a pull request. GitHub blocks that by default, and the organisation's settings don't allow it, so only
+      the fallback has been tried: the run shows a link for opening it by hand.
+- [ ] Run it for real once there's an AE release with the plugin system. It has only been tried with AE commits.
 
 ## Step 3: the list repo
 
