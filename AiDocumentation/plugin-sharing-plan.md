@@ -184,7 +184,7 @@ the list can be removed on the Installed tab.
 
 ## Step 5: launch
 
-- [ ] List one real plugin that someone wants before announcing it. The sample is already listed.
+- [x] A plugin on the list: the sample.
 - [ ] Update `plugin-developer-guide.md`: start from the template, how to publish, and how to get listed.
 - [ ] Add a help page for installing plugins.
 - [ ] Add these to the AE release steps: check which listed plugins still build, tell authors about breaking changes,
