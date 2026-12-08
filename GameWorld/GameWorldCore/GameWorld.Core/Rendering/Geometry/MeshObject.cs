@@ -18,6 +18,10 @@ namespace GameWorld.Core.Rendering.Geometry
         public UiVertexFormat VertexFormat { get; private set; } = UiVertexFormat.Unknown;
         public string SkeletonName { get; private set; }  // SkeletonName
 
+        // A skinned mesh that was static keeps its colours for when it is made static again, but they mean nothing to skinned
+        // shaders. It is saved with zero, as CA's skinned meshes are.
+        public bool HasColoursOfStaticMesh { get; private set; }
+
 
         public IGraphicsCardGeometry GetGeometryContext() => _context;
 
@@ -60,7 +64,8 @@ namespace GameWorld.Core.Rendering.Geometry
                 BoundingBox = BoundingBox,
                 MeshCenter = MeshCenter,
                 SkeletonName = SkeletonName,
-                VertexFormat = VertexFormat
+                VertexFormat = VertexFormat,
+                HasColoursOfStaticMesh = HasColoursOfStaticMesh
             };
 
             if (includeMesh)
@@ -219,6 +224,11 @@ namespace GameWorld.Core.Rendering.Geometry
             for (; currentVertexIndex < VertexCount(); currentVertexIndex++)
                 newVertexArray[currentVertexIndex] = VertexArray[currentVertexIndex];
 
+            // Merged with a mesh whose colours are saved, so the ones that are not have to go now
+            var allHaveColoursOfStaticMesh = HasColoursOfStaticMesh && others.All(x => x.HasColoursOfStaticMesh);
+            if (HasColoursOfStaticMesh && allHaveColoursOfStaticMesh == false)
+                ClearColours(0, currentVertexIndex);
+
             // Index buffers
             var newIndexBufferSize = others.Sum(x => x.GetIndexCount()) + GetIndexCount();
             var newIndexArray = new ushort[newIndexBufferSize];
@@ -235,6 +245,8 @@ namespace GameWorld.Core.Rendering.Geometry
                 var geoVertexIndex = 0;
                 for (; geoVertexIndex < geo.VertexCount();)
                     newVertexArray[currentVertexIndex++] = geo.VertexArray[geoVertexIndex++];
+                if (geo.HasColoursOfStaticMesh && allHaveColoursOfStaticMesh == false)
+                    ClearColours(geoOffset, currentVertexIndex);
 
                 var geoIndexIndex = 0;
                 for (; geoIndexIndex < geo.GetIndexCount();)
@@ -243,9 +255,16 @@ namespace GameWorld.Core.Rendering.Geometry
 
             VertexArray = newVertexArray;
             IndexArray = newIndexArray;
+            HasColoursOfStaticMesh = allHaveColoursOfStaticMesh;
 
             RebuildIndexBuffer();
             RebuildVertexBuffer();
+
+            void ClearColours(int start, int end)
+            {
+                for (var i = start; i < end; i++)
+                    newVertexArray[i].Colour = Vector4.Zero;
+            }
         }
 
 
@@ -262,12 +281,10 @@ namespace GameWorld.Core.Rendering.Geometry
             if (VertexFormat == newFormat)
                 return;
 
-            // CA's skinned meshes store a zero colour; a static mesh's means nothing to their shaders
-            if (VertexFormat == UiVertexFormat.Static && VertexArray != null)
-            {
-                for (var i = 0; i < VertexArray.Length; i++)
-                    VertexArray[i].Colour = Vector4.Zero;
-            }
+            if (newFormat == UiVertexFormat.Static)
+                HasColoursOfStaticMesh = false;
+            else if (VertexFormat == UiVertexFormat.Static)
+                HasColoursOfStaticMesh = true;
 
             VertexFormat = newFormat;
             if (VertexFormat == UiVertexFormat.Static)
