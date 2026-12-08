@@ -6,7 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:sys="clr-namespace:System;assembly=netstandard"
     xmlns:ValueConverters="clr-namespace:Editors.Audio.Shared.UI.ValueConverters;assembly=Editors.Audio"
-    xmlns:ExtendedWpfToolkit="clr-namespace:Xceed.Wpf.Toolkit;assembly=Xceed.Wpf.Toolkit"
+    xmlns:ExtendedWpfToolkit="clr-namespace:Xceed.Wpf.Toolkit;assembly=DotNetProjects.Wpf.Extended.Toolkit"
     xmlns:Models="clr-namespace:Editors.Audio.AudioEditor.Presentation.Shared.Models" 
     xmlns:AudioProjectExplorer="clr-namespace:Editors.Audio.AudioEditor.Presentation.AudioProjectExplorer" 
     xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"
