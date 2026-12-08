@@ -13,6 +13,8 @@ namespace GameWorld.Core.Rendering
         public Vector4 BlendWeights;
         public Vector4 BlendIndices;
         public Vector2 TextureCoordinate1;
+        /// <summary>The rmv2's four colour bytes in file order, / 255. Building materials store texture numbers in it, so never blend two.</summary>
+        public Vector4 Colour;
 
         public readonly static VertexDeclaration VertexDeclaration
             = new(
@@ -23,7 +25,8 @@ namespace GameWorld.Core.Rendering
                     new VertexElement(48, VertexElementFormat.Vector3, VertexElementUsage.Binormal, 0),
                     new VertexElement(60, VertexElementFormat.Vector4, VertexElementUsage.Color, 0),
                     new VertexElement(76, VertexElementFormat.Vector4, VertexElementUsage.BlendIndices, 0),
-                    new VertexElement(92, VertexElementFormat.Vector2, VertexElementUsage.TextureCoordinate, 1)
+                    new VertexElement(92, VertexElementFormat.Vector2, VertexElementUsage.TextureCoordinate, 1),
+                    new VertexElement(100, VertexElementFormat.Vector4, VertexElementUsage.Color, 1)
                 );
 
         VertexDeclaration IVertexType.VertexDeclaration

@@ -55,6 +55,16 @@ namespace GameWorld.Core.Utility
             return image;
         }
 
+        // Pfim pads the rows of mips smaller than a 4x4 block
+        internal static byte[] GetPixels(IImage image, MipMapOffset mipmap)
+        {
+            var rowLength = mipmap.Width * 4;
+            var pixels = new byte[rowLength * mipmap.Height];
+            for (var y = 0; y < mipmap.Height; y++)
+                Array.Copy(image.Data, mipmap.DataOffset + y * mipmap.Stride, pixels, y * rowLength, rowLength);
+            return pixels;
+        }
+
         private static Texture2D ConvertTexture2D(string fileName, IImage image, GraphicsDevice device, IGraphicsResourceCreator graphicsResourceCreator)
         {
             Texture2D? texture = null;
@@ -86,13 +96,59 @@ namespace GameWorld.Core.Utility
                 try
                 {
                     var mipmap = image.MipMaps[i];
-                    if (mipmap.Width > 4)
-                        texture.SetData(i + 1, null, image.Data, mipmap.DataOffset, mipmap.DataLen);
+                    var pixels = GetPixels(image, mipmap);
+                    texture.SetData(i + 1, null, pixels, 0, pixels.Length);
                 }
                 catch
                 {
                     _logger.Here().Warning($"Error loading Mipmap [{i}]");
                 }
+            }
+
+            return texture;
+        }
+
+        // Textures are unpacked to 32 bits, so a building's 33 at their full 2048 would take 700 MB
+        const int MaxArrayTextureSize = 1024;
+
+        public static Texture2D? LoadTextureArray(IReadOnlyList<string> fileNames, IPackFileService pfs, IGraphicsResourceCreator graphicsResourceCreator)
+        {
+            // A list can name a file twice
+            var contents = fileNames.Distinct().ToDictionary(x => x, x => GetFileBytes(pfs, x, false));
+            var images = contents
+                .AsParallel()
+                .Where(x => x.Value != null)
+                .Select(x => (x.Key, Image: LoadImageFromBytes(x.Value, out _)))
+                .Where(x => x.Image.Format == ImageFormat.Rgba32)
+                .ToDictionary(x => x.Key, x => x.Image);
+            if (images.Count == 0)
+                return null;
+
+            var smallest = images.Values.OrderBy(x => x.Width).ThenBy(x => x.Height).First();
+            var width = Math.Min(MaxArrayTextureSize, smallest.Width);
+            var height = Math.Max(1, smallest.Height * width / smallest.Width);
+            var texture = graphicsResourceCreator.CreateTextureArray(width, height, fileNames.Count, SurfaceFormat.Bgra32);
+            for (var slice = 0; slice < fileNames.Count; slice++)
+            {
+                if (images.TryGetValue(fileNames[slice], out var image) == false)
+                {
+                    _logger.Here().Error($"Unable to load texture {fileNames[slice]} of a texture list");
+                    continue;
+                }
+
+                var level = 0;
+                if (image.Width == width && image.Height == height)
+                    texture.SetData(level++, slice, null, image.Data, 0, width * height * 4);
+                foreach (var mipmap in image.MipMaps)
+                {
+                    var levelWidth = Math.Max(1, width >> level);
+                    var levelHeight = Math.Max(1, height >> level);
+                    if (level < texture.LevelCount && mipmap.Width == levelWidth && mipmap.Height == levelHeight)
+                        texture.SetData(level++, slice, null, GetPixels(image, mipmap), 0, levelWidth * levelHeight * 4);
+                }
+
+                if (level == 0)
+                    _logger.Here().Error($"Texture {fileNames[slice]} has no {width}x{height} version for its texture list");
             }
 
             return texture;

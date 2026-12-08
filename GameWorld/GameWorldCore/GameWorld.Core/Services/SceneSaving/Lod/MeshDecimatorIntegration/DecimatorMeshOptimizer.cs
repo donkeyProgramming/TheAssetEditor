@@ -22,6 +22,7 @@ namespace GameWorld.Core.Services.SceneSaving.Lod.MeshDecimatorIntegration
             var tangents = new MeshDecimator.Math.Vector4[totalVertices];
             var uv0 = new MeshDecimator.Math.Vector2[totalVertices];
             var uv1 = new MeshDecimator.Math.Vector2[totalVertices];
+            var colours = new MeshDecimator.Math.Vector4[totalVertices];
             var boneWeights = new BoneWeight[totalVertices];
             var subMeshIndices = new int[originals.Count][];
 
@@ -42,6 +43,7 @@ namespace GameWorld.Core.Services.SceneSaving.Lod.MeshDecimatorIntegration
                     tangents[dst] = new MeshDecimator.Math.Vector4(v.Tangent.X, v.Tangent.Y, v.Tangent.Z, handedness);
                     uv0[dst] = new MeshDecimator.Math.Vector2(v.TextureCoordinate.X, v.TextureCoordinate.Y);
                     uv1[dst] = new MeshDecimator.Math.Vector2(v.TextureCoordinate1.X, v.TextureCoordinate1.Y);
+                    colours[dst] = new MeshDecimator.Math.Vector4(v.Colour.X, v.Colour.Y, v.Colour.Z, v.Colour.W);
                     boneWeights[dst] = weightCount switch
                     {
                         4 => new BoneWeight((int)v.BlendIndices.X, (int)v.BlendIndices.Y, (int)v.BlendIndices.Z, (int)v.BlendIndices.W,
@@ -59,6 +61,7 @@ namespace GameWorld.Core.Services.SceneSaving.Lod.MeshDecimatorIntegration
             {
                 Normals = normals,
                 Tangents = tangents,
+                Colors = colours,
                 BoneWeights = boneWeights,
             };
             sourceMesh.SetUVs(0, uv0);
@@ -114,6 +117,7 @@ namespace GameWorld.Core.Services.SceneSaving.Lod.MeshDecimatorIntegration
             var tangents = destMesh.Tangents[index];
             var uv = destMesh.UV1[index];
             var uv1 = destMesh.UV2[index];
+            var colour = destMesh.Colors[index];
             var boneWeight = destMesh.BoneWeights[index];
 
             var normal = new Vector3(norm.x, norm.y, norm.z);
@@ -128,6 +132,7 @@ namespace GameWorld.Core.Services.SceneSaving.Lod.MeshDecimatorIntegration
             vert.BiNormal = new Vector3(binormal.X, binormal.Y, binormal.Z);
             vert.TextureCoordinate = new Vector2(uv.x, uv.y);
             vert.TextureCoordinate1 = new Vector2(uv1.x, uv1.y);
+            vert.Colour = new Vector4(colour.x, colour.y, colour.z, colour.w);
 
             if (weightCount == 4)
             {

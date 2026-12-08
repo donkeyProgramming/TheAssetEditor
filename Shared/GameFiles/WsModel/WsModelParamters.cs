@@ -23,6 +23,10 @@
         public static Instance Blood_Scale { get; } = new Instance("blood_uv_scale");
         public static Instance Blood_Use { get; } = new Instance("receives_blood");
 
+        public static Instance Blend_Multiplier { get; } = new Instance("blend_multiplier");
+        public static Instance Blend_NoiseTiling { get; } = new Instance("blend_noise_tiling");
+        public static Instance Blend_Pow { get; } = new Instance("blend_pow");
+
         public static Instance Emissive_Direction { get; } = new Instance("emissive_direction");
         public static Instance Emissive_DistortStrength { get; } = new Instance("emissive_distort_strength");
         public static Instance Emissive_FesnelStrength{ get; } = new Instance("emissive_fresnel_strength");

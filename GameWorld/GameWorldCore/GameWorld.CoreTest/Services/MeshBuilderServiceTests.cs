@@ -4,6 +4,8 @@ using GameWorld.Core.Services;
 using GameWorld.Core.Test.TestUtility;
 using Microsoft.Xna.Framework;
 using Shared.GameFormats.RigidModel;
+using Shared.GameFormats.RigidModel.MaterialHeaders;
+using Shared.GameFormats.RigidModel.Vertex;
 
 namespace GameWorld.Core.Test.Services
 {
@@ -97,6 +99,41 @@ namespace GameWorld.Core.Test.Services
             Assert.That(act, Throws.TypeOf<InvalidOperationException>().With.Message.Contains("LodIndex:2"));
             Assert.That(act, Throws.TypeOf<InvalidOperationException>().With.Message.Contains("MeshId:7"));
             Assert.That(act, Throws.TypeOf<InvalidOperationException>().With.Message.Contains("MeshName:'test_mesh'"));
+        }
+
+        [Test]
+        public void VertexColours_SurviveLoadingAndSaving()
+        {
+            var material = RmvMaterialHelper.Create(ModelMaterialEnum.weighted);
+            material.UpdateInternalState(UiVertexFormat.Static);
+            var colours = Enumerable.Range(0, 256).Select(i => VertexLoadHelper.CreateColourFromBytes((byte)i, 40, 127, 255)).ToArray();
+            var rmvModel = new RmvModel
+            {
+                Material = material,
+                Mesh = new RmvMesh
+                {
+                    IndexList = [0, 1, 2],
+                    VertexList = colours.Select(x => new CommonVertex { Colour = x, Normal = Vector3.Up, BiNormal = Vector3.Right, Tangent = Vector3.Forward }).ToArray(),
+                },
+            };
+            var meshBuilderService = new MeshBuilderService(new TestGeometryGraphicsContextFactory());
+
+            var mesh = meshBuilderService.BuildMeshFromRmvModel(rmvModel, "").Clone();
+            var saved = meshBuilderService.CreateRmvMeshFromGeometry(mesh, 0, 0, "test_mesh");
+
+            Assert.That(saved.VertexList.Select(x => x.Colour), Is.EqualTo(colours));
+        }
+
+        [Test]
+        public void VertexColours_AreClearedWhenAStaticMeshBecomesSkinned()
+        {
+            var mesh = MeshTestHelper.CreateTriangleMesh();
+            mesh.ChangeVertexType(UiVertexFormat.Static, false);
+            mesh.VertexArray[0].Colour = Vector4.One;
+
+            mesh.ChangeVertexType(UiVertexFormat.Weighted);
+
+            Assert.That(mesh.VertexArray[0].Colour, Is.EqualTo(Vector4.Zero));
         }
 
         static MeshObject CreateWeightedTriangleMesh()

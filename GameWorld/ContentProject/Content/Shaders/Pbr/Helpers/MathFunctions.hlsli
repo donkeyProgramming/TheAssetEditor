@@ -87,12 +87,10 @@ float luma(in float3 gamma_colour)
     return dot(gamma_colour, sc_luma);
 }
 
-float3 GetPixelNormal(PixelInputType input)
+float3 DecodePixelNormal(PixelInputType input, float4 NormalTex)
 {
 	//float3x3 basis = float3x3(normalize(input.tangent), normalize(input.normal), normalize(input.binormal));      // TODO: some games have this, sometimes enables, sometimes as as comment,
     float3x3 basis = float3x3(normalize(input.tangent.xyz), normalize(input.binormal.xyz), normalize(input.normal.xyz)); // works in own shader
-
-    float4 NormalTex = NormalTexture.Sample(s_normal, input.tex);
 
     // -------------------------------------------------------------------------------------------------------------------
     // decode the "orange 2d normal map", into a standard "blue" 3d normal map using an othogonal projection
@@ -105,6 +103,11 @@ float3 GetPixelNormal(PixelInputType input)
     deQuantN.z = sqrt(1 - deQuantN.x * deQuantN.x - deQuantN.y * deQuantN.y);
     	
     return normalize(mul(normalize(deQuantN.xyz), basis));
+}
+
+float3 GetPixelNormal(PixelInputType input)
+{
+    return DecodePixelNormal(input, NormalTexture.Sample(s_normal, input.tex));
 }
 
 #endif
