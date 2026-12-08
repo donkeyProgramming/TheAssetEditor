@@ -178,6 +178,7 @@ namespace GameWorld.Core.WpfWindow.Input
         public IEnumerable<Window> SortWindowsTopToBottom(IEnumerable<Window> unsorted)
         {
             var byHandle = unsorted.Where(window => window.IsVisible)
+                .Where(IsInputOccludingWindow)
                 .Select(window => (window, handle: (PresentationSource.FromVisual(window) as HwndSource)?.Handle))
                 .Where(item => item.handle.HasValue)
                 .ToDictionary(item => item.handle!.Value, item => item.window);
@@ -186,6 +187,9 @@ namespace GameWorld.Core.WpfWindow.Input
                 if (byHandle.TryGetValue(handle, out var window))
                     yield return window;
         }
+
+        internal static bool IsInputOccludingWindow(Window window) =>
+            window.ToString() != "Microsoft.VisualStudio.DesignTools.WpfTap.WpfVisualTreeService.Adorners.AdornerWindow";
 
         public void Dispose()
         {

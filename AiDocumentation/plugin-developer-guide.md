@@ -175,6 +175,37 @@ registrar.AddEditor<SkeletonEditorViewModel, EditorHostView>(SkeletonEditor, "Sk
 Register your editor's 3D components with `.AddGameComponent<T>()`, never as `IGameComponent` in
 `ConfigureServices`: that would put the component into every 3D editor.
 
+### Viewport navigation providers
+
+A plugin can supply camera controls for an existing 3D editor. Implement `IViewportNavigationProvider` from
+`GameWorld.Core.Components.Navigation` and register it in the plugin's `ConfigureServices` method.
+
+```csharp
+services.AddScoped<IViewportNavigationProvider, MyNavigationProvider>();
+```
+
+Give the provider a stable, unique `Id`. Use `Supports(EditorId)` to identify the editors it supports and expose
+the current user setting through `IsEnabled`. AE reevaluates both checks while the viewport is open, so the
+setting can switch controls live. Keep the checks inexpensive and free of side effects.
+
+`Create(ViewportNavigationContext)` returns a new `IViewportNavigation` for that viewport. Keep gesture and
+transition state in the strategy. AE calls `ApplyInitialCameraState` when the viewport opens with that strategy
+active. Live switches preserve the visible camera. Implement `RequestView`, `FrameBounds`, and `Reset` for
+the corresponding editor actions. `CancelTransition` stops pending motion without changing the camera, and
+`Dispose` releases the strategy's resources when it is detached.
+
+`Update(in ViewportNavigationFrame)` runs before the model tools. Pointer coordinates and deltas are in WPF
+logical units. Use the modifier snapshot on a button or key transition when handling that event. Check
+`IsPointerAvailable` before using pointer input and clear gesture state when `InputGeneration` changes.
+Request capture through `context.TryCapturePointer` during `Update` on the initiating button press.
+`UntilRelease` keeps the gesture captured and `ContinuousWrap` also wraps the pointer for continuous motion.
+AE releases capture on button release, input interruption, or strategy detach.
+
+AE uses native navigation when no provider matches or when multiple enabled providers match the same editor.
+It logs the conflicting IDs once per viewport. AE logs exceptions from navigation callbacks, restores the
+camera, and excludes the faulting provider for the lifetime of that viewport. A newly opened viewport can
+try the provider again.
+
 ## Registering other things
 
 ### Menu items
@@ -325,8 +356,8 @@ reads it before loading any of the plugin's code.
 - If a plugin throws while it registers, or reuses a plugin id or editor id, AE removes everything it registered
   and starts without it. Settings > Plugins shows it as failed, with the reason, and the log has the exception.
 - A plugin that depends on one that failed, is missing or is turned off isn't loaded.
-- A plugin that throws later, while the user works, isn't contained: the error shows in AE's exception window like
-  any other.
+- Exceptions from viewport navigation callbacks are logged and isolated to that viewport, which falls back to
+  native navigation. Other exceptions during plugin use can appear in AE's exception window.
 - Turning a plugin on or off takes effect the next time AE starts.
 
 ## Versions and compatibility

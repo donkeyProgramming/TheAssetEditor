@@ -81,6 +81,7 @@ namespace Editors.BmdEditor.Services
 
         public void SetTarget(BmdElementViewModel? element)
         {
+            _gizmo?.FinishDragIfNeeded();
             _element = element;
             _gizmo?.ResetDeltas();
         }
@@ -89,6 +90,7 @@ namespace Editors.BmdEditor.Services
 
         public override void Update(GameTime gameTime)
         {
+            _gizmo?.FinishDragIfNeeded();
             if (!IsActive)
                 return;
 

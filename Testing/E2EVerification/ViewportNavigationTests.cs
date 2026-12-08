@@ -14,6 +14,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Moq;
+using Serilog;
+using Serilog.Core;
+using Serilog.Events;
 using Shared.Core.Commands;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
@@ -29,7 +32,10 @@ namespace E2EVerification
         private static readonly GameTime s_frame = new(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(0.25));
         private ViewportNavigationProvider _kitbash = null!;
         private ViewportNavigationProvider _conflict = null!;
+        private ViewportNavigationProvider _third = null!;
         private ViewportNavigationProvider _csc = null!;
+        private NavigationLog _log = null!;
+        private Logger? _logger;
         private AssetEditorTestRunner? _runner;
         private bool _toggleProjection;
 
@@ -39,11 +45,16 @@ namespace E2EVerification
             _toggleProjection = false;
             _kitbash = new ViewportNavigationProvider("kitbash", KitbasherPlugin.KitbashEditor);
             _conflict = new ViewportNavigationProvider("conflict", KitbasherPlugin.KitbashEditor) { IsEnabled = false };
+            _third = new ViewportNavigationProvider("third", KitbasherPlugin.KitbashEditor) { IsEnabled = false };
             _csc = new ViewportNavigationProvider("csc", CscEditorPlugin.CscEditor) { IsEnabled = false };
+            _log = new NavigationLog();
+            var logger = _logger = new LoggerConfiguration().WriteTo.Sink(_log).CreateLogger();
             _runner = new AssetEditorTestRunner(
-                [new KitbasherPlugin(), new CscEditorPlugin(), new NavigationPlugin([_kitbash, _conflict, _csc])],
+                [new KitbasherPlugin(), new CscEditorPlugin(), new NavigationPlugin([_kitbash, _conflict, _third, _csc])],
                 configureServices: services =>
                 {
+                    services.RemoveAll<IScopedLogger>();
+                    services.AddSingleton<IScopedLogger>(new TestScopedLogger(logger));
                     services.RemoveAll<IKeyboardComponent>();
                     services.AddScoped<IKeyboardComponent>(_ =>
                     {
@@ -66,7 +77,11 @@ namespace E2EVerification
         }
 
         [TearDown]
-        public void TearDown() => _runner?.Dispose();
+        public void TearDown()
+        {
+            _runner?.Dispose();
+            _logger?.Dispose();
+        }
 
         [Test]
         public void OpeningStateScopeSwitchConflictAndExternalCameraWrites()
@@ -113,6 +128,118 @@ namespace E2EVerification
             Assert.That(camera.GetCameraFrame(), Is.EqualTo(shown));
         }
 
+
+        [Test]
+        public void ConflictListsEveryProviderOncePerViewport()
+        {
+            var host = Get<ViewportNavigationHost>(Open(KitbasherPlugin.KitbashEditor));
+            Assert.That(_log.Events, Is.Empty);
+
+            _conflict.IsEnabled = true;
+            _third.IsEnabled = true;
+            host.Update(s_frame);
+            host.Update(s_frame);
+            Assert.That(host.IsExternalActive, Is.False);
+            Assert.That(_log.Events, Has.Count.EqualTo(1));
+
+            var otherHost = Get<ViewportNavigationHost>(Open(KitbasherPlugin.KitbashEditor));
+            otherHost.Update(s_frame);
+            Assert.That(otherHost.IsExternalActive, Is.False);
+            Assert.That(_log.Events.Select(entry => entry.RenderMessage()), Is.All.Contains("kitbash, conflict, third"));
+            Assert.That(_log.Events.Select(entry => entry.RenderMessage()), Is.All.Contains(KitbasherPlugin.KitbashEditor.Value));
+            Assert.That(_log.Events.Select(entry => entry.Level), Is.EqualTo(new[] { LogEventLevel.Warning, LogEventLevel.Warning }));
+        }
+
+        [TestCase(nameof(IViewportNavigationProvider.Create), false)]
+        [TestCase(nameof(IViewportNavigation.ApplyInitialCameraState), false)]
+        [TestCase(nameof(IViewportNavigation.Update), false)]
+        [TestCase(nameof(IViewportNavigation.RequestView), false)]
+        [TestCase(nameof(IViewportNavigation.FrameBounds), false)]
+        [TestCase(nameof(IViewportNavigation.Reset), false)]
+        [TestCase(nameof(IViewportNavigation.CancelTransition), false)]
+        [TestCase(nameof(IViewportNavigation.CancelTransition), true)]
+        [TestCase(nameof(IDisposable.Dispose), true)]
+        public void CallbackFailureQuarantinesTheProviderForThisViewport(string operation, bool detaching)
+        {
+            var duringOpen = operation is nameof(IViewportNavigationProvider.Create) or nameof(IViewportNavigation.ApplyInitialCameraState);
+            _kitbash.IsEnabled = false;
+            var nativeState = Get<ArcBallCamera>(Open(KitbasherPlugin.KitbashEditor)).CaptureNavigationState();
+            _kitbash.IsEnabled = true;
+            if (duringOpen)
+                _kitbash.FailOn = operation;
+
+            var editor = Open(KitbasherPlugin.KitbashEditor);
+            var host = Get<ViewportNavigationHost>(editor);
+            var camera = Get<ArcBallCamera>(editor);
+            var mouse = (MouseComponent)Get<IMouseComponent>(editor);
+            var before = duringOpen ? nativeState : camera.CaptureNavigationState();
+            _kitbash.FailOn = operation;
+            if (detaching)
+            {
+                _kitbash.IsEnabled = false;
+                host.Update(s_frame);
+                _kitbash.IsEnabled = true;
+            }
+            else
+            {
+                switch (operation)
+                {
+                    case nameof(IViewportNavigation.Update):
+                        _kitbash.CaptureOnUpdate = true;
+                        var press = new ViewportButtonTransition(MouseButton.Middle, true, new Vector2(100, 100), ViewportModifiers.None);
+                        mouse.UpdateFrame(default, press.LogicalPosition, [press, press with { IsPressed = false }], ViewportButtons.None, 0);
+                        host.Update(s_frame);
+                        Assert.That(_kitbash.Instances.Single().CapturedBeforeFailure, Is.True);
+                        break;
+                    case nameof(IViewportNavigation.RequestView):
+                        Assert.That(host.TryRequestView(ViewPresetType.Top), Is.False);
+                        break;
+                    case nameof(IViewportNavigation.FrameBounds):
+                        Assert.That(host.TryFrameBounds(new BoundingBox(Vector3.Zero, Vector3.One)), Is.False);
+                        break;
+                    case nameof(IViewportNavigation.Reset):
+                        Assert.That(host.TryReset(), Is.False);
+                        break;
+                    case nameof(IViewportNavigation.CancelTransition):
+                        host.CancelTransition();
+                        break;
+                }
+            }
+
+            host.Update(s_frame);
+            host.Update(s_frame);
+            Assert.Multiple(() =>
+            {
+                Assert.That(host.IsExternalActive, Is.False);
+                Assert.That(mouse.IsNavigationCaptured, Is.False);
+                Assert.That(mouse.InputGeneration, Is.GreaterThan(0));
+                Assert.That(camera.CaptureNavigationState(), Is.EqualTo(before));
+                Assert.That(camera.ViewMatrixOverride, Is.Null);
+                Assert.That(_kitbash.Calls.Count(call => call == operation), Is.EqualTo(1));
+                Assert.That(_kitbash.Instances.Select(strategy => strategy.Disposed), Is.All.True);
+            });
+            var error = _log.Events.Single();
+            Assert.Multiple(() =>
+            {
+                Assert.That(error.Level, Is.EqualTo(LogEventLevel.Error));
+                Assert.That(error.RenderMessage(), Does.Contain(_kitbash.Id));
+                Assert.That(error.RenderMessage(), Does.Contain(KitbasherPlugin.KitbashEditor.Value));
+                Assert.That(error.RenderMessage(), Does.Contain(operation));
+                Assert.That(error.Exception, Is.TypeOf<InvalidOperationException>());
+            });
+            _runner!.Dialogs.Verify(dialogs => dialogs.ShowExceptionWindow(It.IsAny<Exception>(), It.IsAny<string>()), Times.Never);
+
+            camera.LookAt = Vector3.One;
+            Get<FocusSelectableObjectService>(editor).ResetCamera();
+            Assert.That(camera.LookAt, Is.EqualTo(Vector3.Zero));
+            Assert.That(camera.Zoom, Is.EqualTo(10f));
+
+            _kitbash.FailOn = null;
+            var otherHost = Get<ViewportNavigationHost>(Open(KitbasherPlugin.KitbashEditor));
+            Assert.That(otherHost.IsExternalActive, Is.True);
+            host.Update(s_frame);
+            Assert.That(host.IsExternalActive, Is.False);
+        }
 
         [Test]
         public void DisabledOpenPreservesNativeDefaultsAndFirstToggleAfterHandoffUsesActualProjection()
@@ -245,27 +372,44 @@ namespace E2EVerification
             public bool IsEnabled { get; set; } = true;
             public bool Supports(EditorId editorId) => editorId == editor;
             public List<Strategy> Instances { get; } = [];
+            public List<string> Calls { get; } = [];
+            public string? FailOn { get; set; }
+            public bool CaptureOnUpdate { get; set; }
 
             public IViewportNavigation Create(ViewportNavigationContext context)
             {
-                var strategy = new Strategy(context);
+                Call(nameof(Create), context);
+                var strategy = new Strategy(context, this);
                 Instances.Add(strategy);
                 return strategy;
             }
+
+            public void Call(string operation, ViewportNavigationContext context)
+            {
+                Calls.Add(operation);
+                if (operation != FailOn)
+                    return;
+
+                context.Camera.Zoom = 321;
+                context.Camera.ViewMatrixOverride = Matrix.Identity;
+                throw new InvalidOperationException("The test provider failed in " + operation);
+            }
         }
 
-        private sealed class Strategy(ViewportNavigationContext context) : IViewportNavigation
+        private sealed class Strategy(ViewportNavigationContext context, ViewportNavigationProvider provider) : IViewportNavigation
         {
             public int Initializations { get; private set; }
             public int Cancellations { get; private set; }
             public bool Disposed { get; private set; }
             public bool AxisCaptured { get; private set; }
+            public bool CapturedBeforeFailure { get; private set; }
             public int Resets { get; private set; }
             public ViewPresetType? Requested { get; private set; }
             public ViewportNavigationFrame LastFrame { get; private set; }
 
             public void ApplyInitialCameraState()
             {
+                provider.Call(nameof(ApplyInitialCameraState), context);
                 Initializations++;
                 var initial = context.Camera.CaptureNavigationState() with
                 {
@@ -276,17 +420,58 @@ namespace E2EVerification
 
             public void Update(in ViewportNavigationFrame frame)
             {
+                if (provider.CaptureOnUpdate)
+                    CapturedBeforeFailure = context.TryCapturePointer(MouseButton.Middle, ViewportPointerCaptureMode.UntilRelease);
+                provider.Call(nameof(Update), context);
                 LastFrame = frame;
                 foreach (var edge in frame.ButtonTransitions.Span)
                     if (edge.Button == MouseButton.Left && edge.IsPressed && context.HitTestAxis(edge.LogicalPosition) != NavigationAxis.None)
                         AxisCaptured = context.TryCapturePointer(edge.Button, ViewportPointerCaptureMode.UntilRelease);
             }
 
-            public void RequestView(ViewPresetType view) => Requested = view;
-            public void FrameBounds(in BoundingBox bounds) { }
-            public void Reset() => Resets++;
-            public void CancelTransition() => Cancellations++;
-            public void Dispose() => Disposed = true;
+            public void RequestView(ViewPresetType view)
+            {
+                provider.Call(nameof(RequestView), context);
+                Requested = view;
+            }
+
+            public void FrameBounds(in BoundingBox bounds) => provider.Call(nameof(FrameBounds), context);
+
+            public void Reset()
+            {
+                provider.Call(nameof(Reset), context);
+                Resets++;
+            }
+
+            public void CancelTransition()
+            {
+                provider.Call(nameof(CancelTransition), context);
+                Cancellations++;
+            }
+
+            public void Dispose()
+            {
+                Disposed = true;
+                provider.Call(nameof(Dispose), context);
+            }
+        }
+
+        private sealed class TestScopedLogger(ILogger logger) : IScopedLogger
+        {
+            public ILogger ForContext<T>() => logger.ForContext<T>();
+        }
+
+        private sealed class NavigationLog : ILogEventSink
+        {
+            public List<LogEvent> Events { get; } = [];
+
+            public void Emit(LogEvent logEvent)
+            {
+                if (logEvent.Level >= LogEventLevel.Warning &&
+                    logEvent.Properties.TryGetValue("SourceContext", out var source) &&
+                    source is ScalarValue { Value: string name } && name == typeof(ViewportNavigationHost).FullName)
+                    Events.Add(logEvent);
+            }
         }
     }
 }

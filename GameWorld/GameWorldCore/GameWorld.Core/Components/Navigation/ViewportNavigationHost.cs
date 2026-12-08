@@ -4,6 +4,7 @@ using GameWorld.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using Shared.Core.ErrorHandling;
 using Shared.Core.ToolCreation;
 
 namespace GameWorld.Core.Components.Navigation
@@ -12,6 +13,8 @@ namespace GameWorld.Core.Components.Navigation
     {
         private readonly IServiceProvider _services;
         private readonly IEditorDatabase _editors;
+        private readonly ILogger _logger;
+        private readonly HashSet<IViewportNavigationProvider> _faultedProviders = new(ReferenceEqualityComparer.Instance);
         private readonly HashSet<Keys> _keysAwaitingRepress = [];
         private readonly HashSet<Keys> _nativeKeysBlockedThisFrame = [];
         private Type? _ownerType;
@@ -30,14 +33,16 @@ namespace GameWorld.Core.Components.Navigation
         private bool _primaryPressOnly;
         private bool _axisPressClaimed;
         private bool _skipInput;
+        private bool _conflictLogged;
         private long _cameraRevision;
         private long _inputGeneration;
         private bool _disposed;
 
-        public ViewportNavigationHost(IServiceProvider services, IEditorDatabase editors)
+        public ViewportNavigationHost(IServiceProvider services, IEditorDatabase editors, IScopedLogger scopedLogger)
         {
             _services = services;
             _editors = editors;
+            _logger = scopedLogger.ForContext<ViewportNavigationHost>();
             UpdateOrder = (int)ComponentUpdateOrderEnum.Navigation;
         }
 
@@ -78,10 +83,10 @@ namespace GameWorld.Core.Components.Navigation
             var mouse = _mouse as MouseComponent;
             var keyboard = _keyboard as KeyboardComponent;
             var keyEdges = FilterKeys(keyboard?.Transitions ?? [], switched);
-            if (_navigation == null)
+            if (_navigation == null || !ObserveExternalChanges())
                 return;
-
-            ObserveExternalChanges();
+            var navigation = _navigation;
+            var provider = _provider!;
 
             var metrics = Metrics();
             var buttons = mouse?.NavigationButtons ?? ViewportButtons.None;
@@ -108,10 +113,21 @@ namespace GameWorld.Core.Components.Navigation
             _primaryPressOnly = primaryPressOnly;
             try
             {
-                _navigation.Update(frame);
+                var beforeUpdate = CaptureCamera();
+                try
+                {
+                    navigation.Update(frame);
+                }
+                catch (Exception ex)
+                {
+                    FailProvider(provider, nameof(IViewportNavigation.Update), ex, beforeUpdate);
+                    return;
+                }
+
                 _cameraRevision = _camera.Revision;
-                if (keyEdges.Any(edge => edge.Key == Keys.F4 && !edge.IsPressed && edge.Modifiers == ViewportModifiers.None))
-                    TryReset();
+                if (keyEdges.Any(edge => edge.Key == Keys.F4 && !edge.IsPressed && edge.Modifiers == ViewportModifiers.None) &&
+                    !TryReset())
+                    return;
 
                 // Axis presses are viewport UI, so they must not become geometry clicks even if the strategy
                 // has no preset bound to the hit. Keep suppression through that button's release frame.
@@ -169,18 +185,27 @@ namespace GameWorld.Core.Components.Navigation
                 return;
 
             IViewportNavigationProvider? eligible = null;
+            List<IViewportNavigationProvider>? conflicts = null;
             if (!_camera.HasMatrixOverride && _editorId is { } editor)
             {
                 foreach (var provider in _providers)
                 {
-                    if (!provider.IsEnabled || !provider.Supports(editor))
+                    if (_faultedProviders.Contains(provider) || !MatchesEditor(provider, editor))
                         continue;
-                    if (eligible != null)
+                    if (eligible == null)
+                        eligible = provider;
+                    else
+                        (conflicts ??= [eligible]).Add(provider);
+                }
+                if (conflicts != null)
+                {
+                    if (!_conflictLogged)
                     {
-                        eligible = null;
-                        break;
+                        _conflictLogged = true;
+                        _logger.Warning("Multiple viewport navigation providers for {EditorId}: {ProviderIds}",
+                            editor, string.Join(", ", conflicts.Select(ProviderId)));
                     }
-                    eligible = provider;
+                    eligible = null;
                 }
             }
 
@@ -188,7 +213,7 @@ namespace GameWorld.Core.Components.Navigation
                 return;
 
             var camera = _camera;
-            var visibleState = camera.CaptureNavigationState();
+            var visibleState = CaptureCamera();
             Detach();
             _axisPressClaimed = false;
             _selector!.CancelTransition();
@@ -199,13 +224,7 @@ namespace GameWorld.Core.Components.Navigation
                 (_mouse as MouseComponent)?.ReleaseNavigationCapture(interrupted: true);
             }
             if (!initializing)
-            {
-                _skipInput = true;
-                (_mouse as MouseComponent)?.RebaseNavigationInput();
-                _keysAwaitingRepress.Clear();
-                if (_keyboard is KeyboardComponent keyboard)
-                    _keysAwaitingRepress.UnionWith(keyboard.HeldKeys);
-            }
+                RebaseInput();
 
             if (eligible == null)
                 return;
@@ -215,70 +234,172 @@ namespace GameWorld.Core.Components.Navigation
                 (button, mode) => ReferenceEquals(_provider, enabledProvider) && _allowCapture &&
                     (!_primaryPressOnly || button == MouseButton.Left) &&
                     (_mouse as MouseComponent)?.TryCaptureNavigation(button, mode) == true, _focus!.TryGetSelectionBounds);
-            _navigation = enabledProvider.Create(context);
-            _provider = enabledProvider;
-            if (initializing)
-                _navigation.ApplyInitialCameraState();
-            else
-                camera.RestoreNavigationState(visibleState);
+            var operation = nameof(IViewportNavigationProvider.Create);
+            try
+            {
+                _navigation = enabledProvider.Create(context) ??
+                    throw new InvalidOperationException("The provider returned no viewport navigation strategy.");
+                _provider = enabledProvider;
+                if (initializing)
+                {
+                    operation = nameof(IViewportNavigation.ApplyInitialCameraState);
+                    _navigation.ApplyInitialCameraState();
+                }
+            }
+            catch (Exception ex)
+            {
+                FailProvider(enabledProvider, operation, ex, visibleState);
+                return;
+            }
+
+            if (!initializing)
+                RestoreCamera(visibleState);
             _cameraRevision = camera.Revision;
             _inputGeneration = (_mouse as MouseComponent)?.InputGeneration ?? 0;
         }
 
         private ViewportMetrics Metrics() => _camera!.GetViewportMetrics(_mouse!.GetScreenSize());
 
-        private void ObserveExternalChanges()
+        private bool MatchesEditor(IViewportNavigationProvider provider, EditorId editor)
         {
-            if (_navigation == null)
-                return;
-            var generation = (_mouse as MouseComponent)?.InputGeneration ?? 0;
-            if (_cameraRevision != _camera!.Revision || _inputGeneration != generation)
-                _navigation.CancelTransition();
-            _inputGeneration = generation;
-            _cameraRevision = _camera.Revision;
+            var operation = nameof(IViewportNavigationProvider.IsEnabled);
+            try
+            {
+                if (!provider.IsEnabled)
+                    return false;
+                operation = nameof(IViewportNavigationProvider.Supports);
+                return provider.Supports(editor);
+            }
+            catch (Exception ex)
+            {
+                LogProviderFault(provider, operation, ex);
+                return false;
+            }
         }
 
-        private bool Route(Action<IViewportNavigation> action)
+        private bool ObserveExternalChanges()
+        {
+            var generation = (_mouse as MouseComponent)?.InputGeneration ?? 0;
+            if ((_cameraRevision != _camera!.Revision || _inputGeneration != generation) &&
+                !TryInvoke(nameof(IViewportNavigation.CancelTransition), static strategy => strategy.CancelTransition()))
+                return false;
+            _inputGeneration = generation;
+            _cameraRevision = _camera.Revision;
+            return true;
+        }
+
+        private bool Route(string operation, Action<IViewportNavigation> action)
         {
             RefreshProvider();
-            if (_navigation == null)
+            return _navigation != null && ObserveExternalChanges() && TryInvoke(operation, action);
+        }
+
+        private bool TryInvoke(string operation, Action<IViewportNavigation> action)
+        {
+            if (_navigation is not { } navigation || _provider is not { } provider)
                 return false;
-            ObserveExternalChanges();
-            action(_navigation);
+
+            var camera = CaptureCamera();
+            try
+            {
+                action(navigation);
+            }
+            catch (Exception ex)
+            {
+                FailProvider(provider, operation, ex, camera);
+                return false;
+            }
+
             _cameraRevision = _camera!.Revision;
             return true;
         }
 
-        internal bool TryRequestView(ViewPresetType view) => Route(strategy => strategy.RequestView(view));
-        internal bool TryReset() => Route(strategy => strategy.Reset());
-        internal bool TryFrameBounds(BoundingBox bounds) => Route(strategy => strategy.FrameBounds(bounds));
+        internal bool TryRequestView(ViewPresetType view) =>
+            Route(nameof(IViewportNavigation.RequestView), strategy => strategy.RequestView(view));
+        internal bool TryReset() =>
+            Route(nameof(IViewportNavigation.Reset), static strategy => strategy.Reset());
+        internal bool TryFrameBounds(BoundingBox bounds) =>
+            Route(nameof(IViewportNavigation.FrameBounds), strategy => strategy.FrameBounds(bounds));
 
         internal void CancelTransition()
         {
             _selector?.CancelTransition();
-            _navigation?.CancelTransition();
+            TryInvoke(nameof(IViewportNavigation.CancelTransition), static strategy => strategy.CancelTransition());
         }
 
-        private void Detach()
+        private void RebaseInput()
         {
-            if (_navigation == null)
+            _skipInput = true;
+            (_mouse as MouseComponent)?.RebaseNavigationInput();
+            _keysAwaitingRepress.Clear();
+            if (_keyboard is KeyboardComponent keyboard)
+                _keysAwaitingRepress.UnionWith(keyboard.HeldKeys);
+        }
+
+        private void FailProvider(IViewportNavigationProvider provider, string operation, Exception error, CameraSnapshot camera)
+        {
+            LogProviderFault(provider, operation, error);
+            Detach(operation == nameof(IViewportNavigation.CancelTransition));
+            RestoreCamera(camera);
+            _axisPressClaimed = false;
+            _selector?.CancelTransition();
+            RebaseInput();
+        }
+
+        private void LogProviderFault(IViewportNavigationProvider provider, string operation, Exception error)
+        {
+            _faultedProviders.Add(provider);
+            _logger.Error(error, "Viewport navigation provider {ProviderId} failed for {EditorId} during {Operation}",
+                ProviderId(provider), _editorId, operation);
+        }
+
+        private static string ProviderId(IViewportNavigationProvider provider)
+        {
+            try { return provider.Id; }
+            catch (Exception) { return provider.GetType().Name; }
+        }
+
+        private void Detach(bool cancellationFailed = false)
+        {
+            if (_navigation is not { } navigation || _provider is not { } provider)
                 return;
 
-            var visibleState = _camera!.CaptureNavigationState();
+            _navigation = null;
+            _provider = null;
+            _allowCapture = false;
+            var visibleState = CaptureCamera();
             try
             {
-                try { _navigation.CancelTransition(); }
-                finally { _navigation.Dispose(); }
+                if (!cancellationFailed)
+                {
+                    try { navigation.CancelTransition(); }
+                    catch (Exception ex) { LogProviderFault(provider, nameof(IViewportNavigation.CancelTransition), ex); }
+                }
+                try { navigation.Dispose(); }
+                catch (Exception ex) { LogProviderFault(provider, nameof(IDisposable.Dispose), ex); }
             }
             finally
             {
-                _navigation = null;
-                _provider = null;
                 if (_mouse is MouseComponent { IsNavigationCaptured: true } mouse)
                     mouse.ReleaseNavigationCapture(interrupted: true);
-                if (_camera.CaptureNavigationState() != visibleState)
-                    _camera.RestoreNavigationState(visibleState);
+                RestoreCamera(visibleState);
             }
+        }
+
+        private readonly record struct CameraSnapshot(ViewportCameraState Navigation, Matrix? View, Matrix? Projection);
+
+        private CameraSnapshot CaptureCamera() =>
+            new(_camera!.CaptureNavigationState(), _camera.ViewMatrixOverride, _camera.ProjectionMatrixOverride);
+
+        private void RestoreCamera(CameraSnapshot state)
+        {
+            var camera = _camera!;
+            if (camera.ViewMatrixOverride != state.View)
+                camera.ViewMatrixOverride = state.View;
+            if (camera.ProjectionMatrixOverride != state.Projection)
+                camera.ProjectionMatrixOverride = state.Projection;
+            if (camera.CaptureNavigationState() != state.Navigation)
+                camera.RestoreNavigationState(state.Navigation);
         }
 
         public void Dispose()

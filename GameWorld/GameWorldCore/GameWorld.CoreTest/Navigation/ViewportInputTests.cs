@@ -1,6 +1,7 @@
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using GameWorld.Core.Components.Input;
 using GameWorld.Core.Components.Navigation;
 using GameWorld.Core.WpfWindow;
@@ -10,12 +11,52 @@ using Microsoft.Xna.Framework.Input;
 using Moq;
 using Shared.Core.ErrorHandling;
 using MouseButton = GameWorld.Core.Components.Input.MouseButton;
+using Keyboard = System.Windows.Input.Keyboard;
 
 namespace GameWorld.Core.Test.Navigation
 {
     [Apartment(ApartmentState.STA)]
     public class ViewportInputTests
     {
+        [TestCase(Key.LeftAlt, Keys.LeftAlt)]
+        [TestCase(Key.RightAlt, Keys.RightAlt)]
+        [TestCase(Key.LeftShift, Keys.LeftShift)]
+        [TestCase(Key.RightShift, Keys.RightShift)]
+        [TestCase(Key.LeftCtrl, Keys.LeftControl)]
+        [TestCase(Key.RightCtrl, Keys.RightControl)]
+        public void FocusSeedsHeldModifiersWithoutKeyTransitions(Key physicalKey, Keys viewportKey)
+        {
+            var element = new Border();
+            var outside = new Border();
+            using var keyboard = new WpfKeyboard(Game(element), key => key == physicalKey || key == Key.F4);
+            Assert.That(keyboard.GetState().IsKeyUp(viewportKey), Is.True);
+
+            element.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, outside, element)
+                { RoutedEvent = Keyboard.GotKeyboardFocusEvent });
+            Assert.Multiple(() =>
+            {
+                Assert.That(keyboard.GetState().GetPressedKeys(), Is.EqualTo(new[] { viewportKey }));
+                Assert.That(keyboard.DrainTransitions(), Is.Empty);
+            });
+
+            element.RaiseEvent(new KeyboardFocusChangedEventArgs(Keyboard.PrimaryDevice, 0, element, outside)
+                { RoutedEvent = Keyboard.LostKeyboardFocusEvent });
+            Assert.Multiple(() =>
+            {
+                Assert.That(keyboard.GetState().GetPressedKeys(), Is.Empty);
+                Assert.That(keyboard.DrainTransitions(), Is.Empty);
+            });
+        }
+
+        [TestCase("Microsoft.VisualStudio.DesignTools.WpfTap.WpfVisualTreeService.Adorners.AdornerWindow", false)]
+        [TestCase("Microsoft.VisualStudio.DesignTools.WpfTap.WpfVisualTreeService.Adorners.AdornerWindowOther", true)]
+        public void OcclusionFilterOnlyExcludesTheVisualStudioAdorner(string windowType, bool occludes)
+        {
+            var window = new NamedWindow(windowType);
+            Assert.That(WpfMouse.IsInputOccludingWindow(window), Is.EqualTo(occludes));
+            window.Close();
+        }
+
         [Test]
         public void KeyQueueKeepsShortPressAndModifierSnapshotsAndDropsPendingInputOnUnload()
         {
@@ -90,6 +131,11 @@ namespace GameWorld.Core.Test.Navigation
             var game = new Mock<IWpfGame>();
             game.Setup(value => value.GetFocusElement()).Returns(element);
             return game.Object;
+        }
+
+        private sealed class NamedWindow(string windowType) : Window
+        {
+            public override string ToString() => windowType;
         }
     }
 }

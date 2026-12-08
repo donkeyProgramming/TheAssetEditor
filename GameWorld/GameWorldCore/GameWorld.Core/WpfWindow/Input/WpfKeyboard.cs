@@ -8,19 +8,33 @@ namespace GameWorld.Core.WpfWindow.Input
 {
     public sealed class WpfKeyboard : IDisposable
     {
+        private static readonly (Key WpfKey, Keys Key)[] s_modifierKeys =
+        [
+            (Key.LeftAlt, Keys.LeftAlt), (Key.RightAlt, Keys.RightAlt),
+            (Key.LeftShift, Keys.LeftShift), (Key.RightShift, Keys.RightShift),
+            (Key.LeftCtrl, Keys.LeftControl), (Key.RightCtrl, Keys.RightControl),
+        ];
+
         private readonly FrameworkElement _element;
+        private readonly Func<Key, bool> _isKeyDown;
         private readonly HashSet<Keys> _held = [];
         private readonly List<ViewportKeyTransition> _transitions = [];
 
-        public WpfKeyboard(IWpfGame focusElement)
+        public WpfKeyboard(IWpfGame focusElement) : this(focusElement, Keyboard.IsKeyDown) { }
+
+        internal WpfKeyboard(IWpfGame focusElement, Func<Key, bool> isKeyDown)
         {
             _element = focusElement.GetFocusElement();
+            _isKeyDown = isKeyDown;
             _element.PreviewKeyDown += OnKeyDown;
             _element.PreviewKeyUp += OnKeyUp;
+            _element.GotKeyboardFocus += OnGotFocus;
             _element.LostKeyboardFocus += OnLostFocus;
             _element.Unloaded += OnUnloaded;
             if (_element is D3D11Host viewport)
                 viewport.Deactivated += OnViewportDeactivated;
+            if (_element.IsKeyboardFocused)
+                SyncHeldModifiers();
         }
 
         public KeyboardState GetState() => new(_held.ToArray());
@@ -73,10 +87,27 @@ namespace GameWorld.Core.WpfWindow.Input
                 _transitions.Add(new ViewportKeyTransition(key, pressed, modifiers));
         }
 
+        private void SyncHeldModifiers()
+        {
+            foreach (var (wpfKey, key) in s_modifierKeys)
+            {
+                if (_isKeyDown(wpfKey))
+                    _held.Add(key);
+                else
+                    _held.Remove(key);
+            }
+        }
+
         private void Clear()
         {
             _held.Clear();
             _transitions.Clear();
+        }
+
+        private void OnGotFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (ReferenceEquals(e.NewFocus, _element))
+                SyncHeldModifiers();
         }
 
         private void OnLostFocus(object sender, KeyboardFocusChangedEventArgs e) => Clear();
@@ -87,6 +118,7 @@ namespace GameWorld.Core.WpfWindow.Input
         {
             _element.PreviewKeyDown -= OnKeyDown;
             _element.PreviewKeyUp -= OnKeyUp;
+            _element.GotKeyboardFocus -= OnGotFocus;
             _element.LostKeyboardFocus -= OnLostFocus;
             _element.Unloaded -= OnUnloaded;
             if (_element is D3D11Host viewport)

@@ -5,6 +5,7 @@ using GameWorld.Core.Commands.Face;
 using GameWorld.Core.Commands.Object;
 using GameWorld.Core.Commands.Vertex;
 using GameWorld.Core.Components.Input;
+using GameWorld.Core.Components.Navigation;
 using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
@@ -75,7 +76,8 @@ namespace GameWorld.Core.Components.Selection
 
             if (_mouseComponent.IsMouseButtonPressed(MouseButton.Left))
             {
-                _startDrag = GetButtonPosition(pressed: true);
+                _startDrag = (_mouseComponent as MouseComponent)?.ButtonPosition(MouseButton.Left, pressed: true)
+                    ?? _mouseComponent.Position();
                 _isMouseDown = true;
 
                 if (_mouseComponent.MouseOwner != this)
@@ -84,18 +86,21 @@ namespace GameWorld.Core.Components.Selection
 
             if (_mouseComponent.IsMouseButtonReleased(MouseButton.Left))
             {
-                _currentMousePos = GetButtonPosition(pressed: false);
+                var release = (_mouseComponent as MouseComponent)?.ButtonTransition(MouseButton.Left, pressed: false);
+                _currentMousePos = release?.LogicalPosition ?? _mouseComponent.Position();
+                var add = release?.Modifiers.HasFlag(ViewportModifiers.Shift) ?? _keyboardComponent.IsKeyDown(Keys.LeftShift);
+                var remove = release?.Modifiers.HasFlag(ViewportModifiers.Control) ?? _keyboardComponent.IsKeyDown(Keys.LeftControl);
                 if (_isMouseDown)
                 {
                     var selectionRectangle = CreateSelectionRectangle(_startDrag, _currentMousePos);
                     var isSelectionRect = IsSelectionRectangle(selectionRectangle);
                     if (isSelectionRect)
-                        SelectFromRectangle(selectionRectangle, _keyboardComponent.IsKeyDown(Keys.LeftShift), _keyboardComponent.IsKeyDown(Keys.LeftControl));
+                        SelectFromRectangle(selectionRectangle, add, remove);
                     else
-                        SelectFromPoint(_currentMousePos, _keyboardComponent.IsKeyDown(Keys.LeftShift), _keyboardComponent.IsKeyDown(Keys.LeftControl));
+                        SelectFromPoint(_currentMousePos, add, remove);
                 }
                 else
-                    SelectFromPoint(_currentMousePos, _keyboardComponent.IsKeyDown(Keys.LeftShift), _keyboardComponent.IsKeyDown(Keys.LeftControl));
+                    SelectFromPoint(_currentMousePos, add, remove);
 
                 _isMouseDown = false;
             }
@@ -110,10 +115,6 @@ namespace GameWorld.Core.Components.Selection
                 }
             }
         }
-
-        private Vector2 GetButtonPosition(bool pressed) => _mouseComponent is MouseComponent input
-            ? input.ButtonPosition(MouseButton.Left, pressed)
-            : _mouseComponent.Position();
 
         public void SelectFromIndex(int index)
         {

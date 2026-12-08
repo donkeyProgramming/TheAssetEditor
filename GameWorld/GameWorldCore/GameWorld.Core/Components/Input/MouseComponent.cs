@@ -226,13 +226,16 @@ namespace GameWorld.Core.Components.Input
             (_suppressed & FlagOf(button)) == 0 &&
             _legacyTransitions.Any(edge => edge.Button == button && edge.IsPressed);
 
-        internal Vector2 ButtonPosition(MouseButton button, bool pressed)
+        internal ViewportButtonTransition? ButtonTransition(MouseButton button, bool pressed)
         {
             foreach (var edge in _legacyTransitions)
                 if (edge.Button == button && edge.IsPressed == pressed)
-                    return edge.LogicalPosition;
-            return _position;
+                    return edge;
+            return null;
         }
+
+        internal Vector2 ButtonPosition(MouseButton button, bool pressed) =>
+            ButtonTransition(button, pressed)?.LogicalPosition ?? _position;
 
         public Vector2 Position() => _position;
         public Vector2 DeltaPosition() => _lastPosition - _position;

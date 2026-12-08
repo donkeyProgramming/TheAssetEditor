@@ -66,6 +66,7 @@ namespace GameWorld.Core.Components.Gizmo
 
         private void OnSelectionChanged(ISelectionState state)
         {
+            _gizmo.FinishDragIfNeeded();
             _gizmo.Selection.Clear();
             _activeTransformation = TransformGizmoWrapper.CreateFromSelectionState(state, _commandFactory, _scopedLogger);
             if (_activeTransformation != null)
@@ -119,6 +120,7 @@ namespace GameWorld.Core.Components.Gizmo
 
         public override void Update(GameTime gameTime)
         {
+            _gizmo.FinishDragIfNeeded();
             var selectionMode = _selectionManager.GetState().Mode;
             switch (selectionMode)
             {
