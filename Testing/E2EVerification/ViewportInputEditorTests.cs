@@ -180,6 +180,30 @@ namespace E2EVerification
         }
 
         [Test]
+        public void ReleasingKitbashGizmoAfterClearingSelectionReleasesMouseOwnership()
+        {
+            var editor = OpenKitbash();
+            var camera = PrepareCamera(editor);
+            var scene = Get<SceneManager>(editor);
+            var node = scene.RootNode.AddObject(CreateTriangle("drag mesh", Vector3.Zero));
+            var state = Get<SelectionManager>(editor).GetState<ObjectSelectionState>();
+            state.ModifySelection([node], onlyRemove: false);
+            var gizmo = Get<GizmoComponent>(editor);
+            gizmo.SetGizmoMode(GizmoMode.Translate);
+            var mouse = (MouseComponent)Get<IMouseComponent>(editor);
+            var start = Project(camera, node.Geometry.MeshCenter + Vector3.UnitX * 1.2f);
+            var press = BeginDrag(mouse, gizmo, start);
+
+            state.Clear();
+            Assert.That(mouse.MouseOwner, Is.SameAs(gizmo));
+
+            var release = press with { IsPressed = false, LogicalPosition = mouse.Position() };
+            Sample(mouse, release.LogicalPosition, false, edges: [release]);
+            Assert.DoesNotThrow(() => gizmo.Update(s_frame));
+            Assert.That(mouse.MouseOwner, Is.Null);
+        }
+
+        [Test]
         public void InterruptedBmdGizmoEndsTheGestureOnceAndUndoRestoresTheLight()
         {
             var prefab = BmdElementFactory.CreateEmptyPrefab();

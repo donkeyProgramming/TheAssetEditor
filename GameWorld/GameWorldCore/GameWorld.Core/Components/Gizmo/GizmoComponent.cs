@@ -83,7 +83,7 @@ namespace GameWorld.Core.Components.Gizmo
 
         private void GizmoTransformEnd()
         {
-            _activeTransformation.Stop(_commandManager);
+            _activeTransformation?.Stop(_commandManager);
             if (_mouse.MouseOwner == this)
             {
                 _mouse.MouseOwner = null;
