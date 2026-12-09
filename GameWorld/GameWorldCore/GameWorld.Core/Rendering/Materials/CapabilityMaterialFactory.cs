@@ -120,7 +120,6 @@ namespace GameWorld.Core.Rendering.Materials
             switch (currentGame)
             {
                 case Game.Unknown:
-                case Game.Arena:
                 case Game.Attila:
                 case Game.Empire:
                 case Game.Napoleon:

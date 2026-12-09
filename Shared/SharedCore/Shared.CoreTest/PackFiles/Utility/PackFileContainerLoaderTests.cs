@@ -60,7 +60,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         private PackFileContainerLoader CreateLoader() => new PackFileContainerLoader(_settingsService, _dialogs.Object, _localizationManager, _cacheHelper, new FolderSnapshotContainerFactory(_settingsService));
 
         [TestCase(Game.Unknown)]
-        [TestCase(Game.Arena)]
+        [TestCase(Game.RomeRemastered)]
         public void LoadPack_InvalidActiveGame_ThrowsBeforeReading(Game game)
         {
             _settingsService.CurrentSettings.CurrentGame = game;

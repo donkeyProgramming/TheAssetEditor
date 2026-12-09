@@ -63,8 +63,6 @@ namespace Editors.TextureImportExport.Importing.Importers.PngToDds.Helpers
             {(Game.RomeRemastered, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
             {(Game.Rome2, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
             {(Game.Attila, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
-            {(Game.Arena, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
-            
         };
 
         public static DXGI_FORMAT GetDDSFormat(Game gameType, TextureType textureType)
