@@ -43,38 +43,5 @@ namespace Test.KitbashEditor.Settings
 
             Assert.That(wh2.MaterialOutputType, Is.EqualTo(MaterialStrategy.WsModel_Warhammer2));
         }
-
-        // ApplicationSettings.json as a version before plugin settings wrote it: the defaults in core settings,
-        // the game as a number and the strategies by name
-        static readonly string OldSettingsJson = $$"""
-            {
-              "Theme": 0,
-              "CurrentGame": {{(int)Game.Warhammer3}},
-              "ModelSaveDefaultsPerGame": [
-                { "Game": {{(int)Game.Warhammer3}}, "GeometryStrategy": "Rmv6", "MaterialStrategy": "None", "LodStrategy": "Lod0ForAll", "OnlySaveVisible": false },
-                { "Game": {{(int)Game.Warhammer2}}, "GeometryStrategy": "NoSuchStrategy", "MaterialStrategy": "None", "LodStrategy": "AssetEditor", "OnlySaveVisible": true }
-              ]
-            }
-            """;
-
-        [Test]
-        public void Defaults_saved_in_core_settings_move_into_Kitbashs_section()
-        {
-            var service = new ApplicationSettingsService();
-            service.LoadFromJson(OldSettingsJson);
-
-            var settings = service.GetPluginSettings<KitbashSettings>("kitbash");
-
-            var defaults = settings.ModelSaveDefaultsPerGame.Single();
-            Assert.That(defaults, Is.EqualTo(new KitbashSettings.ModelSaveDefaults(Game.Warhammer3, GeometryStrategy.Rmv6, MaterialStrategy.None, LodStrategy.Lod0ForAll, false)));
-
-            // Saved once in the new place, and read back from there
-            var saved = service.ToJson();
-            Assert.That(saved, Does.Not.Contain("NoSuchStrategy"));
-            var reloaded = new ApplicationSettingsService();
-            reloaded.LoadFromJson(saved);
-            Assert.That(reloaded.CurrentSettings.OtherFields, Is.Null.Or.Empty);
-            Assert.That(reloaded.GetPluginSettings<KitbashSettings>("kitbash").ModelSaveDefaultsPerGame, Is.EqualTo(settings.ModelSaveDefaultsPerGame));
-        }
     }
 }

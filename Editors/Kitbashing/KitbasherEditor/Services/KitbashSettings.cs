@@ -9,7 +9,7 @@ using Shared.Core.Settings;
 namespace Editors.KitbasherEditor.Services
 {
     /// <summary>Kitbash's section of ApplicationSettings.json.</summary>
-    public class KitbashSettings : IMigratesRetiredSettings
+    public class KitbashSettings
     {
         /// <summary>The save dialog's choices, per game, used as the defaults for the next model saved.</summary>
         public List<ModelSaveDefaults> ModelSaveDefaultsPerGame { get; set; } = [];
@@ -42,27 +42,6 @@ namespace Editors.KitbasherEditor.Services
                 saveSettings.MaterialOutputType,
                 saveSettings.LodGenerationMethod,
                 saveSettings.OnlySaveVisible));
-        }
-
-        // The old field in core ApplicationSettings, which stored the strategies by name
-        record RetiredModelSaveDefaults(Game Game, string GeometryStrategy, string MaterialStrategy, string LodStrategy, bool OnlySaveVisible);
-
-        public void Migrate(RetiredSettingsFields retired)
-        {
-            if (retired.TryTake<List<RetiredModelSaveDefaults>>("ModelSaveDefaultsPerGame", out var old) == false || old == null)
-                return;
-
-            foreach (var entry in old)
-            {
-                // An entry naming a strategy that no longer exists is dropped; the save dialog's own defaults apply
-                if (Enum.TryParse<GeometryStrategy>(entry.GeometryStrategy, out var geometry)
-                    && Enum.TryParse<MaterialStrategy>(entry.MaterialStrategy, out var material)
-                    && Enum.TryParse<LodStrategy>(entry.LodStrategy, out var lod))
-                {
-                    ModelSaveDefaultsPerGame.RemoveAll(x => x.Game == entry.Game);
-                    ModelSaveDefaultsPerGame.Add(new ModelSaveDefaults(entry.Game, geometry, material, lod, entry.OnlySaveVisible));
-                }
-            }
         }
     }
 }

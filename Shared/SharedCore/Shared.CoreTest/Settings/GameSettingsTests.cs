@@ -16,17 +16,6 @@ namespace Shared.CoreTest.Settings
             Assert.That(saved.GetProperty(nameof(ApplicationSettings.CurrentGame)).GetString(), Is.EqualTo(nameof(Game.Warhammer3)));
         }
 
-        // Settings saved before games were written by name
-        [Test]
-        public void Load_GameSavedAsANumber_IsRead()
-        {
-            var settings = new ApplicationSettingsService();
-
-            settings.LoadFromJson($$"""{ "CurrentGame": {{(int)Game.Rome2}} }""");
-
-            Assert.That(settings.CurrentSettings.CurrentGame, Is.EqualTo(Game.Rome2));
-        }
-
         [TestCase("\"NotAGame\"")]
         [TestCase("\"RomeRemastered\"")]
         [TestCase("\"Unknown\"")]

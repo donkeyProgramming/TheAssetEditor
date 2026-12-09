@@ -45,8 +45,7 @@ namespace Shared.Core.Settings
         // drops into the Plugins folder is on. PluginDiscovery.ReadDisabledPlugins reads it before the services are built.
         public List<string> DisabledPlugins { get; set; } = [];
 
-        // Fields this version doesn't have: retired ones a plugin can migrate (IMigratesRetiredSettings), or ones
-        // a newer version added. Written back unchanged.
+        // Fields this version doesn't have, such as ones a newer version added. Written back unchanged.
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? OtherFields { get; set; }
     }
@@ -55,11 +54,12 @@ namespace Shared.Core.Settings
     {
         private readonly ILogger _logger = Logging.Create<ApplicationSettingsService>();
 
-        // Enums are saved by name, so adding or reordering enum members can't change what a saved setting means
+        // Enums are saved and read only by name, so adding or reordering enum members can't change what a saved setting means.
+        // A number, as older versions saved, fails to load and the settings are reset
         private static readonly JsonSerializerOptions s_jsonOptions = new()
         {
             WriteIndented = true,
-            Converters = { new JsonStringEnumConverter() },
+            Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
         };
 
         public bool HasResetUnreadableSettings { get; private set; }
@@ -104,8 +104,7 @@ namespace Shared.Core.Settings
 
         /// <summary>The plugin's section of the settings, read the first time it's asked for and the same object
         /// after that, until the settings are loaded again. A section that doesn't exist yet starts from
-        /// <c>new T()</c>, migrated from retired fields if <typeparamref name="T"/> implements
-        /// <see cref="IMigratesRetiredSettings"/>.</summary>
+        /// <c>new T()</c>.</summary>
         public T GetPluginSettings<T>(string pluginId) where T : class, new()
         {
             lock (_pluginSettings)
@@ -126,16 +125,11 @@ namespace Shared.Core.Settings
         T ReadPluginSettings<T>(string pluginId) where T : class, new()
         {
             if (CurrentSettings.Plugins.TryGetValue(pluginId, out var json) == false)
-            {
-                var created = new T();
-                if (created is IMigratesRetiredSettings migrating)
-                    migrating.Migrate(new RetiredSettingsFields(CurrentSettings.OtherFields));
-                return created;
-            }
+                return new T();
 
             try
             {
-                return json.Deserialize<T>() ?? new T();
+                return json.Deserialize<T>(s_jsonOptions) ?? new T();
             }
             catch (JsonException ex)
             {
@@ -194,7 +188,7 @@ namespace Shared.Core.Settings
                 foreach (var (pluginId, settings) in _pluginSettings)
                 {
                     if (_unreadablePluginSections.Contains(pluginId) == false)
-                        CurrentSettings.Plugins[pluginId] = JsonSerializer.SerializeToElement(settings, settings.GetType());
+                        CurrentSettings.Plugins[pluginId] = JsonSerializer.SerializeToElement(settings, settings.GetType(), s_jsonOptions);
                 }
             }
 

@@ -253,8 +253,6 @@ registrar.AddSettings<HelloSettings>();   // then inject HelloSettings where you
 - If the stored settings can't be read, you get the defaults, and the stored copy is left as it is.
 - The Settings window has no page for plugin settings yet, so give the user another way to change them, such as a
   panel in your editor.
-- To take over a setting that used to be in core's `ApplicationSettings`, implement `IMigratesRetiredSettings`.
-  `KitbashSettings` is the example.
 
 ### Startup tasks
 

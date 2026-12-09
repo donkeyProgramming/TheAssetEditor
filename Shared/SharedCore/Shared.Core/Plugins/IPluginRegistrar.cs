@@ -14,8 +14,7 @@ namespace Shared.Core.Plugins
 
         /// <summary>Gives the plugin its own section of ApplicationSettings.json, keyed by its id. Inject
         /// <typeparamref name="TSettings"/> to read and change it, and save with
-        /// <see cref="ApplicationSettingsService.Save"/>. Implement <see cref="IMigratesRetiredSettings"/> to take
-        /// over fields core settings used to have. One settings type per plugin.</summary>
+        /// <see cref="ApplicationSettingsService.Save"/>. One settings type per plugin.</summary>
         void AddSettings<TSettings>() where TSettings : class, new();
 
         /// <summary>Runs <typeparamref name="TTask"/> once the main window is showing. See <see cref="IStartupTask"/>.</summary>
