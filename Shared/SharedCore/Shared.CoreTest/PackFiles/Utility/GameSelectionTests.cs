@@ -212,6 +212,31 @@ namespace Shared.CoreTest.PackFiles.Utility
             }
         }
 
+        [Test]
+        public void UnscopedLookups_UseTheActiveGame_AndExplicitPackLookupsCanReadAnotherGame()
+        {
+            const string sharedPath = "shared.txt";
+            var settings = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
+            var service = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false, settingsService: settings);
+            var warhammer3File = PackFile.CreateFromASCII(sharedPath, "Warhammer 3");
+            var warhammer3Pack = service.CreateNewPackFileContainer("Warhammer 3", PackFileCAType.MOD);
+            service.AddFilesToPack(warhammer3Pack, [new NewPackFileEntry("", warhammer3File)]);
+
+            settings.CurrentSettings.CurrentGame = GameTypeEnum.Warhammer2;
+            var warhammer2File = PackFile.CreateFromASCII(sharedPath, "Warhammer 2");
+            var warhammer2Pack = service.CreateNewPackFileContainer("Warhammer 2", PackFileCAType.MOD);
+            service.AddFilesToPack(warhammer2Pack, [new NewPackFileEntry("", warhammer2File)]);
+
+            settings.CurrentSettings.CurrentGame = GameTypeEnum.Warhammer3;
+
+            Assert.That(service.GetAllPackfileContainers(), Is.EquivalentTo(new[] { warhammer3Pack, warhammer2Pack }));
+            Assert.That(service.GetActiveGamePackFileContainers(), Is.EqualTo(new[] { warhammer3Pack }));
+            Assert.That(service.FindFile(sharedPath), Is.SameAs(warhammer3File));
+            Assert.That(service.FindFile(sharedPath, warhammer2Pack), Is.SameAs(warhammer2File));
+            Assert.That(service.FindAllWithExtention(".txt").Select(match => match.Pack), Is.EqualTo(new[] { warhammer3File }));
+            Assert.That(service.FindAllWithExtention(".txt", warhammer2Pack).Select(match => match.Pack), Is.EqualTo(new[] { warhammer2File }));
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void OpenProject_WithoutRecordedGame_PersistsTheActiveGame(bool writeUnknownGame)

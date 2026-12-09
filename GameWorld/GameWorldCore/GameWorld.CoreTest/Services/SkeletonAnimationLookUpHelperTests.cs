@@ -6,6 +6,7 @@ using Shared.ByteParsing;
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
@@ -75,6 +76,34 @@ namespace GameWorld.Core.Test.Services
             }
         }
 
+        // Another game's packs, loaded for reference, mustn't supply the active game's animations
+        [TestCase(false, ExpectedResult = new string[0])]
+        [TestCase(true, ExpectedResult = new[] { LoadedAnimation })]
+        public async Task<string[]> AddedPack_IsIndexedOnlyForTheActiveGame(bool isActiveGame)
+        {
+            var added = PackFileServiceTestHelper.CreatePackFile("added");
+            added.AddOrUpdateFile(LoadedAnimation, new PackFile("idle.anim", new MemorySource(AnimBytes("human_skeleton"))));
+
+            var packFileService = new Mock<IPackFileService>(MockBehavior.Strict);
+            var activePacks = new List<IPackFileContainer>();
+            packFileService.Setup(x => x.GetActiveGamePackFileContainers()).Returns(activePacks);
+            packFileService.Setup(x => x.FindAllWithExtention(".anim", added))
+                .Returns(() => added.FindAllWithExtention(".anim"));
+            Action<PackFileContainerAddedEvent>? onAdded = null;
+            var eventHub = new Mock<IGlobalEventHub>();
+            eventHub.Setup(x => x.Register(It.IsAny<object>(), It.IsAny<Action<PackFileContainerAddedEvent>>()))
+                .Callback<object, Action<PackFileContainerAddedEvent>>((_, action) => onAdded = action);
+            using var helper = new SkeletonAnimationLookUpHelper(packFileService.Object, eventHub.Object);
+            await helper.WhenUpdatesDone().WaitAsync(CallLimit);
+
+            if (isActiveGame)
+                activePacks.Add(added);
+            onAdded!(new PackFileContainerAddedEvent(added));
+            await helper.WhenUpdatesDone().WaitAsync(CallLimit);
+
+            return helper.GetAnimationsForSkeleton("human_skeleton").Select(x => x.AnimationFile).ToArray();
+        }
+
         static SkeletonAnimationLookUpHelper Create(HeldSource held)
         {
             var loaded = PackFileServiceTestHelper.CreatePackFile("loaded");
@@ -83,7 +112,7 @@ namespace GameWorld.Core.Test.Services
             heldPack.AddOrUpdateFile(HeldAnimation, new PackFile("idle.anim", held));
 
             var packFileService = new Mock<IPackFileService>(MockBehavior.Strict);
-            packFileService.Setup(x => x.GetAllPackfileContainers()).Returns([loaded, heldPack]);
+            packFileService.Setup(x => x.GetActiveGamePackFileContainers()).Returns([loaded, heldPack]);
             packFileService.Setup(x => x.FindAllWithExtention(It.IsAny<string>(), It.IsAny<IPackFileContainer>()))
                 .Returns((string extension, IPackFileContainer pack) => ((PackFileContainer)pack).FindAllWithExtention(extension));
             return new SkeletonAnimationLookUpHelper(packFileService.Object, new Mock<IGlobalEventHub>().Object);
@@ -116,7 +145,7 @@ namespace GameWorld.Core.Test.Services
             var good = PackFileServiceTestHelper.CreatePackFile("good");
             good.AddOrUpdateFile(LoadedAnimation, new PackFile("idle.anim", new MemorySource(AnimBytes("human_skeleton"))));
             var packFileService = new Mock<IPackFileService>(MockBehavior.Strict);
-            packFileService.Setup(x => x.GetAllPackfileContainers()).Returns([broken, good]);
+            packFileService.Setup(x => x.GetActiveGamePackFileContainers()).Returns([broken, good]);
             packFileService.Setup(x => x.FindAllWithExtention(It.IsAny<string>(), It.IsAny<IPackFileContainer>()))
                 .Returns((string extension, IPackFileContainer pack) => ((PackFileContainer)pack).FindAllWithExtention(extension));
             using var helper = new SkeletonAnimationLookUpHelper(packFileService.Object, new Mock<IGlobalEventHub>().Object);
@@ -135,7 +164,7 @@ namespace GameWorld.Core.Test.Services
             var good = PackFileServiceTestHelper.CreatePackFile("good");
             good.AddOrUpdateFile(LoadedAnimation, new PackFile("idle.anim", new MemorySource(AnimBytes("human_skeleton"))));
             var packFileService = new Mock<IPackFileService>(MockBehavior.Strict);
-            packFileService.Setup(x => x.GetAllPackfileContainers()).Returns([unreadable, good]);
+            packFileService.Setup(x => x.GetActiveGamePackFileContainers()).Returns([unreadable, good]);
             packFileService.Setup(x => x.FindAllWithExtention(It.IsAny<string>(), It.IsAny<IPackFileContainer>()))
                 .Returns((string extension, IPackFileContainer pack) => ((PackFileContainer)pack).FindAllWithExtention(extension));
             using var helper = new SkeletonAnimationLookUpHelper(packFileService.Object, new Mock<IGlobalEventHub>().Object);

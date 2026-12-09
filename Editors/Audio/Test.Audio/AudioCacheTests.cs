@@ -388,7 +388,7 @@ namespace Test.Audio
             var bnk = PackFile.CreateFromBytes("test.bnk", CreateBnk(eventId, 1, 0));
             var container = CreateContainer(true, [(bnkPath, bnk)]);
             var packFileService = new Mock<IPackFileService>();
-            packFileService.Setup(x => x.GetAllPackfileContainers()).Returns([container.Object]);
+            packFileService.Setup(x => x.GetActiveGamePackFileContainers()).Returns([container.Object]);
             var settings = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
             var helper = new AudioCacheHelper(settings, new DatLoader(packFileService.Object, settings), new BnkLoader(packFileService.Object));
             var source = new AudioCacheSource(_dbFilePath, "fingerprint", true, [container.Object], [container.Object]);
@@ -410,7 +410,7 @@ namespace Test.Audio
             var bnk = new PackFile("test.bnk", bnkSource);
             var container = CreateContainer(true, [(bnkPath, bnk)]);
             var packFileService = new Mock<IPackFileService>();
-            packFileService.Setup(x => x.GetAllPackfileContainers()).Returns([container.Object]);
+            packFileService.Setup(x => x.GetActiveGamePackFileContainers()).Returns([container.Object]);
             var settings = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
             var helper = new AudioCacheHelper(settings, new DatLoader(packFileService.Object, settings), new BnkLoader(packFileService.Object));
             var resolvedBnkPaths = new HashSet<string>([bnkPath], StringComparer.OrdinalIgnoreCase);
@@ -569,7 +569,7 @@ namespace Test.Audio
             projectContainer.SetupGet(x => x.Name).Returns("project");
 
             var packFileService = new Mock<IPackFileService>();
-            packFileService.Setup(x => x.GetAllPackfileContainers()).Returns([gameContainer.Object, projectContainer.Object]);
+            packFileService.Setup(x => x.GetActiveGamePackFileContainers()).Returns([gameContainer.Object, projectContainer.Object]);
             packFileService.Setup(x => x.GetEditablePack()).Returns(projectContainer.Object);
 
             var settings = new ApplicationSettingsService(GameTypeEnum.Warhammer3);

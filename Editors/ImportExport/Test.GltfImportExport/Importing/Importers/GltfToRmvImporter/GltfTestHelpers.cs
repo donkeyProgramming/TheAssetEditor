@@ -49,7 +49,7 @@ internal static class GltfTestHelpers
     {
         var packFileService = new Mock<IPackFileService>();
         packFileService
-            .Setup(service => service.GetAllPackfileContainers())
+            .Setup(service => service.GetActiveGamePackFileContainers())
             .Returns(containers);
         packFileService
             .Setup(service => service.AddFilesToPack(destination, It.IsAny<List<NewPackFileEntry>>()))

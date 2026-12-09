@@ -12,7 +12,7 @@ namespace Editors.Audio.Shared.Storage
 
         public void Run()
         {
-            if (packFileService.GetAllPackfileContainers().Any(x => x.IsCaPackFile) == false)
+            if (packFileService.GetActiveGamePackFileContainers().Any(x => x.IsCaPackFile) == false)
                 return;
 
             _ = Task.Run(() =>

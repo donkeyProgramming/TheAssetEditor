@@ -48,7 +48,7 @@ public class GltfExternalAnimationImportTests
             var innerPackFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
             var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var packWrites = 0;
-            var importer = GltfTestHelpers.CreateImporterWritingThrough(destination, innerPackFileService, innerPackFileService.GetAllPackfileContainers, () => packWrites++);
+            var importer = GltfTestHelpers.CreateImporterWritingThrough(destination, innerPackFileService, innerPackFileService.GetActiveGamePackFileContainers, () => packWrites++);
 
             var result = importer.Import(CreateSettings(glbPath, destination));
             Assert.That(result.Succeeded, Is.True, string.Join(Environment.NewLine, result.Errors));

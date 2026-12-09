@@ -1,4 +1,4 @@
-﻿using Shared.Core.Events;
+using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Events;
@@ -44,6 +44,15 @@ namespace Shared.Core.PackFiles
         }
 
         public List<IPackFileContainer> GetAllPackfileContainers() => _packFileContainers.Cast<IPackFileContainer>().ToList();
+
+        public List<IPackFileContainer> GetActiveGamePackFileContainers() =>
+            GetContainersForActiveGame().Cast<IPackFileContainer>().ToList();
+
+        private IEnumerable<IPackFileContainerInternal> GetContainersForActiveGame()
+        {
+            var game = _settingsService.CurrentSettings.CurrentGame;
+            return _packFileContainers.Where(container => container.PackFileSettings.GameVersion == game);
+        }
 
         public bool IsPackFileLoaded(string packFilePath)
         {
@@ -283,7 +292,7 @@ namespace Shared.Core.PackFiles
             }
 
             var output = new List<(string, PackFile)>();
-            foreach (var instance in _packFileContainers)
+            foreach (var instance in GetContainersForActiveGame())
                 output.AddRange(instance.FindAllWithExtention(extention));
             return output;
         }
@@ -439,9 +448,14 @@ namespace Shared.Core.PackFiles
         {
             if (container == null)
             {
+                var activeGame = _settingsService.CurrentSettings.CurrentGame;
                 for (var i = _packFileContainers.Count - 1; i >= 0; i--)
                 {
-                    var result = _packFileContainers[i].FindFile(path);
+                    var candidate = _packFileContainers[i];
+                    if (candidate.PackFileSettings.GameVersion != activeGame)
+                        continue;
+
+                    var result = candidate.FindFile(path);
                     if (result != null)
                     {
                         if (EnableFileLookUpEvents)

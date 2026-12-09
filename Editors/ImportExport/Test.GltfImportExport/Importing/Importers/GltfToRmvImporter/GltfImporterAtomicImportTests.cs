@@ -635,7 +635,7 @@ public class GltfImporterAtomicImportTests
                 TestData.InputPack);
             var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var packWrites = 0;
-            var importer = GltfTestHelpers.CreateImporterWritingThrough(destination, innerPackFileService, innerPackFileService.GetAllPackfileContainers, () => packWrites++);
+            var importer = GltfTestHelpers.CreateImporterWritingThrough(destination, innerPackFileService, innerPackFileService.GetActiveGamePackFileContainers, () => packWrites++);
 
             var result = importer.Import(new GltfImporterSettings(
                 glbPath,

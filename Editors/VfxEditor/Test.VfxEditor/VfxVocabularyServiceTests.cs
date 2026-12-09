@@ -49,9 +49,9 @@ namespace Test.VfxEditor
             var service = Service();
             AddCaPack(service, Effect("a"));
             var flaky = new Mock<IPackFileService>();
-            flaky.SetupSequence(s => s.GetAllPackfileContainers())
+            flaky.SetupSequence(s => s.GetActiveGamePackFileContainers())
                 .Throws(new InvalidOperationException("a pack was added mid-scan"))
-                .Returns(service.GetAllPackfileContainers);
+                .Returns(service.GetActiveGamePackFileContainers);
             flaky.Setup(s => s.FindAllWithExtention(It.IsAny<string>(), It.IsAny<IPackFileContainer?>()))
                 .Returns((string extension, IPackFileContainer? pack) => service.FindAllWithExtention(extension, pack));
             var vocabularies = new VfxVocabularyService(flaky.Object);

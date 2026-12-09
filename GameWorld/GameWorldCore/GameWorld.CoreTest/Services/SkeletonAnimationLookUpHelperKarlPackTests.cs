@@ -26,7 +26,7 @@ namespace GameWorld.Core.Test.Services
             var containers = new List<IPackFileContainer>();
 
             var packFileService = new Mock<IPackFileService>(MockBehavior.Strict);
-            packFileService.Setup(x => x.GetAllPackfileContainers())
+            packFileService.Setup(x => x.GetActiveGamePackFileContainers())
                 .Returns(() => containers.ToList());
             packFileService.Setup(x => x.FindAllWithExtention(It.IsAny<string>(), It.IsAny<IPackFileContainer>()))
                 .Returns((string extension, IPackFileContainer pack) => ((PackFileContainer)pack).FindAllWithExtention(extension));

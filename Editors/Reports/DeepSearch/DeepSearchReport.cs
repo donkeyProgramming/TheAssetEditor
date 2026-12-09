@@ -41,7 +41,7 @@ namespace Editors.Reports.DeepSearch
         public List<string> DeepSearch(string searchStr, bool caseSensetive)
         {
             _logger.Here().Information($"Searching for : '{searchStr}'");
-            var packFiles = _packFileService.GetAllPackfileContainers();
+            var packFiles = _packFileService.GetActiveGamePackFileContainers();
 
             var filesWithResult = new List<KeyValuePair<string, string>>();
             var files = packFiles.SelectMany(x => x.GetAllFiles().Select(x => (x.Value.DataSource as PackedFileSource).Parent.FilePath)).Distinct().ToList();

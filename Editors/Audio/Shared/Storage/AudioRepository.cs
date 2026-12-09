@@ -168,7 +168,7 @@ namespace Editors.Audio.Shared.Storage
 
         internal List<AudioCacheSource> CreateCacheSources()
         {
-            var allContainers = _packFileService.GetAllPackfileContainers();
+            var allContainers = _packFileService.GetActiveGamePackFileContainers();
             var gameFileContainers = allContainers.Where(container => container.IsCaPackFile).ToList();
             if (gameFileContainers.Count == 0)
                 return [];
@@ -466,7 +466,7 @@ namespace Editors.Audio.Shared.Storage
         private AudioCacheSource CreateGameFilesCacheSource()
         {
             var gameFileContainers = _packFileService
-                .GetAllPackfileContainers()
+                .GetActiveGamePackFileContainers()
                 .Where(container => container.IsCaPackFile)
                 .ToList();
             return gameFileContainers.Count == 0 ? null : CreateGameFilesCacheSource(gameFileContainers);

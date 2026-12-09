@@ -59,7 +59,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
         public bool CanWriteMaterial(string wsMaterialPath, string ownerWsModelPath)
         {
             var editablePack = _packFileService.GetEditablePack();
-            foreach (var container in _packFileService.GetAllPackfileContainers())
+            foreach (var container in _packFileService.GetActiveGamePackFileContainers())
             {
                 if (container != editablePack && container.ContainsFile(wsMaterialPath))
                     return false;
@@ -156,7 +156,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
         void LoadAllExistingMaterials()
         {
             // Last loaded pack wins, as in FindFile: for a path, and for identical content at different paths
-            var containers = _packFileService.GetAllPackfileContainers();
+            var containers = _packFileService.GetActiveGamePackFileContainers();
             var seenPaths = new HashSet<string>();
             for (var i = containers.Count - 1; i >= 0; i--)
             {
