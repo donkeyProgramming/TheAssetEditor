@@ -47,14 +47,12 @@ namespace AssetEditor.UiCommands
                 return;
             }
 
-            var packFileContainer = _packFileService.GetAllPackfileContainers();
-            foreach (var packFile in packFileContainer)
+            var isAlreadyLoaded = _packFileService.GetAllPackfileContainers()
+                .Any(container => container.IsCaPackFile && container.PackFileSettings.GameVersion == game.Type);
+            if (isAlreadyLoaded)
             {
-                if (packFile.SystemFilePath == gamePath.Path)
-                {
-                    ShowError("OpenGamePackCommand.AlreadyLoaded", game.DisplayName);
-                    return;
-                }
+                ShowError("OpenGamePackCommand.AlreadyLoaded", game.DisplayName);
+                return;
             }
 
             using (new WaitCursor())

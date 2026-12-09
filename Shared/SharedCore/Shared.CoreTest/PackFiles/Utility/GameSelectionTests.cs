@@ -11,6 +11,7 @@ using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.TestUtility;
+using Test.TestingUtility.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Utility
 {
@@ -134,17 +135,88 @@ namespace Shared.CoreTest.PackFiles.Utility
             Assert.That(container.PackFileSettings.GameVersion, Is.EqualTo(GameTypeEnum.Warhammer2));
         }
 
-        [Test]
-        public void AddContainer_UnknownRecordedGame_ThrowsWithoutAssigningAGame()
+        [TestCase(GameTypeEnum.Attila, "pfh4_32_bit_keystream.pack", PackFileContainerType.Normal)]
+        [TestCase(GameTypeEnum.Attila, "pfh4_32_bit_keystream.pack", PackFileContainerType.Database)]
+        [TestCase(GameTypeEnum.Warhammer2, "pfh5_64_bit_keystream.pack", PackFileContainerType.Normal)]
+        [TestCase(GameTypeEnum.Warhammer2, "pfh5_64_bit_keystream.pack", PackFileContainerType.Database)]
+        public void AddContainer_OtherGamesFiles_KeepTheirGameAndCanBeCopiedFrom(GameTypeEnum otherGame, string fixture, PackFileContainerType type)
+        {
+            var directory = Path.Combine(Path.GetTempPath(), "GameSelectionTests_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(directory);
+            var cache = new InMemoryPackFileContainerCacheHelper();
+            try
+            {
+                File.Copy(PathHelper.GetDataFile("EncryptionTests/" + fixture), Path.Combine(directory, "data.pack"));
+                File.WriteAllText(Path.Combine(directory, "manifest.txt"), "data.pack\t1\t1");
+                var settings = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
+                settings.CurrentSettings.GameDirectories.Add(new(otherGame, directory));
+                var dialogs = new Mock<IStandardDialogs>();
+                dialogs.Setup(x => x.ShowWaitCursor()).Returns(Mock.Of<IWaitCursor>());
+                var loader = new PackFileContainerLoader(settings, dialogs.Object, new LocalizationManager(), cache,
+                    Mock.Of<ISystemFolderContainerFactory>());
+                var gameFiles = loader.CreateFromGame(type, otherGame)!;
+                if (type == PackFileContainerType.Database)
+                {
+                    ((IDisposable)gameFiles).Dispose();
+                    gameFiles = loader.CreateFromGame(type, otherGame)!;
+                }
+                try
+                {
+                    // Only another game's packs are loaded here, which on its own would refuse the active game's project
+                    var service = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false, settingsService: settings);
+                    Assert.That(service.AddContainer(gameFiles), Is.SameAs(gameFiles));
+                    Assert.That(gameFiles.PackFileSettings.GameVersion, Is.EqualTo(otherGame));
+                    var projectPath = Path.Combine(directory, "project");
+                    Directory.CreateDirectory(projectPath);
+                    using var project = new SystemFolderContainer(projectPath, GameTypeEnum.Warhammer3, new FileSystemAccess());
+                    Assert.That(service.AddContainer(project), Is.SameAs(project));
+                    const string fileName = "i_am_encrypted.txt";
+                    service.CopyFileFromOtherPackFile(gameFiles, fileName, project);
+                    Assert.That(File.ReadAllText(Path.Combine(projectPath, fileName)), Is.EqualTo("I am encrypted!"));
+                    Assert.That(gameFiles.FindFile(fileName)!.DataSource, Is.InstanceOf<PackedFileSource>());
+                    var output = Path.Combine(directory, "output.pack");
+                    service.SavePackContainer(project, output, false);
+                    using var stream = File.OpenRead(output);
+                    using var reader = new BinaryReader(stream);
+                    var saved = PackFileSerializerLoader.Load(output, stream.Length, reader, new CaPackDuplicateFileResolver(), GameTypeEnum.Warhammer3);
+                    Assert.That(Encoding.ASCII.GetString(saved.FindFile(fileName)!.DataSource.ReadData()), Is.EqualTo("I am encrypted!"));
+                    Assert.That(settings.Game.Type, Is.EqualTo(GameTypeEnum.Warhammer3));
+                }
+                finally
+                {
+                    (gameFiles as IDisposable)?.Dispose();
+                }
+            }
+            finally
+            {
+                cache.Dispose();
+                Directory.Delete(directory, true);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AddContainer_UnknownRecordedGame_ThrowsWithoutAssigningAGame(bool isCaPackFile)
         {
             var service = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false, settingsService: new ApplicationSettingsService(GameTypeEnum.Warhammer3));
             // As a pack whose settings record no game would be
             var container = PackFileContainer.CreatePackFile("unassigned", GameTypeEnum.Warhammer3);
             container.PackFileSettings.GameVersion = GameTypeEnum.Unknown;
+            container.IsCaPackFile = isCaPackFile;
 
             Assert.Throws<InvalidOperationException>(() => service.AddContainer(container));
             Assert.That(container.PackFileSettings.GameVersion, Is.EqualTo(GameTypeEnum.Unknown));
             Assert.That(service.GetAllPackfileContainers(), Is.Empty);
+        }
+
+        [Test]
+        public void CopyFileFromOtherPackFile_DestinationForDifferentGame_Throws()
+        {
+            var service = PackFileServiceTestHelper.Create(settingsService: new ApplicationSettingsService(GameTypeEnum.Warhammer3));
+            var source = PackFileContainer.CreatePackFile("source", GameTypeEnum.Attila);
+            var destination = PackFileContainer.CreatePackFile("destination", GameTypeEnum.Warhammer2);
+            Assert.Throws<InvalidOperationException>(() => service.CopyFileFromOtherPackFile(source, "unused.txt", destination));
+            Assert.That(destination.GetAllFiles(), Is.Empty);
         }
 
         [Test]

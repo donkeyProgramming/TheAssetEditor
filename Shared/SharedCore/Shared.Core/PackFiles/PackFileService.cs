@@ -82,11 +82,17 @@ namespace Shared.Core.PackFiles
         public IPackFileContainer? AddContainer(IPackFileContainer container, bool setToMainPackIfFirst = false)
         {
             var pf = CastContainer(container);
-            var game = _settingsService.Game;
+
+            GameInformation game;
+            if (pf.IsCaPackFile && pf.IsReadOnly)
+                game = GameInformationDatabase.GetGameById(pf.PackFileSettings.GameVersion);
+            else
+                game = _settingsService.Game;
+
             GameInformationDatabase.ValidateGame(game, pf.PackFileSettings.GameVersion);
             if (EnforceGameFilesMustBeLoaded)
             {
-                var caPacksLoaded = _packFileContainers.Count(x => x.IsCaPackFile);
+                var caPacksLoaded = _packFileContainers.Count(x => x.IsCaPackFile && x.PackFileSettings.GameVersion == game.Type);
                 if (caPacksLoaded == 0 && pf.IsCaPackFile == false)
                 {
                     _logger.Here().Warning($"Rejected loading pack file '{DescribeContainer(pf)}' because no CA pack files are loaded yet");
