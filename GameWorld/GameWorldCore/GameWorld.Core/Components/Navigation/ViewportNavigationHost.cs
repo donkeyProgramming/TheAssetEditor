@@ -83,14 +83,14 @@ namespace GameWorld.Core.Components.Navigation
             var mouse = _mouse as MouseComponent;
             var keyboard = _keyboard as KeyboardComponent;
             var keyEdges = FilterKeys(keyboard?.Transitions ?? [], switched);
-            if (_navigation == null || !ObserveExternalChanges())
+            if (_navigation == null || mouse?.NavigationBlocked == true || !ObserveExternalChanges())
                 return;
             var navigation = _navigation;
             var provider = _provider!;
 
             var metrics = Metrics();
-            var buttons = mouse?.NavigationButtons ?? ViewportButtons.None;
-            var edges = mouse?.NavigationTransitions ?? [];
+            var buttons = mouse?.AvailableNavigationButtons ?? ViewportButtons.None;
+            var edges = mouse?.AvailableNavigationTransitions ?? [];
             var primaryPress = Array.FindIndex(edges, edge => edge.Button == MouseButton.Left && edge.IsPressed);
             var axisPress = primaryPress >= 0 && _gizmo!.HitTestAxis(edges[primaryPress].LogicalPosition) != NavigationAxis.None;
             var primaryPressOnly = primaryPress >= 0 && !axisPress && mouse?.IsNavigationCaptured != true;

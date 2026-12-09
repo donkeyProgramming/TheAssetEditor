@@ -33,7 +33,7 @@ namespace GameWorld.Core.Components.Navigation
 
         public override void Update(GameTime gameTime)
         {
-            if (NavigationHost?.IsExternalActive == true)
+            if (NavigationHost?.IsExternalActive == true || (_mouse as MouseComponent)?.NavigationBlocked == true)
                 return;
 
             HandleAxisClick();
@@ -48,7 +48,7 @@ namespace GameWorld.Core.Components.Navigation
                 return;
 
             var pressedOverAxis = _mouse is MouseComponent pointer
-                ? pointer.NavigationTransitions.Any(edge => edge.Button == MouseButton.Left && edge.IsPressed &&
+                ? pointer.AvailableNavigationTransitions.Any(edge => edge.Button == MouseButton.Left && edge.IsPressed &&
                     _navigationGizmo.HitTestAxis(edge.LogicalPosition) != NavigationAxis.None)
                 : _mouse.IsMouseButtonPressed(MouseButton.Left) &&
                     _navigationGizmo.HitTestAxis(_mouse.Position()) != NavigationAxis.None;
@@ -99,7 +99,7 @@ namespace GameWorld.Core.Components.Navigation
 
         private void RequestView(ViewPresetType view)
         {
-            if (NavigationHost?.TryRequestView(view) == true)
+            if ((_mouse as MouseComponent)?.NavigationBlocked == true || NavigationHost?.TryRequestView(view) == true)
                 return;
             _cameraTransition.StartTransition(view, _camera.LookAt);
         }

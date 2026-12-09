@@ -128,6 +128,9 @@ namespace GameWorld.Core.Components.Selection
 
         void SelectFromRectangle(Rectangle screenRect, bool isSelectionModification, bool removeSelection)
         {
+            if (_selectionManager.GetState() is EdgeSelectionState)
+                return;
+
             var unprojectedSelectionRect = _camera.UnprojectRectangle(screenRect, _camera.GetViewportMetrics());
 
             var currentState = _selectionManager.GetState();
@@ -194,6 +197,9 @@ namespace GameWorld.Core.Components.Selection
             var metrics = _camera.GetViewportMetrics();
             var ray = _camera.CreateCameraRay(mousePosition, metrics);
             var currentState = _selectionManager.GetState();
+            if (currentState is EdgeSelectionState)
+                return;
+
             if (currentState is FaceSelectionState faceState)
             {
                 if (IntersectionMath.IntersectFace(ray, faceState.RenderObject.Geometry, SceneManager.GetRenderWorldMatrix(faceState.RenderObject), out var selectedFace) != null)

@@ -38,6 +38,16 @@ namespace GameWorld.Core.Services
                         foreach (var index in vertex.SelectedVertices)
                             IncludeVertex(ref range, pose, index);
                     }
+                    else if (selection is EdgeSelectionState edge)
+                    {
+                        foreach (var item in edge.SelectedEdges)
+                        {
+                            if ((uint)item.MinVertexIndex < (uint)node.Geometry.VertexArray.Length)
+                                range.Include(pose.GetProjectedWorldVertex(item.MinVertexIndex));
+                            if ((uint)item.MaxVertexIndex < (uint)node.Geometry.VertexArray.Length)
+                                range.Include(pose.GetProjectedWorldVertex(item.MaxVertexIndex));
+                        }
+                    }
                     else if (selection is FaceSelectionState face)
                     {
                         foreach (var index in face.SelectedFaces)
@@ -91,9 +101,24 @@ namespace GameWorld.Core.Services
                 }
             }
 
-            internal Vector3 GetWorldVertex(int index) => _skinning != null && _frame != null
-                ? _skinning.GetVertexTransformWorld(_frame, index).Translation
-                : Vector3.Transform(Node.Geometry.GetVertexById(index), _world);
+            internal Matrix World => _world;
+
+            internal Matrix GetLocalToWorld(int index) => _skinning != null && _frame != null
+                ? _skinning.GetVertexTransform(_frame, index)
+                : _world;
+
+            internal Vector3 GetWorldVertex(int index) =>
+                Vector3.Transform(Node.Geometry.GetVertexById(index), GetLocalToWorld(index));
+
+            // The vertex shader blends homogeneous positions. Perspective division cancels the weight sum.
+            internal Matrix GetAffineLocalToWorld(int index)
+            {
+                var transform = GetLocalToWorld(index);
+                return transform.M44 == 1 ? transform : transform * (1 / transform.M44);
+            }
+
+            internal Vector3 GetProjectedWorldVertex(int index) =>
+                Vector3.Transform(Node.Geometry.GetVertexById(index), GetAffineLocalToWorld(index));
         }
 
         private struct BoundsAccumulator

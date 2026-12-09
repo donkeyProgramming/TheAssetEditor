@@ -25,7 +25,8 @@ namespace GameWorld.Core.Components.Navigation
 
         public void Update(IMouseComponent mouse, IKeyboardComponent keyboard)
         {
-            if (NavigationHost?.IsExternalActive == true)
+            var pointer = mouse as MouseComponent;
+            if (NavigationHost?.IsExternalActive == true || pointer?.NavigationBlocked == true)
                 return;
 
             var reset = keyboard is KeyboardComponent input
@@ -61,9 +62,17 @@ namespace GameWorld.Core.Components.Navigation
                 return;
             }
 
+            if (pointer?.HasModelInput == true &&
+                (pointer.AvailableNavigationButtons & (ViewportButtons.Left | ViewportButtons.Right)) == 0)
+            {
+                if (mouse.MouseOwner == this)
+                    mouse.MouseOwner = null;
+                return;
+            }
+
             mouse.MouseOwner = this;
             var delta = mouse.DeltaPosition();
-            var buttons = (mouse as MouseComponent)?.NavigationButtons;
+            var buttons = pointer?.AvailableNavigationButtons;
             if (mouse.IsMouseButtonDown(MouseButton.Left) && (buttons == null || (buttons.Value & ViewportButtons.Left) != 0) && delta != Vector2.Zero)
             {
                 NavigationHost?.CancelTransition();

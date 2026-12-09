@@ -9,6 +9,7 @@ using Editors.KitbasherEditor.Core;
 using Editors.KitbasherEditor.Core.MenuBarViews;
 using Editors.KitbasherEditor.EventHandlers;
 using Editors.KitbasherEditor.Services;
+using Editors.KitbasherEditor.Interactions;
 using Editors.KitbasherEditor.UiCommands;
 using Editors.KitbasherEditor.ViewModels;
 using Editors.KitbasherEditor.ViewModels.PinTool;
@@ -127,6 +128,7 @@ namespace Editors.KitbasherEditor
 
             registrar
                 .AddEditor<KitbasherViewModel, KitbasherView>(KitbashEditor, "Kitbash Tool")
+                .AddGameComponent<KitbashInteractionHost>()
                 .AddToToolsMenu(ToolsMenuSection.Top)
                 .AddExtension(".rigid_model_v2", EditorPriority.High)
                 .AddExtension(".variantmeshdefinition", EditorPriority.Default)

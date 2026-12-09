@@ -43,7 +43,7 @@ namespace GameWorld.Core.Services
             {
                 FocusBounds(bounds, selection.Mode == GeometrySelectionMode.Object);
             }
-            else if (selection.Mode is GeometrySelectionMode.Vertex or GeometrySelectionMode.Face &&
+            else if (selection.Mode is GeometrySelectionMode.Vertex or GeometrySelectionMode.Face or GeometrySelectionMode.Edge &&
                 selection.GetSingleSelectedObject() is { } node)
             {
                 var origin = SceneManager.GetRenderWorldMatrix(node).Translation;

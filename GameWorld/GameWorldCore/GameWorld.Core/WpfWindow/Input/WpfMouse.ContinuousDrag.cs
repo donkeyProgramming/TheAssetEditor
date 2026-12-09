@@ -24,6 +24,8 @@ namespace GameWorld.Core.WpfWindow.Input
         private Cursor? _previousCursor;
         private ContinuousPointerMotion _motion;
 
+        internal event Action? CaptureInterrupted;
+
         internal long InputGeneration { get; private set; }
         internal bool IsWrapping => _captureMode == ViewportPointerCaptureMode.ContinuousWrap;
 
@@ -83,7 +85,7 @@ namespace GameWorld.Core.WpfWindow.Input
             finally { RestoreDpi(previousDpi); }
         }
 
-        internal void EndCapture()
+        internal void EndCapture(bool retainLeftCapture = false)
         {
             if (!_captureMode.HasValue)
                 return;
@@ -116,7 +118,8 @@ namespace GameWorld.Core.WpfWindow.Input
                     Mouse.OverrideCursor = _previousCursor;
                 _cursorHidden = false;
                 _previousCursor = null;
-                ReleaseWpfCapture();
+                if (!retainLeftCapture || Mouse.LeftButton != MouseButtonState.Pressed)
+                    ReleaseWpfCapture();
             }
         }
 
@@ -249,7 +252,8 @@ namespace GameWorld.Core.WpfWindow.Input
 
         internal void InterruptInput()
         {
-            if (_captureMode.HasValue)
+            var hadCapture = _captureMode.HasValue;
+            if (hadCapture)
                 EndCapture();
             else
             {
@@ -260,6 +264,8 @@ namespace GameWorld.Core.WpfWindow.Input
             _buttonTransitions.Clear();
             _mouseState = new MouseState((int)_position.X, (int)_position.Y, _mouseState.ScrollWheelValue,
                 ButtonState.Released, ButtonState.Released, ButtonState.Released, ButtonState.Released, ButtonState.Released);
+            if (hadCapture)
+                CaptureInterrupted?.Invoke();
         }
 
         private static void RestoreDpi(nint previous)

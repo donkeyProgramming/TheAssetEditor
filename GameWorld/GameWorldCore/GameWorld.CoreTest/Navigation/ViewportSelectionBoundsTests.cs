@@ -64,6 +64,7 @@ namespace GameWorld.Core.Test.Navigation
             var objects = new ObjectSelectionState();
             objects.ModifySelection([mesh], onlyRemove: false);
             var vertex = new VertexSelectionState(mesh, 0) { SelectedVertices = [1] };
+            var edge = new EdgeSelectionState(mesh, [new MeshEdge(2, 1)]);
             var face = new FaceSelectionState { RenderObject = mesh, SelectedFaces = [0] };
             var bone = new BoneSelectionState(mesh) { Skeleton = skeleton, SelectedBones = [1] };
             var joint = Vector3.Transform(new Vector3(0, 4, 0), world);
@@ -74,6 +75,7 @@ namespace GameWorld.Core.Test.Navigation
                 CheckBounds(objects, BoundingBox.CreateFromPoints(skinnedPoints));
                 CheckBounds(vertex, new BoundingBox(skinnedPoints[1], skinnedPoints[1]));
                 CheckBounds(face, BoundingBox.CreateFromPoints(skinnedPoints));
+                CheckBounds(edge, BoundingBox.CreateFromPoints(new Vector3[] { skinnedPoints[1], skinnedPoints[2] }));
                 CheckBounds(bone, new BoundingBox(joint, joint));
             });
 

@@ -32,7 +32,9 @@ namespace GameWorld.Core.Rendering.RenderItems
         {
             float x = 1;
 
-            var measure = _resourceLib.DefaultFont.MeasureString(_text);
+            var font = _resourceLib.DefaultFont;
+            var text = FontRenderItem.GetSupportedText(font, _text);
+            var measure = font.MeasureString(text);
             var viewport = device.Viewport;
 
             var position2d = viewport.Project(_pos, parameters.Projection, parameters.View, ModelMatrix);
@@ -40,7 +42,7 @@ namespace GameWorld.Core.Rendering.RenderItems
             var scale = 1.0f / (_pos - parameters.CameraPosition).Length();
 
             x = 0;
-            _resourceLib.CommonSpriteBatch.DrawString(_resourceLib.DefaultFont, _text, centeredPosition + new Vector2(measure.X * 0.5f, measure.Y * 0.5f), _color, x, new Vector2(measure.X * 0.5f, measure.Y * 0.5f), scale * 5, SpriteEffects.None, 0.99f);
+            _resourceLib.CommonSpriteBatch.DrawString(font, text, centeredPosition + new Vector2(measure.X * 0.5f, measure.Y * 0.5f), _color, x, new Vector2(measure.X * 0.5f, measure.Y * 0.5f), scale * 5, SpriteEffects.None, 0.99f);
             x += 0.05f;
         }
     }

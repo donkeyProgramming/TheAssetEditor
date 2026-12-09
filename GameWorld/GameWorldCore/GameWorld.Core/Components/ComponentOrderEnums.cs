@@ -4,6 +4,7 @@
     {
         RenderEngine,
         Input,
+        ModelInteraction,
         Navigation,
         Camera,
         ViewportSelection,
@@ -23,5 +24,6 @@
         RenderEngine,
         Gizmo,
         SelectionComponent,
+        ModelOverlay,
     }
 }

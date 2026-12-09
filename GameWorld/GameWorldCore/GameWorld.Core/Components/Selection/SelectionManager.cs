@@ -75,6 +75,9 @@ namespace GameWorld.Core.Components.Selection
             base.Initialize();
         }
 
+        internal Func<EdgeSelectionState, ISelectionState>? RestoreEdgeSelection { get; set; }
+        internal Action? BeforeSelectionChanged { get; set; }
+
         public ISelectionState CreateSelectionSate(GeometrySelectionMode mode, ISelectable selectedObj, bool sendEvent = true)
         {
             if (_currentState != null)
@@ -89,6 +92,8 @@ namespace GameWorld.Core.Components.Selection
                 GeometrySelectionMode.Face => new FaceSelectionState(),
                 GeometrySelectionMode.Vertex => new VertexSelectionState(selectedObj, _vertexSelectionFalloff),
                 GeometrySelectionMode.Bone => new BoneSelectionState(selectedObj),
+                GeometrySelectionMode.Edge when selectedObj is Rmv2MeshNode mesh => new EdgeSelectionState(mesh),
+                GeometrySelectionMode.Edge => new ObjectSelectionState(),
                 _ => throw new Exception(),
             };
             _currentState.SelectionChanged += SelectionManager_SelectionChanged;
@@ -109,13 +114,16 @@ namespace GameWorld.Core.Components.Selection
             if (_currentState != null)
                 _currentState.SelectionChanged -= SelectionManager_SelectionChanged;
 
-            _currentState = state;
+            _currentState = state is EdgeSelectionState edge
+                ? RestoreEdgeSelection?.Invoke(edge) ?? edge
+                : state;
             _currentState.SelectionChanged += SelectionManager_SelectionChanged;
             SelectionManager_SelectionChanged(_currentState, true);
         }
 
         private void SelectionManager_SelectionChanged(ISelectionState state, bool sendEvent)
         {
+            BeforeSelectionChanged?.Invoke();
             RefreshVertexSelectionCache(state);
             _eventHub.Publish(new SelectionChangedEvent { NewState = state });
         }

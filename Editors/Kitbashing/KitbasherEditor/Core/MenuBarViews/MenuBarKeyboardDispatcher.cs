@@ -11,11 +11,27 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
     {
         private readonly Func<bool> _isVisible;
         private readonly Func<IKeyboardHandler?> _getHandler;
+        private readonly Func<bool>? _suppressNativeToolHotkeys;
 
         public MenuBarKeyboardDispatcher(Func<bool> isVisible, Func<IKeyboardHandler?> getHandler)
+            : this(isVisible, getHandler, null) { }
+
+        internal MenuBarKeyboardDispatcher(Func<bool> isVisible, Func<IKeyboardHandler?> getHandler,
+            Func<bool>? suppressNativeToolHotkeys)
         {
             _isVisible = isVisible;
             _getHandler = getHandler;
+            _suppressNativeToolHotkeys = suppressNativeToolHotkeys;
+        }
+
+        private bool CanDispatch(Key key, Key systemKey, ModifierKeys modifiers, bool isSourceTextBox)
+        {
+            if (!_isVisible() || (isSourceTextBox && modifiers == ModifierKeys.None))
+                return false;
+
+            var virtualKey = key == Key.System ? systemKey : key;
+            return modifiers != ModifierKeys.None || virtualKey is not (Key.Q or Key.W or Key.E or Key.R) ||
+                _suppressNativeToolHotkeys?.Invoke() != true;
         }
 
         /// <summary>
@@ -23,10 +39,7 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
         /// </summary>
         public bool HandleKeyUp(Key key, Key systemKey, ModifierKeys modifiers, bool isSourceTextBox)
         {
-            if (!_isVisible())
-                return false;
-
-            if (isSourceTextBox && modifiers == ModifierKeys.None)
+            if (!CanDispatch(key, systemKey, modifiers, isSourceTextBox))
                 return false;
 
             if (_getHandler() is IKeyboardHandler handler)
@@ -43,10 +56,7 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
         /// </summary>
         public bool HandleKeyDown(Key key, Key systemKey, ModifierKeys modifiers, bool isSourceTextBox)
         {
-            if (!_isVisible())
-                return false;
-
-            if (isSourceTextBox && modifiers == ModifierKeys.None)
+            if (!CanDispatch(key, systemKey, modifiers, isSourceTextBox))
                 return false;
 
             if (_getHandler() is IKeyboardHandler handler)
