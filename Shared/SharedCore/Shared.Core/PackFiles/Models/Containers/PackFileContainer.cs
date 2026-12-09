@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Diagnostics;
+using CommunityToolkit.Diagnostics;
 using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles.Models.FileSources;
@@ -40,11 +40,13 @@ namespace Shared.Core.PackFiles.Models.Containers
         // pack, so GetUnsavedFiles can't see them.
         private bool _hasUnsavedLayoutChanges;
 
-        protected PackFileContainer(string name, PackFileVersion version)
+        protected PackFileContainer(string name, GameTypeEnum game, PackFileVersion version)
         {
+            GameInformationDatabase.GetGameById(game);
             Name = name;
             var versionStr = PackFileVersionConverter.ToString(version);
             Header = new PFHeader(versionStr, PackFileCAType.MOD);
+            PackFileSettings.GameVersion = game;
         }
 
         public void SaveSettings()
@@ -86,7 +88,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         // instances are kept for paths that still exist, so open editors keep valid references. Renames and
         // deletions AE hasn't saved are undone, since the new version still has those files.
         // Returns the unsaved files that were kept.
-        internal List<PackFile> ReloadFromDisk()
+        internal List<PackFile> ReloadFromDisk(GameTypeEnum game)
         {
             Guard.IsNotNullOrWhiteSpace(SystemFilePath, "Only a pack opened from disk can be reloaded");
 
@@ -94,16 +96,13 @@ namespace Shared.Core.PackFiles.Models.Containers
             var unsaved = FileList.Where(x => isReadFromThisPack(x.Value) == false).ToList();
             var unsavedPaths = unsaved.Select(x => x.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            var game = PackFileSettings.GameVersion;
-            if (game == GameTypeEnum.Unknown)
-                game = GetPackedFileSourceParents().Select(x => x.GameType).FirstOrDefault(x => x != GameTypeEnum.Unknown, GameTypeEnum.Unknown);
-            if (game == GameTypeEnum.Unknown)
-                throw new InvalidOperationException("Cannot reload a pack without its game version.");
+            var gameInformation = GameInformationDatabase.GetGameById(game);
+            GameInformationDatabase.ValidateGame(gameInformation, PackFileSettings.GameVersion);
 
             PackFileContainer fresh;
             using (var stream = File.OpenRead(SystemFilePath))
             using (var reader = new BinaryReader(stream, System.Text.Encoding.ASCII))
-                fresh = PackFileSerializerLoader.Load(SystemFilePath, stream.Length, reader, new RecordingDuplicateFileResolver(), game);
+                fresh = PackFileSerializerLoader.Load(SystemFilePath, stream.Length, reader, new RecordingDuplicateFileResolver(), gameInformation.Type);
 
             var reloaded = new Dictionary<string, PackFile>(fresh.FileList.Count + unsaved.Count);
             foreach (var (path, freshFile) in fresh.FileList)
@@ -155,9 +154,11 @@ namespace Shared.Core.PackFiles.Models.Containers
                 .Distinct();
         }
 
-        public static PackFileContainer CreateCaPackFile(string name, string? systemFilePath = null, PackFileVersion version = PackFileVersion.PFH5)
+        // Every pack belongs to a game, which decides its format, encryption and compression.
+        // The version defaults to the one the game uses for that kind of pack.
+        public static PackFileContainer CreateCaPackFile(string name, GameTypeEnum game, string? systemFilePath = null, PackFileVersion? version = null)
         {
-            return new PackFileContainer(name, version)
+            return new PackFileContainer(name, game, version ?? GameInformationDatabase.GetGameById(game).PackFileVersion)
             {
                 IsCaPackFile = true,
                 IsReadOnly = true,
@@ -165,9 +166,9 @@ namespace Shared.Core.PackFiles.Models.Containers
             };
         }
 
-        public static PackFileContainer CreateReadOnlyPackFile(string name, string? systemFilePath = null, PackFileVersion version = PackFileVersion.PFH5)
+        public static PackFileContainer CreateReadOnlyPackFile(string name, GameTypeEnum game, string? systemFilePath = null, PackFileVersion? version = null)
         {
-            return new PackFileContainer(name, version)
+            return new PackFileContainer(name, game, version ?? GameInformationDatabase.GetGameById(game).PackFileVersion)
             {
                 IsCaPackFile = false,
                 IsReadOnly = true,
@@ -175,9 +176,9 @@ namespace Shared.Core.PackFiles.Models.Containers
             };
         }
 
-        public static PackFileContainer CreatePackFile(string name, string? systemFilePath = null, PackFileVersion version = PackFileVersion.PFH5)
+        public static PackFileContainer CreatePackFile(string name, GameTypeEnum game, string? systemFilePath = null, PackFileVersion? version = null)
         {
-            return new PackFileContainer(name, version)
+            return new PackFileContainer(name, game, version ?? GameInformationDatabase.GetGameById(game).GetPackFileVersion(PackFileCAType.MOD))
             {
                 IsCaPackFile = false,
                 IsReadOnly = false,
@@ -185,9 +186,9 @@ namespace Shared.Core.PackFiles.Models.Containers
             };
         }
 
-        public static PackFileContainer CreatePackFile(string name, string systemFilePath, PFHeader header)
+        public static PackFileContainer CreatePackFile(string name, GameTypeEnum game, string systemFilePath, PFHeader header)
         {
-            return new PackFileContainer(name, header.Version)
+            return new PackFileContainer(name, game, header.Version)
             {
                 Header = header,
                 SystemFilePath = systemFilePath
@@ -347,14 +348,13 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         public virtual void SaveToDisk(string path, bool createBackup, GameInformation gameInformation)
         {
-            var effectiveGameInformation = PackFileSettings.GameVersion != GameTypeEnum.Unknown
-                ? GameInformationDatabase.GetGameById(PackFileSettings.GameVersion)
-                : gameInformation;
+            var effectiveGameInformation = GameInformationDatabase.GetGameById(gameInformation.Type);
+            GameInformationDatabase.ValidateGame(effectiveGameInformation, PackFileSettings.GameVersion);
 
             var targetPackFileVersion = effectiveGameInformation.GetPackFileVersion(Header.PackFileType);
             if (Header.Version != targetPackFileVersion)
             {
-                _logger.Here().Information("Overriding pack header version from {CurrentVersion} to {TargetVersion} based on PackFileSettings.GameVersion", Header.Version, targetPackFileVersion);
+                _logger.Here().Information("Overriding pack header version from {CurrentVersion} to {TargetVersion} based on the selected game {Game}", Header.Version, targetPackFileVersion, effectiveGameInformation.DisplayName);
                 Header.Version = targetPackFileVersion;
             }
 

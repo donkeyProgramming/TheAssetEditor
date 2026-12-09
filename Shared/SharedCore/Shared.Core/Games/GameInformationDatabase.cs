@@ -1,4 +1,4 @@
-﻿using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Models;
 
 namespace Shared.Core.Games
 {
@@ -257,9 +257,21 @@ namespace Shared.Core.Games
 
         public static GameInformation GetGameById(GameTypeEnum game)
         {
-            return Games[game];
+            if (game != GameTypeEnum.Unknown && Games.TryGetValue(game, out var information))
+                return information;
+
+            throw new InvalidOperationException($"A supported game must be selected before processing files. The selected game is {game}.");
         }
 
+
+        public static void ValidateGame(GameInformation intendedGame, GameTypeEnum recordedGame)
+        {
+            GetGameById(intendedGame.Type);
+            if (recordedGame == GameTypeEnum.Unknown || !Games.TryGetValue(recordedGame, out var recordedGameInformation))
+                throw new InvalidOperationException($"The pack or project has no supported game recorded ({recordedGame}).");
+            if (recordedGame != intendedGame.Type)
+                throw new InvalidOperationException($"This pack or project is configured for {recordedGameInformation.DisplayName}, but the active game is {intendedGame.DisplayName}. Select the matching game and restart the application.");
+        }
 
         public static string GetEnumAsString(GameTypeEnum game)
         {

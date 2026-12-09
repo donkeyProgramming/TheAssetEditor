@@ -1,14 +1,15 @@
 ﻿using Moq;
 using Shared.Core.Events;
 using Shared.Core.Games;
+using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.PackFiles;
 using Shared.Core.Services;
+using Shared.Core.Settings;
 using Shared.TestUtility;
 using Test.TestingUtility.TestUtility;
 
@@ -55,7 +56,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             Directory.CreateDirectory(outputFolder);
             var outputPath = Path.Combine(outputFolder, "generated.pack");
 
-            var container = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
             container.PackFileSettings.SaveLocationPath = outputPath;
             container.SaveSettings();
             container.Dispose();
@@ -68,7 +69,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             Assert.That(json, Does.Contain("true"));
             Assert.That(json, Does.Contain(outputPath.Replace("\\", "\\\\")));
 
-            var reopened = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
+            var reopened = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
             Assert.That(reopened.PackFileSettings.SaveLocationPath, Is.EqualTo(outputPath));
             Assert.That(reopened.PackFileSettings.EnablePackFileCorruptionDetection, Is.True);
             reopened.Dispose();
@@ -81,7 +82,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var fileSystem = CreateRealFileSystemAccess();
             var watcher = new Mock<IFileSystemWatcher>();
 
-            var container = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
 
             Assert.That(container.PackFileSettings.SaveLocationPath, Is.EqualTo(Path.ChangeExtension(_tempDir, ".pack")));
             container.Dispose();
@@ -94,13 +95,13 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var watcher = new Mock<IFileSystemWatcher>();
             File.WriteAllText(Path.Combine(_tempDir, "data.txt"), "content");
             var outputPath = Path.Combine(_tempDir, "mymod.pack");
-            var gameInfo = TestPackFileService.PackGame;
+            var gameInfo = PackFileServiceTestHelper.PackGame;
 
-            var container = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
             container.SaveToDisk(outputPath, false, gameInfo);
             container.Dispose();
 
-            var reopened = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
+            var reopened = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
             Assert.That(reopened.ContainsFile("mymod.pack"), Is.True, "Precondition: the rescan picks up the output pack");
             reopened.SaveToDisk(outputPath, false, gameInfo);
             reopened.Dispose();
@@ -108,7 +109,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             PackFileContainer savedPack;
             using (var fs = File.OpenRead(outputPath))
             using (var reader = new BinaryReader(fs))
-                savedPack = PackFileSerializerLoader.Load(outputPath, fs.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()), gameInfo.Type);
+                savedPack = PackFileSerializerLoader.Load(outputPath, fs.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()), PackFileServiceTestHelper.PackGame.Type);
 
             Assert.That(savedPack.FindFile("data.txt"), Is.Not.Null);
             Assert.That(savedPack.FindFile("mymod.pack"), Is.Null);
@@ -128,7 +129,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                         }
                         """);
 
-                        var container = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
+                        var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
 
                         Assert.That(container.PackFileSettings.SaveLocationPath, Is.EqualTo(legacyOutputPath));
                         Assert.That(container.PackFileSettings.EnablePackFileCorruptionDetection, Is.False);
@@ -157,11 +158,10 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var fileSystem = CreateRealFileSystemAccess();
             var watcher = new Mock<IFileSystemWatcher>();
 
-            var projectContainer = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
-            projectContainer.PackFileSettings.GameVersion = TestPackFileService.PackGame.Type;
+            var projectContainer = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
 
-            var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.AllowPacksWithoutGameFiles();
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
+            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(karlContainer);
             pfs.AddContainer(projectContainer, true);
 
@@ -186,18 +186,17 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Act: save and reload the pack
             var outputPackPath = Path.Combine(_tempDir, "complex_flow_output.pack");
-            var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Rome2); // should be ignored in favor of settings
-            pfs.SavePackContainer(projectContainer, outputPackPath, false, gameInfo);
+            pfs.SavePackContainer(projectContainer, outputPackPath, false);
 
             PackFileContainer reloadedPack;
             using (var outFs = File.OpenRead(outputPackPath))
             using (var outReader = new BinaryReader(outFs))
             {
-                reloadedPack = PackFileSerializerLoader.Load(outputPackPath, outFs.Length, outReader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
+                reloadedPack = PackFileSerializerLoader.Load(outputPackPath, outFs.Length, outReader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
             }
 
-            // Assert: version comes from the project settings
-            var expectedVersion = TestPackFileService.PackGame.PackFileVersion;
+            // Assert: version comes from the project's game
+            var expectedVersion = PackFileServiceTestHelper.PackGame.PackFileVersion;
             Assert.That(reloadedPack.Header.Version, Is.EqualTo(expectedVersion));
 
             // Assert: copied files and root file are present, ignored file is excluded
@@ -228,7 +227,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Close + reopen project; ignore list should persist in aeproject.json
             projectContainer.Dispose();
-            var reopened = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
+            var reopened = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
             Assert.That(reopened.PackFileSettings.IgnoredFilesWhenSerializing, Does.Contain(ignoredPath));
             reopened.Dispose();
         }
@@ -257,11 +256,10 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var eventHub = new Mock<IGlobalEventHub>();
             var fileSystem = CreateRealFileSystemAccess();
             var watcher = new Mock<IFileSystemWatcher>();
-            var projectContainer = new SystemFolderContainer(projectDir, fileSystem, watcher.Object);
-            projectContainer.PackFileSettings.GameVersion = TestPackFileService.PackGame.Type;
+            var projectContainer = PackFileServiceTestHelper.OpenProject(projectDir, fileSystem, watcher.Object);
 
-            var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.AllowPacksWithoutGameFiles();
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
+            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(projectContainer, true);
 
             var candidatePaths = projectContainer.GetAllFiles().Keys.OrderBy(x => x).Take(3).ToList();
@@ -285,15 +283,14 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Save
             var outputPackPath = Path.Combine(_tempDir, "project_from_pack_output.pack");
-            var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Rome2); // overridden by settings
-            pfs.SavePackContainer(projectContainer, outputPackPath, false, gameInfo);
+            pfs.SavePackContainer(projectContainer, outputPackPath, false);
 
             // Reload and verify
             using var outFs = File.OpenRead(outputPackPath);
             using var outReader = new BinaryReader(outFs);
-            var loaded = PackFileSerializerLoader.Load(outputPackPath, outFs.Length, outReader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(outputPackPath, outFs.Length, outReader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
 
-            var expectedVersion = TestPackFileService.PackGame.PackFileVersion;
+            var expectedVersion = PackFileServiceTestHelper.PackGame.PackFileVersion;
             Assert.That(loaded.Header.Version, Is.EqualTo(expectedVersion));
 
             Assert.That(loaded.ContainsFile(deletedPath), Is.False, "Deleted file should not be in saved pack");
@@ -317,11 +314,11 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var eventHub = new Mock<IGlobalEventHub>();
             var fileSystem = CreateRealFileSystemAccess();
             var watcher = new Mock<IFileSystemWatcher>();
-            var container = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
             container.PackFileSettings.EnablePackFileCorruptionDetection = false;
 
-            var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.AllowPacksWithoutGameFiles();
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
+            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container, true);
 
             pfs.AddFilesToPack(container,
@@ -339,12 +336,11 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Act
             var outputPackPath = Path.Combine(_tempDir, "ignore_normalization.pack");
-            var gameInfo = TestPackFileService.PackGame;
-            pfs.SavePackContainer(container, outputPackPath, false, gameInfo);
+            pfs.SavePackContainer(container, outputPackPath, false);
 
             using var fs = File.OpenRead(outputPackPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(outputPackPath, fs.Length, reader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(outputPackPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
 
             // Assert
             Assert.That(loaded.ContainsFile(@"foldera\mixedcase.txt"), Is.False);
@@ -365,22 +361,20 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var eventHub = new Mock<IGlobalEventHub>();
             var fileSystem = CreateRealFileSystemAccess();
             var watcher = new Mock<IFileSystemWatcher>();
-            var container = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
-            container.PackFileSettings.GameVersion = TestPackFileService.PackGame.Type;
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
 
             var saveDir = Path.Combine(_tempDir, "save-target");
             Directory.CreateDirectory(saveDir);
             var overridePackPath = Path.Combine(saveDir, "override_location.pack");
             container.PackFileSettings.SaveLocationPath = overridePackPath;
 
-            var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.AllowPacksWithoutGameFiles();
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
+            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container, true);
 
             // Act: emulate caller honoring SaveLocationPath
-            var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Rome2); // overridden by settings game version
             var targetPath = container.PackFileSettings.SaveLocationPath!;
-            pfs.SavePackContainer(container, targetPath, false, gameInfo);
+            pfs.SavePackContainer(container, targetPath, false);
 
             // Assert: pack written to override path and source folder still represents project files
             Assert.That(File.Exists(overridePackPath), Is.True);
@@ -388,10 +382,10 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using var fs = File.OpenRead(overridePackPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(overridePackPath, fs.Length, reader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(overridePackPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
 
             Assert.That(loaded.ContainsFile(@"data\seed.txt"), Is.True);
-            var expectedVersion = TestPackFileService.PackGame.PackFileVersion;
+            var expectedVersion = PackFileServiceTestHelper.PackGame.PackFileVersion;
             Assert.That(loaded.Header.Version, Is.EqualTo(expectedVersion));
         }
 
@@ -406,32 +400,31 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var eventHub = new Mock<IGlobalEventHub>();
             var fileSystem = CreateRealFileSystemAccess();
             var watcher = new Mock<IFileSystemWatcher>();
-            var container = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
 
-            var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.AllowPacksWithoutGameFiles();
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
+            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container, true);
 
             var outputPackPath = Path.Combine(_tempDir, "locked_output.pack");
-            var gameInfo = TestPackFileService.PackGame;
             var beforeCount = container.GetFileCount();
 
             // Hold an exclusive lock on one project file during save
             using (new FileStream(lockPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             {
-                Assert.Throws<IOException>(() => pfs.SavePackContainer(container, outputPackPath, false, gameInfo));
+                Assert.Throws<IOException>(() => pfs.SavePackContainer(container, outputPackPath, false));
             }
 
             // Assert: no state corruption and save succeeds once lock is released
             Assert.That(container.GetFileCount(), Is.EqualTo(beforeCount));
             Assert.That(container.ContainsFile(@"locked\file.txt"), Is.True);
 
-            pfs.SavePackContainer(container, outputPackPath, false, gameInfo);
+            pfs.SavePackContainer(container, outputPackPath, false);
             Assert.That(File.Exists(outputPackPath), Is.True);
 
             using var fs = File.OpenRead(outputPackPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(outputPackPath, fs.Length, reader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(outputPackPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
             Assert.That(loaded.ContainsFile(@"locked\file.txt"), Is.True);
         }
 
@@ -448,14 +441,14 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var watcher = new Mock<IFileSystemWatcher>();
 
             // Act: create container from real folder
-            var container = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
             container.PackFileSettings.EnablePackFileCorruptionDetection = false;
             Assert.That(container.GetFileCount(), Is.EqualTo(1));
             Assert.That(container.FindFile(@"models\unit.txt"), Is.Not.Null);
 
             // Register with PackFileService
-            var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.AllowPacksWithoutGameFiles();
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
+            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container);
 
             // Add a file via service
@@ -476,15 +469,14 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Save as pack
             var packPath = Path.Combine(_tempDir, "output.pack");
-            var gameInfo = TestPackFileService.PackGame;
-            pfs.SavePackContainer(container, packPath, false, gameInfo);
+            pfs.SavePackContainer(container, packPath, false);
 
             Assert.That(File.Exists(packPath), Is.True);
 
             // Verify the pack file is valid and contains only the added file
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
             Assert.That(loaded.GetFileCount(), Is.EqualTo(1));
             Assert.That(loaded.FindFile(@"scripts\added.bin"), Is.Not.Null);
 
@@ -508,9 +500,9 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var fileSystem = CreateRealFileSystemAccess();
             var mockWatcher = new Mock<IFileSystemWatcher>();
 
-            var container = new SystemFolderContainer(_tempDir, fileSystem, mockWatcher.Object);
-            var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.AllowPacksWithoutGameFiles();
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, mockWatcher.Object);
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
+            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container);
             Assert.That(container.GetFileCount(), Is.EqualTo(1));
 
@@ -561,10 +553,10 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var fileSystem = CreateRealFileSystemAccess();
             var mockWatcher = new Mock<IFileSystemWatcher>();
 
-            var container = new SystemFolderContainer(_tempDir, fileSystem, mockWatcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, mockWatcher.Object);
             container.PackFileSettings.EnablePackFileCorruptionDetection = false;
-            var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.AllowPacksWithoutGameFiles();
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
+            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container);
 
             // Rename file
@@ -585,12 +577,11 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Save to pack and verify content
             var packPath = Path.Combine(_tempDir, "result.pack");
-            var gameInfo = TestPackFileService.PackGame;
-            pfs.SavePackContainer(container, packPath, false, gameInfo);
+            pfs.SavePackContainer(container, packPath, false);
 
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
             Assert.That(loaded.GetFileCount(), Is.EqualTo(1));
             Assert.That(loaded.FindFile("renamed.txt"), Is.Not.Null);
         }
@@ -604,14 +595,14 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var mockWatcher = new Mock<IFileSystemWatcher>();
 
             File.WriteAllText(Path.Combine(_tempDir, "existing.txt"), "existing");
-            var target = new SystemFolderContainer(_tempDir, fileSystem, mockWatcher.Object);
+            var target = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, mockWatcher.Object);
 
             // Create a source PackFileContainer
-            var source = PackFileContainer.CreatePackFile("source");
+            var source = PackFileServiceTestHelper.CreatePackFile("source");
             source.AddOrUpdateFile(@"scripts\new_script.lua", new PackFile("new_script.lua", new MemorySource("lua content"u8.ToArray())));
 
-            var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.AllowPacksWithoutGameFiles();
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
+            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(source);
             pfs.AddContainer(target);
 
@@ -640,13 +631,13 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var mockWatcher = new Mock<IFileSystemWatcher>();
 
             File.WriteAllText(Path.Combine(_tempDir, "initial.txt"), "initial");
-            var target = new SystemFolderContainer(_tempDir, fileSystem, mockWatcher.Object);
+            var target = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, mockWatcher.Object);
 
-            var source = PackFileContainer.CreatePackFile("source"); 
+            var source = PackFileServiceTestHelper.CreatePackFile("source");
             source.AddOrUpdateFile(@"data\added_file.bin", new PackFile("added_file.bin", new MemorySource(new byte[] { 1, 2, 3, 4 })));
 
-            var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.AllowPacksWithoutGameFiles();
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
+            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(source);
             pfs.AddContainer(target);
 
@@ -654,13 +645,12 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             pfs.CopyFileFromOtherPackFile(source, @"data\added_file.bin", target);
 
             var packPath = Path.Combine(_tempDir, "output.pack");
-            var gameInfo = TestPackFileService.PackGame;
-            pfs.SavePackContainer(target, packPath, false, gameInfo);
+            pfs.SavePackContainer(target, packPath, false);
 
             // Assert: load the saved pack and verify both files are present
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
 
             // The two files, plus the three corruption-detection files every saved pack gets
             Assert.That(loaded.GetFileCount(), Is.EqualTo(2 + 3));
@@ -696,36 +686,35 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                 File.WriteAllText(absolutePath, $"content of {path}");
             }
 
-            var sysContainer = new SystemFolderContainer(_tempDir, fileSystem, mockWatcher.Object);
+            var sysContainer = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, mockWatcher.Object);
             sysContainer.PackFileSettings.EnablePackFileCorruptionDetection = false;
 
             // Create equivalent PackFileContainer
-            var packContainer = PackFileContainer.CreatePackFile("test", "test.pack");
+            var packContainer = PackFileServiceTestHelper.CreatePackFile("test", "test.pack");
             foreach (var path in filePaths)
                 packContainer.AddOrUpdateFile(path, PackFile.CreateFromASCII(Path.GetFileName(path), $"content of {path}"));
 
-            var gameInfo = TestPackFileService.PackGame;
 
             // Save SystemFolderContainer
             var sysPackPath = Path.Combine(_tempDir, "sys_output.pack");
-            var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.AllowPacksWithoutGameFiles();
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
+            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(sysContainer);
-            pfs.SavePackContainer(sysContainer, sysPackPath, false, gameInfo);
+            pfs.SavePackContainer(sysContainer, sysPackPath, false);
 
             // Save PackFileContainer
             var normalPackPath = Path.Combine(_tempDir, "normal_output.pack");
             pfs.AddContainer(packContainer);
-            pfs.SavePackContainer(packContainer, normalPackPath, false, gameInfo);
+            pfs.SavePackContainer(packContainer, normalPackPath, false);
 
             // Load both and compare file order
             using var sysFs = File.OpenRead(sysPackPath);
             using var sysReader = new BinaryReader(sysFs);
-            var loadedSys = PackFileSerializerLoader.Load(sysPackPath, sysFs.Length, sysReader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
+            var loadedSys = PackFileSerializerLoader.Load(sysPackPath, sysFs.Length, sysReader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
 
             using var normFs = File.OpenRead(normalPackPath);
             using var normReader = new BinaryReader(normFs);
-            var loadedNorm = PackFileSerializerLoader.Load(normalPackPath, normFs.Length, normReader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
+            var loadedNorm = PackFileSerializerLoader.Load(normalPackPath, normFs.Length, normReader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
 
             // Both should have the same files in the same order
             var sysKeys = loadedSys.GetAllFiles().Keys.ToList();
@@ -763,7 +752,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var eventHub = new Mock<IGlobalEventHub>();
             var fileSystem = CreateRealFileSystemAccess();
             var mockWatcher = new Mock<IFileSystemWatcher>();
-            var container = new SystemFolderContainer(_tempDir, fileSystem, mockWatcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, mockWatcher.Object);
             container.PackFileSettings.EnablePackFileCorruptionDetection = false;
 
             // Expected ordering: ordinal, matching PackFileSortHelper.PathComparer / serializer
@@ -780,17 +769,17 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                 "SearchFiles should sort using ordinal rules (consistent with the saved pack).");
 
             // ... and is consistent with the persisted pack
-            var pfs = TestPackFileService.Create(eventHub.Object);
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
             pfs.AllowPacksWithoutGameFiles();
             pfs.AddContainer(container);
 
             var packPath = Path.Combine(_tempDir, "sorted_output.pack");
-            var gameInfo = TestPackFileService.PackGame;
-            pfs.SavePackContainer(container, packPath, false, gameInfo);
+
+            pfs.SavePackContainer(container, packPath, false);
 
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
             var savedOrder = loaded.GetAllFiles().Keys.ToList();
 
             Assert.That(searchOrder, Is.EqualTo(savedOrder),
@@ -814,7 +803,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var eventHub = new Mock<IGlobalEventHub>();
             var fileSystem = CreateRealFileSystemAccess();
             var mockWatcher = new Mock<IFileSystemWatcher>();
-            var container = new SystemFolderContainer(_tempDir, fileSystem, mockWatcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, mockWatcher.Object);
 
             Assert.That(container.GetFileCount(), Is.EqualTo(2));
 
@@ -840,10 +829,10 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var eventHub = new Mock<IGlobalEventHub>();
             var fileSystem = CreateRealFileSystemAccess();
             var mockWatcher = new Mock<IFileSystemWatcher>();
-            var container = new SystemFolderContainer(_tempDir, fileSystem, mockWatcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, mockWatcher.Object);
 
-            var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.AllowPacksWithoutGameFiles();
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
+            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container);
 
             // Add a file into a folder with spaces and mixed case
@@ -884,12 +873,11 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Save and reload — structure and content preserved
             var packPath = Path.Combine(_tempDir, "edgecases.pack");
-            var gameInfo = TestPackFileService.PackGame;
-            pfs.SavePackContainer(container, packPath, false, gameInfo);
+            pfs.SavePackContainer(container, packPath, false);
 
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), TestPackFileService.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
 
             Assert.That(loaded.FindFile(@"other folder\sub folder\renamed file.txt"), Is.Not.Null);
             Assert.That(loaded.FindFile(@"my folder\renamed file.txt"), Is.Null);

@@ -1,16 +1,14 @@
-using Editors.Shared.Core.ImportExport.Importing;
-using Editors.GltfImportExport.Importing;
+﻿using Editors.GltfImportExport.Importing;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
-using Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper;
 using Editors.GltfImportExport.Importing.Presentation.RmvToGltf;
+using Editors.Shared.Core.ImportExport.Importing;
 using GameWorld.Core.Services;
 using Moq;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Models.Containers;
-using Shared.Core.Services;
+using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Settings;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.RigidModel;
@@ -21,8 +19,8 @@ using SharpGLTF.Geometry;
 using SharpGLTF.Geometry.VertexTypes;
 using SharpGLTF.Materials;
 using SharpGLTF.Schema2;
-using Numerics = System.Numerics;
 using static Test.GltfImportExport.Importing.Importers.GltfImporterTest.GltfTestHelpers;
+using Numerics = System.Numerics;
 
 namespace Test.GltfImportExport.Importing.Importers.GltfImporterTest;
 
@@ -64,7 +62,7 @@ public class GltfFullWorkflowImportTests
                 Is.EqualTo(new[] { "head" }));
         });
 
-        var destination = PackFileContainer.CreatePackFile("test");
+        var destination = PackFileServiceTestHelper.CreatePackFile("test");
         var progressUpdates = new List<ImportProgress>();
         ImportProgress? progressAtPackWrite = null;
         var importer = CreateImporter(
@@ -260,7 +258,7 @@ public class GltfFullWorkflowImportTests
             var blendMaterial = modelRoot.LogicalMaterials[0];
             blendMaterial.Alpha = SharpGLTF.Schema2.AlphaMode.BLEND;
             modelRoot.SaveGLB(glbPath);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
 
             var result = CreateImporter(destination).Import(new GltfImporterSettings(
                 glbPath,
@@ -338,8 +336,8 @@ public class GltfFullWorkflowImportTests
             "TestData",
             "Gltf",
             "external_full_workflow.glb");
-        var positiveZDestination = PackFileContainer.CreatePackFile("positive-z");
-        var rotatedDestination = PackFileContainer.CreatePackFile("rotated");
+        var positiveZDestination = PackFileServiceTestHelper.CreatePackFile("positive-z");
+        var rotatedDestination = PackFileServiceTestHelper.CreatePackFile("rotated");
         var positiveZResult = CreateImporter(positiveZDestination).Import(
             CreateFullWorkflowSettings(
                 glbPath,
@@ -450,7 +448,7 @@ public class GltfFullWorkflowImportTests
         var glbPath = CreateScaledAncestorGlb();
         try
         {
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var result = CreateImporter(destination).Import(new GltfImporterSettings(
                 glbPath,
                 "models",
@@ -520,7 +518,7 @@ public class GltfFullWorkflowImportTests
         try
         {
             const string existingPath = @"models\existing.bin";
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var existingFile = new PackFile(
                 "existing.bin",
                 new MemorySource([7, 8, 9]));
@@ -564,12 +562,12 @@ public class GltfFullWorkflowImportTests
             "TestData",
             "Gltf",
             "external_full_workflow.glb");
-        var destination = PackFileContainer.CreatePackFile("test");
+        var destination = PackFileServiceTestHelper.CreatePackFile("test");
         var importerViewModel = new RmvToGltfImporterViewModel(
             CreateImporter(destination));
         var windowViewModel = new ImporterCoreViewModel(
             [importerViewModel],
-            new ApplicationSettingsService(GameTypeEnum.Warhammer3));
+            PackFileServiceTestHelper.CreateSettings());
 
         windowViewModel.Initialize(destination, "models", glbPath);
 
@@ -606,8 +604,8 @@ public class GltfFullWorkflowImportTests
         PackFileContainer destination,
         Action? beforePackWrite = null)
     {
-        var innerPackFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
         var referenceContainer = CreateReferenceContainer();
+        var innerPackFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
         return GltfTestHelpers.CreateImporterWritingThrough(destination, innerPackFileService, () => [referenceContainer], beforePackWrite);
     }
 
@@ -755,7 +753,7 @@ public class GltfFullWorkflowImportTests
 
     private static PackFileContainer CreateReferenceContainer()
     {
-        var container = PackFileContainer.CreatePackFile("ca");
+        var container = PackFileServiceTestHelper.CreatePackFile("ca");
         container.IsCaPackFile = true;
         container.FileList[HumanoidSkeletonPath] = new PackFile(
             "humanoid01.anim",

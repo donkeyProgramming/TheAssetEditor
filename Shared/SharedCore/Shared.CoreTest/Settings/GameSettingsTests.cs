@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using Shared.Core.Games;
 using Shared.Core.Settings;
 
 namespace Shared.CoreTest.Settings

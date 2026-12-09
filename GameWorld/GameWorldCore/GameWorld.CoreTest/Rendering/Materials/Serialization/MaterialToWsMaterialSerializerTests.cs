@@ -28,11 +28,11 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         {
             var selectedGame = GameTypeEnum.Warhammer3;
             var appSettings = new ApplicationSettingsService(selectedGame);
-            _pfs = PackFileSerivceTestHelper.CreateFromFolder(selectedGame, "Data\\Karl_and_celestialgeneral_Pack");
+            _pfs = PackFileServiceTestHelper.CreateFromDataFolder("Data\\Karl_and_celestialgeneral_Pack", selectedGame);
 
             var saveHelper = new FileSaveService(_pfs, null, MockScopedLogger.Create());
             var materialRepo = new WsMaterialRepository(_pfs);
-            _outputPack = _pfs.CreateNewPackFileContainer("output", PackFileVersion.PFH5, PackFileCAType.MOD, true);
+            _outputPack = _pfs.CreateNewPackFileContainer("output", PackFileCAType.MOD, true);
             var materialFactory = new CapabilityMaterialFactory(appSettings, null);
             _wsMaterialSerializer = new MaterialToWsMaterialSerializer(saveHelper, materialRepo, selectedGame);
 

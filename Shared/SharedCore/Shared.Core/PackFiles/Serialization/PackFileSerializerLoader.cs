@@ -35,12 +35,13 @@ namespace Shared.Core.PackFiles.Serialization
             IDuplicateFileResolver duplicatePackFileResolver,
             GameTypeEnum game)
         {
+            GameInformationDatabase.GetGameById(game);
             try
             {
                 var fileNameBuffer = new byte[1024];
                 var name = Path.GetFileNameWithoutExtension(packFileSystemPath);
                 var header = ReadHeader(reader, game);
-                var output = PackFileContainer.CreatePackFile(name, packFileSystemPath, header);
+                var output = PackFileContainer.CreatePackFile(name, game, packFileSystemPath, header);
                 output.OriginalLoadByteSize = packFileSize;
 
                 // If larger then int.max throw error
@@ -153,6 +154,7 @@ namespace Shared.Core.PackFiles.Serialization
 
         public static PFHeader ReadHeader(BinaryReader reader, GameTypeEnum game)
         {
+            GameInformationDatabase.GetGameById(game);
             var fileNameBuffer = new byte[1024];
 
             var header_strVersion = new string(reader.ReadChars(4));           // 4

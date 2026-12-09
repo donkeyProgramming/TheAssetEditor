@@ -1,13 +1,12 @@
-using Shared.Core.Games;
-using Test.TestingUtility.TestUtility;
 using Moq;
-using Shared.Core.Services;
-using Shared.Core.Settings;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
+using Test.TestingUtility.TestUtility;
 
 namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
@@ -21,7 +20,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var root = viewModel.Files.First();
 
-            var command = new SaveAsPackFileContainerCommand(_packFileService, new ApplicationSettingsService(GameTypeEnum.Warhammer3), new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new SaveAsPackFileContainerCommand(_packFileService, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.ShouldAdd(root), Is.True);
         }
@@ -33,7 +32,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var root = viewModel.Files.First();
 
-            var command = new SaveAsPackFileContainerCommand(_packFileService, new ApplicationSettingsService(GameTypeEnum.Warhammer3), new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new SaveAsPackFileContainerCommand(_packFileService, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.IsEnabled(root), Is.True);
         }
@@ -45,7 +44,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 
             CreateCommand(root, packFileService, dialogs).Execute();
 
-            packFileService.Verify(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<GameInformation>()), Times.Never);
+            packFileService.Verify(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
             Assert.That(((RootTreeNode)root).UnsavedChanges.HasChanges, Is.True);
         }
 
@@ -57,7 +56,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             CreateCommand(root, packFileService, dialogs).Execute();
 
             var container = TreeNodeHelper.GetPackFileContainer(root);
-            packFileService.Verify(x => x.SavePackContainer(container, SavedPath, false, It.IsAny<GameInformation>()), Times.Once);
+            packFileService.Verify(x => x.SavePackContainer(container, SavedPath, false), Times.Once);
             Assert.That(((RootTreeNode)root).UnsavedChanges.HasChanges, Is.False);
             dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
         }
@@ -66,7 +65,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         public void Execute_SaveFails_ShowsTheErrorAndKeepsUnsavedFlag()
         {
             var (root, packFileService, dialogs) = CreateSaveAs(new SystemSaveFileDialogResult(true, SavedPath));
-            packFileService.Setup(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>(), It.IsAny<bool>(), It.IsAny<GameInformation>()))
+            packFileService.Setup(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>(), It.IsAny<bool>()))
                 .Throws(new System.IO.IOException("disk full"));
 
             CreateCommand(root, packFileService, dialogs).Execute();
@@ -93,7 +92,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 
         static SaveAsPackFileContainerCommand CreateCommand(TreeNode root, Mock<IPackFileService> packFileService, Mock<IStandardDialogs> dialogs)
         {
-            var command = new SaveAsPackFileContainerCommand(packFileService.Object, new ApplicationSettingsService(GameTypeEnum.Warhammer3), dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new SaveAsPackFileContainerCommand(packFileService.Object, dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(root);
             return command;
         }

@@ -14,8 +14,8 @@ using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Shared.GameFormats.RigidModel.Types;
 using Shared.GameFormats.WsModel;
-using Test.TestingUtility.TestUtility;
 using Shared.TestUtility;
+using Test.TestingUtility.TestUtility;
 
 namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
 {
@@ -26,10 +26,9 @@ namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
         [SetUp]
         public void Setup()
         {
-            _pfs = TestPackFileService.Create();
-            _pfs.AllowPacksWithoutGameFiles();
+            _pfs = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
             // The editable pack the generated materials are saved into
-            _pfs.CreateNewPackFileContainer("output", PackFileVersion.PFH5, PackFileCAType.MOD, true);
+            _pfs.CreateNewPackFileContainer("output", PackFileCAType.MOD, true);
         }
 
         CapabilityMaterialFactory GetMaterialFactory(GameTypeEnum gameTypeEnum)
@@ -98,7 +97,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
             // Assert
             Assert.That(generatedMaterial.VertexType, Is.EqualTo(UiVertexFormat.Cinematic));
             Assert.That(generatedMaterial.Alpha, Is.EqualTo(true));
-           
+
             Assert.That(generatedMaterial.ShaderPath, Is.EqualTo("shaders/weighted4_character_alpha.xml.shader"));
             Assert.That(generatedMaterial.Name, Is.EqualTo("mymesh_weighted4_alpha_on.xml"));
 
@@ -159,7 +158,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
             // Arrange
             var materialA = GetMaterialFactory(GameTypeEnum.Warhammer3).CreateMaterial(CapabilityMaterialsEnum.MetalRoughPbr_Default);
             var materialB = GetMaterialFactory(GameTypeEnum.Warhammer3).CreateMaterial(CapabilityMaterialsEnum.MetalRoughPbr_Default);
-            
+
             // Act
             var (result, message) = materialA.AreEqual(materialB);
 

@@ -1,4 +1,4 @@
-using System.Numerics;
+﻿using System.Numerics;
 using Editors.GltfImportExport.Exporting.Exporters.RmvToGltf;
 using Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
@@ -32,7 +32,7 @@ public class GltfExportImportRoundTripTests
     [Test]
     public void ExportedKarl_ImportsBackWithEveryMeshWeighted()
     {
-        var pfs = PackFileSerivceTestHelper.Create(_inputPackFileKarl);
+        var pfs = PackFileServiceTestHelper.CreateFromFolder(_inputPackFileKarl);
         using var skeletonLookup = new SkeletonAnimationLookUpHelper(pfs, new Mock<IGlobalEventHub>().Object);
         var exporter = new RmvToGltfExporter(
             new FileGltfSceneSaver(),
@@ -52,7 +52,7 @@ public class GltfExportImportRoundTripTests
             exporter.Export(new RmvToGltfExporterSettings(pfs.FindFile(KarlRmvPath)!, [], glbPath, false, false, false, true, false));
             Assert.That(File.Exists(glbPath), Is.True);
 
-            var destination = PackFileContainer.CreatePackFile("roundtrip");
+            var destination = PackFileServiceTestHelper.CreatePackFile("roundtrip");
             var importer = new GltfImporter(pfs, skeletonLookup, new RmvMaterialBuilder());
             var result = importer.Import(Settings(glbPath, destination));
 
@@ -99,8 +99,8 @@ public class GltfExportImportRoundTripTests
             modelRoot.SaveGLB(glbPath);
             var skeletonLookup = new Mock<ISkeletonAnimationLookUpHelper>();
             skeletonLookup.Setup(x => x.GetSkeletonFileFromName("test_skeleton")).Returns(CreateSkeletonFile("test_skeleton"));
-            var importer = new GltfImporter(PackFileSerivceTestHelper.Create(TestData.InputPack), skeletonLookup.Object, new RmvMaterialBuilder());
-            var destination = PackFileContainer.CreatePackFile("test");
+            var importer = new GltfImporter(PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack), skeletonLookup.Object, new RmvMaterialBuilder());
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
 
             var result = importer.Import(Settings(glbPath, destination));
 
@@ -124,7 +124,7 @@ public class GltfExportImportRoundTripTests
     }
 
     static GltfImporterSettings Settings(string glbPath, PackFileContainer destination) =>
-        new(glbPath, "models", destination, GameTypeEnum.Warhammer3, true, false, false, false, false, 20);
+        new(glbPath, "models", destination, destination.PackFileSettings.GameVersion, true, false, false, false, false, 20);
 
     static RmvFile ReadImportedRmv(PackFileContainer destination)
     {

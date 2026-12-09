@@ -1,11 +1,11 @@
-﻿using K4os.Compression.LZ4.Encoders;
+﻿using K4os.Compression.LZ4;
+using K4os.Compression.LZ4.Encoders;
 using K4os.Compression.LZ4.Streams;
-using K4os.Compression.LZ4;
-using SevenZip.Compression.LZMA;
 using SevenZip;
+using SevenZip.Compression.LZMA;
 using Shared.Core.Games;
-using ZstdSharp.Unsafe;
 using ZstdSharp;
+using ZstdSharp.Unsafe;
 
 namespace Shared.Core.PackFiles.Utility
 {
@@ -209,6 +209,7 @@ namespace Shared.Core.PackFiles.Utility
 
         public static CompressionFormat GetCompressionFormat(GameInformation gameInformation, string fileName)
         {
+            GameInformationDatabase.GetGameById(gameInformation.Type);
             if (!gameInformation.SupportsCompression())
                 return CompressionFormat.None;
 

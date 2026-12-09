@@ -151,7 +151,7 @@ namespace AssetEditor
             {
                 var packfileService = _serviceProvider.GetRequiredService<IPackFileService>();
                 var containerLoader = _serviceProvider.GetRequiredService<IPackFileContainerLoader>();
-                var loadRes = containerLoader.CreateFromGameEnum(PackFileContainerType.Database, settingsService.CurrentSettings.CurrentGame);
+                var loadRes = containerLoader.CreateFromGame(PackFileContainerType.Database);
 
                 if (loadRes == null)
                 {

@@ -1,11 +1,12 @@
-﻿using Shared.Core.Games;
-using Shared.TestUtility;
 using System.Text;
 using Moq;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Settings;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Utility
 {
@@ -18,8 +19,8 @@ namespace Shared.CoreTest.PackFiles.Utility
         public void Setup()
         {
             var eventHub = new Mock<IGlobalEventHub>();
-            _packFileService = TestPackFileService.Create(eventHub.Object);
-            _container = _packFileService.CreateNewPackFileContainer("EncryptedOutput", PackFileVersion.PFH5, PackFileCAType.MOD, true);
+            _packFileService = PackFileServiceTestHelper.Create(eventHub.Object);
+            _container = _packFileService.CreateNewPackFileContainer("EncryptedOutput", PackFileCAType.MOD, true);
 
             // Use files that are large enough for compression to be effective as files that are too small may actually increase in size when compressed
             List<NewPackFileEntry> files = [

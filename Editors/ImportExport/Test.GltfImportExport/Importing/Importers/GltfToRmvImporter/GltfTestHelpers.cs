@@ -1,4 +1,4 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Drawing.Imaging;
 using System.Numerics;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
@@ -63,7 +63,7 @@ internal static class GltfTestHelpers
 
     // An importer over the Karl test pack that writes into the settings' destination
     public static GltfImporter CreateImporter() => new(
-        PackFileSerivceTestHelper.Create(TestData.InputPack),
+        PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack),
         Mock.Of<ISkeletonAnimationLookUpHelper>(),
         new RmvMaterialBuilder());
 
@@ -71,7 +71,7 @@ internal static class GltfTestHelpers
     public static PackFileContainer CreateDestinationWithExistingFile(
         out PackFile existingFile)
     {
-        var destination = PackFileContainer.CreatePackFile("test");
+        var destination = PackFileServiceTestHelper.CreatePackFile("test");
         existingFile = new PackFile("existing.bin", new MemorySource([7, 8, 9]));
         destination.FileList[@"models\existing.bin"] = existingFile;
         return destination;

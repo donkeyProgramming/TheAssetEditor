@@ -1,19 +1,18 @@
+﻿using System.Numerics;
 using Editors.GltfImportExport.Importing;
-using System.Numerics;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
-using Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper;
 using Editors.GltfImportExport.Importing.Presentation.RmvToGltf;
 using GameWorld.Core.Services;
 using Moq;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Models.Containers;
+using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
+using Shared.Core.Settings;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.RigidModel;
-using Shared.GameFormats.RigidModel.Transforms;
 using Shared.TestUtility;
 using SharpGLTF.Geometry;
 using SharpGLTF.Geometry.VertexTypes;
@@ -37,14 +36,14 @@ public class GltfHumanoidAutoScaleTests
             rightFootName: "Ball_Right");
         try
         {
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var importer = CreateImporter(
                 destination,
                 CreateReferenceContainer("ca", height: 2, isCaPack: true),
                 CreateReferenceContainer("mod", height: 20, isCaPack: false));
 
             var result = importer.Import(CreateSettings(glbPath, destination));
-            var unscaledDestination = PackFileContainer.CreatePackFile("unscaled");
+            var unscaledDestination = PackFileServiceTestHelper.CreatePackFile("unscaled");
             var unscaledResult = CreateImporter(unscaledDestination).Import(
                 CreateSettings(glbPath, unscaledDestination, autoScaleHumanoid: false));
 
@@ -113,7 +112,7 @@ public class GltfHumanoidAutoScaleTests
         var glbPath = CreateExternalHumanoidGlb(sourceHeight: 4);
         try
         {
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var result = CreateImporter(destination).Import(
                 CreateSettings(glbPath, destination, autoScaleHumanoid: false));
 
@@ -155,7 +154,7 @@ public class GltfHumanoidAutoScaleTests
         var glbPath = CreateStaticGlb(height: 4);
         try
         {
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var result = CreateImporter(destination).Import(
                 CreateSettings(glbPath, destination, importAnimations: false));
 
@@ -191,7 +190,7 @@ public class GltfHumanoidAutoScaleTests
             rightFootName: "wing_right");
         try
         {
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var result = CreateImporter(destination).Import(CreateSettings(glbPath, destination, gameType: gameType));
 
             Assert.Multiple(() =>
@@ -333,7 +332,7 @@ public class GltfHumanoidAutoScaleTests
         var glbPath = CreateExternalHumanoidGlb(sourceHeight: 4);
         try
         {
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var viewModel = new RmvToGltfImporterViewModel(CreateImporter(destination))
             {
                 AutoScaleHumanoid = false,
@@ -365,7 +364,7 @@ public class GltfHumanoidAutoScaleTests
         PackFileContainer destination,
         params PackFileContainer[] referenceContainers)
     {
-        var innerPackFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
+        var innerPackFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
         return CreateImporterWritingThrough(destination, innerPackFileService, () => referenceContainers.Cast<IPackFileContainer>().ToList());
     }
 
@@ -374,7 +373,7 @@ public class GltfHumanoidAutoScaleTests
         float height,
         bool isCaPack)
     {
-        var container = PackFileContainer.CreatePackFile(name);
+        var container = PackFileServiceTestHelper.CreatePackFile(name);
         container.IsCaPackFile = isCaPack;
         container.FileList[HumanoidSkeletonPath] = new PackFile(
             "humanoid01.anim",

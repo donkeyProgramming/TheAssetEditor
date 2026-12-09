@@ -1,7 +1,6 @@
-﻿using Shared.Core.Games;
-using Shared.TestUtility;
 using Moq;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
@@ -9,6 +8,7 @@ using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles
 {
@@ -34,6 +34,7 @@ namespace Shared.CoreTest.PackFiles
             File.WriteAllText(seedPath, "hello");
 
             _fileSystemAccess = new Mock<IFileSystemAccess>();
+            _fileSystemAccess.Setup(x => x.FileReadAllBytes(It.IsAny<string>())).Returns((string path) => File.ReadAllBytes(path));
             _fileSystemAccess.Setup(x => x.DirectoryExists(It.IsAny<string>()))
                 .Returns((string p) => Directory.Exists(p));
             _fileSystemAccess.Setup(x => x.DirectoryGetFiles(_tempDir, "*.*", SearchOption.AllDirectories))
@@ -57,7 +58,7 @@ namespace Shared.CoreTest.PackFiles
             _eventHub = new Mock<IGlobalEventHub>();
 
             _messageDialogs = new Mock<IMessageDialogs>();
-            _pfs = TestPackFileService.Create(_eventHub.Object, enforceGameFilesMustBeLoaded: false, _messageDialogs.Object);
+            _pfs = PackFileServiceTestHelper.Create(_eventHub.Object, enforceGameFilesMustBeLoaded: false, messageDialogs: _messageDialogs.Object);
         }
 
         [TearDown]
@@ -69,7 +70,7 @@ namespace Shared.CoreTest.PackFiles
 
         private SystemFolderContainer CreateContainer()
         {
-            return new SystemFolderContainer(_tempDir, _fileSystemAccess.Object, _mockWatcher.Object);
+            return PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess.Object, _mockWatcher.Object);
         }
 
         [Test]
@@ -158,9 +159,8 @@ namespace Shared.CoreTest.PackFiles
             _pfs.AddContainer(container);
 
             var outputPath = Path.Combine(_tempDir, "output.pack");
-            var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
 
-            _pfs.SavePackContainer(container, outputPath, false, gameInfo);
+            _pfs.SavePackContainer(container, outputPath, false);
 
             Assert.That(File.Exists(outputPath), Is.True);
             // Container should remain active

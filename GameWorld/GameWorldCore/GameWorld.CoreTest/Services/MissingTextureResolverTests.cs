@@ -21,8 +21,8 @@ namespace GameWorld.Core.Test.Services
     {
         static IPackFileService CreatePack(params string[] fileNames)
         {
-            var pfs = TestPackFileService.Create(enforceGameFilesMustBeLoaded: false);
-            var container = pfs.CreateNewPackFileContainer("textures", PackFileVersion.PFH5, PackFileCAType.MOD, true)!;
+            var pfs = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
+            var container = pfs.CreateNewPackFileContainer("textures", PackFileCAType.MOD, true)!;
             pfs.AddFilesToPack(container, fileNames.Select(x => new NewPackFileEntry("tex", PackFile.CreateFromBytes(x, [1]))).ToList());
             return pfs;
         }

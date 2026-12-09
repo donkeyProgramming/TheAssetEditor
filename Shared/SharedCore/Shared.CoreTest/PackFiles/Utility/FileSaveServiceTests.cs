@@ -1,15 +1,14 @@
-﻿using Shared.Core.Games;
-using Shared.TestUtility;
 using Moq;
 using Serilog;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
+using Shared.TestUtility;
 using Test.TestingUtility.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Utility
@@ -31,11 +30,11 @@ namespace Shared.CoreTest.PackFiles.Utility
             _uiProvider = new();
             _eventHub = new();
 
-            _pfs = TestPackFileService.Create(_eventHub.Object);
-            var container = PackFileContainer.CreateCaPackFile("MyTest", "SystemPath");
+            _pfs = PackFileServiceTestHelper.Create(_eventHub.Object);
+            var container = PackFileServiceTestHelper.CreateGamePack("MyTest", "SystemPath");
   
             _pfs.AddContainer(container);
-            _container = _pfs.CreateNewPackFileContainer("Output", PackFileVersion.PFH5, PackFileCAType.MOD, true);
+            _container = _pfs.CreateNewPackFileContainer("Output", PackFileCAType.MOD, true);
 
             List<NewPackFileEntry> files = [
                 new NewPackFileEntry("folder\\subfolder", PackFile.CreateFromBytes("File0.test", [0])),

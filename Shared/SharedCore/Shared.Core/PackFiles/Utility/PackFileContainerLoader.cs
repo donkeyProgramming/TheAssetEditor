@@ -1,15 +1,15 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text;
-using System.Windows.Threading;
 using System.Windows;
+using System.Windows.Threading;
 using Shared.Core.Games;
 using Shared.Core.PackFiles.ErrorHandling;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Serialization.CacheDatabase;
 using Shared.Core.PackFiles.Serialization;
+using Shared.Core.PackFiles.Serialization.CacheDatabase;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 
@@ -24,13 +24,15 @@ namespace Shared.Core.PackFiles.Utility
     {
         private readonly IFileSystemAccess _fileSystemAccess;
         private readonly Func<IFileSystemWatcher> _watcherFactory;
+        private readonly ApplicationSettingsService _settingsService;
         private readonly IMessageDialogs _messageDialogs;
         private readonly LocalizationManager _localizationManager;
 
-        public SystemFolderContainerFactory(IFileSystemAccess fileSystemAccess, Func<IFileSystemWatcher> watcherFactory, IMessageDialogs messageDialogs, LocalizationManager localizationManager)
+        public SystemFolderContainerFactory(IFileSystemAccess fileSystemAccess, Func<IFileSystemWatcher> watcherFactory, ApplicationSettingsService settingsService, IMessageDialogs messageDialogs, LocalizationManager localizationManager)
         {
             _fileSystemAccess = fileSystemAccess;
             _watcherFactory = watcherFactory;
+            _settingsService = settingsService;
             _messageDialogs = messageDialogs;
             _localizationManager = localizationManager;
         }
@@ -38,7 +40,18 @@ namespace Shared.Core.PackFiles.Utility
         public IPackFileContainer Create(string folderPath)
         {
             var uiThread = Application.Current is { } app ? new DispatcherSynchronizationContext(app.Dispatcher) : null;
-            var container = new SystemFolderContainer(folderPath, _fileSystemAccess, _watcherFactory(), uiThread);
+            var game = _settingsService.Game.Type;
+            var watcher = _watcherFactory();
+            SystemFolderContainer container;
+            try
+            {
+                container = new SystemFolderContainer(folderPath, game, _fileSystemAccess, watcher, uiThread);
+            }
+            catch
+            {
+                watcher.Dispose();
+                throw;
+            }
             ReportFilesTooLargeToLoad(container.FilesTooLargeToLoad);
             return container;
         }
@@ -63,7 +76,8 @@ namespace Shared.Core.PackFiles.Utility
     public interface IPackFileContainerLoader
     {
         IPackFileContainer CreateFromPackFile(PackFileContainerType type, string packFilePath, bool loadAsReadOnly);
-        IPackFileContainer? CreateFromGameEnum(PackFileContainerType type, GameTypeEnum game);
+        IPackFileContainer? CreateFromGame(PackFileContainerType type);
+        IPackFileContainer? CreateFromGame(PackFileContainerType type, GameTypeEnum game);
         IPackFileContainer CreateFromSystemFolder(string folderPath);
     }
 
@@ -94,19 +108,13 @@ namespace Shared.Core.PackFiles.Utility
                 throw new Exception($"Unable to find folder {packFileSystemPath}. Curret systempath is {loactionDir}");
             }
 
-            var container = _systemFolderContainerFactory.Create(packFileSystemPath);
-            if (container.PackFileSettings.GameVersion == GameTypeEnum.Unknown)
-            {
-                container.PackFileSettings.GameVersion = _settingsService.CurrentSettings.CurrentGame;
-                container.SaveSettings();
-            }
-            return container;
+            return _systemFolderContainerFactory.Create(packFileSystemPath);
         }
 
         public IPackFileContainer CreateFromPackFile(PackFileContainerType type, string packFilePath, bool loadAsReadOnly)
         {
+            var game = _settingsService.Game.Type;
             var packfileName = Path.GetFileNameWithoutExtension(packFilePath);
-            var game = _settingsService.CurrentSettings.CurrentGame;
             var duplicates = new RecordingDuplicateFileResolver();
             IDuplicateFileResolver duplicateResolver = loadAsReadOnly ? new CustomPackDuplicateFileResolver(_messageDialogs) : duplicates;
             var container = CreateFromCollection(type, packFilePath, [packFilePath], packfileName, loadAsReadOnly, duplicateResolver, game);
@@ -121,7 +129,6 @@ namespace Shared.Core.PackFiles.Utility
             if (container is PackFileContainer { Header.HasEncryptedData: true } packContainer)
                 ValidateGameCompatibility(packContainer, game, packFilePath);
 
-            container.PackFileSettings.GameVersion = game;
             container.SaveSettings();
             return container;
         }
@@ -192,9 +199,12 @@ namespace Shared.Core.PackFiles.Utility
             return true;
         }
 
-        public IPackFileContainer? CreateFromGameEnum(PackFileContainerType type, GameTypeEnum gameEnum)
+        public IPackFileContainer? CreateFromGame(PackFileContainerType type) => CreateFromGame(type, _settingsService.Game.Type);
+
+        public IPackFileContainer? CreateFromGame(PackFileContainerType type, GameTypeEnum selectedGame)
         {
-            var game = GameInformationDatabase.GetGameById(gameEnum);
+            var game = GameInformationDatabase.GetGameById(selectedGame);
+            var gameEnum = game.Type;
             var gamePathInfo = _settingsService.CurrentSettings.GameDirectories.FirstOrDefault(x => x.Game == game.Type);
             var gameName = game.DisplayName;
 
@@ -227,9 +237,8 @@ namespace Shared.Core.PackFiles.Utility
                 fullPackFilePaths = fullPackFilePaths.Where(path => !IsModPack(path, gameEnum)).ToList();
             }
 
-            var container = CreateFromCollection(PackFileContainerType.Database, gameDataFolder, fullPackFilePaths, $"All Game Packs - {gameName}", true, packfileResolver, gameEnum);
+            var container = CreateFromCollection(type, gameDataFolder, fullPackFilePaths, $"All Game Packs - {gameName}", true, packfileResolver, gameEnum);
             container.IsCaPackFile = true;
-            container.PackFileSettings.GameVersion = gameEnum;
             container.SaveSettings();
             return container;
         }
@@ -245,8 +254,9 @@ namespace Shared.Core.PackFiles.Utility
             return isModPack;
         }
 
-        public IPackFileContainer CreateFromCollection(PackFileContainerType type, string packFileSystemPath, List<string> fullPackFilePaths, string createdPackFileName, bool loadAsReadOnly, IDuplicateFileResolver duplicateFileResolver, GameTypeEnum game)
+        private IPackFileContainer CreateFromCollection(PackFileContainerType type, string packFileSystemPath, List<string> fullPackFilePaths, string createdPackFileName, bool loadAsReadOnly, IDuplicateFileResolver duplicateFileResolver, GameTypeEnum game)
         {
+            GameInformationDatabase.GetGameById(game);
             if (type == PackFileContainerType.Database && loadAsReadOnly == false)
                 throw new InvalidOperationException($"Cannot load as writable if loading from cache. Caching is only supported for read-only containers. PackFile {createdPackFileName}");
 
@@ -261,6 +271,8 @@ namespace Shared.Core.PackFiles.Utility
                 var cached = _packFileContainerCacheHelper.TryLoadFromCache(cacheFilePath, fingerprint);
                 if (cached != null && cached.PackFileSettings.GameVersion == game)
                     return cached;
+                cached?.Dispose();
+                cached?.Dispose();
 
                 //var cacheInvalidReason = GetCacheInvalidReason(cacheFilePath, fingerprint);
                 //_logger.Here().Information($"Cache invalid reason for {gameName}: {cacheInvalidReason}");
@@ -277,7 +289,6 @@ namespace Shared.Core.PackFiles.Utility
                 container.Name = createdPackFileName;
                 container.IsReadOnly = loadAsReadOnly;
                 container.SystemFilePath = packFileSystemPath;
-                container.PackFileSettings.GameVersion = game;
 
                 if (type == PackFileContainerType.Database)
                 {
@@ -330,7 +341,7 @@ namespace Shared.Core.PackFiles.Utility
             if (packList.Count == 1)
                 return packList.First();
 
-            var mergedPackFile = PackFileContainer.CreatePackFile(createdPackFileName);
+            var mergedPackFile = PackFileContainer.CreatePackFile(createdPackFileName, game);
             var packFilesOrderedByGroup = packList.GroupBy(x => x.Header.LoadOrder).OrderBy(x => x.Key);
 
             foreach (var group in packFilesOrderedByGroup)

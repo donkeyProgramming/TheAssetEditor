@@ -4,6 +4,7 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
@@ -48,7 +49,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             _fileSystemAccess.Setup(x => x.DirectoryDelete(It.IsAny<string>(), It.IsAny<bool>()))
                 .Callback((string p, bool r) => Directory.Delete(p, r));
 
-            _container = new SystemFolderContainer(_tempDir, _fileSystemAccess.Object);
+            _container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess.Object);
         }
 
         [TearDown]

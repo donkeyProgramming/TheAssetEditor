@@ -12,6 +12,7 @@ namespace Shared.Core.PackFiles.Utility
 
         public static byte[] Decrypt(byte[] ciphertext, GameTypeEnum game)
         {
+            GameInformationDatabase.GetGameById(game);
             // First, make sure the file ends in a multiple of 8. If not, extend it with zeros.
             // We need it because the decoding is done in packs of 8 bytes.
             var size = ciphertext.Length;
@@ -59,6 +60,7 @@ namespace Shared.Core.PackFiles.Utility
 
         public static void DecryptInPlace(Span<byte> buffer, long entrySize, GameTypeEnum game, long entryRelativeOffset = 0)
         {
+            GameInformationDatabase.GetGameById(game);
             // We need it because the decoding is done in packs of 8 bytes
             if (entrySize < 8)
                 return;
@@ -104,6 +106,7 @@ namespace Shared.Core.PackFiles.Utility
 
         public static byte[] Encrypt(byte[] plaintext, GameTypeEnum game)
         {
+            GameInformationDatabase.GetGameById(game);
             // Ensure the plaintext is a multiple of 8 bytes by padding with zeros if necessary
             var size = plaintext.Length;
             var padding = 8 - size % 8;

@@ -1,9 +1,9 @@
 ﻿using System.Diagnostics;
 using System.Text;
 using Shared.Core.Games;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 
 namespace Shared.Core.PackFiles.Serialization
@@ -36,6 +36,8 @@ namespace Shared.Core.PackFiles.Serialization
         // which only holds this layout once the caller has moved the written file into place
         public static IReadOnlyList<PackFileSourceUpdate> SaveToByteArray(string outputFileName, PackFileContainer container, BinaryWriter writer, GameInformation currentGameInformation)
         {
+            GameInformationDatabase.GetGameById(currentGameInformation.Type);
+            GameInformationDatabase.ValidateGame(currentGameInformation, container.PackFileSettings.GameVersion);
             var stopWatch = Stopwatch.StartNew();
 
             var ignoredFilePaths = container.PackFileSettings.IgnoredFilesWhenSerializing
@@ -47,6 +49,11 @@ namespace Shared.Core.PackFiles.Serialization
             var allFiles = container.GetAllFiles();
             var filesToSerialize = allFiles.Where(x => ignoredFilePaths.Contains(x.Key) == false && (!enableCorruptionDetection || !IsCorruptionDetectionFile(x.Key)));
             var sortedFiles = filesToSerialize.OrderBy(x => x.Key, PackFileSortHelper.PathComparer).ToList();
+            foreach (var file in sortedFiles.Select(x => x.Value))
+            {
+                if (file.DataSource is PackedFileSource source)
+                    source.Parent.EnsureGame(currentGameInformation.Type);
+            }
 
             if (enableCorruptionDetection)
                 AddCorruptionDetectionFiles(sortedFiles);

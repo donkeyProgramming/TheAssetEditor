@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
@@ -27,16 +27,19 @@ namespace AssetEditor.UiCommands
             _localizationManager = localizationManager;
         }
 
+
         public void Configure(GameTypeEnum game)
         {
+            GameInformationDatabase.GetGameById(game);
             _game = game;
         }
 
         public void Execute()
         {
+            var game = GameInformationDatabase.GetGameById(_game);
             var settingsService = _applicationSettingsService;
             var settings = settingsService.CurrentSettings;
-            var gamePath = settings.GameDirectories.FirstOrDefault(x => x.Game == _game);
+            var gamePath = settings.GameDirectories.FirstOrDefault(x => x.Game == game.Type);
 
             if (gamePath == null || string.IsNullOrWhiteSpace(gamePath.Path))
             {
@@ -49,14 +52,14 @@ namespace AssetEditor.UiCommands
             {
                 if (packFile.SystemFilePath == gamePath.Path)
                 {
-                    ShowError("OpenGamePackCommand.AlreadyLoaded", GameInformationDatabase.GetGameById(_game).DisplayName);
+                    ShowError("OpenGamePackCommand.AlreadyLoaded", game.DisplayName);
                     return;
                 }
             }
 
             using (new WaitCursor())
             {
-                var res = _packFileContainerLoader.CreateFromGameEnum(PackFileContainerType.Database, _game);
+                var res = _packFileContainerLoader.CreateFromGame(PackFileContainerType.Database, game.Type);
                 if (res == null)
                 {
                     ShowError("OpenGamePackCommand.LoadFailed", gamePath.Path);

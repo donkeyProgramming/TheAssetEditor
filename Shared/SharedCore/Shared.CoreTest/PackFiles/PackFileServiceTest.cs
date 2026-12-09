@@ -1,15 +1,15 @@
-using Shared.Core.PackFiles.ErrorHandling;
-using Shared.Core.Games;
-using Shared.CoreTest.PackFiles.Models.Containers;
-using Shared.TestUtility;
 using Moq;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
+using Shared.CoreTest.PackFiles.Models.Containers;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles
 {
@@ -18,14 +18,14 @@ namespace Shared.CoreTest.PackFiles
         private static PackFileService CreateService(Mock<IGlobalEventHub>? eventHub = null)
         {
             eventHub ??= new Mock<IGlobalEventHub>();
-            var pfs = TestPackFileService.Create(eventHub.Object);
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
             return pfs;
         }
 
         private static PackFileService CreateServiceWithCaPack(Mock<IGlobalEventHub>? eventHub = null)
         {
             var pfs = CreateService(eventHub);
-            var ca = PackFileContainer.CreateCaPackFile("CaPack", "ca_path");
+            var ca = PackFileServiceTestHelper.CreateGamePack("CaPack", "ca_path");
             pfs.AddContainer(ca);
             return pfs;
         }
@@ -34,8 +34,8 @@ namespace Shared.CoreTest.PackFiles
         public void AddContainer_CaPackFile()
         {
             var eventHub = new Mock<IGlobalEventHub>();
-            var pfs = TestPackFileService.Create(eventHub.Object);
-            var container = PackFileContainer.CreateCaPackFile("MyTest", "SystemPath");
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
+            var container = PackFileServiceTestHelper.CreateGamePack("MyTest", "SystemPath");
             pfs.AddContainer(container);
 
             var containers = pfs.GetAllPackfileContainers();
@@ -49,9 +49,9 @@ namespace Shared.CoreTest.PackFiles
         {
             // Recent Packs reopens every entry with setToMainPackIfFirst, including read-only reference packs
             var pfs = CreateServiceWithCaPack();
-            var editable = PackFileContainer.CreatePackFile("Editable", "editable.pack");
+            var editable = PackFileServiceTestHelper.CreatePackFile("Editable", "editable.pack");
             pfs.AddContainer(editable, true);
-            var reference = PackFileContainer.CreateReadOnlyPackFile("Reference", "reference.pack");
+            var reference = PackFileServiceTestHelper.CreateReadOnlyPack("Reference", "reference.pack");
 
             pfs.AddContainer(reference, true);
 
@@ -64,8 +64,8 @@ namespace Shared.CoreTest.PackFiles
         {
             var eventHub = new Mock<IGlobalEventHub>();
             var dialogProvider = new Mock<IMessageDialogs>();
-            var pfs = TestPackFileService.Create(eventHub.Object, messageDialogs: dialogProvider.Object);
-            var container = PackFileContainer.CreatePackFile("MyTest", "SystemPath");
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object, messageDialogs: dialogProvider.Object);
+            var container = PackFileServiceTestHelper.CreatePackFile("MyTest", "SystemPath");
             pfs.AddContainer(container);
 
             var containers = pfs.GetAllPackfileContainers();
@@ -79,9 +79,9 @@ namespace Shared.CoreTest.PackFiles
         public void AddContainer_CaPackFileSet()
         {
             var eventHub = new Mock<IGlobalEventHub>();
-            var pfs = TestPackFileService.Create(eventHub.Object);
-            var caContainer = PackFileContainer.CreateCaPackFile("MyTest", "SystemPath");
-            var customContainer = PackFileContainer.CreatePackFile("MyTest", "SystemPath2");
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
+            var caContainer = PackFileServiceTestHelper.CreateGamePack("MyTest", "SystemPath");
+            var customContainer = PackFileServiceTestHelper.CreatePackFile("MyTest", "SystemPath2");
 
             pfs.AddContainer(caContainer);
             pfs.AddContainer(customContainer, true);
@@ -98,8 +98,8 @@ namespace Shared.CoreTest.PackFiles
         [Test]
         public void CachedGamePacks_CantBeChanged()
         {
-            var pfs = TestPackFileService.Create();
-            using var cached = CachedPackFileContainer.CreateFromFileList("Game", PackFileContainerTests_TestBase.TestFiles, useInMemoryDb: true, systemFilePath: @"c:\game\data", sourcePackFilePath: @"c:\game\data\pack1.pack");
+            var pfs = PackFileServiceTestHelper.Create();
+            using var cached = CachedPackFileContainer.CreateFromFileList("Game", PackFileContainerTests_TestBase.TestFiles, useInMemoryDb: true, gameVersion: PackFileServiceTestHelper.PackGame.Type, systemFilePath: @"c:\game\data", sourcePackFilePath: @"c:\game\data\pack1.pack");
             cached.IsCaPackFile = true;
             pfs.AddContainer(cached);
             var file = cached.FindFile(@"folder\file.txt")!;
@@ -116,9 +116,9 @@ namespace Shared.CoreTest.PackFiles
         {
             var eventHub = new Mock<IGlobalEventHub>();
             var dialogProvider = new Mock<IMessageDialogs>();
-            var pfs = TestPackFileService.Create(eventHub.Object, messageDialogs: dialogProvider.Object);
-            var caContainer = PackFileContainer.CreateCaPackFile("MyTest", "Systempath");
-            var customContainer = PackFileContainer.CreatePackFile("MyTest", "SystemPath2");
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object, messageDialogs: dialogProvider.Object);
+            var caContainer = PackFileServiceTestHelper.CreateGamePack("MyTest", "Systempath");
+            var customContainer = PackFileServiceTestHelper.CreatePackFile("MyTest", "SystemPath2");
 
             pfs.AddContainer(caContainer);
             pfs.AddContainer(customContainer, true);
@@ -135,7 +135,7 @@ namespace Shared.CoreTest.PackFiles
         {
             var pfs = CreateService();
             var packPath = Path.GetFullPath("direct.pack");
-            pfs.AddContainer(PackFileContainer.CreateCaPackFile("Direct", packPath));
+            pfs.AddContainer(PackFileServiceTestHelper.CreateGamePack("Direct", packPath));
 
             var result = pfs.IsPackFileLoaded(packPath.ToUpperInvariant());
 
@@ -152,7 +152,7 @@ namespace Shared.CoreTest.PackFiles
                 [],
                 useInMemoryDb: true,
                 systemFilePath: Path.GetDirectoryName(sourcePackPath),
-                sourcePackFilePath: sourcePackPath);
+                sourcePackFilePath: sourcePackPath, gameVersion: PackFileServiceTestHelper.PackGame.Type);
             cached.IsCaPackFile = true;
             pfs.AddContainer(cached);
 
@@ -165,11 +165,11 @@ namespace Shared.CoreTest.PackFiles
         public void CreateNewPackFileContainer()
         {
             var eventHub = new Mock<IGlobalEventHub>();
-            var pfs = TestPackFileService.Create(eventHub.Object);
-            var container = PackFileContainer.CreateCaPackFile("MyTest", "SystemPath");
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
+            var container = PackFileServiceTestHelper.CreateGamePack("MyTest", "SystemPath");
             pfs.AddContainer(container);
 
-            var emptyPackFileContainer = pfs.CreateNewPackFileContainer("Custom", PackFileVersion.PFH5, PackFileCAType.MOD, true);
+            var emptyPackFileContainer = pfs.CreateNewPackFileContainer("Custom", PackFileCAType.MOD, true);
 
             var containers = pfs.GetAllPackfileContainers();
             Assert.That(containers.Count(), Is.EqualTo(2));
@@ -182,15 +182,15 @@ namespace Shared.CoreTest.PackFiles
         public void CreateNewPackFileContainer_EmptyName_Throws()
         {
             var pfs = CreateServiceWithCaPack();
-            Assert.Throws<Exception>(() => pfs.CreateNewPackFileContainer("", PackFileVersion.PFH5, PackFileCAType.MOD));
-            Assert.Throws<Exception>(() => pfs.CreateNewPackFileContainer("  ", PackFileVersion.PFH5, PackFileCAType.MOD));
+            Assert.Throws<Exception>(() => pfs.CreateNewPackFileContainer("", PackFileCAType.MOD));
+            Assert.Throws<Exception>(() => pfs.CreateNewPackFileContainer("  ", PackFileCAType.MOD));
         }
 
         [Test]
         public void SaveFile_NoEditablePack_ThrowsDescriptiveException()
         {
-            var pfs = TestPackFileService.Create(null);
-            pfs.AddContainer(PackFileContainer.CreateCaPackFile("Ca", "SystemPath"));
+            var pfs = PackFileServiceTestHelper.Create(null);
+            pfs.AddContainer(PackFileServiceTestHelper.CreateGamePack("Ca", "SystemPath"));
             var file = new PackFile("file.txt", new MemorySource([1, 2, 3]));
 
             var ex = Assert.Throws<Exception>(() => pfs.SaveFile(file, [4, 5, 6]));
@@ -201,12 +201,12 @@ namespace Shared.CoreTest.PackFiles
         public void AddContainer_TwoContainersWithNullSystemFilePath_BothAdded()
         {
             var dialogProvider = new Mock<IMessageDialogs>();
-            var pfs = TestPackFileService.Create(null, messageDialogs: dialogProvider.Object);
-            var ca = PackFileContainer.CreateCaPackFile("Ca", "SystemPath");
+            var pfs = PackFileServiceTestHelper.Create(null, messageDialogs: dialogProvider.Object);
+            var ca = PackFileServiceTestHelper.CreateGamePack("Ca", "SystemPath");
             pfs.AddContainer(ca);
 
-            var container1 = PackFileContainer.CreatePackFile("Pack1");
-            var container2 = PackFileContainer.CreatePackFile("Pack2");
+            var container1 = PackFileServiceTestHelper.CreatePackFile("Pack1");
+            var container2 = PackFileServiceTestHelper.CreatePackFile("Pack2");
 
             pfs.AddContainer(container1);
             var result = pfs.AddContainer(container2);
@@ -221,7 +221,7 @@ namespace Shared.CoreTest.PackFiles
             var pfs = CreateService();
             pfs.AllowPacksWithoutGameFiles();
 
-            var container = PackFileContainer.CreatePackFile("Custom", "path");
+            var container = PackFileServiceTestHelper.CreatePackFile("Custom", "path");
             var result = pfs.AddContainer(container);
 
             Assert.That(result, Is.Not.Null);
@@ -242,7 +242,7 @@ namespace Shared.CoreTest.PackFiles
         {
             var eventHub = new Mock<IGlobalEventHub>();
             var pfs = CreateServiceWithCaPack(eventHub);
-            var custom = PackFileContainer.CreatePackFile("Custom", "SystemPath");
+            var custom = PackFileServiceTestHelper.CreatePackFile("Custom", "SystemPath");
             pfs.AddContainer(custom, true);
 
             Assert.That(pfs.GetEditablePack(), Is.EqualTo(custom));
@@ -255,7 +255,7 @@ namespace Shared.CoreTest.PackFiles
         {
             var eventHub = new Mock<IGlobalEventHub>();
             var pfs = CreateServiceWithCaPack(eventHub);
-            var custom = PackFileContainer.CreatePackFile("Custom", "SystemPath");
+            var custom = PackFileServiceTestHelper.CreatePackFile("Custom", "SystemPath");
             pfs.AddContainer(custom, true);
 
             pfs.UnloadPackContainer(custom);
@@ -269,8 +269,8 @@ namespace Shared.CoreTest.PackFiles
         public void UnloadPackContainer_NonEditablePack_DoesNotClearEditable()
         {
             var pfs = CreateServiceWithCaPack();
-            var pack1 = PackFileContainer.CreatePackFile("Pack1", "path1");
-            var pack2 = PackFileContainer.CreatePackFile("Pack2", "path2");
+            var pack1 = PackFileServiceTestHelper.CreatePackFile("Pack1", "path1");
+            var pack2 = PackFileServiceTestHelper.CreatePackFile("Pack2", "path2");
             pfs.AddContainer(pack1, true);
             pfs.AddContainer(pack2);
 
@@ -285,7 +285,7 @@ namespace Shared.CoreTest.PackFiles
         {
             var eventHub = new Mock<IGlobalEventHub>();
             var pfs = CreateServiceWithCaPack(eventHub);
-            var container = PackFileContainer.CreatePackFile("Custom", "SystemPath");
+            var container = PackFileServiceTestHelper.CreatePackFile("Custom", "SystemPath");
             pfs.AddContainer(container, true);
 
             var newFiles = new List<NewPackFileEntry>
@@ -318,11 +318,11 @@ namespace Shared.CoreTest.PackFiles
             var eventHub = new Mock<IGlobalEventHub>();
             var pfs = CreateServiceWithCaPack(eventHub);
 
-            var source = PackFileContainer.CreatePackFile("Source", "source_path");
+            var source = PackFileServiceTestHelper.CreatePackFile("Source", "source_path");
             source.AddOrUpdateFile("data\\file.bin", new PackFile("file.bin", new MemorySource([10, 20, 30])));
             pfs.AddContainer(source);
 
-            var target = PackFileContainer.CreatePackFile("Target", "target_path");
+            var target = PackFileServiceTestHelper.CreatePackFile("Target", "target_path");
             pfs.AddContainer(target, true);
 
             pfs.CopyFileFromOtherPackFile(source, "data\\file.bin", target);
@@ -337,9 +337,9 @@ namespace Shared.CoreTest.PackFiles
         public void CopyFileFromOtherPackFile_MissingFile_DoesNothing()
         {
             var pfs = CreateServiceWithCaPack();
-            var source = PackFileContainer.CreatePackFile("Source", "source_path");
+            var source = PackFileServiceTestHelper.CreatePackFile("Source", "source_path");
             pfs.AddContainer(source);
-            var target = PackFileContainer.CreatePackFile("Target", "target_path");
+            var target = PackFileServiceTestHelper.CreatePackFile("Target", "target_path");
             pfs.AddContainer(target, true);
 
             pfs.CopyFileFromOtherPackFile(source, "nonexistent\\file.bin", target);
@@ -352,7 +352,7 @@ namespace Shared.CoreTest.PackFiles
         {
             var pfs = CreateServiceWithCaPack();
             var caPack = pfs.GetAllPackfileContainers().First();
-            var source = PackFileContainer.CreatePackFile("Source", "source_path");
+            var source = PackFileServiceTestHelper.CreatePackFile("Source", "source_path");
             source.AddOrUpdateFile("file.txt", new PackFile("file.txt", new MemorySource([1])));
             pfs.AddContainer(source);
 
@@ -364,7 +364,7 @@ namespace Shared.CoreTest.PackFiles
         {
             var eventHub = new Mock<IGlobalEventHub>();
             var pfs = CreateServiceWithCaPack(eventHub);
-            var container = PackFileContainer.CreatePackFile("Custom", "path");
+            var container = PackFileServiceTestHelper.CreatePackFile("Custom", "path");
             container.AddOrUpdateFile("folder\\test.txt", new PackFile("test.txt", new MemorySource([1])));
             pfs.AddContainer(container, true);
 
@@ -390,7 +390,7 @@ namespace Shared.CoreTest.PackFiles
         {
             var eventHub = new Mock<IGlobalEventHub>();
             var pfs = CreateServiceWithCaPack(eventHub);
-            var container = PackFileContainer.CreatePackFile("Custom", "path");
+            var container = PackFileServiceTestHelper.CreatePackFile("Custom", "path");
             container.AddOrUpdateFile("folder\\a.txt", new PackFile("a.txt", new MemorySource([1])));
             container.AddOrUpdateFile("folder\\b.txt", new PackFile("b.txt", new MemorySource([2])));
             container.AddOrUpdateFile("other\\c.txt", new PackFile("c.txt", new MemorySource([3])));
@@ -417,7 +417,7 @@ namespace Shared.CoreTest.PackFiles
         {
             var eventHub = new Mock<IGlobalEventHub>();
             var pfs = CreateServiceWithCaPack(eventHub);
-            var container = PackFileContainer.CreatePackFile("Custom", "path");
+            var container = PackFileServiceTestHelper.CreatePackFile("Custom", "path");
             container.AddOrUpdateFile("old\\test.txt", new PackFile("test.txt", new MemorySource([1, 2])));
             pfs.AddContainer(container, true);
 
@@ -443,7 +443,7 @@ namespace Shared.CoreTest.PackFiles
         {
             var eventHub = new Mock<IGlobalEventHub>();
             var pfs = CreateServiceWithCaPack(eventHub);
-            var container = PackFileContainer.CreatePackFile("Custom", "path");
+            var container = PackFileServiceTestHelper.CreatePackFile("Custom", "path");
             container.AddOrUpdateFile("folder\\old.txt", new PackFile("old.txt", new MemorySource([1])));
             pfs.AddContainer(container, true);
 
@@ -459,7 +459,7 @@ namespace Shared.CoreTest.PackFiles
         public void RenameFile_EmptyName_Throws()
         {
             var pfs = CreateServiceWithCaPack();
-            var container = PackFileContainer.CreatePackFile("Custom", "path");
+            var container = PackFileServiceTestHelper.CreatePackFile("Custom", "path");
             container.AddOrUpdateFile("folder\\file.txt", new PackFile("file.txt", new MemorySource([1])));
             pfs.AddContainer(container, true);
 
@@ -483,7 +483,7 @@ namespace Shared.CoreTest.PackFiles
         {
             var eventHub = new Mock<IGlobalEventHub>();
             var pfs = CreateServiceWithCaPack(eventHub);
-            var container = PackFileContainer.CreatePackFile("Custom", "path");
+            var container = PackFileServiceTestHelper.CreatePackFile("Custom", "path");
             container.AddOrUpdateFile("oldname\\file.txt", new PackFile("file.txt", new MemorySource([1])));
             pfs.AddContainer(container, true);
 
@@ -498,7 +498,7 @@ namespace Shared.CoreTest.PackFiles
         public void RenameDirectory_EmptyName_Throws()
         {
             var pfs = CreateServiceWithCaPack();
-            var container = PackFileContainer.CreatePackFile("Custom", "path");
+            var container = PackFileServiceTestHelper.CreatePackFile("Custom", "path");
             pfs.AddContainer(container, true);
 
             Assert.Throws<Exception>(() => pfs.RenameDirectory(container, "folder", ""));
@@ -517,7 +517,7 @@ namespace Shared.CoreTest.PackFiles
         public void FindFile_FindsAcrossContainers()
         {
             var pfs = CreateServiceWithCaPack();
-            var container = PackFileContainer.CreatePackFile("Custom", "path");
+            var container = PackFileServiceTestHelper.CreatePackFile("Custom", "path");
             container.AddOrUpdateFile("data\\file.txt", new PackFile("file.txt", new MemorySource([1, 2])));
             pfs.AddContainer(container, true);
 
@@ -538,11 +538,11 @@ namespace Shared.CoreTest.PackFiles
         public void FindFile_SpecificContainer_OnlySearchesThat()
         {
             var pfs = CreateServiceWithCaPack();
-            var container1 = PackFileContainer.CreatePackFile("Pack1", "path1");
+            var container1 = PackFileServiceTestHelper.CreatePackFile("Pack1", "path1");
             container1.AddOrUpdateFile("file.txt", new PackFile("file.txt", new MemorySource([1])));
             pfs.AddContainer(container1);
 
-            var container2 = PackFileContainer.CreatePackFile("Pack2", "path2");
+            var container2 = PackFileServiceTestHelper.CreatePackFile("Pack2", "path2");
             pfs.AddContainer(container2);
 
             var found = pfs.FindFile("file.txt", container2);
@@ -556,11 +556,11 @@ namespace Shared.CoreTest.PackFiles
         public void FindFile_LaterContainerTakesPriority()
         {
             var pfs = CreateServiceWithCaPack();
-            var container1 = PackFileContainer.CreatePackFile("Pack1", "path1");
+            var container1 = PackFileServiceTestHelper.CreatePackFile("Pack1", "path1");
             container1.AddOrUpdateFile("file.txt", new PackFile("file.txt", new MemorySource([1])));
             pfs.AddContainer(container1);
 
-            var container2 = PackFileContainer.CreatePackFile("Pack2", "path2");
+            var container2 = PackFileServiceTestHelper.CreatePackFile("Pack2", "path2");
             container2.AddOrUpdateFile("file.txt", new PackFile("file.txt", new MemorySource([2])));
             pfs.AddContainer(container2);
 
@@ -572,7 +572,7 @@ namespace Shared.CoreTest.PackFiles
         public void FindAllWithExtention_SearchesAllContainers()
         {
             var pfs = CreateServiceWithCaPack();
-            var container = PackFileContainer.CreatePackFile("Custom", "path");
+            var container = PackFileServiceTestHelper.CreatePackFile("Custom", "path");
             container.AddOrUpdateFile("a.txt", new PackFile("a.txt", new MemorySource([1])));
             container.AddOrUpdateFile("b.txt", new PackFile("b.txt", new MemorySource([2])));
             container.AddOrUpdateFile("c.bin", new PackFile("c.bin", new MemorySource([3])));
@@ -586,11 +586,11 @@ namespace Shared.CoreTest.PackFiles
         public void FindAllWithExtention_SpecificContainer()
         {
             var pfs = CreateServiceWithCaPack();
-            var container1 = PackFileContainer.CreatePackFile("Pack1", "path1");
+            var container1 = PackFileServiceTestHelper.CreatePackFile("Pack1", "path1");
             container1.AddOrUpdateFile("a.txt", new PackFile("a.txt", new MemorySource([1])));
             pfs.AddContainer(container1);
 
-            var container2 = PackFileContainer.CreatePackFile("Pack2", "path2");
+            var container2 = PackFileServiceTestHelper.CreatePackFile("Pack2", "path2");
             container2.AddOrUpdateFile("b.txt", new PackFile("b.txt", new MemorySource([2])));
             pfs.AddContainer(container2);
 
@@ -602,7 +602,7 @@ namespace Shared.CoreTest.PackFiles
         public void GetFullPath_ReturnsPath()
         {
             var pfs = CreateServiceWithCaPack();
-            var container = PackFileContainer.CreatePackFile("Custom", "path");
+            var container = PackFileServiceTestHelper.CreatePackFile("Custom", "path");
             container.AddOrUpdateFile("folder\\file.txt", new PackFile("file.txt", new MemorySource([1])));
             pfs.AddContainer(container, true);
 
@@ -615,12 +615,12 @@ namespace Shared.CoreTest.PackFiles
         static (PackFileService Pfs, PackFile VanillaFile, PackFile ModFile, IPackFileContainer Mod) CreateSameNameInTwoPacks()
         {
             var pfs = CreateService();
-            var ca = PackFileContainer.CreateCaPackFile("CaPack", "ca_path");
+            var ca = PackFileServiceTestHelper.CreateGamePack("CaPack", "ca_path");
             var vanillaFile = new PackFile("foo01.anim", new MemorySource([1]));
             ca.AddOrUpdateFile("animations\\skeletons\\foo01.anim", vanillaFile);
             pfs.AddContainer(ca);
 
-            var mod = PackFileContainer.CreatePackFile("Mod", "mod_path");
+            var mod = PackFileServiceTestHelper.CreatePackFile("Mod", "mod_path");
             var modFile = new PackFile("foo01.anim", new MemorySource([2]));
             mod.AddOrUpdateFile("variantmeshes\\foo\\tech\\foo01.anim", modFile);
             pfs.AddContainer(mod, true);
@@ -668,7 +668,7 @@ namespace Shared.CoreTest.PackFiles
         public void GetPackFileContainer_ReturnsCorrectContainer()
         {
             var pfs = CreateServiceWithCaPack();
-            var container = PackFileContainer.CreatePackFile("Custom", "path");
+            var container = PackFileServiceTestHelper.CreatePackFile("Custom", "path");
             container.AddOrUpdateFile("file.txt", new PackFile("file.txt", new MemorySource([1])));
             pfs.AddContainer(container, true);
 
@@ -692,7 +692,7 @@ namespace Shared.CoreTest.PackFiles
         {
             var eventHub = new Mock<IGlobalEventHub>();
             var pfs = CreateServiceWithCaPack(eventHub);
-            var container = PackFileContainer.CreatePackFile("Custom", "path");
+            var container = PackFileServiceTestHelper.CreatePackFile("Custom", "path");
             container.AddOrUpdateFile("file.txt", new PackFile("file.txt", new MemorySource([1, 2, 3])));
             pfs.AddContainer(container, true);
 
@@ -708,7 +708,7 @@ namespace Shared.CoreTest.PackFiles
         public void RenamingOrMovingOntoATakenPath_ThrowsAndChangesNothing()
         {
             var pfs = CreateServiceWithCaPack();
-            var container = PackFileContainer.CreatePackFile("Custom", "path");
+            var container = PackFileServiceTestHelper.CreatePackFile("Custom", "path");
             string[] paths = ["a\\1.txt", "a\\2.txt", "b\\1.txt", "root.txt"];
             foreach (var path in paths)
                 container.AddOrUpdateFile(path, new PackFile(Path.GetFileName(path), new MemorySource([1])));

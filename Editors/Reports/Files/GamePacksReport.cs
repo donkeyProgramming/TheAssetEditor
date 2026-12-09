@@ -11,20 +11,20 @@ using Shared.Core.Settings;
 
 namespace Editors.Reports.Files
 {
-    public class GenerateGamePacksReportCommand(GamePacksReportGenerator generator, ApplicationSettingsService settingsService) : IAeCommand
+    public class GenerateGamePacksReportCommand(GamePacksReportGenerator generator) : IAeCommand
     {
-        public void Execute() => generator.Create(settingsService.CurrentSettings.CurrentGame);
+        public void Execute() => generator.Create();
     }
 
-    public class GamePacksReportGenerator(IPackFileContainerLoader containerLoader)
+    public class GamePacksReportGenerator(IPackFileContainerLoader containerLoader, ApplicationSettingsService settingsService)
     {
         private readonly ILogger _logger = Logging.Create<GamePacksReportGenerator>();
         private readonly IPackFileContainerLoader _containerLoader = containerLoader;
 
-        public string Create(GameTypeEnum game)
+        public string Create()
         {
-            var gameName = GameInformationDatabase.GetGameById(game).DisplayName;
-            var container = _containerLoader.CreateFromGameEnum(PackFileContainerType.Database, game);
+            var gameName = settingsService.Game.DisplayName;
+            var container = _containerLoader.CreateFromGame(PackFileContainerType.Database);
             if (container == null)
                 throw new InvalidOperationException($"Unable to load pack files for {gameName} because no game directory is configured.");
 

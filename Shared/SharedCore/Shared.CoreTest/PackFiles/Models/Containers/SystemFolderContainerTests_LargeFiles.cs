@@ -7,6 +7,7 @@ using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
@@ -36,7 +37,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
         SystemFolderContainer Open()
         {
-            var factory = new SystemFolderContainerFactory(new FileSystemAccess(), () => Mock.Of<IFileSystemWatcher>(), _dialogs.Object, new LocalizationManager());
+            var factory = new SystemFolderContainerFactory(new FileSystemAccess(), () => Mock.Of<IFileSystemWatcher>(), PackFileServiceTestHelper.CreateSettings(), _dialogs.Object, new LocalizationManager());
             return (SystemFolderContainer)factory.Create(_tempDir);
         }
 

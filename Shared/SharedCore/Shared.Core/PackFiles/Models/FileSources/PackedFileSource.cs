@@ -15,6 +15,14 @@ namespace Shared.Core.PackFiles.Models.FileSources
 
         public bool HasChangedOnDisk => ExpectedStamp != null && ExpectedStamp != PackFileStamp.Read(FilePath);
 
+        public void EnsureGame(GameTypeEnum game)
+        {
+            var selectedGame = GameInformationDatabase.GetGameById(game);
+            var sourceGame = GameInformationDatabase.GetGameById(GameType);
+            if (GameType != game)
+                throw new InvalidOperationException($"The source uses {sourceGame.DisplayName}, but the selected game is {selectedGame.DisplayName}.");
+        }
+
         public void EnsureUnchanged()
         {
             if (HasChangedOnDisk)
@@ -45,8 +53,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
         // starts with its 4 byte uncompressed size. In PFH6, 7, and 8 files the uncompressed size is in the
         // pack's index instead, so the compressed data starts straight away. This uses the game's pack version,
         // which is PFH5 for Troy, so Troy's PFH6 mod packs correctly have the prefix.
-        private bool HasUncompressedSizePrefix => !GameInformationDatabase.Games.TryGetValue(Parent.GameType, out var game)
-            || game.PackFileVersion < PackFileVersion.PFH6;
+        private bool HasUncompressedSizePrefix => GameInformationDatabase.GetGameById(Parent.GameType).PackFileVersion < PackFileVersion.PFH6;
 
         public PackedFileSource(
             PackedFileSourceParent parent,
@@ -68,6 +75,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
 
         public byte[] ReadData()
         {
+            GameInformationDatabase.GetGameById(Parent.GameType);
             Parent.EnsureUnchanged();
             using var stream = File.Open(Parent.FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             return ReadData(stream);
@@ -75,6 +83,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
 
         public byte[] ReadData(Stream knownStream)
         {
+            GameInformationDatabase.GetGameById(Parent.GameType);
             var data = new byte[Size];
             knownStream.Seek(Offset, SeekOrigin.Begin);
             knownStream.ReadExactly(data, 0, (int)Size);
@@ -96,6 +105,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
         {
             byte[] data;
 
+            GameInformationDatabase.GetGameById(Parent.GameType);
             Parent.EnsureUnchanged();
             using (var stream = File.Open(Parent.FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
             {
@@ -128,6 +138,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
 
         public byte[] ReadDataWithoutDecompressing()
         {
+            GameInformationDatabase.GetGameById(Parent.GameType);
             var data = new byte[Size];
 
             Parent.EnsureUnchanged();

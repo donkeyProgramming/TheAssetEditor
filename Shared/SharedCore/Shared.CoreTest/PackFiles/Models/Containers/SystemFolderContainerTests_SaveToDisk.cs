@@ -8,6 +8,8 @@ using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
+using Shared.Core.Settings;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
@@ -54,8 +56,8 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             _fileSystemAccess.Setup(x => x.FileMove(It.IsAny<string>(), It.IsAny<string>()))
                 .Callback((string s, string d) => File.Move(s, d, overwrite: true));
 
-            _container = new SystemFolderContainer(_tempDir, _fileSystemAccess.Object);
-            _gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+            _container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess.Object);
+            _gameInfo = PackFileServiceTestHelper.PackGame;
         }
 
         [TearDown]
@@ -74,16 +76,17 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         public void SaveToDisk_GeneratesValidPackFile(GameTypeEnum game, PackFileVersion expectedPackFileVersion)
         {
             var outputPath = Path.Combine(_outputDir, "output.pack");
-            _gameInfo = GameInformationDatabase.GetGameById(game);
+            var gameInfo = GameInformationDatabase.GetGameById(game);
+            using var container = new SystemFolderContainer(_tempDir, game, _fileSystemAccess.Object);
 
-            _container.SaveToDisk(outputPath, false, _gameInfo);
+            container.SaveToDisk(outputPath, false, gameInfo);
 
             Assert.That(File.Exists(outputPath), Is.True);
 
             // Verify the .pack can be reloaded
             using var fileStream = File.OpenRead(outputPath);
             using var reader = new BinaryReader(fileStream);
-            var loaded = PackFileSerializerLoader.Load(outputPath, fileStream.Length, reader, new CaPackDuplicateFileResolver(), _gameInfo.Type);
+            var loaded = PackFileSerializerLoader.Load(outputPath, fileStream.Length, reader, new CaPackDuplicateFileResolver(), game);
 
             Assert.That(loaded.Header.Version, Is.EqualTo(expectedPackFileVersion));
             Assert.That(loaded.GetFileCount(), Is.EqualTo(5));
@@ -227,7 +230,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                         new FileSystemEventArgs(WatcherChangeTypes.Created, _tempDir, Path.GetFileName(d)));
                 });
 
-            var container = new SystemFolderContainer(_tempDir, _fileSystemAccess.Object, mockWatcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess.Object, mockWatcher.Object);
             try
             {
                 var initialCount = container.GetFileCount();

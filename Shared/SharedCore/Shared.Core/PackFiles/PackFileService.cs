@@ -8,6 +8,7 @@ using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
+using Shared.Core.Settings;
 
 namespace Shared.Core.PackFiles
 {
@@ -15,6 +16,7 @@ namespace Shared.Core.PackFiles
     {
         private readonly ILogger _logger = Logging.Create<PackFileService>();
         private readonly IGlobalEventHub? _globalEventHub;
+        private readonly ApplicationSettingsService _settingsService;
 
         private readonly List<IPackFileContainerInternal> _packFileContainers = [];
         private IWritablePackFileContainer? _packFileContainerSelectedForEdit;
@@ -26,16 +28,20 @@ namespace Shared.Core.PackFiles
         // Only tests turn this off, to open a pack without the game's own
         internal bool EnforceGameFilesMustBeLoaded { get; set; } = true;
 
-        public PackFileService(IGlobalEventHub? globalEventHub, IMessageDialogs messageDialogs)
+        public PackFileService(IGlobalEventHub? globalEventHub, IMessageDialogs messageDialogs, ApplicationSettingsService settingsService)
         {
             _globalEventHub = globalEventHub;
             _messageDialogs = messageDialogs;
+            _settingsService = settingsService;
         }
 
         internal static IPackFileContainerInternal CastContainer(IPackFileContainer container) => (IPackFileContainerInternal)container;
 
-        private static IWritablePackFileContainer RequireWritable(IPackFileContainer container, string action) =>
-            container is IWritablePackFileContainer { IsReadOnly: false } writable ? writable : throw new Exception($"Can not {action} readonly pack file");
+        private static IWritablePackFileContainer RequireWritable(IPackFileContainer container, string action, GameInformation game)
+        {
+            GameInformationDatabase.ValidateGame(game, container.PackFileSettings.GameVersion);
+            return container is IWritablePackFileContainer { IsReadOnly: false } writable ? writable : throw new Exception($"Can not {action} readonly pack file");
+        }
 
         public List<IPackFileContainer> GetAllPackfileContainers() => _packFileContainers.Cast<IPackFileContainer>().ToList();
 
@@ -67,6 +73,8 @@ namespace Shared.Core.PackFiles
         public IPackFileContainer? AddContainer(IPackFileContainer container, bool setToMainPackIfFirst = false)
         {
             var pf = CastContainer(container);
+            var game = _settingsService.Game;
+            GameInformationDatabase.ValidateGame(game, pf.PackFileSettings.GameVersion);
             if (EnforceGameFilesMustBeLoaded)
             {
                 var caPacksLoaded = _packFileContainers.Count(x => x.IsCaPackFile);
@@ -123,13 +131,16 @@ namespace Shared.Core.PackFiles
             }
         }
 
-        public IPackFileContainer CreateNewPackFileContainer(string name, PackFileVersion packFileVersion, PackFileCAType type, bool setEditablePack = false)
+        public IPackFileContainer CreateNewPackFileContainer(string name, PackFileCAType type, bool setEditablePack = false)
         {
             if (string.IsNullOrWhiteSpace(name))
                 throw new Exception("Name can not be empty");
 
+            var information = _settingsService.Game;
+            var packFileVersion = information.GetPackFileVersion(type);
             var versionString = PackFileVersionConverter.ToString(packFileVersion);
-            var newPackFile = PackFileContainer.CreatePackFile(name, null, packFileVersion);
+            var newPackFile = PackFileContainer.CreatePackFile(name, information.Type, null, packFileVersion);
+            newPackFile.Header.ByteMask = (int)type;
 
             _logger.Here().Information($"Creating new pack file container '{name}' with version '{versionString}' and type '{type}'");
             AddContainerInternal(newPackFile, setEditablePack);
@@ -139,7 +150,7 @@ namespace Shared.Core.PackFiles
 
         public void AddFilesToPack(IPackFileContainer container, List<NewPackFileEntry> newFiles)
         {
-            var pf = RequireWritable(container, "add files to");
+            var pf = RequireWritable(container, "add files to", _settingsService.Game);
 
             _logger.Here().Information($"Adding {newFiles.Count} file(s) to '{DescribeContainer(pf)}'");
             var replaced = new Dictionary<PackFile, PackFile>();
@@ -156,7 +167,8 @@ namespace Shared.Core.PackFiles
         public void CopyFileFromOtherPackFile(IPackFileContainer source, string path, IPackFileContainer target)
         {
             var sourceContainer = CastContainer(source);
-            var targetContainer = RequireWritable(target, "add files to");
+            GameInformationDatabase.GetGameById(source.PackFileSettings.GameVersion);
+            var targetContainer = RequireWritable(target, "add files to", _settingsService.Game);
             var lowerPath = PathNormalization.NormalizeFileName(path);
             var file = sourceContainer.FindFile(lowerPath);
             if (file != null)
@@ -182,7 +194,7 @@ namespace Shared.Core.PackFiles
 
         public void SetEditablePack(IPackFileContainer? pf)
         {
-            _packFileContainerSelectedForEdit = pf != null ? RequireWritable(pf, "edit") : null;
+            _packFileContainerSelectedForEdit = pf != null ? RequireWritable(pf, "edit", _settingsService.Game) : null;
             _logger.Here().Information($"Editable pack set to '{DescribeContainer(_packFileContainerSelectedForEdit)}'");
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerSetAsMainEditableEvent(pf));
         }
@@ -228,11 +240,13 @@ namespace Shared.Core.PackFiles
 
         public void ReloadPackContainer(IPackFileContainer pf)
         {
+            var game = _settingsService.Game;
+            GameInformationDatabase.ValidateGame(game, pf.PackFileSettings.GameVersion);
             if (CastContainer(pf) is not PackFileContainer container)
                 throw new InvalidOperationException($"Only packs opened from a .pack file can be reloaded ('{DescribeContainer(pf)}')");
 
             _logger.Here().Information($"Reloading '{DescribeContainer(container)}' from disk");
-            var keptUnsaved = container.ReloadFromDisk();
+            var keptUnsaved = container.ReloadFromDisk(game.Type);
             _logger.Here().Information($"Reloaded '{DescribeContainer(container)}': {container.GetFileCount()} files, {keptUnsaved.Count} unsaved AE edit(s) kept");
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerReloadedEvent(container, keptUnsaved));
         }
@@ -276,7 +290,7 @@ namespace Shared.Core.PackFiles
 
         public void DeleteFolder(IPackFileContainer pf, string folder)
         {
-            var container = RequireWritable(pf, "delete folder inside");
+            var container = RequireWritable(pf, "delete folder inside", _settingsService.Game);
 
             _logger.Here().Information($"Deleting folder '{folder}' from '{DescribeContainer(container)}'");
             var removed = container.DeleteFolder(folder);
@@ -285,7 +299,7 @@ namespace Shared.Core.PackFiles
 
         public void DeleteFile(IPackFileContainer pf, PackFile file)
         {
-            var container = RequireWritable(pf, "delete files inside");
+            var container = RequireWritable(pf, "delete files inside", _settingsService.Game);
 
             var path = container.GetFullPath(file);
             if (path == null)
@@ -301,7 +315,7 @@ namespace Shared.Core.PackFiles
 
         public void MoveFile(IPackFileContainer pf, PackFile file, string newFolderPath)
         {
-            var container = RequireWritable(pf, "move files inside");
+            var container = RequireWritable(pf, "move files inside", _settingsService.Game);
 
             var oldPath = container.GetFullPath(file) ?? throw new Exception($"Can't move '{file.Name}': it is not in '{DescribeContainer(container)}'");
             var newPath = JoinPath(newFolderPath, file.Name);
@@ -317,7 +331,7 @@ namespace Shared.Core.PackFiles
 
         public void RenameDirectory(IPackFileContainer pf, string currentNodeName, string newName)
         {
-            var container = RequireWritable(pf, "rename in");
+            var container = RequireWritable(pf, "rename in", _settingsService.Game);
 
             if (string.IsNullOrWhiteSpace(newName))
                 throw new Exception("Name can not be empty");
@@ -334,7 +348,7 @@ namespace Shared.Core.PackFiles
 
         public void RenameFile(IPackFileContainer pf, PackFile file, string newName)
         {
-            var container = RequireWritable(pf, "rename file in");
+            var container = RequireWritable(pf, "rename file in", _settingsService.Game);
 
             if (string.IsNullOrWhiteSpace(newName))
                 throw new Exception("Name can not be empty");
@@ -376,6 +390,8 @@ namespace Shared.Core.PackFiles
             var pf = _packFileContainerSelectedForEdit;
             if (pf == null)
                 throw new Exception("No editable pack file is set");
+            var game = _settingsService.Game;
+            GameInformationDatabase.ValidateGame(game, pf.PackFileSettings.GameVersion);
             if (pf.IsReadOnly)
                 throw new Exception("Can not save readonly pack file");
 
@@ -385,9 +401,10 @@ namespace Shared.Core.PackFiles
             _globalEventHub?.PublishGlobalEvent(new PackFileSavedEvent(file));
         }
 
-        public void SavePackContainer(IPackFileContainer pf, string path, bool createBackup, GameInformation gameInformation)
+        public void SavePackContainer(IPackFileContainer pf, string path, bool createBackup)
         {
-            var container = RequireWritable(pf, "save");
+            var gameInformation = _settingsService.Game;
+            var container = RequireWritable(pf, "save", gameInformation);
 
             _logger.Here().Information($"Saving pack file container '{DescribeContainer(container)}' to '{path}' (CreateBackup:{createBackup}, Game:{gameInformation.DisplayName})");
             container.SaveToDisk(path, createBackup, gameInformation);
