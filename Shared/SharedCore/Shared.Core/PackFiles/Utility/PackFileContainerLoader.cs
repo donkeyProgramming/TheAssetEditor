@@ -268,7 +268,7 @@ namespace Shared.Core.PackFiles.Utility
                 //var buildingMessage = string.Format(_localizationManager.Get("PackFileCache.BuildingCache"), gameName);
                 //var cacheDescription = _localizationManager.Get("PackFileCache.Description");
                 // Not an error: there is no cache yet, or the game was updated since it was built.
-                _messageDialogs.ShowDialogBox($"Building the file cache for {createdPackFileName}.\n\nThis happens the first time and after each game update, and can take a minute.");
+                _messageDialogs.ShowDialogBox($"Building the file cache for {createdPackFileName}.\n\nThis happens the first time and after each game update, and can take a minute.", "Building file cache");
             }
 
             using (_messageDialogs.ShowWaitCursor())
