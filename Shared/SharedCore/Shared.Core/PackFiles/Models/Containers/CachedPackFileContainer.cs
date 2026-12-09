@@ -19,7 +19,7 @@ namespace Shared.Core.PackFiles.Models.Containers
     internal class CachedPackFileContainer : IPackFileContainerInternal, IDisposable
     {
         private static readonly ILogger _logger = Logging.CreateStatic(typeof(CachedPackFileContainer));
-        private const int CurrentSchemaVersion = 7;
+        private const int CurrentSchemaVersion = 8;
 
         private CacheDbContext _db;
         private readonly DbContextOptions<CacheDbContext> _dbOptions;
@@ -82,7 +82,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         /// </summary>
         public void Save(string fingerprint, PackFileContainer source)
         {
-            var game = source.PackFileSettings.GameVersion;
+            var game = source.PackFileSettings.Game;
             GameInformationDatabase.GetGameById(game);
             foreach (var file in source.GetAllFiles().Values)
             {
@@ -109,14 +109,14 @@ namespace Shared.Core.PackFiles.Models.Containers
                 using (var cmd = connection.CreateCommand())
                 {
                     cmd.Transaction = transaction;
-                    cmd.CommandText = @"INSERT INTO CacheInfo (SchemaVersion, Fingerprint, ContainerName, SystemFilePath, SourcePackFilePaths, GameVersion)
-                                    VALUES ($schemaVersion, $fingerprint, $containerName, $systemFilePath, $sourcePackFilePaths, $gameVersion)";
+                    cmd.CommandText = @"INSERT INTO CacheInfo (SchemaVersion, Fingerprint, ContainerName, SystemFilePath, SourcePackFilePaths, Game)
+                                    VALUES ($schemaVersion, $fingerprint, $containerName, $systemFilePath, $sourcePackFilePaths, $game)";
                     cmd.Parameters.AddWithValue("$schemaVersion", CurrentSchemaVersion);
                     cmd.Parameters.AddWithValue("$fingerprint", fingerprint);
                     cmd.Parameters.AddWithValue("$containerName", source.Name);
                     cmd.Parameters.AddWithValue("$systemFilePath", source.SystemFilePath);
                     cmd.Parameters.AddWithValue("$sourcePackFilePaths", string.Join("|", source.SourcePackFilePaths));
-                    cmd.Parameters.AddWithValue("$gameVersion", (int)source.PackFileSettings.GameVersion);
+                    cmd.Parameters.AddWithValue("$game", source.PackFileSettings.Game.ToString());
                     cmd.ExecuteNonQuery();
                 }
 
@@ -177,7 +177,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             Name = source.Name;
             SystemFilePath = source.SystemFilePath ?? string.Empty;
             SourcePackFilePaths = new HashSet<string>(source.SourcePackFilePaths);
-            PackFileSettings.GameVersion = source.PackFileSettings.GameVersion;
+            PackFileSettings.Game = source.PackFileSettings.Game;
 
             // Recreate _db so this instance can be queried after Save()
             _db.Dispose();
@@ -239,13 +239,20 @@ namespace Shared.Core.PackFiles.Models.Containers
                 return null;
             }
 
-            GameInformationDatabase.GetGameById((Game)cacheInfo.GameVersion);
+            // The game is saved by name, so a game that no longer exists can't be read as a different one
+            if (Enum.TryParse<Game>(cacheInfo.Game, out var game) == false)
+            {
+                _logger.Here().Information($"Cache invalid - unrecognised game '{cacheInfo.Game}'");
+                return null;
+            }
+
+            GameInformationDatabase.GetGameById(game);
 
             var container = new CachedPackFileContainer(cacheInfo.ContainerName, dbOptions)
             {
                 SystemFilePath = cacheInfo.SystemFilePath,
             };
-            container.PackFileSettings.GameVersion = (Game)cacheInfo.GameVersion;
+            container.PackFileSettings.Game = game;
 
             if (!string.IsNullOrEmpty(cacheInfo.SourcePackFilePaths))
             {
@@ -299,13 +306,13 @@ namespace Shared.Core.PackFiles.Models.Containers
             string containerName,
             (string RelativePath, string FileName, long Offset, long Size, bool IsEncrypted, bool IsCompressed, CompressionFormat CompressionFormat, uint UncompressedSize)[] files,
             bool useInMemoryDb,
-            Game gameVersion,
+            Game game,
             string? dbFilePath = null,
             string systemFilePath = "",
             string? sourcePackFilePath = null)
         {
-            var source = PackFileContainer.CreateReadOnlyPackFile(containerName, gameVersion, systemFilePath);
-            var packParent = new PackedFileSourceParent { FilePath = sourcePackFilePath ?? @"c:\game\data\pack1.pack", Game = gameVersion };
+            var source = PackFileContainer.CreateReadOnlyPackFile(containerName, game, systemFilePath);
+            var packParent = new PackedFileSourceParent { FilePath = sourcePackFilePath ?? @"c:\game\data\pack1.pack", Game = game };
 
             if (sourcePackFilePath != null)
                 source.SourcePackFilePaths.Add(sourcePackFilePath);
@@ -489,7 +496,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             {
                 if (!parentCache.TryGetValue(entry.SourcePackFilePath, out var parent))
                 {
-                    parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath, Game = PackFileSettings.GameVersion };
+                    parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath, Game = PackFileSettings.Game };
                     parentCache[entry.SourcePackFilePath] = parent;
                 }
 
@@ -526,7 +533,7 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         private PackFile CreatePackFile(CachedFileEntity entry)
         {
-            var parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath, Game = PackFileSettings.GameVersion };
+            var parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath, Game = PackFileSettings.Game };
             var source = new PackedFileSource(
                 parent, entry.Offset, entry.Size,
                 entry.IsEncrypted, entry.IsCompressed,

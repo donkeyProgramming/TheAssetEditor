@@ -10,7 +10,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
     internal class CachedPackFileContainerTests_PackFileSettings
     {
         [Test]
-        public void CreateFromFileList_FileBackedCache_UsesDbPathAsSaveLocationAndPreservesGameVersion()
+        public void CreateFromFileList_FileBackedCache_UsesDbPathAsSaveLocationAndPreservesGame()
         {
             var dbFilePath = Path.Combine(Path.GetTempPath(), "CachedPackFileContainerTests_" + Guid.NewGuid().ToString("N") + ".db");
 
@@ -23,10 +23,10 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                     dbFilePath: dbFilePath,
                     systemFilePath: @"c:\game\data",
                     sourcePackFilePath: @"c:\game\data\pack1.pack",
-                    gameVersion: PackFileServiceTestHelper.PackGame.Game);
+                    game: PackFileServiceTestHelper.PackGame.Game);
 
                 Assert.That(container.PackFileSettings.SaveLocationPath, Is.EqualTo(dbFilePath));
-                Assert.That(container.PackFileSettings.GameVersion, Is.EqualTo(PackFileServiceTestHelper.PackGame.Game));
+                Assert.That(container.PackFileSettings.Game, Is.EqualTo(PackFileServiceTestHelper.PackGame.Game));
             }
             finally
             {
@@ -36,14 +36,14 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         }
 
         [Test]
-        public void GetAllFiles_ReturnsSourcesWhoseParentCarriesTheContainersGameVersion()
+        public void GetAllFiles_ReturnsSourcesWhoseParentCarriesTheContainersGame()
         {
             using var container = CachedPackFileContainer.CreateFromFileList(
                 "TestCache",
                 PackFileContainerTests_TestBase.TestFiles,
                 useInMemoryDb: true,
                 sourcePackFilePath: @"c:\game\data\pack1.pack",
-                gameVersion: Game.Warhammer);
+                game: Game.Warhammer);
 
             var files = container.GetAllFiles();
 

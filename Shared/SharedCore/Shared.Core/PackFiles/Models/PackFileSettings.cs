@@ -18,7 +18,7 @@ namespace Shared.Core.PackFiles.Models
         };
 
         private string? _saveLocationPath;
-        private Game _gameVersion = Game.Unknown;
+        private Game _game = Game.Unknown;
         private bool _enablePackFileCorruptionDetection;
         private ObservableCollection<string> _ignoredFilesWhenSerializing = new();
 
@@ -42,16 +42,15 @@ namespace Shared.Core.PackFiles.Models
             }
         }
 
-        [JsonConverter(typeof(GameVersionJsonConverter))]
-        public Game GameVersion
+        public Game Game
         {
-            get => _gameVersion;
+            get => _game;
             set
             {
-                if (_gameVersion == value)
+                if (_game == value)
                     return;
 
-                _gameVersion = value;
+                _game = value;
             }
         }
 
@@ -115,7 +114,7 @@ namespace Shared.Core.PackFiles.Models
             {
                 SaveLocationPath = SaveLocationPath,
                 EnablePackFileCorruptionDetection = EnablePackFileCorruptionDetection,
-                GameVersion = GameVersion,
+                Game = Game,
                 IgnoredFilesWhenSerializing = new ObservableCollection<string>(NormalizeIgnoredFiles(IgnoredFilesWhenSerializing)),
                 ExcludedPaths = [.. ExcludedPaths]
             };
@@ -128,7 +127,7 @@ namespace Shared.Core.PackFiles.Models
         {
             SaveLocationPath = settings.SaveLocationPath;
             EnablePackFileCorruptionDetection = settings.EnablePackFileCorruptionDetection;
-            GameVersion = settings.GameVersion;
+            Game = settings.Game;
             IgnoredFilesWhenSerializing = new ObservableCollection<string>(NormalizeIgnoredFiles(settings.IgnoredFilesWhenSerializing));
             ExcludedPaths = [.. settings.ExcludedPaths ?? []];
         }
@@ -138,23 +137,21 @@ namespace Shared.Core.PackFiles.Models
             var settingsBytes = fileSystemAccess.FileReadAllBytes(path);
             var json = Encoding.UTF8.GetString(settingsBytes);
             var settings = JsonSerializer.Deserialize<PackFileSettings>(json, JsonOptions);
-            if (settings == null || !string.IsNullOrWhiteSpace(settings.SaveLocationPath))
-                return settings;
+            if (settings == null)
+                return null;
 
             using var document = JsonDocument.Parse(json);
-            if (document.RootElement.TryGetProperty("OutputPackFilePath", out var legacyOutputPath) && legacyOutputPath.ValueKind == JsonValueKind.String)
+            var root = document.RootElement;
+
+            // Projects saved before the game was saved as Game, where older versions could save it as null
+            if (root.TryGetProperty(nameof(Game), out _) == false && root.TryGetProperty("GameVersion", out var legacyGame) && legacyGame.ValueKind != JsonValueKind.Null)
+                settings.Game = legacyGame.Deserialize<Game>(JsonOptions);
+
+            if (string.IsNullOrWhiteSpace(settings.SaveLocationPath)
+                && root.TryGetProperty("OutputPackFilePath", out var legacyOutputPath) && legacyOutputPath.ValueKind == JsonValueKind.String)
                 settings.SaveLocationPath = legacyOutputPath.GetString();
 
             return settings;
-        }
-
-        private sealed class GameVersionJsonConverter : JsonConverter<Game>
-        {
-            public override Game Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-                reader.TokenType == JsonTokenType.Null ? Game.Unknown : JsonSerializer.Deserialize<Game>(ref reader, options);
-
-            public override void Write(Utf8JsonWriter writer, Game value, JsonSerializerOptions options) =>
-                JsonSerializer.Serialize(writer, value, options);
         }
 
         private static List<string> NormalizeIgnoredFiles(IEnumerable<string>? ignoredFiles)

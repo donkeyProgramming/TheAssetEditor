@@ -39,7 +39,7 @@ namespace Shared.Core.PackFiles
 
         private static IWritablePackFileContainer RequireWritable(IPackFileContainer container, string action, GameInformation game)
         {
-            GameInformationDatabase.ValidateGame(game, container.PackFileSettings.GameVersion);
+            GameInformationDatabase.ValidateGame(game, container.PackFileSettings.Game);
             return container is IWritablePackFileContainer { IsReadOnly: false } writable ? writable : throw new Exception($"Can not {action} readonly pack file");
         }
 
@@ -51,7 +51,7 @@ namespace Shared.Core.PackFiles
         private IEnumerable<IPackFileContainerInternal> GetContainersForActiveGame()
         {
             var game = _settingsService.CurrentSettings.CurrentGame;
-            return _packFileContainers.Where(container => container.PackFileSettings.GameVersion == game);
+            return _packFileContainers.Where(container => container.PackFileSettings.Game == game);
         }
 
         public bool IsPackFileLoaded(string packFilePath)
@@ -85,14 +85,14 @@ namespace Shared.Core.PackFiles
 
             GameInformation gameInformation;
             if (pf.IsCaPackFile && pf.IsReadOnly)
-                gameInformation = GameInformationDatabase.GetGameById(pf.PackFileSettings.GameVersion);
+                gameInformation = GameInformationDatabase.GetGameById(pf.PackFileSettings.Game);
             else
                 gameInformation = _settingsService.GameInformation;
 
-            GameInformationDatabase.ValidateGame(gameInformation, pf.PackFileSettings.GameVersion);
+            GameInformationDatabase.ValidateGame(gameInformation, pf.PackFileSettings.Game);
             if (EnforceGameFilesMustBeLoaded)
             {
-                var caPacksLoaded = _packFileContainers.Count(x => x.IsCaPackFile && x.PackFileSettings.GameVersion == gameInformation.Game);
+                var caPacksLoaded = _packFileContainers.Count(x => x.IsCaPackFile && x.PackFileSettings.Game == gameInformation.Game);
                 if (caPacksLoaded == 0 && pf.IsCaPackFile == false)
                 {
                     _logger.Here().Warning($"Rejected loading pack file '{DescribeContainer(pf)}' because no CA pack files are loaded yet");
@@ -182,7 +182,7 @@ namespace Shared.Core.PackFiles
         public void CopyFileFromOtherPackFile(IPackFileContainer source, string path, IPackFileContainer target)
         {
             var sourceContainer = CastContainer(source);
-            GameInformationDatabase.GetGameById(source.PackFileSettings.GameVersion);
+            GameInformationDatabase.GetGameById(source.PackFileSettings.Game);
             var targetContainer = RequireWritable(target, "add files to", _settingsService.GameInformation);
             var lowerPath = PathNormalization.NormalizeFileName(path);
             var file = sourceContainer.FindFile(lowerPath);
@@ -256,7 +256,7 @@ namespace Shared.Core.PackFiles
         public void ReloadPackContainer(IPackFileContainer pf)
         {
             var gameInformation = _settingsService.GameInformation;
-            GameInformationDatabase.ValidateGame(gameInformation, pf.PackFileSettings.GameVersion);
+            GameInformationDatabase.ValidateGame(gameInformation, pf.PackFileSettings.Game);
             if (CastContainer(pf) is not PackFileContainer container)
                 throw new InvalidOperationException($"Only packs opened from a .pack file can be reloaded ('{DescribeContainer(pf)}')");
 
@@ -406,7 +406,7 @@ namespace Shared.Core.PackFiles
             if (pf == null)
                 throw new Exception("No editable pack file is set");
             var gameInformation = _settingsService.GameInformation;
-            GameInformationDatabase.ValidateGame(gameInformation, pf.PackFileSettings.GameVersion);
+            GameInformationDatabase.ValidateGame(gameInformation, pf.PackFileSettings.Game);
             if (pf.IsReadOnly)
                 throw new Exception("Can not save readonly pack file");
 
@@ -458,7 +458,7 @@ namespace Shared.Core.PackFiles
                 for (var i = _packFileContainers.Count - 1; i >= 0; i--)
                 {
                     var candidate = _packFileContainers[i];
-                    if (candidate.PackFileSettings.GameVersion != activeGame)
+                    if (candidate.PackFileSettings.Game != activeGame)
                         continue;
 
                     var result = candidate.FindFile(path);

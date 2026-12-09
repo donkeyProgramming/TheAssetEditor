@@ -61,9 +61,9 @@ namespace Shared.Core.PackFiles.Models.Containers
             PackFileSettings.SerializeToDisk = true;
 
             LoadProjectSettingsFromDisk();
-            if (PackFileSettings.GameVersion != Game.Unknown)
-                GameInformationDatabase.ValidateGame(gameInformation, PackFileSettings.GameVersion);
-            PackFileSettings.GameVersion = game;
+            if (PackFileSettings.Game != Game.Unknown)
+                GameInformationDatabase.ValidateGame(gameInformation, PackFileSettings.Game);
+            PackFileSettings.Game = game;
             EnsureProjectSettingsFileIsIgnored();
             SaveSettings();
 
@@ -390,7 +390,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             ValidateSaveLocation(path);
 
             var effectiveGameInformation = GameInformationDatabase.GetGameById(gameInformation.Game);
-            GameInformationDatabase.ValidateGame(effectiveGameInformation, PackFileSettings.GameVersion);
+            GameInformationDatabase.ValidateGame(effectiveGameInformation, PackFileSettings.Game);
 
             if (_fileSystemAccess.FileExists(path) && DirectoryHelper.IsFileLocked(path))
                 throw new IOException($"Cannot access {path} because another process has locked it.");

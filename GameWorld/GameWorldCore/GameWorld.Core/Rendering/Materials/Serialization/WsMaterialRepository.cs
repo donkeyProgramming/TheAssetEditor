@@ -94,7 +94,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
                 return true;
 
             // Game packs carry their game when AE loads them, so another game's (File > Open ... packs) don't count
-            var game = container.PackFileSettings.GameVersion;
+            var game = container.PackFileSettings.Game;
             return container.IsCaPackFile && (game == null || _targetGame == null || game == _targetGame);
         }
 

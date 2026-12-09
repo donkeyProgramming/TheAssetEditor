@@ -46,7 +46,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             Name = name;
             var versionStr = PackFileVersionConverter.ToString(version);
             Header = new PFHeader(versionStr, PackFileCAType.MOD);
-            PackFileSettings.GameVersion = game;
+            PackFileSettings.Game = game;
         }
 
         public void SaveSettings()
@@ -97,7 +97,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             var unsavedPaths = unsaved.Select(x => x.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             var gameInformation = GameInformationDatabase.GetGameById(game);
-            GameInformationDatabase.ValidateGame(gameInformation, PackFileSettings.GameVersion);
+            GameInformationDatabase.ValidateGame(gameInformation, PackFileSettings.Game);
 
             PackFileContainer fresh;
             using (var stream = File.OpenRead(SystemFilePath))
@@ -349,7 +349,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         public virtual void SaveToDisk(string path, bool createBackup, GameInformation gameInformation)
         {
             var effectiveGameInformation = GameInformationDatabase.GetGameById(gameInformation.Game);
-            GameInformationDatabase.ValidateGame(effectiveGameInformation, PackFileSettings.GameVersion);
+            GameInformationDatabase.ValidateGame(effectiveGameInformation, PackFileSettings.Game);
 
             var targetPackFileVersion = effectiveGameInformation.GetPackFileVersion(Header.PackFileType);
             if (Header.Version != targetPackFileVersion)

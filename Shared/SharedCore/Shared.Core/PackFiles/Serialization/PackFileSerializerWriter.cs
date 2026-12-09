@@ -37,7 +37,7 @@ namespace Shared.Core.PackFiles.Serialization
         public static IReadOnlyList<PackFileSourceUpdate> SaveToByteArray(string outputFileName, PackFileContainer container, BinaryWriter writer, GameInformation currentGameInformation)
         {
             GameInformationDatabase.GetGameById(currentGameInformation.Game);
-            GameInformationDatabase.ValidateGame(currentGameInformation, container.PackFileSettings.GameVersion);
+            GameInformationDatabase.ValidateGame(currentGameInformation, container.PackFileSettings.Game);
             var stopWatch = Stopwatch.StartNew();
 
             var ignoredFilePaths = container.PackFileSettings.IgnoredFilesWhenSerializing

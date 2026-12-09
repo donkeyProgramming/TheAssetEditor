@@ -81,7 +81,7 @@ namespace AssetEditor.ViewModels
                     new GamePathItem(standardDialogs, localizationManager)
                     {
                         GameName = $"{gameInformation.DisplayName}",
-                        GameType = gameInformation.Game,
+                        Game = gameInformation.Game,
                         Path = _settingsService.CurrentSettings.GameDirectories.FirstOrDefault(x => x.Game == gameInformation.Game)?.Path
                     });
             }
@@ -108,7 +108,7 @@ namespace AssetEditor.ViewModels
             PluginList.ApplyTo(_settingsService.CurrentSettings);
 
             foreach (var item in GameDirectores)
-                _settingsService.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(item.GameType, item.Path));
+                _settingsService.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(item.Game, item.Path));
            
             _localizationManager.LoadLanguage(SelectedLanguage);
             _settingsService.Save();
@@ -118,7 +118,7 @@ namespace AssetEditor.ViewModels
 
     class GamePathItem : NotifyPropertyChangedImpl
     {
-        public Game GameType { get; set; }
+        public Game Game { get; set; }
 
         string _gameName;
         public string GameName { get => _gameName; set => SetAndNotify(ref _gameName, value); }

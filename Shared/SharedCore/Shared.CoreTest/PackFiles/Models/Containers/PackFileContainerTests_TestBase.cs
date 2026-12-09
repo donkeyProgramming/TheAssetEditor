@@ -50,7 +50,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         {
             if (_containerType == typeof(CachedPackFileContainer))
             {
-                _container = CachedPackFileContainer.CreateFromFileList("TestCache", TestFiles, useInMemoryDb: true, systemFilePath: @"c:\game\data", sourcePackFilePath: @"c:\game\data\pack1.pack", gameVersion: PackFileServiceTestHelper.PackGame.Game);
+                _container = CachedPackFileContainer.CreateFromFileList("TestCache", TestFiles, useInMemoryDb: true, systemFilePath: @"c:\game\data", sourcePackFilePath: @"c:\game\data\pack1.pack", game: PackFileServiceTestHelper.PackGame.Game);
             }
             else if (_containerType == typeof(SystemFolderContainer))
             {

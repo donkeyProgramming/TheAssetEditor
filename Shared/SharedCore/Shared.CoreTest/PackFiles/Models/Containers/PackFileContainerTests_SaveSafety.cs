@@ -71,7 +71,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             using var project = new SystemFolderContainer(folder, Game.Warhammer3, new Shared.Core.Services.FileSystemAccess());
             var service = PackFileServiceTestHelper.Create(settingsService: new ApplicationSettingsService(Game.Warhammer3));
             service.SetEditablePack(project);
-            project.PackFileSettings.GameVersion = Game.Warhammer2;
+            project.PackFileSettings.Game = Game.Warhammer2;
 
             Assert.Throws<InvalidOperationException>(() => service.SaveFile(project.FindFile("file.txt")!, Encoding.ASCII.GetBytes("AFTER")));
             Assert.That(File.ReadAllText(path), Is.EqualTo("BEFORE"));
@@ -209,7 +209,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             Assert.That(File.Exists(outputPath), Is.False);
             Assert.That(File.Exists(outputPath + "_temp"), Is.False);
             Assert.That(File.ReadAllBytes(_packPath), Is.EqualTo(original));
-            Assert.That(pack.PackFileSettings.GameVersion, Is.EqualTo(Game.Warhammer3));
+            Assert.That(pack.PackFileSettings.Game, Is.EqualTo(Game.Warhammer3));
         }
 
         [TestCase(CompressionFormat.Lzma1)]

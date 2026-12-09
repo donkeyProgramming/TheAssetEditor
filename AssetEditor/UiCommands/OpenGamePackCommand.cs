@@ -48,7 +48,7 @@ namespace AssetEditor.UiCommands
             }
 
             var isAlreadyLoaded = _packFileService.GetAllPackfileContainers()
-                .Any(container => container.IsCaPackFile && container.PackFileSettings.GameVersion == gameInformation.Game);
+                .Any(container => container.IsCaPackFile && container.PackFileSettings.Game == gameInformation.Game);
             if (isAlreadyLoaded)
             {
                 ShowError("OpenGamePackCommand.AlreadyLoaded", gameInformation.DisplayName);

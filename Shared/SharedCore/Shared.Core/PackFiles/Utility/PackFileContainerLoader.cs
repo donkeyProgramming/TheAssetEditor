@@ -269,7 +269,7 @@ namespace Shared.Core.PackFiles.Utility
                 cacheFilePath = _packFileContainerCacheHelper.GetCacheFilePath(cachePrefix, fingerprint);
 
                 var cached = _packFileContainerCacheHelper.TryLoadFromCache(cacheFilePath, fingerprint);
-                if (cached != null && cached.PackFileSettings.GameVersion == game)
+                if (cached != null && cached.PackFileSettings.Game == game)
                     return cached;
                 cached?.Dispose();
                 cached?.Dispose();

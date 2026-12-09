@@ -660,7 +660,7 @@ public class GltfImporterAtomicImportTests
                 Assert.That(destination.FileList.Keys.Count(path => path.EndsWith(".anim")), Is.EqualTo(2));
             });
             Assert.That(packWrites, Is.EqualTo(1));
-            Assert.That(destination.PackFileSettings.GameVersion, Is.EqualTo(PackFileServiceTestHelper.PackGame.Game));
+            Assert.That(destination.PackFileSettings.Game, Is.EqualTo(PackFileServiceTestHelper.PackGame.Game));
         }
         finally
         {

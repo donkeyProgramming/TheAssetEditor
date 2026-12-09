@@ -293,7 +293,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
         }
 
         private readonly record struct TextureCacheKey(
-            Game GameType,
+            Game Game,
             TextureType TextureType,
             bool ShouldConvert,
             float AlphaThreshold,

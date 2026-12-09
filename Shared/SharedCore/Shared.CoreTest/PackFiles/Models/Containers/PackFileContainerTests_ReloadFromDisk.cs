@@ -56,7 +56,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             WritePack(("a.txt", "A2"), ("b.txt", "B2"), ("d.txt", "D"));
             Assert.That(pack.HasChangedOnDisk(), Is.True);
 
-            var kept = pack.ReloadFromDisk(pack.PackFileSettings.GameVersion);
+            var kept = pack.ReloadFromDisk(pack.PackFileSettings.Game);
 
             Assert.That(pack.HasChangedOnDisk(), Is.False);
             Assert.That(ReadText(pack, @"folder\a.txt"), Is.EqualTo("AE EDIT"));
@@ -75,7 +75,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             pack.SaveFileData(pack.FindFile(@"folder\a.txt")!, System.Text.Encoding.ASCII.GetBytes("AE EDIT"));
             WritePack(("a.txt", "A2"), ("b.txt", "B2"), ("d.txt", "D"));
 
-            pack.ReloadFromDisk(pack.PackFileSettings.GameVersion);
+            pack.ReloadFromDisk(pack.PackFileSettings.Game);
             PackFileServiceTestHelper.SavePack(pack, _packPath);
 
             var saved = PackFileServiceTestHelper.LoadPack(_packPath);
@@ -120,7 +120,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             pack.RenameFile(pack.FindFile(@"folder\b.txt")!, "renamed.txt");
             Assert.That(pfs.HasUnsavedChanges(pack), Is.True);
             File.SetLastWriteTimeUtc(_packPath, DateTime.UtcNow.AddMinutes(++_saves));
-            pack.ReloadFromDisk(pack.PackFileSettings.GameVersion);
+            pack.ReloadFromDisk(pack.PackFileSettings.Game);
             Assert.That(pfs.HasUnsavedChanges(pack), Is.False);
         }
 

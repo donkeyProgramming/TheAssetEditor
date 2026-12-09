@@ -72,7 +72,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
         public void Save_UnknownGame_ThrowsWithoutCreatingACache()
         {
             var source = PackFileServiceTestHelper.CreatePackFile("test");
-            source.PackFileSettings.GameVersion = Game.Unknown;
+            source.PackFileSettings.Game = Game.Unknown;
             using var cache = new CachedPackFileContainer("test", _dbFilePath);
 
             Assert.Throws<InvalidOperationException>(() => cache.Save("invalid", source));
@@ -87,11 +87,26 @@ namespace Shared.CoreTest.PackFiles.Serialization
             SaveCache("valid", source, options);
             using (var database = new CacheDbContext(options))
             {
-                database.CacheInfo.Single().GameVersion = (int)Game.Unknown;
+                database.CacheInfo.Single().Game = nameof(Game.Unknown);
                 database.SaveChanges();
             }
 
             Assert.Throws<InvalidOperationException>(() => CachedPackFileContainer.CreateFromFingerPrint(options, "valid"));
+        }
+
+        [Test]
+        public void Load_UnrecognisedRecordedGame_IsInvalid()
+        {
+            var options = CreateTestDbOptions();
+            var source = PackFileServiceTestHelper.CreatePackFile("test", "source.pack");
+            SaveCache("valid", source, options);
+            using (var database = new CacheDbContext(options))
+            {
+                database.CacheInfo.Single().Game = "NotAGame";
+                database.SaveChanges();
+            }
+
+            Assert.That(CachedPackFileContainer.CreateFromFingerPrint(options, "valid"), Is.Null);
         }
 
         [Test]

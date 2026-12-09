@@ -124,7 +124,7 @@ public class GltfExportImportRoundTripTests
     }
 
     static GltfImporterSettings Settings(string glbPath, PackFileContainer destination) =>
-        new(glbPath, "models", destination, destination.PackFileSettings.GameVersion, true, false, false, false, false, 20);
+        new(glbPath, "models", destination, destination.PackFileSettings.Game, true, false, false, false, false, 20);
 
     static RmvFile ReadImportedRmv(PackFileContainer destination)
     {

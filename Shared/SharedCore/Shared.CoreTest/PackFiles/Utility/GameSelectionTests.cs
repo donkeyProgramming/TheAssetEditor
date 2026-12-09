@@ -63,7 +63,7 @@ namespace Shared.CoreTest.PackFiles.Utility
 
             Assert.Throws<InvalidOperationException>(() => PackFileSerializerWriter.SaveToByteArray("unused.pack", container, writer, game));
             Assert.That(stream.Length, Is.Zero);
-            Assert.That(container.PackFileSettings.GameVersion, Is.EqualTo(Game.Warhammer3));
+            Assert.That(container.PackFileSettings.Game, Is.EqualTo(Game.Warhammer3));
         }
 
         [TestCase(Game.Unknown)]
@@ -83,7 +83,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         {
             var container = PackFileContainer.CreatePackFile("test", game);
 
-            Assert.That(container.PackFileSettings.GameVersion, Is.EqualTo(game));
+            Assert.That(container.PackFileSettings.Game, Is.EqualTo(game));
             Assert.That(container.Header.Version, Is.EqualTo(version));
         }
 
@@ -91,9 +91,9 @@ namespace Shared.CoreTest.PackFiles.Utility
         public void ValidateGame_DifferentGame_ThrowsWithoutChangingTheRecordedGame()
         {
             var settings = new PackFileSettings();
-            settings.GameVersion = Game.Warhammer3;
-            Assert.Throws<InvalidOperationException>(() => GameInformationDatabase.ValidateGame(GameInformationDatabase.GetGameById(Game.Warhammer2), settings.GameVersion));
-            Assert.That(settings.GameVersion, Is.EqualTo(Game.Warhammer3));
+            settings.Game = Game.Warhammer3;
+            Assert.Throws<InvalidOperationException>(() => GameInformationDatabase.ValidateGame(GameInformationDatabase.GetGameById(Game.Warhammer2), settings.Game));
+            Assert.That(settings.Game, Is.EqualTo(Game.Warhammer3));
         }
 
         [TestCase(Game.Unknown)]
@@ -132,7 +132,7 @@ namespace Shared.CoreTest.PackFiles.Utility
 
             Assert.Throws<InvalidOperationException>(() => service.AddContainer(container));
             Assert.That(service.GetAllPackfileContainers(), Is.Empty);
-            Assert.That(container.PackFileSettings.GameVersion, Is.EqualTo(Game.Warhammer2));
+            Assert.That(container.PackFileSettings.Game, Is.EqualTo(Game.Warhammer2));
         }
 
         [TestCase(Game.Attila, "pfh4_32_bit_keystream.pack", PackFileContainerType.Normal)]
@@ -165,7 +165,7 @@ namespace Shared.CoreTest.PackFiles.Utility
                     // Only another game's packs are loaded here, which on its own would refuse the active game's project
                     var service = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false, settingsService: settings);
                     Assert.That(service.AddContainer(gameFiles), Is.SameAs(gameFiles));
-                    Assert.That(gameFiles.PackFileSettings.GameVersion, Is.EqualTo(otherGame));
+                    Assert.That(gameFiles.PackFileSettings.Game, Is.EqualTo(otherGame));
                     var projectPath = Path.Combine(directory, "project");
                     Directory.CreateDirectory(projectPath);
                     using var project = new SystemFolderContainer(projectPath, Game.Warhammer3, new FileSystemAccess());
@@ -201,11 +201,11 @@ namespace Shared.CoreTest.PackFiles.Utility
             var service = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false, settingsService: new ApplicationSettingsService(Game.Warhammer3));
             // As a pack whose settings record no game would be
             var container = PackFileContainer.CreatePackFile("unassigned", Game.Warhammer3);
-            container.PackFileSettings.GameVersion = Game.Unknown;
+            container.PackFileSettings.Game = Game.Unknown;
             container.IsCaPackFile = isCaPackFile;
 
             Assert.Throws<InvalidOperationException>(() => service.AddContainer(container));
-            Assert.That(container.PackFileSettings.GameVersion, Is.EqualTo(Game.Unknown));
+            Assert.That(container.PackFileSettings.Game, Is.EqualTo(Game.Unknown));
             Assert.That(service.GetAllPackfileContainers(), Is.Empty);
         }
 
@@ -224,7 +224,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         {
             // As a pack whose settings record no game would be
             var container = PackFileContainer.CreatePackFile("unassigned", Game.Warhammer3);
-            container.PackFileSettings.GameVersion = Game.Unknown;
+            container.PackFileSettings.Game = Game.Unknown;
             using var stream = new MemoryStream();
             using var writer = new BinaryWriter(stream);
             var gameInformation = GameInformationDatabase.GetGameById(Game.Warhammer3);
@@ -241,7 +241,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             var container = PackFileContainer.CreatePackFile("test", Game.Warhammer3);
             Assert.Throws<InvalidOperationException>(() => service.AddContainer(container));
             Assert.That(service.GetAllPackfileContainers(), Is.Empty);
-            Assert.That(container.PackFileSettings.GameVersion, Is.EqualTo(Game.Warhammer3));
+            Assert.That(container.PackFileSettings.Game, Is.EqualTo(Game.Warhammer3));
         }
 
         [TestCase(PackFileCAType.MOD, PackFileVersion.PFH6)]
@@ -250,7 +250,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         {
             var service = PackFileServiceTestHelper.Create(settingsService: new ApplicationSettingsService(Game.Troy));
             var container = (PackFileContainer)service.CreateNewPackFileContainer("test", type);
-            Assert.That(container.PackFileSettings.GameVersion, Is.EqualTo(Game.Troy));
+            Assert.That(container.PackFileSettings.Game, Is.EqualTo(Game.Troy));
             Assert.That(container.Header.Version, Is.EqualTo(version));
             Assert.That(container.Header.PackFileType, Is.EqualTo(type));
         }
@@ -276,7 +276,7 @@ namespace Shared.CoreTest.PackFiles.Utility
                 Assert.Throws<InvalidOperationException>(() => service.SavePackContainer(pack, path, createBackup: false));
                 Assert.That(file.DataSource.ReadData(), Is.EqualTo("original"u8.ToArray()));
                 Assert.That(File.ReadAllBytes(path), Is.EqualTo(originalBytes));
-                Assert.That(pack.PackFileSettings.GameVersion, Is.EqualTo(Game.Warhammer3));
+                Assert.That(pack.PackFileSettings.Game, Is.EqualTo(Game.Warhammer3));
             }
             finally
             {
@@ -319,14 +319,14 @@ namespace Shared.CoreTest.PackFiles.Utility
             {
                 var settingsPath = Path.Combine(folder, "aeproject.json");
                 if (writeUnknownGame)
-                    File.WriteAllText(settingsPath, JsonSerializer.Serialize(new { GameVersion = Game.Unknown }));
+                    File.WriteAllText(settingsPath, """{ "Game": "Unknown" }""");
 
                 var game = PackFileServiceTestHelper.PackGame.Game;
                 using var project = new SystemFolderContainer(folder, game, new FileSystemAccess());
 
-                Assert.That(project.PackFileSettings.GameVersion, Is.EqualTo(game));
+                Assert.That(project.PackFileSettings.Game, Is.EqualTo(game));
                 using var saved = JsonDocument.Parse(File.ReadAllText(settingsPath));
-                Assert.That(saved.RootElement.GetProperty("GameVersion").GetString(), Is.EqualTo(game.ToString()));
+                Assert.That(saved.RootElement.GetProperty(nameof(PackFileSettings.Game)).GetString(), Is.EqualTo(game.ToString()));
             }
             finally
             {
@@ -343,15 +343,18 @@ namespace Shared.CoreTest.PackFiles.Utility
             fileSystem.VerifyNoOtherCalls();
         }
 
-        [TestCase("Warhammer2")]
-        [TestCase("NotAGame")]
-        public void OpenProject_InvalidOrDifferentRecordedGame_ThrowsBeforeWritingSettings(string recordedGame)
+        // GameVersion is the key projects were saved with before Game
+        [TestCase("Game", "Warhammer2")]
+        [TestCase("Game", "NotAGame")]
+        [TestCase("GameVersion", "Warhammer2")]
+        [TestCase("GameVersion", "NotAGame")]
+        public void OpenProject_InvalidOrDifferentRecordedGame_ThrowsBeforeWritingSettings(string key, string recordedGame)
         {
             var fileSystem = new Mock<IFileSystemAccess>();
             fileSystem.Setup(x => x.DirectoryExists(@"c:\project")).Returns(true);
             fileSystem.Setup(x => x.FileExists(@"c:\project\aeproject.json")).Returns(true);
             fileSystem.Setup(x => x.FileReadAllBytes(@"c:\project\aeproject.json"))
-                .Returns(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { GameVersion = recordedGame })));
+                .Returns(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new Dictionary<string, string> { [key] = recordedGame })));
 
             var watcher = new Mock<IFileSystemWatcher>();
             var factory = new SystemFolderContainerFactory(fileSystem.Object, () => watcher.Object, new ApplicationSettingsService(Game.Warhammer3), new FailingMessageDialogs(), new LocalizationManager());

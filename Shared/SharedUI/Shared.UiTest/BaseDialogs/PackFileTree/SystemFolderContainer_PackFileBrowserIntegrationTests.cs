@@ -499,7 +499,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             // Load the saved pack and verify
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), _container.PackFileSettings.GameVersion);
+            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), _container.PackFileSettings.Game);
 
             Assert.That(loaded.GetFileCount(), Is.EqualTo(3));
             Assert.That(loaded.FindFile(@"animations\idle.anim"), Is.Not.Null);
