@@ -85,6 +85,8 @@ namespace AssetEditor
             var settingsService = _serviceProvider.GetRequiredService<ApplicationSettingsService>();
             settingsService.AllowSettingsUpdate = true;
             settingsService.Load();
+            if (settingsService.HasResetUnreadableSettings)
+                MessageBox.Show("Your settings couldn't be read, so they have been reset to the defaults.", "Settings reset");
 
             // Auto-detect system language for first-time users
             if (settingsService.CurrentSettings.IsFirstTimeStartingApplication)

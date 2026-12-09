@@ -54,6 +54,15 @@ namespace Shared.Core.Settings
     {
         private readonly ILogger _logger = Logging.Create<ApplicationSettingsService>();
 
+        // Enums are saved by name, so adding or reordering enum members can't change what a saved setting means
+        private static readonly JsonSerializerOptions s_jsonOptions = new()
+        {
+            WriteIndented = true,
+            Converters = { new JsonStringEnumConverter() },
+        };
+
+        public bool HasResetUnreadableSettings { get; private set; }
+
         public bool AllowSettingsUpdate { get; set; } = false;
 
         public static string SettingsFile
@@ -83,9 +92,13 @@ namespace Shared.Core.Settings
         private readonly Dictionary<string, object> _pluginSettings = [];
         private readonly HashSet<string> _unreadablePluginSections = [];
 
-        public ApplicationSettingsService(GameTypeEnum currentGame = GameTypeEnum.Unknown)
+        public GameInformation Game => GameInformationDatabase.GetGameById(CurrentSettings.CurrentGame);
+
+        public ApplicationSettingsService(GameTypeEnum? currentGame = null)
         {
-            CurrentSettings = new ApplicationSettings() { CurrentGame = currentGame };
+            CurrentSettings = new ApplicationSettings();
+            if (currentGame.HasValue)
+                CurrentSettings.CurrentGame = currentGame.Value;
         }
 
         /// <summary>The plugin's section of the settings, read the first time it's asked for and the same object
@@ -135,8 +148,6 @@ namespace Shared.Core.Settings
         public string? GetGamePathForCurrentGame()
         {
             var game = CurrentSettings.CurrentGame;
-            if (game == GameTypeEnum.Unknown)
-                return null;
             return GetGamePathForGame(game);
         }
 
@@ -160,6 +171,7 @@ namespace Shared.Core.Settings
 
         public string? GetGamePathForGame(GameTypeEnum game)
         {
+            GameInformationDatabase.GetGameById(game);
             var gameDirInfo = CurrentSettings.GameDirectories.FirstOrDefault(x => x.Game == game);
             return gameDirInfo?.Path;
         }
@@ -185,42 +197,48 @@ namespace Shared.Core.Settings
                 }
             }
 
-            return JsonSerializer.Serialize(CurrentSettings, new JsonSerializerOptions() { WriteIndented = true });
+            return JsonSerializer.Serialize(CurrentSettings, s_jsonOptions);
         }
 
-        /// <summary>Replaces the settings with the given JSON, as <see cref="Load"/> does with the file's.</summary>
+        /// <summary>Replaces the settings with the given JSON. Throws if the JSON isn't valid settings.</summary>
         public void LoadFromJson(string json)
         {
-            var settings = JsonSerializer.Deserialize<ApplicationSettings>(json);
+            var settings = JsonSerializer.Deserialize<ApplicationSettings>(json, s_jsonOptions);
             if (settings == null)
-                _logger.Here().Information($"Failed to load settings - json parsing error.");
-            else
-                CurrentSettings = settings;
+                throw new InvalidDataException("The application settings file must contain a settings object.");
+            ValidateSettings(settings);
+            CurrentSettings = settings;
 
             _logger.Here().Information($"Settings loaded.");
             ValidateRecentPackFilePaths();
-            ValidateSettings();
         }
 
         public void Load()
         {
             if (File.Exists(SettingsFile))
             {
-                try
-                {
-                    LoadFromJson(File.ReadAllText(SettingsFile));
-                }
-                catch (Exception ex)
-                {
-                    _logger.Here().Error($"Failed to load settings at {SettingsFile} due to {ex.Message}. Creating default settings");
-                    CurrentSettings = new ApplicationSettings();
-                    Save();
-                }
+                LoadFromJsonOrReset(File.ReadAllText(SettingsFile));
             }
             else
             {
                 _logger.Here().Warning("No settings found, saving default settings and using that");
                 CurrentSettings = new ApplicationSettings();
+                Save();
+            }
+        }
+
+        // Settings that can't be read are replaced with the defaults, which overwrites the saved file
+        internal void LoadFromJsonOrReset(string json)
+        {
+            try
+            {
+                LoadFromJson(json);
+            }
+            catch (Exception exception) when (exception is JsonException or InvalidDataException)
+            {
+                _logger.Here().Error($"Unable to read the settings, resetting them to the defaults: {exception.Message}");
+                CurrentSettings = new ApplicationSettings();
+                HasResetUnreadableSettings = true;
                 Save();
             }
         }
@@ -235,48 +253,27 @@ namespace Shared.Core.Settings
         }
 
 
-        void ValidateSettings()
+        static void ValidateSettings(ApplicationSettings settings)
         {
-            var areSettingsValid = true;
-            List<string> settingsError = [];
+            List<string> settingsErrors = [];
 
-            if (Enum.IsDefined(CurrentSettings.Theme) == false)
+            if (GameInformationDatabase.Games.ContainsKey(settings.CurrentGame) == false)
+                settingsErrors.Add($"Unsupported CurrentGame setting - {settings.CurrentGame}");
+
+            if (Enum.IsDefined(settings.Theme) == false)
+                settingsErrors.Add($"Unknown theme setting - {settings.Theme}");
+
+            if (Enum.IsDefined(settings.RenderEngineBackgroundColour) == false)
+                settingsErrors.Add($"Unknown RenderEngineBackgroundColour setting - {settings.RenderEngineBackgroundColour}");
+
+            foreach (var gameDirectory in settings.GameDirectories)
             {
-                settingsError.Add($"Unkown theme setting - {CurrentSettings.Theme}");
-                areSettingsValid = false;
+                if (GameInformationDatabase.Games.ContainsKey(gameDirectory.Game) == false)
+                    settingsErrors.Add($"Unsupported GameDirectories game - {gameDirectory.Game}");
             }
 
-            if (Enum.IsDefined(CurrentSettings.RenderEngineBackgroundColour) == false)
-            {
-                settingsError.Add($"Unkown RenderEngineBackgroundColour setting - {CurrentSettings.RenderEngineBackgroundColour}");
-                areSettingsValid = false;
-            }
-
-            if (Enum.IsDefined(CurrentSettings.CurrentGame) == false)
-            {
-                settingsError.Add($"Unkown CurrentGame setting - {CurrentSettings.CurrentGame}");
-                areSettingsValid = false;
-            }
-
-            foreach (var currentGameDir in CurrentSettings.GameDirectories)
-            {
-                if (Enum.IsDefined(currentGameDir.Game) == false)
-                {
-                    settingsError.Add($"Unkown GameDir setting - {currentGameDir.Game}");
-                    areSettingsValid = false;
-                }
-            }
-
-            if (areSettingsValid)
-            {
-                _logger.Here().Information("Settings validated - no errors found");
-                return;
-            }
-
-            _logger.Here().Error($"Settings contained errors:\n{string.Join("\n", settingsError)}");
-            _logger.Here().Error($"Creating new settings file");
-            CurrentSettings = new ApplicationSettings();
-            Save();
+            if (settingsErrors.Count != 0)
+                throw new InvalidDataException($"Settings contained errors:\n{string.Join("\n", settingsErrors)}");
         }
     }
 }
