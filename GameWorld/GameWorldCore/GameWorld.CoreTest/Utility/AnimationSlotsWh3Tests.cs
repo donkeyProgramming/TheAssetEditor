@@ -15,13 +15,13 @@ namespace GameWorld.Core.Test.Utility
         [TestCase(2291, "BEAM_TEST_LOOPED")]
         public void SlotIdMapsToPatch9Name(int id, string expectedName)
         {
-            Assert.That(AnimationSlots.For(GameTypeEnum.Warhammer3).GetFromId(id).Value, Is.EqualTo(expectedName));
+            Assert.That(AnimationSlots.For(Game.Warhammer3).GetFromId(id).Value, Is.EqualTo(expectedName));
         }
 
         [Test]
         public void SlotTableHasEveryPatch9Id()
         {
-            Assert.That(AnimationSlots.For(GameTypeEnum.Warhammer3).Values, Has.Count.EqualTo(2292));
+            Assert.That(AnimationSlots.For(Game.Warhammer3).Values, Has.Count.EqualTo(2292));
         }
     }
 }

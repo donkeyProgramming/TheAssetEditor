@@ -58,11 +58,11 @@ namespace Editors.Audio.AudioProjectCompiler
                 if (_hircGeneratorServiceFactoryInstance != null)
                     return _hircGeneratorServiceFactoryInstance;
 
-                var game = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.CurrentGame);
-                if (game.BankGeneratorVersion == GameBnkVersion.Unsupported)
-                    throw new Exception($"Generating sound banks is not supported for {game.DisplayName}. Select a supported game (e.g. Warhammer III) in the settings.");
+                var gameInformation = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.CurrentGame);
+                if (gameInformation.BankGeneratorVersion == GameBnkVersion.Unsupported)
+                    throw new Exception($"Generating sound banks is not supported for {gameInformation.DisplayName}. Select a supported game (e.g. Warhammer III) in the settings.");
 
-                _hircGeneratorServiceFactoryInstance = HircGeneratorServiceFactory.CreateFactory((uint)game.BankGeneratorVersion);
+                _hircGeneratorServiceFactoryInstance = HircGeneratorServiceFactory.CreateFactory((uint)gameInformation.BankGeneratorVersion);
                 return _hircGeneratorServiceFactoryInstance;
             }
         }

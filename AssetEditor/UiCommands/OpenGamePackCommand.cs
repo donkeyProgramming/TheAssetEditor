@@ -15,7 +15,7 @@ namespace AssetEditor.UiCommands
         private readonly ApplicationSettingsService _applicationSettingsService;
         private readonly IStandardDialogs _standardDialogs;
         private readonly LocalizationManager _localizationManager;
-        private GameTypeEnum _game;
+        private Game _game;
 
         public OpenGamePackCommand(IPackFileService packFileService, IPackFileContainerLoader packFileContainerLoader, ApplicationSettingsService applicationSettingsService,
             IStandardDialogs standardDialogs, LocalizationManager localizationManager)
@@ -28,7 +28,7 @@ namespace AssetEditor.UiCommands
         }
 
 
-        public void Configure(GameTypeEnum game)
+        public void Configure(Game game)
         {
             GameInformationDatabase.GetGameById(game);
             _game = game;
@@ -36,10 +36,10 @@ namespace AssetEditor.UiCommands
 
         public void Execute()
         {
-            var game = GameInformationDatabase.GetGameById(_game);
+            var gameInformation = GameInformationDatabase.GetGameById(_game);
             var settingsService = _applicationSettingsService;
             var settings = settingsService.CurrentSettings;
-            var gamePath = settings.GameDirectories.FirstOrDefault(x => x.Game == game.Type);
+            var gamePath = settings.GameDirectories.FirstOrDefault(x => x.Game == gameInformation.Game);
 
             if (gamePath == null || string.IsNullOrWhiteSpace(gamePath.Path))
             {
@@ -48,16 +48,16 @@ namespace AssetEditor.UiCommands
             }
 
             var isAlreadyLoaded = _packFileService.GetAllPackfileContainers()
-                .Any(container => container.IsCaPackFile && container.PackFileSettings.GameVersion == game.Type);
+                .Any(container => container.IsCaPackFile && container.PackFileSettings.GameVersion == gameInformation.Game);
             if (isAlreadyLoaded)
             {
-                ShowError("OpenGamePackCommand.AlreadyLoaded", game.DisplayName);
+                ShowError("OpenGamePackCommand.AlreadyLoaded", gameInformation.DisplayName);
                 return;
             }
 
             using (new WaitCursor())
             {
-                var res = _packFileContainerLoader.CreateFromGame(PackFileContainerType.Database, game.Type);
+                var res = _packFileContainerLoader.CreateFromGame(PackFileContainerType.Database, gameInformation.Game);
                 if (res == null)
                 {
                     ShowError("OpenGamePackCommand.LoadFailed", gamePath.Path);

@@ -37,7 +37,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
 
             using var readMs = new MemoryStream(writeMs.ToArray());
             using var reader = new BinaryReader(readMs);
-            var loadedPack = PackFileSerializerLoader.Load(outputContainerName, readMs.Length, reader, new CaPackDuplicateFileResolver(), gameInfo.Type);
+            var loadedPack = PackFileSerializerLoader.Load(outputContainerName, readMs.Length, reader, new CaPackDuplicateFileResolver(), gameInfo.Game);
 
             Assert.That(loadedPack.GetFileCount(), Is.EqualTo(1));
             Assert.That(loadedPack.FindFile("folder\\keep.txt"), Is.Not.Null);
@@ -60,7 +60,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
             using var writer = new BinaryWriter(writeMs);
             PackFileSerializerWriter.SaveToByteArray(outputContainerName, container, writer, gameInfo);
 
-            var loadedPack = LoadFromMemory(outputContainerName, writeMs.ToArray(), gameInfo.Type);
+            var loadedPack = LoadFromMemory(outputContainerName, writeMs.ToArray(), gameInfo.Game);
 
             Assert.That(loadedPack.FindFile("folder\\keep.txt"), Is.Not.Null);
             AssertCorruptionDetectionFiles(loadedPack, writeMs);
@@ -81,7 +81,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
             using var writer = new BinaryWriter(writeMs);
             PackFileSerializerWriter.SaveToByteArray(outputContainerName, container, writer, gameInfo);
 
-            var loadedPack = LoadFromMemory(outputContainerName, writeMs.ToArray(), gameInfo.Type);
+            var loadedPack = LoadFromMemory(outputContainerName, writeMs.ToArray(), gameInfo.Game);
 
             AssertCorruptionDetectionFiles(loadedPack, writeMs);
         }
@@ -90,8 +90,8 @@ namespace Shared.CoreTest.PackFiles.Serialization
         [Test]
         public void SaveToByteArray_TroyPfh6PackWithFlag_SavesAsPfh5()
         {
-            var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Troy);
-            var container = PackFileContainer.CreatePackFile("test", gameInfo.Type, "test.pack", PackFileVersion.PFH6);
+            var gameInfo = GameInformationDatabase.GetGameById(Game.Troy);
+            var container = PackFileContainer.CreatePackFile("test", gameInfo.Game, "test.pack", PackFileVersion.PFH6);
             container.Header.ByteMask |= PFHFlags.HAS_INDEX_WITH_TIMESTAMPS;
             container.AddOrUpdateFile("file.txt", PackFile.CreateFromASCII("file.txt", "content"));
 
@@ -103,14 +103,14 @@ namespace Shared.CoreTest.PackFiles.Serialization
             Assert.That(System.Text.Encoding.ASCII.GetString(writeMs.ToArray(), 0, 4), Is.EqualTo("PFH5"));
         }
 
-        [TestCase(GameTypeEnum.Warhammer3, "folder//filex.txt", CompressionFormat.Zstd, CompressionFormat.Zstd, false)]
-        [TestCase(GameTypeEnum.Warhammer3, "folder//filex.txt", CompressionFormat.Lzma1, CompressionFormat.Zstd, true)]
-        [TestCase(GameTypeEnum.Warhammer3, "folder//filex", CompressionFormat.Lz4, CompressionFormat.None, true)]
-        [TestCase(GameTypeEnum.Rome2, "folder//filex.txt", CompressionFormat.Lz4, CompressionFormat.None, true)]
-        [TestCase(GameTypeEnum.Rome2, "folder//filex.txt", CompressionFormat.None, CompressionFormat.None, false)]
+        [TestCase(Game.Warhammer3, "folder//filex.txt", CompressionFormat.Zstd, CompressionFormat.Zstd, false)]
+        [TestCase(Game.Warhammer3, "folder//filex.txt", CompressionFormat.Lzma1, CompressionFormat.Zstd, true)]
+        [TestCase(Game.Warhammer3, "folder//filex", CompressionFormat.Lz4, CompressionFormat.None, true)]
+        [TestCase(Game.Rome2, "folder//filex.txt", CompressionFormat.Lz4, CompressionFormat.None, true)]
+        [TestCase(Game.Rome2, "folder//filex.txt", CompressionFormat.None, CompressionFormat.None, false)]
         // Rome 2 cases
         public void DetermineFileCompression(
-            GameTypeEnum game,
+            Game game,
             string fileName, 
             CompressionFormat currentFileCompression, 
             CompressionFormat expected_Compression, 
@@ -124,10 +124,10 @@ namespace Shared.CoreTest.PackFiles.Serialization
         }
 
         [Test]
-        [TestCase(GameTypeEnum.Rome2, PackFileVersion.PFH4, false)]
-        [TestCase(GameTypeEnum.Warhammer3, PackFileVersion.PFH5, true)]
+        [TestCase(Game.Rome2, PackFileVersion.PFH4, false)]
+        [TestCase(Game.Warhammer3, PackFileVersion.PFH5, true)]
         public void PackFileSerializerWriterTests_GameWithoutCompression(
-            GameTypeEnum game,
+            Game game,
             PackFileVersion outputPackFileVersion,
             bool expectFileCompression)
         {
@@ -170,7 +170,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
             //  Load the file and assert
             using var readBackMs = new MemoryStream(data);
             var reader = new BinaryReader(readBackMs);
-            var loadedPackFile = PackFileSerializerLoader.Load(outputContainerName, data.LongLength, reader, new CaPackDuplicateFileResolver(), gameInfo.Type);
+            var loadedPackFile = PackFileSerializerLoader.Load(outputContainerName, data.LongLength, reader, new CaPackDuplicateFileResolver(), gameInfo.Game);
 
             for (var i = 0; i < expectedFileInfo.Count; i++)
             {
@@ -225,7 +225,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
             var (stream, writer, written) = WriteSmallPack();
             stream.SetLength(stream.Length - 4);
 
-            Assert.Throws<InvalidDataException>(() => PackFileSerializerWriter.VerifyWrittenPack(VerifyPackName, writer, written, PackFileServiceTestHelper.PackGame.Type));
+            Assert.Throws<InvalidDataException>(() => PackFileSerializerWriter.VerifyWrittenPack(VerifyPackName, writer, written, PackFileServiceTestHelper.PackGame.Game));
         }
 
         [Test]
@@ -237,7 +237,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
                 .Select((x, i) => i == 0 ? x with { NewSource = new PackedFileSource(first.Parent, first.Offset + 1, first.Size, false, first.IsCompressed, first.CompressionFormat, first.UncompressedSize) } : x)
                 .ToList();
 
-            Assert.Throws<InvalidDataException>(() => PackFileSerializerWriter.VerifyWrittenPack(VerifyPackName, writer, shifted, PackFileServiceTestHelper.PackGame.Type));
+            Assert.Throws<InvalidDataException>(() => PackFileSerializerWriter.VerifyWrittenPack(VerifyPackName, writer, shifted, PackFileServiceTestHelper.PackGame.Game));
         }
 
         [Test]
@@ -246,7 +246,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
             var (_, writer, written) = WriteSmallPack();
             var withExtra = written.Append(written[0] with { Path = @"variantmeshes\not_written.wsmodel" }).ToList();
 
-            Assert.Throws<InvalidDataException>(() => PackFileSerializerWriter.VerifyWrittenPack(VerifyPackName, writer, withExtra, PackFileServiceTestHelper.PackGame.Type));
+            Assert.Throws<InvalidDataException>(() => PackFileSerializerWriter.VerifyWrittenPack(VerifyPackName, writer, withExtra, PackFileServiceTestHelper.PackGame.Game));
         }
 
         // Writes a pack then parses it by hand, following the layout of the file entries in each version
@@ -257,7 +257,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
         {
             var gameInfo = new GameInformation
             {
-                Type = GameTypeEnum.Warhammer3,
+                Game = Game.Warhammer3,
                 DisplayName = "Test game",
                 PackFileVersion = version,
                 DefaultCompressionFormat = CompressionFormat.Lz4,
@@ -430,7 +430,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
             }
 
             var packBytes = packStream.ToArray();
-            var loadedPack = LoadFromMemory("test.pack", packBytes, GameTypeEnum.Warhammer3);
+            var loadedPack = LoadFromMemory("test.pack", packBytes, Game.Warhammer3);
 
             Assert.That(loadedPack.Header.Version, Is.EqualTo(version));
             for (var i = 0; i < entries.Length; i++)
@@ -468,7 +468,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
                 Assert.That(paddedSource.Offset % 4096, Is.EqualTo(0));
         }
 
-        private static PackFileContainer LoadFromMemory(string outputContainerName, byte[] data, GameTypeEnum game)
+        private static PackFileContainer LoadFromMemory(string outputContainerName, byte[] data, Game game)
         {
             using var readMs = new MemoryStream(data);
             using var reader = new BinaryReader(readMs);

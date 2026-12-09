@@ -20,14 +20,14 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
     class WsMaterialRepository : IWsMaterialRepository
     {
         private readonly IPackFileService _packFileService;
-        private readonly GameTypeEnum? _targetGame;
+        private readonly Game? _targetGame;
         private readonly Dictionary<string, string> _map = [];
         private readonly Dictionary<string, string> _contentByPath = [];
         private Dictionary<string, HashSet<string>>? _wsModelsByMaterialPath;
         private readonly ILogger _logger = Logging.Create<WsMaterialRepository>();
 
         // targetGame: the game the wsmodel is saved for. Only that game's packs ship with it; null accepts any game's packs.
-        public WsMaterialRepository(IPackFileService packFileService, GameTypeEnum? targetGame = null)
+        public WsMaterialRepository(IPackFileService packFileService, Game? targetGame = null)
         {
             _packFileService = packFileService;
             _targetGame = targetGame;

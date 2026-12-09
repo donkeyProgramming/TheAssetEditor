@@ -1,18 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Drawing;
+﻿using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
-using System.Linq;
 using System.Security.Cryptography;
-using Editors.GltfImportExport.Importing;
 using Editors.TextureImportExport.Importing.Importers.PngToDds;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
-using Shared.GameFormats.RigidModel.Types;
 using SharpGLTF.Schema2;
 using TextureType = Shared.GameFormats.RigidModel.Types.TextureType;
 
@@ -173,7 +168,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
                 assignedTextureTypes.Add(textureType);
             }
 
-            if (settings.SelectedGame != GameTypeEnum.Warhammer3)
+            if (settings.SelectedGame != Game.Warhammer3)
                 return;
 
             foreach (var (textureType, postFix) in s_neutralTextures)
@@ -272,7 +267,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
             TextureType textureType,
             string texturePath,
             PackFile ddsPackFile,
-            GameTypeEnum gameType,
+            Game gameType,
             bool shouldConvert,
             float alphaThreshold)
         {
@@ -298,7 +293,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
         }
 
         private readonly record struct TextureCacheKey(
-            GameTypeEnum GameType,
+            Game GameType,
             TextureType TextureType,
             bool ShouldConvert,
             float AlphaThreshold,

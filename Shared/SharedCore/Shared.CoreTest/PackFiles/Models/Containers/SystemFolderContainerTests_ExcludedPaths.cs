@@ -64,7 +64,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
                 using var stream = File.OpenRead(output);
                 using var reader = new BinaryReader(stream);
-                var pack = PackFileSerializerLoader.Load(output, stream.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()), PackFileServiceTestHelper.PackGame.Type);
+                var pack = PackFileSerializerLoader.Load(output, stream.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()), PackFileServiceTestHelper.PackGame.Game);
                 Assert.That(pack.FindFile(@"db\units.tsv"), Is.Not.Null);
                 Assert.That(pack.GetAllFiles().Keys.Where(x => x.StartsWith(@".git\")), Is.Empty);
             }

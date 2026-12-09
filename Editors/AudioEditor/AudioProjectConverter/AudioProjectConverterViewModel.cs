@@ -69,7 +69,7 @@ namespace Editors.Audio.AudioProjectConverter
         [RelayCommand] public void ProcessAudioProjectConversion()
         {
             var currentGame = _applicationSettingsService.CurrentSettings.CurrentGame;
-            if (currentGame != GameTypeEnum.Warhammer3)
+            if (currentGame != Game.Warhammer3)
                 throw new NotImplementedException($"The Audio Editor does not support the selected game.");
 
             var fileName = $"{AudioProjectName}.aproj";

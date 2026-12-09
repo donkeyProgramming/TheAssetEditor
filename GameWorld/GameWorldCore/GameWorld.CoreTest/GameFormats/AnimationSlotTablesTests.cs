@@ -6,11 +6,11 @@ namespace GameWorld.Core.Test.GameFormats
     // The slot tables are data files embedded in Shared.GameFormats; a renamed or missing one only fails when it's read
     public class AnimationSlotTablesTests
     {
-        [TestCase(GameTypeEnum.Warhammer2)]
-        [TestCase(GameTypeEnum.Warhammer3)]
-        [TestCase(GameTypeEnum.Troy)]
-        [TestCase(GameTypeEnum.ThreeKingdoms)]
-        public void EachGamesTable_Loads(GameTypeEnum game)
+        [TestCase(Game.Warhammer2)]
+        [TestCase(Game.Warhammer3)]
+        [TestCase(Game.Troy)]
+        [TestCase(Game.ThreeKingdoms)]
+        public void EachGamesTable_Loads(Game game)
         {
             var slots = new BaseAnimationSlotHelper(game);
 

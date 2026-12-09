@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using Microsoft.Xna.Framework;
 using Shared.Core.Games;
 using Shared.Core.Misc;
+using Game = Shared.Core.Games.Game;
 
 namespace Shared.Core.Settings
 {
@@ -11,7 +12,7 @@ namespace Shared.Core.Settings
 
     public class ApplicationSettings
     {
-        public record GamePathPair(GameTypeEnum Game, string Path);
+        public record GamePathPair(Game Game, string Path);
 
         public ObservableCollection<RecentPackFileInfo> RecentPackFiles { get; set; } = [];
         public ThemeType Theme { get; set; } = ThemeType.DarkTheme;
@@ -19,7 +20,7 @@ namespace Shared.Core.Settings
         public bool StartMaximised { get; set; } = false;
         public List<GamePathPair> GameDirectories { get; set; } = [];
         // The game specified determines pack file read and write and how tools handle some files.
-        public GameTypeEnum CurrentGame { get; set; } = GameTypeEnum.Warhammer3;
+        public Game CurrentGame { get; set; } = Game.Warhammer3;
         public bool LoadCaPacksByDefault { get; set; } = true;
         public bool ShowCAWemFiles { get; set; } = false;
         public bool IsFirstTimeStartingApplication { get; set; } = true;
@@ -92,9 +93,9 @@ namespace Shared.Core.Settings
         private readonly Dictionary<string, object> _pluginSettings = [];
         private readonly HashSet<string> _unreadablePluginSections = [];
 
-        public GameInformation Game => GameInformationDatabase.GetGameById(CurrentSettings.CurrentGame);
+        public GameInformation GameInformation => GameInformationDatabase.GetGameById(CurrentSettings.CurrentGame);
 
-        public ApplicationSettingsService(GameTypeEnum? currentGame = null)
+        public ApplicationSettingsService(Game? currentGame = null)
         {
             CurrentSettings = new ApplicationSettings();
             if (currentGame.HasValue)
@@ -169,7 +170,7 @@ namespace Shared.Core.Settings
                 recentPackFiles.RemoveAt(0);
         }
 
-        public string? GetGamePathForGame(GameTypeEnum game)
+        public string? GetGamePathForGame(Game game)
         {
             GameInformationDatabase.GetGameById(game);
             var gameDirInfo = CurrentSettings.GameDirectories.FirstOrDefault(x => x.Game == game);

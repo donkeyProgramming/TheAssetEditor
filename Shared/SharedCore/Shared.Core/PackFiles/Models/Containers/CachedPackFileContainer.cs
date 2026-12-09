@@ -239,13 +239,13 @@ namespace Shared.Core.PackFiles.Models.Containers
                 return null;
             }
 
-            GameInformationDatabase.GetGameById((GameTypeEnum)cacheInfo.GameVersion);
+            GameInformationDatabase.GetGameById((Game)cacheInfo.GameVersion);
 
             var container = new CachedPackFileContainer(cacheInfo.ContainerName, dbOptions)
             {
                 SystemFilePath = cacheInfo.SystemFilePath,
             };
-            container.PackFileSettings.GameVersion = (GameTypeEnum)cacheInfo.GameVersion;
+            container.PackFileSettings.GameVersion = (Game)cacheInfo.GameVersion;
 
             if (!string.IsNullOrEmpty(cacheInfo.SourcePackFilePaths))
             {
@@ -299,13 +299,13 @@ namespace Shared.Core.PackFiles.Models.Containers
             string containerName,
             (string RelativePath, string FileName, long Offset, long Size, bool IsEncrypted, bool IsCompressed, CompressionFormat CompressionFormat, uint UncompressedSize)[] files,
             bool useInMemoryDb,
-            GameTypeEnum gameVersion,
+            Game gameVersion,
             string? dbFilePath = null,
             string systemFilePath = "",
             string? sourcePackFilePath = null)
         {
             var source = PackFileContainer.CreateReadOnlyPackFile(containerName, gameVersion, systemFilePath);
-            var packParent = new PackedFileSourceParent { FilePath = sourcePackFilePath ?? @"c:\game\data\pack1.pack", GameType = gameVersion };
+            var packParent = new PackedFileSourceParent { FilePath = sourcePackFilePath ?? @"c:\game\data\pack1.pack", Game = gameVersion };
 
             if (sourcePackFilePath != null)
                 source.SourcePackFilePaths.Add(sourcePackFilePath);
@@ -489,7 +489,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             {
                 if (!parentCache.TryGetValue(entry.SourcePackFilePath, out var parent))
                 {
-                    parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath, GameType = PackFileSettings.GameVersion };
+                    parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath, Game = PackFileSettings.GameVersion };
                     parentCache[entry.SourcePackFilePath] = parent;
                 }
 
@@ -526,7 +526,7 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         private PackFile CreatePackFile(CachedFileEntity entry)
         {
-            var parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath, GameType = PackFileSettings.GameVersion };
+            var parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath, Game = PackFileSettings.GameVersion };
             var source = new PackedFileSource(
                 parent, entry.Offset, entry.Size,
                 entry.IsEncrypted, entry.IsCompressed,

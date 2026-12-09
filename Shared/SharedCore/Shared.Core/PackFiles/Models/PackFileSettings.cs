@@ -18,7 +18,7 @@ namespace Shared.Core.PackFiles.Models
         };
 
         private string? _saveLocationPath;
-        private GameTypeEnum _gameVersion = GameTypeEnum.Unknown;
+        private Game _gameVersion = Game.Unknown;
         private bool _enablePackFileCorruptionDetection;
         private ObservableCollection<string> _ignoredFilesWhenSerializing = new();
 
@@ -43,7 +43,7 @@ namespace Shared.Core.PackFiles.Models
         }
 
         [JsonConverter(typeof(GameVersionJsonConverter))]
-        public GameTypeEnum GameVersion
+        public Game GameVersion
         {
             get => _gameVersion;
             set
@@ -148,12 +148,12 @@ namespace Shared.Core.PackFiles.Models
             return settings;
         }
 
-        private sealed class GameVersionJsonConverter : JsonConverter<GameTypeEnum>
+        private sealed class GameVersionJsonConverter : JsonConverter<Game>
         {
-            public override GameTypeEnum Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-                reader.TokenType == JsonTokenType.Null ? GameTypeEnum.Unknown : JsonSerializer.Deserialize<GameTypeEnum>(ref reader, options);
+            public override Game Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
+                reader.TokenType == JsonTokenType.Null ? Game.Unknown : JsonSerializer.Deserialize<Game>(ref reader, options);
 
-            public override void Write(Utf8JsonWriter writer, GameTypeEnum value, JsonSerializerOptions options) =>
+            public override void Write(Utf8JsonWriter writer, Game value, JsonSerializerOptions options) =>
                 JsonSerializer.Serialize(writer, value, options);
         }
 

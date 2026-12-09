@@ -9,11 +9,11 @@ namespace Shared.CoreTest.Settings
         [Test]
         public void Save_WritesTheGameByName()
         {
-            var settings = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
+            var settings = new ApplicationSettingsService(Game.Warhammer3);
 
             var saved = JsonDocument.Parse(settings.ToJson()).RootElement;
 
-            Assert.That(saved.GetProperty(nameof(ApplicationSettings.CurrentGame)).GetString(), Is.EqualTo(nameof(GameTypeEnum.Warhammer3)));
+            Assert.That(saved.GetProperty(nameof(ApplicationSettings.CurrentGame)).GetString(), Is.EqualTo(nameof(Game.Warhammer3)));
         }
 
         // Settings saved before games were written by name
@@ -22,9 +22,9 @@ namespace Shared.CoreTest.Settings
         {
             var settings = new ApplicationSettingsService();
 
-            settings.LoadFromJson($$"""{ "CurrentGame": {{(int)GameTypeEnum.Rome2}} }""");
+            settings.LoadFromJson($$"""{ "CurrentGame": {{(int)Game.Rome2}} }""");
 
-            Assert.That(settings.CurrentSettings.CurrentGame, Is.EqualTo(GameTypeEnum.Rome2));
+            Assert.That(settings.CurrentSettings.CurrentGame, Is.EqualTo(Game.Rome2));
         }
 
         [TestCase("\"NotAGame\"")]
@@ -63,7 +63,7 @@ namespace Shared.CoreTest.Settings
             settings.LoadFromJsonOrReset(json);
 
             Assert.That(settings.HasResetUnreadableSettings, Is.True);
-            Assert.That(settings.CurrentSettings.CurrentGame, Is.EqualTo(GameTypeEnum.Warhammer3));
+            Assert.That(settings.CurrentSettings.CurrentGame, Is.EqualTo(Game.Warhammer3));
         }
 
         [Test]
@@ -74,7 +74,7 @@ namespace Shared.CoreTest.Settings
             settings.LoadFromJsonOrReset("""{ "CurrentGame": "Rome2", "StartMaximised": true }""");
 
             Assert.That(settings.HasResetUnreadableSettings, Is.False);
-            Assert.That(settings.CurrentSettings.CurrentGame, Is.EqualTo(GameTypeEnum.Rome2));
+            Assert.That(settings.CurrentSettings.CurrentGame, Is.EqualTo(Game.Rome2));
             Assert.That(settings.CurrentSettings.StartMaximised, Is.True);
         }
     }

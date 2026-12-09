@@ -11,6 +11,7 @@ using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Shared.GameFormats.RigidModel.Types;
 using Test.TestingUtility.TestUtility;
+using Game = Shared.Core.Games.Game;
 
 namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
 {
@@ -21,7 +22,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
         public void CreateDecalAndDirt_FromRmvMaterial()
         {
             // Arrange
-            var settings = new ApplicationSettingsService(GameTypeEnum.Attila);
+            var settings = new ApplicationSettingsService(Game.Attila);
             var materialFactory = new CapabilityMaterialFactory(settings, null);
 
             var path = PathHelper.GetDataFile("Rome_Man_And_Shield_Pack//variantmeshes//_variantmodels//man//shield//celtic_oval_shield_a.rigid_model_v2");
@@ -50,7 +51,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
         public void CreateDirt_FromRmvMaterial()
         {
             // Arrange
-            var settings = new ApplicationSettingsService(GameTypeEnum.Attila);
+            var settings = new ApplicationSettingsService(Game.Attila);
             var materialFactory = new CapabilityMaterialFactory(settings, null);
 
             var path = PathHelper.GetDataFile("Rome_Man_And_Shield_Pack//variantmeshes//_variantmodels//man//helmets//carthaginian_pylos.rigid_model_v2");
@@ -83,7 +84,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
             var packFile = PackFile.CreateFromFileSystem("mymodel.rigid_model_v2", path);
             var rmvFile = ModelFactory.Create().Load(packFile.DataSource.ReadData());
 
-            var settings = new ApplicationSettingsService(GameTypeEnum.Attila);
+            var settings = new ApplicationSettingsService(Game.Attila);
             var materialFactory = new CapabilityMaterialFactory(settings, null);
             var material = materialFactory.Create(rmvFile.ModelList[0][0].Material, null);
             material.GetCapability<SpecGlossCapability>().UseAlpha = false;
@@ -132,7 +133,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
             var packFile = PackFile.CreateFromFileSystem("mymodel.rigid_model_v2", path);
             var rmvFile = ModelFactory.Create().Load(packFile.DataSource.ReadData());
 
-            var settings = new ApplicationSettingsService(GameTypeEnum.Attila);
+            var settings = new ApplicationSettingsService(Game.Attila);
             var material = new CapabilityMaterialFactory(settings, null).Create(rmvFile.ModelList[0][0].Material, null);
 
             // Act

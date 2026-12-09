@@ -21,7 +21,7 @@ namespace Test.KitbashEditor.SceneSaving
         public void Initialize_Wh3()
         {
             // Arrange
-            var gameSettings = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
+            var gameSettings = new ApplicationSettingsService(Game.Warhammer3);
 
             // Act
             var saveSettings = new GeometrySaveSettings(gameSettings);
@@ -32,9 +32,9 @@ namespace Test.KitbashEditor.SceneSaving
             Assert.That(saveSettings.LodGenerationMethod, Is.EqualTo(LodStrategy.AssetEditor));
         }
 
-        [TestCase(GameTypeEnum.Pharaoh)]
-        [TestCase(GameTypeEnum.PharaohDynasties)]
-        public void Initialize_BothPharaohGames(GameTypeEnum game)
+        [TestCase(Game.Pharaoh)]
+        [TestCase(Game.PharaohDynasties)]
+        public void Initialize_BothPharaohGames(Game game)
         {
             var saveSettings = new GeometrySaveSettings(new ApplicationSettingsService(game));
 
@@ -46,7 +46,7 @@ namespace Test.KitbashEditor.SceneSaving
         public void Initialize_OldGame()
         {
             // Arrange
-            var gameSettings = new ApplicationSettingsService(GameTypeEnum.Rome2);
+            var gameSettings = new ApplicationSettingsService(Game.Rome2);
 
             // Act
             var saveSettings = new GeometrySaveSettings(gameSettings);
@@ -62,7 +62,7 @@ namespace Test.KitbashEditor.SceneSaving
         public void InitializeLodSettings_2_LodsFromHeader()
         {
             // Arrange
-            var gameSettings = new ApplicationSettingsService(GameTypeEnum.Rome2);
+            var gameSettings = new ApplicationSettingsService(Game.Rome2);
             RmvLodHeader[] lodHeader = [
                 new Mock<RmvLodHeader>().Object,
                 new Mock<RmvLodHeader>().Object];
@@ -79,7 +79,7 @@ namespace Test.KitbashEditor.SceneSaving
         public void InitializeLodSettings_4_LodsFromHeader()
         {
             // Arrange
-            var gameSettings = new ApplicationSettingsService(GameTypeEnum.Rome2);
+            var gameSettings = new ApplicationSettingsService(Game.Rome2);
             RmvLodHeader[] lodHeader = [
                 new Mock<RmvLodHeader>().Object,
                 new Mock<RmvLodHeader>().Object,
@@ -99,7 +99,7 @@ namespace Test.KitbashEditor.SceneSaving
         public void InitializeLodSettings_RefreshNumberOfLods_2()
         {
             // Arrange
-            var gameSettings = new ApplicationSettingsService(GameTypeEnum.Rome2);
+            var gameSettings = new ApplicationSettingsService(Game.Rome2);
             RmvLodHeader[] lodHeader = [
                 new Mock<RmvLodHeader>().Object,
                 new Mock<RmvLodHeader>().Object,
@@ -120,7 +120,7 @@ namespace Test.KitbashEditor.SceneSaving
         public void InitializeLodSettings_RefreshNumberOfLods_5()
         {
             // Arrange
-            var gameSettings = new ApplicationSettingsService(GameTypeEnum.Rome2);
+            var gameSettings = new ApplicationSettingsService(Game.Rome2);
             RmvLodHeader[] lodHeader = [
                 new Mock<RmvLodHeader>().Object,
                 new Mock<RmvLodHeader>().Object,
@@ -142,7 +142,7 @@ namespace Test.KitbashEditor.SceneSaving
         public void RefreshLodSettings_4_Lods_UsesVanillaDefaults()
         {
             // Arrange
-            var saveSettings = new GeometrySaveSettings(new ApplicationSettingsService(GameTypeEnum.Warhammer3));
+            var saveSettings = new GeometrySaveSettings(new ApplicationSettingsService(Game.Warhammer3));
             saveSettings.NumberOfLodsToGenerate = 4;
 
             // Act
@@ -162,7 +162,7 @@ namespace Test.KitbashEditor.SceneSaving
         public void RefreshLodSettings_LastLodIsUsedAtAnyDistance(int lodCount)
         {
             // Arrange
-            var saveSettings = new GeometrySaveSettings(new ApplicationSettingsService(GameTypeEnum.Warhammer3));
+            var saveSettings = new GeometrySaveSettings(new ApplicationSettingsService(Game.Warhammer3));
             saveSettings.NumberOfLodsToGenerate = lodCount;
 
             // Act
@@ -175,9 +175,9 @@ namespace Test.KitbashEditor.SceneSaving
             Assert.That(lods.Select(x => x.LodRectionFactor), Is.Ordered.Descending);
         }
 
-        [TestCase(GameTypeEnum.Rome2)]
-        [TestCase(GameTypeEnum.Attila)]
-        public void RefreshLodSettings_Rmv6Game_UsesRome2EraDistances(GameTypeEnum game)
+        [TestCase(Game.Rome2)]
+        [TestCase(Game.Attila)]
+        public void RefreshLodSettings_Rmv6Game_UsesRome2EraDistances(Game game)
         {
             // Arrange
             var saveSettings = new GeometrySaveSettings(new ApplicationSettingsService(game));

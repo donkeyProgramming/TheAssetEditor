@@ -28,13 +28,13 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
             var _ = _pfs.CreateNewPackFileContainer("output", PackFileCAType.MOD, true);
         }
 
-        CapabilityMaterialFactory GetMaterialFactory(GameTypeEnum gameTypeEnum)
+        CapabilityMaterialFactory GetMaterialFactory(Game gameTypeEnum)
         {
             var appSettings = new ApplicationSettingsService(gameTypeEnum);
             return new CapabilityMaterialFactory(appSettings, null);
         }
 
-        MaterialToWsMaterialSerializer CreateWsMaterialSerializer(GameTypeEnum gameTypeEnum)
+        MaterialToWsMaterialSerializer CreateWsMaterialSerializer(Game gameTypeEnum)
         {
             var saveHelper = new FileSaveService(_pfs, null, MockScopedLogger.Create());
             var materialRepo = new WsMaterialRepository(_pfs);
@@ -82,7 +82,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
             var wsMaterial = GetWsModelFile();
 
             // Act
-            var material = GetMaterialFactory(GameTypeEnum.Warhammer2).Create(null, wsMaterial);
+            var material = GetMaterialFactory(Game.Warhammer2).Create(null, wsMaterial);
 
             // Assert
             var specGlossCap = material.GetCapability<SpecGlossCapability>();
@@ -95,9 +95,9 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
         }
 
         [Test]
-        [TestCase(GameTypeEnum.Troy)]
-        [TestCase(GameTypeEnum.Warhammer2)]
-        public void GenerateWsMaterial(GameTypeEnum gameType)
+        [TestCase(Game.Troy)]
+        [TestCase(Game.Warhammer2)]
+        public void GenerateWsMaterial(Game gameType)
         {
             // Arrange
             var wsMaterial = GetWsModelFile();
@@ -123,8 +123,8 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
             Assert.That(generatedMaterial.Textures[TextureType.Mask], Is.EqualTo($"texturePath/wsmodel/{TextureType.Mask}.dds"));
         }
         [Test]
-        [TestCase(GameTypeEnum.Pharaoh)]
-        public void GenerateWsMaterialPharaoh(GameTypeEnum gameType)
+        [TestCase(Game.Pharaoh)]
+        public void GenerateWsMaterialPharaoh(Game gameType)
         {
             //Arrange
             var wsMaterial = GetWsModelFile();
@@ -158,7 +158,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
             var rmvMaterial = GetRmvMaterial();
 
             // Act
-            var material = GetMaterialFactory(GameTypeEnum.Troy).Create(rmvMaterial, null);
+            var material = GetMaterialFactory(Game.Troy).Create(rmvMaterial, null);
 
             // Assert
             var specGlossCap = material.GetCapability<SpecGlossCapability>();
@@ -177,7 +177,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
             var rmvMaterial = GetRmvMaterial();
 
             // Act
-            var material = GetMaterialFactory(GameTypeEnum.Pharaoh).Create(rmvMaterial, null);
+            var material = GetMaterialFactory(Game.Pharaoh).Create(rmvMaterial, null);
             var serializer = new MaterialToRmvSerializer();
             var createdRmvMaterial = serializer.CreateMaterialFromCapabilityMaterial(material) as WeightedMaterial;
 
@@ -202,8 +202,8 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
         public void EqualTest_Same()
         {
             // Arrange
-            var materialA = GetMaterialFactory(GameTypeEnum.Pharaoh).CreateMaterial(CapabilityMaterialsEnum.SpecGlossPbr_Default);
-            var materialB = GetMaterialFactory(GameTypeEnum.Pharaoh).CreateMaterial(CapabilityMaterialsEnum.SpecGlossPbr_Default);
+            var materialA = GetMaterialFactory(Game.Pharaoh).CreateMaterial(CapabilityMaterialsEnum.SpecGlossPbr_Default);
+            var materialB = GetMaterialFactory(Game.Pharaoh).CreateMaterial(CapabilityMaterialsEnum.SpecGlossPbr_Default);
 
             // Act
             var (result, message) = materialA.AreEqual(materialB);
@@ -217,9 +217,9 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
         public void EqualTest_DiffAlpha()
         {
             // Arrange
-            var materialA = GetMaterialFactory(GameTypeEnum.Pharaoh).CreateMaterial(CapabilityMaterialsEnum.SpecGlossPbr_Default);
+            var materialA = GetMaterialFactory(Game.Pharaoh).CreateMaterial(CapabilityMaterialsEnum.SpecGlossPbr_Default);
             materialA.GetCapability<SpecGlossCapability>().UseAlpha = false;
-            var materialB = GetMaterialFactory(GameTypeEnum.Pharaoh).CreateMaterial(CapabilityMaterialsEnum.SpecGlossPbr_Default);
+            var materialB = GetMaterialFactory(Game.Pharaoh).CreateMaterial(CapabilityMaterialsEnum.SpecGlossPbr_Default);
             materialB.GetCapability<SpecGlossCapability>().UseAlpha = true;
 
             // Act
@@ -234,9 +234,9 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
         public void EqualTest_DiffDiffuseColor()
         {
             // Arrange
-            var materialA = GetMaterialFactory(GameTypeEnum.Pharaoh).CreateMaterial(CapabilityMaterialsEnum.SpecGlossPbr_Default);
+            var materialA = GetMaterialFactory(Game.Pharaoh).CreateMaterial(CapabilityMaterialsEnum.SpecGlossPbr_Default);
             materialA.GetCapability<SpecGlossCapability>().DiffuseMap.TexturePath = "Custom path";
-            var materialB = GetMaterialFactory(GameTypeEnum.Pharaoh).CreateMaterial(CapabilityMaterialsEnum.SpecGlossPbr_Default);
+            var materialB = GetMaterialFactory(Game.Pharaoh).CreateMaterial(CapabilityMaterialsEnum.SpecGlossPbr_Default);
 
             // Act
             var (result, message) = materialA.AreEqual(materialB);

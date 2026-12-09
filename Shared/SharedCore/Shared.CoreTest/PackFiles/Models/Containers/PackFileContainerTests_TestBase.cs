@@ -50,7 +50,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         {
             if (_containerType == typeof(CachedPackFileContainer))
             {
-                _container = CachedPackFileContainer.CreateFromFileList("TestCache", TestFiles, useInMemoryDb: true, systemFilePath: @"c:\game\data", sourcePackFilePath: @"c:\game\data\pack1.pack", gameVersion: PackFileServiceTestHelper.PackGame.Type);
+                _container = CachedPackFileContainer.CreateFromFileList("TestCache", TestFiles, useInMemoryDb: true, systemFilePath: @"c:\game\data", sourcePackFilePath: @"c:\game\data\pack1.pack", gameVersion: PackFileServiceTestHelper.PackGame.Game);
             }
             else if (_containerType == typeof(SystemFolderContainer))
             {
@@ -71,7 +71,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             }
             else
             {
-                var parent = new PackedFileSourceParent { FilePath = @"c:\game\data\pack1.pack", GameType = PackFileServiceTestHelper.PackGame.Type };
+                var parent = new PackedFileSourceParent { FilePath = @"c:\game\data\pack1.pack", Game = PackFileServiceTestHelper.PackGame.Game };
                 var sourceContainer = PackFileServiceTestHelper.CreateGamePack("TestCache", @"c:\game\data");
                 sourceContainer.SourcePackFilePaths.Add(@"c:\game\data\pack1.pack");
 

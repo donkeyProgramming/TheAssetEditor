@@ -60,7 +60,7 @@ namespace Editors.TextureImportExport.Importing.Presentation.PngToDds
             return TextureType.BaseColour;
         }
 
-        public ImportResult Execute(PackFile importSource, string outputPath, IPackFileContainer packFileContainer, GameTypeEnum gameType, IProgress<ImportProgress>? progress, CancellationToken cancellationToken)
+        public ImportResult Execute(PackFile importSource, string outputPath, IPackFileContainer packFileContainer, Game gameType, IProgress<ImportProgress>? progress, CancellationToken cancellationToken)
         {
             try
             {

@@ -13,6 +13,7 @@ using Shared.GameFormats.RigidModel.Types;
 using Shared.GameFormats.WsModel;
 using Shared.TestUtility;
 using Test.TestingUtility.TestUtility;
+using Game = Shared.Core.Games.Game;
 
 namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
 {
@@ -25,7 +26,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
         [SetUp]
         public void Setup()
         {
-            var selectedGame = GameTypeEnum.Warhammer3;
+            var selectedGame = Game.Warhammer3;
             var appSettings = new ApplicationSettingsService(selectedGame);
             _pfs = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
             // The editable pack the generated materials are saved into

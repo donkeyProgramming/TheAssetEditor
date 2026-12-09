@@ -99,7 +99,7 @@ namespace Shared.CoreTest.PackFiles
         public void CachedGamePacks_CantBeChanged()
         {
             var pfs = PackFileServiceTestHelper.Create();
-            using var cached = CachedPackFileContainer.CreateFromFileList("Game", PackFileContainerTests_TestBase.TestFiles, useInMemoryDb: true, gameVersion: PackFileServiceTestHelper.PackGame.Type, systemFilePath: @"c:\game\data", sourcePackFilePath: @"c:\game\data\pack1.pack");
+            using var cached = CachedPackFileContainer.CreateFromFileList("Game", PackFileContainerTests_TestBase.TestFiles, useInMemoryDb: true, gameVersion: PackFileServiceTestHelper.PackGame.Game, systemFilePath: @"c:\game\data", sourcePackFilePath: @"c:\game\data\pack1.pack");
             cached.IsCaPackFile = true;
             pfs.AddContainer(cached);
             var file = cached.FindFile(@"folder\file.txt")!;
@@ -152,7 +152,7 @@ namespace Shared.CoreTest.PackFiles
                 [],
                 useInMemoryDb: true,
                 systemFilePath: Path.GetDirectoryName(sourcePackPath),
-                sourcePackFilePath: sourcePackPath, gameVersion: PackFileServiceTestHelper.PackGame.Type);
+                sourcePackFilePath: sourcePackPath, gameVersion: PackFileServiceTestHelper.PackGame.Game);
             cached.IsCaPackFile = true;
             pfs.AddContainer(cached);
 

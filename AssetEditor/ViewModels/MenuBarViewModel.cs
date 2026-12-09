@@ -32,13 +32,13 @@ namespace AssetEditor.ViewModels
         public IReadOnlyList<GamePackMenuItem> SupportedGames => GameInformationDatabase.Games.Values
             .Select(game =>
             {
-                var key = $"MenuBar.File.Game{game.Type}";
+                var key = $"MenuBar.File.Game{game.Game}";
                 var translatedName = _localizationManager.Get(key);
-                return new GamePackMenuItem(translatedName == key ? game.DisplayName : translatedName, game.Type, OpenGamePacksCommand);
+                return new GamePackMenuItem(translatedName == key ? game.DisplayName : translatedName, game.Game, OpenGamePacksCommand);
             })
             .ToList();
 
-        public sealed record GamePackMenuItem(string Header, GameTypeEnum Type, ICommand Command);
+        public sealed record GamePackMenuItem(string Header, Game Type, ICommand Command);
 
         public ObservableCollection<RecentPackFileItem> RecentPackFiles { get; set; } = [];
         /// <summary>Tools menu entries: <see cref="EditorShortcutViewModel"/>s, with a
@@ -108,7 +108,7 @@ namespace AssetEditor.ViewModels
         [RelayCommand] private void ClearConsole() => Console.Clear();
         [RelayCommand] private void PrintScope() => _uiCommandFactory.Create<PrintScopesCommand>().Execute();
         [RelayCommand] private void PrintTrackedGraphicsResources() => _uiCommandFactory.Create<PrintTrackedGraphicsResourcesCommand>().Execute();
-        [RelayCommand] private void OpenGamePacks(GameTypeEnum game) => _uiCommandFactory.Create<OpenGamePackCommand>(command => command.Configure(game)).Execute();
+        [RelayCommand] private void OpenGamePacks(Game game) => _uiCommandFactory.Create<OpenGamePackCommand>(command => command.Configure(game)).Execute();
 
         [RelayCommand] private void OpenAnimatedPropTutorial() => _uiCommandFactory.Create<OpenWebpageCommand>(x => x.Configure("https://www.youtube.com/watch?v=b68hSHZ5raY")).Execute();
         [RelayCommand] private void OpenAnimationBasicsTutorial() => _uiCommandFactory.Create<OpenWebpageCommand>(x => x.Configure("https://youtu.be/H10jDrHJ_Uo?si=XnePs_0X5CQjxLZZ")).Execute();

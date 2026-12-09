@@ -6,23 +6,23 @@ namespace Shared.GameFormats.AnimationPack
     {
         public List<AnimationSlotType> Values { get; private set; }
 
-        public BaseAnimationSlotHelper(GameTypeEnum game)
+        public BaseAnimationSlotHelper(Game game)
         {
             switch (game)
             {
-                case GameTypeEnum.Warhammer2:
+                case Game.Warhammer2:
                     Load("AnimationSlots.Warhammer2AnimationSlots.txt");
                     break;
 
-                case GameTypeEnum.Warhammer3:
+                case Game.Warhammer3:
                     Load("AnimationSlots.Warhammer3AnimationSlots_patch9.txt");
                     break;
 
-                case GameTypeEnum.Troy:
+                case Game.Troy:
                     Load("AnimationSlots.TroyAnimationSlots.txt");
                     break;
 
-                case GameTypeEnum.ThreeKingdoms:
+                case Game.ThreeKingdoms:
                     Load("AnimationSlots.3kAnimationSlots.txt");
                     break;
 
@@ -66,17 +66,17 @@ namespace Shared.GameFormats.AnimationPack
     /// <summary>The animation slot table of each game. Each is read once, on first use.</summary>
     public static class AnimationSlots
     {
-        private static readonly Lazy<BaseAnimationSlotHelper> s_warhammer2 = new(() => new BaseAnimationSlotHelper(GameTypeEnum.Warhammer2));
-        private static readonly Lazy<BaseAnimationSlotHelper> s_warhammer3 = new(() => new BaseAnimationSlotHelper(GameTypeEnum.Warhammer3));
-        private static readonly Lazy<BaseAnimationSlotHelper> s_threeKingdoms = new(() => new BaseAnimationSlotHelper(GameTypeEnum.ThreeKingdoms));
-        private static readonly Lazy<BaseAnimationSlotHelper> s_troy = new(() => new BaseAnimationSlotHelper(GameTypeEnum.Troy));
+        private static readonly Lazy<BaseAnimationSlotHelper> s_warhammer2 = new(() => new BaseAnimationSlotHelper(Game.Warhammer2));
+        private static readonly Lazy<BaseAnimationSlotHelper> s_warhammer3 = new(() => new BaseAnimationSlotHelper(Game.Warhammer3));
+        private static readonly Lazy<BaseAnimationSlotHelper> s_threeKingdoms = new(() => new BaseAnimationSlotHelper(Game.ThreeKingdoms));
+        private static readonly Lazy<BaseAnimationSlotHelper> s_troy = new(() => new BaseAnimationSlotHelper(Game.Troy));
 
         /// <summary>A game without its own table gets Warhammer 2's</summary>
-        public static BaseAnimationSlotHelper For(GameTypeEnum game) => game switch
+        public static BaseAnimationSlotHelper For(Game game) => game switch
         {
-            GameTypeEnum.Warhammer3 => s_warhammer3.Value,
-            GameTypeEnum.ThreeKingdoms => s_threeKingdoms.Value,
-            GameTypeEnum.Troy => s_troy.Value,
+            Game.Warhammer3 => s_warhammer3.Value,
+            Game.ThreeKingdoms => s_threeKingdoms.Value,
+            Game.Troy => s_troy.Value,
             _ => s_warhammer2.Value,
         };
     }

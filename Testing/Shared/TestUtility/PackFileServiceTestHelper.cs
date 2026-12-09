@@ -28,7 +28,7 @@ namespace Shared.TestUtility
         public static void AllowPacksWithoutGameFiles(this IPackFileService packFileService) => ((PackFileService)packFileService).EnforceGameFilesMustBeLoaded = false;
 
         // The format and game satisfy the pack I/O contract for fixtures whose assertions are independent of both.
-        private const GameTypeEnum FixtureGame = GameTypeEnum.Warhammer3;
+        private const Game FixtureGame = Game.Warhammer3;
 
         public static ApplicationSettingsService CreateSettings() => new(FixtureGame);
 
@@ -77,16 +77,16 @@ namespace Shared.TestUtility
             new(globalEventHub, messageDialogs ?? new FailingMessageDialogs(), settingsService ?? CreateSettings()) { EnforceGameFilesMustBeLoaded = enforceGameFilesMustBeLoaded };
 
         // A service with the given folder loaded as a CA pack
-        public static IPackFileService CreateFromFolder(string path, GameTypeEnum? game = null) => CreateWithCaPack(game, loader => loader.CreateFromSystemFolder(path));
+        public static IPackFileService CreateFromFolder(string path, Game? game = null) => CreateWithCaPack(game, loader => loader.CreateFromSystemFolder(path));
 
         // A service with the test data folder of the given name loaded as a CA pack
-        public static IPackFileService CreateFromDataFolder(string name, GameTypeEnum? game = null) => CreateFromFolder(PathHelper.GetDataFolder(name), game);
+        public static IPackFileService CreateFromDataFolder(string name, Game? game = null) => CreateFromFolder(PathHelper.GetDataFolder(name), game);
 
         // A service with the given pack loaded as a read-only CA pack
-        public static IPackFileService CreateFromPackFile(string path, GameTypeEnum? game = null) =>
+        public static IPackFileService CreateFromPackFile(string path, Game? game = null) =>
             CreateWithCaPack(game, loader => loader.CreateFromPackFile(PackFileContainerType.Normal, path, loadAsReadOnly: true));
 
-        private static IPackFileService CreateWithCaPack(GameTypeEnum? game, Func<PackFileContainerLoader, IPackFileContainer> load)
+        private static IPackFileService CreateWithCaPack(Game? game, Func<PackFileContainerLoader, IPackFileContainer> load)
         {
             var settings = new ApplicationSettingsService(game ?? FixtureGame);
             var packFileService = Create(settingsService: settings);

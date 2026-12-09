@@ -10,7 +10,7 @@ namespace Shared.Core.PackFiles.Utility
         private const uint INDEX_U32_KEY = 0xE10B_73F4;
         private const ulong DATA_KEY = 0x8FEB_2A67_40A6_920E;
 
-        public static byte[] Decrypt(byte[] ciphertext, GameTypeEnum game)
+        public static byte[] Decrypt(byte[] ciphertext, Game game)
         {
             GameInformationDatabase.GetGameById(game);
             // First, make sure the file ends in a multiple of 8. If not, extend it with zeros.
@@ -58,7 +58,7 @@ namespace Shared.Core.PackFiles.Utility
             return plaintext;
         }
 
-        public static void DecryptInPlace(Span<byte> buffer, long entrySize, GameTypeEnum game, long entryRelativeOffset = 0)
+        public static void DecryptInPlace(Span<byte> buffer, long entrySize, Game game, long entryRelativeOffset = 0)
         {
             GameInformationDatabase.GetGameById(game);
             // We need it because the decoding is done in packs of 8 bytes
@@ -104,7 +104,7 @@ namespace Shared.Core.PackFiles.Utility
             return path.ToString();
         }
 
-        public static byte[] Encrypt(byte[] plaintext, GameTypeEnum game)
+        public static byte[] Encrypt(byte[] plaintext, Game game)
         {
             GameInformationDatabase.GetGameById(game);
             // Ensure the plaintext is a multiple of 8 bytes by padding with zeros if necessary
@@ -182,7 +182,7 @@ namespace Shared.Core.PackFiles.Utility
                 return DATA_KEY * ~blockOffset;
         }
 
-        private static EncryptionKeystream GetKeystream(GameTypeEnum game)
+        private static EncryptionKeystream GetKeystream(Game game)
         {
             var gameInfo = GameInformationDatabase.GetGameById(game);
             if (gameInfo.EncryptionKeystream is EncryptionKeystream.ThirtyTwoBitComplement or EncryptionKeystream.SixtyFourBitComplement)
@@ -193,14 +193,14 @@ namespace Shared.Core.PackFiles.Utility
 
         // File types known to be encrypted in games. Not all files of a type are
         // encrypted, for example encrypted WEM files are normally only music WEMs.
-        private static readonly Dictionary<GameTypeEnum, string[]> s_encryptedFileTypesByGame = new()
+        private static readonly Dictionary<Game, string[]> s_encryptedFileTypesByGame = new()
         {
-            [GameTypeEnum.Attila] = [".bnk", ".wem"],
-            [GameTypeEnum.Rome2] = [".bnk", ".wem"],
-            [GameTypeEnum.Troy] = [".wem"],
-            [GameTypeEnum.Warhammer2] = [".wem"],
-            [GameTypeEnum.Warhammer3] = [".wem"],
-            [GameTypeEnum.Pharaoh] = [".wem", ".dds", ".rigid_model_v2", ".material", ".variantmeshdefinition", ".wsmodel", ".xml"],
+            [Game.Attila] = [".bnk", ".wem"],
+            [Game.Rome2] = [".bnk", ".wem"],
+            [Game.Troy] = [".wem"],
+            [Game.Warhammer2] = [".wem"],
+            [Game.Warhammer3] = [".wem"],
+            [Game.Pharaoh] = [".wem", ".dds", ".rigid_model_v2", ".material", ".variantmeshdefinition", ".wsmodel", ".xml"],
         };
 
         private static readonly HashSet<string> s_encryptedFileTypes = s_encryptedFileTypesByGame.Values

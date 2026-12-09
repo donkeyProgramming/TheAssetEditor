@@ -30,7 +30,7 @@ namespace Editors.AnimationFragmentEditor.DevConfig
 
         public void OverrideSettings(ApplicationSettings currentSettings)
         {
-            currentSettings.CurrentGame = GameTypeEnum.Warhammer3;
+            currentSettings.CurrentGame = Game.Warhammer3;
             currentSettings.LoadCaPacksByDefault = true;
             var packFile = ResourceLoader.GetDevelopmentDataFolder() + "\\Karl_and_celestialgeneral.pack";
 

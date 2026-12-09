@@ -40,7 +40,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         // pack, so GetUnsavedFiles can't see them.
         private bool _hasUnsavedLayoutChanges;
 
-        protected PackFileContainer(string name, GameTypeEnum game, PackFileVersion version)
+        protected PackFileContainer(string name, Game game, PackFileVersion version)
         {
             GameInformationDatabase.GetGameById(game);
             Name = name;
@@ -88,7 +88,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         // instances are kept for paths that still exist, so open editors keep valid references. Renames and
         // deletions AE hasn't saved are undone, since the new version still has those files.
         // Returns the unsaved files that were kept.
-        internal List<PackFile> ReloadFromDisk(GameTypeEnum game)
+        internal List<PackFile> ReloadFromDisk(Game game)
         {
             Guard.IsNotNullOrWhiteSpace(SystemFilePath, "Only a pack opened from disk can be reloaded");
 
@@ -102,7 +102,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             PackFileContainer fresh;
             using (var stream = File.OpenRead(SystemFilePath))
             using (var reader = new BinaryReader(stream, System.Text.Encoding.ASCII))
-                fresh = PackFileSerializerLoader.Load(SystemFilePath, stream.Length, reader, new RecordingDuplicateFileResolver(), gameInformation.Type);
+                fresh = PackFileSerializerLoader.Load(SystemFilePath, stream.Length, reader, new RecordingDuplicateFileResolver(), gameInformation.Game);
 
             var reloaded = new Dictionary<string, PackFile>(fresh.FileList.Count + unsaved.Count);
             foreach (var (path, freshFile) in fresh.FileList)
@@ -156,7 +156,7 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         // Every pack belongs to a game, which decides its format, encryption and compression.
         // The version defaults to the one the game uses for that kind of pack.
-        public static PackFileContainer CreateCaPackFile(string name, GameTypeEnum game, string? systemFilePath = null, PackFileVersion? version = null)
+        public static PackFileContainer CreateCaPackFile(string name, Game game, string? systemFilePath = null, PackFileVersion? version = null)
         {
             return new PackFileContainer(name, game, version ?? GameInformationDatabase.GetGameById(game).PackFileVersion)
             {
@@ -166,7 +166,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             };
         }
 
-        public static PackFileContainer CreateReadOnlyPackFile(string name, GameTypeEnum game, string? systemFilePath = null, PackFileVersion? version = null)
+        public static PackFileContainer CreateReadOnlyPackFile(string name, Game game, string? systemFilePath = null, PackFileVersion? version = null)
         {
             return new PackFileContainer(name, game, version ?? GameInformationDatabase.GetGameById(game).PackFileVersion)
             {
@@ -176,7 +176,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             };
         }
 
-        public static PackFileContainer CreatePackFile(string name, GameTypeEnum game, string? systemFilePath = null, PackFileVersion? version = null)
+        public static PackFileContainer CreatePackFile(string name, Game game, string? systemFilePath = null, PackFileVersion? version = null)
         {
             return new PackFileContainer(name, game, version ?? GameInformationDatabase.GetGameById(game).GetPackFileVersion(PackFileCAType.MOD))
             {
@@ -186,7 +186,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             };
         }
 
-        public static PackFileContainer CreatePackFile(string name, GameTypeEnum game, string systemFilePath, PFHeader header)
+        public static PackFileContainer CreatePackFile(string name, Game game, string systemFilePath, PFHeader header)
         {
             return new PackFileContainer(name, game, header.Version)
             {
@@ -348,7 +348,7 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         public virtual void SaveToDisk(string path, bool createBackup, GameInformation gameInformation)
         {
-            var effectiveGameInformation = GameInformationDatabase.GetGameById(gameInformation.Type);
+            var effectiveGameInformation = GameInformationDatabase.GetGameById(gameInformation.Game);
             GameInformationDatabase.ValidateGame(effectiveGameInformation, PackFileSettings.GameVersion);
 
             var targetPackFileVersion = effectiveGameInformation.GetPackFileVersion(Header.PackFileType);

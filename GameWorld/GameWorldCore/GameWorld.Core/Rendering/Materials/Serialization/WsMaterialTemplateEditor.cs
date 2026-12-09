@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
+﻿using System.Globalization;
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
 using GameWorld.Core.Rendering.Materials.Shaders;
@@ -9,33 +6,34 @@ using Microsoft.Xna.Framework;
 using Shared.Core.Games;
 using Shared.EmbeddedResources;
 using Shared.GameFormats.RigidModel;
+using Game = Shared.Core.Games.Game;
 
 namespace GameWorld.Core.Rendering.Materials.Serialization
 {
     public class WsMaterialTemplateEditor 
     {
-        record GameEntry(GameTypeEnum Game, CapabilityMaterialsEnum MaterialType, string Path);
+        record GameEntry(Game Game, CapabilityMaterialsEnum MaterialType, string Path);
 
         static readonly List<GameEntry> s_materialToTemplateMap =
         [
             // Default - spec gloss games
-            new (GameTypeEnum.Troy,             CapabilityMaterialsEnum.SpecGlossPbr_Default,    "Resources.WsModelTemplates.MaterialTemplate_wh2_default.xml"),
-            new (GameTypeEnum.Warhammer2,       CapabilityMaterialsEnum.SpecGlossPbr_Default,    "Resources.WsModelTemplates.MaterialTemplate_wh2_default.xml"),
-            new (GameTypeEnum.Pharaoh,          CapabilityMaterialsEnum.SpecGlossPbr_Default,    "Resources.WsModelTemplates.MaterialTemplate_pharaoh_default.xml"),
+            new (Game.Troy,             CapabilityMaterialsEnum.SpecGlossPbr_Default,    "Resources.WsModelTemplates.MaterialTemplate_wh2_default.xml"),
+            new (Game.Warhammer2,       CapabilityMaterialsEnum.SpecGlossPbr_Default,    "Resources.WsModelTemplates.MaterialTemplate_wh2_default.xml"),
+            new (Game.Pharaoh,          CapabilityMaterialsEnum.SpecGlossPbr_Default,    "Resources.WsModelTemplates.MaterialTemplate_pharaoh_default.xml"),
              
             // Default - metal rough games
-            new (GameTypeEnum.Warhammer3,       CapabilityMaterialsEnum.MetalRoughPbr_Default,   "Resources.WsModelTemplates.MaterialTemplate_wh3_default.xml"),
-            new (GameTypeEnum.ThreeKingdoms,    CapabilityMaterialsEnum.MetalRoughPbr_Default,   "Resources.WsModelTemplates.MaterialTemplate_wh3_default.xml"),
+            new (Game.Warhammer3,       CapabilityMaterialsEnum.MetalRoughPbr_Default,   "Resources.WsModelTemplates.MaterialTemplate_wh3_default.xml"),
+            new (Game.ThreeKingdoms,    CapabilityMaterialsEnum.MetalRoughPbr_Default,   "Resources.WsModelTemplates.MaterialTemplate_wh3_default.xml"),
 
             // Emissive 
-            new (GameTypeEnum.Warhammer3,       CapabilityMaterialsEnum.MetalRoughPbr_Emissive,  "Resources.WsModelTemplates.MaterialTemplate_wh3_emissive.xml")
+            new (Game.Warhammer3,       CapabilityMaterialsEnum.MetalRoughPbr_Emissive,  "Resources.WsModelTemplates.MaterialTemplate_wh3_emissive.xml")
         ];
 
-        public GameTypeEnum GameHint { get; private set; }
+        public Game GameHint { get; private set; }
         private readonly string _templateName;
         private string _templateBuffer;
         
-        public WsMaterialTemplateEditor(CapabilityMaterial material, GameTypeEnum gameType)
+        public WsMaterialTemplateEditor(CapabilityMaterial material, Game gameType)
         {
             GameHint = gameType;
 
@@ -72,7 +70,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
                 UiVertexFormat.Weighted => "weighted2",
                 _ => throw new Exception("Unknown vertex type")
             };
-            if (GameHint == GameTypeEnum.Pharaoh) //Pharaoh does not require alpha and the naming is different as well as the template
+            if (GameHint == Game.Pharaoh) //Pharaoh does not require alpha and the naming is different as well as the template
             {
                 materialVertexFormatStr = vertexFormat switch
                 {

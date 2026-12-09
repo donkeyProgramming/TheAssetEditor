@@ -50,7 +50,7 @@ public class GltfImporterAtomicImportTests
                 glbPath,
                 " models ",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 true,
                 false,
                 false,
@@ -98,7 +98,7 @@ public class GltfImporterAtomicImportTests
                 glbPath,
                 "models",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 false,
                 false,
                 false,
@@ -139,7 +139,7 @@ public class GltfImporterAtomicImportTests
                 glbPath,
                 "models",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 true,
                 false,
                 false,
@@ -173,7 +173,7 @@ public class GltfImporterAtomicImportTests
             var (packFileService, destination) = CreatePacksWithCaSkeleton("humanoid01");
             var importer = new GltfImporter(packFileService, Mock.Of<ISkeletonAnimationLookUpHelper>(), new RmvMaterialBuilder());
 
-            var result = importer.Import(new GltfImporterSettings(glbPath, "models", destination, GameTypeEnum.Warhammer3,
+            var result = importer.Import(new GltfImporterSettings(glbPath, "models", destination, Game.Warhammer3,
                 true, false, false, false, false, 20, NewSkeletonName: newSkeletonName, AutoScaleHumanoid: false));
 
             Assert.Multiple(() =>
@@ -198,7 +198,7 @@ public class GltfImporterAtomicImportTests
             var (packFileService, destination) = CreatePacksWithCaSkeleton("humanoid01");
             var importer = new GltfImporter(packFileService, Mock.Of<ISkeletonAnimationLookUpHelper>(), new RmvMaterialBuilder());
 
-            var result = importer.Import(new GltfImporterSettings(glbPath, "models", destination, GameTypeEnum.Warhammer3,
+            var result = importer.Import(new GltfImporterSettings(glbPath, "models", destination, Game.Warhammer3,
                 true, false, false, false, false, 20, NewSkeletonName: "my_rig", AutoScaleHumanoid: false));
 
             Assert.Multiple(() =>
@@ -267,7 +267,7 @@ public class GltfImporterAtomicImportTests
                 glbPath,
                 "models",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 true,
                 false,
                 false,
@@ -329,7 +329,7 @@ public class GltfImporterAtomicImportTests
             gltfPath,
             "models",
             destination,
-            GameTypeEnum.Warhammer3,
+            Game.Warhammer3,
             true,
             false,
             false,
@@ -382,7 +382,7 @@ public class GltfImporterAtomicImportTests
             gltfPath,
             "models",
             destination,
-            GameTypeEnum.Warhammer3,
+            Game.Warhammer3,
             true,
             false,
             false,
@@ -421,7 +421,7 @@ public class GltfImporterAtomicImportTests
             gltfPath,
             "models",
             destination,
-            GameTypeEnum.Warhammer3,
+            Game.Warhammer3,
             true,
             false,
             false,
@@ -465,7 +465,7 @@ public class GltfImporterAtomicImportTests
             gltfPath,
             "models",
             destination,
-            GameTypeEnum.Warhammer3,
+            Game.Warhammer3,
             true,
             false,
             false,
@@ -507,7 +507,7 @@ public class GltfImporterAtomicImportTests
                 glbPath,
                 "models",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 true,
                 true,
                 false,
@@ -641,7 +641,7 @@ public class GltfImporterAtomicImportTests
                 glbPath,
                 "models",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 true,
                 true,
                 false,
@@ -660,7 +660,7 @@ public class GltfImporterAtomicImportTests
                 Assert.That(destination.FileList.Keys.Count(path => path.EndsWith(".anim")), Is.EqualTo(2));
             });
             Assert.That(packWrites, Is.EqualTo(1));
-            Assert.That(destination.PackFileSettings.GameVersion, Is.EqualTo(PackFileServiceTestHelper.PackGame.Type));
+            Assert.That(destination.PackFileSettings.GameVersion, Is.EqualTo(PackFileServiceTestHelper.PackGame.Game));
         }
         finally
         {
@@ -709,7 +709,7 @@ public class GltfImporterAtomicImportTests
                 glbPath,
                 "models",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 true,
                 true,
                 false,
@@ -754,7 +754,7 @@ public class GltfImporterAtomicImportTests
             var importer = new GltfImporter(packFileService, Mock.Of<ISkeletonAnimationLookUpHelper>(), new RmvMaterialBuilder());
 
             var result = importer.Import(new GltfImporterSettings(
-                glbPath, "models", destination, GameTypeEnum.Warhammer3,
+                glbPath, "models", destination, Game.Warhammer3,
                 true, false, false, false, false, 20,
                 OverwriteExisting: true));
 
@@ -792,7 +792,7 @@ public class GltfImporterAtomicImportTests
                 glbPath,
                 "",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 false,
                 true,
                 false,

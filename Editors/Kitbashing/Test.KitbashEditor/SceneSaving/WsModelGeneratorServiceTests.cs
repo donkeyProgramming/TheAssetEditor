@@ -30,7 +30,7 @@ namespace Test.KitbashEditor.SceneSaving
 
         const string VanillaMaterialFolder = "variantmeshes/wh_variantmodels/hu1/emp/emp_karl_franz/materials";
 
-        readonly GameTypeEnum _game = GameTypeEnum.Warhammer3;
+        readonly Game _game = Game.Warhammer3;
         IPackFileService _pfs;
         IPackFileContainer _vanillaPack;
         IPackFileContainer _otherPack;
@@ -53,7 +53,7 @@ namespace Test.KitbashEditor.SceneSaving
             _otherPack.IsReadOnly = true;
             _warhammer2Pack = _pfs.CreateNewPackFileContainer("warhammer2", PackFileCAType.RELEASE, false);
             _warhammer2Pack.IsCaPackFile = true;
-            _warhammer2Pack.PackFileSettings.GameVersion = GameTypeEnum.Warhammer2;
+            _warhammer2Pack.PackFileSettings.GameVersion = Game.Warhammer2;
             _editablePack = _pfs.CreateNewPackFileContainer("output", PackFileCAType.MOD, true);
 
             _saveService = new FileSaveService(_pfs, null, MockScopedLogger.Create());

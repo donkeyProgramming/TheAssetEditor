@@ -11,63 +11,63 @@ namespace Editors.TextureImportExport.Importing.Importers.PngToDds.Helpers
 {
     public class DDSFormatHelper
     {
-        static private readonly Dictionary<(GameTypeEnum, TextureType), DXGI_FORMAT> _gameTypeAndTextureTypeToFormat = new Dictionary<(GameTypeEnum, TextureType), DXGI_FORMAT>
+        static private readonly Dictionary<(Game, TextureType), DXGI_FORMAT> _gameTypeAndTextureTypeToFormat = new Dictionary<(Game, TextureType), DXGI_FORMAT>
         {
             // spec gloss material games
-            {(GameTypeEnum.Warhammer, TextureType.Diffuse), DXGI_FORMAT.BC1_UNORM_SRGB},
-            {(GameTypeEnum.Warhammer, TextureType.Specular), DXGI_FORMAT.BC1_UNORM_SRGB},
-            {(GameTypeEnum.Warhammer, TextureType.Gloss), DXGI_FORMAT.BC3_UNORM},
-            {(GameTypeEnum.Warhammer, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
-            {(GameTypeEnum.Warhammer, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Warhammer, TextureType.Diffuse), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.Warhammer, TextureType.Specular), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.Warhammer, TextureType.Gloss), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Warhammer, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Warhammer, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},
 
-            {(GameTypeEnum.Warhammer2, TextureType.Diffuse), DXGI_FORMAT.BC1_UNORM_SRGB},
-            {(GameTypeEnum.Warhammer2, TextureType.Specular), DXGI_FORMAT.BC1_UNORM_SRGB},
-            {(GameTypeEnum.Warhammer2, TextureType.Gloss), DXGI_FORMAT.BC3_UNORM},
-            {(GameTypeEnum.Warhammer2, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
-            {(GameTypeEnum.Warhammer2, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Warhammer2, TextureType.Diffuse), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.Warhammer2, TextureType.Specular), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.Warhammer2, TextureType.Gloss), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Warhammer2, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Warhammer2, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},
             
-            {(GameTypeEnum.Troy, TextureType.Diffuse), DXGI_FORMAT.BC1_UNORM_SRGB},
-            {(GameTypeEnum.Troy, TextureType.Specular), DXGI_FORMAT.BC1_UNORM_SRGB},
-            {(GameTypeEnum.Troy, TextureType.Gloss), DXGI_FORMAT.BC3_UNORM},
-            {(GameTypeEnum.Troy, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
-            {(GameTypeEnum.Troy, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Troy, TextureType.Diffuse), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.Troy, TextureType.Specular), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.Troy, TextureType.Gloss), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Troy, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Troy, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},
 
-            {(GameTypeEnum.Pharaoh, TextureType.Diffuse), DXGI_FORMAT.BC1_UNORM_SRGB},
-            {(GameTypeEnum.Pharaoh, TextureType.Specular), DXGI_FORMAT.BC1_UNORM_SRGB},
-            {(GameTypeEnum.Pharaoh, TextureType.Gloss), DXGI_FORMAT.BC3_UNORM},
-            {(GameTypeEnum.Pharaoh, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
-            {(GameTypeEnum.Pharaoh, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Pharaoh, TextureType.Diffuse), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.Pharaoh, TextureType.Specular), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.Pharaoh, TextureType.Gloss), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Pharaoh, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Pharaoh, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},
 
-            {(GameTypeEnum.PharaohDynasties, TextureType.Diffuse), DXGI_FORMAT.BC1_UNORM_SRGB},
-            {(GameTypeEnum.PharaohDynasties, TextureType.Specular), DXGI_FORMAT.BC1_UNORM_SRGB},
-            {(GameTypeEnum.PharaohDynasties, TextureType.Gloss), DXGI_FORMAT.BC3_UNORM},
-            {(GameTypeEnum.PharaohDynasties, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
-            {(GameTypeEnum.PharaohDynasties, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},
+            {(Game.PharaohDynasties, TextureType.Diffuse), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.PharaohDynasties, TextureType.Specular), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.PharaohDynasties, TextureType.Gloss), DXGI_FORMAT.BC3_UNORM},
+            {(Game.PharaohDynasties, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
+            {(Game.PharaohDynasties, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},
 
             // metal-roughness material games            
-            {(GameTypeEnum.Warhammer3, TextureType.BaseColour), DXGI_FORMAT.BC1_UNORM_SRGB},
-            {(GameTypeEnum.Warhammer3, TextureType.MaterialMap), DXGI_FORMAT.BC1_UNORM_SRGB},
-            {(GameTypeEnum.Warhammer3, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
-            {(GameTypeEnum.Warhammer3, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Warhammer3, TextureType.BaseColour), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.Warhammer3, TextureType.MaterialMap), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.Warhammer3, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Warhammer3, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},
 
             // Keys for "Empty" WH3 RMV2, that contains "old" spec-gloss paths pointing nowhere
-            {(GameTypeEnum.Warhammer3, TextureType.Diffuse), DXGI_FORMAT.BC1_UNORM_SRGB},
-            {(GameTypeEnum.Warhammer3, TextureType.Specular), DXGI_FORMAT.BC1_UNORM_SRGB},
-            {(GameTypeEnum.Warhammer3, TextureType.Gloss), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Warhammer3, TextureType.Diffuse), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.Warhammer3, TextureType.Specular), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.Warhammer3, TextureType.Gloss), DXGI_FORMAT.BC3_UNORM},
 
-            {(GameTypeEnum.ThreeKingdoms, TextureType.BaseColour), DXGI_FORMAT.BC1_UNORM_SRGB},
-            {(GameTypeEnum.ThreeKingdoms, TextureType.MaterialMap), DXGI_FORMAT.BC1_UNORM_SRGB},
-            {(GameTypeEnum.ThreeKingdoms, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
-            {(GameTypeEnum.ThreeKingdoms, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},            
+            {(Game.ThreeKingdoms, TextureType.BaseColour), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.ThreeKingdoms, TextureType.MaterialMap), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.ThreeKingdoms, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
+            {(Game.ThreeKingdoms, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},
             
-            {(GameTypeEnum.RomeRemastered, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
-            {(GameTypeEnum.Rome2, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
-            {(GameTypeEnum.Attila, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},            
-            {(GameTypeEnum.Arena, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
+            {(Game.RomeRemastered, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Rome2, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Attila, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
+            {(Game.Arena, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
             
         };
 
-        public static DXGI_FORMAT GetDDSFormat(GameTypeEnum gameType, TextureType textureType)
+        public static DXGI_FORMAT GetDDSFormat(Game gameType, TextureType textureType)
         {
             if (_gameTypeAndTextureTypeToFormat.TryGetValue((gameType, textureType), out var format))
                 return format;

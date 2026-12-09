@@ -43,7 +43,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using var stream = File.OpenRead(_packPath);
             using var reader = new BinaryReader(stream);
-            var loaded = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
             foreach (var file in TestFiles)
             {
                 var saved = loaded.FindFile(file.RelativePath);
@@ -87,7 +87,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using var stream = File.OpenRead(_packPath);
             using var reader = new BinaryReader(stream);
-            var loaded = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
             foreach (var (path, bytes) in files)
             {
                 var saved = loaded.FindFile(path);

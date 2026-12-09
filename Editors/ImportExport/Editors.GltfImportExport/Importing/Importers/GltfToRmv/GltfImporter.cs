@@ -233,7 +233,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv
                 return new HumanoidScaleImportSummary(false, null, null, 1, "Not applied: static models and assets with a game skeleton marker keep their size.");
 
             // The reference is only read for a humanoid, so a non-humanoid keeps its size in any game
-            return HumanoidScaleCalculator.Calculate(skeletonData.SkeletonAnimFile, () => settings.SelectedGame == GameTypeEnum.Warhammer3
+            return HumanoidScaleCalculator.Calculate(skeletonData.SkeletonAnimFile, () => settings.SelectedGame == Game.Warhammer3
                 ? GetCaHumanoidSkeleton()
                 : throw new InvalidDataException("Automatic humanoid scaling only supports Warhammer 3. Select Warhammer 3, or turn off automatic humanoid scaling."));
         }

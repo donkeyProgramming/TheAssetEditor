@@ -125,7 +125,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         [TestCase("db\\table", CompressionFormat.Zstd)]
         public void GetCompressionFormat_Warhammer3(string fileName, CompressionFormat expectedCompressionFormat)
         {
-            var gameInformation = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+            var gameInformation = GameInformationDatabase.GetGameById(Game.Warhammer3);
 
             Assert.That(FileCompression.GetCompressionFormat(gameInformation, fileName), Is.EqualTo(expectedCompressionFormat));
         }
@@ -140,17 +140,17 @@ namespace Shared.CoreTest.PackFiles.Utility
         [TestCase("text\\file.loc", CompressionFormat.None)]
         public void GetCompressionFormat_Warhammer2(string fileName, CompressionFormat expectedCompressionFormat)
         {
-            var gameInformation = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer2);
+            var gameInformation = GameInformationDatabase.GetGameById(Game.Warhammer2);
 
             Assert.That(FileCompression.GetCompressionFormat(gameInformation, fileName), Is.EqualTo(expectedCompressionFormat));
         }
 
-        [TestCase(GameTypeEnum.ThronesOfBritannia)]
-        [TestCase(GameTypeEnum.ThreeKingdoms)]
-        [TestCase(GameTypeEnum.Troy)]
-        [TestCase(GameTypeEnum.Pharaoh)]
-        [TestCase(GameTypeEnum.PharaohDynasties)]
-        public void GetCompressionFormat_GamesWithoutCompressedFiles_IsNone(GameTypeEnum game)
+        [TestCase(Game.ThronesOfBritannia)]
+        [TestCase(Game.ThreeKingdoms)]
+        [TestCase(Game.Troy)]
+        [TestCase(Game.Pharaoh)]
+        [TestCase(Game.PharaohDynasties)]
+        public void GetCompressionFormat_GamesWithoutCompressedFiles_IsNone(Game game)
         {
             var gameInformation = GameInformationDatabase.GetGameById(game);
 

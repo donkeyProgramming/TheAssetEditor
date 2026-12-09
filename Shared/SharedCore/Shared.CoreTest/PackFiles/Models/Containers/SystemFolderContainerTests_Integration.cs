@@ -109,7 +109,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             PackFileContainer savedPack;
             using (var fs = File.OpenRead(outputPath))
             using (var reader = new BinaryReader(fs))
-                savedPack = PackFileSerializerLoader.Load(outputPath, fs.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()), PackFileServiceTestHelper.PackGame.Type);
+                savedPack = PackFileSerializerLoader.Load(outputPath, fs.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()), PackFileServiceTestHelper.PackGame.Game);
 
             Assert.That(savedPack.FindFile("data.txt"), Is.Not.Null);
             Assert.That(savedPack.FindFile("mymod.pack"), Is.Null);
@@ -149,7 +149,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             using (var fs = File.OpenRead(karlPackPath))
             using (var reader = new BinaryReader(fs))
             {
-                karlContainer = PackFileSerializerLoader.Load(karlPackPath, fs.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()), GameTypeEnum.Warhammer3);
+                karlContainer = PackFileSerializerLoader.Load(karlPackPath, fs.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()), Game.Warhammer3);
             }
             karlContainer.IsCaPackFile = true;
             karlContainer.IsReadOnly = true;
@@ -192,7 +192,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             using (var outFs = File.OpenRead(outputPackPath))
             using (var outReader = new BinaryReader(outFs))
             {
-                reloadedPack = PackFileSerializerLoader.Load(outputPackPath, outFs.Length, outReader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
+                reloadedPack = PackFileSerializerLoader.Load(outputPackPath, outFs.Length, outReader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
             }
 
             // Assert: version comes from the project's game
@@ -241,7 +241,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             using (var fs = File.OpenRead(sourcePackPath))
             using (var reader = new BinaryReader(fs))
             {
-                sourcePack = PackFileSerializerLoader.Load(sourcePackPath, fs.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()), GameTypeEnum.Warhammer3);
+                sourcePack = PackFileSerializerLoader.Load(sourcePackPath, fs.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()), Game.Warhammer3);
             }
 
             var projectDir = Path.Combine(_tempDir, "project_from_pack");
@@ -288,7 +288,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             // Reload and verify
             using var outFs = File.OpenRead(outputPackPath);
             using var outReader = new BinaryReader(outFs);
-            var loaded = PackFileSerializerLoader.Load(outputPackPath, outFs.Length, outReader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(outputPackPath, outFs.Length, outReader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
 
             var expectedVersion = PackFileServiceTestHelper.PackGame.PackFileVersion;
             Assert.That(loaded.Header.Version, Is.EqualTo(expectedVersion));
@@ -340,7 +340,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using var fs = File.OpenRead(outputPackPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(outputPackPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(outputPackPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
 
             // Assert
             Assert.That(loaded.ContainsFile(@"foldera\mixedcase.txt"), Is.False);
@@ -382,7 +382,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using var fs = File.OpenRead(overridePackPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(overridePackPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(overridePackPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
 
             Assert.That(loaded.ContainsFile(@"data\seed.txt"), Is.True);
             var expectedVersion = PackFileServiceTestHelper.PackGame.PackFileVersion;
@@ -424,7 +424,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using var fs = File.OpenRead(outputPackPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(outputPackPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(outputPackPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
             Assert.That(loaded.ContainsFile(@"locked\file.txt"), Is.True);
         }
 
@@ -476,7 +476,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             // Verify the pack file is valid and contains only the added file
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
             Assert.That(loaded.GetFileCount(), Is.EqualTo(1));
             Assert.That(loaded.FindFile(@"scripts\added.bin"), Is.Not.Null);
 
@@ -581,7 +581,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
             Assert.That(loaded.GetFileCount(), Is.EqualTo(1));
             Assert.That(loaded.FindFile("renamed.txt"), Is.Not.Null);
         }
@@ -650,7 +650,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             // Assert: load the saved pack and verify both files are present
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
 
             // The two files, plus the three corruption-detection files every saved pack gets
             Assert.That(loaded.GetFileCount(), Is.EqualTo(2 + 3));
@@ -710,11 +710,11 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             // Load both and compare file order
             using var sysFs = File.OpenRead(sysPackPath);
             using var sysReader = new BinaryReader(sysFs);
-            var loadedSys = PackFileSerializerLoader.Load(sysPackPath, sysFs.Length, sysReader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
+            var loadedSys = PackFileSerializerLoader.Load(sysPackPath, sysFs.Length, sysReader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
 
             using var normFs = File.OpenRead(normalPackPath);
             using var normReader = new BinaryReader(normFs);
-            var loadedNorm = PackFileSerializerLoader.Load(normalPackPath, normFs.Length, normReader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
+            var loadedNorm = PackFileSerializerLoader.Load(normalPackPath, normFs.Length, normReader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
 
             // Both should have the same files in the same order
             var sysKeys = loadedSys.GetAllFiles().Keys.ToList();
@@ -779,7 +779,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
             var savedOrder = loaded.GetAllFiles().Keys.ToList();
 
             Assert.That(searchOrder, Is.EqualTo(savedOrder),
@@ -877,7 +877,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
+            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
 
             Assert.That(loaded.FindFile(@"other folder\sub folder\renamed file.txt"), Is.Not.Null);
             Assert.That(loaded.FindFile(@"my folder\renamed file.txt"), Is.Null);

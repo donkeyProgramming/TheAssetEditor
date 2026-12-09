@@ -14,17 +14,17 @@ namespace Test.KitbashEditor.Settings
         public void Remembered_defaults_are_where_the_next_save_for_the_same_game_starts()
         {
             var settings = new KitbashSettings();
-            var first = new GeometrySaveSettings(new ApplicationSettingsService(GameTypeEnum.Warhammer3))
+            var first = new GeometrySaveSettings(new ApplicationSettingsService(Game.Warhammer3))
             {
                 GeometryOutputType = GeometryStrategy.Rmv6,
                 MaterialOutputType = MaterialStrategy.None,
                 LodGenerationMethod = LodStrategy.Lod0ForAll,
                 OnlySaveVisible = false,
             };
-            settings.RememberDefaults(first, GameTypeEnum.Warhammer3);
+            settings.RememberDefaults(first, Game.Warhammer3);
 
-            var next = new GeometrySaveSettings(new ApplicationSettingsService(GameTypeEnum.Warhammer3));
-            settings.ApplyDefaults(next, GameTypeEnum.Warhammer3);
+            var next = new GeometrySaveSettings(new ApplicationSettingsService(Game.Warhammer3));
+            settings.ApplyDefaults(next, Game.Warhammer3);
 
             Assert.That(next.GeometryOutputType, Is.EqualTo(GeometryStrategy.Rmv6));
             Assert.That(next.MaterialOutputType, Is.EqualTo(MaterialStrategy.None));
@@ -36,10 +36,10 @@ namespace Test.KitbashEditor.Settings
         public void Other_games_keep_their_own_defaults()
         {
             var settings = new KitbashSettings();
-            settings.RememberDefaults(new GeometrySaveSettings(new ApplicationSettingsService(GameTypeEnum.Warhammer3)) { MaterialOutputType = MaterialStrategy.None }, GameTypeEnum.Warhammer3);
+            settings.RememberDefaults(new GeometrySaveSettings(new ApplicationSettingsService(Game.Warhammer3)) { MaterialOutputType = MaterialStrategy.None }, Game.Warhammer3);
 
-            var wh2 = new GeometrySaveSettings(new ApplicationSettingsService(GameTypeEnum.Warhammer2));
-            settings.ApplyDefaults(wh2, GameTypeEnum.Warhammer2);
+            var wh2 = new GeometrySaveSettings(new ApplicationSettingsService(Game.Warhammer2));
+            settings.ApplyDefaults(wh2, Game.Warhammer2);
 
             Assert.That(wh2.MaterialOutputType, Is.EqualTo(MaterialStrategy.WsModel_Warhammer2));
         }
@@ -49,10 +49,10 @@ namespace Test.KitbashEditor.Settings
         static readonly string OldSettingsJson = $$"""
             {
               "Theme": 0,
-              "CurrentGame": {{(int)GameTypeEnum.Warhammer3}},
+              "CurrentGame": {{(int)Game.Warhammer3}},
               "ModelSaveDefaultsPerGame": [
-                { "Game": {{(int)GameTypeEnum.Warhammer3}}, "GeometryStrategy": "Rmv6", "MaterialStrategy": "None", "LodStrategy": "Lod0ForAll", "OnlySaveVisible": false },
-                { "Game": {{(int)GameTypeEnum.Warhammer2}}, "GeometryStrategy": "NoSuchStrategy", "MaterialStrategy": "None", "LodStrategy": "AssetEditor", "OnlySaveVisible": true }
+                { "Game": {{(int)Game.Warhammer3}}, "GeometryStrategy": "Rmv6", "MaterialStrategy": "None", "LodStrategy": "Lod0ForAll", "OnlySaveVisible": false },
+                { "Game": {{(int)Game.Warhammer2}}, "GeometryStrategy": "NoSuchStrategy", "MaterialStrategy": "None", "LodStrategy": "AssetEditor", "OnlySaveVisible": true }
               ]
             }
             """;
@@ -66,7 +66,7 @@ namespace Test.KitbashEditor.Settings
             var settings = service.GetPluginSettings<KitbashSettings>("kitbash");
 
             var defaults = settings.ModelSaveDefaultsPerGame.Single();
-            Assert.That(defaults, Is.EqualTo(new KitbashSettings.ModelSaveDefaults(GameTypeEnum.Warhammer3, GeometryStrategy.Rmv6, MaterialStrategy.None, LodStrategy.Lod0ForAll, false)));
+            Assert.That(defaults, Is.EqualTo(new KitbashSettings.ModelSaveDefaults(Game.Warhammer3, GeometryStrategy.Rmv6, MaterialStrategy.None, LodStrategy.Lod0ForAll, false)));
 
             // Saved once in the new place, and read back from there
             var saved = service.ToJson();

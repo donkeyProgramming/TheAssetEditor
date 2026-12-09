@@ -33,7 +33,7 @@ namespace Shared.Core.PackFiles.Serialization
             long packFileSize,
             BinaryReader reader,
             IDuplicateFileResolver duplicatePackFileResolver,
-            GameTypeEnum game)
+            Game game)
         {
             GameInformationDatabase.GetGameById(game);
             try
@@ -53,14 +53,14 @@ namespace Shared.Core.PackFiles.Serialization
                 var packedFileSourceParent = new PackedFileSourceParent()
                 {
                     FilePath = packFileSystemPath,
-                    GameType = game,
+                    Game = game,
                 };
 
                 var offset = output.Header.DataStart;
 
                 // Troy PFH6 packs have PFH5 style file entries
                 var entryVersion = header.Version;
-                if (header.Version == PackFileVersion.PFH6 && game == GameTypeEnum.Troy)
+                if (header.Version == PackFileVersion.PFH6 && game == Game.Troy)
                     entryVersion = PackFileVersion.PFH5;
 
                 for (var i = 0; i < output.Header.FileCount; i++)
@@ -152,7 +152,7 @@ namespace Shared.Core.PackFiles.Serialization
             }
         }
 
-        public static PFHeader ReadHeader(BinaryReader reader, GameTypeEnum game)
+        public static PFHeader ReadHeader(BinaryReader reader, Game game)
         {
             GameInformationDatabase.GetGameById(game);
             var fileNameBuffer = new byte[1024];
@@ -191,7 +191,7 @@ namespace Shared.Core.PackFiles.Serialization
                 //    header.Buffer = reader.ReadBytes(24);
 
                 // Only Troy has PFH6 packs with a 280 byte subheader after the timestamp. PFH6 packs for other games have no subheader.
-                if (header.Version == PackFileVersion.PFH6 && game == GameTypeEnum.Troy)
+                if (header.Version == PackFileVersion.PFH6 && game == Game.Troy)
                     header.Buffer = reader.ReadBytes(4 + 280);
                 else
                     header.Buffer = reader.ReadBytes(4);
@@ -208,7 +208,7 @@ namespace Shared.Core.PackFiles.Serialization
             return header;
         }
 
-        private static byte[] DetectCompressionInfo(BinaryReader reader, long dataOffset, uint entrySize, bool isEncrypted, GameTypeEnum game)
+        private static byte[] DetectCompressionInfo(BinaryReader reader, long dataOffset, uint entrySize, bool isEncrypted, Game game)
         {
             if (entrySize <= 8 || !isEncrypted && entrySize == 0)
                 return [];

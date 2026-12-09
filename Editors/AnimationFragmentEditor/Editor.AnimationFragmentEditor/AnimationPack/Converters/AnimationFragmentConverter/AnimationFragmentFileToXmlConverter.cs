@@ -10,9 +10,9 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
     public class AnimationFragmentFileToXmlConverter : XmlToBinaryConverter<Animation, AnimationFragmentFile>
     {
         readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
-        readonly GameTypeEnum _preferedGame;
+        readonly Game _preferedGame;
 
-        public AnimationFragmentFileToXmlConverter(ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, GameTypeEnum preferedGame)
+        public AnimationFragmentFileToXmlConverter(ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, Game preferedGame)
         {
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
             _preferedGame = preferedGame;
@@ -63,7 +63,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
                     BlendInTime = item.BlendInTime.Value,
                     Ignore = false,
                     SelectionWeight = item.SelectionWeight.Value,
-                    Slot = _preferedGame == GameTypeEnum.Troy ? AnimationSlots.For(GameTypeEnum.Troy).GetfromValue(item.Slot) : AnimationSlots.For(GameTypeEnum.Warhammer2).GetfromValue(item.Slot),
+                    Slot = _preferedGame == Game.Troy ? AnimationSlots.For(Game.Troy).GetfromValue(item.Slot) : AnimationSlots.For(Game.Warhammer2).GetfromValue(item.Slot),
                     Skeleton = animation.Skeleton,
                     Unknown0 = item.Unknown,
                 };

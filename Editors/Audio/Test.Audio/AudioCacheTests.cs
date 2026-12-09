@@ -75,7 +75,7 @@ namespace Test.Audio
 
         private static AudioCacheHelper CreateAudioCacheHelper()
         {
-            var settings = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
+            var settings = new ApplicationSettingsService(Game.Warhammer3);
             var packFileService = new Mock<IPackFileService>().Object;
             return new AudioCacheHelper(settings, new DatLoader(packFileService, settings), new BnkLoader(packFileService));
         }
@@ -326,12 +326,12 @@ namespace Test.Audio
             Assert.That(AudioCacheHelper.FindAudioDataFiles(CreateSubstringMatchingContainer(true)).Select(x => x.Path), Is.EqualTo(new[] { @"audio\wwise\test.bnk" }));
         }
 
-        private static IEnumerable<GameTypeEnum> SupportedGames() => GameInformationDatabase.Games.Keys;
+        private static IEnumerable<Game> SupportedGames() => GameInformationDatabase.Games.Keys;
 
         [TestCaseSource(nameof(SupportedGames))]
-        public void ComputeFingerprint_MissingBackingFile(GameTypeEnum game)
+        public void ComputeFingerprint_MissingBackingFile(Game game)
         {
-            var packParent = new PackedFileSourceParent { FilePath = Path.Combine(_tempDir, "missing.pack"), GameType = game };
+            var packParent = new PackedFileSourceParent { FilePath = Path.Combine(_tempDir, "missing.pack"), Game = game };
             var bnk = new PackFile("missing.bnk", new PackedFileSource(packParent, 0, 100, false, false, CompressionFormat.None, 0));
             var container = CreateContainer(true, [(@"audio\wwise\missing.bnk", bnk)]);
 
@@ -389,7 +389,7 @@ namespace Test.Audio
             var container = CreateContainer(true, [(bnkPath, bnk)]);
             var packFileService = new Mock<IPackFileService>();
             packFileService.Setup(x => x.GetActiveGamePackFileContainers()).Returns([container.Object]);
-            var settings = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
+            var settings = new ApplicationSettingsService(Game.Warhammer3);
             var helper = new AudioCacheHelper(settings, new DatLoader(packFileService.Object, settings), new BnkLoader(packFileService.Object));
             var source = new AudioCacheSource(_dbFilePath, "fingerprint", true, [container.Object], [container.Object]);
 
@@ -411,7 +411,7 @@ namespace Test.Audio
             var container = CreateContainer(true, [(bnkPath, bnk)]);
             var packFileService = new Mock<IPackFileService>();
             packFileService.Setup(x => x.GetActiveGamePackFileContainers()).Returns([container.Object]);
-            var settings = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
+            var settings = new ApplicationSettingsService(Game.Warhammer3);
             var helper = new AudioCacheHelper(settings, new DatLoader(packFileService.Object, settings), new BnkLoader(packFileService.Object));
             var resolvedBnkPaths = new HashSet<string>([bnkPath], StringComparer.OrdinalIgnoreCase);
 
@@ -572,7 +572,7 @@ namespace Test.Audio
             packFileService.Setup(x => x.GetActiveGamePackFileContainers()).Returns([gameContainer.Object, projectContainer.Object]);
             packFileService.Setup(x => x.GetEditablePack()).Returns(projectContainer.Object);
 
-            var settings = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
+            var settings = new ApplicationSettingsService(Game.Warhammer3);
             var bnkLoader = new BnkLoader(packFileService.Object);
             var cacheHelper = new AudioCacheHelper(settings, new DatLoader(packFileService.Object, settings), bnkLoader);
             var eventHub = new Mock<IEventHub>();

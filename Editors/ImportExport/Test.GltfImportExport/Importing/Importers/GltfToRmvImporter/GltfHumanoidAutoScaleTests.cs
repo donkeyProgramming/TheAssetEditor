@@ -179,9 +179,9 @@ public class GltfHumanoidAutoScaleTests
         }
     }
 
-    [TestCase(GameTypeEnum.Warhammer3)]
-    [TestCase(GameTypeEnum.Warhammer2)]
-    public void Import_ExternalNonHumanoid_PreservesSizeWithoutLoadingReferenceSkeleton(GameTypeEnum gameType)
+    [TestCase(Game.Warhammer3)]
+    [TestCase(Game.Warhammer2)]
+    public void Import_ExternalNonHumanoid_PreservesSizeWithoutLoadingReferenceSkeleton(Game gameType)
     {
         var glbPath = CreateExternalHumanoidGlb(
             sourceHeight: 4,
@@ -311,7 +311,7 @@ public class GltfHumanoidAutoScaleTests
                     CreateSettings(
                         glbPath,
                         destination,
-                        gameType: GameTypeEnum.Warhammer2));
+                        gameType: Game.Warhammer2));
 
             Assert.Multiple(() =>
             {
@@ -343,7 +343,7 @@ public class GltfHumanoidAutoScaleTests
                 new PackFile(glbPath, new FileSystemSource(glbPath)),
                 "models",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
             null,
             CancellationToken.None);
 
@@ -386,7 +386,7 @@ public class GltfHumanoidAutoScaleTests
         PackFileContainer destination,
         bool autoScaleHumanoid = true,
         bool importAnimations = true,
-        GameTypeEnum gameType = GameTypeEnum.Warhammer3) => new(
+        Game gameType = Game.Warhammer3) => new(
         glbPath,
         "models",
         destination,

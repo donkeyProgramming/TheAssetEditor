@@ -23,10 +23,10 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                     dbFilePath: dbFilePath,
                     systemFilePath: @"c:\game\data",
                     sourcePackFilePath: @"c:\game\data\pack1.pack",
-                    gameVersion: PackFileServiceTestHelper.PackGame.Type);
+                    gameVersion: PackFileServiceTestHelper.PackGame.Game);
 
                 Assert.That(container.PackFileSettings.SaveLocationPath, Is.EqualTo(dbFilePath));
-                Assert.That(container.PackFileSettings.GameVersion, Is.EqualTo(PackFileServiceTestHelper.PackGame.Type));
+                Assert.That(container.PackFileSettings.GameVersion, Is.EqualTo(PackFileServiceTestHelper.PackGame.Game));
             }
             finally
             {
@@ -43,13 +43,13 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                 PackFileContainerTests_TestBase.TestFiles,
                 useInMemoryDb: true,
                 sourcePackFilePath: @"c:\game\data\pack1.pack",
-                gameVersion: GameTypeEnum.Warhammer);
+                gameVersion: Game.Warhammer);
 
             var files = container.GetAllFiles();
 
             Assert.That(files, Is.Not.Empty);
             Assert.That(files.Values, Has.All.Matches<PackFile>(
-                file => file.DataSource is PackedFileSource source && source.Parent.GameType == GameTypeEnum.Warhammer));
+                file => file.DataSource is PackedFileSource source && source.Parent.Game == Game.Warhammer));
         }
     }
 }

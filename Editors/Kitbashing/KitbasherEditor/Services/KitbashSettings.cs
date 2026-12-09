@@ -15,13 +15,13 @@ namespace Editors.KitbasherEditor.Services
         public List<ModelSaveDefaults> ModelSaveDefaultsPerGame { get; set; } = [];
 
         public record ModelSaveDefaults(
-            [property: JsonConverter(typeof(JsonStringEnumConverter<GameTypeEnum>))] GameTypeEnum Game,
+            [property: JsonConverter(typeof(JsonStringEnumConverter<Game>))] Game Game,
             [property: JsonConverter(typeof(JsonStringEnumConverter<GeometryStrategy>))] GeometryStrategy GeometryStrategy,
             [property: JsonConverter(typeof(JsonStringEnumConverter<MaterialStrategy>))] MaterialStrategy MaterialStrategy,
             [property: JsonConverter(typeof(JsonStringEnumConverter<LodStrategy>))] LodStrategy LodStrategy,
             bool OnlySaveVisible);
 
-        public void ApplyDefaults(GeometrySaveSettings saveSettings, GameTypeEnum game)
+        public void ApplyDefaults(GeometrySaveSettings saveSettings, Game game)
         {
             var defaults = ModelSaveDefaultsPerGame.FirstOrDefault(x => x.Game == game);
             if (defaults == null)
@@ -33,7 +33,7 @@ namespace Editors.KitbasherEditor.Services
             saveSettings.OnlySaveVisible = defaults.OnlySaveVisible;
         }
 
-        public void RememberDefaults(GeometrySaveSettings saveSettings, GameTypeEnum game)
+        public void RememberDefaults(GeometrySaveSettings saveSettings, Game game)
         {
             ModelSaveDefaultsPerGame.RemoveAll(x => x.Game == game);
             ModelSaveDefaultsPerGame.Add(new ModelSaveDefaults(
@@ -45,7 +45,7 @@ namespace Editors.KitbasherEditor.Services
         }
 
         // The old field in core ApplicationSettings, which stored the strategies by name
-        record RetiredModelSaveDefaults(GameTypeEnum Game, string GeometryStrategy, string MaterialStrategy, string LodStrategy, bool OnlySaveVisible);
+        record RetiredModelSaveDefaults(Game Game, string GeometryStrategy, string MaterialStrategy, string LodStrategy, bool OnlySaveVisible);
 
         public void Migrate(RetiredSettingsFields retired)
         {

@@ -71,9 +71,9 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         }
 
         // Troy saves mod packs as PFH6, which has a subheader
-        [TestCase(GameTypeEnum.Warhammer3, PackFileVersion.PFH5)]
-        [TestCase(GameTypeEnum.Troy, PackFileVersion.PFH6)]
-        public void SaveToDisk_GeneratesValidPackFile(GameTypeEnum game, PackFileVersion expectedPackFileVersion)
+        [TestCase(Game.Warhammer3, PackFileVersion.PFH5)]
+        [TestCase(Game.Troy, PackFileVersion.PFH6)]
+        public void SaveToDisk_GeneratesValidPackFile(Game game, PackFileVersion expectedPackFileVersion)
         {
             var outputPath = Path.Combine(_outputDir, "output.pack");
             var gameInfo = GameInformationDatabase.GetGameById(game);
@@ -105,7 +105,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using var fileStream = File.OpenRead(outputPath);
             using var reader = new BinaryReader(fileStream);
-            var loaded = PackFileSerializerLoader.Load(outputPath, fileStream.Length, reader, new CaPackDuplicateFileResolver(), _gameInfo.Type);
+            var loaded = PackFileSerializerLoader.Load(outputPath, fileStream.Length, reader, new CaPackDuplicateFileResolver(), _gameInfo.Game);
 
             Assert.That(loaded.GetFileCount(), Is.EqualTo(2));
             foreach (var detectionFile in CorruptionDetectionFiles)
@@ -128,7 +128,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using var fileStream = File.OpenRead(outputPath);
             using var reader = new BinaryReader(fileStream);
-            var loaded = PackFileSerializerLoader.Load(outputPath, fileStream.Length, reader, new CaPackDuplicateFileResolver(), _gameInfo.Type);
+            var loaded = PackFileSerializerLoader.Load(outputPath, fileStream.Length, reader, new CaPackDuplicateFileResolver(), _gameInfo.Game);
 
             AssertCorruptionDetectionFiles(loaded);
         }
@@ -195,7 +195,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using var fileStream = File.OpenRead(outputPath);
             using var reader = new BinaryReader(fileStream);
-            var loaded = PackFileSerializerLoader.Load(outputPath, fileStream.Length, reader, new CaPackDuplicateFileResolver(), _gameInfo.Type);
+            var loaded = PackFileSerializerLoader.Load(outputPath, fileStream.Length, reader, new CaPackDuplicateFileResolver(), _gameInfo.Game);
 
             var fileA = loaded.FindFile(@"folder\filea.txt");
             Assert.That(fileA, Is.Not.Null);
@@ -261,7 +261,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using var fileStream = File.OpenRead(outputPath);
             using var reader = new BinaryReader(fileStream);
-            var loaded = PackFileSerializerLoader.Load(outputPath, fileStream.Length, reader, new CaPackDuplicateFileResolver(), _gameInfo.Type);
+            var loaded = PackFileSerializerLoader.Load(outputPath, fileStream.Length, reader, new CaPackDuplicateFileResolver(), _gameInfo.Game);
 
             Assert.That(loaded.Header, Is.Not.Null);
             Assert.That(loaded.Header!.Version, Is.EqualTo(PackFileVersion.PFH5));

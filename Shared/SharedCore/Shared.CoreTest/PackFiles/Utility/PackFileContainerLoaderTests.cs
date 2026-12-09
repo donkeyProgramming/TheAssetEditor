@@ -42,8 +42,8 @@ namespace Shared.CoreTest.PackFiles.Utility
 
             _localizationManager = new LocalizationManager();
 
-            _settingsService = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
-            _settingsService.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(GameTypeEnum.Warhammer3, _tempGameDir));
+            _settingsService = new ApplicationSettingsService(Game.Warhammer3);
+            _settingsService.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(Game.Warhammer3, _tempGameDir));
 
             _cacheHelper = new InMemoryPackFileContainerCacheHelper();
         }
@@ -59,9 +59,9 @@ namespace Shared.CoreTest.PackFiles.Utility
 
         private PackFileContainerLoader CreateLoader() => new PackFileContainerLoader(_settingsService, _dialogs.Object, _localizationManager, _cacheHelper, new FolderSnapshotContainerFactory(_settingsService));
 
-        [TestCase(GameTypeEnum.Unknown)]
-        [TestCase(GameTypeEnum.Arena)]
-        public void LoadPack_InvalidActiveGame_ThrowsBeforeReading(GameTypeEnum game)
+        [TestCase(Game.Unknown)]
+        [TestCase(Game.Arena)]
+        public void LoadPack_InvalidActiveGame_ThrowsBeforeReading(Game game)
         {
             _settingsService.CurrentSettings.CurrentGame = game;
             var loader = CreateLoader();
@@ -75,7 +75,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         {
             var loader = CreateLoader();
 
-            _settingsService.CurrentSettings.CurrentGame = GameTypeEnum.Unknown;
+            _settingsService.CurrentSettings.CurrentGame = Game.Unknown;
             Assert.Throws<InvalidOperationException>(() => loader.CreateFromGame(PackFileContainerType.Normal));
         }
 
@@ -95,7 +95,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         public void LoadAllCaFiles_GameDirectoryDoesNotExist_ReturnsNull()
         {
             _settingsService.CurrentSettings.GameDirectories.Clear();
-            _settingsService.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(GameTypeEnum.Warhammer3, Path.Combine(_tempGameDir, "not_there")));
+            _settingsService.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(Game.Warhammer3, Path.Combine(_tempGameDir, "not_there")));
             var loader = CreateLoader();
 
             var result = loader.CreateFromGame(PackFileContainerType.Database);
@@ -153,7 +153,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             var result = loader.CreateFromGame(PackFileContainerType.Database);
 
             Assert.That(result, Is.Not.Null);
-            Assert.That(result!.PackFileSettings.GameVersion, Is.EqualTo(GameTypeEnum.Warhammer3));
+            Assert.That(result!.PackFileSettings.GameVersion, Is.EqualTo(Game.Warhammer3));
 
             // Single combined dialog: reason + building message
             _dialogs.Verify(d => d.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
@@ -180,7 +180,7 @@ namespace Shared.CoreTest.PackFiles.Utility
 
             _dialogs.Verify(d => d.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
             _dialogs.Verify(d => d.ShowWaitCursor(), Times.Never);
-            Assert.That(secondResult!.PackFileSettings.GameVersion, Is.EqualTo(GameTypeEnum.Warhammer3));
+            Assert.That(secondResult!.PackFileSettings.GameVersion, Is.EqualTo(Game.Warhammer3));
         }
 
         [Test]
@@ -195,8 +195,8 @@ namespace Shared.CoreTest.PackFiles.Utility
             // Corrupt the cache via the in-memory helper
             var packFiles = Directory.GetFiles(_tempGameDir, "*.pack").ToList();
             var fingerprint = _cacheHelper.ComputeFingerprint(packFiles);
-            var game = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
-            var cacheFilePath = _cacheHelper.GetCacheFilePath($"All Game Packs - {game.DisplayName}", fingerprint);
+            var gameInformation = GameInformationDatabase.GetGameById(Game.Warhammer3);
+            var cacheFilePath = _cacheHelper.GetCacheFilePath($"All Game Packs - {gameInformation.DisplayName}", fingerprint);
             _cacheHelper.CorruptCache(cacheFilePath);
 
             _dialogs.Invocations.Clear();
@@ -333,7 +333,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         public void LoadPackFromDifferentPfhVersion_ShowsGameMismatch(bool loadAsReadOnly)
         {
             var loader = CreateLoader();
-            var activeGame = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+            var activeGame = GameInformationDatabase.GetGameById(Game.Warhammer3);
 
             loader.CreateFromPackFile(
                 PackFileContainerType.Normal,
@@ -349,9 +349,9 @@ namespace Shared.CoreTest.PackFiles.Utility
         [TestCase(false)]
         public void LoadEncryptedPackWithDifferentKeystream_ShowsGameMismatch(bool loadAsReadOnly)
         {
-            _settingsService.CurrentSettings.CurrentGame = GameTypeEnum.Warhammer;
+            _settingsService.CurrentSettings.CurrentGame = Game.Warhammer;
             var loader = CreateLoader();
-            var activeGame = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer);
+            var activeGame = GameInformationDatabase.GetGameById(Game.Warhammer);
 
             loader.CreateFromPackFile(
                 PackFileContainerType.Normal,
@@ -367,7 +367,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         [TestCase(false)]
         public void LoadCompatibleEncryptedPack_DoesNotShowGameMismatch(bool loadAsReadOnly)
         {
-            _settingsService.CurrentSettings.CurrentGame = GameTypeEnum.Attila;
+            _settingsService.CurrentSettings.CurrentGame = Game.Attila;
             var loader = CreateLoader();
 
             loader.CreateFromPackFile(

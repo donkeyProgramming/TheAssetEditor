@@ -44,7 +44,7 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         /// <param name="syncContext">Where changes by other programs are reported, so on the UI thread for a container the UI
         /// shows. Null reports them on a timer thread.</param>
-        public SystemFolderContainer(string folderPath, GameTypeEnum game, IFileSystemAccess fileSystemAccess, IFileSystemWatcher? watcher = null, SynchronizationContext? syncContext = null)
+        public SystemFolderContainer(string folderPath, Game game, IFileSystemAccess fileSystemAccess, IFileSystemWatcher? watcher = null, SynchronizationContext? syncContext = null)
         {
             var gameInformation = GameInformationDatabase.GetGameById(game);
             if (string.IsNullOrWhiteSpace(folderPath))
@@ -61,7 +61,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             PackFileSettings.SerializeToDisk = true;
 
             LoadProjectSettingsFromDisk();
-            if (PackFileSettings.GameVersion != GameTypeEnum.Unknown)
+            if (PackFileSettings.GameVersion != Game.Unknown)
                 GameInformationDatabase.ValidateGame(gameInformation, PackFileSettings.GameVersion);
             PackFileSettings.GameVersion = game;
             EnsureProjectSettingsFileIsIgnored();
@@ -389,7 +389,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         {
             ValidateSaveLocation(path);
 
-            var effectiveGameInformation = GameInformationDatabase.GetGameById(gameInformation.Type);
+            var effectiveGameInformation = GameInformationDatabase.GetGameById(gameInformation.Game);
             GameInformationDatabase.ValidateGame(effectiveGameInformation, PackFileSettings.GameVersion);
 
             if (_fileSystemAccess.FileExists(path) && DirectoryHelper.IsFileLocked(path))
@@ -403,7 +403,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 SaveUtility.CreateFileBackup(path);
 
             // Build a transient PackFileContainer with in-memory data for serialization
-            var transientContainer = PackFileContainer.CreatePackFile(Name, effectiveGameInformation.Type, path);
+            var transientContainer = PackFileContainer.CreatePackFile(Name, effectiveGameInformation.Game, path);
             transientContainer.PackFileSettings.IgnoredFilesWhenSerializing = new ObservableCollection<string>(PackFileSettings.IgnoredFilesWhenSerializing);
             transientContainer.PackFileSettings.EnablePackFileCorruptionDetection = PackFileSettings.EnablePackFileCorruptionDetection;
 

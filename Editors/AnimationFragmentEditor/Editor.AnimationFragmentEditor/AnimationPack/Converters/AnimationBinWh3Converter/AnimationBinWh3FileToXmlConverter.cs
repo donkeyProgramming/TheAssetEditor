@@ -43,7 +43,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
             var binFile = new AnimationBinWh3("", bytes);
             var outputBin = new XmlFormat();
 
-            var slotHelper = binFile.TableVersion == 4 ? AnimationSlots.For(GameTypeEnum.Warhammer3) : AnimationSlots.For(GameTypeEnum.ThreeKingdoms);
+            var slotHelper = binFile.TableVersion == 4 ? AnimationSlots.For(Game.Warhammer3) : AnimationSlots.For(Game.ThreeKingdoms);
             outputBin.Version = binFile.TableVersion == 4 ? "Wh3" : "ThreeKingdom";
 
             outputBin.Data = new GeneralBinData()
@@ -100,7 +100,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
             binFile.UnknownValue1 = xmlBin.Data.UnknownValue1_RelatedToFlight;
             binFile.Unknown = "";
 
-            var slotHelper = binFile.TableVersion == 4 ? AnimationSlots.For(GameTypeEnum.Warhammer3) : AnimationSlots.For(GameTypeEnum.ThreeKingdoms);
+            var slotHelper = binFile.TableVersion == 4 ? AnimationSlots.For(Game.Warhammer3) : AnimationSlots.For(Game.ThreeKingdoms);
 
             foreach (var animationEntry in xmlBin.Animations)
             {
@@ -162,7 +162,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
                 }
             }
 
-            var slotHelper = type.Data.TableVersion == 4 ? AnimationSlots.For(GameTypeEnum.Warhammer3) : AnimationSlots.For(GameTypeEnum.ThreeKingdoms);
+            var slotHelper = type.Data.TableVersion == 4 ? AnimationSlots.For(Game.Warhammer3) : AnimationSlots.For(Game.ThreeKingdoms);
 
             if (string.IsNullOrWhiteSpace(type.Data.Name))
             {

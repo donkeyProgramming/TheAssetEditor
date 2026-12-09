@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Text;
-using System.Text.Json;
 using Moq;
 using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
@@ -37,7 +36,7 @@ namespace Shared.CoreTest.PackFiles.Models
             {
                 SerializeToDisk = true,
                 SaveLocationPath = @"c:\output\test.pack",
-                GameVersion = GameTypeEnum.Warhammer3,
+                GameVersion = Game.Warhammer3,
                 EnablePackFileCorruptionDetection = true,
                 IgnoredFilesWhenSerializing = new ObservableCollection<string>([@"Folder/IGNORE.txt", @"folder\ignore.txt", ""])
             };
@@ -72,7 +71,7 @@ namespace Shared.CoreTest.PackFiles.Models
 
             Assert.That(loaded, Is.Not.Null);
             Assert.That(loaded!.SaveLocationPath, Is.EqualTo(@"c:\output\test.pack"));
-            Assert.That(loaded.GameVersion, Is.EqualTo(GameTypeEnum.Warhammer3));
+            Assert.That(loaded.GameVersion, Is.EqualTo(Game.Warhammer3));
             Assert.That(loaded.EnablePackFileCorruptionDetection, Is.True);
             Assert.That(loaded.IgnoredFilesWhenSerializing, Does.Contain(@"db\ignored.tsv"));
             Assert.That(loaded.SerializeToDisk, Is.False);
@@ -89,7 +88,7 @@ namespace Shared.CoreTest.PackFiles.Models
             var loaded = PackFileSettings.Load(@"c:\project\aeproject.json", fileSystem.Object);
 
             Assert.That(loaded, Is.Not.Null);
-            Assert.That(loaded!.GameVersion, Is.EqualTo(GameTypeEnum.Unknown));
+            Assert.That(loaded!.GameVersion, Is.EqualTo(Game.Unknown));
             Assert.That(loaded.SaveLocationPath, Is.EqualTo(@"c:\output\legacy.pack"));
         }
 

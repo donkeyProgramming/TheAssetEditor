@@ -36,7 +36,7 @@ namespace Shared.Core.PackFiles.Serialization
         // which only holds this layout once the caller has moved the written file into place
         public static IReadOnlyList<PackFileSourceUpdate> SaveToByteArray(string outputFileName, PackFileContainer container, BinaryWriter writer, GameInformation currentGameInformation)
         {
-            GameInformationDatabase.GetGameById(currentGameInformation.Type);
+            GameInformationDatabase.GetGameById(currentGameInformation.Game);
             GameInformationDatabase.ValidateGame(currentGameInformation, container.PackFileSettings.GameVersion);
             var stopWatch = Stopwatch.StartNew();
 
@@ -52,7 +52,7 @@ namespace Shared.Core.PackFiles.Serialization
             foreach (var file in sortedFiles.Select(x => x.Value))
             {
                 if (file.DataSource is PackedFileSource source)
-                    source.Parent.EnsureGame(currentGameInformation.Type);
+                    source.Parent.EnsureGame(currentGameInformation.Game);
             }
 
             if (enableCorruptionDetection)
@@ -67,7 +67,7 @@ namespace Shared.Core.PackFiles.Serialization
 
             var hasSubheader = false;
             var entryVersion = container.Header.Version;
-            if (currentGameInformation.Type == GameTypeEnum.Troy && container.Header.Version == PackFileVersion.PFH6)
+            if (currentGameInformation.Game == Game.Troy && container.Header.Version == PackFileVersion.PFH6)
             {
                 // Troy PFH6 packs have PFH5 style file entries
                 entryVersion = PackFileVersion.PFH5;
@@ -90,11 +90,11 @@ namespace Shared.Core.PackFiles.Serialization
 
             // Write the core of the file
             SerialiseFileTable(fileMetaDataTable, container, entryVersion, writer);
-            var sourceUpdates = SerialiseFileBlob(outputFileName, fileMetaDataTable, entryVersion, writer, currentGameInformation.Type);
-            VerifyWrittenPack(outputFileName, writer, sourceUpdates, currentGameInformation.Type);
+            var sourceUpdates = SerialiseFileBlob(outputFileName, fileMetaDataTable, entryVersion, writer, currentGameInformation.Game);
+            VerifyWrittenPack(outputFileName, writer, sourceUpdates, currentGameInformation.Game);
 
             if (enableCorruptionDetection)
-                ValidateCorruptionDetectionFiles(outputFileName, writer, currentGameInformation.Type);
+                ValidateCorruptionDetectionFiles(outputFileName, writer, currentGameInformation.Game);
             
             stopWatch.Stop();
             _logger.Here().Information("Saving packfile {PackFileName} completed in {ElapsedMilliseconds} ms", packFileName, stopWatch.ElapsedMilliseconds);
@@ -104,7 +104,7 @@ namespace Shared.Core.PackFiles.Serialization
         // Reads back the index just written and checks it lists exactly the files written, at the offsets
         // and sizes they were written with, all inside the file. Only the index is read, so it is cheap,
         // and unlike the corruption detection files it adds nothing to the pack.
-        internal static void VerifyWrittenPack(string outputFileName, BinaryWriter writer, IReadOnlyList<PackFileSourceUpdate> written, GameTypeEnum game)
+        internal static void VerifyWrittenPack(string outputFileName, BinaryWriter writer, IReadOnlyList<PackFileSourceUpdate> written, Game game)
         {
             writer.Flush();
             var stream = writer.BaseStream;
@@ -162,7 +162,7 @@ namespace Shared.Core.PackFiles.Serialization
             sortedFiles.Sort((left, right) => PackFileSortHelper.PathComparer.Compare(left.Key, right.Key));
         }
 
-        private static void ValidateCorruptionDetectionFiles(string outputFileName, BinaryWriter writer, GameTypeEnum game)
+        private static void ValidateCorruptionDetectionFiles(string outputFileName, BinaryWriter writer, Game game)
         {
             writer.Flush();
             var stream = writer.BaseStream;
@@ -402,12 +402,12 @@ namespace Shared.Core.PackFiles.Serialization
             _logger.Here().Information("Finished SerialiseFileTable");
         }
 
-        static List<PackFileSourceUpdate> SerialiseFileBlob(string outputFileName, List<PackFileWriteInformation> fileMetaDataTabel, PackFileVersion version, BinaryWriter writer, GameTypeEnum game)
+        static List<PackFileSourceUpdate> SerialiseFileBlob(string outputFileName, List<PackFileWriteInformation> fileMetaDataTabel, PackFileVersion version, BinaryWriter writer, Game game)
         {
             _logger.Here().Information("Starting SerialiseFileBlob");
 
             var sourceUpdates = new List<PackFileSourceUpdate>(fileMetaDataTabel.Count);
-            var packedFileSourceParent = new PackedFileSourceParent { FilePath = outputFileName, GameType = game };
+            var packedFileSourceParent = new PackedFileSourceParent { FilePath = outputFileName, Game = game };
 
             var hasUncompressedSizePrefix = version < PackFileVersion.PFH6;
             foreach (var fileMetaData in fileMetaDataTabel)

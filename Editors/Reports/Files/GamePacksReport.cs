@@ -23,7 +23,7 @@ namespace Editors.Reports.Files
 
         public string Create()
         {
-            var gameName = settingsService.Game.DisplayName;
+            var gameName = settingsService.GameInformation.DisplayName;
             var container = _containerLoader.CreateFromGame(PackFileContainerType.Database);
             if (container == null)
                 throw new InvalidOperationException($"Unable to load pack files for {gameName} because no game directory is configured.");
@@ -61,7 +61,7 @@ namespace Editors.Reports.Files
         {
             var fileList = files.ToList();
             var firstSource = fileList[0].Source;
-            var packResult = new PackResult(packName, ReadPackHeader(firstSource.Parent.FilePath, firstSource.Parent.GameType))
+            var packResult = new PackResult(packName, ReadPackHeader(firstSource.Parent.FilePath, firstSource.Parent.Game))
             {
                 Files = fileList.Count
             };
@@ -124,7 +124,7 @@ namespace Editors.Reports.Files
             return packResult;
         }
 
-        private static PackHeaderInfo ReadPackHeader(string filePath, GameTypeEnum game)
+        private static PackHeaderInfo ReadPackHeader(string filePath, Game game)
         {
             using var stream = File.Open(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             using var reader = new BinaryReader(stream);

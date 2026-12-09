@@ -17,7 +17,7 @@ namespace Editors.Audio.DevConfig
 
         public void OverrideSettings(ApplicationSettings currentSettings)
         {
-            currentSettings.CurrentGame = GameTypeEnum.Attila;
+            currentSettings.CurrentGame = Game.Attila;
             currentSettings.LoadCaPacksByDefault = true;
             currentSettings.ShowCAWemFiles = true;
         }

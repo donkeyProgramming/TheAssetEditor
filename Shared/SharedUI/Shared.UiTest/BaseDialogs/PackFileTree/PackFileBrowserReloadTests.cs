@@ -48,7 +48,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             PackFileContainer pack;
             using (var stream = File.OpenRead(_packPath))
             using (var reader = new BinaryReader(stream, Encoding.ASCII))
-                pack = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Type);
+                pack = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
             pack.TrackChangesOnDisk();
             return pack;
         }

@@ -90,7 +90,7 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
             }
 
             var currentGame = _applicationSettingsService.CurrentSettings.CurrentGame;
-            if (currentGame != GameTypeEnum.Warhammer3)
+            if (currentGame != Game.Warhammer3)
                 throw new NotImplementedException($"The Audio Editor does not support the selected game.");
 
             var audioProjectFileNameWithoutSpaces = AudioProjectFileName.Replace(" ", "_");

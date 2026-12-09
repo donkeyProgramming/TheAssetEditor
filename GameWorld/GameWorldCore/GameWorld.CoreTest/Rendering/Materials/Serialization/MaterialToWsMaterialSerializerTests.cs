@@ -26,7 +26,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         [SetUp]
         public void Setup()
         {
-            var selectedGame = GameTypeEnum.Warhammer3;
+            var selectedGame = Game.Warhammer3;
             var appSettings = new ApplicationSettingsService(selectedGame);
             _pfs = PackFileServiceTestHelper.CreateFromDataFolder("Data\\Karl_and_celestialgeneral_Pack", selectedGame);
 

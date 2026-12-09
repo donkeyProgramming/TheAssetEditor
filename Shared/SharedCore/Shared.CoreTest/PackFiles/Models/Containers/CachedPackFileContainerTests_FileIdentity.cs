@@ -11,7 +11,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         {
             using var container = CachedPackFileContainer.CreateFromFileList(
                 "TestCache", PackFileContainerTests_TestBase.TestFiles, useInMemoryDb: true, dbFilePath: "",
-                systemFilePath: @"c:\game\data", sourcePackFilePath: @"c:\game\data\pack1.pack", gameVersion: GameTypeEnum.Warhammer3);
+                systemFilePath: @"c:\game\data", sourcePackFilePath: @"c:\game\data\pack1.pack", gameVersion: Game.Warhammer3);
             var path = PackFileContainerTests_TestBase.TestFiles[0].RelativePath;
 
             var file = container.FindFile(path)!;

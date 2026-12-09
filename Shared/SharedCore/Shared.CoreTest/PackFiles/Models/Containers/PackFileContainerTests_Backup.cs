@@ -121,7 +121,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             WritePack(_packPath, ("db\\units_tables\\mymod", "RPFM EDIT"), ("text\\edit.txt", "first"));
             File.SetLastWriteTimeUtc(_packPath, DateTime.UtcNow.AddMinutes(1));
             var rpfmVersion = File.ReadAllBytes(_packPath);
-            pack.ReloadFromDisk(s_fixtureGame.Type);
+            pack.ReloadFromDisk(s_fixtureGame.Game);
             Edit(pack, "after reload");
 
             pack.SaveToDisk(_packPath, true, s_fixtureGame);

@@ -38,7 +38,7 @@ namespace GameWorld.Core.Test.Services
 
         static MetalRoughCapability CreateWh3Capability(IPackFileService pfs, IRmvMaterial rmvMaterial, WsModelMaterialFile? wsMaterial = null)
         {
-            var factory = new CapabilityMaterialFactory(new ApplicationSettingsService(GameTypeEnum.Warhammer3), null!, pfs);
+            var factory = new CapabilityMaterialFactory(new ApplicationSettingsService(Game.Warhammer3), null!, pfs);
             return factory.Create(rmvMaterial, wsMaterial).GetCapability<MetalRoughCapability>();
         }
 

@@ -72,7 +72,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
         public void Save_UnknownGame_ThrowsWithoutCreatingACache()
         {
             var source = PackFileServiceTestHelper.CreatePackFile("test");
-            source.PackFileSettings.GameVersion = GameTypeEnum.Unknown;
+            source.PackFileSettings.GameVersion = Game.Unknown;
             using var cache = new CachedPackFileContainer("test", _dbFilePath);
 
             Assert.Throws<InvalidOperationException>(() => cache.Save("invalid", source));
@@ -87,7 +87,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
             SaveCache("valid", source, options);
             using (var database = new CacheDbContext(options))
             {
-                database.CacheInfo.Single().GameVersion = (int)GameTypeEnum.Unknown;
+                database.CacheInfo.Single().GameVersion = (int)Game.Unknown;
                 database.SaveChanges();
             }
 
@@ -102,8 +102,8 @@ namespace Shared.CoreTest.PackFiles.Serialization
             container.SourcePackFilePaths.Add(@"c:\game\data\pack1.pack");
             container.SourcePackFilePaths.Add(@"c:\game\data\pack2.pack");
 
-            var parent1 = new PackedFileSourceParent { FilePath = @"c:\game\data\pack1.pack", GameType = PackFileServiceTestHelper.PackGame.Type };
-            var parent2 = new PackedFileSourceParent { FilePath = @"c:\game\data\pack2.pack", GameType = PackFileServiceTestHelper.PackGame.Type };
+            var parent1 = new PackedFileSourceParent { FilePath = @"c:\game\data\pack1.pack", Game = PackFileServiceTestHelper.PackGame.Game };
+            var parent2 = new PackedFileSourceParent { FilePath = @"c:\game\data\pack2.pack", Game = PackFileServiceTestHelper.PackGame.Game };
 
             var source1 = new PackedFileSource(parent1, 100, 500, false, false, CompressionFormat.None, 0);
             var source2 = new PackedFileSource(parent2, 200, 1000, false, true, CompressionFormat.Lz4, 2000);
@@ -136,7 +136,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
                 File.WriteAllText(path, "old");
 
             var container = PackFileServiceTestHelper.CreateGamePack("All Game Packs - Warhammer III", @"c:\game\data");
-            var parent = new PackedFileSourceParent { FilePath = @"c:\game\data\pack1.pack", GameType = PackFileServiceTestHelper.PackGame.Type };
+            var parent = new PackedFileSourceParent { FilePath = @"c:\game\data\pack1.pack", Game = PackFileServiceTestHelper.PackGame.Game };
             container.AddOrUpdateFile("folder\\file.txt", new PackFile("file.txt", new PackedFileSource(parent, 0, 10, false, false, CompressionFormat.None, 0)));
 
             using (var loaded = new PackFileContainerCacheHelper().SaveAndLoadCache(currentFingerprint, container, currentPath))
@@ -155,7 +155,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
             var container = PackFileServiceTestHelper.CreateGamePack("Test Container", @"c:\game\data");
             container.SourcePackFilePaths.Add(@"c:\game\data\pack1.pack");
 
-            var parent = new PackedFileSourceParent { FilePath = @"c:\game\data\pack1.pack", GameType = PackFileServiceTestHelper.PackGame.Type };
+            var parent = new PackedFileSourceParent { FilePath = @"c:\game\data\pack1.pack", Game = PackFileServiceTestHelper.PackGame.Game };
             container.AddOrUpdateFile("folder\\file.txt", new PackFile("file.txt",
                 new PackedFileSource(parent, 512, 1024, false, false, CompressionFormat.None, 0)));
             container.AddOrUpdateFile("other\\data.bin", new PackFile("data.bin",
@@ -195,7 +195,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
         public void LoadCache_PreservesSourcePackFilePath()
         {
             var container = PackFileServiceTestHelper.CreatePackFile("Test", @"c:\game");
-            var parent = new PackedFileSourceParent { FilePath = @"c:\pack.pack", GameType = PackFileServiceTestHelper.PackGame.Type };
+            var parent = new PackedFileSourceParent { FilePath = @"c:\pack.pack", Game = PackFileServiceTestHelper.PackGame.Game };
             container.AddOrUpdateFile("a.txt", new PackFile("a.txt",
                 new PackedFileSource(parent, 0, 10, false, false, CompressionFormat.None, 0)));
             container.AddOrUpdateFile("b.txt", new PackFile("b.txt",
@@ -267,7 +267,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
             // Arrange
             var container = PackFileServiceTestHelper.CreateGamePack("Full Cycle Test", @"c:\game\data");
 
-            var parent = new PackedFileSourceParent { FilePath = @"c:\game\data\main.pack", GameType = PackFileServiceTestHelper.PackGame.Type };
+            var parent = new PackedFileSourceParent { FilePath = @"c:\game\data\main.pack", Game = PackFileServiceTestHelper.PackGame.Game };
             container.SourcePackFilePaths.Add(parent.FilePath);
 
             container.AddOrUpdateFile("db\\units.bin", new PackFile("units.bin",
@@ -303,7 +303,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
         {
             var container = PackFileServiceTestHelper.CreatePackFile("TryLoad Test", @"c:\game\data");
 
-            var parent = new PackedFileSourceParent { FilePath = @"c:\game\data\pack.pack", GameType = PackFileServiceTestHelper.PackGame.Type };
+            var parent = new PackedFileSourceParent { FilePath = @"c:\game\data\pack.pack", Game = PackFileServiceTestHelper.PackGame.Game };
             container.AddOrUpdateFile("test\\file.txt", new PackFile("file.txt",
                 new PackedFileSource(parent, 0, 100, false, false, CompressionFormat.None, 0)));
 
@@ -336,7 +336,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
         {
             var container = PackFileServiceTestHelper.CreatePackFile("Encrypted Test", @"c:\game");
 
-            var parent = new PackedFileSourceParent { FilePath = @"c:\game\encrypted.pack", GameType = PackFileServiceTestHelper.PackGame.Type };
+            var parent = new PackedFileSourceParent { FilePath = @"c:\game\encrypted.pack", Game = PackFileServiceTestHelper.PackGame.Game };
             container.AddOrUpdateFile("secret\\data.bin", new PackFile("data.bin",
                 new PackedFileSource(parent, 0, 500, isEncrypted: true, isCompressed: false, CompressionFormat.None, 0)));
             var dbOptions = CreateTestDbOptions();
@@ -363,7 +363,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
         [Test]
         public void SaveCache_OverwritesExistingCache()
         {
-            var parent = new PackedFileSourceParent { FilePath = @"c:\game\pack.pack", GameType = PackFileServiceTestHelper.PackGame.Type };
+            var parent = new PackedFileSourceParent { FilePath = @"c:\game\pack.pack", Game = PackFileServiceTestHelper.PackGame.Game };
             var dbOptions = CreateFileDbOptions();
             // Save first version
             var container1 = PackFileServiceTestHelper.CreatePackFile("Version1", @"c:\game");
@@ -394,7 +394,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
         {
             var container = PackFileServiceTestHelper.CreatePackFile("FolderPath Test", @"c:\game");
 
-            var parent = new PackedFileSourceParent { FilePath = @"c:\game\pack.pack", GameType = PackFileServiceTestHelper.PackGame.Type };
+            var parent = new PackedFileSourceParent { FilePath = @"c:\game\pack.pack", Game = PackFileServiceTestHelper.PackGame.Game };
             container.AddOrUpdateFile("a\\folder_marker.txt", new PackFile("folder_marker.txt",
                 new PackedFileSource(parent, 0, 10, false, false, CompressionFormat.None, 0)));
             container.AddOrUpdateFile("a\\b\\c\\file.txt", new PackFile("file.txt",
@@ -419,7 +419,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
         {
             var container = PackFileServiceTestHelper.CreatePackFile("Mixed Sources", @"c:\game");
 
-            var parent = new PackedFileSourceParent { FilePath = @"c:\game\pack.pack", GameType = PackFileServiceTestHelper.PackGame.Type };
+            var parent = new PackedFileSourceParent { FilePath = @"c:\game\pack.pack", Game = PackFileServiceTestHelper.PackGame.Game };
             container.AddOrUpdateFile("packed.txt", new PackFile("packed.txt",
                 new PackedFileSource(parent, 0, 10, false, false, CompressionFormat.None, 0)));
             container.AddOrUpdateFile("memory.txt", new PackFile("memory.txt",

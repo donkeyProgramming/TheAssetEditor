@@ -56,7 +56,7 @@ namespace Test.TestingUtility.TestUtility
                 throw new Exception($"Unable to find folder {packFileSystemPath}. Curret systempath is {loactionDir}");
             }
 
-            var game = settingsService.Game.Type;
+            var game = settingsService.GameInformation.Game;
             var containerName = Path.GetFileName(packFileSystemPath);
             var container = PackFileContainer.CreatePackFile(containerName, game, packFileSystemPath);
             AddFolderContentToPackFile(container, packFileSystemPath, packFileSystemPath.ToLower() + "\\");

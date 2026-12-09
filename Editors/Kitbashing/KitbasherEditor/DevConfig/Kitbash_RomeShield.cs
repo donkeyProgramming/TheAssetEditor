@@ -31,7 +31,7 @@ namespace Editors.KitbasherEditor.DevConfig
         public void OverrideSettings(ApplicationSettings currentSettings)
         {
             currentSettings.LoadCaPacksByDefault = false;
-            currentSettings.CurrentGame = GameTypeEnum.Rome2;
+            currentSettings.CurrentGame = Game.Rome2;
             var packFile = ResourceLoader.GetDevelopmentDataFolder() + "\\Rome_Man_And_Shield_Pack";
 
             var container = _packFileContainerLoader.CreateFromSystemFolder(packFile);
@@ -79,7 +79,7 @@ namespace Editors.KitbasherEditor.DevConfig
         public void OverrideSettings(ApplicationSettings currentSettings)
         {
             currentSettings.LoadCaPacksByDefault = true;
-            currentSettings.CurrentGame = GameTypeEnum.Warhammer3;            
+            currentSettings.CurrentGame = Game.Warhammer3;
         }
     }*/
 }

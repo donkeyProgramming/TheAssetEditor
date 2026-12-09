@@ -16,7 +16,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv
         string InputGltfFile,
         string DestinationPackPath,
         IPackFileContainer DestinationPackFileContainer,
-        GameTypeEnum SelectedGame,
+        Game SelectedGame,
         bool ImportMeshes,        
         bool ImportMaterials,
         bool ConvertMaterialFromBlenderType,

@@ -16,17 +16,17 @@ namespace Shared.CoreTest.PackFiles.Utility
         // "I_am_encrypted.txt"
         // "I_am_also_encrypted_but_longer.txt"
         // "folder\I_am_encrypted_and_nested.txt"
-        private static readonly Dictionary<GameTypeEnum, string> s_packsByGame = new()
+        private static readonly Dictionary<Game, string> s_packsByGame = new()
         {
-            [GameTypeEnum.Attila] = "EncryptionTests/pfh4_32_bit_keystream.pack",
-            [GameTypeEnum.Rome2] = "EncryptionTests/pfh4_32_bit_keystream.pack",
-            [GameTypeEnum.ThronesOfBritannia] = "EncryptionTests/pfh4_32_bit_keystream.pack",
-            [GameTypeEnum.Warhammer] = "EncryptionTests/pfh4_64_bit_keystream.pack",
-            [GameTypeEnum.Warhammer2] = "EncryptionTests/pfh5_64_bit_keystream.pack",
-            [GameTypeEnum.Warhammer3] = "EncryptionTests/pfh5_64_bit_keystream.pack",
-            [GameTypeEnum.Troy] = "EncryptionTests/pfh5_64_bit_keystream.pack",
-            [GameTypeEnum.Pharaoh] = "EncryptionTests/pfh5_64_bit_keystream.pack",
-            [GameTypeEnum.PharaohDynasties] = "EncryptionTests/pfh5_64_bit_keystream.pack",
+            [Game.Attila] = "EncryptionTests/pfh4_32_bit_keystream.pack",
+            [Game.Rome2] = "EncryptionTests/pfh4_32_bit_keystream.pack",
+            [Game.ThronesOfBritannia] = "EncryptionTests/pfh4_32_bit_keystream.pack",
+            [Game.Warhammer] = "EncryptionTests/pfh4_64_bit_keystream.pack",
+            [Game.Warhammer2] = "EncryptionTests/pfh5_64_bit_keystream.pack",
+            [Game.Warhammer3] = "EncryptionTests/pfh5_64_bit_keystream.pack",
+            [Game.Troy] = "EncryptionTests/pfh5_64_bit_keystream.pack",
+            [Game.Pharaoh] = "EncryptionTests/pfh5_64_bit_keystream.pack",
+            [Game.PharaohDynasties] = "EncryptionTests/pfh5_64_bit_keystream.pack",
         };
 
         private static readonly Dictionary<string, string> s_fileContent = new(StringComparer.OrdinalIgnoreCase)
@@ -37,7 +37,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         };
 
         [TestCaseSource(nameof(GamesWithFixturePacks))]
-        public void Decrypt_UsesGamesKeystream(GameTypeEnum game)
+        public void Decrypt_UsesGamesKeystream(Game game)
         {
             var sourceContainer = LoadPack(s_packsByGame[game], game);
             var files = sourceContainer.GetAllFiles();
@@ -64,7 +64,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         }
 
         [TestCaseSource(nameof(GamesWithFixturePacks))]
-        public void DecryptInPlace_UsesGamesKeystream(GameTypeEnum game)
+        public void DecryptInPlace_UsesGamesKeystream(Game game)
         {
             var sourceContainer = LoadPack(s_packsByGame[game], game);
             var files = sourceContainer.GetAllFiles();
@@ -84,9 +84,9 @@ namespace Shared.CoreTest.PackFiles.Utility
             }
         }
 
-        private static Dictionary<GameTypeEnum, string>.KeyCollection GamesWithFixturePacks() => s_packsByGame.Keys;
+        private static Dictionary<Game, string>.KeyCollection GamesWithFixturePacks() => s_packsByGame.Keys;
 
-        private static PackFileContainer LoadPack(string fileName, GameTypeEnum game)
+        private static PackFileContainer LoadPack(string fileName, Game game)
         {
             var path = PathHelper.GetDataFile(fileName);
             using var stream = File.OpenRead(path);
