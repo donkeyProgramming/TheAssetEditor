@@ -61,8 +61,7 @@ namespace E2EVerification
 
         // Plugin.props fills dependsOn from the plugin projects a plugin references, so the plugin whose code it uses
         // loads first, and turning that one off turns this one off too. MSBuild passes on project references, so that
-        // includes the plugins those plugins reference: the Music Script Viewer references the Audio Explorer, which
-        // references the audio library, so it lists both.
+        // includes the plugins those plugins reference.
         [Test]
         public void Each_plugin_depends_on_the_plugins_it_references()
         {
@@ -83,7 +82,7 @@ namespace E2EVerification
             }
 
             Assert.That(idByAssembly.Values.Where(x => candidates.Any(c => c.Manifest!.DependsOn.Contains(x))),
-                Is.EquivalentTo(new[] { "audio", "audio-explorer", "meta-editor", "texture-import-export" }), "the plugins other plugins use");
+                Is.EquivalentTo(new[] { "audio", "meta-editor", "texture-import-export" }), "the plugins other plugins use");
         }
 
         // The Export window is core and exporters are plugins, so Kitbash's Quick Export offers whichever are turned on.

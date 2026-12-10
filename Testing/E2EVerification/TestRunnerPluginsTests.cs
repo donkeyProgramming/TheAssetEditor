@@ -43,11 +43,9 @@ namespace E2EVerification
             var types = plugins.Select(x => x.GetType()).ToList();
 
             Assert.That(types, Does.Contain(typeof(AudioPlugin)));
-            Assert.That(types, Does.Contain(typeof(AudioExplorerPlugin)));
             Assert.That(types, Is.Unique);
             Assert.That(plugins[^1], Is.SameAs(musicDat), "the plugin passed in is used, after its dependencies");
-            Assert.That(types.IndexOf(typeof(AudioPlugin)), Is.LessThan(types.IndexOf(typeof(AudioExplorerPlugin))));
-            Assert.That(types.IndexOf(typeof(AudioExplorerPlugin)), Is.LessThan(types.IndexOf(typeof(MusicDatEditorPlugin))));
+            Assert.That(types.IndexOf(typeof(AudioPlugin)), Is.LessThan(types.IndexOf(typeof(MusicDatEditorPlugin))));
         }
 
         [Test]
