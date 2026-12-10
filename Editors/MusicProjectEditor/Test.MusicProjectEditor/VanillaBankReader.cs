@@ -47,7 +47,6 @@ namespace Test.MusicProjectEditor
             var dialogs = new Mock<IStandardDialogs>();
             dialogs.Setup(x => x.ShowWaitCursor()).Returns(new Mock<IWaitCursor>().Object);
             services.AddSingleton(dialogs.Object);
-            services.AddSingleton<IFileSystemAccess, FileSystemAccess>();
 
             var provider = services.BuildServiceProvider();
 
