@@ -181,6 +181,42 @@ namespace Shared.CoreTest.Events
         }
 
         [Test]
+        public void PublishGlobalEvent_ThrowingSubscriber_DoesNotStopDeliveryOrReachPublisher()
+        {
+            // Arrange
+            var globalHub = _scopeRepository.GetRequiredServiceRootScope<IGlobalEventHub>();
+            var editorA_local = _scopeRepository.GetRequiredService<IEventHub>(_editorA);
+
+            globalHub.Register<ExampleEvent>(this, x => throw new InvalidOperationException("subscriber failure"));
+            var isLaterGlobalTriggered = false;
+            globalHub.Register<ExampleEvent>(new object(), x => isLaterGlobalTriggered = true);
+            var isEditorTriggered = false;
+            editorA_local.Register<ExampleEvent>(this, x => isEditorTriggered = true);
+
+            // Act / Assert
+            Assert.DoesNotThrow(() => globalHub.PublishGlobalEvent(new ExampleEvent()));
+            Assert.That(isLaterGlobalTriggered, Is.True);
+            Assert.That(isEditorTriggered, Is.True);
+        }
+
+        [Test]
+        public void Publish_SubscriberRegistersNewEventType_DoesNotThrow()
+        {
+            // Arrange
+            var editorA_local = _scopeRepository.GetRequiredService<IEventHub>(_editorA);
+            var registeredDuringPublish = false;
+            editorA_local.Register<ExampleEvent>(this, x =>
+            {
+                editorA_local.Register<ExampleEventNoBase>(this, y => { });
+                registeredDuringPublish = true;
+            });
+
+            // Act / Assert
+            Assert.DoesNotThrow(() => editorA_local.Publish(new ExampleEvent()));
+            Assert.That(registeredDuringPublish, Is.True);
+        }
+
+        [Test]
         public void Unsubscribe()
         {
             // Arrange

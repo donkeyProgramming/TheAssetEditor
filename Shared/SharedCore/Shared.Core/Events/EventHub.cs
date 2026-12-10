@@ -90,21 +90,29 @@ namespace Shared.Core.Events
 
         public void Publish<T>(T instance)
         {
+            // Snapshot the matching subscribers first: a callback may register or unregister
+            // (for example EditorManager creating a replacement editor), which would otherwise
+            // change the collections while they are enumerated.
+            var subscribers = new List<(Delegate Callback, object Owner)>();
             foreach (var callbackItem in _callbackList)
             {
-                var subscribedType = callbackItem.Key;
-                var isSameType = subscribedType == typeof(T);
-                var isAssignableFrom = subscribedType.IsAssignableFrom(typeof(T));
+                if (callbackItem.Key.IsAssignableFrom(typeof(T)))
+                    subscribers.AddRange(callbackItem.Value);
+            }
 
-                if (isSameType || isAssignableFrom)
+            // Each subscriber is isolated: one that throws must not stop delivery to the rest,
+            // and must not surface from the publisher (PackFileService has already applied the change).
+            foreach (var subscriber in subscribers)
+            {
+                try
                 {
-                    foreach (var subscriber in callbackItem.Value)
-                    {
-                        var action = (Action<T>)subscriber.Callback;
-                        action(instance);
-                    }
+                    var action = (Action<T>)subscriber.Callback;
+                    action(instance);
                 }
-
+                catch (Exception ex)
+                {
+                    _logger.Here().Error(ex, $"Subscriber {subscriber.Owner.GetType().Name} failed to handle {typeof(T).Name} on {_hubName}");
+                }
             }
         }
 
