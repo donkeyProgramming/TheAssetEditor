@@ -178,5 +178,24 @@ namespace Shared.CoreTest.PackFiles
             Assert.That(result, Is.Not.Null);
             Assert.That(result!.Name, Is.EqualTo("file.txt"));
         }
+
+        [Test]
+        public void AFileThatCantBeDeleted_StaysInTheProject_AndIsNotReportedGone()
+        {
+            var container = CreateContainer();
+            _pfs.AddContainer(container);
+            _fileSystemAccess.Setup(x => x.FileDelete(It.IsAny<string>())).Throws(new IOException("locked"));
+            _fileSystemAccess.Setup(x => x.DirectoryDelete(It.IsAny<string>(), It.IsAny<bool>())).Throws(new IOException("locked"));
+            _fileSystemAccess.Setup(x => x.FileMove(It.IsAny<string>(), It.IsAny<string>())).Throws(new IOException("locked"));
+            var file = container.FindFile(@"data\file.txt")!;
+
+            Assert.Throws<IOException>(() => _pfs.DeleteFile(container, file));
+            Assert.Throws<IOException>(() => _pfs.DeleteFolder(container, "data"));
+            Assert.Throws<IOException>(() => _pfs.MoveFile(container, file, "other"));
+
+            Assert.That(container.FindFile(@"data\file.txt"), Is.SameAs(file));
+            _eventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFilesRemovedEvent>()), Times.Never);
+            _eventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFolderRemovedEvent>()), Times.Never);
+        }
     }
 }

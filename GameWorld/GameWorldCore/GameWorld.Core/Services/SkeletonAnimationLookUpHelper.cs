@@ -118,24 +118,7 @@ namespace GameWorld.Core.Services
 
         static bool IsAnimation(string path) => path.EndsWith(".anim", StringComparison.OrdinalIgnoreCase);
 
-        // Published before the files are removed, so their paths still resolve
-        void OnFilesRemoved(PackFileContainerFilesRemovedEvent e)
-        {
-            var removedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var allResolved = true;
-            foreach (var file in e.RemovedFiles)
-            {
-                var path = e.Container.GetFullPath(file);
-                if (path == null)
-                    allResolved = false;
-                else
-                    removedPaths.Add(path);
-            }
-
-            QueueRemove(e.Container, removedPaths.Contains);
-            if (allResolved == false)
-                QueueContainerRefresh(e.Container);
-        }
+        void OnFilesRemoved(PackFileContainerFilesRemovedEvent e) => QueueRemove(e.Container, new HashSet<string>(e.RemovedPaths, StringComparer.OrdinalIgnoreCase).Contains);
 
         void OnFolderRemoved(PackFileContainerFolderRemovedEvent e)
         {

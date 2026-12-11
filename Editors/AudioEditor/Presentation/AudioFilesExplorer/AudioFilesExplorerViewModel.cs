@@ -74,7 +74,8 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer
             _eventHub.Register<AudioFilesChangedEvent>(this, OnAudioFilesChanged);
             _eventHub.Register<PackFileContainerSetAsMainEditableEvent>(this, x => OnPackFileContainerSetAsMainEditable(x.Container));
             _eventHub.Register<PackFileContainerFilesAddedEvent>(this, x => OnPackFilesChanged(x.Container));
-            _eventHub.Register<PackFileContainerRemovalDoneEvent>(this, x => OnPackFilesChanged(x.Container));
+            _eventHub.Register<PackFileContainerFilesRemovedEvent>(this, x => OnPackFilesChanged(x.Container));
+            _eventHub.Register<PackFileContainerFolderRemovedEvent>(this, x => OnPackFilesChanged(x.Container));
             _eventHub.Register<PackFileContainerFilesUpdatedEvent>(this, x => OnPackFilesChanged(x.Container));
             _eventHub.Register<PackFileContainerFolderRenamedEvent>(this, x => OnPackFilesChanged(x.Container));
             _eventHub.Register<PackFileContainerReloadedEvent>(this, x => OnPackFilesChanged(x.Container));

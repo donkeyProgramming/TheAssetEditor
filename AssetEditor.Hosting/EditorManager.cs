@@ -260,13 +260,7 @@ namespace AssetEditor.Hosting
             CloseEditorsOfDeletedFiles(removed.Contains);
         }
 
-        // Raised before the folder is deleted, so the paths of its files still resolve
-        private void OnFolderRemoved(PackFileContainerFolderRemovedEvent e)
-        {
-            var folder = e.Folder.TrimEnd('\\') + "\\";
-            CloseEditorsOfDeletedFiles(file =>
-                e.Container.GetFullPath(file)?.StartsWith(folder, StringComparison.OrdinalIgnoreCase) == true);
-        }
+        private void OnFolderRemoved(PackFileContainerFolderRemovedEvent e) => CloseEditorsOfDeletedFiles(e.RemovedFiles.ToHashSet().Contains);
 
         private void CloseEditorsOfDeletedFiles(Func<PackFile, bool> isDeleted)
         {

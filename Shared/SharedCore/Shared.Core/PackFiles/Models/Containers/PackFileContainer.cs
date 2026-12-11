@@ -242,9 +242,10 @@ namespace Shared.Core.PackFiles.Models.Containers
             return file;
         }
 
-        public virtual void DeleteFolder(string folder)
+        public virtual List<PackFile> DeleteFolder(string folder)
         {
             var filesToDelete = new List<string>();
+            var deletedFiles = new List<PackFile>();
             foreach (var file in FileList)
             {
                 var directory = Path.GetDirectoryName(file.Key);
@@ -253,13 +254,17 @@ namespace Shared.Core.PackFiles.Models.Containers
 
                 if (directory.Equals(folder, StringComparison.InvariantCultureIgnoreCase)
                     || directory.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.InvariantCultureIgnoreCase))
+                {
                     filesToDelete.Add(file.Key);
+                    deletedFiles.Add(file.Value);
+                }
             }
 
             foreach (var item in filesToDelete)
                 FileList.Remove(item);
             if (filesToDelete.Count > 0)
                 _hasUnsavedLayoutChanges = true;
+            return deletedFiles;
         }
 
         public virtual PackFile? FindFile(string path)

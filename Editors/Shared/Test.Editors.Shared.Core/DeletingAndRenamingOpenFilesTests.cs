@@ -92,7 +92,7 @@ namespace Test.Editors.Shared.Core
             var editor = Open(@"db\a.xml");
 
             _runner.ServiceProvider.GetRequiredService<IGlobalEventHub>()
-                .PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(_pack, [File(@"db\a.xml")], FileRemovalReason.RemovedOnDisk));
+                .PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(_pack, [File(@"db\a.xml")], [@"db\a.xml"], FileRemovalReason.RemovedOnDisk));
 
             Assert.That(_editors.CurrentEditorsList, Does.Contain(editor));
         }

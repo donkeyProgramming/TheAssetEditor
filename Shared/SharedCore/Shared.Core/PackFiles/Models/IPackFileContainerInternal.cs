@@ -13,7 +13,8 @@ namespace Shared.Core.PackFiles.Models
         void AddOrUpdateFile(string path, PackFile file);
         List<PackFile> AddFiles(List<NewPackFileEntry> newFiles);
         PackFile? DeleteFile(PackFile file);
-        void DeleteFolder(string folder);
+        // The files that were in it
+        List<PackFile> DeleteFolder(string folder);
         void MoveFile(PackFile file, string newFolderPath);
         string RenameDirectory(string currentNodeName, string newName);
         void RenameFile(PackFile file, string newName);

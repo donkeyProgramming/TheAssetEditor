@@ -107,7 +107,6 @@ namespace Shared.Core.PackFiles
             {
                 systemFolderContainer.FilesAddedExternally += OnSystemFolderContainerFilesAddedExternally;
                 systemFolderContainer.FilesRemovedExternally += OnSystemFolderContainerFilesRemovedExternally;
-                systemFolderContainer.RemovalDoneExternally += OnSystemFolderContainerRemovalDoneExternally;
                 systemFolderContainer.FilesChangedExternally += OnSystemFolderContainerFilesChangedExternally;
             }
 
@@ -199,7 +198,6 @@ namespace Shared.Core.PackFiles
             {
                 systemFolderContainer.FilesAddedExternally -= OnSystemFolderContainerFilesAddedExternally;
                 systemFolderContainer.FilesRemovedExternally -= OnSystemFolderContainerFilesRemovedExternally;
-                systemFolderContainer.RemovalDoneExternally -= OnSystemFolderContainerRemovalDoneExternally;
                 systemFolderContainer.FilesChangedExternally -= OnSystemFolderContainerFilesChangedExternally;
             }
 
@@ -235,16 +233,10 @@ namespace Shared.Core.PackFiles
                 _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesAddedEvent(container, e.Files));
         }
 
-        private void OnSystemFolderContainerFilesRemovedExternally(object? sender, SystemFolderContainerFilesChangedEventArgs e)
+        private void OnSystemFolderContainerFilesRemovedExternally(object? sender, SystemFolderContainerFilesRemovedEventArgs e)
         {
             if (sender is IPackFileContainer container)
-                _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, e.Files, FileRemovalReason.RemovedOnDisk));
-        }
-
-        private void OnSystemFolderContainerRemovalDoneExternally(object? sender, EventArgs e)
-        {
-            if (sender is IPackFileContainer container)
-                _globalEventHub?.PublishGlobalEvent(new PackFileContainerRemovalDoneEvent(container));
+                _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, e.Files, e.Paths, FileRemovalReason.RemovedOnDisk));
         }
 
         // Editors with one of the files open reload it (ChangedOnDisk); anything showing them refreshes (FilesUpdated)
@@ -277,29 +269,34 @@ namespace Shared.Core.PackFiles
             var container = RequireWritable(pf, "delete folder inside");
 
             _logger.Here().Information($"Deleting folder '{folder}' from '{DescribeContainer(container)}'");
-            _globalEventHub?.PublishGlobalEvent(new PackFileContainerFolderRemovedEvent(container, folder));
-            container.DeleteFolder(folder);
-            _globalEventHub?.PublishGlobalEvent(new PackFileContainerRemovalDoneEvent(container));
+            var removed = container.DeleteFolder(folder);
+            _globalEventHub?.PublishGlobalEvent(new PackFileContainerFolderRemovedEvent(container, folder, removed));
         }
 
         public void DeleteFile(IPackFileContainer pf, PackFile file)
         {
             var container = RequireWritable(pf, "delete files inside");
 
-            _logger.Here().Information($"Deleting file '{DescribeFile(container, file)}' from '{DescribeContainer(container)}'");
-            _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, [file]));
+            var path = container.GetFullPath(file);
+            if (path == null)
+            {
+                _logger.Here().Warning($"Can't delete '{file.Name}': it is not in '{DescribeContainer(container)}'");
+                return;
+            }
+
+            _logger.Here().Information($"Deleting file '{path}' from '{DescribeContainer(container)}'");
             container.DeleteFile(file);
-            _globalEventHub?.PublishGlobalEvent(new PackFileContainerRemovalDoneEvent(container));
+            _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, [file], [path]));
         }
 
         public void MoveFile(IPackFileContainer pf, PackFile file, string newFolderPath)
         {
             var container = RequireWritable(pf, "move files inside");
 
-            var key = container.GetFullPath(file);
-            _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, [file], FileRemovalReason.Moved));
+            var oldPath = container.GetFullPath(file) ?? throw new Exception($"Can't move '{file.Name}': it is not in '{DescribeContainer(container)}'");
             container.MoveFile(file, newFolderPath);
-            _logger.Here().Information($"Moved file '{key ?? file.Name}' to '{newFolderPath}' in '{DescribeContainer(container)}'");
+            _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, [file], [oldPath], FileRemovalReason.Moved));
+            _logger.Here().Information($"Moved file '{oldPath}' to '{newFolderPath}' in '{DescribeContainer(container)}'");
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesAddedEvent(container, [file]));
         }
 

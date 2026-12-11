@@ -61,7 +61,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         {
             var container = new SystemFolderContainer(_tempDir, _fileSystemAccess.Object, _mockWatcher.Object);
             container.FilesAddedExternally += (_, e) => _mockEventHub.Object.PublishGlobalEvent(new PackFileContainerFilesAddedEvent(container, e.Files));
-            container.FilesRemovedExternally += (_, e) => _mockEventHub.Object.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, e.Files));
+            container.FilesRemovedExternally += (_, e) => _mockEventHub.Object.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, e.Files, e.Paths));
             container.FilesChangedExternally += (_, e) => _mockEventHub.Object.PublishGlobalEvent(new PackFileContainerFilesChangedOnDiskEvent(container, e.Files));
             return container;
         }
@@ -97,8 +97,8 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void ExternalFileDeleted_PublishesFilesRemovedEvent()
         {
-            bool? isThereWhenDone = null;
-            _container.RemovalDoneExternally += (_, _) => isThereWhenDone = _container.ContainsFile("existing.txt");
+            bool? isThereWhenTold = null;
+            _container.FilesRemovedExternally += (_, _) => isThereWhenTold = _container.ContainsFile("existing.txt");
 
             // Simulate deletion of the existing file
             File.Delete(Path.Combine(_tempDir, "existing.txt"));
@@ -107,11 +107,11 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             _container.ProcessPendingEvents(null);
 
             _mockEventHub.Verify(x => x.PublishGlobalEvent(It.Is<PackFileContainerFilesRemovedEvent>(e =>
-                e.RemovedFiles.Count == 1 && e.RemovedFiles[0].Name == "existing.txt"
+                e.RemovedFiles.Count == 1 && e.RemovedFiles[0].Name == "existing.txt" && e.RemovedPaths.Single() == "existing.txt"
             )), Times.Once);
 
             Assert.That(_container.ContainsFile("existing.txt"), Is.False);
-            Assert.That(isThereWhenDone, Is.False);
+            Assert.That(isThereWhenTold, Is.False);
         }
 
         [Test]

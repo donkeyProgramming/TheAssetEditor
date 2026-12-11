@@ -35,9 +35,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         /// files that large. They are not in the tree and not packed.</summary>
         public IReadOnlyList<string> FilesTooLargeToLoad => _filesTooLargeToLoad;
         internal event EventHandler<SystemFolderContainerFilesChangedEventArgs>? FilesAddedExternally;
-        // Raised while the files are still in the list, so their paths resolve; RemovalDoneExternally once they are gone
-        internal event EventHandler<SystemFolderContainerFilesChangedEventArgs>? FilesRemovedExternally;
-        internal event EventHandler? RemovalDoneExternally;
+        internal event EventHandler<SystemFolderContainerFilesRemovedEventArgs>? FilesRemovedExternally;
         // Files still in the project whose content another program changed (written into, or replaced by delete/rename)
         internal event EventHandler<SystemFolderContainerFilesChangedEventArgs>? FilesChangedExternally;
 
@@ -260,13 +258,13 @@ namespace Shared.Core.PackFiles.Models.Containers
             return file;
         }
 
-        public void DeleteFolder(string folder)
+        public List<PackFile> DeleteFolder(string folder)
         {
             var normalizedFolder = PathNormalization.NormalizeFileName(folder);
             // Guard against empty / root input which would otherwise resolve to the
             // source folder itself and recursively delete the entire container.
             if (string.IsNullOrWhiteSpace(normalizedFolder) || normalizedFolder.Trim('\\').Length == 0)
-                return;
+                return [];
             var absoluteFolderPath = Path.Combine(SystemFilePath!, normalizedFolder);
 
             using (SuppressWatcher())
@@ -280,8 +278,10 @@ namespace Shared.Core.PackFiles.Models.Containers
                          || k.StartsWith(normalizedFolder + "\\", StringComparison.InvariantCultureIgnoreCase))
                 .ToList();
 
+            var removed = keysToRemove.Select(x => _fileList[x]).ToList();
             foreach (var key in keysToRemove)
                 _fileList.Remove(key);
+            return removed;
         }
 
         public void MoveFile(PackFile file, string newFolderPath)
@@ -560,20 +560,14 @@ namespace Shared.Core.PackFiles.Models.Containers
                 }
             }
 
-            // Publish removed event BEFORE removing from _fileList so that
-            // GetFullPath can still resolve paths for the tree view update.
             // Deduplicate keys: chatty/duplicate watcher events (or a folder delete
             // combined with a child delete) can collect the same key more than once.
             var distinctKeysToRemove = keysToRemove.Distinct().ToList();
             var removedFiles = distinctKeysToRemove.Select(k => _fileList[k]).ToList();
-            if (removedFiles.Count > 0)
-                FilesRemovedExternally?.Invoke(this, new SystemFolderContainerFilesChangedEventArgs(removedFiles));
-
-            // Now actually remove the entries
             foreach (var key in distinctKeysToRemove)
                 _fileList.Remove(key);
             if (removedFiles.Count > 0)
-                RemovalDoneExternally?.Invoke(this, EventArgs.Empty);
+                FilesRemovedExternally?.Invoke(this, new SystemFolderContainerFilesRemovedEventArgs(removedFiles, distinctKeysToRemove));
 
             if (addedFiles.Count > 0)
                 FilesAddedExternally?.Invoke(this, new SystemFolderContainerFilesChangedEventArgs(addedFiles));
@@ -740,5 +734,10 @@ namespace Shared.Core.PackFiles.Models.Containers
     internal class SystemFolderContainerFilesChangedEventArgs(List<PackFile> files) : EventArgs
     {
         public List<PackFile> Files { get; } = files;
+    }
+
+    internal class SystemFolderContainerFilesRemovedEventArgs(List<PackFile> files, List<string> paths) : SystemFolderContainerFilesChangedEventArgs(files)
+    {
+        public List<string> Paths { get; } = paths;
     }
 }

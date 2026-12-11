@@ -63,7 +63,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             _eventHub?.Register<PackFileContainerFileRenamedEvent>(this, OnPackFileContainerFileRenamedEvent);
             _eventHub?.Register<PackFileContainerFilesUpdatedEvent>(this, OnPackFileContainerFilesUpdatedEvent);
             _eventHub?.Register<PackFileContainerFilesAddedEvent>(this, x => OnPackFileContainerFilesAddedEvent(x.Container, x.AddedFiles));
-            _eventHub?.Register<PackFileContainerFilesRemovedEvent>(this, x => OnPackFileContainerFilesRemovedEvent(x.Container, x.RemovedFiles));
+            _eventHub?.Register<PackFileContainerFilesRemovedEvent>(this, x => OnPackFileContainerFilesRemovedEvent(x.Container, x.RemovedPaths));
             _eventHub?.Register<PackFileContainerFolderRemovedEvent>(this, x => OnPackFileContainerFolderRemovedEvent(x.Container, x.Folder));
             _eventHub?.Register<PackFileContainerFolderRenamedEvent>(this, x => OnPackFileContainerFolderRenamedEvent(x.Container, x.OldNodePath, x.NewNodePath));
             _eventHub?.Register<PackFileContainerSavedEvent>(this, OnPackFileContainerSavedEvent);
@@ -150,20 +150,20 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             var root = GetRootNode(e.Container);
             foreach (var file in e.UnsavedFiles)
             {
-                var node = GetNodeFromPackFile(e.Container, file, false);
+                var node = GetFileNode(root, file);
                 if (node != null)
                     root.UnsavedChanges.MarkChangedWithAncestors(node, root);
             }
         }
 
-        private void OnPackFileContainerFilesRemovedEvent(IPackFileContainer container, List<PackFile> files)
+        private void OnPackFileContainerFilesRemovedEvent(IPackFileContainer container, List<string> paths)
         {
             var root = GetRootNode(container);
             root.UnsavedChanges.MarkChanged(root);
 
-            foreach (var file in files)
+            foreach (var path in paths)
             {
-                var node = GetNodeFromPackFile(container, file, false);
+                var node = GetFileNode(root, path);
                 if (node == null)
                     continue;
 
@@ -177,9 +177,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
         // Only the name; the FilesUpdated event that follows marks the file as changed
         private void OnPackFileContainerFileRenamedEvent(PackFileContainerFileRenamedEvent e)
         {
-            var folder = GetNodeFromPath(GetRootNode(e.Container), Path.GetDirectoryName(e.OldPath) ?? "", false);
-            var oldName = Path.GetFileName(e.OldPath);
-            var node = folder?.Children.FirstOrDefault(x => x.NodeType == NodeType.File && x.Name.Equals(oldName, StringComparison.OrdinalIgnoreCase));
+            var node = GetFileNode(GetRootNode(e.Container), e.OldPath);
             if (node != null)
                 node.Name = e.File.Name;
         }
@@ -189,7 +187,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             foreach (var file in e.ChangedFiles)
             {
                 var root = GetRootNode(e.Container);
-                var node = GetNodeFromPackFile(e.Container, file, false);
+                var node = GetFileNode(root, file);
                 if (node == null)
                     continue;
 
@@ -282,25 +280,13 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             return null;
         }
 
-        private TreeNode? GetNodeFromPackFile(IPackFileContainer container, PackFile pf, bool createIfMissing = true)
+        private TreeNode? GetFileNode(RootTreeNode root, PackFile file) => GetFileNode(root, _packFileService.GetFullPath(file, root.Owner));
+
+        private TreeNode? GetFileNode(RootTreeNode root, string path)
         {
-            var root = GetRootNode(container);
-            var fullPath = _packFileService.GetFullPath(pf, container);
-            var numSeperators = fullPath.Count(x => x == Path.DirectorySeparatorChar);
-            var fileName = pf.Name;
-
-            if (numSeperators == 0)
-            {
-                return root.Children.FirstOrDefault(x => x.NodeType == NodeType.File && x.Name.Equals(fileName, StringComparison.OrdinalIgnoreCase));
-            }
-            else
-            {
-                var directoryEnd = fullPath.LastIndexOf(Path.DirectorySeparatorChar);
-                var directory = fullPath.Substring(0, directoryEnd);
-                var parent = GetNodeFromPath(root, directory, createIfMissing);
-
-                return parent?.Children.FirstOrDefault(x => x.NodeType == NodeType.File && x.Name.Equals(fileName, StringComparison.OrdinalIgnoreCase));
-            }
+            var folder = GetNodeFromPath(root, Path.GetDirectoryName(path) ?? "", false);
+            var name = Path.GetFileName(path);
+            return folder?.Children.FirstOrDefault(x => x.NodeType == NodeType.File && x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         }
 
         private void ReloadTree(IPackFileContainer container)

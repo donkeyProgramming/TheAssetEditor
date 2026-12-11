@@ -15,16 +15,14 @@ namespace Shared.Core.PackFiles.Events
     public record PackFileContainerSetAsMainEditableEvent(IPackFileContainer? Container);
     public record PackFileContainerFilesUpdatedEvent(IPackFileContainer Container, List<PackFile> ChangedFiles) : PackFileContainerManipulationEvent;
     public record PackFileContainerFilesAddedEvent(IPackFileContainer Container, List<PackFile> AddedFiles) : PackFileContainerManipulationEvent;
-    // Before AE forgets the files, so their paths still resolve
-    public record PackFileContainerFilesRemovedEvent(IPackFileContainer Container, List<PackFile> RemovedFiles, FileRemovalReason Reason = FileRemovalReason.Deleted) : PackFileContainerManipulationEvent;
+    // The files are gone, so RemovedPaths has the path each one had, in the same order
+    public record PackFileContainerFilesRemovedEvent(IPackFileContainer Container, List<PackFile> RemovedFiles, List<string> RemovedPaths, FileRemovalReason Reason = FileRemovalReason.Deleted) : PackFileContainerManipulationEvent;
     // Moved: the same PackFile comes back in a FilesAdded event. RemovedOnDisk: by another program, in a folder project.
     public enum FileRemovalReason { Deleted, Moved, RemovedOnDisk }
     // One file got a new name in the same folder. A FilesUpdated event for the file follows it.
     public record PackFileContainerFileRenamedEvent(IPackFileContainer Container, PackFile File, string OldPath, string NewPath) : PackFileContainerManipulationEvent;
-    // Before: the paths of the files in it still resolve
-    public record PackFileContainerFolderRemovedEvent(IPackFileContainer Container, string Folder) : PackFileContainerManipulationEvent;
-    // After the files of a FilesRemoved (other than a move) or FolderRemoved event are gone: for what reads the pack again
-    public record PackFileContainerRemovalDoneEvent(IPackFileContainer Container);
+    // RemovedFiles are the files that were in it
+    public record PackFileContainerFolderRemovedEvent(IPackFileContainer Container, string Folder, List<PackFile> RemovedFiles) : PackFileContainerManipulationEvent;
     public record PackFileContainerFolderRenamedEvent(IPackFileContainer Container, string OldNodePath, string NewNodePath) : PackFileContainerManipulationEvent;
 
     // Another program changed these files of a folder project on disk. AE's own saves don't raise it.

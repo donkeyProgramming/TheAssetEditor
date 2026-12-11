@@ -108,7 +108,7 @@ namespace GameWorld.Core.Rendering
                     Evict(changed.Container, changed.ChangedFiles);
                     break;
                 case PackFileContainerFilesRemovedEvent removed:
-                    Evict(removed.Container, removed.RemovedFiles);
+                    Evict(path => removed.RemovedPaths.Any(x => IsFile(path, x)));
                     break;
                 case PackFileContainerFileRenamedEvent renamed:
                     Evict(path => IsFile(path, renamed.OldPath) || IsFile(path, renamed.NewPath));
