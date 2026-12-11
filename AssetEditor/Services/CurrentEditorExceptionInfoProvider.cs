@@ -35,11 +35,11 @@ namespace AssetEditor.Services
                     var editor = allEditors[currentEditorIndex];
                     editorName = editor.GetType().Name;
             
-                    if (editor is IFileEditor fileEditor)
+                    if (editor is IHasOpenFiles hasFiles && hasFiles.OpenFiles.FirstOrDefault() is { } file)
                     {
-                        editorFileInput = fileEditor.CurrentFile.Name;
-                        editorFileFullName = _pfs.GetFullPath(fileEditor.CurrentFile);
-                        editorFilePack = _pfs.GetPackFileContainer(fileEditor.CurrentFile).Name;
+                        editorFileInput = file.Name;
+                        editorFileFullName = _pfs.TryGetFullPath(file) ?? "";
+                        editorFilePack = _pfs.GetPackFileContainer(file)?.Name ?? "";
                     }
             
                 }

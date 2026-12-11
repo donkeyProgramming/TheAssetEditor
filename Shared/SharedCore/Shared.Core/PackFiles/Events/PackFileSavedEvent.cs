@@ -14,7 +14,12 @@ namespace Shared.Core.PackFiles.Events
     public record PackFileContainerRemovedEvent(IPackFileContainer Container) : PackFileContainerManipulationEvent;
     public record PackFileContainerSetAsMainEditableEvent(IPackFileContainer? Container);
     public record PackFileContainerFilesUpdatedEvent(IPackFileContainer Container, List<PackFile> ChangedFiles) : PackFileContainerManipulationEvent;
-    public record PackFileContainerFilesAddedEvent(IPackFileContainer Container, List<PackFile> AddedFiles) : PackFileContainerManipulationEvent;
+    public record PackFileContainerFilesAddedEvent(IPackFileContainer Container, List<PackFile> AddedFiles) : PackFileContainerManipulationEvent
+    {
+        /// <summary>The files that were at the path of an added one, and are no longer in the pack, with the one that
+        /// took their place.</summary>
+        public IReadOnlyDictionary<PackFile, PackFile> ReplacedFiles { get; init; } = new Dictionary<PackFile, PackFile>();
+    }
     // The files are gone, so RemovedPaths has the path each one had, in the same order
     public record PackFileContainerFilesRemovedEvent(IPackFileContainer Container, List<PackFile> RemovedFiles, List<string> RemovedPaths, FileRemovalReason Reason = FileRemovalReason.Deleted) : PackFileContainerManipulationEvent;
     // Moved: the same PackFile comes back in a FilesAdded event. RemovedOnDisk: by another program, in a folder project.

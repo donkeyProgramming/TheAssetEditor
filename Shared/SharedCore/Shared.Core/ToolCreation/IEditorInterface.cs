@@ -21,9 +21,31 @@ namespace Shared.Core.ToolCreation
         bool HasUnsavedChanges { get; set; }
     }
 
-    public interface IFileEditor
+    /// <summary>An editor with files from the packs open. AE closes it with their pack, after asking, and gives it their
+    /// new version when they are changed by something else. Implement <see cref="IFileEditor"/> for an editor of one file,
+    /// and <see cref="IMultiFileEditor"/> for one that has several open, or whose file is only a part of what it shows.</summary>
+    public interface IHasOpenFiles
+    {
+        IEnumerable<PackFile> OpenFiles { get; }
+    }
+
+    /// <summary>An editor that opens files itself, as the Super View does with its two META files. It stays open when one
+    /// of them is deleted. Publish <see cref="EditorFilesOpenedEvent"/> after opening one.</summary>
+    public interface IMultiFileEditor : IHasOpenFiles
+    {
+        /// <summary>Shows the new version of a file it has open, dropping any edits to the old one; AE has asked about
+        /// those. newFile is the same object when the file was changed on disk, and another one when a file was added
+        /// over it. Throws, keeping what it shows, when the file can't be loaded.</summary>
+        void ReloadFile(PackFile file, PackFile newFile);
+    }
+
+    /// <summary>Global. The editor opened other files than it had when it was created, so AE can follow them.</summary>
+    public record EditorFilesOpenedEvent(IEditorInterface Editor);
+
+    public interface IFileEditor : IHasOpenFiles
     {
         PackFile CurrentFile { get; }
+        IEnumerable<PackFile> IHasOpenFiles.OpenFiles => CurrentFile == null ? [] : [CurrentFile];
 
         /// <summary>Throws when the file can't be loaded. The editor manager then destroys the editor and passes the
         /// error on, and a reload after another program changed the file keeps the editor that was open. An editor that

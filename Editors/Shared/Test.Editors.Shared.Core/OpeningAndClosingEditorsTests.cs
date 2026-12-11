@@ -98,6 +98,34 @@ namespace Test.Editors.Shared.Core
         }
 
         [Test]
+        public void AnEditorWhoseSetupFails_LeavesNoEditorBehind()
+        {
+            var scopesBefore = _scopes.GetEditorHandles().Count;
+
+            Assert.Throws<InvalidOperationException>(() => _editors.Create(ProbeEditorPlugin.Id, _ => throw new InvalidOperationException()));
+
+            Assert.That(_editors.CurrentEditorsList, Is.Empty);
+            Assert.That(_scopes.GetEditorHandles(), Has.Count.EqualTo(scopesBefore));
+            Assert.That(ProbeEditor.Log, Is.EqualTo(new[] { "created", "close", "dispose" }));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AFileAddedOverAnOpenOne_IsLoaded_AfterAskingAboutUnsavedChanges(bool unsaved)
+        {
+            _runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.OK);
+            var editor = (ProbeEditor)_editors.CreateFromFile(File(@"db\good.probe"), null);
+            editor.HasUnsavedChanges = unsaved;
+            var newFile = new PackFile("good.probe", Source("new"));
+
+            _runner.PackFileService.AddFilesToPack(_mod, [new NewPackFileEntry("db", newFile)]);
+
+            Assert.That(editor.IsDisposed, Is.True);
+            Assert.That(((ProbeEditor)_editors.CurrentEditorsList.Single()).CurrentFile, Is.SameAs(newFile));
+            _runner.Dialogs.Verify(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>()), Times.Exactly(unsaved ? 1 : 0));
+        }
+
+        [Test]
         public void ClosingATab_ClosesTheEditorBeforeDisposingItsScope()
         {
             var editor = _editors.CreateFromFile(File(@"db\good.probe"), null);

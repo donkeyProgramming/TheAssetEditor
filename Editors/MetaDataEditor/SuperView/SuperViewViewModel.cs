@@ -23,7 +23,7 @@ using Shared.Ui.Common.Timeline;
 
 namespace Editors.SuperView
 {
-    public partial class SuperViewViewModel : EditorHostBase, ISaveableEditor
+    public partial class SuperViewViewModel : EditorHostBase, ISaveableEditor, IMultiFileEditor
     {
         SceneObjectViewModel _asset;
 
@@ -372,6 +372,21 @@ namespace Editors.SuperView
             RebuildTimeline();
             UpdateEditTarget();
             NotifyMetaFileState();
+            _eventHub.PublishGlobalEvent(new EditorFilesOpenedEvent(this));
+        }
+
+        public IEnumerable<PackFile> OpenFiles => new[] { PersistentMetaEditor?.CurrentFile, MetaEditor?.CurrentFile }.OfType<PackFile>().Distinct();
+
+        public void ReloadFile(PackFile file, PackFile newFile)
+        {
+            // Throws before anything is dropped if it can't be read
+            _metaDataFileParser.ParseFile(newFile.DataSource.ReadData());
+
+            var persistent = PersistentMetaEditor.CurrentFile == file ? newFile : _asset.Data.PersistMetaData;
+            var animation = MetaEditor.CurrentFile == file ? newFile : _asset.Data.MetaData;
+            foreach (var editor in new[] { PersistentMetaEditor, MetaEditor }.Where(x => x.CurrentFile == file))
+                editor.LoadFile(null); // Its edits go, and the same file loads again
+            _sceneObjectBuilder.SetMetaFile(_asset.Data, animation, persistent);
         }
 
         void OnSlotSelectionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)

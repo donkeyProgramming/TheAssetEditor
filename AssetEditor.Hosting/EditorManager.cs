@@ -51,6 +51,7 @@ namespace AssetEditor.Hosting
             eventHub.Register<PackFileContainerFilesRemovedEvent>(this, OnFilesRemoved);
             eventHub.Register<PackFileContainerFolderRemovedEvent>(this, OnFolderRemoved);
             eventHub.Register<PackFileContainerFileRenamedEvent>(this, OnFileRenamed);
+            eventHub.Register<EditorFilesOpenedEvent>(this, x => RememberOpenedFiles(x.Editor));
         }
 
         public IList<IEditorInterface> GetAllEditors() => CurrentEditorsList;
@@ -114,18 +115,22 @@ namespace AssetEditor.Hosting
             }
 
             InsertEditorIntoTab(editorViewModel);
-            RememberOpenedFile(editorViewModel);
+            RememberOpenedFiles(editorViewModel);
             return editorViewModel;
         }
 
         // Once the editor is in a tab or window
-        private void RememberOpenedFile(IEditorInterface editor)
+        internal void RememberOpenedFiles(IEditorInterface editor)
         {
-            if (editor is not IFileEditor { CurrentFile: { } file })
-                return;
-            RememberContainer(file);
-            _changedFileReloader.RememberContent(file);
+            foreach (var file in OpenFilesOf(editor))
+            {
+                RememberContainer(file);
+                _changedFileReloader.RememberContent(file);
+            }
         }
+
+        // A copy, as what is done with them can change them. An editor opened from the Tools menu may have none yet.
+        internal static List<PackFile> OpenFilesOf(IEditorInterface editor) => editor is IHasOpenFiles hasFiles ? [.. hasFiles.OpenFiles] : [];
 
         // An editor that can't load its file never gets a tab, so nothing would close it later. Its error goes on to the
         // caller, and from the UI to the exception window.
@@ -159,10 +164,19 @@ namespace AssetEditor.Hosting
         public IEditorInterface Create(EditorId editor, Action<IEditorInterface>? onInitializeCallback = null)
         {
             var editorViewModel = _editorDatabase.Create(editor);
-            if (onInitializeCallback != null)
-                onInitializeCallback(editorViewModel);
+            try
+            {
+                onInitializeCallback?.Invoke(editorViewModel);
+            }
+            catch
+            {
+                // It has no tab yet, so nothing would close it later
+                DestroyEditor(editorViewModel);
+                throw;
+            }
 
             InsertEditorIntoTab(editorViewModel);
+            RememberOpenedFiles(editorViewModel);
             return editorViewModel;
         }
 
@@ -199,7 +213,7 @@ namespace AssetEditor.Hosting
             };
 
             _editorWindows[editorViewModel] = newWindow;
-            RememberOpenedFile(editorViewModel);
+            RememberOpenedFiles(editorViewModel);
             return newWindow;
         }
 
@@ -243,13 +257,13 @@ namespace AssetEditor.Hosting
                 CloseWithoutAsking(editor);
         }
 
-        // An editor opened from the Tools menu may have no file yet
         private List<IEditorInterface> EditorsWithFilesOf(IPackFileContainer container) =>
-            AllOpenEditors.Where(x => x is IFileEditor { CurrentFile: { } file } && ContainerOf(file) == container).ToList();
+            AllOpenEditors.Where(x => OpenFilesOf(x).Any(file => ContainerOf(file) == container)).ToList();
 
         // --- Open files deleted or renamed in AE ---
-        // Deleting a file closes its editor. One with unsaved changes stays open, as it may hold the only copy; so does
-        // the editor of a file that another program removed, which may be about to write it again.
+        // Deleting a file closes its editor, if the file is all it shows (IFileEditor). One with unsaved changes stays
+        // open, as it may hold the only copy; so does the editor of a file that another program removed, which may be
+        // about to write it again.
 
         private void OnFilesRemoved(PackFileContainerFilesRemovedEvent e)
         {
@@ -282,7 +296,7 @@ namespace AssetEditor.Hosting
             var oldName = e.OldPath[(e.OldPath.LastIndexOf('\\') + 1)..];
             foreach (var editor in AllOpenEditors)
             {
-                if (editor is not IFileEditor fileEditor || fileEditor.CurrentFile != e.File || editor.DisplayName != oldName)
+                if (editor.DisplayName != oldName || !OpenFilesOf(editor).Contains(e.File))
                     continue;
                 editor.DisplayName = e.File.Name;
                 if (_editorWindows.TryGetValue(editor, out var window))
@@ -363,7 +377,7 @@ namespace AssetEditor.Hosting
 
         private void ForgetClosedFiles()
         {
-            var open = AllOpenEditors.OfType<IFileEditor>().Select(x => x.CurrentFile).ToHashSet();
+            var open = AllOpenEditors.SelectMany(OpenFilesOf).ToHashSet();
             _changedFileReloader.ForgetAllExcept(open);
             foreach (var file in _openFileContainers.Keys.Where(x => !open.Contains(x)).ToList())
                 _openFileContainers.Remove(file);

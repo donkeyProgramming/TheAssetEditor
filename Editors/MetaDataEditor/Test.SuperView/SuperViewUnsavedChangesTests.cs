@@ -5,6 +5,7 @@ using Editors.SuperView;
 using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
@@ -149,6 +150,43 @@ namespace Test.SuperView
             ExpectQuestions(1);
             Assert.That(Slots.FragmentList.SelectedItem, Is.SameAs(bin));
             Assert.That(_superView.MetaEditor.HasUnsavedChanges, Is.True);
+        }
+
+        [TestCase(ShowMessageBoxResult.Cancel)]
+        [TestCase(ShowMessageBoxResult.OK)]
+        public void AMetaFileReplacedInItsPack_IsLoadedAgain_AfterAskingAboutEdits(ShowMessageBoxResult answer)
+        {
+            _superView.MetaEditor.SaveActionCommand.Execute(null);
+            var old = _superView.MetaEditor.CurrentFile;
+            var tags = _superView.MetaEditor.Tags.Count;
+            var persistent = _superView.PersistentMetaEditor.CurrentFile;
+            DeleteLastTag(_superView.MetaEditor);
+            Answer(answer);
+
+            var newFile = new PackFile(old.Name, old.DataSource);
+            _runner.PackFileService.AddFilesToPack(_output, [new NewPackFileEntry(System.IO.Path.GetDirectoryName(AnimationPath)!, newFile)]);
+
+            ExpectQuestions(1);
+            var reloaded = answer == ShowMessageBoxResult.OK;
+            Assert.That(_superView.MetaEditor.CurrentFile, Is.SameAs(reloaded ? newFile : old));
+            Assert.That(_superView.MetaEditor.Tags, Has.Count.EqualTo(reloaded ? tags : tags - 1));
+            Assert.That(_superView.MetaEditor.HasUnsavedChanges, Is.EqualTo(!reloaded));
+            Assert.That(_superView.PersistentMetaEditor.CurrentFile, Is.SameAs(persistent));
+        }
+
+        [Test]
+        public void DeletingAMetaFile_KeepsTheSuperViewOpen_AndClosingItsPackDoesNot()
+        {
+            _superView.MetaEditor.SaveActionCommand.Execute(null);
+            _superView.PersistentMetaEditor.SaveActionCommand.Execute(null);
+            var editors = _runner.ServiceProvider.GetRequiredService<IEditorManager>();
+
+            _runner.PackFileService.DeleteFile(_output, _superView.MetaEditor.CurrentFile);
+            Assert.That(editors.GetAllEditors(), Does.Contain(_superView));
+
+            Answer(ShowMessageBoxResult.OK);
+            _runner.PackFileService.UnloadPackContainer(_output);
+            Assert.That(editors.GetAllEditors(), Does.Not.Contain(_superView));
         }
 
         [Test]

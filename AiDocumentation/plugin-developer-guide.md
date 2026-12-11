@@ -149,7 +149,12 @@ The view model implements `IEditorInterface` (`DisplayName` and `Close()`), plus
 `Shared.Core.ToolCreation`:
 
 - `IFileEditor` (`CurrentFile`, `LoadFile`): AE calls `LoadFile` when the user opens a file. If the file is already
-  open, AE switches to that tab instead of opening it again.
+  open, AE switches to that tab instead of opening it again. AE also closes the editor when the file is deleted or its
+  pack is closed, and opens the file again in a new editor when something else changes it. It asks first if there are
+  unsaved changes or the pack is being closed.
+- `IMultiFileEditor` (`OpenFiles`, `ReloadFile`): for an editor that opens files itself, has several open, or shows more
+  than its file, as Super View does. It closes with the pack of any of its files, after asking, and stays open when one
+  is deleted. AE calls `ReloadFile` when one changes. Publish the global `EditorFilesOpenedEvent` after opening files.
 - `ISaveableEditor` (`HasUnsavedChanges`): AE asks the user before closing a tab with unsaved changes. AE never saves
   for the editor, so give it its own save button or command. Before the editor itself opens another file or starts a new
   one, ask with `UnsavedChangesGuard.MayReplace(this)` (inject it): true when there is nothing to lose or the user agrees.

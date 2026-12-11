@@ -142,9 +142,15 @@ namespace Shared.Core.PackFiles
             var pf = RequireWritable(container, "add files to");
 
             _logger.Here().Information($"Adding {newFiles.Count} file(s) to '{DescribeContainer(pf)}'");
+            var replaced = new Dictionary<PackFile, PackFile>();
+            foreach (var entry in newFiles)
+            {
+                if (pf.FindFile(JoinPath(entry.DirectoyPath, entry.PackFile.Name)) is { } existing && existing != entry.PackFile)
+                    replaced[existing] = entry.PackFile;
+            }
             var addedFiles = pf.AddFiles(newFiles);
             _logger.Here().Information($"Added {addedFiles.Count} file(s) to '{DescribeContainer(pf)}'");
-            _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesAddedEvent(pf, addedFiles));
+            _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesAddedEvent(pf, addedFiles) { ReplacedFiles = replaced });
         }
 
         public void CopyFileFromOtherPackFile(IPackFileContainer source, string path, IPackFileContainer target)
@@ -157,13 +163,16 @@ namespace Shared.Core.PackFiles
             {
                 var data = file.DataSource.ReadData();
                 var newFile = new PackFile(file.Name, new MemorySource(data));
+                var replaced = new Dictionary<PackFile, PackFile>();
+                if (targetContainer.FindFile(lowerPath) is { } existing)
+                    replaced[existing] = newFile;
                 targetContainer.AddOrUpdateFile(lowerPath, newFile);
 
                 var storedFile = targetContainer.FindFile(lowerPath)!;
 
                 _logger.Here().Information($"Copied '{lowerPath}' from '{DescribeContainer(sourceContainer)}' to '{DescribeContainer(targetContainer)}'");
 
-                _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesAddedEvent(targetContainer, [storedFile]));
+                _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesAddedEvent(targetContainer, [storedFile]) { ReplacedFiles = replaced });
             }
             else
             {

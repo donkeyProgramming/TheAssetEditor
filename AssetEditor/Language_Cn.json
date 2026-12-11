@@ -55,6 +55,7 @@
   "PackReloader.ChangedOnDisk": "“{0}”已在磁盘上被其他程序（例如 RPFM）修改。\n\n现在重新加载吗？你在 AssetEditor 中未保存的编辑会保留在新版本之上；尚未保存的重命名和删除将被撤销。\n\n在重新加载之前，AssetEditor 不会打开或保存此 pack 中的文件。你也可以稍后右键单击该 pack 并选择“从磁盘重新加载”。",
   "PackReloader.ConfirmReload": "要从磁盘重新加载“{0}”吗？\n\n你在 AssetEditor 中未保存的编辑会保留在磁盘版本之上；尚未保存的重命名和删除将被撤销。",
   "PackReloader.ReloadFailed": "AssetEditor 无法重新加载“{0}”：\n\n{1}",
+  "EditorManager.ReloadReplacedFile": "“{0}”已在 AssetEditor 中被另一个文件替换。\n\n是否重新加载？尚未保存的更改将会丢失。\n\n如果保留更改，保存时会询问文件的存放位置。",
   "EditorManager.ReloadChangedFileTitle": "重新加载文件",
   "EditorManager.CloseOpenFilesTitle": "关闭 pack",
   "EditorManager.CloseOpenFiles": "pack“{0}”中有文件正在编辑器中打开（{1}）。要关闭这些文件和该 pack 吗？",
