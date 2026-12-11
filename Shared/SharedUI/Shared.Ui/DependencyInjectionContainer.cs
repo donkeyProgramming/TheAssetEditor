@@ -10,6 +10,7 @@ using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 using Shared.Ui.BaseDialogs.StandardDialog;
+using Shared.Ui.BaseDialogs.StandardDialog.LongRunningTask;
 using Shared.Ui.BaseDialogs.ToolSelector;
 using Shared.Ui.Common;
 
@@ -30,6 +31,7 @@ namespace Shared.Ui
             services.AddSingleton<IMessageDialogs, MessageDialogs>();
             services.AddScoped<IStandardDialogs, StandardDialogs>();
             services.AddScoped<IPackFileDialogs, PackFileDialogs>();
+            services.AddSingleton<ILongRunningTaskRunner, LongRunningTaskRunner>();
             services.AddTransient<IToolSelectorUiProvider, ToolSelectorUiProvider>();
             services.AddScoped<PackFileTreeViewFactory>();
 

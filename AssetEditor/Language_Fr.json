@@ -264,6 +264,8 @@
     "Dialog.TextInput.Title":  "TextInputWindow",
     "Dialog.TextInput.OkButton":  "Ok",
     "Dialog.TextInput.CancelButton":  "Cancel",
+    "Dialog.LongRunningTask.Cancel":  "Cancel",
+    "Dialog.LongRunningTask.Cancelling":  "Cancelling...",
     "Dialog.PackFileBrowser.Title":  "PackFileBrowserWindow",
     "Dialog.PackFileBrowser.OkButton":  "OK",
     "Dialog.PackFileBrowser.ExplorerTitle":  "File Explorer",

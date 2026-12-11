@@ -65,8 +65,8 @@ public class GltfFullWorkflowImportTests
         });
 
         var destination = PackFileContainer.CreatePackFile("test");
-        var progressUpdates = new List<ImportProgress>();
-        ImportProgress? progressAtPackWrite = null;
+        var progressUpdates = new List<TaskProgress>();
+        TaskProgress? progressAtPackWrite = null;
         var importer = CreateImporter(
             destination,
             () => progressAtPackWrite = progressUpdates.LastOrDefault());
@@ -83,7 +83,7 @@ public class GltfFullWorkflowImportTests
             AnimationKeysPerSecond: 24,
             AutoDetectAnimationKeysPerSecond: true,
             AutoScaleHumanoid: true),
-            new InlineProgress<ImportProgress>(progressUpdates.Add));
+            new InlineProgress<TaskProgress>(progressUpdates.Add));
 
         Assert.That(
             result.Succeeded,
@@ -210,7 +210,7 @@ public class GltfFullWorkflowImportTests
             Assert.That(progressUpdates[0].Total, Is.Zero);
             Assert.That(
                 progressUpdates,
-                Has.Some.Matches<ImportProgress>(update =>
+                Has.Some.Matches<TaskProgress>(update =>
                     update.Status.StartsWith(
                         "Converting meshes",
                         StringComparison.Ordinal) &&
@@ -219,7 +219,7 @@ public class GltfFullWorkflowImportTests
                     !string.IsNullOrWhiteSpace(update.Detail)));
             Assert.That(
                 progressUpdates,
-                Has.Some.Matches<ImportProgress>(update =>
+                Has.Some.Matches<TaskProgress>(update =>
                     update.Status.StartsWith(
                         "Converting animation",
                         StringComparison.Ordinal) &&

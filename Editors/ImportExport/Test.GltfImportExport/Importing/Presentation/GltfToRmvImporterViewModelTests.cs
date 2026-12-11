@@ -281,7 +281,7 @@ public class GltfToRmvImporterViewModelTests
             string outputPath,
             IPackFileContainer packFileContainer,
             GameTypeEnum gameType,
-            IProgress<ImportProgress>? progress,
+            IProgress<TaskProgress>? progress,
             CancellationToken cancellationToken) => result;
 
         public ImportSupportEnum CanImportFile(PackFile file) =>
@@ -301,7 +301,7 @@ public class GltfToRmvImporterViewModelTests
             string outputPath,
             IPackFileContainer packFileContainer,
             GameTypeEnum gameType,
-            IProgress<ImportProgress>? progress,
+            IProgress<TaskProgress>? progress,
             CancellationToken cancellationToken)
         {
             Started.Set();

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Shared.Core.Services;
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Imaging;
@@ -61,7 +62,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
             SharpGLTF.Schema2.ModelRoot modelRoot,
             RmvFile rmvFile,
             IReadOnlyList<RmvMeshBuilder.MeshSource> meshSources,
-            IProgress<ImportProgress>? progress = null)
+            IProgress<TaskProgress>? progress = null)
         {
             ValidateInput_BuildRmvFileMaterials(modelRoot, rmvFile, meshSources);
 
@@ -69,7 +70,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
             var importedTexturePaths = new Dictionary<TextureCacheKey, string>();
             var maskedMaterials = new HashSet<MaskedMaterialImportSummary>();
             var skippedSemantics = new HashSet<SkippedMaterialSemantic>();
-            void Report(int index, int completed) => progress?.Report(new ImportProgress(
+            void Report(int index, int completed) => progress?.Report(new TaskProgress(
                 string.Format("Converting materials and textures {0:N0}/{1:N0}...", index + 1, meshSources.Count),
                 meshSources[index].ModelName,
                 completed,
