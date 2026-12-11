@@ -20,6 +20,11 @@ namespace Shared.Ui.BaseDialogs.StandardDialog.ExceptionHandling
         public CustomExceptionWindow(ExceptionInformation extendedExceptionInformation, IStandardDialogs standardDialogs, IEventHub eventHub, ScopeToken scopeToken, IScopeRepository scopeRepository)
         {
             InitializeComponent();
+
+            // An error outside the editors, such as in the main window, has no editor to close
+            if (scopeRepository.GetEditorFromToken(scopeToken) == null)
+                ForceCloseButton.Visibility = Visibility.Collapsed;
+
             _extendedExceptionInformation = extendedExceptionInformation;
             _standardDialogs = standardDialogs;
             _eventHub = eventHub;

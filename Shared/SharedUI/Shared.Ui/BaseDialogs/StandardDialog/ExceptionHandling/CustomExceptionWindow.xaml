@@ -10,7 +10,7 @@
         Title="{loc:Loc Dialog.Exception.Title}" Height="450" Width="800">
     <DockPanel>
 
-        <Button DockPanel.Dock="Bottom" Content="{loc:Loc Dialog.Exception.ForceCloseButton}" Margin="5" Click="ForceCloseButtonPressed"/>
+        <Button x:Name="ForceCloseButton" DockPanel.Dock="Bottom" Content="{loc:Loc Dialog.Exception.ForceCloseButton}" Margin="5" Click="ForceCloseButtonPressed"/>
         <Button DockPanel.Dock="Bottom" Content="{loc:Loc Dialog.Exception.CloseButton}" Margin="5" Click="CloseButtonPressed"/>
         <Button DockPanel.Dock="Bottom" Content="{loc:Loc Dialog.Exception.CopyButton}" Margin="5" Click="CopyButtonPressed" />
 
