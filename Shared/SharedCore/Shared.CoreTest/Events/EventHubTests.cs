@@ -23,12 +23,8 @@ namespace Shared.CoreTest.Events
             serviceCollection.AddScoped<ScopeToken>();
             serviceCollection.AddScoped<IScopedLogger, ScopedLogger>();
 
-            // Build first provider
-            var initialServiceProvider = serviceCollection.BuildServiceProvider();
-
-            // Add self and build final provider
-            serviceCollection.AddSingleton<IServiceProvider>(initialServiceProvider);
-            var serviceProvider = serviceCollection.BuildServiceProvider();
+            // Validated, so a scoped hub resolved outside a scope throws
+            var serviceProvider = serviceCollection.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 
             // Configure the scope repository
             _scopeRepository = serviceProvider.GetRequiredService<IScopeRepository>();

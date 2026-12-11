@@ -50,6 +50,10 @@ namespace AssetEditor.Services
         /// <summary>The plugins found by the last <see cref="Build"/>, and what became of each.</summary>
         public PluginCatalog Catalog => _loader?.CreateCatalog() ?? new PluginCatalog([]);
 
+        /// <summary>Builds the services and returns the provider of the main scope (see
+        /// <see cref="IScopeRepository.MainScope"/>). Disposing it disposes all of them.</summary>
+        /// <param name="forceValidateServiceScopes">Checks that everything registered can be created, and throws when a
+        /// scoped service is resolved outside a scope or held by a singleton.</param>
         public IServiceProvider Build(bool forceValidateServiceScopes, Action<IServiceCollection> replaceServices = null)
         {
             var option = new ServiceProviderOptions()
@@ -61,17 +65,28 @@ namespace AssetEditor.Services
             // Add all normal classes
             var serviceCollection = new ServiceCollection();
             ConfigureServices(serviceCollection, replaceServices);
-            var initialServiceProvider = serviceCollection.BuildServiceProvider(option);
-
-            //Add self and build final provider
-            serviceCollection.AddSingleton<IServiceProvider>(initialServiceProvider);
-            var serviceProvider = serviceCollection.BuildServiceProvider();
+            var rootProvider = serviceCollection.BuildServiceProvider(option);
+            var serviceProvider = new MainScopeProvider(rootProvider);
 
             // Register all tools. The loader already turned away any plugin that reused an editor id.
             var editorDatabase = serviceProvider.GetRequiredService<IEditorDatabase>();
             foreach (var editor in _loader!.Editors)
                 editorDatabase.Register(editor);
             return serviceProvider;
+        }
+
+        // The main scope goes first when disposing, as its services use the singletons
+        private sealed class MainScopeProvider(ServiceProvider rootProvider) : IServiceProvider, IDisposable
+        {
+            private readonly IScopeRepository _scopes = rootProvider.GetRequiredService<IScopeRepository>();
+
+            public object? GetService(Type serviceType) => _scopes.MainScope.GetService(serviceType);
+
+            public void Dispose()
+            {
+                (_scopes as IDisposable)?.Dispose();
+                rootProvider.Dispose();
+            }
         }
 
         private void ConfigureServices(IServiceCollection services, Action<IServiceCollection> replaceServices)

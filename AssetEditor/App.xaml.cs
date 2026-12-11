@@ -64,7 +64,6 @@ namespace AssetEditor
                 Logging.Create<App>().Here().Error($"Couldn't install, update or remove the plugin {failure.Id}: {failure.Message}");
 
             _ = _serviceProvider.GetRequiredService<RecentFilesTracker>(); // Force instance of the RecentFilesTracker
-            _ = _serviceProvider.GetRequiredService<IScopeRepository>();  // Force instance of the IScopeRepository
 
             var uiCommandFactory = _serviceProvider.GetRequiredService<IUiCommandFactory>();
 

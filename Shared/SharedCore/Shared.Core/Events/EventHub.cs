@@ -69,7 +69,7 @@ namespace Shared.Core.Events
                 // Send to global subscribers 
                 Publish(e);
 
-                // get the event hub that lives in the "main" scope
+                // Send to the main scope, such as the main window's pack tree
                 var mainScope = _scopeRepository.GetRequiredServiceRootScope<IEventHub>();
                 mainScope.Publish(e);
 
