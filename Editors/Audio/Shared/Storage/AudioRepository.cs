@@ -8,11 +8,9 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Settings;
-using Shared.GameFormats.Wwise;
 using Shared.GameFormats.Wwise.Didx;
 using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
-using Shared.GameFormats.Wwise.Hirc.V136;
 
 namespace Editors.Audio.Shared.Storage
 {
@@ -104,7 +102,7 @@ namespace Editors.Audio.Shared.Storage
         {
             // Load never reads a cache for these games, so building one would only cost minutes of disk and CPU
             var gameInformation = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.CurrentGame);
-            if (gameInformation.BankGeneratorVersion == GameBnkVersion.Unsupported)
+            if (gameInformation.BankGeneratorVersion == BankGeneratorVersion.Unsupported)
                 return;
 
             var source = CreateGameFilesCacheSource();
@@ -122,7 +120,7 @@ namespace Editors.Audio.Shared.Storage
                 .ToList();
 
             var gameInformation = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.CurrentGame);
-            if (gameInformation.BankGeneratorVersion == GameBnkVersion.Unsupported)
+            if (gameInformation.BankGeneratorVersion == BankGeneratorVersion.Unsupported)
                 return;
 
             var cacheSources = CreateCacheSources();
@@ -170,7 +168,7 @@ namespace Editors.Audio.Shared.Storage
 
         internal List<AudioCacheSource> CreateCacheSources()
         {
-            var allContainers = _packFileService.GetAllPackfileContainers();
+            var allContainers = _packFileService.GetActiveGamePackFileContainers();
             var gameFileContainers = allContainers.Where(container => container.IsCaPackFile).ToList();
             if (gameFileContainers.Count == 0)
                 return [];
@@ -468,7 +466,7 @@ namespace Editors.Audio.Shared.Storage
         private AudioCacheSource CreateGameFilesCacheSource()
         {
             var gameFileContainers = _packFileService
-                .GetAllPackfileContainers()
+                .GetActiveGamePackFileContainers()
                 .Where(container => container.IsCaPackFile)
                 .ToList();
             return gameFileContainers.Count == 0 ? null : CreateGameFilesCacheSource(gameFileContainers);

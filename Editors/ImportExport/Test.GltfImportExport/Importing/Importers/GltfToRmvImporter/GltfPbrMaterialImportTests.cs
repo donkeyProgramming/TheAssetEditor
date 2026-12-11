@@ -1,6 +1,5 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Drawing.Imaging;
-using System.Numerics;
 using System.Text.Json;
 using DirectXTexNet;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
@@ -12,6 +11,7 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.Services;
+using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.Types;
 using Shared.TestUtility;
@@ -39,7 +39,7 @@ public class GltfPbrMaterialImportTests
                 fixtureDirectory,
                 "opaque.glb",
                 material => material.WithChannelImage(KnownChannel.BaseColor, baseColorPath));
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
 
             var result = CreateImporter().Import(CreateSettings(glbPath, destination));
             Assert.That(
@@ -101,7 +101,7 @@ public class GltfPbrMaterialImportTests
                 fixtureDirectory,
                 "neutral.glb",
                 material => material.WithChannelImage(KnownChannel.BaseColor, baseColorPath));
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
 
             var result = CreateImporter().Import(CreateSettings(
                 glbPath,
@@ -152,7 +152,7 @@ public class GltfPbrMaterialImportTests
                 fixtureDirectory,
                 "normal.glb",
                 material => material.WithChannelImage(KnownChannel.Normal, normalPath));
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
 
             var result = CreateImporter().Import(CreateSettings(glbPath, destination));
 
@@ -192,7 +192,7 @@ public class GltfPbrMaterialImportTests
                 material => material.WithChannelImage(
                     KnownChannel.MetallicRoughness,
                     metallicRoughnessPath));
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
 
             var result = CreateImporter().Import(CreateSettings(glbPath, destination));
 
@@ -230,7 +230,7 @@ public class GltfPbrMaterialImportTests
                 "external.gltf",
                 material => material.WithChannelImage(KnownChannel.BaseColor, baseColorPath));
             var externalImages = GetExternalImagePaths(gltfPath);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
 
             var result = CreateImporter().Import(CreateSettings(gltfPath, destination));
 
@@ -267,7 +267,7 @@ public class GltfPbrMaterialImportTests
             Assert.That(externalImages, Is.Not.Empty);
             foreach (var imagePath in externalImages)
                 File.Delete(imagePath);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
 
             var result = CreateImporter().Import(CreateSettings(gltfPath, destination));
 
@@ -307,7 +307,7 @@ public class GltfPbrMaterialImportTests
                 firstBaseColorPath,
                 "second_node",
                 secondBaseColorPath);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
 
             var result = CreateImporter().Import(CreateSettings(glbPath, destination));
 
@@ -360,7 +360,7 @@ public class GltfPbrMaterialImportTests
                     material.WithChannelImage(KnownChannel.BaseColor, sharedPath);
                     material.WithChannelImage(KnownChannel.Normal, sharedPath);
                 });
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
 
             var result = CreateImporter().Import(CreateSettings(glbPath, destination));
 
@@ -400,7 +400,7 @@ public class GltfPbrMaterialImportTests
                 firstPath,
                 "mesh*",
                 secondPath);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
 
             var result = CreateImporter().Import(CreateSettings(glbPath, destination));
 
@@ -425,7 +425,7 @@ public class GltfPbrMaterialImportTests
         gltfPath,
         "models",
         destination,
-        GameTypeEnum.Warhammer3,
+        Game.Warhammer3,
         true,
         true,
         convertMaterial,

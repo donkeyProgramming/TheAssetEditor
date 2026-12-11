@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Windows.Input;
 using AssetEditor.Services;
 using AssetEditor.UiCommands;
 using CommunityToolkit.Mvvm.Input;
@@ -27,6 +28,17 @@ namespace AssetEditor.ViewModels
         private readonly IStandardDialogs _standardDialogs;
         private readonly LocalizationManager _localizationManager;
         private readonly MainMenuRegistry _mainMenuRegistry;
+
+        public IReadOnlyList<GamePackMenuItem> SupportedGames => GameInformationDatabase.Games.Values
+            .Select(game =>
+            {
+                var key = $"MenuBar.File.Game{game.Game}";
+                var translatedName = _localizationManager.Get(key);
+                return new GamePackMenuItem(translatedName == key ? game.DisplayName : translatedName, game.Game, OpenGamePacksCommand);
+            })
+            .ToList();
+
+        public sealed record GamePackMenuItem(string Header, Game Game, ICommand Command);
 
         public ObservableCollection<RecentPackFileItem> RecentPackFiles { get; set; } = [];
         /// <summary>Tools menu entries: <see cref="EditorShortcutViewModel"/>s, with a
@@ -96,15 +108,7 @@ namespace AssetEditor.ViewModels
         [RelayCommand] private void ClearConsole() => Console.Clear();
         [RelayCommand] private void PrintScope() => _uiCommandFactory.Create<PrintScopesCommand>().Execute();
         [RelayCommand] private void PrintTrackedGraphicsResources() => _uiCommandFactory.Create<PrintTrackedGraphicsResourcesCommand>().Execute();
-        [RelayCommand] private void OpenAttilaPacks() => _uiCommandFactory.Create<OpenGamePackCommand>(x => x.Configure(GameTypeEnum.Attila)).Execute();
-        [RelayCommand] private void OpenRome2Packs() => _uiCommandFactory.Create<OpenGamePackCommand>(x => x.Configure(GameTypeEnum.Rome2)).Execute();
-        [RelayCommand] private void OpenThreeKingdomsPacks() => _uiCommandFactory.Create<OpenGamePackCommand>(x => x.Configure(GameTypeEnum.ThreeKingdoms)).Execute();
-        [RelayCommand] private void OpenWarhammerPacks() => _uiCommandFactory.Create<OpenGamePackCommand>(x => x.Configure(GameTypeEnum.Warhammer)).Execute();
-        [RelayCommand] private void OpenWarhammer2Packs() => _uiCommandFactory.Create<OpenGamePackCommand>(x => x.Configure(GameTypeEnum.Warhammer2)).Execute();
-        [RelayCommand] private void OpenWarhammer3Packs() => _uiCommandFactory.Create<OpenGamePackCommand>(x => x.Configure(GameTypeEnum.Warhammer3)).Execute();
-        [RelayCommand] private void OpenTroyPacks() => _uiCommandFactory.Create<OpenGamePackCommand>(x => x.Configure(GameTypeEnum.Troy)).Execute();
-        [RelayCommand] private void OpenPharaohPacks() => _uiCommandFactory.Create<OpenGamePackCommand>(x => x.Configure(GameTypeEnum.Pharaoh)).Execute();
-        [RelayCommand] private void OpenPharaohDynastiesPacks() => _uiCommandFactory.Create<OpenGamePackCommand>(x => x.Configure(GameTypeEnum.PharaohDynasties)).Execute();
+        [RelayCommand] private void OpenGamePacks(Game game) => _uiCommandFactory.Create<OpenGamePackCommand>(command => command.Configure(game)).Execute();
 
         [RelayCommand] private void OpenAnimatedPropTutorial() => _uiCommandFactory.Create<OpenWebpageCommand>(x => x.Configure("https://www.youtube.com/watch?v=b68hSHZ5raY")).Execute();
         [RelayCommand] private void OpenAnimationBasicsTutorial() => _uiCommandFactory.Create<OpenWebpageCommand>(x => x.Configure("https://youtu.be/H10jDrHJ_Uo?si=XnePs_0X5CQjxLZZ")).Execute();

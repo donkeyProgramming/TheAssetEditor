@@ -22,7 +22,7 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Material.Strategies
         public WsMaterialResult Generate(MainEditableNode mainNode, string outputPath, bool onlyVisibleNodes, bool regenerateMaterials)
         {
             var input = WsModelGeneratorInputHelper.Create(mainNode, onlyVisibleNodes);
-            var res = _wsModelGeneratorService.GenerateWsModel(_wsMaterialGeneratorFactory.CreateInstance(GameTypeEnum.Warhammer2), outputPath, input, regenerateMaterials);
+            var res = _wsModelGeneratorService.GenerateWsModel(_wsMaterialGeneratorFactory.CreateInstance(Game.Warhammer2), outputPath, input, regenerateMaterials);
             return res;
         }
     }

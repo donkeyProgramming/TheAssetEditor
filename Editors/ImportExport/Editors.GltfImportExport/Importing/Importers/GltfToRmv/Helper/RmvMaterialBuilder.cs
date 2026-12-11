@@ -1,18 +1,13 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Drawing;
+﻿using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
-using System.Linq;
 using System.Security.Cryptography;
-using Editors.GltfImportExport.Importing;
 using Editors.TextureImportExport.Importing.Importers.PngToDds;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
-using Shared.GameFormats.RigidModel.Types;
 using SharpGLTF.Schema2;
 using TextureType = Shared.GameFormats.RigidModel.Types.TextureType;
 
@@ -141,7 +136,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
 
                 if (itText.Texture == null) continue;
 
-                var gameType = settings.SelectedGame;                
+                var game = settings.SelectedGame;
                 
                 var texturePackFolder = GetTexturePackFolder(settings, source.ModelName, postFixString);
                 var shouldConvert = textureType switch
@@ -155,7 +150,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
                 var ddsPackFile = PngToDdsImporter.Import(
                     imageStream,
                     textureType,
-                    gameType,
+                    game,
                     Path.GetFileName(texturePackFolder),
                     shouldConvert,
                     textureType == TextureType.BaseColour ? alphaThreshold : 0.5f);
@@ -167,13 +162,13 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
                     textureType,
                     texturePackFolder,
                     ddsPackFile,
-                    gameType,
+                    game,
                     shouldConvert,
                     textureType == TextureType.BaseColour ? alphaThreshold : 0.5f);
                 assignedTextureTypes.Add(textureType);
             }
 
-            if (settings.SelectedGame != GameTypeEnum.Warhammer3)
+            if (settings.SelectedGame != Game.Warhammer3)
                 return;
 
             foreach (var (textureType, postFix) in s_neutralTextures)
@@ -272,14 +267,14 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
             TextureType textureType,
             string texturePath,
             PackFile ddsPackFile,
-            GameTypeEnum gameType,
+            Game game,
             bool shouldConvert,
             float alphaThreshold)
         {
             var hash = Convert.ToHexString(SHA256.HashData(
                 ddsPackFile.DataSource.ReadData()));
             var cacheKey = new TextureCacheKey(
-                gameType,
+                game,
                 textureType,
                 shouldConvert,
                 alphaThreshold,
@@ -298,7 +293,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
         }
 
         private readonly record struct TextureCacheKey(
-            GameTypeEnum GameType,
+            Game Game,
             TextureType TextureType,
             bool ShouldConvert,
             float AlphaThreshold,

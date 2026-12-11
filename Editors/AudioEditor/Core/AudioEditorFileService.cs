@@ -1,5 +1,4 @@
-﻿using System;
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Editors.Audio.AudioEditor.Events;
@@ -111,7 +110,7 @@ namespace Editors.Audio.AudioEditor.Core
             _audioEditorIntegrityService.EnsureCorrectSoundBankNames(audioProject, fileNameWithoutExtension);
 
             var currentGame = _applicationSettingsService.CurrentSettings.CurrentGame;
-            if (currentGame != GameTypeEnum.Warhammer3)
+            if (currentGame != Game.Warhammer3)
                 throw new NotImplementedException($"The Audio Editor does not support the selected game.");
 
             // We create a 'dirty' Audio Project to display the whole model in the Audio Project Explorer rather than

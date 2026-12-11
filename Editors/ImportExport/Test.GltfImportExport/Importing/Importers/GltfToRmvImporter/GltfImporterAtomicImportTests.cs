@@ -1,7 +1,6 @@
 ﻿using System.Drawing;
 using System.Drawing.Imaging;
 using System.Numerics;
-using Editors.GltfImportExport.Importing;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper;
 using GameWorld.Core.Services;
@@ -9,9 +8,10 @@ using Moq;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Models.Containers;
+using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
+using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.Types;
 using Shared.GameFormats.RigidModel.Vertex;
@@ -32,9 +32,9 @@ public class GltfImporterAtomicImportTests
         var glbPath = CreateStaticGlb();
         try
         {
-            var packFileService = PackFileSerivceTestHelper.Create(
+            var packFileService = PackFileServiceTestHelper.CreateFromFolder(
                 TestData.InputPack);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var targetPath = $"models\\{Path.GetFileNameWithoutExtension(glbPath)}.rigid_model_v2"
                 .ToLowerInvariant();
             var existingFile = new PackFile(
@@ -50,7 +50,7 @@ public class GltfImporterAtomicImportTests
                 glbPath,
                 " models ",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 true,
                 false,
                 false,
@@ -88,9 +88,9 @@ public class GltfImporterAtomicImportTests
         modelRoot.SaveGLB(glbPath);
         try
         {
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var importer = new GltfImporter(
-                PackFileSerivceTestHelper.Create(TestData.InputPack),
+                PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack),
                 Mock.Of<ISkeletonAnimationLookUpHelper>(),
                 new RmvMaterialBuilder());
 
@@ -98,7 +98,7 @@ public class GltfImporterAtomicImportTests
                 glbPath,
                 "models",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 false,
                 false,
                 false,
@@ -127,8 +127,8 @@ public class GltfImporterAtomicImportTests
         var glbPath = CreateAnimatedSkinnedGlb();
         try
         {
-            var destination = PackFileContainer.CreatePackFile("test");
-            var packFileService = TestPackFileService.Create(enforceGameFilesMustBeLoaded: false);
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
+            var packFileService = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
             packFileService.AddContainer(destination);
             var importer = new GltfImporter(
                 packFileService,
@@ -139,7 +139,7 @@ public class GltfImporterAtomicImportTests
                 glbPath,
                 "models",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 true,
                 false,
                 false,
@@ -173,7 +173,7 @@ public class GltfImporterAtomicImportTests
             var (packFileService, destination) = CreatePacksWithCaSkeleton("humanoid01");
             var importer = new GltfImporter(packFileService, Mock.Of<ISkeletonAnimationLookUpHelper>(), new RmvMaterialBuilder());
 
-            var result = importer.Import(new GltfImporterSettings(glbPath, "models", destination, GameTypeEnum.Warhammer3,
+            var result = importer.Import(new GltfImporterSettings(glbPath, "models", destination, Game.Warhammer3,
                 true, false, false, false, false, 20, NewSkeletonName: newSkeletonName, AutoScaleHumanoid: false));
 
             Assert.Multiple(() =>
@@ -198,7 +198,7 @@ public class GltfImporterAtomicImportTests
             var (packFileService, destination) = CreatePacksWithCaSkeleton("humanoid01");
             var importer = new GltfImporter(packFileService, Mock.Of<ISkeletonAnimationLookUpHelper>(), new RmvMaterialBuilder());
 
-            var result = importer.Import(new GltfImporterSettings(glbPath, "models", destination, GameTypeEnum.Warhammer3,
+            var result = importer.Import(new GltfImporterSettings(glbPath, "models", destination, Game.Warhammer3,
                 true, false, false, false, false, 20, NewSkeletonName: "my_rig", AutoScaleHumanoid: false));
 
             Assert.Multiple(() =>
@@ -215,11 +215,10 @@ public class GltfImporterAtomicImportTests
 
     static (PackFileService PackFileService, PackFileContainer Destination) CreatePacksWithCaSkeleton(string skeletonName)
     {
-        var game = PackFileContainer.CreatePackFile("data");
-        game.IsCaPackFile = true;
+        var game = PackFileServiceTestHelper.CreateGamePack("data");
         game.FileList[$@"animations\skeletons\{skeletonName}.anim"] = new PackFile($"{skeletonName}.anim", new MemorySource([1, 2, 3]));
-        var destination = PackFileContainer.CreatePackFile("test");
-        var packFileService = TestPackFileService.Create(enforceGameFilesMustBeLoaded: false);
+        var destination = PackFileServiceTestHelper.CreatePackFile("test");
+        var packFileService = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
         packFileService.AddContainer(game);
         packFileService.AddContainer(destination);
         return (packFileService, destination);
@@ -252,9 +251,9 @@ public class GltfImporterAtomicImportTests
         var glbPath = CreateAnimatedSkinnedGlb();
         try
         {
-            var packFileService = PackFileSerivceTestHelper.Create(
+            var packFileService = PackFileServiceTestHelper.CreateFromFolder(
                 TestData.InputPack);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             const string existingPath = @"models\existing.bin";
             var existingFile = new PackFile(
                 "existing.bin",
@@ -268,7 +267,7 @@ public class GltfImporterAtomicImportTests
                 glbPath,
                 "models",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 true,
                 false,
                 false,
@@ -314,8 +313,8 @@ public class GltfImporterAtomicImportTests
             "TestData",
             "Gltf",
             "vertex_limit.gltf");
-        var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
-        var destination = PackFileContainer.CreatePackFile("test");
+        var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
+        var destination = PackFileServiceTestHelper.CreatePackFile("test");
         const string existingPath = @"models\existing.bin";
         var existingFile = new PackFile(
             "existing.bin",
@@ -330,7 +329,7 @@ public class GltfImporterAtomicImportTests
             gltfPath,
             "models",
             destination,
-            GameTypeEnum.Warhammer3,
+            Game.Warhammer3,
             true,
             false,
             false,
@@ -372,8 +371,8 @@ public class GltfImporterAtomicImportTests
             "TestData",
             "Gltf",
             "vertex_limit_exact.gltf");
-        var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
-        var destination = PackFileContainer.CreatePackFile("test");
+        var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
+        var destination = PackFileServiceTestHelper.CreatePackFile("test");
         var importer = new GltfImporter(
             packFileService,
             Mock.Of<ISkeletonAnimationLookUpHelper>(),
@@ -383,7 +382,7 @@ public class GltfImporterAtomicImportTests
             gltfPath,
             "models",
             destination,
-            GameTypeEnum.Warhammer3,
+            Game.Warhammer3,
             true,
             false,
             false,
@@ -412,9 +411,9 @@ public class GltfImporterAtomicImportTests
             "TestData",
             "Gltf",
             "vertex_limit_sparse.gltf");
-        var destination = PackFileContainer.CreatePackFile("test");
+        var destination = PackFileServiceTestHelper.CreatePackFile("test");
         var importer = new GltfImporter(
-            PackFileSerivceTestHelper.Create(TestData.InputPack),
+            PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack),
             Mock.Of<ISkeletonAnimationLookUpHelper>(),
             new RmvMaterialBuilder());
 
@@ -422,7 +421,7 @@ public class GltfImporterAtomicImportTests
             gltfPath,
             "models",
             destination,
-            GameTypeEnum.Warhammer3,
+            Game.Warhammer3,
             true,
             false,
             false,
@@ -452,8 +451,8 @@ public class GltfImporterAtomicImportTests
             "TestData",
             "Gltf",
             "unsupported_primitive.gltf");
-        var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
-        var destination = PackFileContainer.CreatePackFile("test");
+        var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
+        var destination = PackFileServiceTestHelper.CreatePackFile("test");
         const string existingPath = @"models\existing.bin";
         var existingFile = new PackFile("existing.bin", new MemorySource([7, 8, 9]));
         destination.FileList[existingPath] = existingFile;
@@ -466,7 +465,7 @@ public class GltfImporterAtomicImportTests
             gltfPath,
             "models",
             destination,
-            GameTypeEnum.Warhammer3,
+            Game.Warhammer3,
             true,
             false,
             false,
@@ -497,8 +496,8 @@ public class GltfImporterAtomicImportTests
             imagePath);
         try
         {
-            var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var importer = new GltfImporter(
                 packFileService,
                 Mock.Of<ISkeletonAnimationLookUpHelper>(),
@@ -508,7 +507,7 @@ public class GltfImporterAtomicImportTests
                 glbPath,
                 "models",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 true,
                 true,
                 false,
@@ -632,17 +631,17 @@ public class GltfImporterAtomicImportTests
         var glbPath = CreateAnimatedSkinnedGlb(imagePath);
         try
         {
-            var innerPackFileService = PackFileSerivceTestHelper.Create(
+            var innerPackFileService = PackFileServiceTestHelper.CreateFromFolder(
                 TestData.InputPack);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var packWrites = 0;
-            var importer = CreateImporterWritingThrough(destination, innerPackFileService, innerPackFileService.GetAllPackfileContainers, () => packWrites++);
+            var importer = GltfTestHelpers.CreateImporterWritingThrough(destination, innerPackFileService, innerPackFileService.GetActiveGamePackFileContainers, () => packWrites++);
 
             var result = importer.Import(new GltfImporterSettings(
                 glbPath,
                 "models",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 true,
                 true,
                 false,
@@ -661,6 +660,7 @@ public class GltfImporterAtomicImportTests
                 Assert.That(destination.FileList.Keys.Count(path => path.EndsWith(".anim")), Is.EqualTo(2));
             });
             Assert.That(packWrites, Is.EqualTo(1));
+            Assert.That(destination.PackFileSettings.Game, Is.EqualTo(PackFileServiceTestHelper.PackGame.Game));
         }
         finally
         {
@@ -676,9 +676,9 @@ public class GltfImporterAtomicImportTests
         var glbPath = CreateAnimatedSkinnedGlb(imagePath);
         try
         {
-            var packFileService = PackFileSerivceTestHelper.Create(
+            var packFileService = PackFileServiceTestHelper.CreateFromFolder(
                 TestData.InputPack);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var baseName = Path.GetFileNameWithoutExtension(glbPath)
                 .ToLowerInvariant();
             var conflictPaths = new[]
@@ -709,7 +709,7 @@ public class GltfImporterAtomicImportTests
                 glbPath,
                 "models",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 true,
                 true,
                 false,
@@ -747,14 +747,14 @@ public class GltfImporterAtomicImportTests
         var glbPath = CreateStaticGlb();
         try
         {
-            var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var targetPath = $@"models\{Path.GetFileNameWithoutExtension(glbPath)}.rigid_model_v2".ToLowerInvariant();
             destination.FileList[targetPath] = new PackFile(Path.GetFileName(targetPath), new MemorySource([1, 2, 3]));
             var importer = new GltfImporter(packFileService, Mock.Of<ISkeletonAnimationLookUpHelper>(), new RmvMaterialBuilder());
 
             var result = importer.Import(new GltfImporterSettings(
-                glbPath, "models", destination, GameTypeEnum.Warhammer3,
+                glbPath, "models", destination, Game.Warhammer3,
                 true, false, false, false, false, 20,
                 OverwriteExisting: true));
 
@@ -780,9 +780,9 @@ public class GltfImporterAtomicImportTests
         var glbPath = CreateAnimatedSkinnedGlb(imagePath);
         try
         {
-            var packFileService = PackFileSerivceTestHelper.Create(
+            var packFileService = PackFileServiceTestHelper.CreateFromFolder(
                 TestData.InputPack);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var importer = new GltfImporter(
                 packFileService,
                 Mock.Of<ISkeletonAnimationLookUpHelper>(),
@@ -792,7 +792,7 @@ public class GltfImporterAtomicImportTests
                 glbPath,
                 "",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 false,
                 true,
                 false,

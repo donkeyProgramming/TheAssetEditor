@@ -1,5 +1,4 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
-using Editors.GltfImportExport.Importing;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper;
 using Editors.GltfImportExport.Importing.Presentation.RmvToGltf;
@@ -50,7 +49,7 @@ namespace Editors.GltfImportExport.Importing.Presentation.RmvToGltf
 
         public void Initialize(PackFile inputFile) => NewSkeletonName = GltfSkeletonNameReader.GetDefaultName(inputFile.Name);
 
-        public ImportResult Execute(PackFile importSource, string outputPath, IPackFileContainer packFileContainer, GameTypeEnum gameType, IProgress<ImportProgress>? progress, CancellationToken cancellationToken)
+        public ImportResult Execute(PackFile importSource, string outputPath, IPackFileContainer packFileContainer, Game game, IProgress<ImportProgress>? progress, CancellationToken cancellationToken)
         {
             if (!float.IsFinite(AnimationKeysPerSecond) || AnimationKeysPerSecond <= 0)
                 return ImportResult.Failure(["The animation key samples per second must be greater than 0."]);
@@ -59,7 +58,7 @@ namespace Editors.GltfImportExport.Importing.Presentation.RmvToGltf
                 InputGltfFile: importSource.Name,
                 DestinationPackPath: outputPath,
                 DestinationPackFileContainer: packFileContainer,
-                SelectedGame: gameType,
+                SelectedGame: game,
                 ImportMeshes: ImportMeshes,
                 ImportMaterials: ImportMaterials,
                 ConvertMaterialFromBlenderType: ConvertFromBlenderMaterialMap,

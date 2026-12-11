@@ -1,4 +1,4 @@
-using Editors.AnimatioReTarget;
+﻿using Editors.AnimatioReTarget;
 using Editors.AnimatioReTarget.Editor;
 using Editors.AnimatioReTarget.Editor.Saving;
 using Editors.Shared.Core.Common;
@@ -242,7 +242,7 @@ namespace Test.AnimatioReTarget
                 Output = runner.LoadPackFile(inputPackFile, true)!;
                 _pfs = runner.PackFileService;
 
-                var sourceContainer = _pfs.GetAllPackfileContainers().Single(x => x != Output && _pfs.FindFile(SourceAnimationPath, x) != null);
+                var sourceContainer = _pfs.GetActiveGamePackFileContainers().Single(x => x != Output && _pfs.FindFile(SourceAnimationPath, x) != null);
                 Source = new AnimationReference(SourceAnimationPath, sourceContainer);
 
                 Editor = (AnimationRetargetEditor)runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationRetargetPlugin.AnimationRetargetEditor);

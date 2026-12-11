@@ -51,8 +51,7 @@ namespace Shared.Core.PackFiles.Utility
 
         private void Save(IPackFileContainer container, string systemPath, string packDescription)
         {
-            var gameInformation = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.CurrentGame);
-            var backupFailure = TrySave(container, systemPath, packDescription, ShouldKeepBackup(container), gameInformation);
+            var backupFailure = TrySave(container, systemPath, packDescription, ShouldKeepBackup(container));
             if (backupFailure == null)
                 return;
 
@@ -65,7 +64,7 @@ namespace Shared.Core.PackFiles.Utility
                 return;
             }
 
-            TrySave(container, systemPath, packDescription, false, gameInformation);
+            TrySave(container, systemPath, packDescription, false);
         }
 
         // A .pack edited directly keeps its previous version as .pack1 on its first save. A project's
@@ -79,14 +78,14 @@ namespace Shared.Core.PackFiles.Utility
         }
 
         // Shows any error except a failed backup, which is returned so the user can be asked about it
-        private PackBackupFailedException? TrySave(IPackFileContainer container, string systemPath, string packDescription, bool createBackup, GameInformation gameInformation)
+        private PackBackupFailedException? TrySave(IPackFileContainer container, string systemPath, string packDescription, bool createBackup)
         {
             using (_standardDialogs.ShowWaitCursor())
             {
                 try
                 {
                     _logger.Here().Information($"Saving pack file container '{packDescription}' to '{systemPath}'");
-                    _packFileService.SavePackContainer(container, systemPath, createBackup, gameInformation);
+                    _packFileService.SavePackContainer(container, systemPath, createBackup);
                     _logger.Here().Information($"Saved pack file container '{packDescription}' to '{systemPath}'");
                     return null;
                 }

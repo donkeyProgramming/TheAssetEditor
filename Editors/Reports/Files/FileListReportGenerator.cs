@@ -55,7 +55,7 @@ namespace Editors.Reports.Files
             var outputFileName = $"{gameName} {DateTime.Now.ToString("yyyyMMddHHmmssfff")}.csv";
             var outputFilePath = $"{outputFolder}\\{outputFileName}";
 
-            var containers = _pfs.GetAllPackfileContainers();
+            var containers = _pfs.GetActiveGamePackFileContainers();
             var fileCount = containers.Sum(x => x.GetFileCount());
             _logger.Here().Information($"Creating file list report for {fileCount} files. Result will be saved at {outputFilePath}.);");
 

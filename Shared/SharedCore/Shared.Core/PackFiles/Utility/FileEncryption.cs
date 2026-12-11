@@ -1,5 +1,6 @@
 ﻿using System.Buffers.Binary;
 using System.Text;
+using Shared.Core.Games;
 
 namespace Shared.Core.PackFiles.Utility
 {
@@ -9,8 +10,9 @@ namespace Shared.Core.PackFiles.Utility
         private const uint INDEX_U32_KEY = 0xE10B_73F4;
         private const ulong DATA_KEY = 0x8FEB_2A67_40A6_920E;
 
-        public static byte[] Decrypt(byte[] ciphertext)
+        public static byte[] Decrypt(byte[] ciphertext, Game game)
         {
+            GameInformationDatabase.GetGameById(game);
             // First, make sure the file ends in a multiple of 8. If not, extend it with zeros.
             // We need it because the decoding is done in packs of 8 bytes.
             var size = ciphertext.Length;
@@ -18,10 +20,13 @@ namespace Shared.Core.PackFiles.Utility
             if (padding < 8)
                 Array.Resize(ref ciphertext, size + padding);
 
-            // Then decrypt the file in packs of 8. It's faster than in packs of 4.
+            // Then decrypt the file in packs of 8 as it's faster than in packs of 4
             var plaintext = new byte[ciphertext.Length];
             ulong edi = 0;
             var chunks = ciphertext.Length / 8;
+            var hasPartialChunk = size % 8 != 0;
+            var encryptedBlockCount = hasPartialChunk ? chunks - 1 : chunks;
+            var keystream = encryptedBlockCount > 0 ? GetKeystream(game) : EncryptionKeystream.None;
 
             using (var memStream = new MemoryStream(ciphertext))
             using (var reader = new BinaryReader(memStream))
@@ -29,53 +34,58 @@ namespace Shared.Core.PackFiles.Utility
             {
                 for (var i = 0; i < chunks; i++)
                 {
-                    if (i == chunks - 1)
-                        writer.Write(reader.ReadBytes(8));  // The last chunk is not encrypted.
+                    if (hasPartialChunk && i == chunks - 1)
+                    {
+                        // A final partial chunk is not encrypted
+                        writer.Write(reader.ReadBytes(8));
+                    }
                     else
                     {
                         var esi = edi;
                         memStream.Seek((long)esi, SeekOrigin.Begin);
-                        var prod = DATA_KEY * ~edi;
+                        var blockKey = GetBlockKey(edi, keystream);
                         var data = reader.ReadUInt64();
-                        prod ^= data;
+                        var plaintextBlock = blockKey ^ data;
                         writer.Seek((int)esi, SeekOrigin.Begin);
-                        writer.Write(prod);
+                        writer.Write(plaintextBlock);
                     }
                     edi += 8;
                 }
             }
 
-            // Remove the extra bytes we added in the first step.
+            // Remove the extra bytes we added in the first step
             Array.Resize(ref plaintext, size);
             return plaintext;
         }
 
-        public static void DecryptInPlace(Span<byte> buffer, long entrySize, long entryRelativeOffset = 0)
+        public static void DecryptInPlace(Span<byte> buffer, long entrySize, Game game, long entryRelativeOffset = 0)
         {
-            // We need it because the decoding is done in packs of 8 bytes.
-            if (entrySize <= 8)
+            GameInformationDatabase.GetGameById(game);
+            // We need it because the decoding is done in packs of 8 bytes
+            if (entrySize < 8)
                 return;
 
+            var keystream = GetKeystream(game);
             for (var off = 0; off + 8 <= buffer.Length; off += 8)
             {
                 var edi = entryRelativeOffset + off;
-                if (edi + 8 > entrySize - 8)
+                if (edi + 8 > entrySize)
                     break;
 
                 var cipher = BinaryPrimitives.ReadUInt64LittleEndian(buffer.Slice(off, 8));
-                var plain = DATA_KEY * ~((ulong)edi) ^ cipher;
+                var plain = GetBlockKey((ulong)edi, keystream) ^ cipher;
                 BinaryPrimitives.WriteUInt64LittleEndian(buffer.Slice(off, 8), plain);
             }
         }
 
-        // This function decrypts the size of a PackedFile.
+        // This function decrypts the size of a PackedFile
         public static uint DecryptAndReadU32(BinaryReader reader, uint secondKey)
         {
             var ciphertext = reader.ReadUInt32();
             return ciphertext ^ INDEX_U32_KEY ^ ~secondKey;
         }
 
-        // This function decrypts the path of a PackedFile.
+        // This function decrypts the path of a PackedFile
         public static string DecryptAndReadString(Stream stream, uint secondKey)
         {
             StringBuilder path = new();
@@ -94,9 +104,10 @@ namespace Shared.Core.PackFiles.Utility
             return path.ToString();
         }
 
-        public static byte[] Encrypt(byte[] plaintext)
+        public static byte[] Encrypt(byte[] plaintext, Game game)
         {
-            // Ensure the plaintext is a multiple of 8 bytes by padding with zeros if necessary.
+            GameInformationDatabase.GetGameById(game);
+            // Ensure the plaintext is a multiple of 8 bytes by padding with zeros if necessary
             var size = plaintext.Length;
             var padding = 8 - size % 8;
             if (padding < 8)
@@ -105,6 +116,9 @@ namespace Shared.Core.PackFiles.Utility
             var ciphertext = new byte[plaintext.Length];
             ulong edi = 0;
             var chunks = plaintext.Length / 8;
+            var hasPartialChunk = size % 8 != 0;
+            var encryptedBlockCount = hasPartialChunk ? chunks - 1 : chunks;
+            var keystream = encryptedBlockCount > 0 ? GetKeystream(game) : EncryptionKeystream.None;
 
             using (var memStream = new MemoryStream(plaintext))
             using (var reader = new BinaryReader(memStream))
@@ -112,14 +126,17 @@ namespace Shared.Core.PackFiles.Utility
             {
                 for (var i = 0; i < chunks; i++)
                 {
-                    if (i == chunks - 1)
-                        writer.Write(reader.ReadBytes(8));  // Do not encrypt the last chunk.
+                    if (hasPartialChunk && i == chunks - 1)
+                    {
+                        // Do not encrypt a final partial chunk
+                        writer.Write(reader.ReadBytes(8));
+                    }
                     else
                     {
                         var esi = edi;
                         memStream.Seek((long)esi, SeekOrigin.Begin);
                         var data = reader.ReadUInt64();
-                        var encrypted = data ^ (DATA_KEY * ~edi);
+                        var encrypted = data ^ GetBlockKey(edi, keystream);
                         writer.Seek((int)esi, SeekOrigin.Begin);
                         writer.Write(encrypted);
                     }
@@ -127,22 +144,23 @@ namespace Shared.Core.PackFiles.Utility
                 }
             }
 
-            // Remove extra padding for accurate file representation.
+            // Remove extra padding for accurate file representation
             Array.Resize(ref ciphertext, size);
             return ciphertext;
         }
 
-        // This function encrypts a uint32 value (like the PackedFile size).
+        // This function encrypts a uint32 value (like the PackedFile size)
         public static uint EncryptU32(uint plaintext, uint secondKey)
         {
             return plaintext ^ INDEX_U32_KEY ^ ~secondKey;
         }
 
-        // This function encrypts a file path into the pack file.
+        // This function encrypts a file path into the pack file
         public static byte[] EncryptString(string path, uint secondKey)
         {
             var pathBytes = Encoding.ASCII.GetBytes(path);
-            var encrypted = new byte[pathBytes.Length + 1];  // +1 for null terminator
+            // +1 for null terminator
+            var encrypted = new byte[pathBytes.Length + 1];
             var index = 0;
 
             for (var i = 0; i < pathBytes.Length; i++)
@@ -151,8 +169,112 @@ namespace Shared.Core.PackFiles.Utility
                 index++;
             }
 
-            encrypted[pathBytes.Length] = 0;  // Null terminator
+            // Null terminator
+            encrypted[pathBytes.Length] = 0;
             return encrypted;
+        }
+
+        private static ulong GetBlockKey(ulong blockOffset, EncryptionKeystream keystream)
+        {
+            if (keystream == EncryptionKeystream.ThirtyTwoBitComplement)
+                return DATA_KEY * ~(uint)blockOffset;
+            else
+                return DATA_KEY * ~blockOffset;
+        }
+
+        private static EncryptionKeystream GetKeystream(Game game)
+        {
+            var gameInfo = GameInformationDatabase.GetGameById(game);
+            if (gameInfo.EncryptionKeystream is EncryptionKeystream.ThirtyTwoBitComplement or EncryptionKeystream.SixtyFourBitComplement)
+                return gameInfo.EncryptionKeystream;
+
+            throw new InvalidOperationException($"{gameInfo.DisplayName} encryption keystream ({gameInfo.EncryptionKeystream}) is unsupported.");
+        }
+
+        // File types known to be encrypted in games. Not all files of a type are
+        // encrypted, for example encrypted WEM files are normally only music WEMs.
+        private static readonly Dictionary<Game, string[]> s_encryptedFileTypesByGame = new()
+        {
+            [Game.Attila] = [".bnk", ".wem"],
+            [Game.Rome2] = [".bnk", ".wem"],
+            [Game.Troy] = [".wem"],
+            [Game.Warhammer2] = [".wem"],
+            [Game.Warhammer3] = [".wem"],
+            [Game.Pharaoh] = [".wem", ".dds", ".rigid_model_v2", ".material", ".variantmeshdefinition", ".wsmodel", ".xml"],
+        };
+
+        private static readonly HashSet<string> s_encryptedFileTypes = s_encryptedFileTypesByGame.Values
+            .SelectMany(extensions => extensions)
+            .Append(".txt") // We use .txt in EncryptionTests, it's not actually a file known to be encrypted in games
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // This checks that decrypted bytes look right for their file type.
+        // A mismatch usually means the wrong keystream was used to decrypt them.
+        public static bool TryValidateDecryptedContent(string path, byte[] bytes, out string? error)
+        {
+            error = null;
+            if (bytes.Length == 0)
+                return false;
+
+            var extension = Path.GetExtension(path).ToLowerInvariant();
+            if (!s_encryptedFileTypes.Contains(extension))
+                return false;
+
+            var expectedMagic = extension switch
+            {
+                ".bnk" => "BKHD",
+                ".wem" => "RIFF",
+                ".rigid_model_v2" => "RMV2",
+                ".dds" => "DDS ",
+                _ => null,
+            };
+
+            if (expectedMagic != null)
+            {
+                if (bytes.Length < expectedMagic.Length)
+                    return false;
+
+                var actualMagic = Encoding.ASCII.GetString(bytes, 0, expectedMagic.Length);
+                if (actualMagic != expectedMagic)
+                {
+                    error = $"expected {expectedMagic} header, got {actualMagic}";
+                    return true;
+                }
+
+                // The magic alone can't tell keystream width apart, since it lives entirely in the low 32
+                // bits of the first block, which are identical either way. These fields sit in the high 32
+                // bits, which do differ, so they're what actually catches decryption with the wrong keystream.
+                if (expectedMagic == "RIFF" && bytes.Length >= 8)
+                {
+                    var chunkSize = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(4, 4));
+                    var expectedChunkSize = bytes.Length - 8;
+                    if (chunkSize != expectedChunkSize)
+                        error = $"expected RIFF chunk size {expectedChunkSize}, got {chunkSize}";
+                }
+                else if (extension == ".dds" && bytes.Length >= 8)
+                {
+                    var headerSize = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(4, 4));
+                    if (headerSize != 124)
+                        error = $"expected DDS header size 124, got {headerSize}";
+                }
+
+                return true;
+            }
+
+            try
+            {
+                var text = new UTF8Encoding(false, true).GetString(bytes).TrimStart('﻿', ' ', '\t', '\r', '\n');
+                if (extension != ".txt" && !text.StartsWith('<'))
+                    error = $"expected content starting with '<', got \"{text[..Math.Min(text.Length, 20)]}\"";
+                else if (text.Any(character => char.IsControl(character) && character is not ('\r' or '\n' or '\t')))
+                    error = "expected readable text";
+            }
+            catch (DecoderFallbackException)
+            {
+                error = "expected valid UTF-8 text";
+            }
+
+            return true;
         }
     }
 }

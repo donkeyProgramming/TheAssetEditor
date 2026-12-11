@@ -6,6 +6,7 @@ using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
@@ -29,6 +30,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             File.WriteAllText(seedPath, "seed");
 
             _fileSystemAccess = new Mock<IFileSystemAccess>();
+            _fileSystemAccess.Setup(x => x.FileReadAllBytes(It.IsAny<string>())).Returns((string path) => File.ReadAllBytes(path));
             _fileSystemAccess.Setup(x => x.DirectoryGetFiles(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<SearchOption>()))
                 .Returns((string p, string pattern, SearchOption o) => Directory.GetFiles(p, pattern, o));
             _fileSystemAccess.Setup(x => x.DirectoryExists(_tempDir)).Returns(true);
@@ -61,7 +63,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
         private SystemFolderContainer CreateContainer()
         {
-            var container = new SystemFolderContainer(_tempDir, _fileSystemAccess.Object, _mockWatcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess.Object, _mockWatcher.Object);
             container.FilesAddedExternally += (_, e) => _mockEventHub.Object.PublishGlobalEvent(new PackFileContainerFilesAddedEvent(container, e.Files));
             container.FilesRemovedExternally += (_, e) => _mockEventHub.Object.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, e.Files, e.Paths));
             container.FilesChangedExternally += (_, e) => _mockEventHub.Object.PublishGlobalEvent(new PackFileContainerFilesChangedOnDiskEvent(container, e.Files));

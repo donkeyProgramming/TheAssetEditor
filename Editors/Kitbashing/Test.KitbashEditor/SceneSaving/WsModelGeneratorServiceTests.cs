@@ -6,6 +6,7 @@ using GameWorld.Core.Rendering.Materials;
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Rendering.Materials.Serialization;
 using GameWorld.Core.Rendering.Materials.Shaders;
+using Moq;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
@@ -17,7 +18,6 @@ using Shared.GameFormats.RigidModel.Types;
 using Shared.GameFormats.WsModel;
 using Shared.TestUtility;
 using Test.TestingUtility.TestUtility;
-using Moq;
 
 namespace Test.KitbashEditor.SceneSaving
 {
@@ -30,7 +30,7 @@ namespace Test.KitbashEditor.SceneSaving
 
         const string VanillaMaterialFolder = "variantmeshes/wh_variantmodels/hu1/emp/emp_karl_franz/materials";
 
-        readonly GameTypeEnum _game = GameTypeEnum.Warhammer3;
+        readonly Game _game = Game.Warhammer3;
         IPackFileService _pfs;
         IPackFileContainer _vanillaPack;
         IPackFileContainer _otherPack;
@@ -46,16 +46,15 @@ namespace Test.KitbashEditor.SceneSaving
         [SetUp]
         public void Setup()
         {
-            _pfs = TestPackFileService.Create();
-            _vanillaPack = _pfs.CreateNewPackFileContainer("vanilla", PackFileVersion.PFH5, PackFileCAType.RELEASE, false);
+            _pfs = PackFileServiceTestHelper.Create();
+            _vanillaPack = _pfs.CreateNewPackFileContainer("vanilla", PackFileCAType.RELEASE, false);
             _vanillaPack.IsCaPackFile = true;
-            _otherPack = _pfs.CreateNewPackFileContainer("other_mod", PackFileVersion.PFH5, PackFileCAType.MOD, false);
+            _otherPack = _pfs.CreateNewPackFileContainer("other_mod", PackFileCAType.MOD, false);
             _otherPack.IsReadOnly = true;
-            _vanillaPack.PackFileSettings.GameVersion = _game;
-            _warhammer2Pack = _pfs.CreateNewPackFileContainer("warhammer2", PackFileVersion.PFH5, PackFileCAType.RELEASE, false);
+            _warhammer2Pack = _pfs.CreateNewPackFileContainer("warhammer2", PackFileCAType.RELEASE, false);
             _warhammer2Pack.IsCaPackFile = true;
-            _warhammer2Pack.PackFileSettings.GameVersion = GameTypeEnum.Warhammer2;
-            _editablePack = _pfs.CreateNewPackFileContainer("output", PackFileVersion.PFH5, PackFileCAType.MOD, true);
+            _warhammer2Pack.PackFileSettings.Game = Game.Warhammer2;
+            _editablePack = _pfs.CreateNewPackFileContainer("output", PackFileCAType.MOD, true);
 
             _saveService = new FileSaveService(_pfs, null, MockScopedLogger.Create());
             _generator = new WsModelGeneratorService(_pfs, _saveService, MockScopedLogger.Create(), Mock.Of<IStandardDialogs>(), new LocalizationManager());
@@ -108,7 +107,9 @@ namespace Test.KitbashEditor.SceneSaving
             var isCaPackFile = pack.IsCaPackFile;
             pack.IsCaPackFile = false;
             pack.IsReadOnly = false;
-            _pfs.AddFilesToPack(pack, [new NewPackFileEntry(folder, file)]);
+            var settings = new ApplicationSettingsService(pack.PackFileSettings.Game);
+            var service = PackFileServiceTestHelper.Create(settingsService: settings);
+            service.AddFilesToPack(pack, [new NewPackFileEntry(folder, file)]);
             pack.IsReadOnly = true;
             pack.IsCaPackFile = isCaPackFile;
         }
@@ -130,10 +131,11 @@ namespace Test.KitbashEditor.SceneSaving
             return materialPath;
         }
 
-        // As the scene loader does for a mesh whose wsmodel material loaded
-        CapabilityMaterial LoadMaterial(string materialPath, UiVertexFormat vertexFormat = UiVertexFormat.Weighted)
+        // As the scene loader does for a mesh whose wsmodel material loaded. Another game's pack must be named:
+        // a lookup by path alone only searches the active game's packs
+        CapabilityMaterial LoadMaterial(string materialPath, UiVertexFormat vertexFormat = UiVertexFormat.Weighted, IPackFileContainer? container = null)
         {
-            var file = _pfs.FindFile(materialPath);
+            var file = _pfs.FindFile(materialPath, container);
             Assert.That(file, Is.Not.Null);
             var material = _materialFactory.Create(null!, new WsModelMaterialFile(file!));
             material.RememberLoadedFrom(materialPath, vertexFormat);
@@ -329,10 +331,10 @@ namespace Test.KitbashEditor.SceneSaving
         [Test]
         public void OtherGamesMaterial_Unchanged_IsGeneratedIntoTheMod()
         {
-            // File > Open Warhammer2 packs, to port a WH2 model to WH3
+            // Simulate a material reference retained from a different game.
             var warhammer2Path = AddVanillaMaterial("karl_body", "textures/karl_body.dds", pack: _warhammer2Pack);
 
-            Save(ElephantModel, ("shield", LoadMaterial(warhammer2Path)));
+            Save(ElephantModel, ("shield", LoadMaterial(warhammer2Path, container: _warhammer2Pack)));
 
             Assert.That(GetMaterialPath(ElephantModel, 0), Is.Not.EqualTo(warhammer2Path));
             Assert.That(GetShader(ElephantModel), Is.EqualTo("shaders/weighted2_character.xml.shader"));

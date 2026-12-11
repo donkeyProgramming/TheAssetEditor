@@ -1,6 +1,6 @@
-using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
@@ -37,7 +37,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var backup = Path.Combine(_dir, "tex.png.bak");
             File.WriteAllBytes(png, [1, 1, 1]);
 
-            using var container = new SystemFolderContainer(_dir, new FileSystemAccess(), new FileSystemWatcherWrapper(), syncContext: null);
+            using var container = PackFileServiceTestHelper.OpenProject(_dir, new FileSystemAccess(), new FileSystemWatcherWrapper(), syncContext: null);
             Assert.That(container.ContainsFile("tex.png"), Is.True);
 
             byte[] saved = [2, 2, 2, 2];

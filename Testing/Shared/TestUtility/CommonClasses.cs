@@ -5,6 +5,7 @@ using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Settings;
 using Shared.Core.ToolCreation;
 
 namespace Test.TestingUtility.TestUtility
@@ -44,7 +45,7 @@ namespace Test.TestingUtility.TestUtility
     // Stands in for the folder-project factory. Not a SystemFolderContainer: a PackFileContainer holding a snapshot of the folder's files (paths lower-cased), with no
     // watcher. Tests that load test data folders through it can edit the container without writing into the repo.
     // Tests of folder-project behaviour (writing through, watching) must build a SystemFolderContainer themselves.
-    public class FolderSnapshotContainerFactory : ISystemFolderContainerFactory
+    public class FolderSnapshotContainerFactory(ApplicationSettingsService settingsService) : ISystemFolderContainerFactory
     {
         public IPackFileContainer Create(string packFileSystemPath)
         {
@@ -55,8 +56,9 @@ namespace Test.TestingUtility.TestUtility
                 throw new Exception($"Unable to find folder {packFileSystemPath}. Curret systempath is {loactionDir}");
             }
 
+            var game = settingsService.GameInformation.Game;
             var containerName = Path.GetFileName(packFileSystemPath);
-            var container = PackFileContainer.CreatePackFile(containerName, packFileSystemPath);
+            var container = PackFileContainer.CreatePackFile(containerName, game, packFileSystemPath);
             AddFolderContentToPackFile(container, packFileSystemPath, packFileSystemPath.ToLower() + "\\");
             return container;
         }

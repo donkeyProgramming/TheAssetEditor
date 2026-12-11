@@ -8,14 +8,14 @@ using Shared.Core.PackFiles.Utility;
 
 namespace Shared.Core.PackFiles.Serialization
 {
-    // CopyAsIs: the bytes stored in the source pack are written unchanged, compressed or not
-    record FileCompressionInfo(CompressionFormat IntendedCompressionFormat, bool DecompressBeforeSaving, bool CopyAsIs = false);
+    record FileCompressionInfo(CompressionFormat IntendedCompressionFormat, bool DecompressBeforeSaving);
 
     class PackFileWriteInformation(PackFile pf, string fullFileName, long sizePosition, FileCompressionInfo compressionInfo)
     {
         public PackFile PackFile { get; set; } = pf;
         public string FullFileName { get; set; } = fullFileName;
         public long SizePosition { get; set; } = sizePosition;
+        public long UncompressedSizePosition { get; set; }
         public FileCompressionInfo CompressionInfo { get; set; } = compressionInfo;
     }
 
@@ -36,6 +36,8 @@ namespace Shared.Core.PackFiles.Serialization
         // which only holds this layout once the caller has moved the written file into place
         public static IReadOnlyList<PackFileSourceUpdate> SaveToByteArray(string outputFileName, PackFileContainer container, BinaryWriter writer, GameInformation currentGameInformation)
         {
+            GameInformationDatabase.GetGameById(currentGameInformation.Game);
+            GameInformationDatabase.ValidateGame(currentGameInformation, container.PackFileSettings.Game);
             var stopWatch = Stopwatch.StartNew();
 
             var ignoredFilePaths = container.PackFileSettings.IgnoredFilesWhenSerializing
@@ -47,6 +49,11 @@ namespace Shared.Core.PackFiles.Serialization
             var allFiles = container.GetAllFiles();
             var filesToSerialize = allFiles.Where(x => ignoredFilePaths.Contains(x.Key) == false && (!enableCorruptionDetection || !IsCorruptionDetectionFile(x.Key)));
             var sortedFiles = filesToSerialize.OrderBy(x => x.Key, PackFileSortHelper.PathComparer).ToList();
+            foreach (var file in sortedFiles.Select(x => x.Value))
+            {
+                if (file.DataSource is PackedFileSource source)
+                    source.Parent.EnsureGame(currentGameInformation.Game);
+            }
 
             if (enableCorruptionDetection)
                 AddCorruptionDetectionFiles(sortedFiles);
@@ -58,21 +65,36 @@ namespace Shared.Core.PackFiles.Serialization
             if (container.Header.HasEncryptedData || container.Header.HasEncryptedIndex)
                 throw new InvalidOperationException("Saving encrypted packs is not supported.");
 
-            var headerSpecificBytes = ComputeFileHeaderSpecificByte(container);
-            var fileNamesOffset = ComputeFileNameOffset(headerSpecificBytes, sortedFiles);
+            var hasSubheader = false;
+            var entryVersion = container.Header.Version;
+            if (currentGameInformation.Game == Game.Troy && container.Header.Version == PackFileVersion.PFH6)
+            {
+                // Troy PFH6 packs have PFH5 style file entries
+                entryVersion = PackFileVersion.PFH5;
+
+                // Troy only skips the subheader when finding the file index of a mod pack with no flags (byte mask 3),
+                // so any other pack, such as a mod pack with flags, is saved as PFH5 instead of PFH6
+                if (container.Header.ByteMask == (int)PackFileCAType.MOD)
+                    hasSubheader = true;
+                else
+                    container.Header.Version = PackFileVersion.PFH5;
+            }
+
+            var fileMetaDataTable = BuildMetaDataTable(sortedFiles, container, currentGameInformation);
+            var headerSpecificBytes = ComputeFileHeaderSpecificByte(container, entryVersion);
+            var fileNamesOffset = ComputeFileNameOffset(headerSpecificBytes, fileMetaDataTable, entryVersion);
 
             // Update and write header
             container.Header.FileCount = (uint)numFiles;
-            WriteHeader(container.Header, (uint)fileNamesOffset, writer);
+            WriteHeader(container.Header, (uint)fileNamesOffset, hasSubheader, writer);
 
             // Write the core of the file
-            var fileMetaDataTable = BuildMetaDataTable(sortedFiles, container, currentGameInformation);
-            SerializeFileTable(fileMetaDataTable, container, writer);
-            var sourceUpdates = SerializeFileBlob(outputFileName, fileMetaDataTable, writer);
-            VerifyWrittenPack(outputFileName, writer, sourceUpdates);
+            SerialiseFileTable(fileMetaDataTable, container, entryVersion, writer);
+            var sourceUpdates = SerialiseFileBlob(outputFileName, fileMetaDataTable, entryVersion, writer, currentGameInformation.Game);
+            VerifyWrittenPack(outputFileName, writer, sourceUpdates, currentGameInformation.Game);
 
             if (enableCorruptionDetection)
-                ValidateCorruptionDetectionFiles(outputFileName, writer);
+                ValidateCorruptionDetectionFiles(outputFileName, writer, currentGameInformation.Game);
             
             stopWatch.Stop();
             _logger.Here().Information("Saving packfile {PackFileName} completed in {ElapsedMilliseconds} ms", packFileName, stopWatch.ElapsedMilliseconds);
@@ -82,7 +104,7 @@ namespace Shared.Core.PackFiles.Serialization
         // Reads back the index just written and checks it lists exactly the files written, at the offsets
         // and sizes they were written with, all inside the file. Only the index is read, so it is cheap,
         // and unlike the corruption detection files it adds nothing to the pack.
-        internal static void VerifyWrittenPack(string outputFileName, BinaryWriter writer, IReadOnlyList<PackFileSourceUpdate> written)
+        internal static void VerifyWrittenPack(string outputFileName, BinaryWriter writer, IReadOnlyList<PackFileSourceUpdate> written, Game game)
         {
             writer.Flush();
             var stream = writer.BaseStream;
@@ -95,7 +117,7 @@ namespace Shared.Core.PackFiles.Serialization
             {
                 stream.Position = 0;
                 using var reader = new BinaryReader(stream, Encoding.UTF8, leaveOpen: true);
-                readBack = PackFileSerializerLoader.Load(outputFileName, stream.Length, reader, new CaPackDuplicateFileResolver());
+                readBack = PackFileSerializerLoader.Load(outputFileName, stream.Length, reader, new CaPackDuplicateFileResolver(), game);
             }
             catch (Exception e)
             {
@@ -140,7 +162,7 @@ namespace Shared.Core.PackFiles.Serialization
             sortedFiles.Sort((left, right) => PackFileSortHelper.PathComparer.Compare(left.Key, right.Key));
         }
 
-        private static void ValidateCorruptionDetectionFiles(string outputFileName, BinaryWriter writer)
+        private static void ValidateCorruptionDetectionFiles(string outputFileName, BinaryWriter writer, Game game)
         {
             writer.Flush();
             var stream = writer.BaseStream;
@@ -150,7 +172,7 @@ namespace Shared.Core.PackFiles.Serialization
             var originalPosition = stream.Position;
             stream.Position = 0;
             // The loaded copy is only checked and dropped, so there is nothing to ask the user about a duplicate
-            var loadedPack = PackFileSerializerLoader.Load(outputFileName, stream.Length, new BinaryReader(stream, Encoding.UTF8, leaveOpen: true), new RecordingDuplicateFileResolver());
+            var loadedPack = PackFileSerializerLoader.Load(outputFileName, stream.Length, new BinaryReader(stream, Encoding.UTF8, leaveOpen: true), new RecordingDuplicateFileResolver(), game);
             stream.Position = originalPosition;
 
             foreach (var detectionFile in PackFileCorruptionDetectionFiles)
@@ -166,7 +188,26 @@ namespace Shared.Core.PackFiles.Serialization
             }
         }
 
-        static void WriteHeader(PFHeader header, uint fileContentSize, BinaryWriter writer)
+        static void WriteSubheader(BinaryWriter writer)
+        {
+            // Marker
+            writer.Write(0x12345678u);
+
+            // Subheader version
+            writer.Write(1u);
+
+            // Game version and build number
+            writer.Write(0u);
+            writer.Write(0u);
+
+            // Authoring tool
+            writer.Write(Encoding.ASCII.GetBytes("AE".PadRight(8, '\0')));
+
+            // Unused
+            writer.Write(new byte[256]);
+        }
+
+        static void WriteHeader(PFHeader header, uint fileContentSize, bool hasSubheader, BinaryWriter writer)
         {
             _logger.Here().Information("Starting write Header");
 
@@ -196,12 +237,15 @@ namespace Shared.Core.PackFiles.Serialization
                     break;
                 case PackFileVersion.PFH4:
                 case PackFileVersion.PFH5:
-                    if (header.HasExtendedHeader)
-                        throw new Exception("Not supported packfile type");
-
+                case PackFileVersion.PFH6:
+                case PackFileVersion.PFH7:
+                case PackFileVersion.PFH8:
                     writer.Write(PFHeader.DefaultTimeStamp);
-                    break;
 
+                    // Only Troy mod packs, which are PFH6, have a subheader after the timestamp
+                    if (hasSubheader)
+                        WriteSubheader(writer);
+                    break;
                 default:
                     throw new Exception("Not supported packfile type");
             }
@@ -216,42 +260,49 @@ namespace Shared.Core.PackFiles.Serialization
             _logger.Here().Information("Finished writing");
         }
 
-        static long ComputeFileHeaderSpecificByte(PackFileContainer container)
+        static long ComputeFileHeaderSpecificByte(PackFileContainer container, PackFileVersion version)
         {
             long headerSpecificBytes = 0;
             if (container.Header.HasIndexWithTimeStamp)
                 headerSpecificBytes += 4;
-            if (container.Header.Version == PackFileVersion.PFH5)
-                headerSpecificBytes += 1;
+            if (version >= PackFileVersion.PFH5)
+                headerSpecificBytes += 1; // Compression
+            if (version >= PackFileVersion.PFH7)
+                headerSpecificBytes += 1; // Alignment
+            if (version >= PackFileVersion.PFH8)
+                headerSpecificBytes += 2; // Padding
 
             return headerSpecificBytes;
         }
 
-        static long ComputeFileNameOffset(long headerSpecificBytePerFile, IList<KeyValuePair<string, PackFile>> sortedFileList)
+        static long ComputeFileNameOffset(long headerSpecificBytePerFile, IList<PackFileWriteInformation> fileMetaDataTable, PackFileVersion version)
         {
             long fileNamesOffset = 0;
-            foreach (var file in sortedFileList)
+            foreach (var file in fileMetaDataTable)
             {
                 var fileSize = 4;
                 var zeroTerminator = 1;
-                var fileNameBytes = Encoding.UTF8.GetByteCount(file.Key);
+                var fileNameBytes = Encoding.UTF8.GetByteCount(file.FullFileName);
                 fileNamesOffset += fileSize + headerSpecificBytePerFile + fileNameBytes + zeroTerminator;
+
+                // From PFH6 compressed files have their uncompressed size in the index
+                if (version >= PackFileVersion.PFH6 && file.CompressionInfo.IntendedCompressionFormat != CompressionFormat.None)
+                    fileNamesOffset += 4;
             }
 
             return fileNamesOffset;
         }
          
-        public static FileCompressionInfo DetermineFileCompression(PackFileVersion outputPackFileVersion, GameInformation currentGameInformation, string fullFileName, CompressionFormat currentFileCompressionFormat)
+        public static FileCompressionInfo DetermineFileCompression(GameInformation currentGameInformation, string fullFileName, CompressionFormat currentFileCompressionFormat)
         {
-            var doesGameSupportCompression = FileCompression.DoesGameSupportCompression(currentGameInformation);
-            var compressIfPossible = doesGameSupportCompression && outputPackFileVersion == PackFileVersion.PFH5;
+            var gameSupportsCompression = currentGameInformation.SupportsCompression();
 
             var targetFileCompressionFormat = FileCompression.GetCompressionFormat(currentGameInformation, fullFileName);
             var isFileCompressed = currentFileCompressionFormat != CompressionFormat.None;
 
             if (isFileCompressed == false)
             {
-                if (compressIfPossible)
+                if (gameSupportsCompression)
                 {
                     // Case 1 - Not a compressed file, going to a packfile/game with compression
                     return new FileCompressionInfo(targetFileCompressionFormat, true);
@@ -264,7 +315,7 @@ namespace Shared.Core.PackFiles.Serialization
             }
             else
             {
-                if (compressIfPossible)
+                if (gameSupportsCompression)
                 {
                     // Case 3 - A compressed file, going to a packfile/game with compression. Same target and source format
                     if (currentFileCompressionFormat == targetFileCompressionFormat)
@@ -289,9 +340,7 @@ namespace Shared.Core.PackFiles.Serialization
             foreach (var file in sortedFiles)
             {
                 var packFile = file.Value;
-                var fileCompressionInfo = CanCopyAsIs(packFile.DataSource, container.Header.Version, currentGameInformation)
-                    ? new FileCompressionInfo(packFile.DataSource.CompressionFormat, false, CopyAsIs: true)
-                    : DetermineFileCompression(container.Header.Version, currentGameInformation, file.Key, packFile.DataSource.CompressionFormat);
+                var fileCompressionInfo = DetermineFileCompression(currentGameInformation, file.Key, packFile.DataSource.CompressionFormat);
                 filesToWrite.Add(new PackFileWriteInformation(packFile, file.Key, 0, fileCompressionInfo));
             }
 
@@ -300,31 +349,17 @@ namespace Shared.Core.PackFiles.Serialization
             return filesToWrite;
         }
 
-        // A file that was read from a pack and not edited goes back exactly as it was stored.
-        // Re-encoding content nobody touched can only change it; RPFM also leaves most files uncompressed.
-        // Only new or edited files follow DetermineFileCompression.
-        static bool CanCopyAsIs(IDataSource source, PackFileVersion outputVersion, GameInformation gameInformation)
+        static void SerialiseFileTable(List<PackFileWriteInformation> fileMetaData, PackFileContainer container, PackFileVersion version, BinaryWriter writer)
         {
-            if (source is not PackedFileSource { IsEncrypted: false } packed)
-                return false;
-
-            if (packed.IsCompressed == false)
-                return true;
-
-            // Stored compressed: the output needs PFH5's per-file compression flag and a format the game reads
-            return outputVersion == PackFileVersion.PFH5
-                && packed.CompressionFormat != CompressionFormat.None
-                && gameInformation.CompressionFormats.Contains(packed.CompressionFormat);
-        }
-
-        static void SerializeFileTable(List<PackFileWriteInformation> fileMetaData, PackFileContainer container, BinaryWriter writer)
-        {
-            _logger.Here().Information("Starting SerializeFileTable");
+            _logger.Here().Information("Starting SerialiseFileTable");
 
             // Write file table
             // FileStartPosition
             // TimeStamp
-            // CompressionFlag
+            // Alignment
+            // Padding
+            // Compression
+            // UncompressedSize
             // FileName
             // ZeroTerminator for FileName
             foreach (var file in fileMetaData)
@@ -338,11 +373,24 @@ namespace Shared.Core.PackFiles.Serialization
                 if (container.Header.HasIndexWithTimeStamp)
                     writer.Write(0);
 
-                // Even if we do not compress - we alsways need to write the flag for PFH5
-                if (container.Header.Version == PackFileVersion.PFH5)
-                {
-                    var shouldCompress = file.CompressionInfo.IntendedCompressionFormat != CompressionFormat.None;
+                // We do not align or pad the file's data
+                if (version >= PackFileVersion.PFH7)
+                    writer.Write((byte)0);
+                if (version >= PackFileVersion.PFH8)
+                    writer.Write((ushort)0);
+
+                // Even if we do not compress we always need to write this
+                var shouldCompress = file.CompressionInfo.IntendedCompressionFormat != CompressionFormat.None;
+                if (version >= PackFileVersion.PFH6)
+                    writer.Write(FileCompression.GetCompressionFormatId(file.CompressionInfo.IntendedCompressionFormat));
+                else if (version == PackFileVersion.PFH5)
                     writer.Write(shouldCompress);
+
+                // Uncompressed size placeholder (rewritten later)
+                if (version >= PackFileVersion.PFH6 && shouldCompress)
+                {
+                    file.UncompressedSizePosition = writer.BaseStream.Position;
+                    writer.Write(0u);
                 }
 
                 // Filename
@@ -351,16 +399,17 @@ namespace Shared.Core.PackFiles.Serialization
                 writer.Write((byte)0); // Zero terminator
             }
 
-            _logger.Here().Information("Finished SerializeFileTable");
+            _logger.Here().Information("Finished SerialiseFileTable");
         }
 
-        static List<PackFileSourceUpdate> SerializeFileBlob(string outputFileName, List<PackFileWriteInformation> fileMetaDataTabel, BinaryWriter writer)
+        static List<PackFileSourceUpdate> SerialiseFileBlob(string outputFileName, List<PackFileWriteInformation> fileMetaDataTabel, PackFileVersion version, BinaryWriter writer, Game game)
         {
-            _logger.Here().Information("Starting SerializeFileBlob");
+            _logger.Here().Information("Starting SerialiseFileBlob");
 
             var sourceUpdates = new List<PackFileSourceUpdate>(fileMetaDataTabel.Count);
-            var packedFileSourceParent = new PackedFileSourceParent { FilePath = outputFileName };
+            var packedFileSourceParent = new PackedFileSourceParent { FilePath = outputFileName, Game = game };
 
+            var hasUncompressedSizePrefix = version < PackFileVersion.PFH6;
             foreach (var fileMetaData in fileMetaDataTabel)
             {
                 var packFile = fileMetaData.PackFile;
@@ -368,33 +417,24 @@ namespace Shared.Core.PackFiles.Serialization
                 uint uncompressedSize = 0;
                 var shouldCompress = fileMetaData.CompressionInfo.IntendedCompressionFormat != CompressionFormat.None;
 
-                if (fileMetaData.CompressionInfo.CopyAsIs)
-                {
-                    var stored = (PackedFileSource)packFile.DataSource;
-                    data = stored.ReadDataWithoutDecompressing();
-                    uncompressedSize = stored.UncompressedSize;
-                }
+                // Read file data
+                if (fileMetaData.CompressionInfo.DecompressBeforeSaving == false && packFile.DataSource is PackedFileSource packedFileSource)
+                    data = packedFileSource.ReadDataWithoutDecompressing();
                 else
-                {
-                    // Read file data
-                    if (fileMetaData.CompressionInfo.DecompressBeforeSaving == false && packFile.DataSource is PackedFileSource packedFileSource)
-                        data = packedFileSource.ReadDataWithoutDecompressing();
-                    else
-                        data = packFile.DataSource.ReadData();
-                }
+                    data = packFile.DataSource.ReadData();
 
                 // Compress if needed
-                if (shouldCompress && fileMetaData.CompressionInfo.CopyAsIs == false)
+                if (shouldCompress)
                 {
                     var uncompressedData = packFile.DataSource.ReadData();
                     uncompressedSize = (uint)uncompressedData.Length;
 
                     // Compress the data into the right format
-                    var compressedData = FileCompression.Compress(uncompressedData, fileMetaData.CompressionInfo.IntendedCompressionFormat);
+                    var compressedData = FileCompression.Compress(uncompressedData, fileMetaData.CompressionInfo.IntendedCompressionFormat, hasUncompressedSizePrefix);
                     data = compressedData;
 
                     // Validate new compression
-                    var decompressedData = FileCompression.Decompress(compressedData, uncompressedData.Length, fileMetaData.CompressionInfo.IntendedCompressionFormat);
+                    var decompressedData = FileCompression.Decompress(compressedData, uncompressedData.Length, fileMetaData.CompressionInfo.IntendedCompressionFormat, hasUncompressedSizePrefix);
                     if (decompressedData.Length != uncompressedData.Length)
                         throw new InvalidDataException($"Decompressed bytes {decompressedData.Length:N0} does not match the expected uncompressed bytes {uncompressedData.Length:N0}.");
                 }
@@ -407,6 +447,13 @@ namespace Shared.Core.PackFiles.Serialization
                 var currentPosition = writer.BaseStream.Position;
                 writer.BaseStream.Position = fileMetaData.SizePosition;
                 writer.Write(data.Length);
+
+                if (shouldCompress && !hasUncompressedSizePrefix)
+                {
+                    writer.BaseStream.Position = fileMetaData.UncompressedSizePosition;
+                    writer.Write(uncompressedSize);
+                }
+
                 writer.BaseStream.Position = currentPosition;
 
                 var newSource = new PackedFileSource(
@@ -420,10 +467,8 @@ namespace Shared.Core.PackFiles.Serialization
                 sourceUpdates.Add(new PackFileSourceUpdate(packFile, fileMetaData.FullFileName, newSource));
             }
 
-            _logger.Here().Information("Finished SerializeFileBlob");
+            _logger.Here().Information("Finished SerialiseFileBlob");
             return sourceUpdates;
         }
-
-        
     }
 }

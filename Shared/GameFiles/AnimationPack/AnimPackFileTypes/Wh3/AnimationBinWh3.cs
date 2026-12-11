@@ -170,9 +170,9 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3
                     {
                         var slotName = string.Empty;
                         if (TableVersion == 2)
-                            slotName = AnimationSlots.For(GameTypeEnum.ThreeKingdoms).GetFromId((int)item.AnimationId).Value;
+                            slotName = AnimationSlots.For(Game.ThreeKingdoms).GetFromId((int)item.AnimationId).Value;
                         else
-                            slotName = AnimationSlots.For(GameTypeEnum.Warhammer3).GetFromId((int)item.AnimationId).Value;
+                            slotName = AnimationSlots.For(Game.Warhammer3).GetFromId((int)item.AnimationId).Value;
 
                         output.Add(new AnimationBinEntryGenericFormat()
                         {

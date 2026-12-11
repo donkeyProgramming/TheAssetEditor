@@ -10,11 +10,11 @@ namespace Test.VfxEditor
 {
     class VfxVocabularyServiceTests
     {
-        static PackFileService Service() => TestPackFileService.Create(enforceGameFilesMustBeLoaded: false);
+        static PackFileService Service() => PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
 
         static void AddCaPack(PackFileService service, params PackFile[] files)
         {
-            var pack = service.CreateNewPackFileContainer("ca", PackFileVersion.PFH5, PackFileCAType.RELEASE);
+            var pack = service.CreateNewPackFileContainer("ca", PackFileCAType.RELEASE);
             service.AddFilesToPack(pack, files.Select(f => new NewPackFileEntry("vfx", f)).ToList());
             pack.IsCaPackFile = true;
         }
@@ -49,9 +49,9 @@ namespace Test.VfxEditor
             var service = Service();
             AddCaPack(service, Effect("a"));
             var flaky = new Mock<IPackFileService>();
-            flaky.SetupSequence(s => s.GetAllPackfileContainers())
+            flaky.SetupSequence(s => s.GetActiveGamePackFileContainers())
                 .Throws(new InvalidOperationException("a pack was added mid-scan"))
-                .Returns(service.GetAllPackfileContainers);
+                .Returns(service.GetActiveGamePackFileContainers);
             flaky.Setup(s => s.FindAllWithExtention(It.IsAny<string>(), It.IsAny<IPackFileContainer?>()))
                 .Returns((string extension, IPackFileContainer? pack) => service.FindAllWithExtention(extension, pack));
             var vocabularies = new VfxVocabularyService(flaky.Object);

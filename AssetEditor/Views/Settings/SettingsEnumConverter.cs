@@ -1,5 +1,4 @@
-﻿using System;
-using System.Globalization;
+﻿using System.Globalization;
 using System.Windows.Data;
 using Shared.Core.Games;
 using Shared.Core.Settings;
@@ -14,7 +13,7 @@ namespace AssetEditor.Views.Settings
         {
             if (value == null)
                 return value;
-            else if (value is GameTypeEnum game)
+            else if (value is Game game)
                 return GameInformationDatabase.GetEnumAsString(game);
             else if (value is ThemeType theme)
                 return GetEnumAsString(theme);

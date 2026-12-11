@@ -20,14 +20,14 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
     class WsMaterialRepository : IWsMaterialRepository
     {
         private readonly IPackFileService _packFileService;
-        private readonly GameTypeEnum? _targetGame;
+        private readonly Game? _targetGame;
         private readonly Dictionary<string, string> _map = [];
         private readonly Dictionary<string, string> _contentByPath = [];
         private Dictionary<string, HashSet<string>>? _wsModelsByMaterialPath;
         private readonly ILogger _logger = Logging.Create<WsMaterialRepository>();
 
         // targetGame: the game the wsmodel is saved for. Only that game's packs ship with it; null accepts any game's packs.
-        public WsMaterialRepository(IPackFileService packFileService, GameTypeEnum? targetGame = null)
+        public WsMaterialRepository(IPackFileService packFileService, Game? targetGame = null)
         {
             _packFileService = packFileService;
             _targetGame = targetGame;
@@ -59,7 +59,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
         public bool CanWriteMaterial(string wsMaterialPath, string ownerWsModelPath)
         {
             var editablePack = _packFileService.GetEditablePack();
-            foreach (var container in _packFileService.GetAllPackfileContainers())
+            foreach (var container in _packFileService.GetActiveGamePackFileContainers())
             {
                 if (container != editablePack && container.ContainsFile(wsMaterialPath))
                     return false;
@@ -94,7 +94,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
                 return true;
 
             // Game packs carry their game when AE loads them, so another game's (File > Open ... packs) don't count
-            var game = container.PackFileSettings.GameVersion;
+            var game = container.PackFileSettings.Game;
             return container.IsCaPackFile && (game == null || _targetGame == null || game == _targetGame);
         }
 
@@ -156,7 +156,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
         void LoadAllExistingMaterials()
         {
             // Last loaded pack wins, as in FindFile: for a path, and for identical content at different paths
-            var containers = _packFileService.GetAllPackfileContainers();
+            var containers = _packFileService.GetActiveGamePackFileContainers();
             var seenPaths = new HashSet<string>();
             for (var i = containers.Count - 1; i >= 0; i--)
             {

@@ -24,7 +24,7 @@ namespace Editor.VisualSkeletonEditor.DevConfig
 
         public void OverrideSettings(ApplicationSettings currentSettings)
         {
-            currentSettings.CurrentGame = GameTypeEnum.Warhammer3;
+            currentSettings.CurrentGame = Game.Warhammer3;
             currentSettings.ShowCAWemFiles = false;
             currentSettings.LoadCaPacksByDefault = false;
 

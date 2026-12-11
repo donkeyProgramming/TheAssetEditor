@@ -1,5 +1,6 @@
 using AssetEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Games;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
@@ -24,12 +25,35 @@ namespace E2EVerification
             {
                 "Meta Jsons", "-",
                 "Dialogue Events with State Groups", "Dialogue Event and Event Names", "-",
-                "Rmv2", "Bmd Report", "Meta Data", "File List", "Materials", "Dat Dump", "-", "Search",
+                "Rmv2", "Bmd Report", "Meta Data", "File List", "Materials", "Dat Dump", "Game Packs", "-", "Search",
             }));
 
             var file = menuBar.GetPluginMenuItems(MainMenu.File).Select(x => x.Header);
             Assert.That(file, Is.EqualTo(new[] { localization.Get("MenuBar.File.NewAnimPackWh3"), localization.Get("MenuBar.File.NewAnimPack3K") }));
             Assert.That(menuBar.GetPluginOnlyMenus(), Is.Empty);
+        }
+
+        [TestCase("en")]
+        [TestCase("cn")]
+        [TestCase("fr")]
+        public void Open_game_packs_lists_registered_games_with_localised_labels(string language)
+        {
+            using var runner = new AppTestRunner();
+            var localisation = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
+            localisation.LoadLanguage(language);
+            using var scope = runner.ServiceProvider.CreateScope();
+            var menu = scope.ServiceProvider.GetRequiredService<MenuBarViewModel>();
+            var items = menu.SupportedGames;
+
+            Assert.That(items.Select(item => item.Game), Is.EqualTo(GameInformationDatabase.Games.Keys));
+            foreach (var item in items)
+            {
+                var labelKey = $"MenuBar.File.Game{item.Game}";
+                var label = localisation.Get(labelKey);
+                Assert.That(label, Is.Not.EqualTo(labelKey));
+                Assert.That(item.Header, Is.EqualTo(label));
+                Assert.That(item.Command.CanExecute(item.Game), Is.True);
+            }
         }
 
         [TestCase("en")]

@@ -1,7 +1,7 @@
 ﻿using Moq;
-using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
@@ -39,7 +39,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void Dispose_StopsRaisingEvents()
         {
-            var container = new SystemFolderContainer(_tempDir, _fileSystemAccess.Object, _mockWatcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess.Object, _mockWatcher.Object);
 
             container.Dispose();
 
@@ -49,7 +49,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void Dispose_DisposesWatcher()
         {
-            var container = new SystemFolderContainer(_tempDir, _fileSystemAccess.Object, _mockWatcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess.Object, _mockWatcher.Object);
 
             container.Dispose();
 
@@ -59,7 +59,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void Dispose_ClearsFileList()
         {
-            var container = new SystemFolderContainer(_tempDir, _fileSystemAccess.Object, _mockWatcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess.Object, _mockWatcher.Object);
             Assert.That(container.GetFileCount(), Is.GreaterThan(0));
 
             container.Dispose();
@@ -70,7 +70,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void Dispose_CalledTwice_NoException()
         {
-            var container = new SystemFolderContainer(_tempDir, _fileSystemAccess.Object, _mockWatcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess.Object, _mockWatcher.Object);
 
             container.Dispose();
             Assert.DoesNotThrow(() => container.Dispose());
@@ -79,7 +79,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void Dispose_WithoutWatcher_NoException()
         {
-            var container = new SystemFolderContainer(_tempDir, _fileSystemAccess.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess.Object);
 
             Assert.DoesNotThrow(() => container.Dispose());
             Assert.That(container.GetFileCount(), Is.EqualTo(0));

@@ -23,7 +23,7 @@ namespace Editors.VfxEditor.Vocabulary
 
         VfxVocabulary Build()
         {
-            var files = packFileService.GetAllPackfileContainers().Where(c => c.IsCaPackFile)
+            var files = packFileService.GetActiveGamePackFileContainers().Where(c => c.IsCaPackFile)
                 .SelectMany(c => packFileService.FindAllWithExtention(".xml", c))
                 .Where(f => VfxVocabulary.EffectName(f.FileName) != null);
             return VfxVocabulary.Build(Read(files));

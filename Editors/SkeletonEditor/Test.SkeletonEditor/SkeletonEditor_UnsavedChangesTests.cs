@@ -1,9 +1,8 @@
-using Moq;
-using System.IO;
+﻿using AssetEditor.Hosting;
 using Editor.VisualSkeletonEditor;
-using AssetEditor.Hosting;
 using Editor.VisualSkeletonEditor.SkeletonEditor;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Shared.ByteParsing;
 using Shared.Core.Commands;
 using Shared.Core.Events;

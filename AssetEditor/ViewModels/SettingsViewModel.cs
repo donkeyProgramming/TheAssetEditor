@@ -1,5 +1,4 @@
-﻿using System;
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
 using System.Windows.Input;
@@ -14,6 +13,7 @@ using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.Ui.BaseDialogs.ColourPickerButton;
+using Game = Shared.Core.Games.Game;
 
 namespace AssetEditor.ViewModels
 {
@@ -26,7 +26,7 @@ namespace AssetEditor.ViewModels
         public ObservableCollection<string> AvailableLangauges { get; set; } = [];
         public ObservableCollection<ThemeType> AvailableThemes { get; set; } = [];
         public ObservableCollection<BackgroundColour> RenderEngineBackgroundColours { get; set; } = [];
-        public ObservableCollection<GameTypeEnum> Games { get; set; } = [];
+        public ObservableCollection<Game> Games { get; set; } = [];
         public ObservableCollection<GamePathItem> GameDirectores { get; set; } = [];
 
         [ObservableProperty] private string _selectedLanguage;
@@ -35,7 +35,7 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] private int _visualEditorsGridSize;
         [ObservableProperty] private ColourPickerViewModel _vertexSelectionColour;
         [ObservableProperty] private bool _startMaximised;
-        [ObservableProperty] private GameTypeEnum _currentGame;
+        [ObservableProperty] private Game _currentGame;
         [ObservableProperty] private bool _loadCaPacksByDefault;
         [ObservableProperty] private bool _showCAWemFiles;
         [ObservableProperty] private bool _onlyLoadLod0ForReferenceMeshes;
@@ -67,7 +67,7 @@ namespace AssetEditor.ViewModels
             VertexSelectionColour = new ColourPickerViewModel(_settingsService.CurrentSettings.VertexSelectionColour);
 
             StartMaximised = _settingsService.CurrentSettings.StartMaximised;
-            Games = new ObservableCollection<GameTypeEnum>(GameInformationDatabase.Games.Values.OrderBy(game => game.DisplayName).Select(game => game.Type));
+            Games = new ObservableCollection<Game>(GameInformationDatabase.Games.Values.OrderBy(game => game.DisplayName).Select(game => game.Game));
             CurrentGame = _settingsService.CurrentSettings.CurrentGame;
             LoadCaPacksByDefault = _settingsService.CurrentSettings.LoadCaPacksByDefault;
             ShowCAWemFiles = _settingsService.CurrentSettings.ShowCAWemFiles;
@@ -75,14 +75,14 @@ namespace AssetEditor.ViewModels
             EnableDirectPackEditing = _settingsService.CurrentSettings.EnableDirectPackEditing;
             BackupPacksOnFirstSave = _settingsService.CurrentSettings.BackupPacksOnFirstSave;
 
-            foreach (var game in GameInformationDatabase.Games.Values.OrderBy(game => game.DisplayName))
+            foreach (var gameInformation in GameInformationDatabase.Games.Values.OrderBy(gameInformation => gameInformation.DisplayName))
             {
                 GameDirectores.Add(
                     new GamePathItem(standardDialogs, localizationManager)
                     {
-                        GameName = $"{game.DisplayName}",
-                        GameType = game.Type,
-                        Path = _settingsService.CurrentSettings.GameDirectories.FirstOrDefault(x => x.Game == game.Type)?.Path
+                        GameName = $"{gameInformation.DisplayName}",
+                        Game = gameInformation.Game,
+                        Path = _settingsService.CurrentSettings.GameDirectories.FirstOrDefault(x => x.Game == gameInformation.Game)?.Path
                     });
             }
 
@@ -108,7 +108,7 @@ namespace AssetEditor.ViewModels
             PluginList.ApplyTo(_settingsService.CurrentSettings);
 
             foreach (var item in GameDirectores)
-                _settingsService.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(item.GameType, item.Path));
+                _settingsService.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(item.Game, item.Path));
            
             _localizationManager.LoadLanguage(SelectedLanguage);
             _settingsService.Save();
@@ -118,7 +118,7 @@ namespace AssetEditor.ViewModels
 
     class GamePathItem : NotifyPropertyChangedImpl
     {
-        public GameTypeEnum GameType { get; set; }
+        public Game Game { get; set; }
 
         string _gameName;
         public string GameName { get => _gameName; set => SetAndNotify(ref _gameName, value); }

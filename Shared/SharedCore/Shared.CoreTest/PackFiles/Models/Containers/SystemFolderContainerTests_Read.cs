@@ -2,6 +2,7 @@
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.Services;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
@@ -47,7 +48,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                 .Setup(x => x.DirectoryGetFiles(_tempDir, "*.*", SearchOption.AllDirectories))
                 .Returns(TestRelativePaths.Select(r => Path.Combine(_tempDir, r)).ToArray());
 
-            _container = new SystemFolderContainer(_tempDir, _fileSystemAccess.Object);
+            _container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess.Object);
         }
 
         [TearDown]
@@ -86,7 +87,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void Constructor_EmptyPath_Throws()
         {
-            Assert.Throws<ArgumentException>(() => new SystemFolderContainer("", _fileSystemAccess.Object));
+            Assert.Throws<ArgumentException>(() => PackFileServiceTestHelper.OpenProject("", _fileSystemAccess.Object));
         }
 
         [Test]
@@ -95,7 +96,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var fs = new Mock<IFileSystemAccess>();
             fs.Setup(x => x.DirectoryExists(It.IsAny<string>())).Returns(false);
 
-            Assert.Throws<DirectoryNotFoundException>(() => new SystemFolderContainer(@"C:\nonexistent", fs.Object));
+            Assert.Throws<DirectoryNotFoundException>(() => PackFileServiceTestHelper.OpenProject(@"C:\nonexistent", fs.Object));
         }
 
         [Test]
@@ -251,7 +252,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             fs.Setup(x => x.DirectoryGetFiles(tempDir, "*.*", SearchOption.AllDirectories))
                 .Returns(files.Reverse().Select(r => Path.Combine(tempDir, r)).ToArray());
 
-            var container = new SystemFolderContainer(tempDir, fs.Object);
+            var container = PackFileServiceTestHelper.OpenProject(tempDir, fs.Object);
 
             try
             {

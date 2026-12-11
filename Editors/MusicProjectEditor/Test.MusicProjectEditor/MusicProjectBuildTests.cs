@@ -1,16 +1,16 @@
 using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.MusicProjectEditor.MusicProject;
+using Editors.MusicProjectEditor.MusicProject.Compiler;
+using Editors.MusicProjectEditor.MusicProject.Models;
 using Editors.MusicProjectEditor.MusicProject.Script;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.MusicDat;
-using Editors.MusicProjectEditor.GameInformation;
-using Editors.MusicProjectEditor.MusicProject;
-using Editors.MusicProjectEditor.MusicProject.Compiler;
-using Editors.MusicProjectEditor.MusicProject.Models;
 
 namespace Test.MusicProjectEditor
 {
@@ -28,7 +28,7 @@ namespace Test.MusicProjectEditor
             _provider = VanillaBankReader.CreateProvider();
             _packFileService = _provider.GetRequiredService<IPackFileService>();
 
-            var game = _packFileService.CreateNewPackFileContainer("game", PackFileVersion.PFH5, PackFileCAType.RELEASE);
+            var game = _packFileService.CreateNewPackFileContainer("game", PackFileCAType.RELEASE);
             if (VanillaBankReader.HasInstall)
             {
                 _packFileService.AddFilesToPack(game,
@@ -39,7 +39,7 @@ namespace Test.MusicProjectEditor
             }
             game.IsCaPackFile = true; // read-only from here on
 
-            _packFileService.CreateNewPackFileContainer("mod", PackFileVersion.PFH5, PackFileCAType.MOD, setEditablePack: true);
+            _packFileService.CreateNewPackFileContainer("mod", PackFileCAType.MOD, setEditablePack: true);
         }
 
         [TearDown]
@@ -95,7 +95,7 @@ namespace Test.MusicProjectEditor
             BitConverter.GetBytes(int.MaxValue).CopyTo(corrupted, 8); // the first string's length
 
             // A later game pack, so its copy is the one the game would load.
-            var patch = _packFileService.CreateNewPackFileContainer("patch", PackFileVersion.PFH5, PackFileCAType.RELEASE);
+            var patch = _packFileService.CreateNewPackFileContainer("patch", PackFileCAType.RELEASE);
             _packFileService.AddFilesToPack(patch, [new NewPackFileEntry(@"audio\scripts", PackFile.CreateFromBytes("battle_music.dat", corrupted))]);
             patch.IsCaPackFile = true;
 

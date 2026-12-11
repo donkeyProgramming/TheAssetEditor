@@ -22,7 +22,7 @@ namespace Editors.AnimatioReTarget.DevConfig
         public void OverrideSettings(ApplicationSettings currentSettings)
         {
             currentSettings.LoadCaPacksByDefault = true;
-            currentSettings.CurrentGame = GameTypeEnum.Warhammer3;
+            currentSettings.CurrentGame = Game.Warhammer3;
             currentSettings.ShowCAWemFiles = false;
         }
 

@@ -54,10 +54,10 @@ namespace Test.MusicProjectEditor
             var provider = services.BuildServiceProvider();
 
             var settings = provider.GetRequiredService<ApplicationSettingsService>();
-            settings.CurrentSettings.CurrentGame = GameTypeEnum.Warhammer3;
+            settings.CurrentSettings.CurrentGame = Game.Warhammer3;
             settings.CurrentSettings.GameDirectories.Clear();
             if (dataDirectory != null)
-                settings.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(GameTypeEnum.Warhammer3, dataDirectory));
+                settings.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(Game.Warhammer3, dataDirectory));
 
             // The tests often open a mod pack on its own, which the service would refuse
             ((PackFileService)provider.GetRequiredService<IPackFileService>()).EnforceGameFilesMustBeLoaded = false;

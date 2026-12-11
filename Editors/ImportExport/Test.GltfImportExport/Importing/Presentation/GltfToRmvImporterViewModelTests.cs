@@ -1,13 +1,12 @@
-﻿using Editors.Shared.Core.ImportExport.Importing;
-using Editors.GltfImportExport.Importing;
+﻿using Editors.GltfImportExport.Importing;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
 using Editors.GltfImportExport.Importing.Presentation.RmvToGltf;
+using Editors.Shared.Core.ImportExport.Importing;
 using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.PackFiles.Models.Containers;
-using Shared.Core.Services;
 using Shared.Core.Settings;
+using Shared.TestUtility;
 using SharpGLTF.Schema2;
 
 namespace Test.GltfImportExport.Importing.Presentation;
@@ -153,13 +152,13 @@ public class GltfToRmvImporterViewModelTests
         var importer = new TestImporter(expected);
         var viewModel = new ImporterCoreViewModel(
             [importer],
-            new ApplicationSettingsService(GameTypeEnum.Warhammer3));
+            new ApplicationSettingsService(Game.Warhammer3));
         var inputPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.glb");
         try
         {
             File.WriteAllBytes(inputPath, []);
             viewModel.Initialize(
-                PackFileContainer.CreatePackFile("test"),
+                PackFileServiceTestHelper.CreatePackFile("test"),
                 "models",
                 inputPath);
 
@@ -179,7 +178,7 @@ public class GltfToRmvImporterViewModelTests
         var importer = new CancellationAwareImporter();
         var viewModel = new ImporterCoreViewModel(
             [importer],
-            new ApplicationSettingsService(GameTypeEnum.Warhammer3));
+            new ApplicationSettingsService(Game.Warhammer3));
         var inputPath = Path.Combine(
             Path.GetTempPath(),
             $"{Guid.NewGuid():N}.glb");
@@ -187,7 +186,7 @@ public class GltfToRmvImporterViewModelTests
         {
             File.WriteAllBytes(inputPath, []);
             viewModel.Initialize(
-                PackFileContainer.CreatePackFile("test"),
+                PackFileServiceTestHelper.CreatePackFile("test"),
                 "models",
                 inputPath);
             var importTask = viewModel.ImportAsync();
@@ -280,7 +279,7 @@ public class GltfToRmvImporterViewModelTests
             PackFile exportSource,
             string outputPath,
             IPackFileContainer packFileContainer,
-            GameTypeEnum gameType,
+            Game game,
             IProgress<ImportProgress>? progress,
             CancellationToken cancellationToken) => result;
 
@@ -300,7 +299,7 @@ public class GltfToRmvImporterViewModelTests
             PackFile exportSource,
             string outputPath,
             IPackFileContainer packFileContainer,
-            GameTypeEnum gameType,
+            Game game,
             IProgress<ImportProgress>? progress,
             CancellationToken cancellationToken)
         {

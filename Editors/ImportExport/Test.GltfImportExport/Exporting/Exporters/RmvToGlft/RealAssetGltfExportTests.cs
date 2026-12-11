@@ -1,17 +1,13 @@
-using System.Drawing;
-using System.IO;
-using Editors.GltfImportExport;
-using Editors.TextureImportExport.Exporting.Exporters.DdsToMaterialPng;
-using Editors.TextureImportExport.Exporting.Exporters.DdsToNormalPng;
+﻿using System.Drawing;
 using Editors.GltfImportExport.Exporting.Exporters.RmvToGltf;
 using Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers;
-using GameWorld.Core.Services;
 using Editors.TextureImportExport;
+using Editors.TextureImportExport.Exporting.Exporters.DdsToMaterialPng;
+using Editors.TextureImportExport.Exporting.Exporters.DdsToNormalPng;
+using GameWorld.Core.Services;
 using Moq;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.GameFormats.RigidModel.Types;
 using Shared.TestUtility;
@@ -40,7 +36,7 @@ public class RealAssetGltfExportTests
     [Test]
     public void RealKarlWsModelExportsReloadableGlbWithCorrectBaseColourAndMaskCleanup()
     {
-        var packFileService = PackFileSerivceTestHelper.CreateFromPackFile(
+        var packFileService = PackFileServiceTestHelper.CreateFromPackFile(
             PathHelper.GetDataFile("Karl_and_celestialgeneral.pack"));
         var input = packFileService.FindFile(KarlWsModelPath);
         Assert.That(input, Is.Not.Null, "The tracked Karl WSModel was not found in the pack.");
@@ -145,7 +141,7 @@ public class RealAssetGltfExportTests
     [Test]
     public void RealThrotVariantMeshExportsOneAnimatedSharedSkeletonWithAttachmentHierarchy()
     {
-        var packFileService = PackFileSerivceTestHelper.CreateFromPackFile(
+        var packFileService = PackFileServiceTestHelper.CreateFromPackFile(
             PathHelper.GetDataFile("Throt.pack"));
         var input = packFileService.FindFile(ThrotVariantMeshPath);
         var animation = packFileService.FindFile(ThrotAnimationPath);

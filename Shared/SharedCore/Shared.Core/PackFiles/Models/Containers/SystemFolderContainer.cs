@@ -44,8 +44,9 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         /// <param name="syncContext">Where changes by other programs are reported, so on the UI thread for a container the UI
         /// shows. Null reports them on a timer thread.</param>
-        public SystemFolderContainer(string folderPath, IFileSystemAccess fileSystemAccess, IFileSystemWatcher? watcher = null, SynchronizationContext? syncContext = null)
+        public SystemFolderContainer(string folderPath, Game game, IFileSystemAccess fileSystemAccess, IFileSystemWatcher? watcher = null, SynchronizationContext? syncContext = null)
         {
+            var gameInformation = GameInformationDatabase.GetGameById(game);
             if (string.IsNullOrWhiteSpace(folderPath))
                 throw new ArgumentException("Folder path cannot be empty.", nameof(folderPath));
             if (!fileSystemAccess.DirectoryExists(folderPath))
@@ -60,6 +61,9 @@ namespace Shared.Core.PackFiles.Models.Containers
             PackFileSettings.SerializeToDisk = true;
 
             LoadProjectSettingsFromDisk();
+            if (PackFileSettings.Game != Game.Unknown)
+                GameInformationDatabase.ValidateGame(gameInformation, PackFileSettings.Game);
+            PackFileSettings.Game = game;
             EnsureProjectSettingsFileIsIgnored();
             SaveSettings();
 
@@ -128,13 +132,13 @@ namespace Shared.Core.PackFiles.Models.Containers
             {
                 var settings = PackFileSettings.Load(projectSettingsPath, _fileSystemAccess);
                 if (settings == null)
-                    return;
+                    throw new InvalidDataException("The project settings file must contain a settings object.");
 
                 PackFileSettings.ApplySerializedSettings(settings);
             }
             catch (Exception ex)
             {
-                _logger.Here().Warning("Failed to load system-folder project settings from {FilePath}. Error: {ErrorMessage}", projectSettingsPath, ex.Message);
+                throw new InvalidOperationException($"Unable to load project settings from '{projectSettingsPath}'. The file has been preserved.", ex);
             }
         }
 
@@ -389,9 +393,8 @@ namespace Shared.Core.PackFiles.Models.Containers
         {
             ValidateSaveLocation(path);
 
-            var effectiveGameInformation = PackFileSettings.GameVersion.HasValue
-                ? GameInformationDatabase.GetGameById(PackFileSettings.GameVersion.Value)
-                : gameInformation;
+            var effectiveGameInformation = GameInformationDatabase.GetGameById(gameInformation.Game);
+            GameInformationDatabase.ValidateGame(effectiveGameInformation, PackFileSettings.Game);
 
             if (_fileSystemAccess.FileExists(path) && DirectoryHelper.IsFileLocked(path))
                 throw new IOException($"Cannot access {path} because another process has locked it.");
@@ -404,8 +407,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 SaveUtility.CreateFileBackup(path);
 
             // Build a transient PackFileContainer with in-memory data for serialization
-            var transientContainer = PackFileContainer.CreatePackFile(Name, path, effectiveGameInformation.PackFileVersion);
-            transientContainer.PackFileSettings.GameVersion = PackFileSettings.GameVersion;
+            var transientContainer = PackFileContainer.CreatePackFile(Name, effectiveGameInformation.Game, path);
             transientContainer.PackFileSettings.IgnoredFilesWhenSerializing = new ObservableCollection<string>(PackFileSettings.IgnoredFilesWhenSerializing);
             transientContainer.PackFileSettings.EnablePackFileCorruptionDetection = PackFileSettings.EnablePackFileCorruptionDetection;
 

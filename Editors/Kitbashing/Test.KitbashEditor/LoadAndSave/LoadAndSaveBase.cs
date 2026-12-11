@@ -1,9 +1,10 @@
-﻿using Editors.KitbasherEditor.ChildEditors.SaveDialog;
+﻿using Editors.KitbasherEditor;
+using Editors.KitbasherEditor.ChildEditors.SaveDialog;
 using Editors.KitbasherEditor.Core;
+using Editors.KitbasherEditor.Services.SceneSaving;
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Rendering.Materials.Shaders.SpecGloss;
 using GameWorld.Core.SceneNodes;
-using Editors.KitbasherEditor.Services.SceneSaving;
 using Shared.Core.Commands;
 using Shared.Core.Events;
 using Shared.Core.Games;
@@ -12,7 +13,6 @@ using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Shared.GameFormats.RigidModel.Types;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
-using Editors.KitbasherEditor;
 
 namespace Test.KitbashEditor.LoadAndSave
 {
@@ -54,7 +54,7 @@ namespace Test.KitbashEditor.LoadAndSave
 
         public (AssetEditorTestRunner Runner, KitbasherViewModel Editor) CreateKitbashTool(string meshPath)
         {
-            var runner = StartRunner(new AssetEditorTestRunner([new KitbasherPlugin()], GameTypeEnum.Rome2));
+            var runner = StartRunner(new AssetEditorTestRunner([new KitbasherPlugin()], Game.Rome2));
             runner.CreateCaContainer();
             runner.LoadFolderPackFile(TestFiles.RomePackFileFolder);
             var outputPackFile = runner.CreateOutputPack();

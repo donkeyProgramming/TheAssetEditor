@@ -3,15 +3,19 @@ using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
+using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.Settings;
+using Shared.TestUtility;
 using Test.TestingUtility.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Utility
 {
     internal class PackFileContainerLoaderTests
     {
+        private const int PackTypeOffset = 4;
+
         private string _tempGameDir;
         private Mock<IStandardDialogs> _dialogs;
         private Mock<IWaitCursor> _waitCursor;
@@ -30,6 +34,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             var destPath = Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack");
             File.Copy(karlPackSource, destPath);
             File.SetLastWriteTimeUtc(destPath, DateTime.UtcNow);
+            File.WriteAllText(Path.Combine(_tempGameDir, "manifest.txt"), "Karl_and_celestialgeneral.pack\t1\t1");
 
             _dialogs = new Mock<IStandardDialogs>();
             _waitCursor = new Mock<IWaitCursor>();
@@ -37,8 +42,8 @@ namespace Shared.CoreTest.PackFiles.Utility
 
             _localizationManager = new LocalizationManager();
 
-            _settingsService = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
-            _settingsService.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(GameTypeEnum.Warhammer3, _tempGameDir));
+            _settingsService = new ApplicationSettingsService(Game.Warhammer3);
+            _settingsService.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(Game.Warhammer3, _tempGameDir));
 
             _cacheHelper = new InMemoryPackFileContainerCacheHelper();
         }
@@ -52,7 +57,27 @@ namespace Shared.CoreTest.PackFiles.Utility
                 Directory.Delete(_tempGameDir, true);
         }
 
-        private PackFileContainerLoader CreateLoader() => new PackFileContainerLoader(_settingsService, _dialogs.Object, _localizationManager, _cacheHelper, new FolderSnapshotContainerFactory());
+        private PackFileContainerLoader CreateLoader() => new PackFileContainerLoader(_settingsService, _dialogs.Object, _localizationManager, _cacheHelper, new FolderSnapshotContainerFactory(_settingsService));
+
+        [TestCase(Game.Unknown)]
+        [TestCase(Game.RomeRemastered)]
+        public void LoadPack_InvalidActiveGame_ThrowsBeforeReading(Game game)
+        {
+            _settingsService.CurrentSettings.CurrentGame = game;
+            var loader = CreateLoader();
+
+            Assert.Throws<InvalidOperationException>(() => loader.CreateFromPackFile(PackFileContainerType.Normal, "missing.pack", false));
+            Assert.Throws<InvalidOperationException>(() => loader.CreateFromSystemFolder(_tempGameDir));
+        }
+
+        [Test]
+        public void LoadGameFiles_UnknownActiveGame_ThrowsBeforeLoading()
+        {
+            var loader = CreateLoader();
+
+            _settingsService.CurrentSettings.CurrentGame = Game.Unknown;
+            Assert.Throws<InvalidOperationException>(() => loader.CreateFromGame(PackFileContainerType.Normal));
+        }
 
         [Test]
         public void LoadAllCaFiles_NoGameDirectoryConfigured_ReturnsNull()
@@ -60,7 +85,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             _settingsService.CurrentSettings.GameDirectories.Clear();
             var loader = CreateLoader();
 
-            var result = loader.CreateFromGameEnum(PackFileContainerType.Database, GameTypeEnum.Warhammer3);
+            var result = loader.CreateFromGame(PackFileContainerType.Database);
 
             Assert.That(result, Is.Null);
         }
@@ -70,12 +95,54 @@ namespace Shared.CoreTest.PackFiles.Utility
         public void LoadAllCaFiles_GameDirectoryDoesNotExist_ReturnsNull()
         {
             _settingsService.CurrentSettings.GameDirectories.Clear();
-            _settingsService.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(GameTypeEnum.Warhammer3, Path.Combine(_tempGameDir, "not_there")));
+            _settingsService.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(Game.Warhammer3, Path.Combine(_tempGameDir, "not_there")));
             var loader = CreateLoader();
 
-            var result = loader.CreateFromGameEnum(PackFileContainerType.Database, GameTypeEnum.Warhammer3);
+            var result = loader.CreateFromGame(PackFileContainerType.Database);
 
             Assert.That(result, Is.Null);
+        }
+
+        [Test]
+        public void LoadAllCaFiles_NoManifest_SkipsModPacks()
+        {
+            File.Delete(Path.Combine(_tempGameDir, "manifest.txt"));
+            var releasePackPath = Path.Combine(_tempGameDir, "release.pack");
+            var releasePackBytes = File.ReadAllBytes(Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack"));
+            releasePackBytes[PackTypeOffset] = (byte)PackFileCAType.RELEASE;
+            File.WriteAllBytes(releasePackPath, releasePackBytes);
+            var loader = CreateLoader();
+
+            var result = loader.CreateFromGame(PackFileContainerType.Database);
+
+            var sourcePackPaths = result!.GetAllFiles().Values.Select(x => ((PackedFileSource)x.DataSource).Parent.FilePath).Distinct();
+            Assert.That(sourcePackPaths, Is.EqualTo(new[] { releasePackPath }));
+        }
+
+        [Test]
+        public void LoadAllCaFiles_NoManifest_LoadsReleasePacks()
+        {
+            File.Delete(Path.Combine(_tempGameDir, "manifest.txt"));
+            var packPath = Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack");
+            var packBytes = File.ReadAllBytes(packPath);
+
+            packBytes[PackTypeOffset] = (byte)PackFileCAType.RELEASE;
+            File.WriteAllBytes(packPath, packBytes);
+            var loader = CreateLoader();
+
+            var result = loader.CreateFromGame(PackFileContainerType.Database);
+
+            Assert.That(result!.GetAllFiles(), Is.Not.Empty);
+        }
+
+        [Test]
+        public void LoadAllCaFiles_ManifestListsModPack_LoadsIt()
+        {
+            var loader = CreateLoader();
+
+            var result = loader.CreateFromGame(PackFileContainerType.Database);
+
+            Assert.That(result!.GetAllFiles(), Is.Not.Empty);
         }
 
         [Test]
@@ -83,10 +150,10 @@ namespace Shared.CoreTest.PackFiles.Utility
         {
             var loader = CreateLoader();
 
-            var result = loader.CreateFromGameEnum(PackFileContainerType.Database, GameTypeEnum.Warhammer3);
+            var result = loader.CreateFromGame(PackFileContainerType.Database);
 
             Assert.That(result, Is.Not.Null);
-            Assert.That(result!.PackFileSettings.GameVersion, Is.EqualTo(GameTypeEnum.Warhammer3));
+            Assert.That(result!.PackFileSettings.Game, Is.EqualTo(Game.Warhammer3));
 
             // Single combined dialog: reason + building message
             _dialogs.Verify(d => d.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
@@ -102,18 +169,18 @@ namespace Shared.CoreTest.PackFiles.Utility
             var loader = CreateLoader();
 
             // First call builds the cache
-            var firstResult = loader.CreateFromGameEnum(PackFileContainerType.Database, GameTypeEnum.Warhammer3);
+            var firstResult = loader.CreateFromGame(PackFileContainerType.Database);
             Assert.That(firstResult, Is.Not.Null);
 
             _dialogs.Invocations.Clear();
 
             // Second call should use cache - no dialogs
-            var secondResult = loader.CreateFromGameEnum(PackFileContainerType.Database, GameTypeEnum.Warhammer3);
+            var secondResult = loader.CreateFromGame(PackFileContainerType.Database);
             Assert.That(secondResult, Is.Not.Null);
 
             _dialogs.Verify(d => d.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
             _dialogs.Verify(d => d.ShowWaitCursor(), Times.Never);
-            Assert.That(secondResult!.PackFileSettings.GameVersion, Is.EqualTo(GameTypeEnum.Warhammer3));
+            Assert.That(secondResult!.PackFileSettings.Game, Is.EqualTo(Game.Warhammer3));
         }
 
         [Test]
@@ -122,19 +189,20 @@ namespace Shared.CoreTest.PackFiles.Utility
             var loader = CreateLoader();
 
             // First call builds the cache
-            var firstResult = loader.CreateFromGameEnum(PackFileContainerType.Database, GameTypeEnum.Warhammer3);
+            var firstResult = loader.CreateFromGame(PackFileContainerType.Database);
             Assert.That(firstResult, Is.Not.Null);
 
             // Corrupt the cache via the in-memory helper
             var packFiles = Directory.GetFiles(_tempGameDir, "*.pack").ToList();
             var fingerprint = _cacheHelper.ComputeFingerprint(packFiles);
-            var cacheFilePath = _cacheHelper.GetCacheFilePath("All Game Packs - Warhammer III", fingerprint);
+            var gameInformation = GameInformationDatabase.GetGameById(Game.Warhammer3);
+            var cacheFilePath = _cacheHelper.GetCacheFilePath($"All Game Packs - {gameInformation.DisplayName}", fingerprint);
             _cacheHelper.CorruptCache(cacheFilePath);
 
             _dialogs.Invocations.Clear();
 
             // Load again — should detect corruption
-            var secondResult = loader.CreateFromGameEnum(PackFileContainerType.Database, GameTypeEnum.Warhammer3);
+            var secondResult = loader.CreateFromGame(PackFileContainerType.Database);
             Assert.That(secondResult, Is.Not.Null);
 
             // Single combined dialog: reason + building message
@@ -148,17 +216,18 @@ namespace Shared.CoreTest.PackFiles.Utility
             var loader = CreateLoader();
 
             // First call builds the cache
-            var firstResult = loader.CreateFromGameEnum(PackFileContainerType.Database, GameTypeEnum.Warhammer3);
+            var firstResult = loader.CreateFromGame(PackFileContainerType.Database);
             Assert.That(firstResult, Is.Not.Null);
 
             // Add a new pack file to the game dir to change the fingerprint
             var newPackPath = Path.Combine(_tempGameDir, "extra.pack");
             File.Copy(Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack"), newPackPath);
+            File.AppendAllText(Path.Combine(_tempGameDir, "manifest.txt"), "\nextra.pack\t1\t1");
 
             _dialogs.Invocations.Clear();
 
             // Load again — fingerprint changed, new fingerprint has no cache file
-            var secondResult = loader.CreateFromGameEnum(PackFileContainerType.Database, GameTypeEnum.Warhammer3);
+            var secondResult = loader.CreateFromGame(PackFileContainerType.Database);
             Assert.That(secondResult, Is.Not.Null);
 
             // Single combined dialog: reason + building message
@@ -192,7 +261,7 @@ namespace Shared.CoreTest.PackFiles.Utility
                 .Callback(() => waitCursorDisposed = true);
 
             var loader = CreateLoader();
-            loader.CreateFromGameEnum(PackFileContainerType.Database, GameTypeEnum.Warhammer3);
+            loader.CreateFromGame(PackFileContainerType.Database);
 
             Assert.That(dialogShownBeforeWaitCursor, Is.True, "Dialog should be shown before wait cursor starts");
             Assert.That(waitCursorCreated, Is.True, "Wait cursor should have been created");
@@ -202,17 +271,24 @@ namespace Shared.CoreTest.PackFiles.Utility
         private string WritePack(string fileName, params (string Path, string Content)[] files)
         {
             var path = Path.Combine(_tempGameDir, fileName);
-            var container = PackFileContainer.CreatePackFile(Path.GetFileNameWithoutExtension(fileName), path, PackFileVersion.PFH5);
+            var container = PackFileServiceTestHelper.CreatePackFile(Path.GetFileNameWithoutExtension(fileName), path);
             foreach (var (filePath, content) in files)
                 container.AddOrUpdateFile(filePath, PackFile.CreateFromASCII(Path.GetFileName(filePath), content));
-            container.SaveToDisk(path, false, GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3));
+            PackFileServiceTestHelper.SavePack(container, path);
             return path;
         }
 
-        [Test]
-        public void CreateFromPackFile_Editable_OrdinaryPack_StaysEditable()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void CreateFromPackFile_Editable_OrdinaryPack_StaysEditable(bool hasExtendedHeader)
         {
             var path = WritePack("mymod.pack", (@"variantmeshes\a.wsmodel", "AAAA"));
+            if (hasExtendedHeader)
+            {
+                var bytes = File.ReadAllBytes(path);
+                bytes[PackTypeOffset + 1] |= 1;
+                File.WriteAllBytes(path, bytes);
+            }
 
             var container = CreateLoader().CreateFromPackFile(PackFileContainerType.Normal, path, false);
 
@@ -241,15 +317,65 @@ namespace Shared.CoreTest.PackFiles.Utility
         }
 
         [Test]
-        public void CreateFromPackFile_Editable_Pfh6_OpensReadOnly()
+        public void CreateFromPackFile_Editable_Pfh6_StaysEditable()
         {
             var path = Path.Combine(_tempGameDir, "movie.pack");
             File.WriteAllBytes(path, Serialization.PackFileSerializerLoaderPfh6Tests.CreatePfh6Pack((@"terrain\map_info.xml", new byte[] { 1, 2, 3 })));
 
             var container = CreateLoader().CreateFromPackFile(PackFileContainerType.Normal, path, false);
 
-            Assert.That(container.IsReadOnly, Is.True);
-            _dialogs.Verify(d => d.ShowDialogBox(It.Is<string>(m => m.Contains("PFH6")), "Opened read-only"), Times.Once);
+            Assert.That(container.IsReadOnly, Is.False);
+            _dialogs.Verify(d => d.ShowDialogBox(It.IsAny<string>(), "Opened read-only"), Times.Never);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LoadPackFromDifferentPfhVersion_ShowsGameMismatch(bool loadAsReadOnly)
+        {
+            var loader = CreateLoader();
+            var activeGame = GameInformationDatabase.GetGameById(Game.Warhammer3);
+
+            loader.CreateFromPackFile(
+                PackFileContainerType.Normal,
+                PathHelper.GetDataFile("EncryptionTests/pfh4_32_bit_keystream.pack"),
+                loadAsReadOnly);
+
+            _dialogs.Verify(d => d.ShowDialogBox(
+                It.Is<string>(message => message.Contains($"does not appear to be for the active game in the settings ({activeGame.DisplayName})")),
+                "Error"), Times.Once);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LoadEncryptedPackWithDifferentKeystream_ShowsGameMismatch(bool loadAsReadOnly)
+        {
+            _settingsService.CurrentSettings.CurrentGame = Game.Warhammer;
+            var loader = CreateLoader();
+            var activeGame = GameInformationDatabase.GetGameById(Game.Warhammer);
+
+            loader.CreateFromPackFile(
+                PackFileContainerType.Normal,
+                PathHelper.GetDataFile("EncryptionTests/pfh4_32_bit_keystream.pack"),
+                loadAsReadOnly);
+
+            _dialogs.Verify(d => d.ShowDialogBox(
+                It.Is<string>(message => message.Contains($"does not appear to be for the active game in the settings ({activeGame.DisplayName})")),
+                "Error"), Times.Once);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LoadCompatibleEncryptedPack_DoesNotShowGameMismatch(bool loadAsReadOnly)
+        {
+            _settingsService.CurrentSettings.CurrentGame = Game.Attila;
+            var loader = CreateLoader();
+
+            loader.CreateFromPackFile(
+                PackFileContainerType.Normal,
+                PathHelper.GetDataFile("EncryptionTests/pfh4_32_bit_keystream.pack"),
+                loadAsReadOnly);
+
+            _dialogs.Verify(d => d.ShowDialogBox(It.Is<string>(message => message.Contains("does not appear to be for")), "Error"), Times.Never);
         }
     }
 }

@@ -8,11 +8,20 @@ namespace Shared.Core.PackFiles.Models.FileSources
     public class PackedFileSourceParent
     {
         public required string FilePath { get; set; }
+        public required Game Game { get; set; }
 
         // The pack as AE last loaded or saved it. Null for packs that are never checked (CA packs).
         public PackFileStamp? ExpectedStamp { get; set; }
 
         public bool HasChangedOnDisk => ExpectedStamp != null && ExpectedStamp != PackFileStamp.Read(FilePath);
+
+        public void EnsureGame(Game game)
+        {
+            var selectedGame = GameInformationDatabase.GetGameById(game);
+            var sourceGame = GameInformationDatabase.GetGameById(Game);
+            if (Game != game)
+                throw new InvalidOperationException($"The source uses {sourceGame.DisplayName}, but the selected game is {selectedGame.DisplayName}.");
+        }
 
         public void EnsureUnchanged()
         {
@@ -40,6 +49,12 @@ namespace Shared.Core.PackFiles.Models.FileSources
         public uint UncompressedSize { get; set; }
         public PackedFileSourceParent Parent { get; set; }
 
+        // In PFH5 files (and Troy PFH6 entries which for some reason are in the PFH5 format), compressed data
+        // starts with its 4 byte uncompressed size. In PFH6, 7, and 8 files the uncompressed size is in the
+        // pack's index instead, so the compressed data starts straight away. This uses the game's pack version,
+        // which is PFH5 for Troy, so Troy's PFH6 mod packs correctly have the prefix.
+        private bool HasUncompressedSizePrefix => GameInformationDatabase.GetGameById(Parent.Game).PackFileVersion < PackFileVersion.PFH6;
+
         public PackedFileSource(
             PackedFileSourceParent parent,
             long offset,
@@ -60,6 +75,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
 
         public byte[] ReadData()
         {
+            GameInformationDatabase.GetGameById(Parent.Game);
             Parent.EnsureUnchanged();
             using var stream = File.Open(Parent.FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             return ReadData(stream);
@@ -67,16 +83,17 @@ namespace Shared.Core.PackFiles.Models.FileSources
 
         public byte[] ReadData(Stream knownStream)
         {
+            GameInformationDatabase.GetGameById(Parent.Game);
             var data = new byte[Size];
             knownStream.Seek(Offset, SeekOrigin.Begin);
             knownStream.ReadExactly(data, 0, (int)Size);
 
             if (IsEncrypted)
-                data = FileEncryption.Decrypt(data);
+                data = FileEncryption.Decrypt(data, Parent.Game);
 
             if (IsCompressed)
             {
-                data = FileCompression.Decompress(data, (int)UncompressedSize, CompressionFormat);
+                data = FileCompression.Decompress(data, (int)UncompressedSize, CompressionFormat, HasUncompressedSizePrefix);
                 if (data.Length != UncompressedSize)
                     throw new InvalidDataException($"Decompressed bytes {data.Length:N0} does not match the expected uncompressed bytes {UncompressedSize:N0}.");
             }
@@ -88,6 +105,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
         {
             byte[] data;
 
+            GameInformationDatabase.GetGameById(Parent.Game);
             Parent.EnsureUnchanged();
             using (var stream = File.Open(Parent.FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
             {
@@ -104,11 +122,11 @@ namespace Shared.Core.PackFiles.Models.FileSources
                     stream.ReadExactly(data);
 
                     if (IsEncrypted)
-                        data = FileEncryption.Decrypt(data);
+                        data = FileEncryption.Decrypt(data, Parent.Game);
 
                     if (IsCompressed)
                     {
-                        data = FileCompression.Decompress(data, size, CompressionFormat);
+                        data = FileCompression.Decompress(data, size, CompressionFormat, HasUncompressedSizePrefix);
                         if (data.Length != size)
                             throw new InvalidDataException($"Decompressed bytes {data.Length:N0} does not match the expected uncompressed bytes {size:N0}.");
                     }
@@ -120,6 +138,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
 
         public byte[] ReadDataWithoutDecompressing()
         {
+            GameInformationDatabase.GetGameById(Parent.Game);
             var data = new byte[Size];
 
             Parent.EnsureUnchanged();
@@ -130,7 +149,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
             }
 
             if (IsEncrypted)
-                data = FileEncryption.Decrypt(data);
+                data = FileEncryption.Decrypt(data, Parent.Game);
 
             return data;
         }

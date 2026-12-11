@@ -2,12 +2,11 @@
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.Services;
-using Shared.Core.Settings;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class SaveAsPackFileContainerCommand(IPackFileService packFileService, ApplicationSettingsService applicationSettingsService, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
+    public class SaveAsPackFileContainerCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<SaveAsPackFileContainerCommand>();
         public string GetDisplayName(TreeNode node) => localization.Get("PackFileTree.ContextMenu.SaveAs");
@@ -44,9 +43,8 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             {
                 try
                 {
-                    var gameInformation = GameInformationDatabase.GetGameById(applicationSettingsService.CurrentSettings.CurrentGame);
                     _logger.Here().Information($"Saving pack file container '{packDescription}' as '{saveDialogResult.FilePath}'");
-                    packFileService.SavePackContainer(container, saveDialogResult.FilePath, false, gameInformation);
+                    packFileService.SavePackContainer(container, saveDialogResult.FilePath, false);
                     (_node as RootTreeNode)?.UnsavedChanges.ClearAll();
                     _logger.Here().Information($"Saved pack file container '{packDescription}' as '{saveDialogResult.FilePath}'");
                 }

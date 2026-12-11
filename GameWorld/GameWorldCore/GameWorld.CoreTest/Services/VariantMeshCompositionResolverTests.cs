@@ -1,11 +1,10 @@
-using GameWorld.Core.Services;
+﻿using GameWorld.Core.Services;
 using Moq;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.LodHeader;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
-using Shared.GameFormats.RigidModel.Types;
 using Shared.TestUtility;
 using Test.TestingUtility.TestUtility;
 
@@ -128,7 +127,7 @@ public class VariantMeshCompositionResolverTests
     [Test]
     public void ResolvesTrackedShieldVariantMeshDefinition()
     {
-        var packFileService = PackFileSerivceTestHelper.Create(_romePack);
+        var packFileService = PackFileServiceTestHelper.CreateFromFolder(_romePack);
         var definition = packFileService.FindFile(@"variantmeshes\_variantmodels\man\shield\celtic_oval_patterns.variantmeshdefinition");
         Assert.That(definition, Is.Not.Null);
 

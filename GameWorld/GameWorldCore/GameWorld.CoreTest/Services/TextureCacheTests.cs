@@ -8,6 +8,7 @@ using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
+using Shared.TestUtility;
 using Test.TestingUtility.Shared;
 
 namespace GameWorld.Core.Test.Services
@@ -42,8 +43,8 @@ namespace GameWorld.Core.Test.Services
                     onPackChanged?.Invoke(e);
             }));
 
-            _pfs = new PackFileService(globalHub.Object, Mock.Of<IMessageDialogs>());
-            _pack = _pfs.CreateNewPackFileContainer("mod", PackFileVersion.PFH5, PackFileCAType.MOD, true);
+            _pfs = PackFileServiceTestHelper.Create(globalHub.Object, messageDialogs: Mock.Of<IMessageDialogs>());
+            _pack = _pfs.CreateNewPackFileContainer("mod", PackFileCAType.MOD, true);
             _pfs.AddFilesToPack(_pack, [File("one", "a.dds"), File("two", "b.dds")]);
 
             _library = new ScopedResourceLibrary(new ResourceLibrary(_pfs), editorHub.Object, Mock.Of<IStandardDialogs>(), creator.Object);

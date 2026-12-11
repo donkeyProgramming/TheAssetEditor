@@ -41,17 +41,17 @@ namespace Test.TestingUtility.Shared
         /// <summary>Boots core, <paramref name="plugins"/> and the plugins their assemblies reference, such as
         /// Editors.Shared.Core's, so an editor's tests also show it doesn't need the other editors. The exe's own windows
         /// and commands aren't registered; Test.E2EVerification's AppTestRunner boots those too.</summary>
-        public AssetEditorTestRunner(IEnumerable<AssetEditorPlugin> plugins, GameTypeEnum gameEnum = GameTypeEnum.Warhammer3,
+        public AssetEditorTestRunner(IEnumerable<AssetEditorPlugin> plugins, Game game = Game.Warhammer3,
             bool forceValidateServiceScopes = true, Action<IServiceCollection>? configureServices = null)
         {
-            Boot(null, WithDependencies(plugins), gameEnum, forceValidateServiceScopes, configureServices: configureServices);
+            Boot(null, WithDependencies(plugins), game, forceValidateServiceScopes, configureServices: configureServices);
         }
 
         /// <summary>Boots core and all of <paramref name="host"/>, and the plugins in <paramref name="pluginSearchPaths"/>'
         /// folders.</summary>
-        protected AssetEditorTestRunner(HostSetup host, IReadOnlyList<string>? pluginSearchPaths, GameTypeEnum gameEnum, bool forceValidateServiceScopes)
+        protected AssetEditorTestRunner(HostSetup host, IReadOnlyList<string>? pluginSearchPaths, Game game, bool forceValidateServiceScopes)
         {
-            Boot(host, null, gameEnum, forceValidateServiceScopes, pluginSearchPaths);
+            Boot(host, null, game, forceValidateServiceScopes, pluginSearchPaths);
         }
 
         /// <summary><paramref name="plugins"/> in order, each after the plugins its assembly references, directly
@@ -86,7 +86,7 @@ namespace Test.TestingUtility.Shared
         }
 
         [MemberNotNull(nameof(_serviceProvider), nameof(PackFileService), nameof(CommandFactory), nameof(ScopeRepository), nameof(Keyboard))]
-        void Boot(HostSetup? host, IReadOnlyList<AssetEditorPlugin>? plugins, GameTypeEnum gameEnum, bool forceValidateServiceScopes,
+        void Boot(HostSetup? host, IReadOnlyList<AssetEditorPlugin>? plugins, Game game, bool forceValidateServiceScopes,
             IReadOnlyList<string>? pluginSearchPaths = null, Action<IServiceCollection>? configureServices = null)
         {
             var config = new DependencyInjectionConfig(host, false, plugins, pluginSearchPaths);
@@ -102,11 +102,11 @@ namespace Test.TestingUtility.Shared
                 throw new InvalidOperationException("Plugins failed to register: " + string.Join("; ", failed.Select(x => $"{x.Id}: {x.Message}")));
 
             var settings = ServiceProvider.GetRequiredService<ApplicationSettingsService>();
-            settings.CurrentSettings.CurrentGame = gameEnum;
+            settings.CurrentSettings.CurrentGame = game;
 
-            var game = ServiceProvider.GetRequiredService<IWpfGame>();
+            var wpfGame = ServiceProvider.GetRequiredService<IWpfGame>();
             var resourceLibrary = ServiceProvider.GetRequiredService<ResourceLibrary>();
-            resourceLibrary.Initialize(game.GraphicsDevice, game.Content);
+            resourceLibrary.Initialize(wpfGame.GraphicsDevice, wpfGame.Content);
 
             PackFileService = ServiceProvider.GetRequiredService<IPackFileService>();
             CommandFactory = ServiceProvider.GetRequiredService<IUiCommandFactory>();
@@ -123,13 +123,14 @@ namespace Test.TestingUtility.Shared
             AddContainer(container);
 
             if (createOutputPackFile)
-                return PackFileService.CreateNewPackFileContainer("TestOutput", PackFileVersion.PFH5, PackFileCAType.MOD, true);
+                return PackFileService.CreateNewPackFileContainer("TestOutput", PackFileCAType.MOD, true);
             return null;
         }
 
         public IPackFileContainer? CreateCaContainer()
         {
-            var caConainter = PackFileContainer.CreateCaPackFile("CA", @"c:\files\game\ca.pack");
+            var game = ServiceProvider.GetRequiredService<ApplicationSettingsService>().GameInformation.Game;
+            var caConainter = PackFileContainer.CreateCaPackFile("CA", game, @"c:\files\game\ca.pack");
             PackFileService.AddContainer(caConainter, false);
             return caConainter;
         }
@@ -158,13 +159,13 @@ namespace Test.TestingUtility.Shared
 
         public IPackFileContainer CreateOutputPack()
         {
-            return PackFileService.CreateNewPackFileContainer("TestOutput", PackFileVersion.PFH5, PackFileCAType.MOD, true);
+            return PackFileService.CreateNewPackFileContainer("TestOutput", PackFileCAType.MOD, true);
         }
 
 
         public IPackFileContainer CreateEmptyPackFile(string packFileName, bool setAsEditable)
         {
-            return PackFileService.CreateNewPackFileContainer(packFileName, PackFileVersion.PFH5, PackFileCAType.MOD, setAsEditable);
+            return PackFileService.CreateNewPackFileContainer(packFileName, PackFileCAType.MOD, setAsEditable);
         }
 
         public void Dispose()
@@ -179,7 +180,7 @@ namespace Test.TestingUtility.Shared
             Replace<IKeyboardComponent>(services, _ => new Mock<IKeyboardComponent>().Object);
             Replace<IMouseComponent>(services, _ => new Mock<IMouseComponent>().Object);
             Replace<IWindowsKeyboard>(services, _ => new TestKeyboard());
-            Replace<ISystemFolderContainerFactory>(services, _ => new FolderSnapshotContainerFactory());
+            Replace<ISystemFolderContainerFactory>(services, provider => new FolderSnapshotContainerFactory(provider.GetRequiredService<ApplicationSettingsService>()));
 
             Dialogs = new Mock<IStandardDialogs>();
             PackFileDialogs = new Mock<IPackFileDialogs>();

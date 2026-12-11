@@ -3,6 +3,8 @@ using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Settings;
+using Shared.TestUtility;
 using static Shared.CoreTest.PackFiles.Models.Containers.PackFileContainerTests_SaveSafety;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
@@ -11,7 +13,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
     [TestFixture]
     internal class PackFileContainerTests_Backup
     {
-        private static readonly GameInformation s_wh3 = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+        private static readonly GameInformation s_fixtureGame = PackFileServiceTestHelper.PackGame;
 
         private string _dir = null!;
         private string _packPath = null!;
@@ -39,10 +41,10 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
         private static void WritePack(string path, params (string Path, string Content)[] files)
         {
-            var pack = PackFileContainer.CreatePackFile("mymod", path, PackFileVersion.PFH5);
+            var pack = PackFileServiceTestHelper.CreatePackFile("mymod", path);
             foreach (var (filePath, content) in files)
                 pack.AddOrUpdateFile(filePath, PackFile.CreateFromASCII(Path.GetFileName(filePath), content));
-            pack.SaveToDisk(path, false, s_wh3);
+            pack.SaveToDisk(path, false, s_fixtureGame);
         }
 
         private static void Edit(PackFileContainer pack, string content) =>
@@ -60,7 +62,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var pack = LoadFromDisk(_packPath);
             Edit(pack, "first");
 
-            pack.SaveToDisk(_packPath, true, s_wh3);
+            pack.SaveToDisk(_packPath, true, s_fixtureGame);
 
             Assert.That(File.ReadAllBytes(_backupPath), Is.EqualTo(_original));
             Assert.That(ReadText(LoadFromDisk(_packPath), "text\\edit.txt"), Is.EqualTo("first"));
@@ -72,10 +74,10 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         {
             var pack = LoadFromDisk(_packPath);
             Edit(pack, "first");
-            pack.SaveToDisk(_packPath, true, s_wh3);
+            pack.SaveToDisk(_packPath, true, s_fixtureGame);
             Edit(pack, "second");
 
-            pack.SaveToDisk(_packPath, true, s_wh3);
+            pack.SaveToDisk(_packPath, true, s_fixtureGame);
 
             Assert.That(File.ReadAllBytes(_backupPath), Is.EqualTo(_original));
             Assert.That(ReadText(LoadFromDisk(_packPath), "text\\edit.txt"), Is.EqualTo("second"));
@@ -86,12 +88,12 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         {
             var first = LoadFromDisk(_packPath);
             Edit(first, "first session");
-            first.SaveToDisk(_packPath, true, s_wh3);
+            first.SaveToDisk(_packPath, true, s_fixtureGame);
             var afterFirstSession = File.ReadAllBytes(_packPath);
 
             var second = LoadFromDisk(_packPath);
             Edit(second, "second session");
-            second.SaveToDisk(_packPath, true, s_wh3);
+            second.SaveToDisk(_packPath, true, s_fixtureGame);
 
             Assert.That(File.ReadAllBytes(_backupPath), Is.EqualTo(afterFirstSession));
         }
@@ -101,7 +103,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         {
             var first = LoadFromDisk(_packPath);
             Edit(first, "first session");
-            first.SaveToDisk(_packPath, true, s_wh3);
+            first.SaveToDisk(_packPath, true, s_fixtureGame);
 
             var second = LoadFromDisk(_packPath);
             Edit(second, "never saved");
@@ -114,15 +116,15 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         {
             var pack = LoadFromDisk(_packPath);
             Edit(pack, "first");
-            pack.SaveToDisk(_packPath, true, s_wh3);
+            pack.SaveToDisk(_packPath, true, s_fixtureGame);
 
             WritePack(_packPath, ("db\\units_tables\\mymod", "RPFM EDIT"), ("text\\edit.txt", "first"));
             File.SetLastWriteTimeUtc(_packPath, DateTime.UtcNow.AddMinutes(1));
             var rpfmVersion = File.ReadAllBytes(_packPath);
-            pack.ReloadFromDisk();
+            pack.ReloadFromDisk(s_fixtureGame.Game);
             Edit(pack, "after reload");
 
-            pack.SaveToDisk(_packPath, true, s_wh3);
+            pack.SaveToDisk(_packPath, true, s_fixtureGame);
 
             Assert.That(File.ReadAllBytes(_backupPath), Is.EqualTo(rpfmVersion));
             var saved = LoadFromDisk(_packPath);
@@ -136,7 +138,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var pack = LoadFromDisk(_packPath);
             Edit(pack, "first");
 
-            pack.SaveToDisk(_packPath, false, s_wh3);
+            pack.SaveToDisk(_packPath, false, s_fixtureGame);
 
             Assert.That(File.Exists(_backupPath), Is.False);
         }
@@ -145,12 +147,12 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         public void NewPack_FirstSave_NothingToKeep()
         {
             var newPath = Path.Combine(_dir, "new.pack");
-            var pack = PackFileContainer.CreatePackFile("new", null, PackFileVersion.PFH5);
+            var pack = PackFileServiceTestHelper.CreatePackFile("new", null);
             Edit(pack, "first");
-            pack.SaveToDisk(newPath, true, s_wh3);
+            pack.SaveToDisk(newPath, true, s_fixtureGame);
             Edit(pack, "second");
 
-            pack.SaveToDisk(newPath, true, s_wh3);
+            pack.SaveToDisk(newPath, true, s_fixtureGame);
 
             Assert.That(File.Exists(SaveUtility.GetPackBackupPath(newPath)), Is.False);
         }
@@ -158,10 +160,10 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void NewPack_SavedOverAnExistingFile_KeepsThatFile()
         {
-            var pack = PackFileContainer.CreatePackFile("new", null, PackFileVersion.PFH5);
+            var pack = PackFileServiceTestHelper.CreatePackFile("new", null);
             Edit(pack, "new pack");
 
-            pack.SaveToDisk(_packPath, true, s_wh3);
+            pack.SaveToDisk(_packPath, true, s_fixtureGame);
 
             Assert.That(File.ReadAllBytes(_backupPath), Is.EqualTo(_original));
         }
@@ -175,7 +177,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             using (new FileStream(_backupPath, FileMode.Open, FileAccess.Read, FileShare.None))
             {
-                var e = Assert.Throws<PackBackupFailedException>(() => pack.SaveToDisk(_packPath, true, s_wh3));
+                var e = Assert.Throws<PackBackupFailedException>(() => pack.SaveToDisk(_packPath, true, s_fixtureGame));
                 Assert.That(e!.BackupPath, Is.EqualTo(_backupPath));
             }
 
@@ -183,7 +185,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             Assert.That(File.Exists(_packPath + "_temp"), Is.False);
             Assert.That(ReadText(pack, "db\\units_tables\\mymod"), Is.EqualTo("ORIGINAL"));
 
-            pack.SaveToDisk(_packPath, true, s_wh3);
+            pack.SaveToDisk(_packPath, true, s_fixtureGame);
             Assert.That(File.ReadAllBytes(_backupPath), Is.EqualTo(_original));
         }
 

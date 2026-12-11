@@ -3,6 +3,7 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
@@ -49,7 +50,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         {
             if (_containerType == typeof(CachedPackFileContainer))
             {
-                _container = CachedPackFileContainer.CreateFromFileList("TestCache", TestFiles, useInMemoryDb: true, systemFilePath: @"c:\game\data", sourcePackFilePath: @"c:\game\data\pack1.pack");
+                _container = CachedPackFileContainer.CreateFromFileList("TestCache", TestFiles, useInMemoryDb: true, systemFilePath: @"c:\game\data", sourcePackFilePath: @"c:\game\data\pack1.pack", game: PackFileServiceTestHelper.PackGame.Game);
             }
             else if (_containerType == typeof(SystemFolderContainer))
             {
@@ -66,12 +67,12 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                     File.WriteAllBytes(absolutePath, content);
                 }
 
-                _container = new SystemFolderContainer(_tempDir, new FileSystemAccess());
+                _container = PackFileServiceTestHelper.OpenProject(_tempDir, new FileSystemAccess());
             }
             else
             {
-                var parent = new PackedFileSourceParent { FilePath = @"c:\game\data\pack1.pack" };
-                var sourceContainer = PackFileContainer.CreateCaPackFile("TestCache", @"c:\game\data");
+                var parent = new PackedFileSourceParent { FilePath = @"c:\game\data\pack1.pack", Game = PackFileServiceTestHelper.PackGame.Game };
+                var sourceContainer = PackFileServiceTestHelper.CreateGamePack("TestCache", @"c:\game\data");
                 sourceContainer.SourcePackFilePaths.Add(@"c:\game\data\pack1.pack");
 
                 foreach (var file in TestFiles)

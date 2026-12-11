@@ -2,7 +2,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
-using Serilog;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
@@ -96,6 +95,9 @@ namespace GameWorld.Core.Services
         // Only reading and parsing the files happens in the background.
         void QueueContainerRefresh(IPackFileContainer packFileContainer)
         {
+            if (!_packFileService.GetActiveGamePackFileContainers().Contains(packFileContainer))
+                return;
+
             var animationFiles = FindAnimationFiles(packFileContainer);
             Enqueue(() =>
             {
@@ -146,7 +148,7 @@ namespace GameWorld.Core.Services
         void LoadAllContainersInBackground()
         {
             var stopwatch = Stopwatch.StartNew();
-            var containers = _packFileService.GetAllPackfileContainers();
+            var containers = _packFileService.GetActiveGamePackFileContainers();
             foreach (var container in containers)
             {
                 if (_isDisposed)

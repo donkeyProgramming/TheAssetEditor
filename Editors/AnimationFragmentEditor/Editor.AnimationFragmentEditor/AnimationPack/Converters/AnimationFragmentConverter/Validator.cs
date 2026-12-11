@@ -25,7 +25,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
                 if (item.Slot == null)
                     return ITextConverter.GenerateError(text, lastIndex, "No slot provided");
 
-                var slot = AnimationSlots.For(GameTypeEnum.Warhammer2).GetfromValue(item.Slot);
+                var slot = AnimationSlots.For(Game.Warhammer2).GetfromValue(item.Slot);
                 if (slot == null)
                     return ITextConverter.GenerateError(text, lastIndex, $"{item.Slot} is an invalid animation slot.");
 

@@ -24,12 +24,13 @@ using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
+using Shared.Core.Settings;
 using Shared.TestUtility;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
+using Shared.UiTest.BaseDialogs.PackFileTree.Utility;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
-using Shared.UiTest.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.UiTest.BaseDialogs.PackFileTree
 {
@@ -491,15 +492,14 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
 
             // Save to .pack
             var packPath = Path.Combine(_tempDir, "output.pack");
-            var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
-            _packFileService.SavePackContainer(_container, packPath, false, gameInfo);
+            _packFileService.SavePackContainer(_container, packPath, false);
 
             Assert.That(File.Exists(packPath), Is.True);
 
             // Load the saved pack and verify
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
-            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver());
+            var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver(), _container.PackFileSettings.Game);
 
             Assert.That(loaded.GetFileCount(), Is.EqualTo(3));
             Assert.That(loaded.FindFile(@"animations\idle.anim"), Is.Not.Null);
@@ -675,7 +675,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             SeedFile(@"placeholder.txt", "placeholder");
 
             // Build a source pack with one file
-            var source = PackFileContainer.CreatePackFile("source", "source.pack");
+            var source = PackFileServiceTestHelper.CreatePackFile("source", "source.pack");
             source.AddOrUpdateFile(@"scripts\copied.lua", new PackFile("copied.lua", new MemorySource("lua content"u8.ToArray())));
             _packFileService.AddContainer(source);
 
@@ -739,7 +739,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             _mockWatcher = new Mock<IFileSystemWatcher>();
             var fileSystemAccess = new FileSystemAccess();
 
-            _container = new SystemFolderContainer(_tempDir, fileSystemAccess, _mockWatcher.Object);
+            _container = new SystemFolderContainer(_tempDir, _runner.ServiceProvider.GetRequiredService<ApplicationSettingsService>().CurrentSettings.CurrentGame, fileSystemAccess, _mockWatcher.Object);
             _packFileService.AddContainer(_container);
             _packFileService.SetEditablePack(_container);
 
@@ -766,7 +766,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
 
                 var fileSystemAccess = new FileSystemAccess();
                 _mockWatcher = new Mock<IFileSystemWatcher>();
-                _container = new SystemFolderContainer(_tempDir, fileSystemAccess, _mockWatcher.Object);
+                _container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystemAccess, _mockWatcher.Object);
                 _packFileService.AddContainer(_container);
                 _packFileService.SetEditablePack(_container);
                 _rootNode = _viewModel.Files.First(x => x.Owner == _container);

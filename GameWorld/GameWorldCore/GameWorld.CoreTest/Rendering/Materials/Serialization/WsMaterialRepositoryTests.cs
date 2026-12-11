@@ -13,7 +13,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         public void AddMaterial_NotExising()
         {
             // Arrange 
-            var pfs = TestPackFileService.Create();
+            var pfs = PackFileServiceTestHelper.Create();
 
             var materialPath0 = "content/material0.xml.material";
             var materialContent0 = "PreContent0<name> customMaterialName </name>PostContent0";
@@ -31,7 +31,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         public void AddMaterial_ExistingButDifferent()
         {
             // Arrange 
-            var pfs = TestPackFileService.Create();
+            var pfs = PackFileServiceTestHelper.Create();
 
             var materialPath0 = "content/material0.xml.material";
             var materialContent0 = "PreContent0<name> customMaterialName </name>PostContent0";
@@ -53,7 +53,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         public void AddMaterial_ExistingAndEqualButDifferentName()
         {
             // Arrange 
-            var pfs = TestPackFileService.Create();
+            var pfs = PackFileServiceTestHelper.Create();
 
             var materialPath0 = "content/material0.xml.material";
             var materialContent0 = "PreContent0<name> customMaterialName </name>PostContent0";
@@ -75,7 +75,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         public void AddMaterial_ExistingAndEqualWithWhiteSpaceDiff()
         {
             // Arrange 
-            var pfs = TestPackFileService.Create();
+            var pfs = PackFileServiceTestHelper.Create();
 
             var materialPath0 = "content/material0.xml.material";
             var materialContent0 = "PreContent0<name> customMaterialName </name>PostContent0";
@@ -97,7 +97,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         public void AddMaterial_ExistingAndEqualWithCapitalization()
         {
             // Arrange 
-            var pfs = TestPackFileService.Create();
+            var pfs = PackFileServiceTestHelper.Create();
 
             var materialPath0 = "content/material0.xml.material";
             var materialContent0 = "PreContent0<name> customMaterialName </name>PostContent0";
@@ -119,7 +119,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         public void LoadExistingMaterials()
         {
             // Arrange 
-            var pfs = PackFileSerivceTestHelper.CreateFromFolder(GameTypeEnum.Warhammer3, "Data\\Karl_and_celestialgeneral_Pack");
+            var pfs = PackFileServiceTestHelper.CreateFromDataFolder("Data\\Karl_and_celestialgeneral_Pack");
 
              // Act
              var repo = new WsMaterialRepository(pfs);
@@ -134,7 +134,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         public void LoadExistingMaterials_AddComplexEqual()
         {
             // Arrange 
-            var pfs = PackFileSerivceTestHelper.CreateFromFolder(GameTypeEnum.Warhammer3, "Data\\Karl_and_celestialgeneral_Pack");
+            var pfs = PackFileServiceTestHelper.CreateFromDataFolder("Data\\Karl_and_celestialgeneral_Pack");
 
             var path = @"variantmeshes\wh_variantmodels\hu1\emp\emp_karl_franz\materials\emp_karl_franz_body_01_weighted2_alpha_off.xml.material";
             var content = PathHelper.GetFileContentAsString("Karl_and_celestialgeneral_Pack\\" + path);
@@ -155,7 +155,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         public void LoadExistingMaterials_AddDifferent()
         {
             // Arrange 
-            var pfs = PackFileSerivceTestHelper.CreateFromFolder(GameTypeEnum.Warhammer3, "Data\\Karl_and_celestialgeneral_Pack");
+            var pfs = PackFileServiceTestHelper.CreateFromDataFolder("Data\\Karl_and_celestialgeneral_Pack");
 
             var path = @"variantmeshes\wh_variantmodels\hu1\emp\emp_karl_franz\materials\emp_karl_franz_body_01_weighted2_alpha_off.xml.material";
             var content = PathHelper.GetFileContentAsString("Karl_and_celestialgeneral_Pack\\" + path) + "content is no longer equal";
@@ -176,7 +176,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         public void LoadExistingMaterials_AddDifferentOnlyInName()
         {
             // Arrange 
-            var pfs = PackFileSerivceTestHelper.CreateFromFolder(GameTypeEnum.Warhammer3, "Data\\Karl_and_celestialgeneral_Pack");
+            var pfs = PackFileServiceTestHelper.CreateFromDataFolder("Data\\Karl_and_celestialgeneral_Pack");
 
             var path = @"variantmeshes\wh_variantmodels\hu1\emp\emp_karl_franz\materials\emp_karl_franz_body_01_weighted2_alpha_off.xml.material";
             var content = PathHelper.GetFileContentAsString("Karl_and_celestialgeneral_Pack\\" + path);
@@ -199,9 +199,9 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         public void LoadExistingMaterials_SameContentInTwoPacks_UsesLastLoadedPack()
         {
             // Arrange
-            var pfs = TestPackFileService.Create();
-            var firstPack = pfs.CreateNewPackFileContainer("first", PackFileVersion.PFH5, PackFileCAType.RELEASE, false);
-            var lastPack = pfs.CreateNewPackFileContainer("last", PackFileVersion.PFH5, PackFileCAType.MOD, true);
+            var pfs = PackFileServiceTestHelper.Create();
+            var firstPack = pfs.CreateNewPackFileContainer("first", PackFileCAType.RELEASE, false);
+            var lastPack = pfs.CreateNewPackFileContainer("last", PackFileCAType.MOD, true);
             var content = "PreContent0<name> customMaterialName </name>PostContent0";
             pfs.AddFilesToPack(firstPack, [new NewPackFileEntry("first/materials", PackFile.CreateFromASCII("material0.xml.material", content))]);
             pfs.AddFilesToPack(lastPack, [new NewPackFileEntry("last/materials", PackFile.CreateFromASCII("material0.xml.material", content))]);
@@ -219,9 +219,9 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         public void LoadExistingMaterials_PathOverriddenByLaterPack_OldContentNotOffered()
         {
             // Arrange
-            var pfs = TestPackFileService.Create();
-            var firstPack = pfs.CreateNewPackFileContainer("first", PackFileVersion.PFH5, PackFileCAType.RELEASE, false);
-            var lastPack = pfs.CreateNewPackFileContainer("last", PackFileVersion.PFH5, PackFileCAType.MOD, true);
+            var pfs = PackFileServiceTestHelper.Create();
+            var firstPack = pfs.CreateNewPackFileContainer("first", PackFileCAType.RELEASE, false);
+            var lastPack = pfs.CreateNewPackFileContainer("last", PackFileCAType.MOD, true);
             var shadowedContent = "PreContent0<name> customMaterialName </name>PostContent0";
             pfs.AddFilesToPack(firstPack, [new NewPackFileEntry("content", PackFile.CreateFromASCII("material0.xml.material", shadowedContent))]);
             pfs.AddFilesToPack(lastPack, [new NewPackFileEntry("content", PackFile.CreateFromASCII("material0.xml.material", "PreContent1<name> customMaterialName </name>PostContent1"))]);
@@ -239,7 +239,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         public void AddMaterial_NameMissingFromFile()
         {
             // Arrange 
-            var pfs = TestPackFileService.Create();
+            var pfs = PackFileServiceTestHelper.Create();
 
             var materialPath0 = "content/material0.xml.material";
             var materialContent0 = "PreContent0<nothing> customMaterialName </name>PostContent0";

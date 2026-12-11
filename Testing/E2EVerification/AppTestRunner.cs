@@ -8,5 +8,5 @@ namespace E2EVerification
     /// <param name="pluginSearchPaths">Loads the plugins in these folders too, as the app does with
     /// %USERPROFILE%\AssetEditor\Plugins.</param>
     public sealed class AppTestRunner(IReadOnlyList<string>? pluginSearchPaths = null, bool forceValidateServiceScopes = true)
-        : AssetEditorTestRunner(AssetEditorHost.CreateSetup(), pluginSearchPaths, GameTypeEnum.Warhammer3, forceValidateServiceScopes);
+        : AssetEditorTestRunner(AssetEditorHost.CreateSetup(), pluginSearchPaths, Game.Warhammer3, forceValidateServiceScopes);
 }

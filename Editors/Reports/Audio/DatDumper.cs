@@ -71,7 +71,7 @@ namespace Editors.Reports.Audio
 
         private SoundDatFile LoadDatFile(PackFile datFile)
         {
-            if (_applicationSettingsService.CurrentSettings.CurrentGame == GameTypeEnum.Attila)
+            if (_applicationSettingsService.CurrentSettings.CurrentGame == Game.Attila)
                 return DatFileParser.Parse(datFile, true);
             else
                 return DatFileParser.Parse(datFile, false);

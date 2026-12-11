@@ -13,17 +13,6 @@ namespace Shared.CoreTest.Settings
             public string Name { get; set; } = "default";
         }
 
-        public class MigratingSettings : IMigratesRetiredSettings
-        {
-            public int OldValue { get; set; }
-
-            public void Migrate(RetiredSettingsFields retired)
-            {
-                if (retired.TryTake<int>("OldValue", out var value))
-                    OldValue = value;
-            }
-        }
-
         static ApplicationSettingsService Load(string json)
         {
             var service = new ApplicationSettingsService();
@@ -95,27 +84,6 @@ namespace Shared.CoreTest.Settings
         }
 
         [Test]
-        public void A_retired_field_is_migrated_once_and_then_dropped()
-        {
-            var service = Load("""{ "OldValue": 42 }""");
-
-            var settings = service.GetPluginSettings<MigratingSettings>("migrating");
-            var saved = Saved(service);
-
-            Assert.That(settings.OldValue, Is.EqualTo(42));
-            Assert.That(saved["OldValue"], Is.Null);
-            Assert.That(saved["Plugins"]!["migrating"]!["OldValue"]!.GetValue<int>(), Is.EqualTo(42));
-        }
-
-        [Test]
-        public void An_existing_section_is_not_migrated_again()
-        {
-            var service = Load("""{ "OldValue": 42, "Plugins": { "migrating": { "OldValue": 1 } } }""");
-
-            Assert.That(service.GetPluginSettings<MigratingSettings>("migrating").OldValue, Is.EqualTo(1));
-        }
-
-        [Test]
         public void AddSettings_makes_the_section_injectable()
         {
             var services = new ServiceCollection();
@@ -135,7 +103,7 @@ namespace Shared.CoreTest.Settings
             var registrar = new PluginRegistrar(new ServiceCollection(), "hello");
             registrar.AddSettings<HelloSettings>();
 
-            Assert.Throws<InvalidOperationException>(() => registrar.AddSettings<MigratingSettings>());
+            Assert.Throws<InvalidOperationException>(() => registrar.AddSettings<HelloSettings>());
         }
     }
 }

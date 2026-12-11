@@ -1,10 +1,12 @@
-using System.IO;
+﻿using System.IO;
 using System.Text;
 using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Settings;
+using Shared.TestUtility;
 using Shared.Ui.BaseDialogs.PackFileTree;
 
 namespace Shared.UiTest.BaseDialogs.PackFileTree
@@ -12,7 +14,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
     // A pack open in the tree is reloaded after another program (RPFM) saved it
     internal class PackFileBrowserReloadTests : PackFileTreeTestBase
     {
-        private static readonly GameInformation s_wh3 = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+        private static readonly GameInformation s_fixtureGame = PackFileServiceTestHelper.PackGame;
         private string _dir = null!;
         private string _packPath = null!;
 
@@ -34,10 +36,10 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
 
         private void WritePack(int version, params string[] names)
         {
-            var writer = PackFileContainer.CreatePackFile("mymod", _packPath, PackFileVersion.PFH5);
+            var writer = PackFileServiceTestHelper.CreatePackFile("mymod", _packPath);
             foreach (var name in names)
                 writer.AddOrUpdateFile(@"folder\" + name, PackFile.CreateFromASCII(name, name + version));
-            writer.SaveToDisk(_packPath, false, s_wh3);
+            writer.SaveToDisk(_packPath, false, s_fixtureGame);
             File.SetLastWriteTimeUtc(_packPath, DateTime.UtcNow.AddMinutes(version));
         }
 
@@ -46,7 +48,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             PackFileContainer pack;
             using (var stream = File.OpenRead(_packPath))
             using (var reader = new BinaryReader(stream, Encoding.ASCII))
-                pack = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver());
+                pack = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
             pack.TrackChangesOnDisk();
             return pack;
         }
