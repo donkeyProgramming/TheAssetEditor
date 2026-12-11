@@ -29,6 +29,8 @@ namespace AssetEditor
     public partial class App : Application, IAssetEditorMain
     {
         IServiceProvider? _serviceProvider;
+        bool _isMainWindowShown;
+        bool _hasStartupFailed;
 
         public IServiceProvider ServiceProvider 
         {
@@ -40,6 +42,20 @@ namespace AssetEditor
         }
 
         protected override void OnStartup(StartupEventArgs e)
+        {
+            try
+            {
+                Start(e);
+            }
+            catch
+            {
+                // DispatcherUnhandledExceptionHandler shows the error, and exits if there is no main window to go on with
+                _hasStartupFailed = _isMainWindowShown == false;
+                throw;
+            }
+        }
+
+        private void Start(StartupEventArgs e)
         {
             ApplicationStateRecorder.Initialize();
             PackFileLog.IsLoggingEnabled = false;
@@ -154,6 +170,7 @@ namespace AssetEditor
             mainWindow.DataContext = _serviceProvider.GetRequiredService<MainViewModel>();
             mainWindow.Closed += OnMainWindowClosed;
             mainWindow.Show();
+            _isMainWindowShown = true;
 
             // Ensure the window doesn't cover up the windows bar
             mainWindow.MaxHeight = SystemParameters.MaximizedPrimaryScreenHeight;
@@ -222,9 +239,9 @@ namespace AssetEditor
 
             args.Handled = true;
 
-            // Building the services failed, so there's no main window and nothing to recover. ShutdownMode is
-            // OnExplicitShutdown, so without this the process would stay running with no window.
-            if (_serviceProvider == null)
+            // Nothing opens the main window after that. ShutdownMode is OnExplicitShutdown, so without this the process
+            // would stay running with no window.
+            if (_hasStartupFailed)
                 Shutdown(1);
         }
     }
