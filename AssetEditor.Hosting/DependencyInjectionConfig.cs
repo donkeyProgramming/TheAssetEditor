@@ -6,6 +6,7 @@ using Shared.Core.Misc;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
+using Shared.EmbeddedResources;
 
 namespace AssetEditor.Hosting
 {
@@ -13,6 +14,7 @@ namespace AssetEditor.Hosting
     {
         private readonly DependencyContainer[] _coreContainers;
         private readonly HostSetup? _host;
+        private readonly bool _loadResources;
         private readonly IReadOnlyList<AssetEditorPlugin>? _plugins;
         private readonly IReadOnlyList<string> _pluginSearchPaths;
         private readonly IReadOnlySet<string> _disabledPlugins;
@@ -20,6 +22,7 @@ namespace AssetEditor.Hosting
         private PluginLoader? _loader;
 
         /// <param name="host">What the program adds. Null boots core and <paramref name="plugins"/> only.</param>
+        /// <param name="loadResources">Loads the shared icons and creates the application's folders</param>
         /// <param name="plugins">The built-in plugins to register, in order. Null registers every plugin of
         /// <paramref name="host"/>.</param>
         /// <param name="pluginSearchPaths">Where to look for plugins in folders (see <see cref="PluginDiscovery.Find"/>).
@@ -36,6 +39,7 @@ namespace AssetEditor.Hosting
                 throw new ArgumentException($"Without a host there are no built-in plugins to default to, so choose the {nameof(plugins)}.", nameof(plugins));
 
             _host = host;
+            _loadResources = loadResources;
             _plugins = plugins;
             _pluginSearchPaths = pluginSearchPaths ?? [];
             _disabledPlugins = disabledPlugins ?? new HashSet<string>();
@@ -45,7 +49,6 @@ namespace AssetEditor.Hosting
                 new Shared.Core.DependencyInjectionContainer(),
                 new Shared.Ui.DependencyInjectionContainer(),
                 new Shared.GameFormats.DependencyInjectionContainer(),
-                new Shared.EmbeddedResources.DependencyInjectionContainer(loadResources),
                 new GameWorld.Core.DependencyInjectionContainer(),
             ];
         }
@@ -95,6 +98,12 @@ namespace AssetEditor.Hosting
         private void ConfigureServices(IServiceCollection services, Action<IServiceCollection> replaceServices)
         {
             Logging.Configure(Serilog.Events.LogEventLevel.Information, DirectoryHelper.LogDirectory);
+
+            if (_loadResources)
+            {
+                IconLibrary.Load();
+                DirectoryHelper.EnsureCreated();
+            }
 
             foreach (var container in _coreContainers)
                 container.ConfigureServices(services);

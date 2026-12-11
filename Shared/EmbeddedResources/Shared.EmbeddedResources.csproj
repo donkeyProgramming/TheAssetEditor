@@ -2,6 +2,7 @@
 
   <PropertyGroup>
       <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
       <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
@@ -85,7 +86,6 @@
     <None Remove="Resources\Icons\Save.png" />
     <None Remove="Resources\Icons\Undo.png" />
     <None Remove="Resources\Icons\WordWrap.png" />
-    <None Remove="Resources\OptionalRadioButtonStyle.xaml" />
     <None Remove="Resources\WsModelTemplates\MaterialTemplate_pharaoh_default.xml" />
     <None Remove="Resources\WsModelTemplates\MaterialTemplate_wh2_default.xml" />
     <None Remove="Resources\WsModelTemplates\MaterialTemplate_wh3_default.xml" />
@@ -113,14 +113,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Page Include="Resources\OptionalRadioButtonStyle.xaml">
-      <SubType>Designer</SubType>
-      <Generator>MSBuild:Compile</Generator>
-    </Page>
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\SharedCore\Shared.Core\Shared.Core.csproj" />
+    <ProjectReference Include="..\Logging\Shared.Core.Logging\Shared.CoreLog.csproj" />
   </ItemGroup>
 
   <ItemGroup>
