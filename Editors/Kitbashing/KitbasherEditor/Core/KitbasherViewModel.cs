@@ -85,6 +85,9 @@ namespace Editors.KitbasherEditor.Core
             
             // Ensure all game components are added to the editor
             componentInserter.Execute();
+
+            // A tab opened from the Tools menu has no model, but its commands still need the scene's standard nodes
+            _kitbashSceneCreator.EnsureSceneNodes();
         }
 
         public void LoadFile(PackFile fileToLoad)
