@@ -92,16 +92,35 @@ namespace GameWorld.CoreTest.Rendering
             Assert.That(_host.Steps[frames], Is.EqualTo(TimeSpan.Zero), "the time spent hidden isn't added to the animations");
         }
 
+        [Test]
+        public void ClosingIt_FreesItsMultisampledBackBuffer()
+        {
+            Show();
+            Assert.That(_host.BackBuffer, Is.Not.Null);
+            if (_host.BackBuffer!.MultiSampleCount == 0)
+                Assert.Ignore("No multisampling here");
+
+            _host.Dispose();
+
+            Assert.That(_host.BackBuffer.IsDisposed, Is.True);
+        }
+
         sealed class TestHost(IGraphicsResourceCreator resources) : D3D11Host(resources)
         {
             public List<TimeSpan> Steps { get; } = [];
             public int Frames => Steps.Count;
+            public RenderTarget2D? BackBuffer { get; private set; }
 
             // With MSAA, as WpfGraphicsDeviceService asks for
             protected override void Initialize() =>
                 RecreateGraphicsDevice(new PresentationParameters { MultiSampleCount = WpfGraphicsDeviceService.MsaaSampleLimit, BackBufferWidth = 16, BackBufferHeight = 16 });
 
-            protected override void Render(GameTime time) => Steps.Add(time.ElapsedGameTime);
+            protected override void Render(GameTime time)
+            {
+                Steps.Add(time.ElapsedGameTime);
+                BackBuffer = (RenderTarget2D)GraphicsDevice.GetRenderTargets()[0].RenderTarget;
+            }
+
             protected override void Dispose(bool disposing) { }
         }
     }

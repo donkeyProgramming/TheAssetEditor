@@ -341,24 +341,9 @@ namespace GameWorld.Core.WpfWindow
         private void CreateBackBuffer()
         {
             _d3D11Image.SetBackBuffer(null);
-            if (_sharedRenderTarget != null)
-            {
-                // can't directly dispose rendertargets now since Monogame needs it for one more frame
-                // (when a rendertarget is swapped, monogame still uses the old one for one more frame)
-                // so queue dispose for later
-                _toBeDisposedNextFrame.Add(_sharedRenderTarget);
-            }
 
-            var sampleCount = 0;
-            if (_cachedRenderTarget != null)
-            {
-                // if there was a previous rendertarget, reuse its sample count
-                sampleCount = _cachedRenderTarget.MultiSampleCount;
-                // can't directly dispose rendertargets now since Monogame needs it for one more frame
-                // (when a rendertarget is swapped, monogame still uses the old one for one more frame)
-                // so queue dispose for later
-                _toBeDisposedNextFrame.Add(_cachedRenderTarget);
-            }
+            // if there was a previous rendertarget, reuse its sample count
+            var sampleCount = _cachedRenderTarget?.MultiSampleCount ?? 0;
 
             var width = (int)(Math.Max(ActualWidth, 1) * DpiScalingFactor);
             var height = (int)(Math.Max(ActualHeight, 1) * DpiScalingFactor);
@@ -377,8 +362,16 @@ namespace GameWorld.Core.WpfWindow
             var height = pp.BackBufferHeight;
             var ms = pp.MultiSampleCount;
 
-                _sharedRenderTarget = _graphicsResourceCreator.CreateRenderTarget2D(width, height, false, SurfaceFormat.Bgr32,
-                    DepthFormat.Depth24Stencil8, 0, RenderTargetUsage.DiscardContents, true);
+            // can't directly dispose rendertargets now since Monogame needs it for one more frame
+            // (when a rendertarget is swapped, monogame still uses the old one for one more frame)
+            // so queue dispose for later
+            if (_sharedRenderTarget != null)
+                _toBeDisposedNextFrame.Add(_sharedRenderTarget);
+            if (_cachedRenderTarget != null)
+                _toBeDisposedNextFrame.Add(_cachedRenderTarget);
+
+            _sharedRenderTarget = _graphicsResourceCreator.CreateRenderTarget2D(width, height, false, SurfaceFormat.Bgr32,
+                DepthFormat.Depth24Stencil8, 0, RenderTargetUsage.DiscardContents, true);
             _sharedRenderTarget.Name = "sharedRenderTarget";
             _d3D11Image.SetBackBuffer(_sharedRenderTarget);
 
@@ -587,17 +580,10 @@ namespace GameWorld.Core.WpfWindow
             }
             if (_cachedRenderTarget != null)
             {
-                if (_cachedRenderTarget.MultiSampleCount > 0 && UseASingleSharedGraphicsDevice)
-                {
-                    // TODO: this is a memoryleak, the code is intentional because Dispose actually crashes Monogame when using a shared graphicsdevice and disposing MSAA enabled rendertargets
-                    // at the very latest this will happen on window close, for SPA this is fine as the process will shut down
-                    // but if your editor has multiple windows (or tabs) that can be created/closed multiple times this will slowly increase memory usage..
-                    _graphicsResourceCreator.RemoveTracking(_cachedRenderTarget);
-                }
-                else
-                {
-                    _graphicsResourceCreator.DisposeTracked(_cachedRenderTarget);
-                }
+                // The last frame left it as the shared device's render target. Another view sets its own before it draws.
+                if (GraphicsDevice?.IsDisposed == false && GraphicsDevice.GetRenderTargets().Any(x => x.RenderTarget == _cachedRenderTarget))
+                    GraphicsDevice.SetRenderTarget(null);
+                _graphicsResourceCreator.DisposeTracked(_cachedRenderTarget);
                 _cachedRenderTarget = null;
             }
         }
