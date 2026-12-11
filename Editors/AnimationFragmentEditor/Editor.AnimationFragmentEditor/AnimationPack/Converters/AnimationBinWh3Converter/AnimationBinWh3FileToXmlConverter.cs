@@ -9,7 +9,6 @@ using Shared.GameFormats.AnimationMeta.Definitions;
 using Shared.GameFormats.AnimationMeta.Parsing;
 using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3;
-using Shared.Ui.Editors.TextEditor;
 
 namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinWh3Converter
 {

@@ -3,7 +3,7 @@ using System.Diagnostics;
 using Microsoft.Xna.Framework;
 using Shared.Core.Misc;
 
-namespace Shared.Ui.Editors.BoneMapping
+namespace Editors.Shared.Core.Editors.BoneMapping
 {
     [DebuggerDisplay("AnimatedBone - {Name} -> {MappedBoneName}")]
     public class AnimatedBone : NotifyPropertyChangedImpl

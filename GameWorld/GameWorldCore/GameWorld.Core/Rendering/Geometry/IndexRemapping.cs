@@ -1,4 +1,4 @@
-﻿namespace Shared.Ui.Editors.BoneMapping
+﻿namespace GameWorld.Core.Rendering.Geometry
 {
     public class IndexRemapping
     {

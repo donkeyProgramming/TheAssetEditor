@@ -2,9 +2,9 @@
 using System.Windows;
 using System.Xml;
 using System.Xml.Serialization;
+using Editors.Shared.Core.Editors.TextEditor;
 using Shared.Core.ErrorHandling.Exceptions;
 using Shared.Core.PackFiles;
-using Shared.Ui.Editors.TextEditor;
 
 namespace Editors.Shared.Core.Editors.TextEditor
 {

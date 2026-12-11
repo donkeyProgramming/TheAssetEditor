@@ -1,9 +1,9 @@
 ﻿using CommonControls.BaseDialogs.ErrorListDialog;
+using Editors.Shared.Core.Editors.TextEditor;
 using GameWorld.Core.Services;
 using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles;
 using Shared.GameFormats.AnimationPack;
-using Shared.Ui.Editors.TextEditor;
 
 namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFragmentConverter
 {

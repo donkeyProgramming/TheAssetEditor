@@ -1,4 +1,5 @@
-﻿using GameWorld.Core.Animation;
+﻿using Editors.Shared.Core.Editors.BoneMapping;
+using GameWorld.Core.Animation;
 using GameWorld.Core.Commands;
 using GameWorld.Core.Commands.Object;
 using GameWorld.Core.Components;
@@ -9,7 +10,6 @@ using Shared.Core.Misc;
 using Shared.Core.Services;
 using Shared.GameFormats.Animation;
 using Shared.Ui.BaseDialogs.MathViews;
-using Shared.Ui.Editors.BoneMapping;
 
 namespace Editors.KitbasherEditor.ChildEditors.MeshFitter
 {

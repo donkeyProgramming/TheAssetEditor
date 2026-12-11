@@ -6,7 +6,7 @@ using Shared.Core.Misc;
 using Shared.Core.Services;
 using Shared.Ui.Common;
 
-namespace Shared.Ui.Editors.BoneMapping
+namespace Editors.Shared.Core.Editors.BoneMapping
 {
     public class BoneMappingViewModel : NotifyPropertyChangedImpl
     {

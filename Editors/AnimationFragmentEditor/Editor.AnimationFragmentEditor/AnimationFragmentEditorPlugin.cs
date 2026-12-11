@@ -1,14 +1,13 @@
 ﻿using CommonControls.Editors.AnimationBatchExporter;
 using CommonControls.Editors.AnimationPack;
-using CommonControls.Editors.TextEditor;
 using Editors.AnimationFragmentEditor.AnimationFilePreviewEditor;
 using Editors.AnimationFragmentEditor.AnimationPack.Commands;
 using Editors.AnimationFragmentEditor.Reports;
+using Editors.Shared.Core.Editors.TextEditor;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
-using Shared.Ui.Editors.TextEditor;
 
 [assembly: AssetEditorPlugin(typeof(Editors.AnimationFragmentEditor.AnimationFragmentEditorPlugin))]
 

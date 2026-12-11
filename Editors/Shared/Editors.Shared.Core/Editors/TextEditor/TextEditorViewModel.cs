@@ -1,6 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Input;
-using CommonControls.Editors.TextEditor;
+using Editors.Shared.Core.Editors.TextEditor;
 using CommunityToolkit.Mvvm.Input;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
@@ -9,7 +9,7 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.ToolCreation;
 
-namespace Shared.Ui.Editors.TextEditor
+namespace Editors.Shared.Core.Editors.TextEditor
 {
     public interface ITextEditorViewModel
     {

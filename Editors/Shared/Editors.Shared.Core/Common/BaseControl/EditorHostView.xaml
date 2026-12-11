@@ -1,10 +1,10 @@
-﻿<UserControl x:Class="AnimationEditor.Common.BaseControl.EditorHostView"
+﻿<UserControl x:Class="Editors.Shared.Core.Common.BaseControl.EditorHostView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:referencemodel="clr-namespace:AnimationEditor.Common.ReferenceModel" 
-             xmlns:animationplayer="clr-namespace:AnimationEditor.Common.AnimationPlayer" 
+             xmlns:referencemodel="clr-namespace:Editors.Shared.Core.Common.ReferenceModel" 
+             xmlns:animationplayer="clr-namespace:Editors.Shared.Core.Common.AnimationPlayer" 
              xmlns:basecontrol="clr-namespace:Editors.Shared.Core.Common.BaseControl"
              xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"
              mc:Ignorable="d" >

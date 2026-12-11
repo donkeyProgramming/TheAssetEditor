@@ -1,7 +1,7 @@
 ﻿using System.Xml.Serialization;
 using Shared.Core.PackFiles;
 
-namespace Shared.Ui.Editors.TextEditor
+namespace Editors.Shared.Core.Editors.TextEditor
 {
     public interface ITextConverter
     {

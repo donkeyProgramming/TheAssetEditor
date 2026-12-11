@@ -2,7 +2,7 @@
 using System.Windows;
 using Microsoft.Xaml.Behaviors;
 
-namespace Shared.Ui.Editors.TextEditor
+namespace Editors.Shared.Core.Editors.TextEditor
 {
     public sealed class AvalonEditBehaviour : Behavior<ICSharpCode.AvalonEdit.TextEditor>
     {

@@ -1,5 +1,5 @@
 ﻿using Editors.Shared.Core.Common;
-using Shared.Ui.Editors.BoneMapping;
+using Editors.Shared.Core.Editors.BoneMapping;
 
 namespace Editors.AnimatioReTarget.Editor.BoneHandling
 {

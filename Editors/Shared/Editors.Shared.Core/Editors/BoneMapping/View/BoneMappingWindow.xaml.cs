@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Windows;
-using Shared.Ui.Editors.BoneMapping;
+using Editors.Shared.Core.Editors.BoneMapping;
 
-namespace CommonControls.Editors.BoneMapping.View
+namespace Editors.Shared.Core.Editors.BoneMapping.View
 {
     /// <summary>
     /// Interaction logic for BoneMappingWindow.xaml

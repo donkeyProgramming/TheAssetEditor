@@ -2,7 +2,7 @@
 using System.Windows.Data;
 using System.Windows.Media;
 
-namespace Shared.Ui.Editors.BoneMapping
+namespace Editors.Shared.Core.Editors.BoneMapping
 {
     public class BoneNodeValueConverter : IValueConverter
     {

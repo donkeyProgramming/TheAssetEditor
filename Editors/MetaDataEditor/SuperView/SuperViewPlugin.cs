@@ -1,6 +1,6 @@
 using Editors.SuperView.Editing;
 using Editors.SuperView.Visualisation;
-using AnimationEditor.Common.BaseControl;
+using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.Plugins;

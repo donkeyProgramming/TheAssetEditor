@@ -10,7 +10,7 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
-using Shared.Ui.Editors.TextEditor;
+using Editors.Shared.Core.Editors.TextEditor;
 using Test.TestingUtility.Shared;
 
 namespace Test.Editors.Shared.Core

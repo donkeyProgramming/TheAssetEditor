@@ -1,9 +1,9 @@
-﻿using AnimationEditor.Common.BaseControl;
-using Editors.AnimatioReTarget.Editor;
+﻿using Editors.AnimatioReTarget.Editor;
 using Editors.AnimatioReTarget.Editor.BoneHandling;
 using Editors.AnimatioReTarget.Editor.BoneHandling.Presentation;
 using Editors.AnimatioReTarget.Editor.Saving;
 using Editors.AnimatioReTarget.Editor.Settings;
+using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.Plugins;

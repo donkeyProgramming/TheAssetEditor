@@ -1,8 +1,8 @@
-﻿using GameWorld.Core.Commands;
+﻿using Editors.Shared.Core.Editors.BoneMapping;
+using GameWorld.Core.Commands;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.Events;
 using Shared.Core.Services;
-using Shared.Ui.Editors.BoneMapping;
 
 namespace Editors.KitbasherEditor.ChildEditors.ReRiggingTool
 {

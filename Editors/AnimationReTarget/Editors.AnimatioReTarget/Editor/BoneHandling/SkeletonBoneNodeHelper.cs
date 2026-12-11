@@ -1,6 +1,6 @@
 ﻿using System.Collections.ObjectModel;
+using Editors.Shared.Core.Editors.BoneMapping;
 using Shared.GameFormats.Animation;
-using Shared.Ui.Editors.BoneMapping;
 
 namespace Editors.AnimatioReTarget.Editor.BoneHandling
 {

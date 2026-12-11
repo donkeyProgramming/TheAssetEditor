@@ -1,5 +1,5 @@
 ﻿using System.Windows;
-using Shared.Ui.Editors.BoneMapping;
+using Editors.Shared.Core.Editors.BoneMapping;
 using WindowHandling;
 
 namespace Editors.AnimatioReTarget.Editor.BoneHandling.Presentation

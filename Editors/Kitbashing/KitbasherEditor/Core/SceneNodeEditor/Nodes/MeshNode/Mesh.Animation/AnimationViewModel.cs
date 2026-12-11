@@ -1,11 +1,11 @@
 ﻿using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Editors.KitbasherEditor.Core;
+using Editors.Shared.Core.Editors.BoneMapping;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
 using GameWorld.Core.Utility;
 using Shared.Ui.Common;
-using Shared.Ui.Editors.BoneMapping;
 
 namespace Editors.KitbasherEditor.ViewModels.SceneExplorer.Nodes.Rmv2
 {

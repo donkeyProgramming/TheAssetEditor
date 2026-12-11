@@ -2,7 +2,7 @@
 using System.Text;
 using Shared.Core.PackFiles;
 
-namespace Shared.Ui.Editors.TextEditor
+namespace Editors.Shared.Core.Editors.TextEditor
 {
     public class DefaultTextConverter : ITextConverter
     {

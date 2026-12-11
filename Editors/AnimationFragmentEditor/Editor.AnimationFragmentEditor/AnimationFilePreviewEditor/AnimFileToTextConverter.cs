@@ -1,9 +1,9 @@
 ﻿using System.Text;
 using System.Windows;
+using Editors.Shared.Core.Editors.TextEditor;
 using Shared.ByteParsing;
 using Shared.Core.PackFiles;
 using Shared.GameFormats.Animation;
-using Shared.Ui.Editors.TextEditor;
 
 namespace Editors.AnimationFragmentEditor.AnimationFilePreviewEditor
 {

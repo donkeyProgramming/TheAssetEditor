@@ -2,7 +2,6 @@
 using GameWorld.Core.Services;
 using Microsoft.Xna.Framework;
 using Shared.GameFormats.RigidModel;
-using Shared.Ui.Editors.BoneMapping;
 
 namespace GameWorld.Core.Rendering.Geometry
 {

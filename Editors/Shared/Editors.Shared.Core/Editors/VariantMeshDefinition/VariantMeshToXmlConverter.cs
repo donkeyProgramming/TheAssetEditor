@@ -1,10 +1,10 @@
 ﻿using System.Text;
 using System.Windows;
 using System.Xml;
+using Editors.Shared.Core.Editors.TextEditor;
 using Shared.Core.ErrorHandling.Exceptions;
 using Shared.Core.PackFiles;
 using Shared.GameFormats.Vmd;
-using Shared.Ui.Editors.TextEditor;
 using static Shared.GameFormats.Vmd.VariantMeshDefinition;
 
 namespace Editors.Shared.Core.Editors.VariantMeshDefinition

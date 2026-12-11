@@ -1,6 +1,7 @@
 using System.Text;
 using AssetEditor.Services;
 using Editors.Shared.Core;
+using Editors.Shared.Core.Editors.TextEditor;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Commands;
 using Shared.Core.Events;
@@ -9,7 +10,6 @@ using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.ToolCreation;
-using Shared.Ui.Editors.TextEditor;
 using Test.TestingUtility.Shared;
 
 namespace Test.Editors.Shared.Core

@@ -1,6 +1,6 @@
 ﻿using System.Windows.Controls;
 
-namespace AnimationEditor.Common.BaseControl
+namespace Editors.Shared.Core.Common.BaseControl
 {
     /// <summary>
     /// Interaction logic for MainPropCreatorView.xaml

@@ -1,9 +1,9 @@
-﻿using AnimationEditor.Common.BaseControl;
-using CommonControls.Editors.BoneMapping.View;
-using CommonControls.Editors.TextEditor;
-using Editors.Shared.Core.Common;
+﻿using Editors.Shared.Core.Common;
 using Editors.Shared.Core.Common.AnimationPlayer;
 using Editors.Shared.Core.Common.BaseControl;
+using Editors.Shared.Core.Editors.BoneMapping;
+using Editors.Shared.Core.Editors.BoneMapping.View;
+using Editors.Shared.Core.Editors.TextEditor;
 using Editors.Shared.Core.Editors.VariantMeshDefinition;
 using Editors.Shared.Core.ImportExport;
 using Editors.Shared.Core.ImportExport.Exporting;
@@ -12,8 +12,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
-using Shared.Ui.Editors.BoneMapping;
-using Shared.Ui.Editors.TextEditor;
 
 [assembly: AssetEditorPlugin(typeof(Editors.Shared.Core.SharedEditorsPlugin))]
 

@@ -1,5 +1,5 @@
-﻿using AnimationEditor.Common.BaseControl;
-using Editor.VisualSkeletonEditor.SkeletonEditor;
+﻿using Editor.VisualSkeletonEditor.SkeletonEditor;
+using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.Plugins;

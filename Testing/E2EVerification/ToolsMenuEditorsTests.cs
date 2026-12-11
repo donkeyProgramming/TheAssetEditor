@@ -6,6 +6,7 @@ using Editors.AnimationMeta;
 using Editors.AnimationMeta.Presentation;
 using Editors.KitbasherEditor;
 using Editors.Shared.Core;
+using Editors.Shared.Core.Editors.TextEditor;
 using Editors.Twui;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
@@ -15,7 +16,6 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Shared.GameFormats.AnimationPack;
-using Shared.Ui.Editors.TextEditor;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
 
