@@ -3,13 +3,15 @@ using GameWorld.Core.WpfWindow.Events;
 using Microsoft.Xna.Framework.Graphics;
 using Shared.Core.Events;
 using Shared.Core.PackFiles.Events;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 
 namespace GameWorld.Core.Services
 {
     public interface IScopedResourceLibrary
     {
-        Texture2D? ForceLoadImage(string imagePath, out ImageInformation imageInformation);
+        /// <summary>The given file itself, uncached; a path could belong to several packs.</summary>
+        Texture2D? ForceLoadImage(PackFile image, out ImageInformation imageInformation);
         Effect GetStaticEffect(ShaderTypes type);
         Texture2D? LoadTexture(string fileName, bool forceRefreshTexture = false, bool fromFile = false);
         /// <summary>One array texture with a slice per file, at most 1024 wide. Null when none of the files can be loaded.</summary>
@@ -36,7 +38,7 @@ namespace GameWorld.Core.Services
             _eventHub.Register<PackFileContainerManipulationEvent>(this, x => ClearTextureCache());
         }
 
-        public Texture2D? ForceLoadImage(string imagePath, out ImageInformation imageInformation) => _resourceLibrary.ForceLoadImage(imagePath, out imageInformation, _graphicsResourceCreator);
+        public Texture2D? ForceLoadImage(PackFile image, out ImageInformation imageInformation) => _resourceLibrary.ForceLoadImage(image, out imageInformation, _graphicsResourceCreator);
 
         public Texture2D? LoadTexture(string fileName, bool forceRefreshTexture = false, bool fromFile = false)
         {

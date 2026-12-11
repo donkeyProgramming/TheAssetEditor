@@ -2,6 +2,7 @@
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
 
 namespace GameWorld.Core.Services
 {
@@ -120,9 +121,9 @@ namespace GameWorld.Core.Services
             _isInitialized = false;
         }
 
-        public Texture2D ForceLoadImage(string imagePath, out ImageInformation imageInformation, IGraphicsResourceCreator graphicsResourceCreator = null)
+        public Texture2D ForceLoadImage(PackFile image, out ImageInformation imageInformation, IGraphicsResourceCreator graphicsResourceCreator = null)
         {
-            return ImageLoader.ForceLoadImage(imagePath, _pfs, _graphicsDevice, out imageInformation, false, graphicsResourceCreator);
+            return ImageLoader.LoadTextureAsTexture2d(image, _graphicsDevice, out imageInformation, graphicsResourceCreator);
         }
 
         public Texture2D LoadTexture(string fileName, bool forceRefreshTexture = false, bool fromFile = false, IGraphicsResourceCreator graphicsResourceCreator = null)

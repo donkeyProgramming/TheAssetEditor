@@ -55,7 +55,7 @@ namespace Editors.TextureEditor.ViewModels
             var viewModel = new TexturePreviewViewModel();
             viewModel.ImagePath.Value = _pfs.GetFullPath(_packFile);
 
-            _textureBuilder.Build(viewModel, _pfs.GetFullPath(_packFile));
+            _textureBuilder.Build(viewModel, _packFile);
             ViewModel = viewModel;
         }
 
