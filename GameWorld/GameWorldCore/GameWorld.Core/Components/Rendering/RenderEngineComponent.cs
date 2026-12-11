@@ -133,7 +133,17 @@ namespace GameWorld.Core.Components.Rendering
             _renderItems[id].Add(item);
         }
 
-        internal Func<VertexPositionColor[]?>? GetModelOverlayLines { get; set; }
+        private readonly CallbackRegistry<Func<VertexPositionColor[]?>> _modelOverlayLines = new();
+
+        internal IDisposable RegisterModelOverlayLines(Func<VertexPositionColor[]?> provider) =>
+            _modelOverlayLines.Register(provider);
+
+        internal IEnumerable<VertexPositionColor[]> GetModelOverlayLineGroups()
+        {
+            foreach (var provider in _modelOverlayLines.GetCallbacks())
+                if (provider() is { Length: >= 2 } lines)
+                    yield return lines;
+        }
 
         public void AddRenderLines(VertexPositionColor[] lineVertices)
         {
@@ -358,23 +368,8 @@ namespace GameWorld.Core.Components.Rendering
                     item.Draw(device, commonShaderParameters, renderingTechnique);
             }
 
-            if (drawOverlays && renderingTechnique == RenderingTechnique.Normal &&
-                GetModelOverlayLines?.Invoke() is { Length: > 0 } modelLines)
-            {
-                var depth = device.DepthStencilState;
-                var rasterizer = device.RasterizerState;
-                try
-                {
-                    device.DepthStencilState = DepthStencilState.DepthRead;
-                    device.RasterizerState = _rasterStates[RasterizerStateEnum.SelectedFaces];
-                    DrawLineList(device, commonShaderParameters, modelLines);
-                }
-                finally
-                {
-                    device.DepthStencilState = depth;
-                    device.RasterizerState = rasterizer;
-                }
-            }
+            if (drawOverlays && renderingTechnique == RenderingTechnique.Normal)
+                DrawModelOverlayLines(device, commonShaderParameters);
 
             // Particles: after everything solid, in both passes so what lies over 1 blooms, reading depth without writing it,
             // both faces; each item sets its blend.
@@ -393,6 +388,28 @@ namespace GameWorld.Core.Components.Rendering
                 device.DepthStencilState = DepthStencilState.Default;
             }
 
+        }
+
+        private void DrawModelOverlayLines(GraphicsDevice device, CommonShaderParameters parameters)
+        {
+            using var groups = GetModelOverlayLineGroups().GetEnumerator();
+            if (!groups.MoveNext())
+                return;
+
+            var depth = device.DepthStencilState;
+            var rasterizer = device.RasterizerState;
+            try
+            {
+                device.DepthStencilState = DepthStencilState.DepthRead;
+                device.RasterizerState = _rasterStates[RasterizerStateEnum.SelectedFaces];
+                do { DrawLineList(device, parameters, groups.Current); }
+                while (groups.MoveNext());
+            }
+            finally
+            {
+                device.DepthStencilState = depth;
+                device.RasterizerState = rasterizer;
+            }
         }
 
         private void DrawLineList(GraphicsDevice device, CommonShaderParameters parameters, VertexPositionColor[] lines)

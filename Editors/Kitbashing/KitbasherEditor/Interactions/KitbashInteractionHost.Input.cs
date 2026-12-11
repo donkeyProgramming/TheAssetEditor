@@ -39,9 +39,15 @@ namespace Editors.KitbasherEditor.Interactions
             if (key.IsPressed && key.Key == Keys.Z && _lease == null && _context is { } context)
             {
                 if (key.Modifiers == ViewportModifiers.Control)
-                    return TryUndo(context);
+                {
+                    TryUndo(context);
+                    return true;
+                }
                 if (key.Modifiers == (ViewportModifiers.Control | ViewportModifiers.Shift))
-                    return TryRedo(context);
+                {
+                    TryRedo(context);
+                    return true;
+                }
             }
 
             return false;

@@ -38,6 +38,8 @@ namespace Editors.KitbasherEditor.Interactions
         private KitbashOverlayBuilder? _overlay;
         private KitbashOverlayRenderer? _renderer;
         private RenderEngineComponent? _renderEngine;
+        private IDisposable? _edgeSelectionRegistration;
+        private IDisposable? _modelOverlayRegistration;
         private GizmoComponent? _nativeGizmo;
         private bool _applyingSelection;
         private bool _refreshing;
@@ -87,11 +89,11 @@ namespace Editors.KitbasherEditor.Interactions
             if (_providers.Length == 0)
                 return;
 
-            _selection.RestoreEdgeSelection = RestoreEdgeSelection;
+            _edgeSelectionRegistration = _selection.RegisterEdgeSelectionRestorer(RestoreEdgeSelection);
             _renderEngine = _services.GetRequiredService<RenderEngineComponent>();
-            _renderEngine.GetModelOverlayLines = GetDepthTestedLines;
+            _modelOverlayRegistration = _renderEngine.RegisterModelOverlayLines(GetDepthTestedLines);
             _nativeGizmo = _services.GetRequiredService<GizmoComponent>();
-            _selection.BeforeSelectionChanged = OnSelectionChanged;
+            _selection.BeforeSelectionChanged += OnSelectionChanged;
             _events.Register<SceneObjectRemovedEvent>(this, OnMeshRemoved);
             if (_mouse != null)
                 _mouse.ModelCaptureLost += OnCaptureLost;
@@ -216,7 +218,6 @@ namespace Editors.KitbasherEditor.Interactions
             }
 
             CleanupSafely();
-            ClearEdgeTopology();
             SetWidget(null);
             if (_selection.GetState() is EdgeSelectionState edge)
                 ApplySelection(edge);
@@ -369,10 +370,9 @@ namespace Editors.KitbasherEditor.Interactions
             if (_providers.Length != 0)
             {
                 _events.UnRegister(this);
-                _selection.RestoreEdgeSelection = null;
-                _selection.BeforeSelectionChanged = null;
-                if (_renderEngine != null)
-                    _renderEngine.GetModelOverlayLines = null;
+                _edgeSelectionRegistration?.Dispose();
+                _selection.BeforeSelectionChanged -= OnSelectionChanged;
+                _modelOverlayRegistration?.Dispose();
                 if (_mouse != null)
                     _mouse.ModelCaptureLost -= OnCaptureLost;
                 if (_element != null)

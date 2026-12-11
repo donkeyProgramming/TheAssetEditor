@@ -4,6 +4,7 @@ namespace Shared.Core.Events
 {
     public record CommandStackChangedEvent(string HintText, bool IsMutation);
     public record CommandStackUndoEvent(string HintText);
+    public record CommandReplayFailedEvent(string Operation, string HintText, string Reason);
 
     /// <summary>A command whose committed result can be applied again after Undo.</summary>
     public interface IRedoableCommand : IAeUndoCommandCommand
@@ -17,6 +18,7 @@ namespace Shared.Core.Events
         private readonly Stack<IAeUndoCommandCommand> _commands = new Stack<IAeUndoCommandCommand>();
         private readonly Stack<IRedoableCommand> _redo = new();
         private readonly IEventHub _eventHub;
+        private bool _replaying;
 
         public CommandManager(IEventHub eventHub, IScopedLogger scopedLogger)
         {
@@ -28,6 +30,8 @@ namespace Shared.Core.Events
         {
             if (command == null)
                 throw new ArgumentNullException("Command is null");
+            if (_replaying)
+                throw new InvalidOperationException("Cannot execute a new command while replaying history.");
             _redo.Clear();
             if (isUndoable)
                 _commands.Push(command);
@@ -52,7 +56,7 @@ namespace Shared.Core.Events
         public bool TryRegisterApplied(IRedoableCommand command, bool hasChanges)
         {
             ArgumentNullException.ThrowIfNull(command);
-            if (!hasChanges)
+            if (!hasChanges || _replaying)
                 return false;
 
             _redo.Clear();
@@ -67,19 +71,8 @@ namespace Shared.Core.Events
 
         public bool TryRedo()
         {
-            if (!_redo.TryPeek(out var command))
+            if (_replaying || !_redo.TryPeek(out var command) || !TryReplay(command, "Redo", command.Redo))
                 return false;
-
-            try
-            {
-                command.Redo();
-            }
-            catch (Exception e)
-            {
-                _redo.Clear();
-                _logger.Here().Error($"Failed to redo command: {e}");
-                return false;
-            }
 
             _redo.Pop();
             _commands.Push(command);
@@ -87,28 +80,41 @@ namespace Shared.Core.Events
             return true;
         }
 
-        public void Undo()
-        {
-            if (CanUndo())
-            {
-                var command = _commands.Pop();
-                _logger.Here().Information($"Undoing {command.GetType().Name}");
-                try
-                {
-                    command.Undo();
-                    if (command is IRedoableCommand redoable)
-                        _redo.Push(redoable);
-                    else
-                        _redo.Clear();
-                }
-                catch (Exception e)
-                {
-                    _redo.Clear();
-                    _logger.Here().Error($"Failed to Undoing command : {e}");
-                }
+        public void Undo() => TryUndo();
 
-                var undoText = GetUndoHint();
-                _eventHub.Publish(new CommandStackUndoEvent(undoText));
+        public bool TryUndo()
+        {
+            if (_replaying || !_commands.TryPeek(out var command) || !TryReplay(command, "Undo", command.Undo))
+                return false;
+
+            _commands.Pop();
+            if (command is IRedoableCommand redoable)
+                _redo.Push(redoable);
+            else
+                _redo.Clear();
+
+            _eventHub.Publish(new CommandStackUndoEvent(GetUndoHint()));
+            return true;
+        }
+
+        private bool TryReplay(IAeUndoCommandCommand command, string operation, Action replay)
+        {
+            _logger.Here().Information("{Operation} {Command}", operation, command.GetType().Name);
+            _replaying = true;
+            try
+            {
+                replay();
+                return true;
+            }
+            catch (Exception e)
+            {
+                _logger.Here().Error(e, "{Operation} failed for {Command}", operation, command.HintText);
+                _eventHub.Publish(new CommandReplayFailedEvent(operation, command.HintText, e.Message));
+                return false;
+            }
+            finally
+            {
+                _replaying = false;
             }
         }
 

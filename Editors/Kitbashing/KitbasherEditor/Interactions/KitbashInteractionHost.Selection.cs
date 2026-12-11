@@ -1,5 +1,6 @@
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;
+using GameWorld.Core.Rendering.Geometry;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
 using Microsoft.Xna.Framework;
@@ -63,13 +64,8 @@ namespace Editors.KitbasherEditor.Interactions
             return RegisterSelection(before, after, "Kitbash selection mode");
         }
 
-        internal bool TryUndo(KitbashInteractionContext context)
-        {
-            if (!IsCurrent(context) || _transform != null || _selectionSession != null || !_commands.CanUndo())
-                return false;
-            _commands.Undo();
-            return true;
-        }
+        internal bool TryUndo(KitbashInteractionContext context) =>
+            IsCurrent(context) && _transform == null && _selectionSession == null && _commands.TryUndo();
 
         internal bool TryRedo(KitbashInteractionContext context) =>
             IsCurrent(context) && _transform == null && _selectionSession == null && _commands.TryRedo();
@@ -106,15 +102,28 @@ namespace Editors.KitbasherEditor.Interactions
         internal bool TryGetMeshPose(Rmv2MeshNode? mesh, out KitbashMeshPose pose)
         {
             pose = null!;
-            if (mesh == null || !IsAttached(mesh) || mesh.Geometry == null)
+            if (!TryGetMeshPoseSource(mesh, out var source, out var geometry))
                 return false;
-            var source = new ViewportSelectionBounds.MeshPose(mesh, SceneManager.GetRenderWorldMatrix(mesh));
-            var geometry = mesh.Geometry;
+
             var vertices = new Vector3[geometry.VertexCount()];
             for (var i = 0; i < vertices.Length; i++)
                 vertices[i] = source.GetProjectedWorldVertex(i);
-            pose = new KitbashMeshPose(source.World, vertices, (ushort[])geometry.IndexArray.Clone(),
-                EdgeSelectionState.GetTopology(geometry).Distinct().ToArray());
+            var topology = GetEdgeTopology(geometry);
+            pose = new KitbashMeshPose(source.World, vertices, topology.Indices, topology.Edges);
+            return true;
+        }
+
+        private bool TryGetMeshPoseSource(Rmv2MeshNode? mesh, out ViewportSelectionBounds.MeshPose pose, out MeshObject geometry)
+        {
+            if (mesh?.Geometry is not { } source || !IsAttached(mesh))
+            {
+                pose = default;
+                geometry = null!;
+                return false;
+            }
+
+            pose = new ViewportSelectionBounds.MeshPose(mesh, SceneManager.GetRenderWorldMatrix(mesh));
+            geometry = source;
             return true;
         }
 

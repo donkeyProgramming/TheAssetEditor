@@ -68,6 +68,41 @@ namespace Shared.CoreTest.Events
             });
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void FailedReplayPreservesBothStacksAndPublishesOnlyFailure(bool undo)
+        {
+            var events = new Mock<IEventHub>();
+            var manager = new CommandManager(events.Object, new ScopedLogger(new ScopeToken()));
+            var first = new RedoCommand { Value = 1 };
+            var second = new RedoCommand { Value = 1 };
+            manager.TryRegisterApplied(first, hasChanges: true);
+            manager.TryRegisterApplied(second, hasChanges: true);
+            Assert.That(manager.TryUndo(), Is.True);
+            events.Invocations.Clear();
+
+            first.FailUndo = undo;
+            second.FailRedo = !undo;
+            Assert.That(undo ? manager.TryUndo() : manager.TryRedo(), Is.False);
+            Assert.That(manager.CanUndo(), Is.True);
+            Assert.That(manager.CanRedo, Is.True);
+            Assert.That(first.Value, Is.EqualTo(1));
+            Assert.That(second.Value, Is.Zero);
+            events.Verify(hub => hub.Publish(It.IsAny<CommandStackChangedEvent>()), Times.Never);
+            events.Verify(hub => hub.Publish(It.IsAny<CommandStackUndoEvent>()), Times.Never);
+            events.Verify(hub => hub.Publish(new CommandReplayFailedEvent(undo ? "Undo" : "Redo", first.HintText, "Replay blocked")),
+                Times.Once);
+
+            first.FailUndo = false;
+            second.FailRedo = false;
+            Assert.That(manager.TryUndo(), Is.True);
+            Assert.That(first.Value, Is.Zero);
+            Assert.That(manager.TryRedo(), Is.True);
+            Assert.That(first.Value, Is.EqualTo(1));
+            Assert.That(manager.TryRedo(), Is.True);
+            Assert.That(second.Value, Is.EqualTo(1));
+        }
+
         private class LegacyCommand : IAeUndoCommandCommand
         {
             public string HintText => "Change";
@@ -81,8 +116,22 @@ namespace Shared.CoreTest.Events
         private sealed class RedoCommand : LegacyCommand, IRedoableCommand
         {
             public int Value { get; set; }
-            public override void Undo() => Value = 0;
-            public void Redo() => Value = 1;
+            public bool FailUndo { get; set; }
+            public bool FailRedo { get; set; }
+
+            public override void Undo()
+            {
+                if (FailUndo)
+                    throw new InvalidOperationException("Replay blocked");
+                Value = 0;
+            }
+
+            public void Redo()
+            {
+                if (FailRedo)
+                    throw new InvalidOperationException("Replay blocked");
+                Value = 1;
+            }
         }
     }
 }

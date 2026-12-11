@@ -74,33 +74,43 @@ namespace Editors.KitbasherEditor.Interactions
             foreach (var mesh in _scene.GetEnumeratorConditional(node => node is Rmv2MeshNode).OfType<Rmv2MeshNode>())
             {
                 if (!IsVisible(mesh) || (query.XRay && mode != GeometrySelectionMode.Object && !ReferenceEquals(mesh, target)) ||
-                    !TryGetMeshPose(mesh, out var pose))
+                    !TryGetMeshPoseSource(mesh, out var pose, out var geometry))
                     continue;
 
-                var clips = new Vector4[pose.WorldVertices.Count];
-                var vertices = new Vector3?[pose.WorldVertices.Count];
+                var clips = new Vector4[geometry.VertexCount()];
+                var vertices = new Vector3?[clips.Length];
                 for (var i = 0; i < vertices.Length; i++)
                 {
-                    clips[i] = Vector4.Transform(new Vector4(pose.WorldVertices[i], 1), matrix);
+                    clips[i] = Vector4.Transform(new Vector4(pose.GetProjectedWorldVertex(i), 1), matrix);
                     if (KitbashProjection.TryProject(clips[i], metrics.LogicalSize, out var screen))
                         vertices[i] = screen;
                 }
-                projected.Add(new ProjectedMesh(mesh, pose, clips, vertices, metrics.LogicalSize));
+                projected.Add(new ProjectedMesh(mesh, geometry.IndexArray, clips, vertices, metrics.LogicalSize));
             }
 
-            var depth = new SelectionDepthGrid(metrics.LogicalSize);
-            if (!query.XRay)
+            var depth = query.XRay ? null : new SelectionDepthGrid(metrics.LogicalSize, projected.Sum(mesh => (long)mesh.Indices.Length / 3));
+            var frontFaces = new List<(int Offset, ScreenTriangle Triangle)>();
+            if (depth != null)
             {
                 foreach (var mesh in projected)
-                    foreach (var (_, triangle) in mesh.Triangles())
-                        if (triangle.IsFrontFacing)
-                            depth.Add(triangle);
+                {
+                    var collectFaces = mode != GeometrySelectionMode.Object && ReferenceEquals(mesh.Mesh, target);
+                    foreach (var face in mesh.Triangles())
+                    {
+                        if (!face.Triangle.IsFrontFacing)
+                            continue;
+                        depth.Add(face.Triangle);
+                        if (collectFaces)
+                            frontFaces.Add(face);
+                    }
+                }
             }
 
             var through = query.XRay;
             var point = query.Start;
             var single = query.Shape == KitbashSelectionShape.Point;
-            bool Visible(Vector3 hit) => depth.WithinViewport(XY(hit)) && (through || depth.IsVisible(hit));
+            bool Visible(Vector3 hit) => hit.X >= 0 && hit.Y >= 0 && hit.X <= metrics.LogicalSize.X && hit.Y <= metrics.LogicalSize.Y &&
+                (depth == null || depth.IsVisible(hit));
             float Score(Vector3 hit) => Vector2.DistanceSquared(point, XY(hit));
 
             if (mode == GeometrySelectionMode.Object)
@@ -117,10 +127,10 @@ namespace Editors.KitbasherEditor.Interactions
             if (candidate == null)
                 return false;
             var meshList = new[] { candidate.Mesh };
-            var frontFaces = candidate.Triangles().Where(item => through || item.Triangle.IsFrontFacing).ToArray();
             if (mode == GeometrySelectionMode.Face)
             {
-                var hits = frontFaces.SelectMany(item => region.TriangleHits(item.Triangle).Where(Visible)
+                var faces = through ? candidate.Triangles() : frontFaces;
+                var hits = faces.SelectMany(item => region.TriangleHits(item.Triangle).Where(Visible)
                     .Select(hit => (item.Offset, Hit: hit)));
                 var picked = single ? hits.OrderBy(item => item.Hit.Z).Take(1) : hits;
                 draft = new KitbashSelectionDraft(mode, meshList, picked.Select(item => item.Offset).Distinct().ToArray());
@@ -129,8 +139,7 @@ namespace Editors.KitbasherEditor.Interactions
 
             if (mode == GeometrySelectionMode.Vertex)
             {
-                var indices = through ? Enumerable.Range(0, candidate.Vertices.Length) : frontFaces
-                    .SelectMany(item => candidate.Pose.Indices.Skip(item.Offset).Take(3).Select(index => (int)index)).Distinct();
+                var indices = through ? Enumerable.Range(0, candidate.Vertices.Length) : candidate.FrontVertices(frontFaces);
                 var hits = indices.Where(index => candidate.Vertices[index] is { } hit && region.Contains(XY(hit)) && Visible(hit));
                 if (single)
                     hits = hits.OrderBy(index => Score(candidate.Vertices[index]!.Value)).ThenBy(index => candidate.Vertices[index]!.Value.Z).Take(1);
@@ -138,7 +147,8 @@ namespace Editors.KitbasherEditor.Interactions
                 return true;
             }
 
-            var topology = through ? candidate.Pose.Edges : frontFaces.SelectMany(item => candidate.EdgesAt(item.Offset)).Distinct();
+            var topology = through ? GetEdgeTopology(candidate.Mesh.Geometry).Edges :
+                frontFaces.SelectMany(item => candidate.EdgesAt(item.Offset)).Distinct();
             IEnumerable<(MeshEdge Edge, Vector3 Hit)> EdgeHits(MeshEdge item)
             {
                 if (KitbashProjection.TryProjectSegment(candidate.Clips[item.MinVertexIndex], candidate.Clips[item.MaxVertexIndex],
@@ -154,61 +164,101 @@ namespace Editors.KitbasherEditor.Interactions
             return true;
         }
 
-        private sealed record ProjectedMesh(Rmv2MeshNode Mesh, KitbashMeshPose Pose, Vector4[] Clips,
+        private sealed record ProjectedMesh(Rmv2MeshNode Mesh, ushort[] Indices, Vector4[] Clips,
             Vector3?[] Vertices, Vector2 LogicalSize)
         {
             internal IEnumerable<(int Offset, ScreenTriangle Triangle)> Triangles()
             {
-                for (var i = 0; i + 2 < Pose.Indices.Count; i += 3)
+                for (var i = 0; i + 2 < Indices.Length; i += 3)
                 {
-                    var a = Pose.Indices[i];
-                    var b = Pose.Indices[i + 1];
-                    var c = Pose.Indices[i + 2];
+                    var a = Indices[i];
+                    var b = Indices[i + 1];
+                    var c = Indices[i + 2];
                     if (a >= Clips.Length || b >= Clips.Length || c >= Clips.Length)
                         continue;
-                    foreach (var triangle in KitbashProjection.ProjectTriangle(Clips[a], Clips[b], Clips[c], LogicalSize))
-                        yield return (i, triangle);
+                    if (Vertices[a] is { } first && Vertices[b] is { } second && Vertices[c] is { } third)
+                        yield return (i, new ScreenTriangle(first, second, third));
+                    else
+                        foreach (var triangle in KitbashProjection.ProjectTriangle(Clips[a], Clips[b], Clips[c], LogicalSize))
+                            yield return (i, triangle);
+                }
+            }
+
+            internal IEnumerable<int> FrontVertices(List<(int Offset, ScreenTriangle Triangle)> frontFaces)
+            {
+                var seen = new bool[Vertices.Length];
+                foreach (var face in frontFaces)
+                {
+                    for (var i = face.Offset; i < face.Offset + 3; i++)
+                    {
+                        var vertex = Indices[i];
+                        if (!seen[vertex])
+                        {
+                            seen[vertex] = true;
+                            yield return vertex;
+                        }
+                    }
                 }
             }
 
             internal IEnumerable<MeshEdge> EdgesAt(int offset)
             {
-                var a = Pose.Indices[offset];
-                var b = Pose.Indices[offset + 1];
-                var c = Pose.Indices[offset + 2];
+                var a = Indices[offset];
+                var b = Indices[offset + 1];
+                var c = Indices[offset + 2];
                 yield return new MeshEdge(a, b);
                 yield return new MeshEdge(b, c);
                 yield return new MeshEdge(c, a);
             }
         }
 
-        private sealed class SelectionDepthGrid(Vector2 size)
+        private sealed class SelectionDepthGrid
         {
-            private const int CellsPerAxis = 32;
-            private readonly List<ScreenTriangle>?[] _cells = new List<ScreenTriangle>[CellsPerAxis * CellsPerAxis];
+            private readonly Vector2 _size;
+            private readonly int _cellsPerAxis;
+            private readonly List<int>?[] _cells;
+            private readonly List<ScreenTriangle> _triangles = [];
 
-            internal bool WithinViewport(Vector2 point) =>
-                point.X >= 0 && point.Y >= 0 && point.X <= size.X && point.Y <= size.Y;
+            internal SelectionDepthGrid(Vector2 size, long triangleCount)
+            {
+                _size = size;
+                _cellsPerAxis = triangleCount <= 8192 ? 32 : triangleCount <= 65536 ? 64 : 128;
+                _cells = new List<int>[_cellsPerAxis * _cellsPerAxis];
+            }
 
-            private static int Cell(float position, float extent) =>
-                (int)(Math.Clamp(position / extent, 0, 1) * (CellsPerAxis - 1));
+            private int Cell(float position, float extent) =>
+                Math.Min(_cellsPerAxis - 1, (int)(Math.Clamp(position / extent, 0, 1) * _cellsPerAxis));
 
             internal void Add(ScreenTriangle triangle)
             {
                 var minimum = XY(Vector3.Min(triangle.A, Vector3.Min(triangle.B, triangle.C)));
                 var maximum = XY(Vector3.Max(triangle.A, Vector3.Max(triangle.B, triangle.C)));
-                if (maximum.X < 0 || maximum.Y < 0 || minimum.X > size.X || minimum.Y > size.Y)
+                // Keep the edge tolerance of the exact depth test across cell boundaries.
+                var padding = (maximum - minimum) * (2 * ScreenTriangle.DepthTolerance);
+                minimum -= padding;
+                maximum += padding;
+                if (maximum.X < 0 || maximum.Y < 0 || minimum.X > _size.X || minimum.Y > _size.Y)
                     return;
 
-                for (var y = Cell(minimum.Y, size.Y); y <= Cell(maximum.Y, size.Y); y++)
-                    for (var x = Cell(minimum.X, size.X); x <= Cell(maximum.X, size.X); x++)
-                        (_cells[y * CellsPerAxis + x] ??= []).Add(triangle);
+                var maxX = Cell(maximum.X, _size.X);
+                var maxY = Cell(maximum.Y, _size.Y);
+                var minX = Cell(minimum.X, _size.X);
+                var triangleIndex = _triangles.Count;
+                _triangles.Add(triangle);
+                for (var y = Cell(minimum.Y, _size.Y); y <= maxY; y++)
+                    for (var x = minX; x <= maxX; x++)
+                        (_cells[y * _cellsPerAxis + x] ??= []).Add(triangleIndex);
             }
 
             internal bool IsVisible(Vector3 hit)
             {
-                var cell = _cells[Cell(hit.Y, size.Y) * CellsPerAxis + Cell(hit.X, size.X)];
-                return cell == null || !cell.Any(triangle => triangle.TryDepth(XY(hit), out var depth) && depth < hit.Z - 2e-7f);
+                var cell = _cells[Cell(hit.Y, _size.Y) * _cellsPerAxis + Cell(hit.X, _size.X)];
+                if (cell == null)
+                    return true;
+                foreach (var index in cell)
+                    if (_triangles[index].TryDepth(XY(hit), out var depth) && depth < hit.Z - 2e-7f)
+                        return false;
+                return true;
             }
         }
 

@@ -229,7 +229,9 @@ suppresses native window-level `Q`, `W`, `E`, and `R` tool hotkeys throughout th
 editable combo boxes keep their own WPF input. Use the event's logical position and modifier snapshot,
 including modifiers already held when the viewport acquired focus. `Text` reports a WPF text commit.
 During a model pointer lease, `Ctrl+V` reads Unicode clipboard text once and delivers a `Paste` event.
-An unclaimed `Ctrl+Z` or `Ctrl+Shift+Z` tries the tab's undo or redo history.
+An unclaimed `Ctrl+Z` tries the tab's undo history. Kitbash has no native Redo button or global redo shortcut.
+With an interaction plugin active and keyboard focus on the 3D viewport, `Ctrl+Shift+Z` tries Kitbash redo
+when the plugin leaves the key unclaimed. Plugins can also call `context.TryRedo()` directly.
 
 Call `context.FocusViewport()` after a toolbar action or after a dropdown closes to return keyboard focus
 to the active Kitbash viewport. It returns whether keyboard focus was acquired. `Update` also supplies

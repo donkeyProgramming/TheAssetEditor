@@ -48,11 +48,14 @@ namespace Editors.KitbasherEditor.Interactions
     public sealed class KitbashMeshPose
     {
         internal KitbashMeshPose(Matrix world, Vector3[] vertices, ushort[] indices, MeshEdge[] edges)
+            : this(world, vertices, Array.AsReadOnly(indices), Array.AsReadOnly(edges)) { }
+
+        internal KitbashMeshPose(Matrix world, Vector3[] vertices, IReadOnlyList<ushort> indices, IReadOnlyList<MeshEdge> edges)
         {
             World = world;
             WorldVertices = Array.AsReadOnly(vertices);
-            Indices = Array.AsReadOnly(indices);
-            Edges = Array.AsReadOnly(edges);
+            Indices = indices;
+            Edges = edges;
         }
 
         public Matrix World { get; }

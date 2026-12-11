@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Rendering.Geometry;
@@ -10,10 +11,8 @@ namespace Editors.KitbasherEditor.Interactions
 {
     public sealed partial class KitbashInteractionHost
     {
-        private MeshObject? _edgeGeometry;
-        private ushort[] _edgeIndexSnapshot = [];
-        private int _edgeVertexCount;
-        private HashSet<MeshEdge> _edgeTopology = [];
+        private readonly ConditionalWeakTable<MeshObject, EdgeTopology> _edgeTopologies = new();
+        internal int EdgeTopologyBuildCount { get; private set; }
 
         private VertexPositionColor[]? GetDepthTestedLines() =>
             _overlay is { WorldLines.Count: > 0 } overlay && Metrics.IsValid ? overlay.WorldLines.ToArray() : null;
@@ -21,8 +20,6 @@ namespace Editors.KitbasherEditor.Interactions
         private void AppendSelectionHighlight(KitbashOverlayBuilder overlay)
         {
             var state = _selection.GetState();
-            if (state is not EdgeSelectionState)
-                ClearEdgeTopology();
             if ((state is not EdgeSelectionState && (state.SelectionCount() == 0 || overlay.ThroughSelectionColor == null)) ||
                 state.GetSingleSelectedObject() is not Rmv2MeshNode { Geometry: not null } mesh ||
                 !IsAttached(mesh) || !IsVisible(mesh))
@@ -62,7 +59,7 @@ namespace Editors.KitbasherEditor.Interactions
         {
             var geometry = selection.RenderObject.Geometry;
             var topology = GetEdgeTopology(geometry);
-            if (topology.Count == 0)
+            if (topology.Edges.Count == 0)
                 return;
 
             var world = new Vector3[geometry.VertexCount()];
@@ -71,12 +68,12 @@ namespace Editors.KitbasherEditor.Interactions
 
             var throughGeometry = overlay.ThroughSelectionColor.HasValue;
             var baseColor = throughGeometry ? new Color(105, 110, 120, 120) : new Color(82, 87, 94);
-            foreach (var edge in topology)
+            foreach (var edge in topology.Edges)
                 overlay.AddWorldLine(world[edge.MinVertexIndex], world[edge.MaxVertexIndex], baseColor, throughGeometry);
 
             foreach (var edge in selection.SelectedEdges)
             {
-                if (topology.Contains(edge))
+                if (topology.EdgeSet.Contains(edge))
                 {
                     var color = edge == selection.ActiveEdge ? Color.Lerp(selectionColor, Color.Gold, 0.5f) : selectionColor;
                     overlay.AddWorldLine(world[edge.MinVertexIndex], world[edge.MaxVertexIndex], color, throughGeometry);
@@ -84,28 +81,29 @@ namespace Editors.KitbasherEditor.Interactions
             }
         }
 
-        private HashSet<MeshEdge> GetEdgeTopology(MeshObject geometry)
+        private EdgeTopology GetEdgeTopology(MeshObject geometry)
         {
-            if (!ReferenceEquals(_edgeGeometry, geometry) || _edgeVertexCount != geometry.VertexCount() ||
-                !geometry.IndexArray.AsSpan().SequenceEqual(_edgeIndexSnapshot))
+            var signature = KitbashTopologySignature.Capture(geometry.VertexCount(), geometry.IndexArray);
+            if (_edgeTopologies.TryGetValue(geometry, out var cached) && cached.Signature == signature)
+                return cached;
+
+            var edgeSet = new HashSet<MeshEdge>();
+            var edges = new List<MeshEdge>();
+            foreach (var edge in EdgeSelectionState.GetTopology(geometry))
             {
-                _edgeGeometry = geometry;
-                _edgeVertexCount = geometry.VertexCount();
-                _edgeIndexSnapshot = (ushort[])geometry.IndexArray.Clone();
-                _edgeTopology = EdgeSelectionState.GetTopology(geometry).ToHashSet();
+                if (edgeSet.Add(edge))
+                    edges.Add(edge);
             }
 
-            return _edgeTopology;
+            var topology = new EdgeTopology(signature, Array.AsReadOnly((ushort[])geometry.IndexArray.Clone()),
+                edges.AsReadOnly(), edgeSet);
+            _edgeTopologies.Remove(geometry);
+            _edgeTopologies.Add(geometry, topology);
+            EdgeTopologyBuildCount++;
+            return topology;
         }
 
-        private void ClearEdgeTopology()
-        {
-            if (_edgeGeometry == null)
-                return;
-
-            _edgeGeometry = null;
-            _edgeIndexSnapshot = [];
-            _edgeTopology = [];
-        }
+        private sealed record EdgeTopology(KitbashTopologySignature Signature, IReadOnlyList<ushort> Indices,
+            IReadOnlyList<MeshEdge> Edges, HashSet<MeshEdge> EdgeSet);
     }
 }

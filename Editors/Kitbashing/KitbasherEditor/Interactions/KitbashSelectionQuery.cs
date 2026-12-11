@@ -191,6 +191,7 @@ namespace Editors.KitbasherEditor.Interactions
 
         internal readonly record struct ScreenTriangle(Vector3 A, Vector3 B, Vector3 C)
         {
+            internal const float DepthTolerance = 1e-5f;
             internal bool IsFrontFacing => Cross(XY(B - A), XY(C - A)) > 0;
 
             internal bool TryDepth(Vector2 point, out float depth)
@@ -205,8 +206,7 @@ namespace Editors.KitbasherEditor.Interactions
 
                 var b = Cross(ap, ac) / area;
                 var c = Cross(ab, ap) / area;
-                const float tolerance = 1e-5f;
-                if (b < -tolerance || c < -tolerance || b + c > 1 + tolerance)
+                if (b < -DepthTolerance || c < -DepthTolerance || b + c > 1 + DepthTolerance)
                     return false;
                 depth = A.Z + b * (B.Z - A.Z) + c * (C.Z - A.Z);
                 return true;

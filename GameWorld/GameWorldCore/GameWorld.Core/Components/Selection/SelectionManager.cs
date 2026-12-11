@@ -75,8 +75,19 @@ namespace GameWorld.Core.Components.Selection
             base.Initialize();
         }
 
-        internal Func<EdgeSelectionState, ISelectionState>? RestoreEdgeSelection { get; set; }
-        internal Action? BeforeSelectionChanged { get; set; }
+        private readonly CallbackRegistry<Func<EdgeSelectionState, ISelectionState?>> _edgeSelectionRestorers = new();
+        internal event Action? BeforeSelectionChanged;
+
+        internal IDisposable RegisterEdgeSelectionRestorer(Func<EdgeSelectionState, ISelectionState?> restorer) =>
+            _edgeSelectionRestorers.Register(restorer);
+
+        private ISelectionState RestoreEdgeSelection(EdgeSelectionState state)
+        {
+            foreach (var restore in _edgeSelectionRestorers.GetCallbacks())
+                if (restore(state) is { } restored)
+                    return restored;
+            return state;
+        }
 
         public ISelectionState CreateSelectionSate(GeometrySelectionMode mode, ISelectable selectedObj, bool sendEvent = true)
         {
@@ -111,12 +122,11 @@ namespace GameWorld.Core.Components.Selection
             if (state == null)
                 return;
 
+            var restored = state is EdgeSelectionState edge ? RestoreEdgeSelection(edge) : state;
             if (_currentState != null)
                 _currentState.SelectionChanged -= SelectionManager_SelectionChanged;
 
-            _currentState = state is EdgeSelectionState edge
-                ? RestoreEdgeSelection?.Invoke(edge) ?? edge
-                : state;
+            _currentState = restored;
             _currentState.SelectionChanged += SelectionManager_SelectionChanged;
             SelectionManager_SelectionChanged(_currentState, true);
         }

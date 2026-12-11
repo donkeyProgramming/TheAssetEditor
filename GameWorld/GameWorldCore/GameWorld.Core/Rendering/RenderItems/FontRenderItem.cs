@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Runtime.CompilerServices;
+using System.Text;
 using GameWorld.Core.Components.Rendering;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -7,6 +8,7 @@ namespace GameWorld.Core.Rendering.RenderItems
 {
     internal class FontRenderItem : IRenderItem
     {
+        private static readonly ConditionalWeakTable<SpriteFont, HashSet<char>> SupportedCharacters = new();
         private readonly RenderEngineComponent _renderEngineComponent;
         private readonly string _text;
         private readonly Vector2 _position;
@@ -28,7 +30,7 @@ namespace GameWorld.Core.Rendering.RenderItems
 
         internal static string GetSupportedText(SpriteFont font, string text)
         {
-            var characters = font.Characters;
+            var characters = SupportedCharacters.GetValue(font, static current => new HashSet<char>(current.Characters));
             StringBuilder? safeText = null;
             char? replacement = null;
             for (var i = 0; i < text.Length; i++)

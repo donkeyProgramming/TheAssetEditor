@@ -347,8 +347,13 @@ namespace E2EVerification
             mesh.Position = new Vector3(4, 0, 0);
             selection.SetState(new EdgeSelectionState(mesh));
             _main.ThroughGeometry = throughGeometry;
+            var context = _main.Contexts.Single();
+            var initialBuilds = host.EdgeTopologyBuildCount;
+            Assert.That(context.TryGetMeshPose(mesh, out _), Is.True);
+            Assert.That(host.EdgeTopologyBuildCount, Is.EqualTo(initialBuilds + 1));
 
             host.UpdateInteractionFrame(new GameTime(), hoverPosition: null);
+            Assert.That(host.EdgeTopologyBuildCount, Is.EqualTo(initialBuilds + 1));
 
             var overlay = _main.LastOverlay!;
             var lines = throughGeometry ? overlay.ForegroundLines : overlay.WorldLines;
@@ -364,6 +369,7 @@ namespace E2EVerification
             // The mesh keeps its indices array when a caller edits it in place.
             mesh.Geometry.IndexArray[5] = 0;
             host.UpdateInteractionFrame(new GameTime(), hoverPosition: null);
+            Assert.That(host.EdgeTopologyBuildCount, Is.EqualTo(initialBuilds + 2));
             overlay = _main.LastOverlay!;
             Assert.That(throughGeometry ? overlay.ForegroundLines : overlay.WorldLines, Has.Count.EqualTo(6));
         }
@@ -459,6 +465,30 @@ namespace E2EVerification
             render.Update(new GameTime());
             render.AddRenderItem(RenderBuckedId.Font, new FontRenderItem(render, input, Vector2.Zero, Color.White));
             Assert.DoesNotThrow(() => render.Render2DObjects(device, null!));
+        }
+
+        [Test]
+        public void TextFilteringCachesGlyphsPerFontAndPreservesLineBreaks()
+        {
+            var texture = Get<RenderEngineComponent>(Open()).DefaultFont.Texture;
+            var questionFont = CreateFont(['?', 'A'], null);
+            var spaceFont = CreateFont([' ', '!', 'A'], null);
+            var defaultFont = CreateFont(['A', 'B'], 'B');
+            const string input = "A!\r\n\U0001F4CC";
+
+            Assert.That(FontRenderItem.GetSupportedText(questionFont, input), Is.EqualTo("A?\r\n?"));
+            Assert.That(FontRenderItem.GetSupportedText(spaceFont, input), Is.EqualTo("A!\r\n "));
+            Assert.That(FontRenderItem.GetSupportedText(defaultFont, input), Is.EqualTo("AB\r\nB"));
+            defaultFont.DefaultCharacter = null;
+            Assert.That(FontRenderItem.GetSupportedText(defaultFont, input), Is.EqualTo("A\r\n"));
+            Assert.That(FontRenderItem.GetSupportedText(questionFont, input), Is.EqualTo("A?\r\n?"));
+
+            SpriteFont CreateFont(List<char> characters, char? fallback)
+            {
+                var bounds = characters.Select(_ => new Microsoft.Xna.Framework.Rectangle(0, 0, 1, 1)).ToList();
+                return new SpriteFont(texture, bounds, bounds, characters, 1, 0,
+                    characters.Select(_ => Vector3.UnitY).ToList(), fallback);
+            }
         }
 
         private Rmv2MeshNode AddTestMesh(IEditorInterface editor)

@@ -176,10 +176,15 @@ namespace Editors.KitbasherEditor.Interactions
                 return false;
             }
 
-            var baseline = _targets.Select(target => target.Baseline).ToArray();
-            var changed = baseline.Where((data, index) => !data.SameAs(_preview[index])).Any();
+            var changes = new List<TargetChange>();
+            for (var i = 0; i < _targets.Length; i++)
+            {
+                var change = TargetChange.Create(_targets[i], _preview[i]);
+                if (change != null)
+                    changes.Add(change);
+            }
             Finish();
-            return _commands.TryRegisterApplied(new TransformCommand(_hint, _targets, baseline, _preview, _isAttached), changed);
+            return changes.Count > 0 && _commands.TryRegisterApplied(new TransformCommand(_hint, changes.ToArray(), _isAttached), true);
         }
 
         public void Cancel()
@@ -333,20 +338,161 @@ namespace Editors.KitbasherEditor.Interactions
                 SameVertices(Vertices, other.Vertices) && Indices.AsSpan().SequenceEqual(other.Indices);
         }
 
-        private sealed class TransformCommand(string hint, Target[] targets, MeshData[] before, MeshData[] after,
+        private enum VertexField { Position, Normal, Tangent, BiNormal }
+
+        private readonly record struct VertexChange(int Index, VertexField Field, Vector3 Before, Vector3 After)
+        {
+            internal static bool SameValue(in Vector3 left, in Vector3 right) =>
+                MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(in left, 1))
+                    .SequenceEqual(MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(in right, 1)));
+
+            internal Vector3 Read(in VertexPositionNormalTextureCustom vertex) => Field switch
+            {
+                VertexField.Position => vertex.Position3(),
+                VertexField.Normal => vertex.Normal,
+                VertexField.Tangent => vertex.Tangent,
+                _ => vertex.BiNormal,
+            };
+
+            internal void Write(ref VertexPositionNormalTextureCustom vertex, bool undo)
+            {
+                var value = undo ? Before : After;
+                switch (Field)
+                {
+                    case VertexField.Position: vertex.Position = new Vector4(value, vertex.Position.W); break;
+                    case VertexField.Normal: vertex.Normal = value; break;
+                    case VertexField.Tangent: vertex.Tangent = value; break;
+                    case VertexField.BiNormal: vertex.BiNormal = value; break;
+                }
+            }
+        }
+
+        private sealed record WindingChange(ushort[] Before, ushort[] After);
+
+        private sealed record TargetChange(Rmv2MeshNode Mesh, MeshObject Geometry, KitbashTopologySignature Topology,
+            VertexChange[] Vertices, WindingChange? Winding)
+        {
+            internal static TargetChange? Create(Target target, MeshData after)
+            {
+                var before = target.Baseline;
+                var changes = new List<VertexChange>();
+                foreach (var (index, _, _) in target.Vertices)
+                {
+                    var original = before.Vertices[index];
+                    var result = after.Vertices[index];
+                    Add(index, VertexField.Position, original.Position3(), result.Position3());
+                    Add(index, VertexField.Normal, original.Normal, result.Normal);
+                    Add(index, VertexField.Tangent, original.Tangent, result.Tangent);
+                    Add(index, VertexField.BiNormal, original.BiNormal, result.BiNormal);
+                }
+
+                var winding = before.Indices.AsSpan().SequenceEqual(after.Indices) ? null : new WindingChange(before.Indices, after.Indices);
+                if (changes.Count == 0 && winding == null)
+                    return null;
+
+                var topology = KitbashTopologySignature.Capture(before.Vertices.Length, before.Indices);
+                return new(target.Mesh, target.Geometry, topology, changes.ToArray(), winding);
+
+                void Add(int index, VertexField field, Vector3 original, Vector3 result)
+                {
+                    if (!VertexChange.SameValue(original, result))
+                        changes.Add(new(index, field, original, result));
+                }
+            }
+
+            internal bool Matches(bool undo, Func<Rmv2MeshNode, bool> isAttached)
+            {
+                if (!Mesh.IsEditable || !Mesh.IsSelectable || !isAttached(Mesh) || !ReferenceEquals(Mesh.Geometry, Geometry) ||
+                    Geometry.VertexCount() != Topology.VertexCount)
+                    return false;
+
+                var indices = Geometry.IndexArray.AsSpan();
+                if (Winding is { } winding)
+                {
+                    if (!indices.SequenceEqual(undo ? winding.After : winding.Before))
+                        return false;
+                }
+                else if (KitbashTopologySignature.Capture(Geometry.VertexCount(), indices) != Topology)
+                    return false;
+
+                foreach (var change in Vertices)
+                    if (!VertexChange.SameValue(change.Read(Geometry.VertexArray[change.Index]), undo ? change.After : change.Before))
+                        return false;
+                return true;
+            }
+
+            internal void Write(bool undo)
+            {
+                foreach (var change in Vertices)
+                    change.Write(ref Geometry.VertexArray[change.Index], undo);
+                if (Winding is { } winding)
+                    (undo ? winding.Before : winding.After).AsSpan().CopyTo(Geometry.IndexArray);
+            }
+
+            internal void Refresh()
+            {
+                if (Vertices.Length != 0)
+                    Geometry.RebuildVertexBuffer();
+                if (Winding != null)
+                    Geometry.RebuildIndexBuffer();
+            }
+
+            internal void RecoverBuffers(List<Exception> errors)
+            {
+                if (Vertices.Length != 0)
+                {
+                    try { Geometry.RebuildVertexBuffer(); }
+                    catch (Exception error)
+                    {
+                        errors.Add(error);
+                        try { Geometry.BuildBoundingBox(); }
+                        catch (Exception boundsError) { errors.Add(boundsError); }
+                    }
+                }
+                if (Winding != null)
+                {
+                    try { Geometry.RebuildIndexBuffer(); }
+                    catch (Exception error) { errors.Add(error); }
+                }
+            }
+        }
+
+        private sealed class TransformCommand(string hint, TargetChange[] targets,
             Func<Rmv2MeshNode, bool> isAttached) : IRedoableCommand
         {
             public string HintText => hint;
             public bool IsMutation => true;
             public void Execute() => Redo();
-            public void Undo() => Restore(after, before);
-            public void Redo() => Restore(before, after);
+            public void Undo() => Restore(undo: true);
+            public void Redo() => Restore(undo: false);
 
-            private void Restore(MeshData[] expected, MeshData[] destination)
+            private void Restore(bool undo)
             {
-                if (targets.Where((target, index) => !IsCurrent(target, expected[index], isAttached)).Any())
-                    throw new InvalidOperationException("Kitbash transform history no longer matches the mesh.");
-                Apply(targets, expected, destination, isAttached);
+                foreach (var target in targets)
+                    if (!target.Matches(undo, isAttached))
+                        throw new InvalidOperationException("Kitbash transform history no longer matches the mesh.");
+
+                foreach (var target in targets)
+                    target.Write(undo);
+
+                var refreshed = 0;
+                try
+                {
+                    for (; refreshed < targets.Length; refreshed++)
+                        targets[refreshed].Refresh();
+                }
+                catch (Exception failure)
+                {
+                    foreach (var target in targets)
+                        target.Write(!undo);
+
+                    List<Exception> errors = [failure];
+                    for (var i = 0; i <= refreshed; i++)
+                        targets[i].RecoverBuffers(errors);
+                    if (errors.Count > 1)
+                        throw new AggregateException("Could not recover the Kitbash transform buffers.", errors);
+                    throw;
+                }
             }
         }
     }

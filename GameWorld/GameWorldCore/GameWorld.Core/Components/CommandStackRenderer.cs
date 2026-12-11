@@ -24,6 +24,7 @@ namespace GameWorld.Core.Components
 
             _eventHub.Register<CommandStackUndoEvent>(this, Handle);
             _eventHub.Register<CommandStackChangedEvent>(this, Handle);
+            _eventHub.Register<CommandReplayFailedEvent>(this, Handle);
         }
 
         public override void Draw(GameTime gameTime)
@@ -56,6 +57,8 @@ namespace GameWorld.Core.Components
 
         void Handle(CommandStackChangedEvent notification) => CreateAnimation($"Command added: {notification.HintText}");
         void Handle(CommandStackUndoEvent notification) => CreateAnimation($"Command Undone: {notification.HintText}");
+        void Handle(CommandReplayFailedEvent notification) =>
+            CreateAnimation($"{notification.Operation} failed: {notification.HintText}. {notification.Reason}");
 
         public void Dispose()
         {
