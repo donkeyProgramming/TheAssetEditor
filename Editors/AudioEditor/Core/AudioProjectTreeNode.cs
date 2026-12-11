@@ -1,10 +1,9 @@
 ﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Editors.Audio.AudioEditor.Presentation.AudioProjectExplorer;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
-using static Editors.Audio.AudioEditor.Presentation.Shared.Models.AudioProjectTreeNodeType;
+using static Editors.Audio.AudioEditor.Core.AudioProjectTreeNodeType;
 
-namespace Editors.Audio.AudioEditor.Presentation.Shared.Models
+namespace Editors.Audio.AudioEditor.Core
 {
     public enum AudioProjectTreeNodeType
     {
@@ -55,7 +54,7 @@ namespace Editors.Audio.AudioEditor.Presentation.Shared.Models
 
         public bool IsActionEvent() => Type == ActionEventType;
 
-        public bool IsDialogueEvents() => Name == AudioProjectTreeBuilderService.DialogueEventsNodeName;
+        public bool IsDialogueEvents() => Type == DialogueEvents;
 
         public bool IsDialogueEvent() => Type == DialogueEvent;
 

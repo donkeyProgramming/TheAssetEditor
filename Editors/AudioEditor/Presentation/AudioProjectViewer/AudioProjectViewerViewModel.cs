@@ -10,7 +10,6 @@ using Editors.Audio.AudioEditor.Events.AudioProjectExplorer;
 using Editors.Audio.AudioEditor.Events.AudioProjectViewer.Shortcuts;
 using Editors.Audio.AudioEditor.Events.AudioProjectViewer.Table;
 using Editors.Audio.AudioEditor.Presentation.AudioProjectViewer.Table;
-using Editors.Audio.AudioEditor.Presentation.Shared.Models;
 using Editors.Audio.AudioEditor.Presentation.Shared.Table;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.Storage;
@@ -253,18 +252,18 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioProjectViewer
             var rowsToRemove = _audioEditorStateService.SelectedViewerRows;
             var actionEventsNamesWithoutSuffixes = rowsToRemove
                 .Select(TableHelpers.GetActionEventNameFromRow)
-                .Select(TableHelpers.RemoveActionEventPrefix)
+                .Select(ActionEventNames.RemovePrefix)
                 .ToList();
 
             foreach (DataRow row in Table.Rows)
             {
                 var actionEventName = TableHelpers.GetActionEventNameFromRow(row);
-                var actionEventWithoutActionPrefix = TableHelpers.RemoveActionEventPrefix(actionEventName);
+                var actionEventWithoutActionPrefix = ActionEventNames.RemovePrefix(actionEventName);
 
                 if (rowsToRemove.Contains(row) || !actionEventsNamesWithoutSuffixes.Contains(actionEventWithoutActionPrefix))
                     continue;
 
-                if (TableHelpers.IsPauseResumeStopActionEvent(actionEventName))
+                if (ActionEventNames.IsPauseResumeStop(actionEventName))
                     rowsToRemove.Add(row);
             }
 

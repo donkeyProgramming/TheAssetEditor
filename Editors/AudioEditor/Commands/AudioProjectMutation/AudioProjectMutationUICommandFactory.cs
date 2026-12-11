@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
-using Editors.Audio.AudioEditor.Presentation.Shared.Models;
+using Editors.Audio.AudioEditor.Core;
 using Shared.Core.Events;
 
 namespace Editors.Audio.AudioEditor.Commands.AudioProjectMutation

@@ -15,7 +15,6 @@ using Editors.Audio.AudioEditor.Events.AudioProjectEditor.Table;
 using Editors.Audio.AudioEditor.Events.AudioProjectExplorer;
 using Editors.Audio.AudioEditor.Events.AudioProjectViewer.Table;
 using Editors.Audio.AudioEditor.Presentation.AudioProjectEditor.Table;
-using Editors.Audio.AudioEditor.Presentation.Shared.Models;
 using Editors.Audio.AudioEditor.Presentation.Shared.Table;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
@@ -251,7 +250,7 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioProjectEditor
             if (selectedAudioProjectExplorerNode.IsActionEvent())
             {
                 var actionEventName = TableHelpers.GetActionEventNameFromRow(row);
-                var actionEventSuffix = TableHelpers.RemoveActionEventPrefix(actionEventName);
+                var actionEventSuffix = ActionEventNames.RemovePrefix(actionEventName);
                 if (selectedAudioProjectExplorerNode.IsMusicActionEvent())
                 {
                     var pauseActionEventRow = TableHelpers.CreateRow(Table, $"Pause_{actionEventSuffix}");

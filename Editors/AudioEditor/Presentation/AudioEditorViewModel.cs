@@ -146,7 +146,7 @@ namespace Editors.Audio.AudioEditor.Presentation
             OnPropertyChanged(nameof(HasUnsavedChanges));
         }
 
-        private static Shared.Models.AudioProjectTreeNode FindNode(IEnumerable<Shared.Models.AudioProjectTreeNode> nodes, string name)
+        private static AudioProjectTreeNode FindNode(IEnumerable<AudioProjectTreeNode> nodes, string name)
         {
             if (nodes == null)
                 return null;

@@ -3,7 +3,6 @@ using System.Data;
 using System.IO;
 using Editors.Audio.AudioEditor.Core;
 using Editors.Audio.AudioEditor.Events.AudioProjectViewer.Table;
-using Editors.Audio.AudioEditor.Presentation.Shared.Models;
 using Editors.Audio.AudioEditor.Presentation.Shared.Table;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Shared.Core.Events;

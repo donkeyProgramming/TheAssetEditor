@@ -1,6 +1,6 @@
 using System;
 using Editors.BmdEditor.Exporting;
-using Editors.BmdEditor.ViewModels;
+using Editors.BmdEditor.Elements;
 using GameWorld.Core.Components.Gizmo;
 using GameWorld.Core.Components.Input;
 using GameWorld.Core.Components.Rendering;

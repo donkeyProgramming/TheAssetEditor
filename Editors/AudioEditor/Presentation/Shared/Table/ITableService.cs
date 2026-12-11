@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Data;
-using Editors.Audio.AudioEditor.Presentation.Shared.Models;
+using Editors.Audio.AudioEditor.Core;
 
 namespace Editors.Audio.AudioEditor.Presentation.Shared.Table
 {

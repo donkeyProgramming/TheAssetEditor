@@ -11,7 +11,6 @@ using CommunityToolkit.Mvvm.Input;
 using Editors.Audio.AudioEditor.Core;
 using Editors.Audio.AudioEditor.Events;
 using Editors.Audio.AudioEditor.Events.AudioProjectExplorer;
-using Editors.Audio.AudioEditor.Presentation.Shared.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Shared.Core.Events;
 using Shared.Ui.Common;

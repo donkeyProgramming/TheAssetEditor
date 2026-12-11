@@ -2,7 +2,7 @@
 using System.Data;
 using System.Globalization;
 using System.Windows.Data;
-using Editors.Audio.AudioEditor.Presentation.Shared.Models;
+using Editors.Audio.AudioEditor.Core;
 using Editors.Audio.AudioEditor.Presentation.Shared.Table;
 
 namespace Editors.Audio.AudioEditor.Presentation.AudioProjectViewer.ValueConverters

@@ -4,9 +4,8 @@ using System.Collections.ObjectModel;
 using Shared.Core.PackFiles;
 using Shared.GameFormats.Bmd;
 using Serilog;
-using Editors.BmdEditor.ViewModels;
 
-namespace Editors.BmdEditor.Services
+namespace Editors.BmdEditor.Elements
 {
     public class BmdElementLoader(IPackFileService packFileService)
     {
