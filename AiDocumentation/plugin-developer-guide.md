@@ -151,7 +151,8 @@ The view model implements `IEditorInterface` (`DisplayName` and `Close()`), plus
 - `IFileEditor` (`CurrentFile`, `LoadFile`): AE calls `LoadFile` when the user opens a file. If the file is already
   open, AE switches to that tab instead of opening it again.
 - `ISaveableEditor` (`HasUnsavedChanges`): AE asks the user before closing a tab with unsaved changes. AE never saves
-  for the editor, so give it its own save button or command.
+  for the editor, so give it its own save button or command. Before the editor itself opens another file or starts a new
+  one, ask with `UnsavedChangesGuard.MayReplace(this)` (inject it): true when there is nothing to lose or the user agrees.
 - `IAcceptsImportedFile` (`CanImport`, `Import`): other code, such as IPC, can send a file into an open editor.
 
 WPF creates the view with its parameterless constructor, not through DI, and sets the view model as its
