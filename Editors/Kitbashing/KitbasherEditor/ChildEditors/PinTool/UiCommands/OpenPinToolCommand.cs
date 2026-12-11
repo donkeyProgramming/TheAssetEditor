@@ -1,7 +1,7 @@
 ﻿using Editors.KitbasherEditor.Core.MenuBarViews;
 using Editors.KitbasherEditor.ViewModels.PinTool;
 using Shared.Core.Misc;
-using Shared.Ui.Common.MenuSystem;
+using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.ChildEditors.PinTool.UiCommands
 {

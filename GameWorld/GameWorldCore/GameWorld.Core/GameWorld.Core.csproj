@@ -15,7 +15,6 @@
     <ProjectReference Include="..\..\..\Shared\GameFiles\Shared.GameFormats.csproj" />
     <ProjectReference Include="..\..\..\Shared\EmbeddedResources\Shared.EmbeddedResources.csproj" />
     <ProjectReference Include="..\..\ContentProject\ContentProject.csproj" />
-    <ProjectReference Include="..\..\MeshDecimator\MeshDecimator.csproj" />
   </ItemGroup>
 
 </Project>

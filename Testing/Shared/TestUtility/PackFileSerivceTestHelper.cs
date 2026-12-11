@@ -13,6 +13,7 @@ using Test.TestingUtility.TestUtility;
 [assembly: InternalsVisibleTo("Shared.UiTest")]
 [assembly: InternalsVisibleTo("GameWorld.CoreTest")]
 [assembly: InternalsVisibleTo("Test.GltfImportExport")]
+[assembly: InternalsVisibleTo("Test.KitbashEditor")]
 [assembly: InternalsVisibleTo("Test.VfxEditor")]
 
 namespace Shared.TestUtility

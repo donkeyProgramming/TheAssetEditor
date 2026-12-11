@@ -2,6 +2,7 @@ using GameWorld.Core.Rendering.Geometry;
 using GameWorld.Core.Test.TestUtility;
 using GameWorld.Core.Utility;
 using Microsoft.Xna.Framework;
+using Test.TestingUtility.TestUtility;
 
 namespace GameWorld.Core.Test.Utility
 {

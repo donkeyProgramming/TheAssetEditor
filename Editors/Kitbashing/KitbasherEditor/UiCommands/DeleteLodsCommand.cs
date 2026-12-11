@@ -1,7 +1,7 @@
 ﻿using Editors.KitbasherEditor.Core.MenuBarViews;
 using GameWorld.Core.Components;
 using GameWorld.Core.SceneNodes;
-using Shared.Ui.Common.MenuSystem;
+using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.UiCommands
 {

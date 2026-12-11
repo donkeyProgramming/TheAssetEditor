@@ -1,6 +1,6 @@
 ﻿using Editors.KitbasherEditor.Core.MenuBarViews;
 using GameWorld.Core.Components.Gizmo;
-using Shared.Ui.Common.MenuSystem;
+using Editors.KitbasherEditor.Core.MenuSystem;
 using System.Windows.Input;
 
 namespace Editors.KitbasherEditor.UiCommands

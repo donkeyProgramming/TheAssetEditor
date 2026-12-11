@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Shared.GameFormats.RigidModel.Vertex;
+using Test.TestingUtility.TestUtility;
 
 namespace GameWorld.Core.Test.Services
 {

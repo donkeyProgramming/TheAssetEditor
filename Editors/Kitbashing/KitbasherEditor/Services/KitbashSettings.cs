@@ -1,8 +1,8 @@
 using System.Text.Json.Serialization;
-using GameWorld.Core.Services.SceneSaving;
-using GameWorld.Core.Services.SceneSaving.Geometry;
-using GameWorld.Core.Services.SceneSaving.Lod;
-using GameWorld.Core.Services.SceneSaving.Material;
+using Editors.KitbasherEditor.Services.SceneSaving;
+using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
+using Editors.KitbasherEditor.Services.SceneSaving.Lod;
+using Editors.KitbasherEditor.Services.SceneSaving.Material;
 using Shared.Core.Settings;
 
 namespace Editors.KitbasherEditor.Services

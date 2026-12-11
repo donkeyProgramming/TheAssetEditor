@@ -11,6 +11,7 @@ using Microsoft.Xna.Framework;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
+using Test.TestingUtility.TestUtility;
 
 namespace GameWorld.Core.Test.Navigation
 {

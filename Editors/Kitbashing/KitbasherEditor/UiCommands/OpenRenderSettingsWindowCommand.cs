@@ -3,7 +3,7 @@ using Editors.KitbasherEditor.Core.MenuBarViews;
 using GameWorld.Core.Components.Grid;
 using GameWorld.Core.Components.Rendering;
 using Editors.Shared.Core.Common.RenderSettingsDialog;
-using Shared.Ui.Common.MenuSystem;
+using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.UiCommands
 {

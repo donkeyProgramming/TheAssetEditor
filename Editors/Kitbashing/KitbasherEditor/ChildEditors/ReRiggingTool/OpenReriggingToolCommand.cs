@@ -8,7 +8,7 @@ using GameWorld.Core.Services;
 using Shared.Core.Misc;
 using Shared.Core.Services;
 using Shared.GameFormats.RigidModel;
-using Shared.Ui.Common.MenuSystem;
+using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.ChildEditors.ReRiggingTool
 {

@@ -9,6 +9,13 @@ using Editors.KitbasherEditor.Core;
 using Editors.KitbasherEditor.Core.MenuBarViews;
 using Editors.KitbasherEditor.EventHandlers;
 using Editors.KitbasherEditor.Services;
+using Editors.KitbasherEditor.Services.SceneSaving;
+using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
+using Editors.KitbasherEditor.Services.SceneSaving.Geometry.Strategies;
+using Editors.KitbasherEditor.Services.SceneSaving.Lod;
+using Editors.KitbasherEditor.Services.SceneSaving.Lod.Strategies;
+using Editors.KitbasherEditor.Services.SceneSaving.Material;
+using Editors.KitbasherEditor.Services.SceneSaving.Material.Strategies;
 using Editors.KitbasherEditor.UiCommands;
 using Editors.KitbasherEditor.ViewModels;
 using Editors.KitbasherEditor.ViewModels.PinTool;
@@ -70,6 +77,47 @@ namespace Editors.KitbasherEditor
             serviceCollection.AddTransient<ConstructPrimitiveCommand>();
             serviceCollection.AddTransient<PrimitiveConstructor>();
             
+            // Mesh editing
+            serviceCollection.AddScoped<FaceEditor>();
+            serviceCollection.AddScoped<ObjectEditor>();
+            serviceCollection.AddScoped<ViewOnlySelectedService>();
+            serviceCollection.AddTransient<ConvertFacesToVertexSelectionCommand>();
+            serviceCollection.AddTransient<DuplicateFacesCommand>();
+            serviceCollection.AddTransient<DeleteFaceCommand>();
+            serviceCollection.AddTransient<DeleteObjectsCommand>();
+            serviceCollection.AddTransient<Commands.ReduceMeshCommand>();
+            serviceCollection.AddTransient<CombineMeshCommand>();
+            serviceCollection.AddTransient<CreateAnimatedMeshPoseCommand>();
+            serviceCollection.AddTransient<DivideObjectIntoSubmeshesCommand>();
+            serviceCollection.AddTransient<Commands.DuplicateObjectCommand>();
+            serviceCollection.AddTransient<AddObjectsToGroupCommand>();
+            serviceCollection.AddTransient<UnGroupObjectsCommand>();
+            serviceCollection.AddTransient<GroupObjectsCommand>();
+            serviceCollection.AddTransient<GrowMeshCommand>();
+
+            // Saving
+            serviceCollection.AddScoped<GeometrySaveSettings>();
+            serviceCollection.AddTransient<WsModelGeneratorService>();
+            serviceCollection.AddScoped<SaveService>();
+            serviceCollection.AddScoped<NodeToRmvSaveHelper>();
+
+            serviceCollection.AddScoped<GeometryStrategyProvider>();
+            serviceCollection.AddScoped<IGeometryStrategy, NoMeshStrategy>();
+            serviceCollection.AddScoped<IGeometryStrategy, Rmw6Strategy>();
+            serviceCollection.AddScoped<IGeometryStrategy, Rmw7Strategy>();
+            serviceCollection.AddScoped<IGeometryStrategy, Rmw8Strategy>();
+
+            serviceCollection.AddScoped<LodStrategyProvider>();
+            serviceCollection.AddScoped<ILodGenerationStrategy, AssetEditorLodGeneration>();
+            serviceCollection.AddScoped<ILodGenerationStrategy, Lod0ForAllLodGeneration>();
+            serviceCollection.AddScoped<ILodGenerationStrategy, NoLodGeneration>();
+
+            serviceCollection.AddScoped<MaterialStrategyProvider>();
+            serviceCollection.AddScoped<IMaterialStrategy, Warhammer3WsModelStrategy>();
+            serviceCollection.AddScoped<IMaterialStrategy, Warhammer2WsModelStrategy>();
+            serviceCollection.AddScoped<IMaterialStrategy, PharaohWsModelStrategy>();
+            serviceCollection.AddScoped<IMaterialStrategy, NoWsModelStrategy>();
+
             // Mesh fitter
             RegisterWindow<MeshFitterWindow>(serviceCollection);
             serviceCollection.AddTransient<MeshFitterViewModel>();

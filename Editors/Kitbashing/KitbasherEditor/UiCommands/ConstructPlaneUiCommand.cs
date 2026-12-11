@@ -3,7 +3,7 @@ using Editors.KitbasherEditor.Core.MenuBarViews;
 using GameWorld.Core.Commands;
 using Shared.Core.Events;
 using Shared.Core.Services;
-using Shared.Ui.Common.MenuSystem;
+using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.UiCommands
 {

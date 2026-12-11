@@ -14,7 +14,7 @@ using KitbasherEditor.ViewModels.MenuBarViews.Helpers;
 using Shared.Core.Events;
 using Shared.Core.Services;
 using Shared.EmbeddedResources;
-using Shared.Ui.Common.MenuSystem;
+using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace KitbasherEditor.ViewModels.MenuBarViews
 {

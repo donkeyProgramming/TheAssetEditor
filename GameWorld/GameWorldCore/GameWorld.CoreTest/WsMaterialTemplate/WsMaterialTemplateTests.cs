@@ -2,6 +2,7 @@
 using GameWorld.Core.Rendering.Materials.Shaders;
 using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel;
+using Test.TestingUtility.TestUtility;
 
 namespace Test.GameWorld.Core.WsMaterialTemplate
 {

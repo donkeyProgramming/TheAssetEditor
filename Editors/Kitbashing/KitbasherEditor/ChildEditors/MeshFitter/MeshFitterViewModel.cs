@@ -1,4 +1,5 @@
-﻿using Editors.Shared.Core.Editors.BoneMapping;
+﻿using Editors.KitbasherEditor.Commands;
+using Editors.Shared.Core.Editors.BoneMapping;
 using GameWorld.Core.Animation;
 using GameWorld.Core.Commands;
 using GameWorld.Core.Commands.Object;

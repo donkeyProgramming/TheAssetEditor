@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using GameWorld.Core.Components.Selection;
-using Shared.Ui.Common.MenuSystem;
+using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace KitbasherEditor.ViewModels.MenuBarViews
 {

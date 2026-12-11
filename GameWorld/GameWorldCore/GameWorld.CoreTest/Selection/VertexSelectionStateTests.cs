@@ -1,5 +1,6 @@
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Test.TestUtility;
+using Test.TestingUtility.TestUtility;
 
 namespace GameWorld.Core.Test.Selection
 {

@@ -1,4 +1,4 @@
-﻿using Shared.Ui.Common.MenuSystem;
+﻿using Editors.KitbasherEditor.Core.MenuSystem;
 using System.Windows;
 using System.Windows.Controls;
 

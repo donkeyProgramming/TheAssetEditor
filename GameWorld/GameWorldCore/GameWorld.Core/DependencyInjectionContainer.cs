@@ -17,13 +17,6 @@ using GameWorld.Core.Rendering.Materials;
 using GameWorld.Core.Rendering.Materials.Serialization;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
-using GameWorld.Core.Services.SceneSaving;
-using GameWorld.Core.Services.SceneSaving.Geometry;
-using GameWorld.Core.Services.SceneSaving.Geometry.Strategies;
-using GameWorld.Core.Services.SceneSaving.Lod;
-using GameWorld.Core.Services.SceneSaving.Lod.Strategies;
-using GameWorld.Core.Services.SceneSaving.Material;
-using GameWorld.Core.Services.SceneSaving.Material.Strategies;
 using GameWorld.Core.Utility;
 using GameWorld.Core.WpfWindow;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,46 +41,19 @@ namespace GameWorld.Core
             serviceCollection.AddSingleton<ResourceLibrary>();
 
             // Settings
-            serviceCollection.AddScoped<GeometrySaveSettings>();
             serviceCollection.AddScoped<SceneRenderParametersStore>();
 
             // Services
             serviceCollection.AddSingleton<ISkeletonAnimationLookUpHelper, SkeletonAnimationLookUpHelper>();
             serviceCollection.AddScoped<MeshBuilderService>();
-            serviceCollection.AddScoped<ViewOnlySelectedService>();
             serviceCollection.AddScoped<FocusSelectableObjectService>();
             serviceCollection.AddScoped<ComplexMeshLoader>();
             serviceCollection.AddScoped<IModelAssetResolver, ModelAssetResolver>();
             serviceCollection.AddScoped<IVariantMeshCompositionResolver, VariantMeshCompositionResolver>();
-            serviceCollection.AddTransient<WsModelGeneratorService>();
             serviceCollection.AddTransient<MaterialToWsMaterialFactory>();
             serviceCollection.AddScoped<IExceptionInformationProvider, GraphicsResourceExceptionInfoProvider>();
 
-            serviceCollection.AddScoped<FaceEditor>();
-            serviceCollection.AddScoped<ObjectEditor>();
             serviceCollection.AddScoped<Rmv2ModelNodeLoader>();
-
-            serviceCollection.AddScoped<SaveService>();
-            serviceCollection.AddScoped<NodeToRmvSaveHelper>();
-
-            serviceCollection.AddScoped<GeometryStrategyProvider>();
-            serviceCollection.AddScoped<IGeometryStrategy, NoMeshStrategy>();
-            serviceCollection.AddScoped<IGeometryStrategy, Rmw6Strategy>();
-            serviceCollection.AddScoped<IGeometryStrategy, Rmw7Strategy>();
-            serviceCollection.AddScoped<IGeometryStrategy, Rmw8Strategy>();
-
-            serviceCollection.AddScoped<LodStrategyProvider>();
-            serviceCollection.AddScoped<ILodGenerationStrategy, AssetEditorLodGeneration>();
-            serviceCollection.AddScoped<ILodGenerationStrategy, Lod0ForAllLodGeneration>();
-            serviceCollection.AddScoped<ILodGenerationStrategy, NoLodGeneration>();
-            
-            //serviceCollection.AddScoped<ILodGenerationStrategy, SimplygonLodGeneration>();
-
-            serviceCollection.AddScoped<MaterialStrategyProvider>();
-            serviceCollection.AddScoped<IMaterialStrategy, Warhammer3WsModelStrategy>();
-            serviceCollection.AddScoped<IMaterialStrategy, Warhammer2WsModelStrategy>();
-            serviceCollection.AddScoped<IMaterialStrategy, PharaohWsModelStrategy>();
-            serviceCollection.AddScoped<IMaterialStrategy, NoWsModelStrategy>();
 
             // Shader
             serviceCollection.AddScoped<CapabilityMaterialFactory>(); 
@@ -138,23 +104,10 @@ namespace GameWorld.Core
 
         void RegisterCommands(IServiceCollection serviceCollection)
         {
-            serviceCollection.AddTransient<ConvertFacesToVertexSelectionCommand>();
             serviceCollection.AddTransient<FaceSelectionCommand>();
-            serviceCollection.AddTransient<DuplicateFacesCommand>();
             serviceCollection.AddTransient<VertexSelectionCommand>();
             serviceCollection.AddTransient<ObjectSelectionCommand>();
-            serviceCollection.AddTransient<DeleteFaceCommand>();
-            serviceCollection.AddTransient<DeleteObjectsCommand>();
-            serviceCollection.AddTransient<ReduceMeshCommand>();
             serviceCollection.AddTransient<TransformVertexCommand>();
-            serviceCollection.AddTransient<CombineMeshCommand>();
-            serviceCollection.AddTransient<CreateAnimatedMeshPoseCommand>();
-            serviceCollection.AddTransient<DivideObjectIntoSubmeshesCommand>();
-            serviceCollection.AddTransient<DuplicateObjectCommand>();
-            serviceCollection.AddTransient<AddObjectsToGroupCommand>();
-            serviceCollection.AddTransient<UnGroupObjectsCommand>();
-            serviceCollection.AddTransient<GroupObjectsCommand>();
-            serviceCollection.AddTransient<GrowMeshCommand>();
             serviceCollection.AddTransient<ObjectSelectionModeCommand>();
 
             serviceCollection.AddTransient<BoneSelectionCommand>();
