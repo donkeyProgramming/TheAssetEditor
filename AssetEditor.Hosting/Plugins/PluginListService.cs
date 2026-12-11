@@ -3,7 +3,7 @@ using System.Net.Http;
 using System.Security.Cryptography;
 using Shared.Core.Misc;
 
-namespace AssetEditor.Services.Plugins
+namespace AssetEditor.Hosting.Plugins
 {
     /// <param name="Plugins">The downloaded list, otherwise the last one that was downloaded, otherwise empty.</param>
     /// <param name="Error">Why the list couldn't be downloaded; null if it was.</param>

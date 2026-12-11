@@ -8,7 +8,7 @@ using Shared.Core.ToolCreation;
 using Microsoft.Xna.Framework;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 
-namespace AssetEditor.Services.Plugins
+namespace AssetEditor.Hosting.Plugins
 {
     /// <summary>Registers plugins into the service collection one at a time, before the service provider is built, and
     /// keeps a <see cref="PluginRecord"/> for each. A plugin that throws while it registers, or that clashes with one

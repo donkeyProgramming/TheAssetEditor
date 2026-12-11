@@ -1,5 +1,5 @@
-﻿using AssetEditor.Services;
-using AssetEditor.Services.Plugins;
+﻿using AssetEditor.Hosting.Plugins;
+using AssetEditor.Services;
 using AssetEditor.UiCommands;
 using AssetEditor.ViewModels;
 using AssetEditor.Views;
@@ -7,7 +7,6 @@ using AssetEditor.Views.About;
 using AssetEditor.Views.Settings;
 using AssetEditor.Views.Updater;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.Commands;
 using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.ErrorHandling.Exceptions;
@@ -21,7 +20,6 @@ namespace AssetEditor
         {
             serviceCollection.AddScoped<MainWindow>();
             serviceCollection.AddScoped<MainViewModel>();
-            serviceCollection.AddSingleton<IEditorManager, EditorManager>();
 
             serviceCollection.AddTransient<CreateNewProjectCommand>();
             serviceCollection.AddTransient<OpenPackForEditingCommand>();
@@ -36,7 +34,6 @@ namespace AssetEditor
             serviceCollection.AddTransient<OpenWebpageCommand>();
             serviceCollection.AddTransient<PrintScopesCommand>();
             serviceCollection.AddTransient<PrintTrackedGraphicsResourcesCommand>();
-            serviceCollection.AddTransient<OpenEditorCommand>();
             serviceCollection.AddTransient<TogglePackFileExplorerCommand>();
 
             // The app replaces the installer with the one that made the last session's changes

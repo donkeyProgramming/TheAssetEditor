@@ -3,8 +3,9 @@ using System.Globalization;
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
+using AssetEditor.Hosting;
+using AssetEditor.Hosting.Plugins;
 using AssetEditor.Services;
-using AssetEditor.Services.Plugins;
 using AssetEditor.UiCommands;
 using AssetEditor.ViewModels;
 using AssetEditor.Views;
@@ -56,7 +57,7 @@ namespace AssetEditor
             // read from the settings file directly
             var pluginSearchPaths = PluginDiscovery.DefaultSearchPaths();
             var disabledPlugins = PluginDiscovery.ReadDisabledPlugins(ApplicationSettingsService.SettingsFile);
-            _serviceProvider = new DependencyInjectionConfig(pluginSearchPaths: pluginSearchPaths, disabledPlugins: disabledPlugins, builtInPluginsFolder: PluginDiscovery.BuiltInPluginsFolder)
+            _serviceProvider = new DependencyInjectionConfig(AssetEditorHost.CreateSetup(), pluginSearchPaths: pluginSearchPaths, disabledPlugins: disabledPlugins, builtInPluginsFolder: PluginDiscovery.BuiltInPluginsFolder)
                 .Build(forceValidateServiceScopes, services => services.AddSingleton(pluginInstaller));
 
             // Building the services set up the log

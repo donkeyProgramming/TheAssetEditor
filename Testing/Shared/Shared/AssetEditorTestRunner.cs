@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
-using AssetEditor.Services;
+using AssetEditor.Hosting;
+using AssetEditor.Hosting.Plugins;
 using GameWorld.Core.Components.Input;
 using GameWorld.Core.Services;
 using GameWorld.Core.WpfWindow;
@@ -35,28 +36,20 @@ namespace Test.TestingUtility.Shared
         public TestKeyboard Keyboard { get; private set; }
 
 
-        /// <summary>Boots core and every built-in plugin, as the app does.</summary>
-        public AssetEditorTestRunner(GameTypeEnum gameEnum = GameTypeEnum.Warhammer3, bool forceValidateServiceScopes = true)
-        {
-            Boot(null, gameEnum, forceValidateServiceScopes);
-        }
-
         /// <summary>Boots core, <paramref name="plugins"/> and the plugins their assemblies reference, such as
-        /// Editors.Shared.Core's, so an editor's tests also show it doesn't need the other editors.</summary>
+        /// Editors.Shared.Core's, so an editor's tests also show it doesn't need the other editors. The exe's own windows
+        /// and commands aren't registered; Test.E2EVerification's AppTestRunner boots those too.</summary>
         public AssetEditorTestRunner(IEnumerable<AssetEditorPlugin> plugins, GameTypeEnum gameEnum = GameTypeEnum.Warhammer3,
             bool forceValidateServiceScopes = true, Action<IServiceCollection>? configureServices = null)
         {
-            Boot(WithDependencies(plugins), gameEnum, forceValidateServiceScopes, configureServices: configureServices);
+            Boot(null, WithDependencies(plugins), gameEnum, forceValidateServiceScopes, configureServices: configureServices);
         }
 
-        /// <summary>Boots core, every built-in plugin, and the plugins in <paramref name="pluginSearchPaths"/>' folders,
-        /// as the app does with %USERPROFILE%\AssetEditor\Plugins. Other constructors load no plugin from a folder.</summary>
-        public static AssetEditorTestRunner WithFolderPlugins(IReadOnlyList<string> pluginSearchPaths, GameTypeEnum gameEnum = GameTypeEnum.Warhammer3)
-            => new(pluginSearchPaths, gameEnum);
-
-        AssetEditorTestRunner(IReadOnlyList<string> pluginSearchPaths, GameTypeEnum gameEnum)
+        /// <summary>Boots core and all of <paramref name="host"/>, and the plugins in <paramref name="pluginSearchPaths"/>'
+        /// folders.</summary>
+        protected AssetEditorTestRunner(HostSetup host, IReadOnlyList<string>? pluginSearchPaths, GameTypeEnum gameEnum, bool forceValidateServiceScopes)
         {
-            Boot(null, gameEnum, true, pluginSearchPaths);
+            Boot(host, null, gameEnum, forceValidateServiceScopes, pluginSearchPaths);
         }
 
         /// <summary><paramref name="plugins"/> in order, each after the plugins its assembly references, directly
@@ -84,17 +77,17 @@ namespace Test.TestingUtility.Shared
                         Visit(referenced, null);
                 }
 
-                var toAdd = given ?? BuiltInPlugins.CreatePlugin(assembly);
+                var toAdd = given ?? PluginActivator.CreatePlugin(assembly);
                 if (toAdd != null)
                     ordered.Add(toAdd);
             }
         }
 
         [MemberNotNull(nameof(_serviceProvider), nameof(PackFileService), nameof(CommandFactory), nameof(ScopeRepository), nameof(Keyboard))]
-        void Boot(IReadOnlyList<AssetEditorPlugin>? plugins, GameTypeEnum gameEnum, bool forceValidateServiceScopes,
+        void Boot(HostSetup? host, IReadOnlyList<AssetEditorPlugin>? plugins, GameTypeEnum gameEnum, bool forceValidateServiceScopes,
             IReadOnlyList<string>? pluginSearchPaths = null, Action<IServiceCollection>? configureServices = null)
         {
-            var config = new DependencyInjectionConfig(false, plugins, pluginSearchPaths);
+            var config = new DependencyInjectionConfig(host, false, plugins, pluginSearchPaths);
             _serviceProvider = config.Build(forceValidateServiceScopes, services =>
             {
                 MockServices(services);

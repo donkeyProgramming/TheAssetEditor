@@ -3,7 +3,7 @@ using System.Text.Json;
 using Shared.Core.Misc;
 using Shared.Core.Plugins;
 
-namespace AssetEditor.Services.Plugins
+namespace AssetEditor.Hosting.Plugins
 {
     /// <summary>A plugin folder: one with a plugin.json. <see cref="Error"/> says why its plugin.json couldn't be
     /// read, and then <see cref="Manifest"/> is null.</summary>

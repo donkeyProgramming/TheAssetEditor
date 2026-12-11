@@ -9,7 +9,7 @@ namespace E2EVerification
         [Test]
         public void The_discovery_list_matches_a_booted_runner()
         {
-            using var runner = new AssetEditorTestRunner();
+            using var runner = new AppTestRunner();
             var registered = runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos().Where(x => x.ShowInToolsMenu).Select(x => x.Id);
 
             Assert.That(BuiltInEditors.ToolsMenu(), Is.EquivalentTo(registered));

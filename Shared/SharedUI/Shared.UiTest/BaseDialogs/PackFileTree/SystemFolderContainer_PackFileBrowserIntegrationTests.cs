@@ -13,7 +13,6 @@
 //   3. Tree view state (PackFileBrowserViewModel nodes)
 
 using System.IO;
-using AssetEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Shared.Core.Events;
@@ -27,6 +26,7 @@ using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.TestUtility;
 using Shared.Ui.BaseDialogs.PackFileTree;
+using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
 using Shared.UiTest.BaseDialogs.PackFileTree.Utility;
@@ -53,8 +53,9 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             _runner.PackFileService.AllowPacksWithoutGameFiles();
             _packFileService = _runner.PackFileService;
 
-            var mainApplicationView = _runner.ServiceProvider.GetRequiredService<MainViewModel>();
-            _viewModel = mainApplicationView.FileTree;
+            // As the main window creates its file tree
+            _viewModel = _runner.ServiceProvider.GetRequiredService<PackFileTreeViewFactory>()
+                .Create(ContextMenuType.MainApplication, showCaFiles: true, showFoldersOnly: false);
 
             _tempDir = Path.Combine(Path.GetTempPath(), "SysFolderBrowserInteg_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_tempDir);

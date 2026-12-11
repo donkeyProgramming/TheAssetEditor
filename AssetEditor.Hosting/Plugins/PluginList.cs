@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace AssetEditor.Services.Plugins
+namespace AssetEditor.Hosting.Plugins
 {
     /// <summary>One release of a plugin in the online list.</summary>
     /// <param name="AssetEditorVersion">The AssetEditor version it was built against.</param>

@@ -25,7 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\AssetEditor\AssetEditor.csproj" />
+    <ProjectReference Include="..\..\AssetEditor.Hosting\AssetEditor.Hosting.csproj" />
     <ProjectReference Include="..\..\Shared\SharedCore\Shared.Core\Shared.Core.csproj" />
   </ItemGroup>
 

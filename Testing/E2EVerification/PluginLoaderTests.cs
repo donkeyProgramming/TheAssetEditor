@@ -1,5 +1,6 @@
+using AssetEditor.Hosting;
+using AssetEditor.Hosting.Plugins;
 using AssetEditor.Services;
-using AssetEditor.Services.Plugins;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Shared.Core.Events;
@@ -204,21 +205,21 @@ namespace E2EVerification
         [Test]
         public void The_built_in_plugins_replace_no_core_service()
         {
-            var config = new DependencyInjectionConfig(false);
+            var config = new DependencyInjectionConfig(AssetEditorHost.CreateSetup(), false);
             using var provider = (IDisposable)config.Build(false);
 
             Assert.That(config.Catalog.Plugins, Is.Not.Empty);
             Assert.That(config.Catalog.Plugins.Where(x => x.Status != PluginStatus.Loaded), Is.Empty);
             Assert.That(config.Catalog.Plugins.SelectMany(x => x.Warnings.Select(w => $"{x.Id}: {w}")), Is.Empty);
             Assert.That(config.Catalog.Plugins.Select(x => x.Source), Has.All.EqualTo(PluginSource.BuiltIn));
-            Assert.That(config.Catalog.Plugins.Select(x => x.Version), Has.All.EqualTo(DependencyInjectionConfig.AssetEditorVersion));
+            Assert.That(config.Catalog.Plugins.Select(x => x.Version), Has.All.EqualTo(AssetEditorHost.Version));
         }
 
         // With the app's own dialogs, which the test runner replaces: they and the pack-file layer must not need each other
         [Test]
         public void The_apps_own_registrations_resolve()
         {
-            var config = new DependencyInjectionConfig(false);
+            var config = new DependencyInjectionConfig(AssetEditorHost.CreateSetup(), false);
 
             Assert.That(() => ((IDisposable)config.Build(true)).Dispose(), Throws.Nothing);
         }

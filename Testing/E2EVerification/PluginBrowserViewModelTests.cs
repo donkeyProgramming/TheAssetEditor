@@ -1,4 +1,4 @@
-using AssetEditor.Services.Plugins;
+using AssetEditor.Hosting.Plugins;
 using AssetEditor.ViewModels;
 using Moq;
 using Shared.Core.Plugins;

@@ -15,7 +15,7 @@ namespace E2EVerification
         [TestCase("cn", "VFX 编辑器", "文本编辑器", "无")]
         public void A_vfx_xml_offers_the_vfx_and_text_editors_by_name_then_none(string language, string vfx, string text, string none)
         {
-            using var runner = new AssetEditorTestRunner();
+            using var runner = new AppTestRunner();
             var localization = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
             localization.LoadLanguage(language);
 

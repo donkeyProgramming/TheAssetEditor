@@ -1,9 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
 
-namespace Test.VfxEditor
+namespace E2EVerification
 {
-    class ThemeTests
+    public class ThemeTests
     {
         // A ToolBar styles its children by its own keys, not by the app's implicit styles, so a key the theme leaves out
         // draws in WPF's light toolbar look on the dark theme (the VFX editor's quality picker did).

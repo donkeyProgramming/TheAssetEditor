@@ -13,7 +13,7 @@ namespace E2EVerification
         [Test]
         public void Reports_and_file_menus_keep_their_items_and_order()
         {
-            using var runner = new AssetEditorTestRunner();
+            using var runner = new AppTestRunner();
             var localization = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
             localization.LoadLanguage("en");
             using var scope = runner.ServiceProvider.CreateScope();
@@ -37,7 +37,7 @@ namespace E2EVerification
         [TestCase("fr")]
         public void Every_menu_item_has_text_in_the_language_files(string language)
         {
-            using var runner = new AssetEditorTestRunner();
+            using var runner = new AppTestRunner();
             var localization = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
             localization.LoadLanguage(language);
             var items = runner.ServiceProvider.GetRequiredService<MainMenuRegistry>().Menus

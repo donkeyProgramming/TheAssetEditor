@@ -1,5 +1,5 @@
 using System.Text;
-using AssetEditor.Services;
+using AssetEditor.Hosting;
 using Editors.Shared.Core;
 using Editors.Shared.Core.Editors.TextEditor;
 using Microsoft.Extensions.DependencyInjection;

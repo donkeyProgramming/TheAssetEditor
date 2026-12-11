@@ -1,4 +1,6 @@
 using System.Reflection;
+using AssetEditor.Hosting;
+using AssetEditor.Services;
 using GameWorld.Core.WpfWindow;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Commands;
@@ -45,7 +47,7 @@ namespace E2EVerification
                 }
                 """);
 
-            _runner = AssetEditorTestRunner.WithFolderPlugins([_pluginsFolder]);
+            _runner = new AppTestRunner([_pluginsFolder]);
         }
 
         // The plugin DLL stays loaded, and so locked, until the process ends, so this run's folders can't always go now.
@@ -145,7 +147,7 @@ namespace E2EVerification
 
             try
             {
-                var config = new AssetEditor.Services.DependencyInjectionConfig(false, pluginSearchPaths: [copy]);
+                var config = new DependencyInjectionConfig(AssetEditorHost.CreateSetup(), false, pluginSearchPaths: [copy]);
                 using var provider = (IDisposable)config.Build(false);
 
                 var again = config.Catalog.Plugins.Single(x => x.Id == "hello-again");

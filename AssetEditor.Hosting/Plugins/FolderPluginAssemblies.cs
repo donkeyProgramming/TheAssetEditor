@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Loader;
 using Shared.Core.Plugins;
 
-namespace AssetEditor.Services.Plugins
+namespace AssetEditor.Hosting.Plugins
 {
     /// <summary>Loads a folder plugin's entry DLL into the default load context, where it binds to the core assemblies
     /// inside AssetEditor. A custom context would give the plugin its own copies of them, and WPF's XAML loading is
@@ -47,7 +47,7 @@ namespace AssetEditor.Services.Plugins
 
             AddResolver(candidate.Folder, path);
             var assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(path);
-            return BuiltInPlugins.CreatePlugin(assembly)
+            return PluginActivator.CreatePlugin(assembly)
                 ?? throw new InvalidOperationException($"{manifest.EntryAssembly} has no [assembly: AssetEditorPlugin], so it isn't a plugin");
         }
 

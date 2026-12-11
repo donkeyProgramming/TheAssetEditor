@@ -11,7 +11,7 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 
-namespace AssetEditor.Services
+namespace AssetEditor.Hosting
 {
     public partial class EditorManager : ObservableObject, IEditorManager
     {

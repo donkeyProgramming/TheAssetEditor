@@ -1,6 +1,6 @@
 using System.Reflection;
+using AssetEditor.Hosting.Plugins;
 using AssetEditor.Services;
-using AssetEditor.Services.Plugins;
 using Shared.Core.Events;
 using Shared.Core.Plugins;
 
@@ -35,12 +35,12 @@ namespace E2EVerification
             foreach (var candidate in FindAll())
             {
                 var manifest = candidate.Manifest!;
-                var plugin = BuiltInPlugins.CreatePlugin(Assembly.Load(Path.GetFileNameWithoutExtension(manifest.EntryAssembly)))!;
+                var plugin = PluginActivator.CreatePlugin(Assembly.Load(Path.GetFileNameWithoutExtension(manifest.EntryAssembly)))!;
 
                 Assert.That(manifest.Id, Is.EqualTo(plugin.Info.Id), manifest.EntryAssembly);
                 Assert.That(manifest.Name, Is.EqualTo(plugin.Info.Name), manifest.EntryAssembly);
                 Assert.That(Path.GetFileName(candidate.Folder), Is.EqualTo(manifest.Id));
-                Assert.That(manifest.AssetEditorVersion, Is.EqualTo(DependencyInjectionConfig.AssetEditorVersion));
+                Assert.That(manifest.AssetEditorVersion, Is.EqualTo(AssetEditorHost.Version));
             }
         }
 

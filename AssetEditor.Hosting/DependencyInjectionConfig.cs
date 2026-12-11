@@ -1,24 +1,27 @@
-﻿using AssetEditor.Services.Plugins;
+﻿using AssetEditor.Hosting.Plugins;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Commands;
 using Shared.Core.DependencyInjection;
 using Shared.Core.Misc;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 
-namespace AssetEditor.Services
+namespace AssetEditor.Hosting
 {
     public class DependencyInjectionConfig
     {
         private readonly DependencyContainer[] _coreContainers;
-        private readonly DependencyContainer _hostContainer = new DependencyInjectionContainer();
+        private readonly HostSetup? _host;
         private readonly IReadOnlyList<AssetEditorPlugin>? _plugins;
         private readonly IReadOnlyList<string> _pluginSearchPaths;
         private readonly IReadOnlySet<string> _disabledPlugins;
         private readonly string? _builtInPluginsFolder;
         private PluginLoader? _loader;
 
-        /// <param name="plugins">The built-in plugins to register, in order. Null registers every built-in plugin.</param>
+        /// <param name="host">What the program adds. Null boots core and <paramref name="plugins"/> only.</param>
+        /// <param name="plugins">The built-in plugins to register, in order. Null registers every plugin of
+        /// <paramref name="host"/>.</param>
         /// <param name="pluginSearchPaths">Where to look for plugins in folders (see <see cref="PluginDiscovery.Find"/>).
         /// Null or empty loads none; the app passes <see cref="PluginDiscovery.DefaultSearchPaths"/>.</param>
         /// <param name="disabledPlugins">Ids of plugins not to load: folder plugins, and built-in ones from
@@ -26,9 +29,13 @@ namespace AssetEditor.Services
         /// <param name="builtInPluginsFolder">Where the built-in plugins that aren't inside the exe are, when
         /// <paramref name="plugins"/> is null; the app passes <see cref="PluginDiscovery.BuiltInPluginsFolder"/>. Null
         /// loads them by assembly name instead, which works where they're beside the caller, as in tests.</param>
-        public DependencyInjectionConfig(bool loadResources = true, IReadOnlyList<AssetEditorPlugin>? plugins = null,
+        public DependencyInjectionConfig(HostSetup? host, bool loadResources = true, IReadOnlyList<AssetEditorPlugin>? plugins = null,
             IReadOnlyList<string>? pluginSearchPaths = null, IReadOnlySet<string>? disabledPlugins = null, string? builtInPluginsFolder = null)
         {
+            if (host == null && plugins == null)
+                throw new ArgumentException($"Without a host there are no built-in plugins to default to, so choose the {nameof(plugins)}.", nameof(plugins));
+
+            _host = host;
             _plugins = plugins;
             _pluginSearchPaths = pluginSearchPaths ?? [];
             _disabledPlugins = disabledPlugins ?? new HashSet<string>();
@@ -42,10 +49,6 @@ namespace AssetEditor.Services
                 new GameWorld.Core.DependencyInjectionContainer(),
             ];
         }
-
-        /// <summary>The running AssetEditor's version, such as 0.79.0, which folder plugins record as the version they
-        /// were built against.</summary>
-        public static string AssetEditorVersion { get; } = typeof(DependencyInjectionConfig).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
         /// <summary>The plugins found by the last <see cref="Build"/>, and what became of each.</summary>
         public PluginCatalog Catalog => _loader?.CreateCatalog() ?? new PluginCatalog([]);
@@ -100,7 +103,7 @@ namespace AssetEditor.Services
             // generates, first those inside the exe and then those in the Plugins folder. Then the plugins in other
             // folders. Loaded after Logging.Configure, so a plugin that fails to load is in the log. Each registers on
             // its own: one that fails is rolled back and the rest go on.
-            var loader = _loader = new PluginLoader(services, AssetEditorVersion);
+            var loader = _loader = new PluginLoader(services, _host?.Version ?? "0.0.0");
             if (_plugins != null)
             {
                 foreach (var plugin in _plugins)
@@ -108,14 +111,14 @@ namespace AssetEditor.Services
             }
             else
             {
-                RegisterByName(loader, BuiltInPlugins.AssemblyNames);
+                RegisterByName(loader, _host!.AssemblyNames);
                 if (_builtInPluginsFolder == null)
                 {
-                    RegisterByName(loader, BuiltInPlugins.PluginAssemblyNames);
+                    RegisterByName(loader, _host.PluginAssemblyNames);
                 }
                 else
                 {
-                    var (found, missing) = PluginDiscovery.FindBuiltIn(_builtInPluginsFolder, BuiltInPlugins.PluginAssemblyNames);
+                    var (found, missing) = PluginDiscovery.FindBuiltIn(_builtInPluginsFolder, _host.PluginAssemblyNames);
                     foreach (var name in missing)
                         loader.RecordBuiltInFailure(name, new InvalidOperationException($"{name} isn't in {_builtInPluginsFolder}. Reinstalling AssetEditor, or building it again, puts it back."));
                     loader.RegisterFolderPlugins(found, _disabledPlugins, PluginSource.BuiltIn);
@@ -127,14 +130,16 @@ namespace AssetEditor.Services
 
             services.AddSingleton(loader.CreateCatalog());
 
-            _hostContainer.ConfigureServices(services);
+            services.AddSingleton<IEditorManager, EditorManager>();
+            services.AddTransient<OpenEditorCommand>();
+            _host?.Container.ConfigureServices(services);
 
             replaceServices?.Invoke(services);
         }
 
         static void RegisterByName(PluginLoader loader, IEnumerable<string> assemblyNames)
         {
-            foreach (var (assemblyName, plugin, error) in BuiltInPlugins.LoadEach(assemblyNames))
+            foreach (var (assemblyName, plugin, error) in PluginActivator.LoadEach(assemblyNames))
             {
                 if (plugin != null)
                     loader.RegisterBuiltIn(plugin);

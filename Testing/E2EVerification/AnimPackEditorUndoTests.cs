@@ -33,7 +33,7 @@ namespace E2EVerification
             pack.AddFile(Set("first_set"));
             pack.AddFile(Set("second_set"));
 
-            var runner = _runner = new AssetEditorTestRunner();
+            var runner = _runner = new AppTestRunner();
             var output = runner.CreateOutputPack();
             runner.PackFileService.AddFilesToPack(output, [new NewPackFileEntry("animations/database/battle/bin", PackFile.CreateFromBytes("undo_test.animpack", AnimationPackSerializer.ConvertToBytes(pack)))]);
             var file = runner.PackFileService.FindFile(@"animations\database\battle\bin\undo_test.animpack")!;

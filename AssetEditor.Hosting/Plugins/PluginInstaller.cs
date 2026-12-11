@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using Shared.Core.Misc;
 using Shared.Core.Plugins;
 
-namespace AssetEditor.Services.Plugins
+namespace AssetEditor.Hosting.Plugins
 {
     /// <summary>A plugin can't be installed or removed. The message says why, for the user.</summary>
     public sealed class PluginInstallException(string message, Exception? inner = null) : Exception(message, inner);
