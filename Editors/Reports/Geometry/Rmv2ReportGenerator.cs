@@ -40,7 +40,7 @@ namespace Editors.Reports.Geometry
             var gameName = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.CurrentGame).DisplayName;
             var gameDirectory = gameName;
             
-            var fileList = PackFileServiceUtility.FindAllWithExtention(_pfs, ".rigid_model_v2");
+            var fileList = _pfs.FindAllWithExtention(".rigid_model_v2").Select(x => x.Pack).ToList();
 
             var failedMeshRecords = new List<dynamic>();
             var versionInfoRecords = new List<dynamic>();

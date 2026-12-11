@@ -252,7 +252,7 @@ namespace GameWorld.Core.Services
 
         List<(string FileName, PackFile Pack)> FindAnimationFiles(IPackFileContainer packFileContainer)
         {
-            return PackFileServiceUtility.FindAllWithExtentionIncludePaths(_packFileService, ".anim", packFileContainer);
+            return _packFileService.FindAllWithExtention(".anim", packFileContainer);
         }
 
         void ReplaceContainerInIndex(IPackFileContainer packFileContainer, (List<string> SkeletonFileNames, Dictionary<string, List<AnimationReference>> AnimationsBySkeletonName) discovered)

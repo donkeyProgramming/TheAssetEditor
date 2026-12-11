@@ -84,6 +84,8 @@ namespace GameWorld.Core.Test.Services
 
             var packFileService = new Mock<IPackFileService>(MockBehavior.Strict);
             packFileService.Setup(x => x.GetAllPackfileContainers()).Returns([loaded, heldPack]);
+            packFileService.Setup(x => x.FindAllWithExtention(It.IsAny<string>(), It.IsAny<IPackFileContainer>()))
+                .Returns((string extension, IPackFileContainer pack) => ((PackFileContainer)pack).FindAllWithExtention(extension));
             return new SkeletonAnimationLookUpHelper(packFileService.Object, new Mock<IGlobalEventHub>().Object);
         }
 
@@ -115,6 +117,8 @@ namespace GameWorld.Core.Test.Services
             good.AddOrUpdateFile(LoadedAnimation, new PackFile("idle.anim", new MemorySource(AnimBytes("human_skeleton"))));
             var packFileService = new Mock<IPackFileService>(MockBehavior.Strict);
             packFileService.Setup(x => x.GetAllPackfileContainers()).Returns([broken, good]);
+            packFileService.Setup(x => x.FindAllWithExtention(It.IsAny<string>(), It.IsAny<IPackFileContainer>()))
+                .Returns((string extension, IPackFileContainer pack) => ((PackFileContainer)pack).FindAllWithExtention(extension));
             using var helper = new SkeletonAnimationLookUpHelper(packFileService.Object, new Mock<IGlobalEventHub>().Object);
 
             await helper.WhenUpdatesDone().WaitAsync(CallLimit);
@@ -132,6 +136,8 @@ namespace GameWorld.Core.Test.Services
             good.AddOrUpdateFile(LoadedAnimation, new PackFile("idle.anim", new MemorySource(AnimBytes("human_skeleton"))));
             var packFileService = new Mock<IPackFileService>(MockBehavior.Strict);
             packFileService.Setup(x => x.GetAllPackfileContainers()).Returns([unreadable, good]);
+            packFileService.Setup(x => x.FindAllWithExtention(It.IsAny<string>(), It.IsAny<IPackFileContainer>()))
+                .Returns((string extension, IPackFileContainer pack) => ((PackFileContainer)pack).FindAllWithExtention(extension));
             using var helper = new SkeletonAnimationLookUpHelper(packFileService.Object, new Mock<IGlobalEventHub>().Object);
 
             await helper.WhenUpdatesDone().WaitAsync(CallLimit);

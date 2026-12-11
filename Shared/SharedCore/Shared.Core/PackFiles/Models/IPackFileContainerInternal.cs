@@ -5,7 +5,6 @@ namespace Shared.Core.PackFiles.Models
     internal interface IPackFileContainerInternal : IPackFileContainer
     {
         List<(string FileName, PackFile Pack)> FindAllWithExtention(string extention);
-        List<(string Path, PackFile File)> GetDirectoryContent(string directoryPath);
     }
 
     // A container whose files can be changed. The cached game packs aren't; one that is can still be open read-only.

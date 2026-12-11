@@ -179,68 +179,9 @@ namespace Shared.Core.PackFiles.Models.Containers
             return PackFileSortHelper.BuildSortedFilesByFolder(_fileList.Keys);
         }
 
-        public List<(string FileName, PackFile Pack)> FindAllWithExtention(string extention)
-        {
-            extention = extention.ToLower();
-            var output = new List<(string, PackFile)>();
-            foreach (var file in _fileList)
-            {
-                if (Path.GetExtension(file.Key) == extention)
-                    output.Add((file.Key, file.Value));
-            }
-            return output;
-        }
+        public List<(string FileName, PackFile Pack)> FindAllWithExtention(string extention) => PackFileListSearch.FindAllWithExtention(_fileList, extention);
 
-        public List<(string Path, PackFile File)> SearchFiles(string? textFilter, IReadOnlyList<string>? extensions)
-        {
-            var results = new List<(string Path, PackFile File)>();
-
-            foreach (var (path, packFile) in _fileList)
-            {
-                if (extensions != null && extensions.Count > 0)
-                {
-                    var matchesExtension = false;
-                    foreach (var ext in extensions)
-                    {
-                        if (packFile.Name.Contains(ext, StringComparison.OrdinalIgnoreCase))
-                        {
-                            matchesExtension = true;
-                            break;
-                        }
-                    }
-                    if (!matchesExtension)
-                        continue;
-                }
-
-                if (!string.IsNullOrWhiteSpace(textFilter))
-                {
-                    if (!packFile.Name.Contains(textFilter, StringComparison.OrdinalIgnoreCase))
-                        continue;
-                }
-
-                results.Add((path, packFile));
-            }
-
-            results.Sort((a, b) => PackFileSortHelper.PathComparer.Compare(a.Path, b.Path));
-            return results;
-        }
-
-        public List<(string Path, PackFile File)> GetDirectoryContent(string directoryPath)
-        {
-            var prefix = string.IsNullOrEmpty(directoryPath) ? "" : directoryPath + "\\";
-            var results = new List<(string Path, PackFile File)>();
-            var directFileSlashCount = string.IsNullOrEmpty(directoryPath) ? 0 : directoryPath.Count(c => c == '\\') + 1;
-
-            foreach (var (path, packFile) in _fileList)
-            {
-                if ((string.IsNullOrEmpty(prefix) || path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                    && path.Count(c => c == '\\') == directFileSlashCount)
-                    results.Add((path, packFile));
-            }
-
-            results.Sort((a, b) => PackFileSortHelper.PathComparer.Compare(a.Path, b.Path));
-            return results;
-        }
+        public List<(string Path, PackFile File)> SearchFiles(string? textFilter, IReadOnlyList<string>? extensions) => PackFileListSearch.SearchFiles(_fileList, textFilter, extensions);
 
         // --- IWritablePackFileContainer write operations ---
 

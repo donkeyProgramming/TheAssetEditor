@@ -180,7 +180,7 @@ namespace Editors.Audio.Shared.Storage
         private List<(string Path, PackFile File)> FindFiles(string extension, List<IPackFileContainer> containers)
         {
             if (containers == null)
-                return PackFileServiceUtility.FindAllWithExtentionIncludePaths(_pfs, extension);
+                return _pfs.FindAllWithExtention(extension);
 
             // SearchFiles matches extensions as substrings (".dat" also finds ".data")
             var effectiveFiles = new Dictionary<string, PackFile>(StringComparer.OrdinalIgnoreCase);

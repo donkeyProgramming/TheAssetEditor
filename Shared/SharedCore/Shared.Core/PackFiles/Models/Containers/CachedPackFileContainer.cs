@@ -496,48 +496,6 @@ namespace Shared.Core.PackFiles.Models.Containers
 
 
 
-        public List<(string Path, PackFile File)> GetDirectoryContent(string directoryPath)
-        {
-            List<DirectoryFileRow> directFileRows;
-            lock (_dbLock)
-            {
-                directFileRows = _db.Files
-                    .Where(f => f.FolderPath == directoryPath)
-                    .Select(f => new DirectoryFileRow
-                    {
-                        FolderPath = f.FolderPath,
-                        FileName = f.FileName,
-                        SourcePackFilePath = f.SourcePackFilePath,
-                        Offset = f.Offset,
-                        Size = f.Size,
-                        IsEncrypted = f.IsEncrypted,
-                        IsCompressed = f.IsCompressed,
-                        CompressionFormat = f.CompressionFormat,
-                        UncompressedSize = f.UncompressedSize
-                    })
-                    .ToList();
-            }
-
-            var packedFileSourceParentCache = new Dictionary<string, PackedFileSourceParent>(StringComparer.OrdinalIgnoreCase);
-            var files = directFileRows
-                .Select(f =>
-                {
-                    if (!packedFileSourceParentCache.TryGetValue(f.SourcePackFilePath, out var parent))
-                    {
-                        parent = new PackedFileSourceParent { FilePath = f.SourcePackFilePath };
-                        packedFileSourceParentCache[f.SourcePackFilePath] = parent;
-                    }
-
-                    var source = new PackedFileSource(parent, f.Offset, f.Size, f.IsEncrypted, f.IsCompressed, (CompressionFormat)f.CompressionFormat, f.UncompressedSize);
-                    var relativePath = string.IsNullOrEmpty(f.FolderPath) ? f.FileName : $"{f.FolderPath}\\{f.FileName}";
-                    return (Path: relativePath, File: new PackFile(f.FileName, source));
-                })
-                .OrderBy(x => x.Path, StringComparer.CurrentCultureIgnoreCase)
-                .ToList();
-
-            return files;
-        }
-
         private static PackFile ToPackFile(CachedFileEntity entry)
         {
             var parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath };
@@ -546,19 +504,6 @@ namespace Shared.Core.PackFiles.Models.Containers
                 entry.IsEncrypted, entry.IsCompressed,
                 (CompressionFormat)entry.CompressionFormat, entry.UncompressedSize);
             return new PackFile(entry.FileName, source);
-        }
-
-        private sealed class DirectoryFileRow
-        {
-            public string FolderPath { get; init; } = string.Empty;
-            public string FileName { get; init; } = string.Empty;
-            public string SourcePackFilePath { get; init; } = string.Empty;
-            public long Offset { get; init; }
-            public long Size { get; init; }
-            public bool IsEncrypted { get; init; }
-            public bool IsCompressed { get; init; }
-            public int CompressionFormat { get; init; }
-            public uint UncompressedSize { get; init; }
         }
     }
 }

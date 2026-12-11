@@ -83,7 +83,7 @@ namespace Editors.AnimationFragmentEditor.Reports
                 }
             }
 
-            var allMeta = PackFileServiceUtility.FindAllWithExtentionIncludePaths(_pfs, ".meta");
+            var allMeta = _pfs.FindAllWithExtention(".meta");
             foreach (var (fileName, packFile) in allMeta)
             {
                 try
@@ -101,7 +101,7 @@ namespace Editors.AnimationFragmentEditor.Reports
                 }
             }
 
-            var allAnimations = PackFileServiceUtility.FindAllWithExtentionIncludePaths(_pfs, ".anim");
+            var allAnimations = _pfs.FindAllWithExtention(".anim");
             foreach (var (fileName, packFile) in allAnimations)
             {
                 try

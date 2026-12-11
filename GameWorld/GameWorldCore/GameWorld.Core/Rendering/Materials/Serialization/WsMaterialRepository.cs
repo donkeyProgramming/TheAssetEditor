@@ -164,7 +164,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
                 if (CanReferenceFrom(containers[i]) == false)
                     continue;
 
-                var materialPacks = PackFileServiceUtility.FindAllWithExtentionIncludePaths(_packFileService, ".material", containers[i]);
+                var materialPacks = _packFileService.FindAllWithExtention(".material", containers[i]);
                 foreach (var (fileName, pack) in materialPacks.Where(x => x.Pack.Name.Contains(".xml.material")))
                 {
                     if (seenPaths.Add(PathNormalization.NormalizeFileName(fileName)) == false)
@@ -188,7 +188,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
         Dictionary<string, HashSet<string>> LoadWsModelReferences(IPackFileContainer pack)
         {
             var output = new Dictionary<string, HashSet<string>>();
-            foreach (var (wsModelPath, wsModelFile) in PackFileServiceUtility.FindAllWithExtentionIncludePaths(_packFileService, ".wsmodel", pack))
+            foreach (var (wsModelPath, wsModelFile) in _packFileService.FindAllWithExtention(".wsmodel", pack))
             {
                 try
                 {

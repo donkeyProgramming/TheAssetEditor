@@ -5,6 +5,7 @@ using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Serialization.CacheDatabase;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
@@ -27,6 +28,8 @@ namespace GameWorld.Core.Test.Services
             var packFileService = new Mock<IPackFileService>(MockBehavior.Strict);
             packFileService.Setup(x => x.GetAllPackfileContainers())
                 .Returns(() => containers.ToList());
+            packFileService.Setup(x => x.FindAllWithExtention(It.IsAny<string>(), It.IsAny<IPackFileContainer>()))
+                .Returns((string extension, IPackFileContainer pack) => ((PackFileContainer)pack).FindAllWithExtention(extension));
 
             var settingsService = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
             var loader = new PackFileContainerLoader(settingsService, new Mock<IStandardDialogs>().Object, new LocalizationManager(), new PackFileContainerCacheHelper(), new FolderSnapshotContainerFactory());

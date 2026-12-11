@@ -215,22 +215,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         }
 
         [Test]
-        public void GetDirectoryContent_RootLevel_ReturnsRootFiles()
-        {
-            var results = _container.GetDirectoryContent("");
-            Assert.That(results.Count, Is.EqualTo(1)); // root_file.txt
-            Assert.That(results[0].File.Name, Is.EqualTo("root_file.txt"));
-        }
-
-        [Test]
-        public void GetDirectoryContent_SubFolder_ReturnsDirectChildren()
-        {
-            var results = _container.GetDirectoryContent("folder");
-            Assert.That(results.Count, Is.EqualTo(1)); // folder\file.txt (not nested)
-            Assert.That(results[0].File.Name, Is.EqualTo("file.txt"));
-        }
-
-        [Test]
         public void Dispose_ClearsFileList()
         {
             _container.Dispose();

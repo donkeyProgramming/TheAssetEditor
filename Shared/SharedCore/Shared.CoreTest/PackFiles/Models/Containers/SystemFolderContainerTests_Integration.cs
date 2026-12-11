@@ -737,15 +737,14 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         }
 
         // ──────────────────────────────────────────────────────────────────────
-        // B6 — Sort-order consistency between GetDirectoryContent, SearchFiles and
-        //      the saved .pack. All three must use the same ordering so the tree,
+        // B6 — Sort-order consistency between SearchFiles and the saved .pack, so
         //      search results and persisted pack agree. Uses names that sort
         //      differently under ordinal vs current-culture rules (underscore,
         //      mixed case, digits).
         // ──────────────────────────────────────────────────────────────────────
 
         [Test]
-        public void B6_GetDirectoryContent_SortOrder_IsOrdinal_AndConsistentWithSearchAndSavedPack()
+        public void B6_SearchFiles_SortOrder_IsOrdinal_AndConsistentWithSavedPack()
         {
             // Arrange: root-level files whose ordinal and culture orderings differ
             var rootFiles = new[]
@@ -774,18 +773,13 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                 .ToList();
 
             // Act
-            var directoryOrder = container.GetDirectoryContent("").Select(x => x.Path).ToList();
             var searchOrder = container.SearchFiles(null, null).Select(x => x.Path).ToList();
 
-            // Assert: GetDirectoryContent matches the ordinal expectation ...
-            Assert.That(directoryOrder, Is.EqualTo(expectedOrder),
-                "GetDirectoryContent should sort using ordinal rules (consistent with the saved pack).");
+            // Assert: SearchFiles matches the ordinal expectation ...
+            Assert.That(searchOrder, Is.EqualTo(expectedOrder),
+                "SearchFiles should sort using ordinal rules (consistent with the saved pack).");
 
-            // ... and is consistent with SearchFiles
-            Assert.That(directoryOrder, Is.EqualTo(searchOrder),
-                "GetDirectoryContent and SearchFiles must produce the same ordering.");
-
-            // ... and with the persisted pack
+            // ... and is consistent with the persisted pack
             var pfs = TestPackFileService.Create(eventHub.Object);
             pfs.AllowPacksWithoutGameFiles();
             pfs.AddContainer(container);
@@ -799,8 +793,8 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var loaded = PackFileSerializerLoader.Load(packPath, fs.Length, reader, new CaPackDuplicateFileResolver());
             var savedOrder = loaded.GetAllFiles().Keys.ToList();
 
-            Assert.That(directoryOrder, Is.EqualTo(savedOrder),
-                "GetDirectoryContent ordering must match the order files are written into the .pack.");
+            Assert.That(searchOrder, Is.EqualTo(savedOrder),
+                "SearchFiles ordering must match the order files are written into the .pack.");
         }
 
         // ──────────────────────────────────────────────────────────────────────

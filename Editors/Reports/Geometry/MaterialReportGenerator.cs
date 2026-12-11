@@ -34,7 +34,7 @@ namespace Editors.Reports.Geometry
             var shaderMap = new Dictionary<string, List<WsModelMaterialFile>>();
 
             // Collect all files and sort them
-            var fileList = PackFileServiceUtility.FindAllWithExtention(_pfs, ".wsmodel");
+            var fileList = _pfs.FindAllWithExtention(".wsmodel").Select(x => x.Pack).ToList();
             var notFoundFiles = new List<string>();
             var errorFiles = new List<(string, Exception)>();
             foreach (var file in fileList)

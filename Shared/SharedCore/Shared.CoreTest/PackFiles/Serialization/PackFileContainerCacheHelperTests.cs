@@ -376,15 +376,13 @@ namespace Shared.CoreTest.PackFiles.Serialization
             var dbOptions = CreateTestDbOptions();
             SaveCache("fp", container, dbOptions);
 
-            // Verify via the CachedPackFileContainer's GetDirectoryContent
+            // Verify via the CachedPackFileContainer's GetAllFilesByFolder
             var loaded = CachedPackFileContainer.CreateFromFingerPrint(dbOptions, "fp");
             Assert.That(loaded, Is.Not.Null);
 
-            var rootFiles = loaded.GetDirectoryContent("");
-            Assert.That(rootFiles.Any(f => f.File.Name == "root_file.txt"), Is.True);
-
-            var deepFiles = loaded.GetDirectoryContent("a\\b\\c");
-            Assert.That(deepFiles.Any(f => f.File.Name == "file.txt"), Is.True);
+            var filesByFolder = loaded.GetAllFilesByFolder();
+            Assert.That(filesByFolder[""], Does.Contain("root_file.txt"));
+            Assert.That(filesByFolder["a\\b\\c"], Does.Contain("file.txt"));
         }
 
         [Test]

@@ -42,7 +42,7 @@ namespace Editors.Reports.Audio
             var reportsFolderName = $"{DirectoryHelper.ReportsDirectory}\\";
             DirectoryHelper.EnsureCreated(reportsFolderName);
 
-            var datFiles = PackFileServiceUtility.FindAllWithExtention(packFileService, ".dat");
+            var datFiles = packFileService.FindAllWithExtention(".dat").Select(x => x.Pack).ToList();
 
             var failedDatParsing = new List<(string, string)>();
             var masterDat = new SoundDatFile();
