@@ -13,10 +13,10 @@ using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
-using Shared.GameFormats.Audio.Formats.Pcm;
 using Shared.GameFormats.Wwise;
 using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
+using Shared.GameFormats.Wwise.Wem.V132;
 using Wav = Shared.GameFormats.Audio.Containers.Wav.WavFile;
 
 namespace Editors.Audio.AudioProjectConverter
@@ -531,7 +531,7 @@ namespace Editors.Audio.AudioProjectConverter
 
                 var wavPackOutputPath = $"{OutputDirectoryPath}\\vo\\{voActorSegment}\\{wavFile.FileName}".ToLower();
                 var wemFileBytes = File.ReadAllBytes(wemFilePath);
-                var wav = new Wav { Audio = PcmAudio.CreateFromWemBytes(wemFileBytes) };
+                var wav = new Wav { Audio = WemConverter.ToPcm(wemFileBytes) };
                 var wavFileBytes = wav.WriteData();
                 _fileSaveService.Save(wavPackOutputPath, wavFileBytes, false);
             }

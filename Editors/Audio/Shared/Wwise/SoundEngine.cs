@@ -6,7 +6,7 @@ using NAudio.Vorbis;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 using Shared.Core.PackFiles;
-using Shared.GameFormats.Audio.Containers.Ogg;
+using Shared.GameFormats.Wwise.Wem.V132;
 
 namespace Editors.Audio.Shared.Wwise
 {
@@ -79,7 +79,7 @@ namespace Editors.Audio.Shared.Wwise
         {
             DisposeReaderOnly();
 
-            var oggBytes = OggFile.CreateFromWemBytes(wemBytes).WriteData();
+            var oggBytes = WemConverter.ToOgg(wemBytes).WriteData();
             _memoryStream = new MemoryStream(oggBytes, writable: false);
             _waveFileReader = new VorbisWaveReader(_memoryStream);
             _playbackProvider = _waveFileReader;

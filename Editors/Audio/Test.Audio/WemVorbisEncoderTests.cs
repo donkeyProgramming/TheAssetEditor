@@ -1,7 +1,6 @@
 using NAudio.Vorbis;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
-using Shared.GameFormats.Audio.Containers.Ogg;
 using Shared.GameFormats.Wwise.Wem.V132;
 using Shared.GameFormats.Wwise.Wem.V132.Encoding;
 
@@ -69,7 +68,7 @@ namespace Test.Audio
         // The same WEM -> Ogg -> PCM path the app uses for playback
         static byte[] DecodeWemToWav(byte[] wemBytes)
         {
-            var oggBytes = OggFile.CreateFromWemBytes(wemBytes).WriteData();
+            var oggBytes = WemConverter.ToOgg(wemBytes).WriteData();
             using var reader = new VorbisWaveReader(new MemoryStream(oggBytes, writable: false));
             using var wavStream = new MemoryStream();
             WaveFileWriter.WriteWavFileToStream(wavStream, new SampleToWaveProvider16(reader));

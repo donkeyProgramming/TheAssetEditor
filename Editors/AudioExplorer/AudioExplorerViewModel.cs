@@ -16,10 +16,10 @@ using NAudio.Vorbis;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 using Shared.Core.ToolCreation;
-using Shared.GameFormats.Audio.Containers.Ogg;
 using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
 using Shared.GameFormats.Wwise.Hirc.V112;
+using Shared.GameFormats.Wwise.Wem.V132;
 using Shared.Ui.Common;
 
 namespace Editors.Audio.AudioExplorer
@@ -213,7 +213,7 @@ namespace Editors.Audio.AudioExplorer
         /// <summary>Decodes a Vorbis WEM to a 16-bit PCM WAV.</summary>
         public static byte[] ConvertWemToWav(byte[] wemBytes)
         {
-            var oggBytes = OggFile.CreateFromWemBytes(wemBytes).WriteData();
+            var oggBytes = WemConverter.ToOgg(wemBytes).WriteData();
             using var oggStream = new MemoryStream(oggBytes, writable: false);
             using var reader = new VorbisWaveReader(oggStream);
             using var wavStream = new MemoryStream();

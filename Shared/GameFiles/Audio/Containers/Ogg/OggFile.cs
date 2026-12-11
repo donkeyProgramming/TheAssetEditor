@@ -20,10 +20,8 @@ namespace Shared.GameFormats.Audio.Containers.Ogg
         public int SerialNumber { get; set; } = 1;
         public List<OggPacket> Packets { get; set; } = [];
 
-        public static OggFile CreateFromWemBytes(byte[] wemBytes)
+        public static OggFile CreateFromVorbisAudio(VorbisAudio vorbisAudio)
         {
-            var vorbisAudio = VorbisAudio.CreateFromWemBytes(wemBytes);
-
             var allPackets = new List<OggPacket>(VorbisHeaderPacketCount + vorbisAudio.Packets.Count)
             {
                 new() { PacketData = vorbisAudio.IdentificationHeader.WriteData(), GranulePosition = 0, IsBeginningOfStream = true, IsEndOfStream = false },
