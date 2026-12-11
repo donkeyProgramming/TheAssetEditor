@@ -35,7 +35,6 @@ namespace GameWorld.Core.Rendering
             _eventHub = eventHub;
             _standardDialogs = standardDialogs;
             _graphicsResourceCreator = graphicsResourceCreator;
-            _eventHub.Register<GraphicDeviceDisposedEvent>(this, x=> ClearTextureCache());
             _eventHub.Register<PackFileContainerManipulationEvent>(this, OnPackChanged);
         }
 

@@ -8,7 +8,7 @@ namespace GameWorld.Core.WpfWindow
     /// <summary>
     /// The <see cref="Microsoft.Xna.Framework.Content.ContentManager"/> needs a <see cref="IGraphicsDeviceService"/> to be in the <see cref="System.ComponentModel.Design.IServiceContainer"/>. This class fulfills this purpose.
     /// </summary>
-    public class WpfGraphicsDeviceService : IGraphicsDeviceService, IGraphicsDeviceManager, IDisposable
+    public class WpfGraphicsDeviceService : IGraphicsDeviceService, IGraphicsDeviceManager
     {
         internal const int MsaaSampleLimit = 32;
         readonly WpfGame _host;
@@ -28,31 +28,10 @@ namespace GameWorld.Core.WpfWindow
                 throw new ArgumentException("Provided host graphics device is null.");
 
             GraphicsDevice = host.GraphicsDevice;
-            _host.GraphicsDevice.DeviceReset += GraphicsDevice_DeviceReset;
-            _host.GraphicsDevice.DeviceResetting += GraphicsDevice_DeviceResetting;
-            _host.GraphicsDevice.Disposing += GraphicsDevice_Disposing;
 
             host.Services.AddService(typeof(IGraphicsDeviceService), this);
             host.Services.AddService(typeof(IGraphicsDeviceManager), this);
         }
-
-        private void GraphicsDevice_DeviceResetting(object sender, EventArgs e)
-        {
-            DeviceResetting?.Invoke(this, e);
-        }
-
-        private void GraphicsDevice_DeviceReset(object sender, EventArgs e)
-        {
-            DeviceReset?.Invoke(this, e);
-        }
-
-        private void GraphicsDevice_Disposing(object sender, EventArgs e)
-        {
-            _host.GraphicsDevice.DeviceReset -= GraphicsDevice_DeviceReset;
-            _host.GraphicsDevice.DeviceResetting -= GraphicsDevice_DeviceResetting;
-            _host.GraphicsDevice.Disposing -= GraphicsDevice_Disposing;
-        }
-
 
         /// <inheritdoc />
         public event EventHandler<EventArgs> DeviceCreated;
@@ -61,10 +40,11 @@ namespace GameWorld.Core.WpfWindow
         public event EventHandler<EventArgs> DeviceDisposing;
 
         /// <inheritdoc />
-        public event EventHandler<EventArgs> DeviceReset;
+        // The shared device is never reset. Passing its events on would keep every closed view alive, as it outlives them.
+        public event EventHandler<EventArgs> DeviceReset { add { } remove { } }
 
         /// <inheritdoc />
-        public event EventHandler<EventArgs> DeviceResetting;
+        public event EventHandler<EventArgs> DeviceResetting { add { } remove { } }
 
         public GraphicsDevice GraphicsDevice { get; }
 
@@ -132,12 +112,6 @@ namespace GameWorld.Core.WpfWindow
             DeviceDisposing?.Invoke(this, EventArgs.Empty);
             // manually work around it by telling our base implementation to handle the changes
             _host.RecreateGraphicsDevice(pp);
-        }
-
-        public void Dispose()
-        {
-            //_host.GraphicsDevice.DeviceReset -= GraphicsDevice_DeviceReset;
-            //_host.GraphicsDevice.DeviceResetting -= GraphicsDevice_DeviceResetting;
         }
     }
 }

@@ -222,6 +222,7 @@
   "MainWindow.StatusBar.NoBackup": " — 无备份",
   "MainWindow.NoEditorForFileTitle": "无法打开文件",
   "MainWindow.NoEditorForFile": "没有编辑器可以打开 {0}",
+  "Viewport.RenderingStopped": "发生错误后已停止绘制。点击以重试。",
 
   "Dialog.TextInput.Title": "文本输入窗口",
   "Dialog.TextInput.OkButton": "确定",

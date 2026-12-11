@@ -24,7 +24,6 @@ namespace GameWorld.Core.Test.Services
             services.RemoveService(typeof(IGraphicsDeviceService)); // what WpfGame.Dispose does
 
             Assert.That(library.LoadEffect(@"Shaders/Bloom", ShaderTypes.BloomFilter), Is.Not.Null);
-            library.Reset();
         }
     }
 }

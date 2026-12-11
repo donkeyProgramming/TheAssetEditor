@@ -23,18 +23,18 @@ namespace GameWorld.Core.WpfWindow
         private bool _isRendering;
         private bool _isFirstFrameSinceStart;
         private bool _isInitialized;
+        private bool _isSuspended;
 
-        // The Direct3D 11 device (shared by all D3D11Host elements)
-        // TODO: find out why the original implementation had this as static & shared
-        private static GraphicsDevice _staticGraphicsDevice;
-        private GraphicsDevice _graphicsDevice;
+        // The Direct3D 11 device, shared by every 3D view. It is created by the first and lives as long as the process:
+        // MonoGame crashes when a device without a window is disposed, and with a device per view it crashes on disposing
+        // multisampled render targets. So each view has to free what it created on it.
+        private static GraphicsDevice _graphicsDevice;
         private static bool? _isInDesignMode;
-        private static int _referenceCount;
 
         private D3D11Image _d3D11Image;
         private bool _disposed;
         private TimeSpan _lastRenderingTime;
-        private bool _loaded, GraphicsDeviceInitialized;
+        private bool _loaded;
 
         /// <summary>
         /// Shared between WPF and monogame.
@@ -50,7 +50,6 @@ namespace GameWorld.Core.WpfWindow
         private bool _isActive;
         private SpriteBatch _spriteBatch;
         private double _dpiScalingFactor = 1;
-        private static bool _useASingleSharedGraphicsDevice = true;
         private List<IDisposable> _toBeDisposedNextFrame = new List<IDisposable>();
         private readonly IGraphicsResourceCreator _graphicsResourceCreator;
 
@@ -65,33 +64,6 @@ namespace GameWorld.Core.WpfWindow
 
             Loaded += OnLoaded;
             IsVisibleChanged += OnIsVisibleChanged;
-        }
-
-        /// <summary>
-        /// <para>
-        /// Must be set before the first instance is created.
-        /// </para>
-        /// <para>
-        /// Defaults to false, (prior 2.0 the behaviour was as if this was set to true).
-        /// If set to false each WpfGame instance gets its own graphicsdevice.
-        /// If set to true, A single graphics device is shared across all instances of WpfGame.
-        /// </para>
-        /// <para>
-        /// Currently there is bug in monogame when setting this to false AND using MSAA (Disposing rendertargets will crash, so your only option is to not dispose them, causing memoryleaks).
-        /// Meanwhile if this is true, you can Dispose rendertargets just fine.
-        /// </para>
-        /// </summary>
-        public static bool UseASingleSharedGraphicsDevice
-        {
-            get { return _useASingleSharedGraphicsDevice; }
-            set
-            {
-                if (_referenceCount > 0)
-                {
-                    throw new InvalidOperationException($"{nameof(UseASingleSharedGraphicsDevice)} must be set before the first instance is created and cannot be changed during runtime.");
-                }
-                _useASingleSharedGraphicsDevice = value;
-            }
         }
 
         /// <summary>
@@ -181,10 +153,10 @@ namespace GameWorld.Core.WpfWindow
         }
 
         /// <summary>
-        /// Gets the graphics device.
+        /// The graphics device all views share.
         /// </summary>
         /// <value>The graphics device.</value>
-        public GraphicsDevice GraphicsDevice => UseASingleSharedGraphicsDevice ? _staticGraphicsDevice : _graphicsDevice;
+        public GraphicsDevice GraphicsDevice => _graphicsDevice;
 
         /// <summary>
         /// Default services collection.
@@ -207,11 +179,6 @@ namespace GameWorld.Core.WpfWindow
             StopRendering();
             UnitializeImageSource();
             DisposeRenderTargetsFromPreviousFrames();
-            if (GraphicsDeviceInitialized)
-            {
-                UninitializeGraphicsDevice();
-                GraphicsDeviceInitialized = false;
-            }
 
             if (_disposed)
                 return;
@@ -254,33 +221,17 @@ namespace GameWorld.Core.WpfWindow
         {
         }
 
-        private void InitializeGraphicsDevice()
+        private static void EnsureGraphicsDevice()
         {
             lock (GraphicsDeviceLock)
             {
-                _referenceCount++;
-                if (_referenceCount == 1 || !UseASingleSharedGraphicsDevice)
+                // Not associated with a window
+                _graphicsDevice ??= new GraphicsDevice(GraphicsAdapter.DefaultAdapter, GraphicsProfile.HiDef, new PresentationParameters
                 {
-                    // Create Direct3D 11 device.
-                    var presentationParameters = new PresentationParameters
-                    {
-                        // Do not associate graphics device with window.
-                        DeviceWindowHandle = nint.Zero,
-                        DepthStencilFormat = DepthFormat.Depth24,
-                    };
-                    var gd = CreateSharedGraphicsDevice(presentationParameters);
-                    if (UseASingleSharedGraphicsDevice)
-                        _staticGraphicsDevice = gd;
-                    else
-                        _graphicsDevice = gd;
-                }
+                    DeviceWindowHandle = nint.Zero,
+                    DepthStencilFormat = DepthFormat.Depth24,
+                });
             }
-        }
-
-        private static GraphicsDevice CreateSharedGraphicsDevice(PresentationParameters presentationParameters)
-        {
-            // TODO: could allow user to chose which adapter to use
-            return new GraphicsDevice(GraphicsAdapter.DefaultAdapter, GraphicsProfile.HiDef, presentationParameters);
         }
 
         /// <summary>
@@ -296,46 +247,6 @@ namespace GameWorld.Core.WpfWindow
 
                 CreateGraphicsDeviceDependentResources(pp);
             }
-        }
-
-        protected virtual void OnGraphicDeviceDisposed()
-        {
-        }
-
-        private void UninitializeGraphicsDevice()
-        {
-            // We pretende this is a singelton...
-            //return;
-            //lock (GraphicsDeviceLock)
-            //{
-            //    _referenceCount--;
-            //    if (_referenceCount == 0 || !UseASingleSharedGraphicsDevice)
-            //    {
-            //        // dirty workaround. when just calling .Dispose monogame crashes because MonoGame internal _swapChain is null and
-            //        // they just blindly trust it isn't null and call .Dipose on it
-            //
-            //        // as a workaround we will now call the bare minimum setup methods to create a (temporary) swapchain in the last second and then call Dispose
-            //        // that way Dispose doesn't crash
-            //
-            //        // literally anything but 0 will do, our WPF window is already closed at this point (returns 0) so just use a random pointer
-            //        // technically a swapChain will be attached to this device handle for a few ms before we dispose it again
-            //        // let's hope attaching it to "1" doesn't break anything
-            //        GraphicsDevice.PresentationParameters.DeviceWindowHandle = new IntPtr(1);
-            //
-            //        // call below will now trigger some events on the GraphicsDevice and we have no way of suppressing them
-            //        // but we need to call reset to actually create a swapChain, otherwise Dispose will crash
-            //        GraphicsDevice.Reset();
-            //
-            //        // finally we can safely call dispose without receiving NullReferenceException
-            //        GraphicsDevice.Dispose();
-            //        if (UseASingleSharedGraphicsDevice)
-            //            _staticGraphicsDevice = null;
-            //        else
-            //            _graphicsDevice = null;
-            //
-            //        OnGraphicDeviceDisposed();
-            //    }
-            //}
         }
 
         private void CreateBackBuffer()
@@ -417,11 +328,7 @@ namespace GameWorld.Core.WpfWindow
 
             _loaded = true;
 
-            if (!GraphicsDeviceInitialized)
-            {
-                InitializeGraphicsDevice();
-                GraphicsDeviceInitialized = true;
-            }
+            EnsureGraphicsDevice();
             InitializeImageSource();
 
             // workaround for exceptions in Onloaded being swallowed by default on x64
@@ -498,6 +405,8 @@ namespace GameWorld.Core.WpfWindow
                     // draw into cache
                     GraphicsDevice.SetRenderTarget(_cachedRenderTarget);
                     Render(new GameTime(renderingEventArgs.RenderingTime, TimeSpan.FromTicks(deltaTicks)));
+                    if (!_isRendering) // the frame failed, and maybe closed the view
+                        return;
                     GraphicsDevice.Flush();
 
                     _lastRenderingTime = renderingEventArgs.RenderingTime;
@@ -511,6 +420,8 @@ namespace GameWorld.Core.WpfWindow
                 // draw into cache
                 GraphicsDevice.SetRenderTarget(_cachedRenderTarget);
                 Render(new GameTime(renderingEventArgs.RenderingTime, TimeSpan.Zero));
+                if (!_isRendering)
+                    return;
                 GraphicsDevice.Flush();
             }
 
@@ -540,9 +451,22 @@ namespace GameWorld.Core.WpfWindow
             }
         }
 
-        protected void StartRendering()
+        /// <summary>Draws nothing until <see cref="ResumeRendering"/>, also when the view is hidden and shown again.</summary>
+        protected void SuspendRendering()
         {
-            if (_disposed || _isRendering || !IsVisible)
+            _isSuspended = true;
+            StopRendering();
+        }
+
+        protected void ResumeRendering()
+        {
+            _isSuspended = false;
+            StartRendering();
+        }
+
+        private void StartRendering()
+        {
+            if (_disposed || _isRendering || _isSuspended || !IsVisible)
                 return;
 
             // Not created yet (or failed to), or the screen is locked. Both start rendering once they're over.
@@ -554,7 +478,7 @@ namespace GameWorld.Core.WpfWindow
             _isRendering = true;
         }
 
-        protected void StopRendering()
+        private void StopRendering()
         {
             if (!_isRendering)
                 return;

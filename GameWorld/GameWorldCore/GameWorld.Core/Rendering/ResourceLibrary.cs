@@ -99,27 +99,6 @@ namespace GameWorld.Core.Rendering
             public object? GetService(Type serviceType) => serviceType == typeof(IGraphicsDeviceService) ? this : null;
         }
 
-        public void Reset()
-        {
-            _content?.Dispose();
-            foreach (var item in _cachedShaders)
-                item.Value.Dispose();
-            _cachedShaders.Clear();
-
-            _pbrDiffuse?.Dispose();
-            _pbrDiffuse = null;
-
-            _pbrSpecular?.Dispose();
-            _pbrSpecular = null;
-
-            _pbrLut?.Dispose();
-            _pbrLut = null;
-
-            _graphicsDevice = null;
-            _content = null;
-            _isInitialized = false;
-        }
-
         public Texture2D ForceLoadImage(PackFile image, out ImageInformation imageInformation, IGraphicsResourceCreator graphicsResourceCreator = null)
         {
             return ImageLoader.LoadTextureAsTexture2d(image, _graphicsDevice, out imageInformation, graphicsResourceCreator);
