@@ -1,18 +1,12 @@
-﻿using System.Windows;
-using System.Windows.Media;
+﻿using System;
+using System.Windows;
+using Shared.Core.Settings;
 
-namespace Shared.Core.Settings
+namespace AssetEditor.Themes
 {
-    public enum ThemeType
-    {
-        DarkTheme,
-        LightTheme
-    }
-
+    /// <summary>Swaps the theme's dictionaries, which App.xaml merges first, by their position</summary>
     public static class ThemesController
     {
-        public static ThemeType CurrentTheme { get; set; } = ThemeType.DarkTheme;
-
         private static ResourceDictionary ThemeDictionary
         {
             get => Application.Current.Resources.MergedDictionaries[0];
@@ -38,20 +32,9 @@ namespace Shared.Core.Settings
             var themeName = theme.ToString();
             if (string.IsNullOrEmpty(themeName))
                 return;
-            CurrentTheme = theme;
             ThemeDictionary = new ResourceDictionary() { Source = new Uri($"Themes/ColourDictionaries/{themeName}.xaml", UriKind.Relative) };
             ControlColours = new ResourceDictionary() { Source = new Uri("Themes/ControlColours.xaml", UriKind.Relative) };
             RefreshControls();
-        }
-
-        public static object GetResource(object key)
-        {
-            return ThemeDictionary[key];
-        }
-
-        public static SolidColorBrush GetBrush(string name)
-        {
-            return GetResource(name) is SolidColorBrush brush ? brush : new SolidColorBrush(Colors.White);
         }
 
         public static string GetEnumAsString(ThemeType theme)

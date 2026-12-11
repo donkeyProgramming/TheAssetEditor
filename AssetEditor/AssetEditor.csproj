@@ -104,6 +104,7 @@
 
     <ItemGroup>
       <PackageReference Include="MdXaml" Version="1.27.0" />
+      <PackageReference Include="Octokit" Version="14.0.0" />
     </ItemGroup>
 
     <ItemGroup>

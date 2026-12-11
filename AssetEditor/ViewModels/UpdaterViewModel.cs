@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using AssetEditor.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Octokit;
@@ -37,7 +38,7 @@ namespace AssetEditor.ViewModels
 
             var latestRelease = _newerReleases[0];
             var latestVersion = VersionChecker.ParseReleaseVersion(latestRelease.TagName);
-            var currentVersion = VersionChecker.GetCurrentVersion();
+            var currentVersion = ApplicationVersion.GetCurrent();
             UpdateInfo = string.Format(_localisationManager.Get("UpdaterWindow.UpdateInfo"), currentVersion, latestVersion);
 
             ReleaseNotesItems.Clear();
@@ -50,7 +51,7 @@ namespace AssetEditor.ViewModels
             if (Debugger.IsAttached)
                 return;
 
-            var currentVersion = VersionChecker.GetCurrentVersion();
+            var currentVersion = ApplicationVersion.GetCurrent();
             var latestRelease = _newerReleases[0];
             var latestVersion = VersionChecker.ParseReleaseVersion(latestRelease.TagName);
             _logger.Information($"Updating AssetEditor from version {currentVersion} to version {latestVersion}");

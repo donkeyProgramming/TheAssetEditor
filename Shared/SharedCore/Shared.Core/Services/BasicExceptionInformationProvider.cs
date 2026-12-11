@@ -29,7 +29,7 @@ namespace Shared.Core.Services
             extendedException.Settings = _settingsService.CurrentSettings;
             extendedException.NumberOfOpenedEditors = ApplicationStateRecorder.GetNumberOfOpenedEditors();
             extendedException.RunTimeInSeconds = ApplicationStateRecorder.GetApplicationRunTimeInSec();
-            extendedException.AssetEditorVersion = VersionChecker.GetCurrentVersion().ToString();
+            extendedException.AssetEditorVersion = ApplicationVersion.GetCurrent().ToString();
         }
 
         void CreateContext(ExceptionInformation extendedException)

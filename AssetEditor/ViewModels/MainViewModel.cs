@@ -62,7 +62,7 @@ namespace AssetEditor.ViewModels
 
             ToolsFactory = toolFactory;
 
-            ApplicationTitle = $"AssetEditor v{VersionChecker.GetCurrentVersion()}";
+            ApplicationTitle = $"AssetEditor v{ApplicationVersion.GetCurrent()}";
             CurrentGame = $"Current game: {GameInformationDatabase.GetGameById(applicationSettingsService.CurrentSettings.CurrentGame).DisplayName}";
         }
 

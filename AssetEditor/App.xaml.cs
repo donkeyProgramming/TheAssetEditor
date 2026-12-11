@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using AssetEditor.Hosting;
 using AssetEditor.Hosting.Plugins;
 using AssetEditor.Services;
+using AssetEditor.Themes;
 using AssetEditor.UiCommands;
 using AssetEditor.ViewModels;
 using AssetEditor.Views;

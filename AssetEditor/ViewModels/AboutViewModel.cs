@@ -15,7 +15,7 @@ namespace AssetEditor.ViewModels
         public static string LicensePath => Path.Combine(AppContext.BaseDirectory, "LICENSE.txt");
         public static string ThirdPartyNoticesPath => Path.Combine(AppContext.BaseDirectory, "THIRD-PARTY-NOTICES.txt");
 
-        public string Version { get; } = string.Format(localizationManager.Get("AboutWindow.Version"), VersionChecker.GetCurrentVersion());
+        public string Version { get; } = string.Format(localizationManager.Get("AboutWindow.Version"), ApplicationVersion.GetCurrent());
 
         // The same line as in LICENSE, so it isn't translated
         public string Copyright { get; } = "Copyright (c) 2021 Ole Kristian Homelien and the AssetEditor contributors";

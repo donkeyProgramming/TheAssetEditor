@@ -1,7 +1,10 @@
-﻿using System.Reflection;
+﻿using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using Octokit;
+using Shared.Core.Services;
 
-namespace Shared.Core.Services
+namespace AssetEditor.Services
 {
     public class VersionChecker
     {
@@ -16,8 +19,7 @@ namespace Shared.Core.Services
             if (releases == null || releases.Count == 0)
                 return null;
 
-            var currentVersion = GetCurrentVersion();
-            //currentVersion = new Version("0.65");
+            var currentVersion = ApplicationVersion.GetCurrent();
             var newerReleases = GetReleasesSinceCurrentVersion(releases, currentVersion);
             if (newerReleases.Count > 0)
                 return newerReleases;
@@ -52,18 +54,6 @@ namespace Shared.Core.Services
                     break;
             }
             return newerReleases;
-        }
-
-        public static Version GetCurrentVersion()
-        {
-            var version = Assembly.GetEntryAssembly()?.GetName().Version;
-            if (version == null)
-                throw new Exception("Current version is unknown.");
-
-            if (version.Build == 0 && version.Revision == 0)
-                return new Version(version.Major, version.Minor);
-
-            return new Version(version.Major, version.Minor, version.Build);
         }
 
         public static Version ParseReleaseVersion(string tagName)
