@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
-using Editors.KitbasherEditor.Commands;
+using Editors.KitbasherEditor.Services;
 using GameWorld.Core.Commands;
 using GameWorld.Core.Commands.Object;
 using GameWorld.Core.Components.Selection;
@@ -9,7 +9,7 @@ using GameWorld.Core.Utility;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
 
-namespace Editors.KitbasherEditor.Services
+namespace Editors.KitbasherEditor.Commands
 {
     public class ObjectEditor
     {

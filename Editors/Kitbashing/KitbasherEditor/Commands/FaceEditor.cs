@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
-using Editors.KitbasherEditor.Commands;
+using Editors.KitbasherEditor.Services;
 using GameWorld.Core.Commands;
 using GameWorld.Core.Commands.Face;
 using GameWorld.Core.Commands.Object;
@@ -9,7 +9,7 @@ using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
 using Shared.Core.Events;
 
-namespace Editors.KitbasherEditor.Services
+namespace Editors.KitbasherEditor.Commands
 {
     public class FaceEditor
     {
