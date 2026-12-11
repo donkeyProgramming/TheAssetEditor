@@ -16,7 +16,7 @@ namespace Shared.Core.PackFiles
         private readonly IGlobalEventHub? _globalEventHub;
 
         private readonly List<IPackFileContainerInternal> _packFileContainers = [];
-        private IPackFileContainerInternal? _packFileContainerSelectedForEdit;
+        private IWritablePackFileContainer? _packFileContainerSelectedForEdit;
 
         private readonly IMessageDialogs _messageDialogs;
 
@@ -32,6 +32,9 @@ namespace Shared.Core.PackFiles
         }
 
         internal static IPackFileContainerInternal CastContainer(IPackFileContainer container) => (IPackFileContainerInternal)container;
+
+        private static IWritablePackFileContainer RequireWritable(IPackFileContainer container, string action) =>
+            container is IWritablePackFileContainer { IsReadOnly: false } writable ? writable : throw new Exception($"Can not {action} readonly pack file");
 
         public List<IPackFileContainer> GetAllPackfileContainers() => _packFileContainers.Cast<IPackFileContainer>().ToList();
 
@@ -135,9 +138,7 @@ namespace Shared.Core.PackFiles
 
         public void AddFilesToPack(IPackFileContainer container, List<NewPackFileEntry> newFiles)
         {
-            var pf = CastContainer(container);
-            if (pf.IsReadOnly)
-                throw new Exception("Can not add files to readonly pack file");
+            var pf = RequireWritable(container, "add files to");
 
             _logger.Here().Information($"Adding {newFiles.Count} file(s) to '{DescribeContainer(pf)}'");
             var addedFiles = pf.AddFiles(newFiles);
@@ -147,12 +148,8 @@ namespace Shared.Core.PackFiles
 
         public void CopyFileFromOtherPackFile(IPackFileContainer source, string path, IPackFileContainer target)
         {
-            var pf = CastContainer(target);
-            if (pf.IsReadOnly)
-                throw new Exception("Can not add files to readonly pack file");
-
             var sourceContainer = CastContainer(source);
-            var targetContainer = CastContainer(target);
+            var targetContainer = RequireWritable(target, "add files to");
             var lowerPath = PathNormalization.NormalizeFileName(path);
             var file = sourceContainer.FindFile(lowerPath);
             if (file != null)
@@ -175,9 +172,7 @@ namespace Shared.Core.PackFiles
 
         public void SetEditablePack(IPackFileContainer? pf)
         {
-            if (pf != null && pf.IsReadOnly)
-                throw new Exception("Trying to set readonly packfile container to be editable - this is not legal!");
-            _packFileContainerSelectedForEdit = pf != null ? CastContainer(pf) : null;
+            _packFileContainerSelectedForEdit = pf != null ? RequireWritable(pf, "edit") : null;
             _logger.Here().Information($"Editable pack set to '{DescribeContainer(_packFileContainerSelectedForEdit)}'");
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerSetAsMainEditableEvent(pf));
         }
@@ -271,9 +266,7 @@ namespace Shared.Core.PackFiles
 
         public void DeleteFolder(IPackFileContainer pf, string folder)
         {
-            var container = CastContainer(pf);
-            if (container.IsReadOnly)
-                throw new Exception("Can not delete folder inside readonly pack file");
+            var container = RequireWritable(pf, "delete folder inside");
 
             _logger.Here().Information($"Deleting folder '{folder}' from '{DescribeContainer(container)}'");
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerFolderRemovedEvent(container, folder));
@@ -282,9 +275,7 @@ namespace Shared.Core.PackFiles
 
         public void DeleteFile(IPackFileContainer pf, PackFile file)
         {
-            var container = CastContainer(pf);
-            if (container.IsReadOnly)
-                throw new Exception("Can not delete files inside readonly pack file");
+            var container = RequireWritable(pf, "delete files inside");
 
             _logger.Here().Information($"Deleting file '{DescribeFile(container, file)}' from '{DescribeContainer(container)}'");
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, [file]));
@@ -293,9 +284,7 @@ namespace Shared.Core.PackFiles
 
         public void MoveFile(IPackFileContainer pf, PackFile file, string newFolderPath)
         {
-            var container = CastContainer(pf);
-            if (container.IsReadOnly)
-                throw new Exception("Can not move files inside readonly pack file");
+            var container = RequireWritable(pf, "move files inside");
 
             var key = container.GetFullPath(file);
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, [file], FileRemovalReason.Moved));
@@ -306,9 +295,7 @@ namespace Shared.Core.PackFiles
 
         public void RenameDirectory(IPackFileContainer pf, string currentNodeName, string newName)
         {
-            var container = CastContainer(pf);
-            if (container.IsReadOnly)
-                throw new Exception("Can not rename in readonly pack file");
+            var container = RequireWritable(pf, "rename in");
 
             if (string.IsNullOrWhiteSpace(newName))
                 throw new Exception("Name can not be empty");
@@ -320,9 +307,7 @@ namespace Shared.Core.PackFiles
 
         public void RenameFile(IPackFileContainer pf, PackFile file, string newName)
         {
-            var container = CastContainer(pf);
-            if (container.IsReadOnly)
-                throw new Exception("Can not rename file in readonly pack file");
+            var container = RequireWritable(pf, "rename file in");
 
             if (string.IsNullOrWhiteSpace(newName))
                 throw new Exception("Name can not be empty");
@@ -351,9 +336,7 @@ namespace Shared.Core.PackFiles
 
         public void SavePackContainer(IPackFileContainer pf, string path, bool createBackup, GameInformation gameInformation)
         {
-            var container = CastContainer(pf);
-            if (container.IsReadOnly)
-                throw new Exception("Can not save readonly pack file");
+            var container = RequireWritable(pf, "save");
 
             _logger.Here().Information($"Saving pack file container '{DescribeContainer(container)}' to '{path}' (CreateBackup:{createBackup}, Game:{gameInformation.DisplayName})");
             container.SaveToDisk(path, createBackup, gameInformation);

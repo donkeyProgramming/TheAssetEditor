@@ -1,4 +1,5 @@
 ﻿using Shared.Core.Games;
+using Shared.CoreTest.PackFiles.Models.Containers;
 using Shared.TestUtility;
 using Moq;
 using Shared.Core.Events;
@@ -90,6 +91,23 @@ namespace Shared.CoreTest.PackFiles
             eventHub.Verify(m => m.PublishGlobalEvent(new PackFileContainerAddedEvent(caContainer)), Times.Once);
             eventHub.Verify(m => m.PublishGlobalEvent(new PackFileContainerAddedEvent(customContainer)), Times.Once);
             eventHub.Verify(m => m.PublishGlobalEvent(new PackFileContainerSetAsMainEditableEvent(customContainer)), Times.Once);
+        }
+
+        // The game's own packs, which are never written back
+        [Test]
+        public void CachedGamePacks_CantBeChanged()
+        {
+            var pfs = TestPackFileService.Create();
+            using var cached = CachedPackFileContainer.CreateFromFileList("Game", PackFileContainerTests_TestBase.TestFiles, useInMemoryDb: true, systemFilePath: @"c:\game\data", sourcePackFilePath: @"c:\game\data\pack1.pack");
+            cached.IsCaPackFile = true;
+            pfs.AddContainer(cached);
+            var file = cached.FindFile(@"folder\file.txt")!;
+
+            Assert.Throws<Exception>(() => pfs.AddFilesToPack(cached, [new NewPackFileEntry("new", new PackFile("a.txt", new MemorySource([1])))]));
+            Assert.Throws<Exception>(() => pfs.DeleteFile(cached, file));
+            Assert.Throws<Exception>(() => pfs.RenameFile(cached, file, "b.txt"));
+            Assert.Throws<Exception>(() => pfs.SetEditablePack(cached));
+            Assert.That(cached.ContainsFile(@"folder\file.txt"), Is.True);
         }
 
         [Test]

@@ -11,6 +11,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         private readonly Type _containerType;
 
         protected IPackFileContainerInternal _container = null!;
+        protected IWritablePackFileContainer Writable => (IWritablePackFileContainer)_container;
         protected bool IsCachedContainer => _containerType == typeof(CachedPackFileContainer);
         protected bool IsSystemFolderContainer => _containerType == typeof(SystemFolderContainer);
 

@@ -7,7 +7,7 @@ using Shared.Core.PackFiles.Utility;
 
 namespace Shared.Core.PackFiles.Models.Containers
 {
-    internal class PackFileContainer : IPackFileContainerInternal
+    internal class PackFileContainer : IWritablePackFileContainer
     {
         private static readonly ILogger _logger = Logging.Create<PackFileContainer>();    
         private string? _systemFilePath;

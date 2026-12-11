@@ -7,7 +7,6 @@ using Shared.Core.PackFiles.Utility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
-    [TestFixture(typeof(CachedPackFileContainer))]
     [TestFixture(typeof(PackFileContainer))]
     [TestFixture(typeof(SystemFolderContainer))]
     internal class PackFileContainerTests_SaveToDisk : PackFileContainerTests_TestBase
@@ -31,21 +30,14 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void SaveToDisk()
         {
-            if (IsCachedContainer)
-            {
-                // The game's own packs, cached: never written back
-                Assert.Throws<InvalidOperationException>(() => _container.SaveToDisk(_packPath, false, _gameInfo));
-                return;
-            }
-
             if (!IsSystemFolderContainer)
             {
                 // The test files point into c:\game\data\pack1.pack, which doesn't exist, so there is nothing to copy from
-                Assert.That(() => _container.SaveToDisk(_packPath, false, _gameInfo), Throws.Exception);
+                Assert.That(() => Writable.SaveToDisk(_packPath, false, _gameInfo), Throws.Exception);
                 return;
             }
 
-            _container.SaveToDisk(_packPath, false, _gameInfo);
+            Writable.SaveToDisk(_packPath, false, _gameInfo);
 
             using var stream = File.OpenRead(_packPath);
             using var reader = new BinaryReader(stream);

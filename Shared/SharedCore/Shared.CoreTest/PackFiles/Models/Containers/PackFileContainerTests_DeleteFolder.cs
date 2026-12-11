@@ -2,7 +2,6 @@ using Shared.Core.PackFiles.Models.Containers;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
-    [TestFixture(typeof(CachedPackFileContainer))]
     [TestFixture(typeof(PackFileContainer))]
     [TestFixture(typeof(SystemFolderContainer))]
     internal class PackFileContainerTests_DeleteFolder : PackFileContainerTests_TestBase
@@ -10,15 +9,9 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         public PackFileContainerTests_DeleteFolder(Type containerType) : base(containerType) { }
 
         [Test]
-        public void DeleteFolder_RemovesFolderTreeOrThrowsOnCached()
+        public void DeleteFolder_RemovesFolderTree()
         {
-            if (IsCachedContainer)
-            {
-                Assert.Throws<InvalidOperationException>(() => _container.DeleteFolder("models"));
-                return;
-            }
-
-            _container.DeleteFolder("models");
+            Writable.DeleteFolder("models");
             Assert.That(_container.ContainsFile("models\\unit.model"), Is.False);
             Assert.That(_container.ContainsFile("models\\textures\\diffuse.dds"), Is.False);
         }

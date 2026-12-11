@@ -557,33 +557,6 @@ namespace Shared.Core.PackFiles.Models.Containers
             return files;
         }
 
-        public void AddOrUpdateFile(string path, PackFile file) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
-        public List<PackFile> AddFiles(List<NewPackFileEntry> newFiles) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
-        public PackFile? DeleteFile(PackFile file) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
-        public void DeleteFolder(string folder) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
-        public void MoveFile(PackFile file, string newFolderPath) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
-        public string RenameDirectory(string currentNodeName, string newName) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
-        public void RenameFile(PackFile file, string newName) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
-        public void SaveFileData(PackFile file, byte[] data) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
-        public void SaveToDisk(string path, bool createBackup, GameInformation gameInformation) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
         private static PackFile ToPackFile(CachedFileEntity entry)
         {
             var parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath };

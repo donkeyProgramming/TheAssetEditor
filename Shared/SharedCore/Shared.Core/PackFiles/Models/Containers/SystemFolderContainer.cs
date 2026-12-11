@@ -8,7 +8,7 @@ using Shared.Core.Services;
 
 namespace Shared.Core.PackFiles.Models.Containers
 {
-    public class SystemFolderContainer : IPackFileContainerInternal, IDisposable
+    public class SystemFolderContainer : IWritablePackFileContainer, IDisposable
     {
         private static readonly ILogger _logger = Logging.Create<SystemFolderContainer>();
         private const string ProjectSettingsFileName = "aeproject.json";
@@ -239,7 +239,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             return results;
         }
 
-        // --- IPackFileContainerInternal write operations ---
+        // --- IWritablePackFileContainer write operations ---
 
         public void AddOrUpdateFile(string path, PackFile file)
         {
