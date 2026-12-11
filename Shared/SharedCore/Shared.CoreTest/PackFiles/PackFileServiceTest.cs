@@ -6,6 +6,7 @@ using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
+using Shared.Core.Services;
 using Shared.Core.Settings;
 
 namespace Shared.CoreTest.PackFiles
@@ -60,9 +61,8 @@ namespace Shared.CoreTest.PackFiles
         public void AddContainer_CaPackFileNotSet()
         {
             var eventHub = new Mock<IGlobalEventHub>();
-            var dialogProvider = new Mock<ISimpleMessageBox>();
-            var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.MessageBoxProvider = dialogProvider.Object;
+            var dialogProvider = new Mock<IMessageDialogs>();
+            var pfs = TestPackFileService.Create(eventHub.Object, messageDialogs: dialogProvider.Object);
             var container = PackFileContainer.CreatePackFile("MyTest", "SystemPath");
             pfs.AddContainer(container);
 
@@ -96,9 +96,8 @@ namespace Shared.CoreTest.PackFiles
         public void AddContainers_Duplicate()
         {
             var eventHub = new Mock<IGlobalEventHub>();
-            var dialogProvider = new Mock<ISimpleMessageBox>();
-            var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.MessageBoxProvider = dialogProvider.Object;
+            var dialogProvider = new Mock<IMessageDialogs>();
+            var pfs = TestPackFileService.Create(eventHub.Object, messageDialogs: dialogProvider.Object);
             var caContainer = PackFileContainer.CreateCaPackFile("MyTest", "Systempath");
             var customContainer = PackFileContainer.CreatePackFile("MyTest", "SystemPath2");
 
@@ -182,9 +181,8 @@ namespace Shared.CoreTest.PackFiles
         [Test]
         public void AddContainer_TwoContainersWithNullSystemFilePath_BothAdded()
         {
-            var dialogProvider = new Mock<ISimpleMessageBox>();
-            var pfs = TestPackFileService.Create(null);
-            pfs.MessageBoxProvider = dialogProvider.Object;
+            var dialogProvider = new Mock<IMessageDialogs>();
+            var pfs = TestPackFileService.Create(null, messageDialogs: dialogProvider.Object);
             var ca = PackFileContainer.CreateCaPackFile("Ca", "SystemPath");
             pfs.AddContainer(ca);
 
@@ -202,7 +200,7 @@ namespace Shared.CoreTest.PackFiles
         public void AddContainer_EnforceGameFilesDisabled_AllowsNonCaFirst()
         {
             var pfs = CreateService();
-            pfs.EnforceGameFilesMustBeLoaded = false;
+            pfs.AllowPacksWithoutGameFiles();
 
             var container = PackFileContainer.CreatePackFile("Custom", "path");
             var result = pfs.AddContainer(container);

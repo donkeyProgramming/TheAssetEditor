@@ -75,7 +75,7 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
                     Normal = VertexLoadHelper.CreatVector3_FromByte(item.Normal),
                     BiNormal = VertexLoadHelper.CreatVector3_FromByte(item.BiNormal),
                     Tangent = VertexLoadHelper.CreatVector3_FromByte(item.Tangent),
-                    Uv = new Vector2(item.Uv.X, item.Uv.Y),
+                    Uv = new Vector2((float)item.Uv.X, (float)item.Uv.Y),
                     Colour = VertexLoadHelper.CreateColourFromBytes(item.Colour.X, item.Colour.Y, item.Colour.Z, item.Colour.W),
 
                     BoneIndex = [item.BoneIndex.X, item.BoneIndex.Y, item.BoneIndex.Z, item.BoneIndex.W],
@@ -108,8 +108,8 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
 
                     Uv = new HalfVector2()
                     {
-                        X = vertex.Uv.X,
-                        Y = vertex.Uv.Y,
+                        X = HalfConversion.FromFloat(vertex.Uv.X),
+                        Y = HalfConversion.FromFloat(vertex.Uv.Y),
                     },
 
                     BiNormal = VertexLoadHelper.CreateNormalVector3_v2(vertex.BiNormal),
@@ -138,7 +138,7 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
                     Normal = VertexLoadHelper.CreatVector3_FromByte(item.Normal),
                     BiNormal = VertexLoadHelper.CreatVector3_FromByte(item.BiNormal),
                     Tangent = VertexLoadHelper.CreatVector3_FromByte(item.Tangent),
-                    Uv = new Vector2(item.Uv.X, item.Uv.Y),
+                    Uv = new Vector2((float)item.Uv.X, (float)item.Uv.Y),
                     Colour = Vector4.Zero,
 
                     BoneIndex = [item.BoneIndex.X, item.BoneIndex.Y, item.BoneIndex.Z, item.BoneIndex.W],
@@ -172,8 +172,8 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
 
                     Uv = new HalfVector2()
                     {
-                        X = vertex.Uv.X,
-                        Y = vertex.Uv.Y,
+                        X = HalfConversion.FromFloat(vertex.Uv.X),
+                        Y = HalfConversion.FromFloat(vertex.Uv.Y),
                     },
 
                     BiNormal = VertexLoadHelper.CreateNormalVector3_v2(vertex.BiNormal),

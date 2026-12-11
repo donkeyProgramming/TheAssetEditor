@@ -8,13 +8,13 @@ namespace Shared.Core.PackFiles.Utility
     {
         private readonly ILogger _logger = Logging.Create<PackReloader>();
         private readonly IPackFileService _packFileService;
-        private readonly IStandardDialogs _standardDialogs;
+        private readonly IMessageDialogs _messageDialogs;
         private readonly LocalizationManager _localizationManager;
 
-        public PackReloader(IPackFileService packFileService, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
+        public PackReloader(IPackFileService packFileService, IMessageDialogs messageDialogs, LocalizationManager localizationManager)
         {
             _packFileService = packFileService;
-            _standardDialogs = standardDialogs;
+            _messageDialogs = messageDialogs;
             _localizationManager = localizationManager;
         }
 
@@ -22,7 +22,7 @@ namespace Shared.Core.PackFiles.Utility
         public bool AskToReloadChangedPack(IPackFileContainer container)
         {
             var message = string.Format(_localizationManager.Get("PackReloader.ChangedOnDisk"), container.Name);
-            if (_standardDialogs.ShowYesNoBox(message, _localizationManager.Get("PackReloader.Title")) != ShowMessageBoxResult.OK)
+            if (_messageDialogs.ShowYesNoBox(message, _localizationManager.Get("PackReloader.Title")) != ShowMessageBoxResult.OK)
                 return false;
             return Reload(container);
         }
@@ -33,7 +33,7 @@ namespace Shared.Core.PackFiles.Utility
             if (_packFileService.HasUnsavedChanges(container))
             {
                 var message = string.Format(_localizationManager.Get("PackReloader.ConfirmReload"), container.Name);
-                if (_standardDialogs.ShowYesNoBox(message, _localizationManager.Get("PackReloader.Title")) != ShowMessageBoxResult.OK)
+                if (_messageDialogs.ShowYesNoBox(message, _localizationManager.Get("PackReloader.Title")) != ShowMessageBoxResult.OK)
                     return false;
             }
             return Reload(container);
@@ -50,7 +50,7 @@ namespace Shared.Core.PackFiles.Utility
             catch (Exception e)
             {
                 _logger.Here().Error(e, $"Failed to reload '{container.SystemFilePath}'");
-                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("PackReloader.ReloadFailed"), container.Name, e.Message), _localizationManager.Get("PackReloader.Title"));
+                _messageDialogs.ShowDialogBox(string.Format(_localizationManager.Get("PackReloader.ReloadFailed"), container.Name, e.Message), _localizationManager.Get("PackReloader.Title"));
                 return false;
             }
         }

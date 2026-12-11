@@ -125,7 +125,7 @@ namespace Test.TestingUtility.Shared
             var loader = ServiceProvider.GetRequiredService<IPackFileContainerLoader>();
             var container = loader.CreateFromPackFile(PackFileContainerType.Normal, path, false);
             container.IsCaPackFile = loadAsGamePack;
-            PackFileService.AddContainer(container);
+            AddContainer(container);
 
             if (createOutputPackFile)
                 return PackFileService.CreateNewPackFileContainer("TestOutput", PackFileVersion.PFH5, PackFileCAType.MOD, true);
@@ -150,8 +150,15 @@ namespace Test.TestingUtility.Shared
             var loader = ServiceProvider.GetRequiredService<IPackFileContainerLoader>();
             var container = loader.CreateFromSystemFolder(path);
 
-            PackFileService.AddContainer(container);
+            AddContainer(container);
             return container;
+        }
+
+        // The service refuses a pack with a message box, which is a mock here, so say it some other way
+        void AddContainer(IPackFileContainer container)
+        {
+            if (PackFileService.AddContainer(container) == null)
+                throw new InvalidOperationException($"The pack file service didn't accept {container.Name}. Is there a game pack loaded?");
         }
 
         public IPackFileContainer CreateOutputPack()
@@ -181,6 +188,7 @@ namespace Test.TestingUtility.Shared
 
             Dialogs = new Mock<IStandardDialogs>();
             Replace<IStandardDialogs>(services, _ => Dialogs.Object);
+            Replace<IMessageDialogs>(services, _ => Dialogs.Object);
         }
 
         // Takes every registration of T out, so nothing resolves the real one, and adds the test's in its place with

@@ -81,7 +81,7 @@ public class RigidModelFormatTests
         var encoded = VertexLoadHelper.CreatePositionForVersion(position, version, isSkinned);
 
         Assert.That((float)encoded.W, Is.EqualTo(expectedW));
-        Assert.That((float)encoded.Y, Is.EqualTo((float)new SharpDX.Half(position.Y)));
+        Assert.That((float)encoded.Y, Is.EqualTo((float)Shared.ByteParsing.HalfConversion.FromFloat(position.Y)));
     }
 
     [TestCase(false)]

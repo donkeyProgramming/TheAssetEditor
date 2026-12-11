@@ -51,6 +51,7 @@ namespace Shared.Core
             services.AddTransient<PackReloader>();
             services.AddTransient<IFileSystemWatcher, FileSystemWatcherWrapper>();
             services.AddSingleton<Func<IFileSystemWatcher>>(sp => () => sp.GetRequiredService<IFileSystemWatcher>());
+            services.AddSingleton<IFileSystemAccess, FileSystemAccess>();
             services.AddSingleton<ISystemFolderContainerFactory, SystemFolderContainerFactory>();
         }
     }

@@ -27,7 +27,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
             var selectedGame = GameTypeEnum.Warhammer3;
             var appSettings = new ApplicationSettingsService(selectedGame);
             _pfs = TestPackFileService.Create();
-            _pfs.EnforceGameFilesMustBeLoaded = false;
+            _pfs.AllowPacksWithoutGameFiles();
             // The editable pack the generated materials are saved into
             _pfs.CreateNewPackFileContainer("output", PackFileVersion.PFH5, PackFileCAType.MOD, true);
 

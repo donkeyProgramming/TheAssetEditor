@@ -2,7 +2,6 @@
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
-using Shared.EmbeddedResources;
 
 namespace Shared.GameFormats.AnimationPack
 {
@@ -15,23 +14,23 @@ namespace Shared.GameFormats.AnimationPack
             switch (game)
             {
                 case GameTypeEnum.Warhammer2:
-                    Load("Resources.AnimationSlots.Warhammer2AnimationSlots.txt");
+                    Load("AnimationSlots.Warhammer2AnimationSlots.txt");
                     break;
 
                 case GameTypeEnum.Warhammer3:
-                    Load("Resources.AnimationSlots.Warhammer3AnimationSlots_patch9.txt");
+                    Load("AnimationSlots.Warhammer3AnimationSlots_patch9.txt");
                     break;
 
                 case GameTypeEnum.Troy:
-                    Load("Resources.AnimationSlots.TroyAnimationSlots.txt");
+                    Load("AnimationSlots.TroyAnimationSlots.txt");
                     break;
 
                 case GameTypeEnum.ThreeKingdoms:
-                    Load("Resources.AnimationSlots.3kAnimationSlots.txt");
+                    Load("AnimationSlots.3kAnimationSlots.txt");
                     break;
 
                 default:
-                    Load("Resources.AnimationSlots.Warhammer2AnimationSlots.txt");
+                    Load("AnimationSlots.Warhammer2AnimationSlots.txt");
                     break;
             }
         }
@@ -59,7 +58,7 @@ namespace Shared.GameFormats.AnimationPack
         void Load(string resourcePath)
         {
             Values = new();
-            var strings = ResourceLoader.LoadStringArray(resourcePath);
+            var strings = FormatData.LoadLines(resourcePath);
             for (var i = 0; i < strings.Length; i++)
                 Values.Add(new AnimationSlotType(i, strings[i].Trim()));
         }

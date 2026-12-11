@@ -17,6 +17,7 @@ namespace Shared.CoreTest.PackFiles
     {
         private string _tempDir = null!;
         private Mock<IGlobalEventHub> _eventHub = null!;
+        private Mock<IMessageDialogs> _messageDialogs = null!;
         private Mock<IFileSystemAccess> _fileSystemAccess = null!;
         private Mock<IFileSystemWatcher> _mockWatcher = null!;
         private PackFileService _pfs = null!;
@@ -55,8 +56,8 @@ namespace Shared.CoreTest.PackFiles
             _mockWatcher = new Mock<IFileSystemWatcher>();
             _eventHub = new Mock<IGlobalEventHub>();
 
-            _pfs = TestPackFileService.Create(_eventHub.Object);
-            _pfs.EnforceGameFilesMustBeLoaded = false;
+            _messageDialogs = new Mock<IMessageDialogs>();
+            _pfs = TestPackFileService.Create(_eventHub.Object, enforceGameFilesMustBeLoaded: false, _messageDialogs.Object);
         }
 
         [TearDown]
@@ -86,8 +87,6 @@ namespace Shared.CoreTest.PackFiles
         [Test]
         public void AddContainer_DuplicateFolderPath_Rejected()
         {
-            var messageBox = new Mock<ISimpleMessageBox>();
-            _pfs.MessageBoxProvider = messageBox.Object;
             var container1 = CreateContainer();
             _pfs.AddContainer(container1);
 
@@ -96,7 +95,7 @@ namespace Shared.CoreTest.PackFiles
 
             Assert.That(result, Is.Null);
             Assert.That(_pfs.GetAllPackfileContainers().Count, Is.EqualTo(1));
-            messageBox.Verify(x => x.ShowDialogBox(It.Is<string>(m => m.Contains("already loaded")), It.IsAny<string>()), Times.Once);
+            _messageDialogs.Verify(x => x.ShowDialogBox(It.Is<string>(m => m.Contains("already loaded")), It.IsAny<string>()), Times.Once);
         }
 
         [Test]

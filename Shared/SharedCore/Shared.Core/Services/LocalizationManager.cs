@@ -1,6 +1,5 @@
 ﻿using System.Reflection;
 using System.Text.Json;
-using System.Windows;
 
 namespace Shared.Core.Services
 {
@@ -27,16 +26,19 @@ namespace Shared.Core.Services
 
         private readonly ILogger _logger = Logging.Create<LocalizationManager>();
         private readonly IReadOnlyList<LanguageResources> _pluginResources;
+        private readonly IMessageDialogs? _messageDialogs;
 
         private Dictionary<string, string> _strings = [];
         private string _selectedLangauge = "Not set";
 
         public string SelectedLangauge { get => _selectedLangauge; }
 
-        public LocalizationManager() : this([]) { }
+        // Only logs its errors
+        public LocalizationManager() : this([], null) { }
 
-        public LocalizationManager(IEnumerable<LanguageResources> pluginResources)
+        public LocalizationManager(IEnumerable<LanguageResources> pluginResources, IMessageDialogs? messageDialogs)
         {
+            _messageDialogs = messageDialogs;
             _pluginResources = pluginResources.ToList();
         }
 
@@ -58,7 +60,7 @@ namespace Shared.Core.Services
             var languageFile = Path.Combine(AppContext.BaseDirectory, $"Language_{_selectedLangauge}.json");
             if (File.Exists(languageFile) == false)
             {
-                MessageBox.Show($"Language file for code '{_selectedLangauge}' not found.");
+                _messageDialogs?.ShowDialogBox($"Language file for code '{_selectedLangauge}' not found.");
                 _logger.Here().Error($"Language file for code '{_selectedLangauge}' not found in {AppContext.BaseDirectory}");
                 return;
             }
@@ -68,7 +70,7 @@ namespace Shared.Core.Services
                 var strings = LoadCoreFile(languageFile);
                 if (strings == null || strings.Count == 0)
                 {
-                    MessageBox.Show($"Failed to parse langauge file {_selectedLangauge}");
+                    _messageDialogs?.ShowDialogBox($"Failed to parse langauge file {_selectedLangauge}");
                     _logger.Here().Error($"Failed to parse langauge file {_selectedLangauge}");
 
                     _strings = [];
@@ -85,7 +87,7 @@ namespace Shared.Core.Services
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to load language file: {ex.Message}");
+                _messageDialogs?.ShowDialogBox($"Failed to load language file: {ex.Message}");
                 _logger.Here().Error($"Failed to load language file: {ex.Message}");
             }
         }

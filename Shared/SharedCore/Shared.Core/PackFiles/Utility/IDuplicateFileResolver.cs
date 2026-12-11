@@ -1,4 +1,4 @@
-﻿using System.Windows;
+﻿using Shared.Core.Services;
 
 namespace Shared.Core.PackFiles.Utility
 {
@@ -31,13 +31,13 @@ namespace Shared.Core.PackFiles.Utility
         }
     }
 
-    public class CustomPackDuplicateFileResolver : IDuplicateFileResolver
+    public class CustomPackDuplicateFileResolver(IMessageDialogs messageDialogs) : IDuplicateFileResolver
     {
         public bool CheckForDuplicates => true;
         public bool KeepDuplicateFile(string fileName)
         {
-            var res = MessageBox.Show($"Multiple files with the name '{fileName}' found.\n Yes = Rename and keep.\nNo = Skip", "DuplicateFile", MessageBoxButton.YesNo);
-            return res == MessageBoxResult.Yes;
+            var res = messageDialogs.ShowYesNoBox($"Multiple files with the name '{fileName}' found.\n Yes = Rename and keep.\nNo = Skip", "DuplicateFile");
+            return res == ShowMessageBoxResult.OK;
         }
     }
 }

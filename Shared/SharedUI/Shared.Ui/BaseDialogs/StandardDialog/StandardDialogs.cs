@@ -14,7 +14,7 @@ using Shared.Ui.Common.Exceptions;
 
 namespace Shared.Ui.BaseDialogs.StandardDialog
 {
-    public class StandardDialogs : IStandardDialogs
+    public class StandardDialogs : MessageDialogs, IStandardDialogs
     {
         private readonly PackFileTreeViewFactory _packFileBrowserBuilder;
         private readonly IExceptionService _exceptionService;
@@ -29,8 +29,6 @@ namespace Shared.Ui.BaseDialogs.StandardDialog
             _eventHub = eventHub;
             _scopeToken = scopeToken;
         }
-
-        public IWaitCursor ShowWaitCursor() => new AeWaitCursor();
 
         public SaveDialogResult DisplaySaveDialog(IPackFileService pfs, List<string> extensions)
         {
@@ -177,19 +175,6 @@ namespace Shared.Ui.BaseDialogs.StandardDialog
             var result = window.ShowDialog();
 
             return new TextInputDialogResult(result!.Value, window.TextValue);
-        }
-
-        public void ShowDialogBox(string message, string title)
-        {
-            MessageBox.Show(message, title);
-        }
-
-        public ShowMessageBoxResult ShowYesNoBox(string message, string title)
-        {
-            var result = System.Windows.MessageBox.Show(message, title, MessageBoxButton.YesNo);
-            if (result == MessageBoxResult.Yes)
-                return ShowMessageBoxResult.OK;
-            return ShowMessageBoxResult.Cancel;
         }
 
 

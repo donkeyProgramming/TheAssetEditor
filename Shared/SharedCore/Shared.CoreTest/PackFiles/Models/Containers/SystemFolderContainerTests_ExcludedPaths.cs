@@ -5,6 +5,7 @@ using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.Settings;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
@@ -64,7 +65,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
                 using var stream = File.OpenRead(output);
                 using var reader = new BinaryReader(stream);
-                var pack = PackFileSerializerLoader.Load(output, stream.Length, reader, new CustomPackDuplicateFileResolver());
+                var pack = PackFileSerializerLoader.Load(output, stream.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()));
                 Assert.That(pack.FindFile(@"db\units.tsv"), Is.Not.Null);
                 Assert.That(pack.GetAllFiles().Keys.Where(x => x.StartsWith(@".git\")), Is.Empty);
             }
