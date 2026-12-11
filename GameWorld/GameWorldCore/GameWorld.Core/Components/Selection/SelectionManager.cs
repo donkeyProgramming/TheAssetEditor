@@ -55,7 +55,7 @@ namespace GameWorld.Core.Components.Selection
 
         public override void Initialize()
         {
-            CreateSelectionSate(GeometrySelectionMode.Object, null, false);
+            CreateSelectionSate(GeometrySelectionMode.Object, null);
 
             _vertexRenderer = new VertexInstanceMesh(_deviceResolverComponent, _resourceLib, _graphicsResourceCreator);
             _edgeQuadRenderer = new EdgeQuadInstanceMesh(_deviceResolverComponent, _resourceLib, _graphicsResourceCreator);
@@ -73,7 +73,7 @@ namespace GameWorld.Core.Components.Selection
             base.Initialize();
         }
 
-        public ISelectionState CreateSelectionSate(GeometrySelectionMode mode, ISelectable selectedObj, bool sendEvent = true)
+        public ISelectionState CreateSelectionSate(GeometrySelectionMode mode, ISelectable selectedObj)
         {
             if (_currentState != null)
             {
@@ -90,7 +90,7 @@ namespace GameWorld.Core.Components.Selection
                 _ => throw new Exception(),
             };
             _currentState.SelectionChanged += SelectionManager_SelectionChanged;
-            SelectionManager_SelectionChanged(_currentState, sendEvent);
+            SelectionManager_SelectionChanged(_currentState);
             return _currentState;
         }
 
@@ -109,10 +109,10 @@ namespace GameWorld.Core.Components.Selection
 
             _currentState = state;
             _currentState.SelectionChanged += SelectionManager_SelectionChanged;
-            SelectionManager_SelectionChanged(_currentState, true);
+            SelectionManager_SelectionChanged(_currentState);
         }
 
-        private void SelectionManager_SelectionChanged(ISelectionState state, bool sendEvent)
+        private void SelectionManager_SelectionChanged(ISelectionState state)
         {
             RefreshVertexSelectionCache(state);
             _eventHub.Publish(new SelectionChangedEvent { NewState = state });

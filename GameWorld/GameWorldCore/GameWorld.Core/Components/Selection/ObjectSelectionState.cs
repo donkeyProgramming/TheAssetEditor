@@ -16,7 +16,7 @@ namespace GameWorld.Core.Components.Selection
             else if (!onlyRemove)
                 _selectionList.Add(newSelectionItem);
 
-            SelectionChanged?.Invoke(this, true);
+            SelectionChanged?.Invoke(this);
         }
 
         public void ModifySelection(IEnumerable<ISelectable> newSelectionItems, bool onlyRemove)
@@ -38,7 +38,7 @@ namespace GameWorld.Core.Components.Selection
                 }
             }
 
-            SelectionChanged?.Invoke(this, true);
+            SelectionChanged?.Invoke(this);
         }
 
 
@@ -52,7 +52,7 @@ namespace GameWorld.Core.Components.Selection
             if (_selectionList.Count != 0)
             {
                 _selectionList.Clear();
-                SelectionChanged?.Invoke(this, true);
+                SelectionChanged?.Invoke(this);
             }
         }
 

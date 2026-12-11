@@ -27,7 +27,7 @@ namespace Test.KitbashEditor.PinTool
             // The command only saves and restores the selection state. A real SelectionManager does that without its
             // rendering dependencies, which it only touches in Initialize and Draw
             var selectionManager = new SelectionManager(Mock.Of<IEventHub>(), null!, null!, null!, null!, null!);
-            selectionManager.CreateSelectionSate(GeometrySelectionMode.Object, null!, false);
+            selectionManager.CreateSelectionSate(GeometrySelectionMode.Object, null!);
 
             _command = new SkinWrapRiggingCommand(selectionManager, CreateMockScopedLogger());
         }

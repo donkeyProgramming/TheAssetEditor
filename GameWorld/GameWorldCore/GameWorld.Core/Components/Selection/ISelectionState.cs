@@ -11,7 +11,7 @@ namespace GameWorld.Core.Components.Selection
     };
 
 
-    public delegate void SelectionStateChanged(ISelectionState state, bool sendEvent);
+    public delegate void SelectionStateChanged(ISelectionState state);
     public interface ISelectionState
     {
         ISelectionState Clone();

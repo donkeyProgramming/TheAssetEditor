@@ -61,7 +61,7 @@ namespace AnimationEditor.AnimationKeyframeEditor
             _parent.ResetInterpolationTool();
         }
 
-        private void OnSelectionChanged(ISelectionState state, bool sendEvent)
+        private void OnSelectionChanged(ISelectionState state)
         {
             if (state is BoneSelectionState boneSelectionState)
             {
