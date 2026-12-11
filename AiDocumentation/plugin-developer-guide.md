@@ -7,7 +7,8 @@ this repo, or in a repo of their own that has this one as a submodule. There's n
 ## What a plugin is
 
 A plugin is a .NET assembly that contains one plugin class. That class registers everything the plugin adds to AE:
-editors, file types, menu items, settings, strings, 3D components and work to do at startup. The host's code doesn't
+editors, file types, menu items and shortcuts, side panels, settings and their page, strings, 3D components and work to
+do at startup. The host's code doesn't
 mention your plugin, so you add an editor without editing the host's code, its language files or Shared.Core.
 
 AE ships its own editors as plugins. Each one is built into its own folder under `Plugins\` beside the exe, and AE
@@ -240,6 +241,34 @@ with a separator between groups. Where they go depends on the menu:
 | `MainMenu.Reports` | At the top, above Touched Files |
 | `MainMenu.Help` | At the end |
 | Any other name | A new menu before Debug, titled by the key `MenuBar.<name>` |
+
+**Shortcuts.** Pass `shortcut: "Ctrl+Shift+H"` (any text WPF's `KeyGestureConverter` reads, such as `"F6"`) to run
+the item with a key anywhere in the main window. The menu shows the key beside the item. A focused control that
+handles the key itself, such as a text box or an editor's own key binding, gets it first.
+
+- Text WPF can't read, or a letter without Ctrl or Alt, fails the plugin's registration with the text in the message.
+- When two items ask for the same key, the one registered first gets it. Keys AE uses itself
+  (`MainMenuShortcuts.Reserved`, now Ctrl+Shift+F) are never given out. An item that doesn't get its key still works
+  from the menu, and Settings > Plugins shows a warning for its plugin.
+
+### Side panels
+
+```csharp
+registrar.AddPanel<HelloPanelViewModel, HelloPanelView>("hello-panel", "Hello.Panel.Title");
+```
+
+A panel is a tab below the pack tree, with a splitter between them, for a tool that isn't an editor tab: a list,
+a preview, a set of quick actions. Each panel has a checkbox in the View menu, after Toggle pack file explorer.
+Panels start shown, and AE remembers which ones the user hid.
+
+- The id must be unique across plugins and must never change, because AE stores it in the user's settings. A
+  plugin that reuses another plugin's panel id fails to load, as with editor ids.
+- The language key is the tab's title and the View menu item's text.
+- AE registers the view model as scoped, unless you already registered it, and creates it in the main window's scope,
+  so there is one for the whole app. It can use the main scope's services, such as `IUiCommandFactory`.
+- The view needs a parameterless constructor. AE creates it the first time the panel is shown, with the view model as
+  its `DataContext`. If either can't be created, the panel shows why, and the log has the exception.
+- With no panel shown, the pack tree has the whole column, as before. Hiding the pack tree hides the panels too.
 
 ### Settings
 
