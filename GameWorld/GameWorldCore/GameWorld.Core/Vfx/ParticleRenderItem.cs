@@ -13,7 +13,7 @@ namespace GameWorld.Core.Vfx
     /// app's emissive pass gets what lies over 1 of each colour, and blooms it.
     /// Textures come from the editor's VfxTextureCache on first draw; a missing one draws white.
     /// </summary>
-    public class ParticleRenderItem : IRenderItem, IDisposable
+    public class ParticleRenderItem : IRenderItem, ILightSource, IDisposable
     {
         private readonly ParticleSimulator _simulator;
         private readonly VfxTextureCache _textureCache;
@@ -182,6 +182,8 @@ namespace GameWorld.Core.Vfx
                 device.DrawUserPrimitives(PrimitiveType.TriangleList, vertices, 0, vertices.Length / 3);
             }
         }
+
+        void ILightSource.DrawGroundLight(GraphicsDevice device, CommonShaderParameters parameters) => DrawGroundLight(device, _shader(), parameters);
 
         /// <summary>The light the scene's light particles (CommonShaderParameters.PointLights, every item's Lights()) put on the
         /// ground, y = 0, drawn once over all the ground they reach, under the particles: CA adds up its deferred lights before its

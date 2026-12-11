@@ -2,7 +2,6 @@
 using CommunityToolkit.Diagnostics;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Rendering;
-using GameWorld.Core.Vfx;
 using GameWorld.Core.WpfWindow;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -167,7 +166,7 @@ namespace GameWorld.Core.Components.Rendering
             // The first MaxPointLights in draw order, not the brightest or nearest; rank them if a scene needs more.
             commonShaderParameters = commonShaderParameters with
             {
-                PointLights = _renderItems[RenderBuckedId.Transparent].OfType<ParticleRenderItem>().SelectMany(x => x.Lights()).Take(CommonShaderParameters.MaxPointLights).ToList()
+                PointLights = _renderItems[RenderBuckedId.Transparent].OfType<ILightSource>().SelectMany(x => x.Lights()).Take(CommonShaderParameters.MaxPointLights).ToList()
             };
             var backgroundColour = ApplicationSettingsHelper.GetEnumAsColour(_applicationSettingsService.CurrentSettings.RenderEngineBackgroundColour);
 
@@ -371,7 +370,7 @@ namespace GameWorld.Core.Components.Rendering
                 // The light every light particle puts on the ground, once for all of them and under them; it blooms no more than a
                 // lit model does.
                 if (renderingTechnique == RenderingTechnique.Normal)
-                    ParticleRenderItem.DrawGroundLight(device, _resourceLibrary.GetStaticEffect(ShaderTypes.Particle), commonShaderParameters);
+                    _renderItems[RenderBuckedId.Transparent].OfType<ILightSource>().FirstOrDefault()?.DrawGroundLight(device, commonShaderParameters);
                 foreach (var item in _renderItems[RenderBuckedId.Transparent])
                     item.Draw(device, commonShaderParameters, renderingTechnique);
                 device.BlendState = blendState;

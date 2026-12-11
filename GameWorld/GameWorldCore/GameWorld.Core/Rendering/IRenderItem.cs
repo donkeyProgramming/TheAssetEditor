@@ -25,4 +25,14 @@ namespace GameWorld.Core.Rendering
     {
         void Draw(GraphicsDevice device, CommonShaderParameters parameters, RenderingTechnique renderingTechnique);
     }
+
+    /// <summary>A transparent render item that also lights the scene</summary>
+    public interface ILightSource
+    {
+        IEnumerable<PointLight> Lights();
+
+        /// <summary>Draws what the lights of every source, <see cref="CommonShaderParameters.PointLights"/>, put on the ground.
+        /// Called on one source, once, before the transparent items are drawn.</summary>
+        void DrawGroundLight(GraphicsDevice device, CommonShaderParameters parameters);
+    }
 }
