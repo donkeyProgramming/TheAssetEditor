@@ -277,7 +277,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             return removed;
         }
 
-        public void MoveFile(PackFile file, string newFolderPath)
+        public void MoveFile(PackFile file, string newFolderPath, bool replace = false)
         {
             var oldKey = _fileList.FirstOrDefault(x => ReferenceEquals(x.Value, file)).Key;
             if (oldKey == null)
@@ -295,7 +295,11 @@ namespace Shared.Core.PackFiles.Models.Containers
             if (!string.IsNullOrEmpty(newDirectory) && !_fileSystemAccess.DirectoryExists(newDirectory))
                 _fileSystemAccess.DirectoryCreateDirectory(newDirectory);
 
-            _fileSystemAccess.FileMove(oldAbsolutePath, newAbsolutePath);
+            // One step, so a move that fails leaves the file it would have replaced
+            if (replace)
+                _fileSystemAccess.FileMoveReplacing(oldAbsolutePath, newAbsolutePath);
+            else
+                _fileSystemAccess.FileMove(oldAbsolutePath, newAbsolutePath);
 
             // Keep the caller's PackFile instance so events that publish 'file'
             // can still be resolved by reference (avoids ambiguous name matching).
