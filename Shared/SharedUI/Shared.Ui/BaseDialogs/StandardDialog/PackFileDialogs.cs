@@ -15,8 +15,7 @@ namespace Shared.Ui.BaseDialogs.StandardDialog
 
         public SaveDialogResult DisplaySaveDialog(IPackFileService pfs, List<string> extensions)
         {
-            using var browser = new SavePackFileWindow(pfs, _packFileBrowserBuilder);
-            browser.ViewModel.Filter.SetExtensions(extensions);
+            using var browser = new SavePackFileWindow(pfs, _packFileBrowserBuilder, extensions);
 
             if (browser.ShowDialog() == true)
                 return new SaveDialogResult(true, browser.SelectedFile, browser.FilePath);

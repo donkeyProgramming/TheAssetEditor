@@ -12,6 +12,7 @@ namespace Shared.Ui.BaseDialogs.StandardDialog.PackFile
     {
         private static readonly ILogger s_logger = Logging.Create<SavePackFileWindow>();
         readonly IPackFileService _packfileService;
+        readonly IReadOnlyList<string> _extensions;
 
         public Core.PackFiles.Models.PackFile SelectedFile { get; set; }
         public PackFileBrowserViewModel ViewModel { get; set; }
@@ -26,10 +27,12 @@ namespace Shared.Ui.BaseDialogs.StandardDialog.PackFile
 
         public string FilePath { get; private set; }
 
-        public SavePackFileWindow(IPackFileService packfileService, PackFileTreeViewFactory packFileBrowserBuilder)
+        public SavePackFileWindow(IPackFileService packfileService, PackFileTreeViewFactory packFileBrowserBuilder, List<string> extensions)
         {
             _packfileService = packfileService;
+            _extensions = extensions;
             ViewModel = packFileBrowserBuilder.Create(ContextMenuType.Simple, showCaFiles: false, showFoldersOnly: false);
+            ViewModel.Filter.SetExtensions(extensions);
             ViewModel.FileOpen += ViewModel_FileOpen;
             ViewModel.NodeSelected += ViewModel_FileSelected;
             InitializeComponent();
@@ -62,16 +65,17 @@ namespace Shared.Ui.BaseDialogs.StandardDialog.PackFile
                 return;
             }
 
-            if (SelectedFile != null)
+            var path = BuildTargetPath(_selectedNode, SelectedFile, CurrentFileName, _extensions, _packfileService).ToLower();
+            if (FindFileToReplace(path, _packfileService) is { } existing)
             {
-                if (MessageBox.Show(string.Format(LocExtension.GetText("Dialog.SavePackFile.ConfirmReplace"), SelectedFile.Name), LocExtension.GetText("Dialog.SavePackFile.ConfirmReplaceTitle"), MessageBoxButton.YesNo) == MessageBoxResult.No)
+                if (MessageBox.Show(string.Format(LocExtension.GetText("Dialog.SavePackFile.ConfirmReplace"), existing.Name), LocExtension.GetText("Dialog.SavePackFile.ConfirmReplaceTitle"), MessageBoxButton.YesNo) == MessageBoxResult.No)
                 {
-                    s_logger.Here().Information($"Save pack file dialog replace declined for '{SelectedFile.Name}'");
+                    s_logger.Here().Information($"Save pack file dialog replace declined for '{path}'");
                     return;
                 }
             }
 
-            FilePath = BuildTargetPath(_selectedNode, SelectedFile, CurrentFileName, _packfileService).ToLower();
+            FilePath = path;
             s_logger.Here().Information($"Save pack file dialog accepted path '{FilePath}'");
             DialogResult = true;
             Close();
@@ -86,16 +90,27 @@ namespace Shared.Ui.BaseDialogs.StandardDialog.PackFile
             DataContext = null;
         }
 
-        internal static string BuildTargetPath(TreeNode? selectedNode, Core.PackFiles.Models.PackFile? selectedFile, string currentFileName, IPackFileService packfileService)
+        internal static string BuildTargetPath(TreeNode? selectedNode, Core.PackFiles.Models.PackFile? selectedFile, string currentFileName, IReadOnlyList<string> extensions, IPackFileService packfileService)
         {
             if (selectedFile != null)
                 return packfileService.GetFullPath(selectedFile);
 
             var directoryPath = GetSelectedDirectoryPath(selectedNode);
             var normalizedFileName = currentFileName.Replace('/', '\\').Trim().TrimStart('\\');
-            return string.IsNullOrWhiteSpace(directoryPath)
+            var path = string.IsNullOrWhiteSpace(directoryPath)
                 ? normalizedFileName
                 : directoryPath + "\\" + normalizedFileName;
+            if (extensions.Count == 0 || extensions.Any(x => path.EndsWith(x, StringComparison.OrdinalIgnoreCase)))
+                return path;
+
+            return PathNormalization.WithExtension(path, extensions[0]);
+        }
+
+        // Saving goes to the editable pack, whichever pack the folder or file was picked in
+        internal static Core.PackFiles.Models.PackFile? FindFileToReplace(string path, IPackFileService packfileService)
+        {
+            var editablePack = packfileService.GetEditablePack();
+            return editablePack == null ? null : packfileService.FindFile(path, editablePack);
         }
 
         private static string GetSelectedDirectoryPath(TreeNode? selectedNode)

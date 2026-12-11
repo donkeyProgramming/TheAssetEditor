@@ -65,19 +65,14 @@ namespace Shared.Core.PackFiles.Utility
             if (!string.Equals(selectedFilePath, saveDialogResult.SelectedFilePath, StringComparison.Ordinal))
                 _logger.Here().Information($"Normalized SaveAs path from '{saveDialogResult.SelectedFilePath}' to '{selectedFilePath}'");
 
-            var fileName = Path.GetFileName(selectedFilePath);
-            if (string.IsNullOrWhiteSpace(fileName))
+            if (string.IsNullOrWhiteSpace(Path.GetFileName(selectedFilePath)))
             {
                 _logger.Here().Warning($"SaveAs returned an empty file name for path '{selectedFilePath}'");
                 return null;
             }
 
-            if (Path.GetExtension(fileName)?.ToLower() != extention.ToLower())
-            {
-                var adjustedFileName = Path.ChangeExtension(fileName, extention);
-                _logger.Here().Information($"Adjusted SaveAs file extension from '{fileName}' to '{adjustedFileName}'");
-                fileName = adjustedFileName;
-            }
+            selectedFilePath = PathNormalization.WithExtension(selectedFilePath, extention);
+            var fileName = Path.GetFileName(selectedFilePath);
 
             var isExistingFile = _packFileService.FindFile(selectedFilePath, editablePack);
             if (isExistingFile == null)
@@ -128,7 +123,7 @@ namespace Shared.Core.PackFiles.Utility
                     return null;
                 }
 
-                fullPathWithExtention = NormalizeRelativePackPath(saveDialogResult.SelectedFilePath);
+                fullPathWithExtention = PathNormalization.WithExtension(NormalizeRelativePackPath(saveDialogResult.SelectedFilePath), extention);
                 _logger.Here().Information($"Conflict save redirected to '{fullPathWithExtention}'");
                 isExistingFile = _packFileService.FindFile(fullPathWithExtention, editablePack);
             }

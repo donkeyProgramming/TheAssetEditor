@@ -119,17 +119,9 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
         [RelayCommand]
         void HandleBrowseLocation()
         {
-            var extension = ".rigid_model_v2";
-            var dialogResult = _packFileDialogs.DisplaySaveDialog(_pfs, [extension]);
-
+            var dialogResult = _packFileDialogs.DisplaySaveDialog(_pfs, [".rigid_model_v2"]);
             if (dialogResult.Result == true)
-            {
-                var path = dialogResult.SelectedFilePath!;
-                if (path.Contains(extension) == false)
-                    path += extension;
-
-                OutputPath = path;
-            }
+                OutputPath = dialogResult.SelectedFilePath!;
         }
     }
 }

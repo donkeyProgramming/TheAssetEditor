@@ -17,7 +17,7 @@ namespace Shared.UiTest.BaseDialogs.StandardDialog.PackFile
             var owner = PackFileContainer.CreatePackFile("test.pack", "test.pack");
             var root = new RootTreeNode("test.pack", owner);
 
-            var path = SavePackFileWindow.BuildTargetPath(root, null, "new_file.txt", new Mock<IPackFileService>().Object);
+            var path = SavePackFileWindow.BuildTargetPath(root, null, "new_file.txt", [".txt"], new Mock<IPackFileService>().Object);
 
             Assert.That(path, Is.EqualTo("new_file.txt"));
         }
@@ -29,7 +29,7 @@ namespace Shared.UiTest.BaseDialogs.StandardDialog.PackFile
             var root = new RootTreeNode("test.pack", owner);
             var fileNode = new TreeNode("existing.txt", NodeType.File, root);
 
-            var path = SavePackFileWindow.BuildTargetPath(fileNode, null, "renamed.txt", new Mock<IPackFileService>().Object);
+            var path = SavePackFileWindow.BuildTargetPath(fileNode, null, "renamed.txt", [".txt"], new Mock<IPackFileService>().Object);
 
             Assert.That(path, Is.EqualTo("renamed.txt"));
         }
@@ -43,9 +43,36 @@ namespace Shared.UiTest.BaseDialogs.StandardDialog.PackFile
             var packFileService = new Mock<IPackFileService>();
             packFileService.Setup(x => x.GetFullPath(picked)).Returns(@"folder\existing.txt");
 
-            var path = SavePackFileWindow.BuildTargetPath(root, picked, "typed_name.txt", packFileService.Object);
+            var path = SavePackFileWindow.BuildTargetPath(root, picked, "typed_name.txt", [".txt"], packFileService.Object);
 
             Assert.That(path, Is.EqualTo(@"folder\existing.txt"));
+        }
+
+        [TestCase("walk", "walk.anm.meta")]
+        [TestCase("walk.anm.meta", "walk.anm.meta")]
+        [TestCase("walk.txt", "walk.anm.meta")]
+        public void BuildTargetPath_TypedName_EndsWithTheExtension(string typed, string expected)
+        {
+            var root = new RootTreeNode("test.pack", PackFileContainer.CreatePackFile("test.pack", "test.pack"));
+
+            var path = SavePackFileWindow.BuildTargetPath(root, null, typed, [".anm.meta"], new Mock<IPackFileService>().Object);
+
+            Assert.That(path, Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void FindFileToReplace_LooksInTheEditablePack()
+        {
+            var editable = PackFileContainer.CreatePackFile("test.pack", "test.pack");
+            var existing = new Shared.Core.PackFiles.Models.PackFile("a.txt", new MemorySource([1]));
+            var packFileService = new Mock<IPackFileService>();
+            Assert.That(SavePackFileWindow.FindFileToReplace("a.txt", packFileService.Object), Is.Null);
+
+            packFileService.Setup(x => x.GetEditablePack()).Returns(editable);
+            packFileService.Setup(x => x.FindFile("a.txt", editable)).Returns(existing);
+
+            Assert.That(SavePackFileWindow.FindFileToReplace("a.txt", packFileService.Object), Is.SameAs(existing));
+            Assert.That(SavePackFileWindow.FindFileToReplace("b.txt", packFileService.Object), Is.Null);
         }
     }
 }

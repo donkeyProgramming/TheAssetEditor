@@ -192,6 +192,29 @@ namespace Shared.CoreTest.PackFiles.Utility
         // SaveAs
 
         [Test]
+        public void SaveAs_NameWithoutExtension_ReplacesTheFileItEndsUpAs()
+        {
+            var saveService = new FileSaveService(_pfs, _uiProvider.Object, _scopedLogger);
+            _uiProvider.Setup(x => x.DisplaySaveDialog(_pfs, It.IsAny<List<string>>())).Returns(new SaveDialogResult(true, null, "folder\\subfolder\\File1"));
+            var existing = _pfs.FindFile("folder\\subfolder\\File1.test", _container);
+
+            var result = saveService.SaveAs(".test", [9]);
+
+            Assert.That(result, Is.SameAs(existing));
+            Assert.That(_container.GetFileCount(), Is.EqualTo(2));
+            _eventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileSavedEvent>()), Times.Once);
+        }
+
+        [Test]
+        public void SaveAs_ExtensionWithTwoParts_IsNotDoubled()
+        {
+            var saveService = new FileSaveService(_pfs, _uiProvider.Object, _scopedLogger);
+            _uiProvider.Setup(x => x.DisplaySaveDialog(_pfs, It.IsAny<List<string>>())).Returns(new SaveDialogResult(true, null, "folder\\walk.anm.meta"));
+
+            Assert.That(saveService.SaveAs(".anm.meta", [9])!.Name, Is.EqualTo("walk.anm.meta"));
+        }
+
+        [Test]
         public void Save_RootPathWithLeadingSlash_CreatesRootLevelFile()
         {
             var saveService = new FileSaveService(_pfs, _uiProvider.Object, _scopedLogger);
