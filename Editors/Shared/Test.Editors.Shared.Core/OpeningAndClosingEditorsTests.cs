@@ -165,7 +165,7 @@ namespace Test.Editors.Shared.Core
 
             window.Close();
             Assert.That(editor.IsDisposed, Is.False);
-            Assert.That(_editors.ShouldBlockCloseCommand(editor, hasUnsavedFiles: false), Is.False, "exiting asks too");
+            Assert.That(_editors.HasUnsavedChanges(), Is.True, "exiting asks too");
 
             answer = ShowMessageBoxResult.OK;
             window.Close();

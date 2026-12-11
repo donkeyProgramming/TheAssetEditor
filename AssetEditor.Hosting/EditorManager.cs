@@ -437,15 +437,7 @@ namespace AssetEditor.Hosting
                 CloseTool(CurrentEditorsList[i]);
         }
 
-        public bool ShouldBlockCloseCommand(IEditorInterface editor, bool hasUnsavedFiles)
-        {
-            var hasUnsavedEditorChanges = AllOpenEditors.Where(x => x is ISaveableEditor).Cast<ISaveableEditor>().Any(x => x.HasUnsavedChanges);
-
-            if (!(hasUnsavedFiles || hasUnsavedEditorChanges))
-                return true;
-
-            return false;
-        }
+        public bool HasUnsavedChanges() => AllOpenEditors.OfType<ISaveableEditor>().Any(x => x.HasUnsavedChanges);
 
         // Move to a drop handler 
         public bool Drop(IEditorInterface node, IEditorInterface targetNode = default, bool insertAfterTargetNode = default)

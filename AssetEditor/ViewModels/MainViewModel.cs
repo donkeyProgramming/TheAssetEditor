@@ -86,10 +86,10 @@ namespace AssetEditor.ViewModels
                 _messageDialogs.ShowDialogBox(string.Format(_localizationManager.Get("MainWindow.NoEditorForFile"), path), _localizationManager.Get("MainWindow.NoEditorForFileTitle"));
         }
 
-        [RelayCommand] private void Closing(IEditorInterface editor) 
+        [RelayCommand] private void Closing()
         {
             var hasUnsavedPackFiles = FileTree.Files.Any(node => node.UnsavedChanges.HasChanges);
-            if (EditorManager.ShouldBlockCloseCommand(editor, hasUnsavedPackFiles))
+            if (!hasUnsavedPackFiles && !EditorManager.HasUnsavedChanges())
             {
                 IsClosingWithoutPrompt = true;
                 return;

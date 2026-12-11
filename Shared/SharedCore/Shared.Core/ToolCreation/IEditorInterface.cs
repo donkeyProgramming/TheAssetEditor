@@ -54,7 +54,9 @@ namespace Shared.Core.ToolCreation
         void SetEditorAsCurrent(IEditorInterface editor);
 
         public void CloseTool(IEditorInterface tool);
-        public bool ShouldBlockCloseCommand(IEditorInterface editor, bool hasUnsavedFiles);
+
+        /// <summary>True when any open editor, in a tab or a window of its own, has unsaved changes.</summary>
+        public bool HasUnsavedChanges();
 
         public void CloseOtherTools(IEditorInterface tool);
         public void CloseAllTools(IEditorInterface tool);
