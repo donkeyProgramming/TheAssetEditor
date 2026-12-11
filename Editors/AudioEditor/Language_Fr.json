@@ -161,6 +161,8 @@
   "AudioProjectEditor.Tooltips.ShowModdedStatesOnly":  "Shows only modded states in the drop downs rather than modded states and vanilla states.",
 
   "AudioEditor.IncompleteStatePath": "The State Path is incomplete, probably because CA changed the Dialogue Event. Add the missing States first.",
+  "AudioEditor.ReplaceProject": "'{0}' already exists. Replace it?",
+  "AudioEditor.ReplaceProject.Title": "Replace Audio Project",
   "AudioEditor.SpaceInProjectName": "The name of the Audio Project can't contain spaces. Rename {0} first.",
 
   "AudioProjectIntegrity.SourceIdsRefreshed": "All WEM IDs have been updated. Delete all your existing WEMs, then recompile the Audio Project.",

@@ -13,7 +13,6 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
     public partial class NewAudioProjectViewModel : ObservableObject
     {
         private readonly IPackFileService _packFileService;
-        private readonly IAudioEditorStateService _audioEditorStateService;
         private readonly IAudioEditorFileService _audioEditorFileService;
         private readonly ApplicationSettingsService _applicationSettingsService;
         private readonly IPackFileDialogs _packFileDialogs;
@@ -33,13 +32,11 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
 
         public NewAudioProjectViewModel(
             IPackFileService packFileService,
-            IAudioEditorStateService audioEditorStateService,
             IAudioEditorFileService audioEditorFileService,
             ApplicationSettingsService applicationSettingsService,
             IPackFileDialogs packFileDialogs)
         {
             _packFileService = packFileService;
-            _audioEditorStateService = audioEditorStateService;
             _audioEditorFileService = audioEditorFileService;
             _applicationSettingsService = applicationSettingsService;
             _packFileDialogs = packFileDialogs;
@@ -101,13 +98,14 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
             var filePath = $"{AudioProjectDirectory}\\{fileName}";
             var language = Wh3LanguageInformation.GetLanguageAsString(SelectedLanguage);
 
+            if (!_audioEditorFileService.MayCreateAt(filePath))
+                return;
+
             var audioProject = AudioProjectFile.CreateNew(language, audioProjectFileNameWithoutSpaces);
 
-            _audioEditorStateService.StoreAudioProject(audioProject);
-            _audioEditorStateService.StoreAudioProjectFileName(fileName);
-            _audioEditorStateService.StoreAudioProjectFilePath(filePath);
-
-            _audioEditorFileService.Save(audioProject, fileName, filePath);
+            // The open project stays open until the new one is written
+            if (!_audioEditorFileService.Save(audioProject, fileName, filePath))
+                return;
             _audioEditorFileService.Load(audioProject, fileName, filePath);
 
             CloseWindowAction();

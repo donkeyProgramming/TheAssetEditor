@@ -171,6 +171,8 @@
   "AudioProjectEditor.Tooltips.ShowModdedStatesOnly": "在下拉菜单中仅显示 Mod 状态，而非 Mod 状态和原版状态。",
 
   "AudioEditor.IncompleteStatePath": "State Path 不完整，可能是因为 CA 更改了该对话事件。请先添加缺少的 State。",
+  "AudioEditor.ReplaceProject": "“{0}”已存在。要替换它吗？",
+  "AudioEditor.ReplaceProject.Title": "替换音频项目",
   "AudioEditor.SpaceInProjectName": "音频项目的名称不能包含空格。请先重命名 {0}。",
 
   "AudioProjectIntegrity.SourceIdsRefreshed": "所有 WEM ID 已更新。请删除所有现有的 WEM，然后重新编译音频项目。",

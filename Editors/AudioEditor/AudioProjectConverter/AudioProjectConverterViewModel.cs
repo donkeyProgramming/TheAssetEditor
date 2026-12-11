@@ -74,6 +74,9 @@ namespace Editors.Audio.AudioProjectConverter
 
             var fileName = $"{AudioProjectName}.aproj";
             var filePath = $"{OutputDirectoryPath}\\{fileName}";
+            if (!_audioEditorFileService.MayCreateAt(filePath))
+                return;
+
             var language = "english(uk)";
             var audioProject = AudioProjectFile.CreateNew(language, AudioProjectName);
 

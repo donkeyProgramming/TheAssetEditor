@@ -34,6 +34,7 @@ namespace Editors.Audio.AudioEditor.Presentation
         private readonly IAudioProjectCompilerService _audioProjectCompilerService;
         private readonly IAudioEditorIntegrityService _audioEditorIntegrityService;
         private readonly IShortcutService _shortcutService;
+        private readonly UnsavedChangesGuard _unsavedChanges;
 
         [ObservableProperty] private bool _isAudioProjectLoaded = false;
         [ObservableProperty] private bool _isSettingsBorderVisible = false;
@@ -50,6 +51,7 @@ namespace Editors.Audio.AudioEditor.Presentation
             IAudioProjectCompilerService audioProjectCompilerService,
             IAudioEditorIntegrityService audioEditorIntegrityService,
             IShortcutService shortcutService,
+            UnsavedChangesGuard unsavedChanges,
             AudioProjectExplorerViewModel audioProjectExplorerViewModel,
             AudioFilesExplorerViewModel audioFilesExplorerViewModel,
             AudioProjectEditorViewModel audioProjectEditorViewModel,
@@ -64,6 +66,7 @@ namespace Editors.Audio.AudioEditor.Presentation
             _audioProjectCompilerService = audioProjectCompilerService;
             _audioEditorIntegrityService = audioEditorIntegrityService;
             _shortcutService = shortcutService;
+            _unsavedChanges = unsavedChanges;
 
             AudioProjectExplorerViewModel = audioProjectExplorerViewModel;
             AudioFilesExplorerViewModel = audioFilesExplorerViewModel;
@@ -195,7 +198,11 @@ namespace Editors.Audio.AudioEditor.Presentation
                 IsSettingsBorderVisible = false;
         }
 
-        [RelayCommand] public void NewAudioProject() => _uiCommandFactory.Create<OpenNewAudioProjectWindowCommand>().Execute();
+        [RelayCommand] public void NewAudioProject()
+        {
+            if (_unsavedChanges.MayReplace(this))
+                _uiCommandFactory.Create<OpenNewAudioProjectWindowCommand>().Execute();
+        }
 
         [RelayCommand] public void SaveAudioProject() => Save();
 
@@ -210,11 +217,16 @@ namespace Editors.Audio.AudioEditor.Presentation
             return true;
         }
 
-        [RelayCommand] public void LoadAudioProject() => _audioEditorFileService.LoadFromDialog();
+        [RelayCommand] public void LoadAudioProject()
+        {
+            if (_unsavedChanges.MayReplace(this))
+                _audioEditorFileService.LoadFromDialog();
+        }
 
         [RelayCommand] public void CompileAudioProject()
         {
-            SaveAudioProject();
+            if (!Save())
+                return;
             var cleanAudioProject = _audioEditorStateService.AudioProject.Clean();
             var fileName = _audioEditorStateService.AudioProjectFileName;
             var filePath = _audioEditorStateService.AudioProjectFilePath;
