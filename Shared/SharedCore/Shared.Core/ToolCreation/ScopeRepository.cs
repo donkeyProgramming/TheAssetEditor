@@ -45,7 +45,24 @@ namespace Shared.Core.ToolCreation
             _mainScope = rootProvider.CreateScope();
         }
 
-        public void Dispose() => _mainScope.Dispose();
+        // Disposing the root provider doesn't dispose its scopes. The editors still open at exit go first, as the main
+        // scope outlives them while the application runs.
+        public void Dispose()
+        {
+            foreach (var editor in GetEditorHandles())
+            {
+                try
+                {
+                    RemoveScope(editor);
+                }
+                catch (Exception e)
+                {
+                    _logger.Here().Error(e, $"Disposing the scope of {editor.DisplayName} failed");
+                }
+            }
+
+            _mainScope.Dispose();
+        }
 
         public IServiceScope CreateScope(IEditorInterface owner)
         { 
@@ -85,22 +102,10 @@ namespace Shared.Core.ToolCreation
 
         public void RemoveScope(IEditorInterface owner)
         {
-           // WeakReference weak;
-            {
-                _logger.Here().Information($"Removing scope for {owner.DisplayName} of type {owner.GetType()}");
-                var scope = _scopes[owner].Scope;
-
-                //weak = new WeakReference(owner);
-
-                _scopes.Remove(owner);
-                scope.Dispose();
-            }
-
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            GC.Collect();
-
-            //Console.WriteLine(weak.IsAlive);
+            _logger.Here().Information($"Removing scope for {owner.DisplayName} of type {owner.GetType()}");
+            var scope = _scopes[owner].Scope;
+            _scopes.Remove(owner);
+            scope.Dispose();
         }
 
         public T GetRequiredService<T>(IEditorInterface editorHandle) where T : notnull

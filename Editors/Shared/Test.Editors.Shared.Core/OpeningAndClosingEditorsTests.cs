@@ -130,6 +130,16 @@ namespace Test.Editors.Shared.Core
             Assert.That(_editors.CurrentEditorsList, Is.Empty);
             Assert.That(_scopes.GetEditorHandles(), Does.Not.Contain(failing).And.Not.Contain(text));
         }
+
+        [Test]
+        public void ExitingWithAnEditorOpen_DisposesIt()
+        {
+            _editors.CreateFromFile(File(@"db\good.probe"), null);
+
+            _runner.Dispose();
+
+            Assert.That(ProbeEditor.Log, Is.EqualTo(new[] { "created", "dispose" }));
+        }
     }
 
     // An editor for .probe files (and .xml when asked for by id) that records its lifecycle
