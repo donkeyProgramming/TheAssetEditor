@@ -21,7 +21,7 @@ namespace Shared.Ui
         {
         }
 
-        public override IReadOnlyList<Type> ExtensionPoints => [typeof(IPackFileContextMenuRegistration)];
+        public override IReadOnlyList<Type> ExtensionPoints => [typeof(IPackFileContextMenuRegistration), typeof(IPackFileTooltipProvider)];
 
         public override void ConfigureServices(IServiceCollection services)
         {
@@ -33,6 +33,8 @@ namespace Shared.Ui
             services.AddTransient<IToolSelectorUiProvider, ToolSelectorUiProvider>();
             services.AddScoped<PackFileTreeViewFactory>();
             services.AddSingleton<PackFileIconLookup>();
+            // Scoped, so a plugin's provider may be any lifetime
+            services.AddScoped<PackFileTooltipService>();
 
             // Context menu
             services.AddSingleton(provider =>

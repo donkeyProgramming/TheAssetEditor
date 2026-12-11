@@ -53,6 +53,18 @@ namespace Test.HelloEditor
         }
 
         [Test]
+        public void The_pack_tree_shows_the_first_line_of_a_hello_file_as_its_tooltip()
+        {
+            using var runner = Boot();
+            using var scope = runner.ServiceProvider.CreateScope();
+            var tooltips = scope.ServiceProvider.GetRequiredService<PackFileTooltipService>();
+            var file = PackFile.CreateFromBytes("greeting.hello", Encoding.UTF8.GetBytes("hi there\nsecond line"));
+
+            Assert.That(tooltips.GetTooltip(@"hello\greeting.hello", () => file), Is.EqualTo("hi there"));
+            Assert.That(tooltips.GetTooltip(@"hello\greeting.txt", () => file), Is.Null);
+        }
+
+        [Test]
         public void Opens_a_hello_file_and_saves_the_edit()
         {
             using var runner = Boot();

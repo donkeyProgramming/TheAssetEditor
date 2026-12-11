@@ -17,9 +17,11 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
         private readonly IMessageDialogs _messageDialogs;
         private readonly LocalizationManager _localization;
         private readonly PackFileIconLookup _fileIcons;
+        private readonly PackFileTooltipService _tooltips;
 
-        public PackFileTreeViewFactory(ApplicationSettingsService applicationSettingsService, IPackFileService packFileService, IEventHub eventHub, PackFileContextMenuComposer contextMenuComposer, IWindowsKeyboard windowKeyboard, IMessageDialogs messageDialogs, LocalizationManager localization, PackFileIconLookup fileIcons)
+        public PackFileTreeViewFactory(ApplicationSettingsService applicationSettingsService, IPackFileService packFileService, IEventHub eventHub, PackFileContextMenuComposer contextMenuComposer, IWindowsKeyboard windowKeyboard, IMessageDialogs messageDialogs, LocalizationManager localization, PackFileIconLookup fileIcons, PackFileTooltipService tooltips)
         {
+            _tooltips = tooltips;
             _fileIcons = fileIcons;
             _applicationSettingsService = applicationSettingsService;
             _packFileService = packFileService;
@@ -32,7 +34,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
 
         public PackFileBrowserViewModel Create(ContextMenuType contextMenu, bool showCaFiles, bool showFoldersOnly)
         {
-            var fileTree = new PackFileBrowserViewModel(_applicationSettingsService, _contextMenuComposer, contextMenu, _packFileService, _eventHub, _windowKeyboard, showCaFiles, showFoldersOnly, _messageDialogs, _localization, _fileIcons);
+            var fileTree = new PackFileBrowserViewModel(_applicationSettingsService, _contextMenuComposer, contextMenu, _packFileService, _eventHub, _windowKeyboard, showCaFiles, showFoldersOnly, _messageDialogs, _localization, _fileIcons, _tooltips);
             return fileTree;
         }
     }

@@ -4,6 +4,7 @@ using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
+using Shared.Ui.BaseDialogs.PackFileTree;
 
 // Names the plugin class. The host looks for this attribute on every assembly in its plugin list.
 [assembly: AssetEditorPlugin(typeof(Editors.HelloEditor.HelloPlugin))]
@@ -27,6 +28,8 @@ namespace Editors.HelloEditor
         // per editor tab), AddGameComponent its component and AddMenuItem its command, so only other services go here.
         public override void ConfigureServices(IServiceCollection services)
         {
+            // The pack tree's tooltip for .hello files
+            services.AddTransient<IPackFileTooltipProvider, HelloTooltipProvider>();
         }
 
         public override void Register(IPluginRegistrar registrar)

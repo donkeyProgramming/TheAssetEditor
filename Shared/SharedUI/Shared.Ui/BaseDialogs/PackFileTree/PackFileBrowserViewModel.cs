@@ -30,6 +30,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
         private readonly LocalizationManager? _localization;
         private readonly bool _showCaFiles;
         private readonly PackFileIconLookup? _fileIcons;
+        private readonly PackFileTooltipService? _tooltips;
 
         public event FileSelectedDelegate FileOpen;
         public event NodeSelectedDelegate NodeSelected;
@@ -52,8 +53,10 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             bool showCaFiles, bool showFoldersOnly,
             IMessageDialogs? messageDialogs = null,
             LocalizationManager? localization = null,
-            PackFileIconLookup? fileIcons = null)
+            PackFileIconLookup? fileIcons = null,
+            PackFileTooltipService? tooltips = null)
         {
+            _tooltips = tooltips;
             _fileIcons = fileIcons;
             _messageDialogs = messageDialogs;
             _localization = localization;
@@ -372,6 +375,15 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
 
             var root = TreeNodeHelper.GetRootNode(node);
             return root.Owner;
+        }
+
+        /// <summary>The tooltip a plugin gives this file (<see cref="IPackFileTooltipProvider"/>), or null for none
+        /// or for a folder. Asked each time the mouse rests on the file.</summary>
+        public object? GetTooltip(TreeNode? node)
+        {
+            if (_tooltips == null || _tooltips.IsEmpty || node == null || node.NodeType != NodeType.File)
+                return null;
+            return _tooltips.GetTooltip(node.GetFullPath(), () => FindPackFile(node));
         }
 
         public PackFile? FindPackFile(TreeNode? node)
