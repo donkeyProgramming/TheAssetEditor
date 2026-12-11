@@ -148,6 +148,60 @@ namespace Test.Editors.Shared.Core
             Assert.That(_scopes.GetEditorHandles(), Does.Not.Contain(failing).And.Not.Contain(text));
         }
 
+        (System.Windows.Window Window, ProbeEditor Editor) OpenInWindow()
+        {
+            var window = _editors.CreateWindow(File(@"db\good.probe"))!;
+            return (window, (ProbeEditor)window.DataContext);
+        }
+
+        [Test]
+        [Apartment(ApartmentState.STA)]
+        public void ClosingAWindow_WithUnsavedChanges_Asks()
+        {
+            var answer = ShowMessageBoxResult.Cancel;
+            _runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(() => answer);
+            var (window, editor) = OpenInWindow();
+            editor.HasUnsavedChanges = true;
+
+            window.Close();
+            Assert.That(editor.IsDisposed, Is.False);
+            Assert.That(_editors.ShouldBlockCloseCommand(editor, hasUnsavedFiles: false), Is.False, "exiting asks too");
+
+            answer = ShowMessageBoxResult.OK;
+            window.Close();
+            Assert.That(ProbeEditor.Log, Is.EqualTo(new[] { "created", "close", "dispose" }));
+            _runner.Dialogs.Verify(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>()), Times.Exactly(2));
+        }
+
+        [Test]
+        [Apartment(ApartmentState.STA)]
+        public void AFileOpenInAWindow_IsReloaded_WhenAnotherProgramChangesIt()
+        {
+            var (window, editor) = OpenInWindow();
+
+            _runner.ServiceProvider.GetRequiredService<IGlobalEventHub>().PublishGlobalEvent(new PackFileContainerFilesChangedOnDiskEvent(_mod, [editor.CurrentFile]));
+
+            Assert.That(editor.IsDisposed, Is.True);
+            Assert.That(window.DataContext, Is.InstanceOf<ProbeEditor>().And.Not.SameAs(editor));
+            var reloaded = (ProbeEditor)window.DataContext;
+            window.Close();
+            Assert.That(reloaded.IsDisposed, Is.True);
+        }
+
+        [Test]
+        [Apartment(ApartmentState.STA)]
+        public void DeletingAFileOpenInAWindow_ClosesTheWindow()
+        {
+            var (window, editor) = OpenInWindow();
+            var closed = false;
+            window.Closed += (_, _) => closed = true;
+
+            _runner.PackFileService.DeleteFile(_mod, editor.CurrentFile);
+
+            Assert.That(closed, Is.True);
+            Assert.That(ProbeEditor.Log, Is.EqualTo(new[] { "created", "close", "dispose" }));
+        }
+
         [Test]
         public void ExitingWithAnEditorOpen_DisposesIt()
         {
@@ -160,7 +214,7 @@ namespace Test.Editors.Shared.Core
     }
 
     // An editor for .probe files (and .xml when asked for by id) that records its lifecycle
-    public class ProbeEditor : IEditorInterface, IFileEditor, IDisposable
+    public class ProbeEditor : IEditorInterface, IFileEditor, ISaveableEditor, IDisposable
     {
         public const string Broken = "broken";
         public static readonly List<string> Log = [];
@@ -177,6 +231,9 @@ namespace Test.Editors.Shared.Core
             CurrentFile = file;
             DisplayName = file.Name;
         }
+
+        public bool HasUnsavedChanges { get; set; }
+        public bool Save() => true;
 
         public bool IsDisposed { get; private set; }
         public bool FailToClose { get; set; }

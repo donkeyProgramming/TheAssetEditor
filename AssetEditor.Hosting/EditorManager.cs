@@ -27,6 +27,10 @@ namespace AssetEditor.Hosting
         // still has to close with that pack.
         private readonly Dictionary<PackFile, IPackFileContainer> _openFileContainers = [];
 
+        // Editors opened in a window instead of a tab
+        private readonly Dictionary<IEditorInterface, Window> _editorWindows = [];
+
+        // The tabs
         public ObservableCollection<IEditorInterface> CurrentEditorsList { get; set; } = [];
         [ObservableProperty] private int _selectedEditorIndex = -1;
 
@@ -48,6 +52,9 @@ namespace AssetEditor.Hosting
         }
 
         public IList<IEditorInterface> GetAllEditors() => CurrentEditorsList;
+
+        // Tabs and windows, as a copy, so editors can close while it is read
+        internal List<IEditorInterface> AllOpenEditors => [.. CurrentEditorsList, .. _editorWindows.Keys];
         public int GetCurrentEditor() => SelectedEditorIndex;
 
         public void SetEditorAsCurrent(IEditorInterface editor)
@@ -105,12 +112,17 @@ namespace AssetEditor.Hosting
             }
 
             InsertEditorIntoTab(editorViewModel);
-            if (editorViewModel is IFileEditor openedFileEditor && openedFileEditor.CurrentFile != null)
-            {
-                RememberContainer(openedFileEditor.CurrentFile);
-                _changedFileReloader.RememberContent(openedFileEditor.CurrentFile);
-            }
+            RememberOpenedFile(editorViewModel);
             return editorViewModel;
+        }
+
+        // Once the editor is in a tab or window
+        private void RememberOpenedFile(IEditorInterface editor)
+        {
+            if (editor is not IFileEditor { CurrentFile: { } file })
+                return;
+            RememberContainer(file);
+            _changedFileReloader.RememberContent(file);
         }
 
         // An editor that can't load its file never gets a tab, so nothing would close it later. Its error goes on to the
@@ -162,21 +174,47 @@ namespace AssetEditor.Hosting
             if (editorViewModel is IFileEditor fileEditor)
                 LoadFileOrDestroy(editorViewModel, fileEditor, packFile, fullFileName);
 
-            var toolView = _editorDatabase.GetViewTypeFromViewModel(editorViewModel.GetType());
-            var instance = Activator.CreateInstance(toolView) as Control;
-
             var newWindow = new Window
             {
-                Style = (Style)Application.Current.Resources["CustomWindowStyle"],
-                Content = instance,
+                Style = Application.Current?.TryFindResource("CustomWindowStyle") as Style,
+                Content = CreateView(editorViewModel),
                 DataContext = editorViewModel,
                 Title = editorViewModel.DisplayName
             };
 
-            newWindow.Closed += (s, args) => DestroyEditor(editorViewModel);
+            // The window's editor is looked up, as a reload puts another one in it
+            newWindow.Closing += (s, args) =>
+            {
+                if (EditorIn(newWindow) is { } editor && !ConfirmLosingUnsavedChanges(editor))
+                    args.Cancel = true;
+            };
+            newWindow.Closed += (s, args) =>
+            {
+                if (EditorIn(newWindow) is not { } editor)
+                    return;
+                _editorWindows.Remove(editor);
+                DestroyEditor(editor);
+            };
 
+            _editorWindows[editorViewModel] = newWindow;
+            RememberOpenedFile(editorViewModel);
             return newWindow;
         }
+
+        // Null once its editor was closed without asking
+        private IEditorInterface? EditorIn(Window window) => _editorWindows.FirstOrDefault(x => x.Value == window).Key;
+
+        private void CloseWithoutAsking(IEditorInterface editor)
+        {
+            if (_editorWindows.Remove(editor, out var window))
+                window.Close();
+            else
+                CurrentEditorsList.Remove(editor);
+            DestroyEditor(editor);
+        }
+
+        private Control? CreateView(IEditorInterface editor) =>
+            Activator.CreateInstance(_editorDatabase.GetViewTypeFromViewModel(editor.GetType())) as Control;
 
         void InsertEditorIntoTab(IEditorInterface editorView)
         {
@@ -200,15 +238,12 @@ namespace AssetEditor.Hosting
         private void CloseOpenFiles(PackFileContainerRemovingEvent e)
         {
             foreach (var editor in EditorsWithFilesOf(e.Container))
-            {
-                CurrentEditorsList.Remove(editor);
-                DestroyEditor(editor);
-            }
+                CloseWithoutAsking(editor);
         }
 
         // An editor opened from the Tools menu may have no file yet
         private List<IEditorInterface> EditorsWithFilesOf(IPackFileContainer container) =>
-            CurrentEditorsList.Where(x => x is IFileEditor { CurrentFile: { } file } && ContainerOf(file) == container).ToList();
+            AllOpenEditors.Where(x => x is IFileEditor { CurrentFile: { } file } && ContainerOf(file) == container).ToList();
 
         // --- Open files deleted or renamed in AE ---
         // Deleting a file closes its editor. One with unsaved changes stays open, as it may hold the only copy; so does
@@ -233,7 +268,7 @@ namespace AssetEditor.Hosting
 
         private void CloseEditorsOfDeletedFiles(Func<PackFile, bool> isDeleted)
         {
-            foreach (var editor in CurrentEditorsList.ToList())
+            foreach (var editor in AllOpenEditors)
             {
                 if (editor is not IFileEditor { CurrentFile: { } file } || !isDeleted(file))
                     continue;
@@ -241,7 +276,7 @@ namespace AssetEditor.Hosting
                 if (editor is ISaveableEditor { HasUnsavedChanges: true })
                     _logger.Here().Information($"'{file.Name}' was deleted; its editor has unsaved changes and stays open");
                 else
-                    CloseTool(editor);
+                    CloseWithoutAsking(editor);
             }
         }
 
@@ -249,10 +284,13 @@ namespace AssetEditor.Hosting
         private void OnFileRenamed(PackFileContainerFileRenamedEvent e)
         {
             var oldName = e.OldPath[(e.OldPath.LastIndexOf('\\') + 1)..];
-            foreach (var editor in CurrentEditorsList)
+            foreach (var editor in AllOpenEditors)
             {
-                if (editor is IFileEditor fileEditor && fileEditor.CurrentFile == e.File && editor.DisplayName == oldName)
-                    editor.DisplayName = e.File.Name;
+                if (editor is not IFileEditor fileEditor || fileEditor.CurrentFile != e.File || editor.DisplayName != oldName)
+                    continue;
+                editor.DisplayName = e.File.Name;
+                if (_editorWindows.TryGetValue(editor, out var window))
+                    window.Title = editor.DisplayName;
             }
         }
 
@@ -266,9 +304,20 @@ namespace AssetEditor.Hosting
                 _openFileContainers[file] = container;
         }
 
-        // Puts an editor in another one's tab and closes the old one. False, closing the replacement, if the old one is gone.
+        // Puts an editor in another one's tab or window and closes the old one. False, closing the replacement, if the
+        // old one is gone.
         internal bool ReplaceEditor(IEditorInterface editor, IEditorInterface replacement)
         {
+            if (_editorWindows.Remove(editor, out var window))
+            {
+                _editorWindows[replacement] = window;
+                window.Content = CreateView(replacement);
+                window.DataContext = replacement;
+                window.Title = replacement.DisplayName;
+                DestroyEditor(editor);
+                return true;
+            }
+
             var index = CurrentEditorsList.IndexOf(editor);
             if (index < 0)
             {
@@ -318,7 +367,7 @@ namespace AssetEditor.Hosting
 
         private void ForgetClosedFiles()
         {
-            var open = CurrentEditorsList.OfType<IFileEditor>().Select(x => x.CurrentFile).ToHashSet();
+            var open = AllOpenEditors.OfType<IFileEditor>().Select(x => x.CurrentFile).ToHashSet();
             _changedFileReloader.ForgetAllExcept(open);
             foreach (var file in _openFileContainers.Keys.Where(x => !open.Contains(x)).ToList())
                 _openFileContainers.Remove(file);
@@ -332,6 +381,13 @@ namespace AssetEditor.Hosting
 
         public void CloseTool(IEditorInterface tool)
         {
+            // The window asks and tears down
+            if (_editorWindows.TryGetValue(tool, out var window))
+            {
+                window.Close();
+                return;
+            }
+
             // Already closed, e.g. a second close request for the same tab
             if (!CurrentEditorsList.Contains(tool))
             {
@@ -339,15 +395,17 @@ namespace AssetEditor.Hosting
                 return;
             }
 
-            if (tool is ISaveableEditor saveableEditor && saveableEditor.HasUnsavedChanges)
-            {
-                var message = string.Format(_localizationManager.Get("EditorManager.UnsavedChanges"), tool.DisplayName);
-                if (_messageDialogs.ShowYesNoBox(message, _localizationManager.Get("EditorManager.UnsavedChangesTitle")) != ShowMessageBoxResult.OK)
-                    return;
-            }
+            if (ConfirmLosingUnsavedChanges(tool))
+                CloseWithoutAsking(tool);
+        }
 
-            CurrentEditorsList.Remove(tool);
-            DestroyEditor(tool);
+        private bool ConfirmLosingUnsavedChanges(IEditorInterface editor)
+        {
+            if (editor is not ISaveableEditor { HasUnsavedChanges: true })
+                return true;
+
+            var message = string.Format(_localizationManager.Get("EditorManager.UnsavedChanges"), editor.DisplayName);
+            return _messageDialogs.ShowYesNoBox(message, _localizationManager.Get("EditorManager.UnsavedChangesTitle")) == ShowMessageBoxResult.OK;
         }
 
         public void CloseOtherTools(IEditorInterface tool)
@@ -381,7 +439,7 @@ namespace AssetEditor.Hosting
 
         public bool ShouldBlockCloseCommand(IEditorInterface editor, bool hasUnsavedFiles)
         {
-            var hasUnsavedEditorChanges = CurrentEditorsList.Where(x => x is ISaveableEditor).Cast<ISaveableEditor>().Any(x => x.HasUnsavedChanges);
+            var hasUnsavedEditorChanges = AllOpenEditors.Where(x => x is ISaveableEditor).Cast<ISaveableEditor>().Any(x => x.HasUnsavedChanges);
 
             if (!(hasUnsavedFiles || hasUnsavedEditorChanges))
                 return true;

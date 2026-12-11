@@ -44,8 +44,8 @@ namespace Shared.Core.ToolCreation
         IEditorInterface Create(EditorId editor, Action<IEditorInterface>? onInitializeCallback = null);
 
         /// <summary>The editor in a window of its own, to show as a modal dialog. It isn't in <see cref="GetAllEditors"/>,
-        /// so nothing here closes or reloads it; closing the window destroys it. Null when no editor opens the file or the
-        /// user picks none.</summary>
+        /// which lists the tabs, but it is reloaded and closed with its file like they are, and closing the window asks
+        /// about unsaved changes and destroys it. Null when no editor opens the file or the user picks none.</summary>
         Window? CreateWindow(PackFile packFile, EditorId? preferredEditor = null);
 
         IList<IEditorInterface> GetAllEditors();

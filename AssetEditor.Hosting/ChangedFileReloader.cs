@@ -56,7 +56,7 @@ namespace AssetEditor.Hosting
 
         private void ReloadEditorsOf(Func<PackFile, bool> isChanged)
         {
-            foreach (var editor in _editorManager.CurrentEditorsList.ToList())
+            foreach (var editor in _editorManager.AllOpenEditors)
             {
                 if (editor is not IFileEditor { CurrentFile: { } file } || !isChanged(file))
                     continue;
@@ -77,7 +77,7 @@ namespace AssetEditor.Hosting
             }
         }
 
-        // Opens the file in a new editor of the same kind in the same tab, so no editor has to support loading twice.
+        // Opens the file in a new editor of the same kind in the same tab or window, so no editor has to support loading twice.
         // If the new one fails to load, the old one stays.
         private void Reload(IEditorInterface editor, PackFile file, string path)
         {
@@ -116,7 +116,7 @@ namespace AssetEditor.Hosting
             var container = _packFileService.GetPackFileContainer(file);
             if (container == null || container.IsCaPackFile || container.ContainerType == PackFileContainerType.SystemFolder || string.IsNullOrWhiteSpace(container.SystemFilePath))
                 return;
-            if (!_editorManager.CurrentEditorsList.OfType<IFileEditor>().Any(x => x.CurrentFile == file))
+            if (!_editorManager.AllOpenEditors.OfType<IFileEditor>().Any(x => x.CurrentFile == file))
                 return;
 
             try

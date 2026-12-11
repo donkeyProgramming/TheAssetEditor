@@ -150,7 +150,7 @@ TestFolder\
 > - **B13** — multi-GB memory behaviour.
 > - **B16** — live editor UI reaction to external deletes.
 
-### B1. Duplicate filenames in different folders 
+### B1. Duplicate filenames in different folders
 **Hypothesis:** an operation on one of two identically-named files can resolve to the wrong
 path / wrong tree node. (`GetFullPath` no longer matches by name, only by the file itself.)
 
