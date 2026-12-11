@@ -1,6 +1,8 @@
 ﻿using System.Collections.Concurrent;
 using System.Reflection;
 using System.Text;
+using System.Windows;
+using System.Windows.Threading;
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles.ErrorHandling;
@@ -31,7 +33,8 @@ namespace Shared.Core.PackFiles.Utility
 
         public IPackFileContainer Create(string folderPath)
         {
-            return new SystemFolderContainer(folderPath, _fileSystemAccess, _watcherFactory());
+            var uiThread = Application.Current is { } app ? new DispatcherSynchronizationContext(app.Dispatcher) : null;
+            return new SystemFolderContainer(folderPath, _fileSystemAccess, _watcherFactory(), uiThread);
         }
     }
 

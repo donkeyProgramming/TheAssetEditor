@@ -34,6 +34,8 @@ namespace Shared.Core.PackFiles.Models.Containers
         // Files still in the project whose content another program changed (written into, or replaced by delete/rename)
         internal event EventHandler<SystemFolderContainerFilesChangedEventArgs>? FilesChangedExternally;
 
+        /// <param name="syncContext">Where changes by other programs are reported, so on the UI thread for a container the UI
+        /// shows. Null reports them on a timer thread.</param>
         public SystemFolderContainer(string folderPath, IFileSystemAccess fileSystemAccess, IFileSystemWatcher? watcher = null, SynchronizationContext? syncContext = null)
         {
             if (string.IsNullOrWhiteSpace(folderPath))
@@ -43,7 +45,7 @@ namespace Shared.Core.PackFiles.Models.Containers
 
             _fileSystemAccess = fileSystemAccess;
             _watcher = watcher;
-            _syncContext = syncContext ?? SynchronizationContext.Current;
+            _syncContext = syncContext;
             SystemFilePath = folderPath;
             PackFileSettings.SaveLocationPath = GetDefaultOutputPackPath(folderPath);
             PackFileSettings.EnablePackFileCorruptionDetection = true;
