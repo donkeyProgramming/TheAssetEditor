@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using GameWorld.Core.Rendering.Materials;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.RigidModel;

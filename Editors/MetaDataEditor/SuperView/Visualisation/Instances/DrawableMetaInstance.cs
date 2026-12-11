@@ -1,7 +1,6 @@
 ﻿using Editors.Shared.Core.Common;
 using GameWorld.Core.Animation;
 using GameWorld.Core.SceneNodes;
-using GameWorld.Core.Utility;
 using Microsoft.Xna.Framework;
 using Shared.GameFormats.AnimationMeta.Parsing;
 

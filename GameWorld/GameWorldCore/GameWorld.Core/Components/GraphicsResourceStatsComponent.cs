@@ -1,8 +1,7 @@
 ﻿using System.Text;
 using GameWorld.Core.Components.Rendering;
+using GameWorld.Core.Rendering;
 using GameWorld.Core.Rendering.RenderItems;
-using GameWorld.Core.Services;
-using GameWorld.Core.Utility;
 using Microsoft.Xna.Framework;
 
 namespace GameWorld.Core.Components

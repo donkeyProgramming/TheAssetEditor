@@ -1,7 +1,5 @@
-﻿using GameWorld.Core.Components.Rendering;
-using GameWorld.Core.Rendering;
+﻿using GameWorld.Core.Rendering;
 using GameWorld.Core.Rendering.RenderItems;
-using GameWorld.Core.Utility;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Shared.Core.PackFiles;

@@ -5,7 +5,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Shared.Core.ErrorHandling;
 using Shared.Core.ToolCreation;
 
-namespace GameWorld.Core.Services
+namespace GameWorld.Core.Rendering
 {
     public record GraphicsResourceRecord(int ResourceId, string ScopeOwner, string ResourceType, string SourceMember, string SourceFile, int SourceLine);
 

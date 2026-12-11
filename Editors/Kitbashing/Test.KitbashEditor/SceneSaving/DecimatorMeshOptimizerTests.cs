@@ -2,7 +2,6 @@
 using Editors.KitbasherEditor.Services.SceneSaving.Lod.MeshDecimatorIntegration;
 using GameWorld.Core.Rendering;
 using GameWorld.Core.Rendering.Geometry;
-using GameWorld.Core.Services;
 using Microsoft.Xna.Framework;
 using Shared.GameFormats.RigidModel;
 using Test.TestingUtility.TestUtility;

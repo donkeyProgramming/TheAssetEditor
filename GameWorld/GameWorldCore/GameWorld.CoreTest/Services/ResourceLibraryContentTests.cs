@@ -1,4 +1,4 @@
-using GameWorld.Core.Services;
+using GameWorld.Core.Rendering;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;

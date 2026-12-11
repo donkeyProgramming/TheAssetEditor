@@ -4,7 +4,6 @@ using GameWorld.Core.Commands.Vertex;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Rendering.Geometry;
 using GameWorld.Core.SceneNodes;
-using GameWorld.Core.Services;
 using Microsoft.Xna.Framework;
 using Serilog;
 using Shared.Core.ErrorHandling;

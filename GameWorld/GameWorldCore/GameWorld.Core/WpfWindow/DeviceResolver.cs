@@ -1,13 +1,8 @@
-﻿using GameWorld.Core.WpfWindow;
+﻿using GameWorld.Core.Rendering;
 using Microsoft.Xna.Framework.Graphics;
 
-namespace GameWorld.Core.Utility
+namespace GameWorld.Core.WpfWindow
 {
-    public interface IDeviceResolver
-    {
-        public GraphicsDevice Device { get; }
-    }
-
     public class DeviceResolver : IDeviceResolver
     {
         private readonly IWpfGame _scene;

@@ -4,7 +4,7 @@ using Microsoft.Xna.Framework;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.Vertex;
 
-namespace GameWorld.Core.Services
+namespace GameWorld.Core.Rendering.Geometry
 {
     public class MeshBuilderService
     {

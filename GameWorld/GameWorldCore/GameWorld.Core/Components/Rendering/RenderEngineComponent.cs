@@ -2,8 +2,6 @@
 using CommunityToolkit.Diagnostics;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Rendering;
-using GameWorld.Core.Services;
-using GameWorld.Core.Utility;
 using GameWorld.Core.Vfx;
 using GameWorld.Core.WpfWindow;
 using Microsoft.Xna.Framework;
@@ -19,7 +17,7 @@ namespace GameWorld.Core.Components.Rendering
     /// wireframe and selected faces, so the picture is saved alone.</summary>
     public record SaveRenderImageSettings(string Name, bool OpenFolder, bool DrawLines, float ImageUpScaleFactor, string OutputFolder, bool DrawOverlays = true);
 
-    public class RenderEngineComponent : BaseComponent, IDisposable
+    public class RenderEngineComponent : BaseComponent, IRenderQueue, ISpriteResources, IDisposable
     {
         private readonly ILogger _logger;
 

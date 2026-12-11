@@ -1,10 +1,9 @@
-﻿using GameWorld.Core.Utility;
-using Microsoft.Xna.Framework.Content;
+﻿using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 
-namespace GameWorld.Core.Services
+namespace GameWorld.Core.Rendering
 {
     public enum ShaderTypes
     {

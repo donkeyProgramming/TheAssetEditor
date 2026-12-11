@@ -2,8 +2,8 @@
 using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
 using Editors.KitbasherEditor.Services.SceneSaving.Lod;
 using Editors.KitbasherEditor.Services.SceneSaving.Material;
+using GameWorld.Core.Rendering.Geometry;
 using GameWorld.Core.SceneNodes;
-using GameWorld.Core.Services;
 using Shared.Core.Events;
 using Shared.Core.Events.Scoped;
 using Shared.Core.PackFiles;

@@ -1,6 +1,4 @@
-﻿using GameWorld.Core.Components.Rendering;
-using GameWorld.Core.Components.Selection;
-using GameWorld.Core.SceneNodes;
+﻿using GameWorld.Core.Rendering.Geometry;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -10,9 +8,10 @@ namespace GameWorld.Core.Rendering.RenderItems
     {
         public VertexInstanceMesh VertexRenderer { get; set; }
 
-        public Rmv2MeshNode Node { get; set; }
+        public MeshObject Geometry { get; set; }
         public Matrix ModelMatrix { get; set; } = Matrix.Identity;
-        public VertexSelectionState SelectedVertices { get; set; }
+        /// <summary>How selected each vertex is, 0 to 1.</summary>
+        public IReadOnlyList<float> VertexWeights { get; set; }
 
         const float CameraFovRadians = MathHelper.PiOver4;
 
@@ -24,12 +23,12 @@ namespace GameWorld.Core.Rendering.RenderItems
             var viewportHeight = parameters.ViewportHeight > 0 ? parameters.ViewportHeight : device.Viewport.Height;
 
             VertexRenderer.Update(
-                Node.Geometry,
-                Node.RenderMatrix,
+                Geometry,
+                ModelMatrix,
                 parameters.CameraPosition,
                 CameraFovRadians,
                 viewportHeight,
-                SelectedVertices);
+                VertexWeights);
 
             VertexRenderer.Draw(parameters.View, parameters.Projection, parameters.CameraPosition, device);
         }

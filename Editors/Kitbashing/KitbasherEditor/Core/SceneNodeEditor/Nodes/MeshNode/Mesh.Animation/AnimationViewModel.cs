@@ -4,7 +4,6 @@ using Editors.KitbasherEditor.Core;
 using Editors.Shared.Core.Editors.BoneMapping;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
-using GameWorld.Core.Utility;
 using Shared.Ui.Common;
 
 namespace Editors.KitbasherEditor.ViewModels.SceneExplorer.Nodes.Rmv2

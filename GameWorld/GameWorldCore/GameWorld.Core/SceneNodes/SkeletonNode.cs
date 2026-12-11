@@ -1,5 +1,4 @@
 ﻿using GameWorld.Core.Animation;
-using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.Rendering;
 using Microsoft.Xna.Framework;
 
@@ -29,7 +28,7 @@ namespace GameWorld.Core.SceneNodes
 
         protected SkeletonNode() { }
 
-        public void Render(RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(IRenderQueue renderEngine, Matrix parentWorld)
         {
             Name = "Skeleton ";
             if (Skeleton != null)

@@ -1,12 +1,10 @@
-﻿using GameWorld.Core.Utility;
-using GameWorld.Core.WpfWindow.Events;
-using Microsoft.Xna.Framework.Graphics;
+﻿using Microsoft.Xna.Framework.Graphics;
 using Shared.Core.Events;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 
-namespace GameWorld.Core.Services
+namespace GameWorld.Core.Rendering
 {
     public interface IScopedResourceLibrary
     {

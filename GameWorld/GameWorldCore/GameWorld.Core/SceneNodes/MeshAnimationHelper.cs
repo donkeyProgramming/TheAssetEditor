@@ -1,8 +1,8 @@
-﻿using GameWorld.Core.Rendering.Geometry;
-using GameWorld.Core.SceneNodes;
+﻿using GameWorld.Core.Animation;
+using GameWorld.Core.Rendering.Geometry;
 using Microsoft.Xna.Framework;
 
-namespace GameWorld.Core.Animation
+namespace GameWorld.Core.SceneNodes
 {
     public class MeshAnimationHelper
     {

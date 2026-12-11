@@ -5,7 +5,7 @@ using Pfim;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 
-namespace GameWorld.Core.Utility
+namespace GameWorld.Core.Rendering
 {
     public static class ImageLoader
     {

@@ -1,5 +1,4 @@
-﻿using GameWorld.Core.Components.Rendering;
-using GameWorld.Core.Rendering;
+﻿using GameWorld.Core.Rendering;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Vfx;
 using System.IO;

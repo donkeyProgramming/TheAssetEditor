@@ -12,7 +12,7 @@ using Editors.VfxEditor.Vocabulary;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Grid;
 using GameWorld.Core.Components.Rendering;
-using GameWorld.Core.Utility;
+using GameWorld.Core.Rendering;
 using Editors.Shared.Core.Common.RenderSettingsDialog;
 using GameWorld.Core.WpfWindow;
 using Serilog;

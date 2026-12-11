@@ -2,7 +2,7 @@ using Shared.Core.PackFiles;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Shared.GameFormats.RigidModel.Types;
 
-namespace GameWorld.Core.Services
+namespace GameWorld.Core.Rendering.Materials
 {
     /// <summary>
     /// Many vanilla WH3 models, mostly buildings and siege engines, still name the WH2 textures (x_diffuse, x_specular,

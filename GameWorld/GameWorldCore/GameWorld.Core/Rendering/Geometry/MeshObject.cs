@@ -1,5 +1,4 @@
 ﻿using CommunityToolkit.Diagnostics;
-using GameWorld.Core.Services;
 using Microsoft.Xna.Framework;
 using Shared.GameFormats.RigidModel;
 

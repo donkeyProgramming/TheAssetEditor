@@ -2,7 +2,6 @@
 using GameWorld.Core.Components;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
-using GameWorld.Core.Utility;
 using GameWorld.Core.WpfWindow;
 using Microsoft.Xna.Framework;
 using Shared.Core.Events;

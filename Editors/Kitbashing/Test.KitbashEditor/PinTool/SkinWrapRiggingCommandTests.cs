@@ -5,7 +5,6 @@ using GameWorld.Core.Rendering;
 using GameWorld.Core.Rendering.Geometry;
 using GameWorld.Core.Rendering.Materials.Shaders;
 using GameWorld.Core.SceneNodes;
-using GameWorld.Core.Services;
 using Microsoft.Xna.Framework;
 using Moq;
 using Serilog;

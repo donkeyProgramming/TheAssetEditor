@@ -1,7 +1,7 @@
 ﻿using Pfim;
 using System.Text;
 
-namespace GameWorld.Core.Utility
+namespace GameWorld.Core.Rendering
 {
     public class ImageInformation
     {

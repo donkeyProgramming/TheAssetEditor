@@ -1,5 +1,5 @@
-﻿using GameWorld.Core.WpfWindow.Internals;
-using GameWorld.Core.Services;
+﻿using GameWorld.Core.Rendering;
+using GameWorld.Core.WpfWindow.Internals;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;

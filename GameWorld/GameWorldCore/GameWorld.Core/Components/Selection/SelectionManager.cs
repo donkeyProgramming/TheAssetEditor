@@ -3,8 +3,6 @@ using GameWorld.Core.Rendering;
 using GameWorld.Core.Rendering.Materials.Shaders;
 using GameWorld.Core.Rendering.RenderItems;
 using GameWorld.Core.SceneNodes;
-using GameWorld.Core.Services;
-using GameWorld.Core.Utility;
 using Microsoft.Xna.Framework;
 using Shared.Core.Events;
 using Shared.Core.Settings;
@@ -172,9 +170,9 @@ namespace GameWorld.Core.Components.Selection
                 }
 
                 _renderEngine.AddRenderItem(RenderBuckedId.Normal, _edgeQuadRenderItem);
-                _vertexRenderItem.Node = vertexObject;
+                _vertexRenderItem.Geometry = geo;
                 _vertexRenderItem.ModelMatrix = vertexObject.RenderMatrix;
-                _vertexRenderItem.SelectedVertices = selectionVertexState;
+                _vertexRenderItem.VertexWeights = selectionVertexState.VertexWeights;
                 _renderEngine.AddRenderItem(RenderBuckedId.Normal, _vertexRenderItem);
             }
             else

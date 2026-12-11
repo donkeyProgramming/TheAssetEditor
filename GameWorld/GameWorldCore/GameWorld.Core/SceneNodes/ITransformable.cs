@@ -37,7 +37,7 @@
 
 using Microsoft.Xna.Framework;
 
-namespace GameWorld.Core.Components.Gizmo
+namespace GameWorld.Core.SceneNodes
 {
     /// <summary>
     /// Interface describtion for any object in the world that is transformable by position, rotation and scale. 

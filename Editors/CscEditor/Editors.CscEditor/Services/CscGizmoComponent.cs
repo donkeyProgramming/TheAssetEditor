@@ -3,8 +3,7 @@ using Editors.CscEditor.Data;
 using GameWorld.Core.Components.Gizmo;
 using GameWorld.Core.Components.Input;
 using GameWorld.Core.Components.Rendering;
-using GameWorld.Core.Services;
-using GameWorld.Core.Utility;
+using GameWorld.Core.Rendering;
 using Microsoft.Xna.Framework;
 
 namespace Editors.CscEditor.Services

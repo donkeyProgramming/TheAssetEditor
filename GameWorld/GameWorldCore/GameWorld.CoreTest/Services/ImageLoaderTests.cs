@@ -1,6 +1,5 @@
 using System.Text;
-using GameWorld.Core.Services;
-using GameWorld.Core.Utility;
+using GameWorld.Core.Rendering;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Moq;

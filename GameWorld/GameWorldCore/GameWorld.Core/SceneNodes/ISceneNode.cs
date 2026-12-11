@@ -1,5 +1,4 @@
-﻿using GameWorld.Core.Components;
-using GameWorld.Core.Components.Rendering;
+﻿using GameWorld.Core.Rendering;
 using GameWorld.Core.Rendering.Geometry;
 using Microsoft.Xna.Framework;
 
@@ -16,7 +15,7 @@ namespace GameWorld.Core.SceneNodes
         Matrix RenderMatrix { get; }
         string Name { get; set; }
         ISceneNode Parent { get; set; }
-        SceneManager SceneManager { get; set; }
+        IScene SceneManager { get; set; }
 
         void ForeachNodeRecursive(Action<ISceneNode> func);
 
@@ -40,7 +39,7 @@ namespace GameWorld.Core.SceneNodes
 
     public interface IDrawableItem : ISceneNode
     {
-        void Render(RenderEngineComponent renderEngine, Matrix parentWorld);
+        void Render(IRenderQueue renderEngine, Matrix parentWorld);
     }
 
     public interface ISelectable : ISceneNode

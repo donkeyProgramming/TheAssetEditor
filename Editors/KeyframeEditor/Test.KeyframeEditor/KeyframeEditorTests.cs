@@ -1,13 +1,13 @@
 using Editors.KeyframeEditor;
 using Editors.Shared.Core.Common;
 using Editors.Shared.Core.Common.AnimationPlayer;
+using GameWorld.Core.Rendering;
 using Test.TestingUtility.Shared;
 using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.Commands.Bone;
 using GameWorld.Core.Components.Gizmo;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
-using GameWorld.Core.Utility;
 using Microsoft.Xna.Framework;
 using Shared.Core.Commands;
 using Shared.Core.ToolCreation;

@@ -1,4 +1,4 @@
-﻿namespace GameWorld.Core.WpfWindow.Events
+﻿namespace GameWorld.Core.Rendering
 {
     public class GraphicDeviceDisposedEvent { }
 }

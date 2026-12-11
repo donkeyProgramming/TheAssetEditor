@@ -1,7 +1,6 @@
-﻿using GameWorld.Core.Rendering;
-using Microsoft.Xna.Framework.Graphics;
+﻿using Microsoft.Xna.Framework.Graphics;
 
-namespace GameWorld.Core.Components.Rendering
+namespace GameWorld.Core.Rendering
 {
     public enum RenderBuckedId
     {
@@ -20,13 +19,6 @@ namespace GameWorld.Core.Components.Rendering
         Emissive,
         /// <summary>The view depth of what is drawn, for soft particles to fade against; drawn only by what supports it.</summary>
         Depth,
-    }
-
-    enum RasterizerStateEnum
-    {
-        Normal,
-        Wireframe,
-        SelectedFaces,
     }
 
     public interface IRenderItem

@@ -1,7 +1,6 @@
-﻿using GameWorld.Core.SceneNodes;
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 
-namespace GameWorld.Core.Utility
+namespace GameWorld.Core.SceneNodes
 {
     public class SkeletonBoneAnimationResolver
     {

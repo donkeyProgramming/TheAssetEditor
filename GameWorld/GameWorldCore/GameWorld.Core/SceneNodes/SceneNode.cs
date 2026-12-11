@@ -1,5 +1,4 @@
-﻿using GameWorld.Core.Components;
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using Shared.Core.Misc;
 
 namespace GameWorld.Core.SceneNodes
@@ -8,7 +7,7 @@ namespace GameWorld.Core.SceneNodes
     {
         private static readonly ILogger s_logger = Logging.CreateStatic(typeof(SceneNode));
         public string Id { get; set; } = Guid.NewGuid().ToString();
-        public SceneManager SceneManager { get; set; }
+        public IScene SceneManager { get; set; }
 
         readonly List<ISceneNode> _children = new();
 

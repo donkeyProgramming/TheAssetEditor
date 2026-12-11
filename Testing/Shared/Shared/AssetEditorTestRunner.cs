@@ -3,7 +3,7 @@ using System.Reflection;
 using AssetEditor.Hosting;
 using AssetEditor.Hosting.Plugins;
 using GameWorld.Core.Components.Input;
-using GameWorld.Core.Services;
+using GameWorld.Core.Rendering;
 using GameWorld.Core.WpfWindow;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

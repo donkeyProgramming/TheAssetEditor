@@ -1,5 +1,5 @@
-﻿using GameWorld.Core.Rendering.Materials.Shaders;
-using GameWorld.Core.Services;
+﻿using GameWorld.Core.Rendering;
+using GameWorld.Core.Rendering.Materials.Shaders;
 
 namespace Test.TestingUtility.TestUtility
 {

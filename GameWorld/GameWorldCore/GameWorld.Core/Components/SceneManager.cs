@@ -27,7 +27,7 @@ namespace GameWorld.Core.Components
         public ISceneNode ToRemove { get; init; }
     }
 
-    public class SceneManager : BaseComponent, IDisposable
+    public class SceneManager : BaseComponent, IScene, IDisposable
     {
         private readonly ILogger _logger;
         public ISceneNode RootNode { get; private set; }

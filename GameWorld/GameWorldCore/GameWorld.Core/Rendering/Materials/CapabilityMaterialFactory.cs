@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
 using GameWorld.Core.Rendering.Materials.Shaders;
-using GameWorld.Core.Services;
 using Shared.Core.PackFiles;
 using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel.MaterialHeaders;

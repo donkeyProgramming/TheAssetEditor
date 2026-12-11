@@ -1,6 +1,5 @@
 using GameWorld.Core.Rendering;
 using GameWorld.Core.Rendering.Geometry;
-using GameWorld.Core.Services;
 using GameWorld.Core.Test.TestUtility;
 using Microsoft.Xna.Framework;
 using Shared.GameFormats.RigidModel;

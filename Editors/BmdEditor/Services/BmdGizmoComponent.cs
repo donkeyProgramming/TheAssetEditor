@@ -4,8 +4,7 @@ using Editors.BmdEditor.ViewModels;
 using GameWorld.Core.Components.Gizmo;
 using GameWorld.Core.Components.Input;
 using GameWorld.Core.Components.Rendering;
-using GameWorld.Core.Services;
-using GameWorld.Core.Utility;
+using GameWorld.Core.Rendering;
 using Microsoft.Xna.Framework;
 
 namespace Editors.BmdEditor.Services

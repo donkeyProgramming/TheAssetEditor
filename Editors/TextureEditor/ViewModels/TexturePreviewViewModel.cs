@@ -2,7 +2,7 @@
 using System.Windows;
 using System.Windows.Media;
 using CommonControls.BaseDialogs;
-using GameWorld.Core.Utility;
+using GameWorld.Core.Rendering;
 using Shared.Core.Misc;
 using TextureEditor.Views;
 

@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.Rendering;
 using GameWorld.Core.Vfx;
 using Microsoft.Xna.Framework;
