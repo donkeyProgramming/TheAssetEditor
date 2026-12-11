@@ -66,26 +66,50 @@ namespace Shared.Core.ToolCreation
 
         public IServiceScope CreateScope(IEditorInterface owner)
         { 
-            var scope = _rootProvider.CreateScope();
-            foreach (var ownerAware in scope.ServiceProvider.GetServices<IScopeOwnerAware>())
-                ownerAware.SetScopeOwner(owner.GetType());
-
-            Add(owner, scope);
-            return scope;
+            return CreateScope(owner.GetType(), scope =>
+            {
+                Add(owner, scope);
+                return scope;
+            });
         }
 
         public IEditorInterface CreateScope(Type editorType)
         {
-            var scope = _rootProvider.CreateScope();
-            foreach (var ownerAware in scope.ServiceProvider.GetServices<IScopeOwnerAware>())
-                ownerAware.SetScopeOwner(editorType);
+            return CreateScope(editorType, scope =>
+            {
+                var instance = scope.ServiceProvider.GetRequiredService(editorType) as IEditorInterface;
+                if (instance == null)
+                    throw new Exception($"Type '{editorType}' is not a IEditorViewModel");
 
-            var instance = scope.ServiceProvider.GetRequiredService(editorType) as IEditorInterface;
-            if (instance == null)
-                throw new Exception($"Type '{editorType}' is not a IEditorViewModel");
-            
-            Add(instance, scope);
-            return instance;
+                Add(instance, scope);
+                return instance;
+            });
+        }
+
+        // When an editor fails to construct, nothing owns its scope, so what was already resolved in it is disposed here
+        T CreateScope<T>(Type ownerType, Func<IServiceScope, T> fill)
+        {
+            var scope = _rootProvider.CreateScope();
+            try
+            {
+                foreach (var ownerAware in scope.ServiceProvider.GetServices<IScopeOwnerAware>())
+                    ownerAware.SetScopeOwner(ownerType);
+
+                return fill(scope);
+            }
+            catch
+            {
+                try
+                {
+                    scope.Dispose();
+                }
+                catch (Exception e)
+                {
+                    _logger.Here().Error(e, $"Disposing the scope of a {ownerType} that could not be created failed");
+                }
+
+                throw;
+            }
         }
 
         void Add(IEditorInterface owner, IServiceScope scope)
