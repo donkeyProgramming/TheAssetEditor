@@ -6,7 +6,6 @@ namespace Shared.Core.PackFiles
     public interface IPackFileService
     {
         bool EnableFileLookUpEvents { get; set; }
-        bool EnforceGameFilesMustBeLoaded { get; set; }
 
         IPackFileContainer? AddContainer(IPackFileContainer container, bool setToMainPackIfFirst = false);
         void AddFilesToPack(IPackFileContainer container, List<NewPackFileEntry> newFiles);

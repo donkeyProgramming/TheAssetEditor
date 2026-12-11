@@ -22,6 +22,7 @@ namespace Shared.Ui
         {
             // Implement required interfaces
             services.AddScoped<IWindowsKeyboard, WindowKeyboard>();
+            services.AddSingleton<IMessageDialogs, MessageDialogs>();
             services.AddScoped<IStandardDialogs, StandardDialogs>();
             services.AddTransient<IToolSelectorUiProvider, ToolSelectorUiProvider>();
             services.AddScoped<PackFileTreeViewFactory>();

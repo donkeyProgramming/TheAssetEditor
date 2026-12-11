@@ -1,11 +1,11 @@
-﻿using System.Windows;
-using Shared.Core.Events;
+﻿using Shared.Core.Events;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.Core.Settings;
 
 namespace Shared.Core.PackFiles
@@ -18,14 +18,17 @@ namespace Shared.Core.PackFiles
         private readonly List<IPackFileContainerInternal> _packFileContainers = [];
         private IPackFileContainerInternal? _packFileContainerSelectedForEdit;
 
-        // We use this instead of the standard dialog helper, to avaid a circular dependency
-        public ISimpleMessageBox MessageBoxProvider { get; set; } = new SimpleMessageBox();
-        public bool EnableFileLookUpEvents { get; set; } = false;
-        public bool EnforceGameFilesMustBeLoaded { get; set; } = true;
+        private readonly IMessageDialogs _messageDialogs;
 
-        public PackFileService(IGlobalEventHub? globalEventHub)
+        public bool EnableFileLookUpEvents { get; set; } = false;
+
+        // Only tests turn this off, to open a pack without the game's own
+        internal bool EnforceGameFilesMustBeLoaded { get; set; } = true;
+
+        public PackFileService(IGlobalEventHub? globalEventHub, IMessageDialogs messageDialogs)
         {
             _globalEventHub = globalEventHub;
+            _messageDialogs = messageDialogs;
         }
 
         internal static IPackFileContainerInternal CastContainer(IPackFileContainer container) => (IPackFileContainerInternal)container;
@@ -66,7 +69,7 @@ namespace Shared.Core.PackFiles
                 if (caPacksLoaded == 0 && pf.IsCaPackFile == false)
                 {
                     _logger.Here().Warning($"Rejected loading pack file '{DescribeContainer(pf)}' because no CA pack files are loaded yet");
-                    MessageBoxProvider.ShowDialogBox("You are trying to load a pack file before loading CA packfile. Most editors EXPECT the CA packfiles to be loaded and will cause issues if they are not.\nFile not loaded!", "Error");
+                    _messageDialogs.ShowDialogBox("You are trying to load a pack file before loading CA packfile. Most editors EXPECT the CA packfiles to be loaded and will cause issues if they are not.\nFile not loaded!", "Error");
                     return null;
                 }
             }
@@ -84,7 +87,7 @@ namespace Shared.Core.PackFiles
                     if (NormalizeSystemPath(packFile.SystemFilePath) == newPath)
                     {
                         _logger.Here().Warning($"Rejected loading duplicate pack file '{packFile.SystemFilePath}'");
-                        MessageBoxProvider.ShowDialogBox($"Pack file \"{packFile.SystemFilePath}\" is already loaded.", "Error");
+                        _messageDialogs.ShowDialogBox($"Pack file \"{packFile.SystemFilePath}\" is already loaded.", "Error");
                         return null;
                     }
                 }
@@ -471,14 +474,4 @@ namespace Shared.Core.PackFiles
     }
 
     public record NewPackFileEntry(string DirectoyPath, PackFile PackFile);
-
-    public interface ISimpleMessageBox
-    {
-        void ShowDialogBox(string message, string title);
-    }
-
-    public class SimpleMessageBox : ISimpleMessageBox
-    {
-        public void ShowDialogBox(string message, string title) => MessageBox.Show(message, title);
-    }
 }

@@ -9,3 +9,4 @@
 [assembly: InternalsVisibleTo("Test.TextureImportExport")]
 [assembly: InternalsVisibleTo("Test.AnimatioReTarget")]
 [assembly: InternalsVisibleTo("Test.VfxEditor")]
+[assembly: InternalsVisibleTo("Test.MusicProjectEditor")]

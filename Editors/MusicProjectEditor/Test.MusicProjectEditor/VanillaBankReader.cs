@@ -47,6 +47,7 @@ namespace Test.MusicProjectEditor
             var dialogs = new Mock<IStandardDialogs>();
             dialogs.Setup(x => x.ShowWaitCursor()).Returns(new Mock<IWaitCursor>().Object);
             services.AddSingleton(dialogs.Object);
+            services.AddSingleton<IMessageDialogs>(dialogs.Object);
 
             var provider = services.BuildServiceProvider();
 
@@ -56,9 +57,8 @@ namespace Test.MusicProjectEditor
             if (dataDirectory != null)
                 settings.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(GameTypeEnum.Warhammer3, dataDirectory));
 
-            // The tests often open a mod pack on its own. With this on, the service refuses it and puts
-            // up a modal message box from inside the test run, and the test sees an empty pack.
-            provider.GetRequiredService<IPackFileService>().EnforceGameFilesMustBeLoaded = false;
+            // The tests often open a mod pack on its own, which the service would refuse
+            ((PackFileService)provider.GetRequiredService<IPackFileService>()).EnforceGameFilesMustBeLoaded = false;
 
             return provider;
         }

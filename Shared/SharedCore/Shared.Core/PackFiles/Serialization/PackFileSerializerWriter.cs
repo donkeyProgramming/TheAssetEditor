@@ -149,7 +149,8 @@ namespace Shared.Core.PackFiles.Serialization
 
             var originalPosition = stream.Position;
             stream.Position = 0;
-            var loadedPack = PackFileSerializerLoader.Load(outputFileName, stream.Length, new BinaryReader(stream, Encoding.UTF8, leaveOpen: true), new CustomPackDuplicateFileResolver());
+            // The loaded copy is only checked and dropped, so there is nothing to ask the user about a duplicate
+            var loadedPack = PackFileSerializerLoader.Load(outputFileName, stream.Length, new BinaryReader(stream, Encoding.UTF8, leaveOpen: true), new RecordingDuplicateFileResolver());
             stream.Position = originalPosition;
 
             foreach (var detectionFile in PackFileCorruptionDetectionFiles)

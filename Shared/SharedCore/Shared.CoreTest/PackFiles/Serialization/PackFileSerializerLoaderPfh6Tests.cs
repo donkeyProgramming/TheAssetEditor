@@ -1,6 +1,7 @@
 using System.Text;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Serialization
 {
@@ -55,7 +56,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
             try
             {
                 using var stream = File.OpenRead(path);
-                var pack = PackFileSerializerLoader.Load(path, stream.Length, new BinaryReader(stream), new CustomPackDuplicateFileResolver());
+                var pack = PackFileSerializerLoader.Load(path, stream.Length, new BinaryReader(stream), new CustomPackDuplicateFileResolver(new FailingMessageDialogs()));
 
                 Assert.That(pack.FileList.Keys, Is.EquivalentTo(new[] { @"terrain\battles\map_info.xml", @"variantmeshes\test\model.rigid_model_v2" }));
                 Assert.That(pack.FileList[@"terrain\battles\map_info.xml"].DataSource.ReadData(), Is.EqualTo(first));

@@ -108,7 +108,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             PackFileContainer savedPack;
             using (var fs = File.OpenRead(outputPath))
             using (var reader = new BinaryReader(fs))
-                savedPack = PackFileSerializerLoader.Load(outputPath, fs.Length, reader, new CustomPackDuplicateFileResolver());
+                savedPack = PackFileSerializerLoader.Load(outputPath, fs.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()));
 
             Assert.That(savedPack.FindFile("data.txt"), Is.Not.Null);
             Assert.That(savedPack.FindFile("mymod.pack"), Is.Null);
@@ -148,7 +148,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             using (var fs = File.OpenRead(karlPackPath))
             using (var reader = new BinaryReader(fs))
             {
-                karlContainer = PackFileSerializerLoader.Load(karlPackPath, fs.Length, reader, new CustomPackDuplicateFileResolver());
+                karlContainer = PackFileSerializerLoader.Load(karlPackPath, fs.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()));
             }
             karlContainer.IsCaPackFile = true;
             karlContainer.IsReadOnly = true;
@@ -161,7 +161,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             projectContainer.PackFileSettings.GameVersion = GameTypeEnum.Warhammer3;
 
             var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
+            pfs.AllowPacksWithoutGameFiles();
             pfs.AddContainer(karlContainer);
             pfs.AddContainer(projectContainer, true);
 
@@ -242,7 +242,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             using (var fs = File.OpenRead(sourcePackPath))
             using (var reader = new BinaryReader(fs))
             {
-                sourcePack = PackFileSerializerLoader.Load(sourcePackPath, fs.Length, reader, new CustomPackDuplicateFileResolver());
+                sourcePack = PackFileSerializerLoader.Load(sourcePackPath, fs.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()));
             }
 
             var projectDir = Path.Combine(_tempDir, "project_from_pack");
@@ -261,7 +261,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             projectContainer.PackFileSettings.GameVersion = GameTypeEnum.Warhammer3;
 
             var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
+            pfs.AllowPacksWithoutGameFiles();
             pfs.AddContainer(projectContainer, true);
 
             var candidatePaths = projectContainer.GetAllFiles().Keys.OrderBy(x => x).Take(3).ToList();
@@ -321,7 +321,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             container.PackFileSettings.EnablePackFileCorruptionDetection = false;
 
             var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
+            pfs.AllowPacksWithoutGameFiles();
             pfs.AddContainer(container, true);
 
             pfs.AddFilesToPack(container,
@@ -374,7 +374,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             container.PackFileSettings.SaveLocationPath = overridePackPath;
 
             var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
+            pfs.AllowPacksWithoutGameFiles();
             pfs.AddContainer(container, true);
 
             // Act: emulate caller honoring SaveLocationPath
@@ -409,7 +409,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var container = new SystemFolderContainer(_tempDir, fileSystem, watcher.Object);
 
             var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
+            pfs.AllowPacksWithoutGameFiles();
             pfs.AddContainer(container, true);
 
             var outputPackPath = Path.Combine(_tempDir, "locked_output.pack");
@@ -455,7 +455,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Register with PackFileService
             var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
+            pfs.AllowPacksWithoutGameFiles();
             pfs.AddContainer(container);
 
             // Add a file via service
@@ -510,7 +510,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             var container = new SystemFolderContainer(_tempDir, fileSystem, mockWatcher.Object);
             var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
+            pfs.AllowPacksWithoutGameFiles();
             pfs.AddContainer(container);
             Assert.That(container.GetFileCount(), Is.EqualTo(1));
 
@@ -564,7 +564,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var container = new SystemFolderContainer(_tempDir, fileSystem, mockWatcher.Object);
             container.PackFileSettings.EnablePackFileCorruptionDetection = false;
             var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
+            pfs.AllowPacksWithoutGameFiles();
             pfs.AddContainer(container);
 
             // Rename file
@@ -611,7 +611,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             source.AddOrUpdateFile(@"scripts\new_script.lua", new PackFile("new_script.lua", new MemorySource("lua content"u8.ToArray())));
 
             var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
+            pfs.AllowPacksWithoutGameFiles();
             pfs.AddContainer(source);
             pfs.AddContainer(target);
 
@@ -646,7 +646,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             source.AddOrUpdateFile(@"data\added_file.bin", new PackFile("added_file.bin", new MemorySource(new byte[] { 1, 2, 3, 4 })));
 
             var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
+            pfs.AllowPacksWithoutGameFiles();
             pfs.AddContainer(source);
             pfs.AddContainer(target);
 
@@ -709,7 +709,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             // Save SystemFolderContainer
             var sysPackPath = Path.Combine(_tempDir, "sys_output.pack");
             var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
+            pfs.AllowPacksWithoutGameFiles();
             pfs.AddContainer(sysContainer);
             pfs.SavePackContainer(sysContainer, sysPackPath, false, gameInfo);
 
@@ -787,7 +787,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // ... and with the persisted pack
             var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
+            pfs.AllowPacksWithoutGameFiles();
             pfs.AddContainer(container);
 
             var packPath = Path.Combine(_tempDir, "sorted_output.pack");
@@ -849,7 +849,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var container = new SystemFolderContainer(_tempDir, fileSystem, mockWatcher.Object);
 
             var pfs = TestPackFileService.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
+            pfs.AllowPacksWithoutGameFiles();
             pfs.AddContainer(container);
 
             // Add a file into a folder with spaces and mixed case

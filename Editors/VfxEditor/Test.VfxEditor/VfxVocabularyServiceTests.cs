@@ -5,12 +5,13 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
+using Shared.TestUtility;
 
 namespace Test.VfxEditor
 {
     class VfxVocabularyServiceTests
     {
-        static PackFileService Service() => new(null) { EnforceGameFilesMustBeLoaded = false };
+        static PackFileService Service() => TestPackFileService.Create(enforceGameFilesMustBeLoaded: false);
 
         static void AddCaPack(PackFileService service, params PackFile[] files)
         {

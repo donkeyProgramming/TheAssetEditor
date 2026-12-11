@@ -214,6 +214,15 @@ namespace E2EVerification
             Assert.That(config.Catalog.Plugins.Select(x => x.Version), Has.All.EqualTo(DependencyInjectionConfig.AssetEditorVersion));
         }
 
+        // With the app's own dialogs, which the test runner replaces: they and the pack-file layer must not need each other
+        [Test]
+        public void The_apps_own_registrations_resolve()
+        {
+            var config = new DependencyInjectionConfig(false);
+
+            Assert.That(() => ((IDisposable)config.Build(true)).Dispose(), Throws.Nothing);
+        }
+
         [Test]
         public void The_catalog_is_a_service()
         {

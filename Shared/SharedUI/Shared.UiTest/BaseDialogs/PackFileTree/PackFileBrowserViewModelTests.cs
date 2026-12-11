@@ -26,6 +26,7 @@ using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.Settings;
+using Shared.TestUtility;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.UiTest.BaseDialogs.PackFileTree.Utility;
 using Test.TestingUtility.Shared;
@@ -45,7 +46,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
         public void Setup()
         {
             _runner = new AssetEditorTestRunner([]);
-            _runner.PackFileService.EnforceGameFilesMustBeLoaded = false;
+            _runner.PackFileService.AllowPacksWithoutGameFiles();
             _packageFileService = _runner.PackFileService;
 
             var mainApplicationView = _runner.ServiceProvider.GetRequiredService<MainViewModel>();

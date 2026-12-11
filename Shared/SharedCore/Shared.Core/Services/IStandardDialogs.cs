@@ -4,7 +4,7 @@ using Shared.Core.PackFiles.Models;
 
 namespace Shared.Core.Services
 {
-    public interface IStandardDialogs
+    public interface IStandardDialogs : IMessageDialogs
     {
         SaveDialogResult DisplaySaveDialog(IPackFileService pfs, List<string> extensions);
         BrowseDialogResultFile DisplayBrowseDialog(List<string> extensions);
@@ -22,9 +22,6 @@ namespace Shared.Core.Services
         void ShowErrorViewDialog(string title, ErrorList errorItems, bool modal = true);
 
         TextInputDialogResult ShowTextInputDialog(string title, string initialText = "");
-        void ShowDialogBox(string message, string title = "Error");
-        ShowMessageBoxResult ShowYesNoBox(string message, string title);
-        IWaitCursor ShowWaitCursor();
     }
 
     public record SaveDialogResult(bool Result, PackFile? SelectedPackFile, string? SelectedFilePath);

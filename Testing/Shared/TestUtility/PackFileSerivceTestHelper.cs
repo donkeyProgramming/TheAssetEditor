@@ -19,6 +19,9 @@ namespace Shared.TestUtility
 {
     public static class PackFileSerivceTestHelper
     {
+        /// <summary>Lets the service open a pack with none of the game's own loaded, which it refuses in the app.</summary>
+        public static void AllowPacksWithoutGameFiles(this IPackFileService packFileService) => ((PackFileService)packFileService).EnforceGameFilesMustBeLoaded = false;
+
         public static IPackFileService Create(string path, GameTypeEnum gameTypeEnum = GameTypeEnum.Warhammer3)
         {
             var pfs = TestPackFileService.Create();
@@ -55,15 +58,22 @@ namespace Shared.TestUtility
     // PackFileService is internal, so this is too; the test projects that use it are named at the top of the file
     internal static class TestPackFileService
     {
-        // A PackFileService whose message boxes fail the test. The default one calls MessageBox.Show, which in a test
-        // run opens a modal window nobody can close, so testhost hangs instead of failing
-        public static PackFileService Create(IGlobalEventHub? globalEventHub = null, bool enforceGameFilesMustBeLoaded = true) =>
-            new(globalEventHub) { MessageBoxProvider = new FailingMessageBox(), EnforceGameFilesMustBeLoaded = enforceGameFilesMustBeLoaded };
+        // Without messageDialogs, a message box fails the test
+        public static PackFileService Create(IGlobalEventHub? globalEventHub = null, bool enforceGameFilesMustBeLoaded = true, IMessageDialogs? messageDialogs = null) =>
+            new(globalEventHub, messageDialogs ?? new FailingMessageDialogs()) { EnforceGameFilesMustBeLoaded = enforceGameFilesMustBeLoaded };
     }
 
     // Assert.Fail records the failure even when the code under test catches the exception it throws
-    public sealed class FailingMessageBox : ISimpleMessageBox
+    public sealed class FailingMessageDialogs : IMessageDialogs
     {
-        public void ShowDialogBox(string message, string title) => Assert.Fail($"PackFileService showed a message box: {title}: {message}");
+        public void ShowDialogBox(string message, string title) => Assert.Fail($"A message box was shown: {title}: {message}");
+
+        public ShowMessageBoxResult ShowYesNoBox(string message, string title)
+        {
+            Assert.Fail($"A yes/no box was shown: {title}: {message}");
+            return ShowMessageBoxResult.Cancel;
+        }
+
+        public IWaitCursor ShowWaitCursor() => new Mock<IWaitCursor>().Object;
     }
 }

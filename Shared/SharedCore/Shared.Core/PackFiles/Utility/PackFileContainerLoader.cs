@@ -46,15 +46,15 @@ namespace Shared.Core.PackFiles.Utility
     {
         static private readonly ILogger _logger = Logging.CreateStatic(typeof(PackFileContainerLoader));
         private readonly ApplicationSettingsService _settingsService;
-        private readonly IStandardDialogs _standardDialogs;
+        private readonly IMessageDialogs _messageDialogs;
         private readonly LocalizationManager _localizationManager;
         private readonly IPackFileContainerCacheHelper _packFileContainerCacheHelper;
         private readonly ISystemFolderContainerFactory _systemFolderContainerFactory;
 
-        public PackFileContainerLoader(ApplicationSettingsService settingsService, IStandardDialogs standardDialogs, LocalizationManager localizationManager, IPackFileContainerCacheHelper packFileContainerCacheHelper, ISystemFolderContainerFactory systemFolderContainerFactory)
+        public PackFileContainerLoader(ApplicationSettingsService settingsService, IMessageDialogs messageDialogs, LocalizationManager localizationManager, IPackFileContainerCacheHelper packFileContainerCacheHelper, ISystemFolderContainerFactory systemFolderContainerFactory)
         {
             _settingsService = settingsService;
-            _standardDialogs = standardDialogs;
+            _messageDialogs = messageDialogs;
             _localizationManager = localizationManager;
             _packFileContainerCacheHelper = packFileContainerCacheHelper;
             _systemFolderContainerFactory = systemFolderContainerFactory;
@@ -82,7 +82,7 @@ namespace Shared.Core.PackFiles.Utility
         {
             var packfileName = Path.GetFileNameWithoutExtension(packFilePath);
             var duplicates = new RecordingDuplicateFileResolver();
-            IDuplicateFileResolver duplicateResolver = loadAsReadOnly ? new CustomPackDuplicateFileResolver() : duplicates;
+            IDuplicateFileResolver duplicateResolver = loadAsReadOnly ? new CustomPackDuplicateFileResolver(_messageDialogs) : duplicates;
             var container = CreateFromCollection(type, packFilePath, [packFilePath], packfileName, loadAsReadOnly, duplicateResolver);
             if (container is PackFileContainer packFileContainer)
             {
@@ -107,7 +107,7 @@ namespace Shared.Core.PackFiles.Utility
 
             container.IsReadOnly = true;
             _logger.Here().Warning($"Opened '{container.SystemFilePath}' read-only: {reason}");
-            _standardDialogs.ShowDialogBox($"'{container.Name}' was opened read-only because AssetEditor can't save it safely: {reason}.", "Opened read-only");
+            _messageDialogs.ShowDialogBox($"'{container.Name}' was opened read-only because AssetEditor can't save it safely: {reason}.", "Opened read-only");
         }
 
         public IPackFileContainer? CreateFromGameEnum(PackFileContainerType type, GameTypeEnum gameEnum)
@@ -141,7 +141,7 @@ namespace Shared.Core.PackFiles.Utility
             if (manifestFileFound == false)
             {
                 _logger.Here().Warning($"Loading pack files for {gameName}, which does not uses manifest.txt. If there are MODs in the game folder, this might cause issues!");
-                packfileResolver = new CustomPackDuplicateFileResolver();
+                packfileResolver = new CustomPackDuplicateFileResolver(_messageDialogs);
             }
 
             var container = CreateFromCollection(PackFileContainerType.Database, gameDataFolder, fullPackFilePaths, $"All Game Packs - {gameName}", true, packfileResolver);
@@ -175,10 +175,10 @@ namespace Shared.Core.PackFiles.Utility
                 //var buildingMessage = string.Format(_localizationManager.Get("PackFileCache.BuildingCache"), gameName);
                 //var cacheDescription = _localizationManager.Get("PackFileCache.Description");
                 // Not an error: there is no cache yet, or the game was updated since it was built.
-                _standardDialogs.ShowDialogBox($"Building the file cache for {createdPackFileName}.\n\nThis happens the first time and after each game update, and can take a minute.");
+                _messageDialogs.ShowDialogBox($"Building the file cache for {createdPackFileName}.\n\nThis happens the first time and after each game update, and can take a minute.");
             }
 
-            using (_standardDialogs.ShowWaitCursor())
+            using (_messageDialogs.ShowWaitCursor())
             {
                 var container = LoadPackFilesFromDisk(createdPackFileName, fullPackFilePaths, duplicateFileResolver);
                 container.Name = createdPackFileName;
