@@ -269,8 +269,10 @@ namespace Shared.Core.PackFiles.Models.Containers
             using (SuppressWatcher())
                 _fileSystemAccess.FileWriteAllBytes(absolutePath, data);
 
-            var newPackFile = new PackFile(file.Name, new FileSystemSource(absolutePath));
-            _fileList[normalizedPath] = newPackFile;
+            // The caller's own PackFile goes in the list, as in a .pack, so an editor that just saved a new file has the
+            // one the project knows
+            file.DataSource = new FileSystemSource(absolutePath);
+            _fileList[normalizedPath] = file;
         }
 
         public List<PackFile> AddFiles(List<NewPackFileEntry> newFiles)
@@ -300,9 +302,10 @@ namespace Shared.Core.PackFiles.Models.Containers
                     var data = file.PackFile.DataSource.ReadData();
                     _fileSystemAccess.FileWriteAllBytes(absolutePath, data);
 
-                    var newPackFile = new PackFile(fileName, new FileSystemSource(absolutePath));
-                    _fileList[normalizedPath] = newPackFile;
-                    added.Add(newPackFile);
+                    file.PackFile.Name = fileName;
+                    file.PackFile.DataSource = new FileSystemSource(absolutePath);
+                    _fileList[normalizedPath] = file.PackFile;
+                    added.Add(file.PackFile);
                 }
             }
 
@@ -410,9 +413,9 @@ namespace Shared.Core.PackFiles.Models.Containers
                     newPath = newNodePath + path.Substring(oldNodePath.Length);
                 newPath = PathNormalization.NormalizeFileName(newPath);
 
-                var newFileAbsolutePath = Path.Combine(SystemFilePath!, newPath);
-                var updatedPackFile = new PackFile(packFile.Name, new FileSystemSource(newFileAbsolutePath));
-                _fileList[newPath] = updatedPackFile;
+                // Keep the PackFile instance, so editors holding it stay attached
+                packFile.DataSource = new FileSystemSource(Path.Combine(SystemFilePath!, newPath));
+                _fileList[newPath] = packFile;
             }
 
             return newNodePath;
