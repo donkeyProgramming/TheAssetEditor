@@ -30,6 +30,8 @@ namespace GameWorld.Core
 {
     public class DependencyInjectionContainer : DependencyContainer
     {
+        public override IReadOnlyList<Type> ExtensionPoints => [typeof(IGameComponent), typeof(IViewportNavigationProvider)];
+
         public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             // Graphics scene

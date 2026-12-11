@@ -108,11 +108,16 @@ namespace AssetEditor.Hosting
             foreach (var container in _coreContainers)
                 container.ConfigureServices(services);
 
+            services.AddSingleton<IEditorManager, EditorManager>();
+            services.AddTransient<OpenEditorCommand>();
+            _host?.Container.ConfigureServices(services);
+
             // The editors: unless the caller chose the plugins, the built-in ones from the lists AssetEditor.csproj
             // generates, first those inside the exe and then those in the Plugins folder. Then the plugins in other
             // folders. Loaded after Logging.Configure, so a plugin that fails to load is in the log. Each registers on
             // its own: one that fails is rolled back and the rest go on.
-            var loader = _loader = new PluginLoader(services, _host?.Version ?? "0.0.0");
+            var extensionPoints = _coreContainers.Append(_host?.Container).SelectMany(x => x?.ExtensionPoints ?? []);
+            var loader = _loader = new PluginLoader(services, _host?.Version ?? "0.0.0", extensionPoints: extensionPoints);
             if (_plugins != null)
             {
                 foreach (var plugin in _plugins)
@@ -121,6 +126,7 @@ namespace AssetEditor.Hosting
             else
             {
                 RegisterByName(loader, _host!.AssemblyNames);
+                loader.TreatRegisteredAsCore();
                 if (_builtInPluginsFolder == null)
                 {
                     RegisterByName(loader, _host.PluginAssemblyNames);
@@ -138,10 +144,6 @@ namespace AssetEditor.Hosting
                 loader.RegisterFolderPlugins(PluginDiscovery.Find(_pluginSearchPaths), _disabledPlugins);
 
             services.AddSingleton(loader.CreateCatalog());
-
-            services.AddSingleton<IEditorManager, EditorManager>();
-            services.AddTransient<OpenEditorCommand>();
-            _host?.Container.ConfigureServices(services);
 
             replaceServices?.Invoke(services);
         }

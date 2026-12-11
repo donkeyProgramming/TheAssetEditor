@@ -3,6 +3,7 @@ using AssetEditor.Hosting.Plugins;
 using AssetEditor.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Moq;
 using Shared.Core.Events;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
@@ -16,6 +17,9 @@ namespace E2EVerification
     {
         public interface ICoreService { }
         class CoreService : ICoreService { }
+        public interface IExtensionPoint { }
+        class CoreExtension : IExtensionPoint { }
+        class PluginExtension : IExtensionPoint { }
         class PluginService : ICoreService { }
         class PluginOnlyService { }
 
@@ -33,6 +37,7 @@ namespace E2EVerification
         {
             var services = new ServiceCollection();
             services.AddSingleton<ICoreService, CoreService>();
+            services.AddSingleton<IExtensionPoint, CoreExtension>();
             return services;
         }
 
@@ -80,7 +85,7 @@ namespace E2EVerification
             {
                 loaded?.Add(candidate.Id);
                 return folderPlugins != null && folderPlugins.TryGetValue(candidate.Id, out var plugin) ? plugin : new TestPlugin(candidate.Id);
-            });
+            }, extensionPoints: [typeof(IExtensionPoint)]);
 
         [Test]
         public void A_plugin_that_throws_is_rolled_back_and_the_next_one_still_registers()
@@ -160,6 +165,28 @@ namespace E2EVerification
             Assert.That(record.Warnings, Has.One.Contains(typeof(ICoreService).FullName));
         }
 
+        [Test]
+        public void Replacing_a_service_of_a_plugin_inside_the_exe_loads_with_a_warning()
+        {
+            var loader = Loader(CoreServices());
+            loader.RegisterBuiltIn(new TestPlugin("shared", configure: s => s.AddSingleton<PluginOnlyService>()));
+
+            loader.TreatRegisteredAsCore();
+            var record = loader.RegisterBuiltIn(new TestPlugin("replacer", configure: s => s.AddSingleton(new PluginOnlyService())));
+
+            Assert.That(record.Warnings, Has.One.Contains(nameof(PluginOnlyService)));
+        }
+
+        [Test]
+        public void Replacing_one_of_the_hosts_services_loads_with_a_warning()
+        {
+            var replacer = new TestPlugin("replacer", configure: s => s.AddSingleton(Mock.Of<IEditorManager>()));
+            var config = new DependencyInjectionConfig(null, false, [replacer]);
+            using var provider = (IDisposable)config.Build(false);
+
+            Assert.That(config.Catalog.Plugins.Single().Warnings, Has.One.Contains(typeof(IEditorManager).FullName));
+        }
+
         // Registering the class core registers, with core's lifetime, changes nothing
         [Test]
         public void Registering_a_core_service_as_core_does_gives_no_warning()
@@ -190,7 +217,11 @@ namespace E2EVerification
             var loader = Loader(services);
 
             var record = loader.RegisterBuiltIn(new TestPlugin("adder",
-                configure: s => s.AddSingleton<PluginOnlyService>(),
+                configure: s =>
+                {
+                    s.AddSingleton<PluginOnlyService>();
+                    s.AddSingleton<IExtensionPoint, PluginExtension>();
+                },
                 register: r =>
                 {
                     r.AddEditor<EditorA, object>(new EditorId("Editor_A"), "A");

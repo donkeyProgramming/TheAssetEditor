@@ -1,4 +1,6 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using System;
+using System.Collections.Generic;
+using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
 using Shared.Core.PackFiles;
 using Shared.Core.Services;
@@ -18,6 +20,8 @@ namespace Shared.Ui
         public DependencyInjectionContainer()
         {
         }
+
+        public override IReadOnlyList<Type> ExtensionPoints => [typeof(IPackFileContextMenuRegistration)];
 
         public override void ConfigureServices(IServiceCollection services)
         {

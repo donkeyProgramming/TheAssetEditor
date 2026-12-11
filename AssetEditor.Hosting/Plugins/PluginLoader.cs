@@ -1,12 +1,8 @@
-using GameWorld.Core.Components.Navigation;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.DevConfig;
-using Shared.Core.ErrorHandling.Exceptions;
+using Shared.Core.DependencyInjection;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
-using Microsoft.Xna.Framework;
-using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 
 namespace AssetEditor.Hosting.Plugins
 {
@@ -22,41 +18,39 @@ namespace AssetEditor.Hosting.Plugins
         readonly string _assetEditorVersion;
         readonly Func<PluginCandidate, AssetEditorPlugin> _loadFolderPlugin;
 
-        // What core registered before any plugin: a plugin that registers one of these replaces it
-        readonly HashSet<ServiceDescriptor> _coreDescriptors;
-        readonly Dictionary<Type, ServiceDescriptor[]> _coreServices;
+        // What the program registered before any other plugin: a plugin that registers one of these replaces it
+        HashSet<ServiceDescriptor> _coreDescriptors = [];
+        Dictionary<Type, ServiceDescriptor[]> _coreServices = [];
+
+        // Service types the program asks for as a list. Registering one of these adds to what it has, and isn't flagged.
+        readonly IReadOnlySet<Type> _extensionPoints;
 
         readonly List<PluginRecord> _records = [];
         readonly List<EditorInfo> _editors = [];
 
-        /// <summary>Service types core asks for as a list, so a plugin is expected to add its own. Registering one
-        /// of these adds to what core has, and isn't flagged.</summary>
-        public static IReadOnlySet<Type> ExtensionPoints { get; } = new HashSet<Type>
-        {
-            typeof(IGameComponent),
-            typeof(IViewportNavigationProvider),
-            typeof(IScopeOwnerAware),
-            typeof(IDeveloperConfiguration),
-            typeof(IExceptionInformationProvider),
-            typeof(IPackFileContextMenuRegistration),
-            typeof(MainMenuItemRegistration),
-            typeof(StartupTaskRegistration),
-            typeof(LanguageResources),
-        };
-
-        /// <param name="services">Holds core's registrations, and nothing of any plugin's yet.</param>
+        /// <param name="services">Holds the registrations of core and the program, and nothing of any plugin's yet.</param>
         /// <param name="assetEditorVersion">The running version, which built-in plugins have and folder plugins are
         /// compared against.</param>
         /// <param name="loadFolderPlugin">Loads a folder plugin's class. By default
         /// <see cref="FolderPluginAssemblies.Load"/>.</param>
-        public PluginLoader(IServiceCollection services, string assetEditorVersion, Func<PluginCandidate, AssetEditorPlugin>? loadFolderPlugin = null)
+        /// <param name="extensionPoints">The service types plugins are expected to add to; see
+        /// <see cref="DependencyContainer.ExtensionPoints"/>.</param>
+        public PluginLoader(IServiceCollection services, string assetEditorVersion, Func<PluginCandidate, AssetEditorPlugin>? loadFolderPlugin = null, IEnumerable<Type>? extensionPoints = null)
         {
             _services = services;
             _assetEditorVersion = assetEditorVersion;
             _loadFolderPlugin = loadFolderPlugin ?? FolderPluginAssemblies.Load;
+            _extensionPoints = (extensionPoints ?? []).ToHashSet();
+            TreatRegisteredAsCore();
+        }
 
-            _coreDescriptors = new HashSet<ServiceDescriptor>(services, ReferenceEqualityComparer.Instance);
-            _coreServices = services
+        /// <summary>Warns about later plugins that replace or remove anything registered so far. The constructor does this
+        /// for core's services; call it again after registering the plugins inside the exe, which every other plugin builds
+        /// on.</summary>
+        public void TreatRegisteredAsCore()
+        {
+            _coreDescriptors = new HashSet<ServiceDescriptor>(_services, ReferenceEqualityComparer.Instance);
+            _coreServices = _services
                 .Where(x => x.IsKeyedService == false)
                 .GroupBy(x => x.ServiceType)
                 .ToDictionary(x => x.Key, x => x.ToArray());
@@ -250,7 +244,7 @@ namespace AssetEditor.Hosting.Plugins
                 _services.Add(descriptor);
         }
 
-        // A plugin may add to the lists core reads (ExtensionPoints, and any type core itself registers more than
+        // A plugin may add to the lists core reads (the extension points, and any type core itself registers more than
         // once). Registering a type core registers once makes the plugin's the one everybody gets, since the last
         // registration wins; removing one of core's takes it away. Both are worth a look. Registering the same class
         // with the same lifetime as core does changes nothing, so it isn't flagged.
@@ -276,7 +270,7 @@ namespace AssetEditor.Hosting.Plugins
 
         bool ReplacesCoreService(ServiceDescriptor added)
         {
-            if (ExtensionPoints.Contains(added.ServiceType))
+            if (_extensionPoints.Contains(added.ServiceType))
                 return false;
             if (_coreServices.TryGetValue(added.ServiceType, out var core) == false || core.Length != 1)
                 return false;

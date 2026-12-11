@@ -9,6 +9,7 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Serialization.CacheDatabase;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.Core.ToolCreation;
@@ -20,6 +21,16 @@ namespace Shared.Core
         public DependencyInjectionContainer()
         {
         }
+
+        public override IReadOnlyList<Type> ExtensionPoints =>
+        [
+            typeof(IScopeOwnerAware),
+            typeof(IDeveloperConfiguration),
+            typeof(IExceptionInformationProvider),
+            typeof(MainMenuItemRegistration),
+            typeof(StartupTaskRegistration),
+            typeof(LanguageResources),
+        ];
 
         public override void ConfigureServices(IServiceCollection services)
         {
