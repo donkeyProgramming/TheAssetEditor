@@ -1,11 +1,12 @@
 ﻿using System;
 using Shared.Core.Events;
 using Shared.Core.PackFiles.Events;
+using Shared.Core.Plugins;
 using Shared.Core.Settings;
 
 namespace AssetEditor.Services
 {
-    class RecentFilesTracker : IDisposable
+    class RecentFilesTracker : IStartupTask, IDisposable
     {
         private readonly IGlobalEventHub _globalEventHub;
         private readonly ApplicationSettingsService _applicationSettingsService;
@@ -14,8 +15,9 @@ namespace AssetEditor.Services
         {
             _globalEventHub = globalEventHub;
             _applicationSettingsService = applicationSettingsService;
-            _globalEventHub.Register<PackFileContainerAddedEvent>(this, Handler);
         }
+
+        public void Run() => _globalEventHub.Register<PackFileContainerAddedEvent>(this, Handler);
 
         private void Handler(PackFileContainerAddedEvent e)
         {

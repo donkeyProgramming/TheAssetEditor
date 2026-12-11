@@ -7,13 +7,14 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Plugins;
 
 namespace AssetEditor.Services
 {
     // When AE regains focus, typically after saving a pack in RPFM, reloads packs another program has
     // rewritten. Read-only packs reload straight away; an editable pack asks first, and once declined
     // isn't asked about again until it changes again. Until then its reads and saves are refused.
-    public class PackChangedOnDiskChecker : IDisposable
+    public class PackChangedOnDiskChecker : IStartupTask, IDisposable
     {
         private readonly IPackFileService _packFileService;
         private readonly PackReloader _packReloader;
@@ -24,7 +25,10 @@ namespace AssetEditor.Services
         {
             _packFileService = packFileService;
             _packReloader = packReloader;
+        }
 
+        public void Run()
+        {
             if (Application.Current != null)
                 Application.Current.Activated += OnApplicationActivated;
         }

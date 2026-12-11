@@ -64,8 +64,6 @@ namespace AssetEditor
             foreach (var failure in pluginInstaller.Failures)
                 Logging.Create<App>().Here().Error($"Couldn't install, update or remove the plugin {failure.Id}: {failure.Message}");
 
-            _ = _serviceProvider.GetRequiredService<RecentFilesTracker>(); // Force instance of the RecentFilesTracker
-
             var uiCommandFactory = _serviceProvider.GetRequiredService<IUiCommandFactory>();
 
             var settingsService = _serviceProvider.GetRequiredService<ApplicationSettingsService>();
@@ -102,7 +100,7 @@ namespace AssetEditor
 
             ShowMainWindow();
 
-            // The plugins' startup work, such as the IPC server and the game-files audio cache build
+            // The host's startup work, then the plugins', such as the IPC server and the game-files audio cache build
             StartupTasks.RunAll(_serviceProvider);
 
             _ = CheckVersion(uiCommandFactory);
@@ -154,7 +152,6 @@ namespace AssetEditor
             var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
             MainWindow = mainWindow;
             mainWindow.DataContext = _serviceProvider.GetRequiredService<MainViewModel>();
-            _ = _serviceProvider.GetRequiredService<PackChangedOnDiskChecker>(); // Checks open packs for outside changes whenever AE regains focus
             mainWindow.Closed += OnMainWindowClosed;
             mainWindow.Show();
 
