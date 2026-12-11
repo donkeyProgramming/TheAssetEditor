@@ -3,6 +3,7 @@
   "MenuBar.Tools.Hello_Scene_Editor": "Hello 3D Editor",
   "MenuBar.Tools.Section.Hello": "Hello",
   "MenuBar.Hello": "Hello",
+  "Hello.NewFile": "Hello file",
   "MenuBar.Hello.Greet": "Say Hello",
   "Hello.Greeting.Title": "Hello",
   "Hello.Text.Save": "Save",
