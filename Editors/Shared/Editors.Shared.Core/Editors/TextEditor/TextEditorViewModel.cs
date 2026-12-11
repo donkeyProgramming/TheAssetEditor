@@ -1,5 +1,4 @@
-﻿using System.Windows;
-using System.Windows.Input;
+﻿using System.Windows.Input;
 using Editors.Shared.Core.Editors.TextEditor;
 using CommunityToolkit.Mvvm.Input;
 using Shared.Core.Misc;
@@ -19,6 +18,8 @@ namespace Editors.Shared.Core.Editors.TextEditor
     public class TextEditorViewModel<TextConverter> : NotifyPropertyChangedImpl, ITextEditorViewModel, IEditorInterface, IFileEditor, ISaveableEditor
         where TextConverter : ITextConverter
     {
+        private readonly ILogger _logger = Logging.Create<TextEditorViewModel<TextConverter>>();
+
         public ICommand SaveCommand { get; set; }
         public ICommand OpenCommand { get; }
 
@@ -45,12 +46,14 @@ namespace Editors.Shared.Core.Editors.TextEditor
         PackFile _packFile;
         private readonly IFileSaveService _packFileSaveService;
         private readonly IPackFileService _pf;
+        private readonly LocalizationManager _localizationManager;
 
         ITextEditor _textEditor;
         TextConverter _converter;
 
-        public TextEditorViewModel(IFileSaveService packFileSaveService, IPackFileService pf, TextConverter converter, IStandardDialogs dialogs, IPackFileDialogs packFileDialogs)
+        public TextEditorViewModel(IFileSaveService packFileSaveService, IPackFileService pf, TextConverter converter, IStandardDialogs dialogs, IPackFileDialogs packFileDialogs, LocalizationManager localizationManager)
         {
+            _localizationManager = localizationManager;
             _converter = converter;
 
             _packFileSaveService = packFileSaveService;
@@ -67,7 +70,7 @@ namespace Editors.Shared.Core.Editors.TextEditor
         // A file picked from the loaded packs, the way a tab opened from the Tools menu gets one
         void Open()
         {
-            if (HasUnsavedChanges && _dialogs.ShowYesNoBox($"{DisplayName} has typing that is not saved. Open another file and lose it?", "Unsaved changes") != ShowMessageBoxResult.OK)
+            if (HasUnsavedChanges && _dialogs.ShowYesNoBox(string.Format(_localizationManager.Get("TextEditor.OpenAndLoseText"), DisplayName), _localizationManager.Get("EditorManager.UnsavedChangesTitle")) != ShowMessageBoxResult.OK)
                 return;
             var extensions = _converter is DefaultTextConverter || _packFile == null ? DefaultTextConverter.Extensions.ToList() : [System.IO.Path.GetExtension(_packFile.Name)];
             var result = _packFileDialogs.DisplayBrowseDialog(extensions);
@@ -110,7 +113,16 @@ namespace Editors.Shared.Core.Editors.TextEditor
             DisplayName = file.Name;
 
             var data = file.DataSource.ReadData();
-            _savedText = _converter.GetText(data);
+            try
+            {
+                _savedText = _converter.GetText(data);
+            }
+            catch (Exception e)
+            {
+                _logger.Here().Error(e, $"Unable to show {file.Name} as text");
+                _dialogs.ShowDialogBox(string.Format(_localizationManager.Get("Dialog.UnableToOpenFile"), e.Message), _localizationManager.Get("Dialog.ErrorTitle"));
+                _savedText = "";
+            }
             Text = _savedText;
         }
 
@@ -127,12 +139,12 @@ namespace Editors.Shared.Core.Editors.TextEditor
 
                 if (_converter.CanSaveOnError())
                 {
-                    if (MessageBox.Show(error.Text + "\n\nThis means that the file might not work!\nSave anyway?", "Error", MessageBoxButton.YesNo) == MessageBoxResult.No)
+                    if (_dialogs.ShowYesNoBox(string.Format(_localizationManager.Get("TextEditor.SaveWithError"), error.Text), _localizationManager.Get("Dialog.ErrorTitle")) != ShowMessageBoxResult.OK)
                         return false;
                 }
                 else
                 {
-                    MessageBox.Show(error.Text, "Error");
+                    _dialogs.ShowDialogBox(error.Text, _localizationManager.Get("Dialog.ErrorTitle"));
                     return false;
                 }
             }

@@ -2,7 +2,6 @@
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Windows;
 using Editors.Audio.AudioEditor.Events;
 using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Models;
@@ -12,6 +11,7 @@ using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.Core.Settings;
 
 namespace Editors.Audio.AudioEditor.Core
@@ -30,7 +30,9 @@ namespace Editors.Audio.AudioEditor.Core
         IFileSaveService fileSaveService,
         IAudioRepository audioRepository,
         IAudioEditorIntegrityService audioEditorIntegrityService,
-        ApplicationSettingsService applicationSettingsService) : IAudioEditorFileService
+        ApplicationSettingsService applicationSettingsService,
+        IStandardDialogs standardDialogs,
+        LocalizationManager localizationManager) : IAudioEditorFileService
     {
         private readonly IEventHub _eventHub = eventHub;
         private readonly IAudioProjectFileService _audioProjectFileService = audioProjectFileService;
@@ -39,6 +41,8 @@ namespace Editors.Audio.AudioEditor.Core
         private readonly IAudioRepository _audioRepository = audioRepository;
         private readonly IAudioEditorIntegrityService _audioEditorIntegrityService = audioEditorIntegrityService;
         private readonly ApplicationSettingsService _applicationSettingsService = applicationSettingsService;
+        private readonly IStandardDialogs _standardDialogs = standardDialogs;
+        private readonly LocalizationManager _localizationManager = localizationManager;
 
         public bool Save(AudioProjectFile audioProject, string fileName, string filePath)
         {
@@ -77,7 +81,7 @@ namespace Editors.Audio.AudioEditor.Core
         {
             if (fileName.Contains(' '))
             {
-                MessageBox.Show("You must rename the Audio Project as its name contains spaces which is not allowed.", "Error");
+                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("AudioEditor.SpaceInProjectName"), fileName), _localizationManager.Get("Dialog.ErrorTitle"));
                 return;
             }
 

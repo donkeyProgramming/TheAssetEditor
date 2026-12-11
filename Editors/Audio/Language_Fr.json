@@ -3,5 +3,20 @@
   "WaveformVisualiser.Play":  "Lecture",
   "WaveformVisualiser.Pause":  "Pause",
   "MenuBar.Reports.DialogueEventsStateGroups":  "Dialogue Events with State Groups",
-  "MenuBar.Reports.DialogueEventNames":  "Dialogue Event and Event Names"
+  "MenuBar.Reports.DialogueEventNames":  "Dialogue Event and Event Names",
+
+  "AudioProjectIntegrity.SourceIdsRefreshed": "All WEM IDs have been updated. Delete all your existing WEMs, then recompile the Audio Project.",
+  "AudioProjectIntegrity.DialogueEventsChanged": "The Dialogue Events check failed.\n\nCA has changed the game's Dialogue Events. Please report this to the AssetEditor development team.",
+  "AudioProjectIntegrity.DialogueEventsOnlyInGame": "Game Dialogue Events not in the Audio Editor:\n - {0}",
+  "AudioProjectIntegrity.DialogueEventsOnlyInAudioEditor": "Audio Editor Dialogue Events not in the game:\n - {0}",
+  "AudioProjectIntegrity.StateGroupsChanged": "The State Groups of some Dialogue Events don't match the game's. The game was probably updated, or the file was edited by hand.\n\nThe rows of these Dialogue Events now use the new State Groups, and State Groups that are no longer used were removed. New State Groups have no State yet: click Update Row and add them.\n\nAffected Dialogue Events:",
+  "AudioProjectIntegrity.StateGroupsChangedEvent": "Dialogue Event: {0}\nOld State Groups: {1}\nNew State Groups: {2}",
+  "AudioProjectIntegrity.MissingWavFiles": "These wav files could not be found:\n - {0}\n\nPut them back, or change the Audio Project to use the right paths.",
+  "AudioProjectIntegrity.HircIdConflicts": "These Hirc IDs are already used by the game:\n{0}",
+  "AudioProjectIntegrity.SourceIdConflicts": "These .wem files have IDs that are already used by the game:\n{0}",
+  "AudioProjectIntegrity.ClashLanguage": "Language: {0}",
+  "AudioProjectIntegrity.ClashHircId": "Hirc ID {0} is also in: {1}",
+  "AudioProjectIntegrity.ClashSourceId": "Source ID {0} is also in: {1}",
+
+  "AudioProjectIntegrity.IdClashes": "Some SoundBanks of the same language use the same Hirc IDs or Source IDs. Each SoundBank is listed below with the IDs it shares and the SoundBanks that also have them."
 }

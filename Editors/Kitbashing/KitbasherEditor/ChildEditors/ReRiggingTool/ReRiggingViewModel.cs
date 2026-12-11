@@ -11,7 +11,7 @@ namespace Editors.KitbasherEditor.ChildEditors.ReRiggingTool
         private readonly IUiCommandFactory _commandFactory;
         private List<Rmv2MeshNode> _selectedMeshes;
 
-        public ReRiggingViewModel(IUiCommandFactory commandFactory, LocalizationManager localizationManager) : base(localizationManager)
+        public ReRiggingViewModel(IUiCommandFactory commandFactory, LocalizationManager localizationManager, IStandardDialogs standardDialogs) : base(localizationManager, standardDialogs)
         {
             _commandFactory = commandFactory;
         }

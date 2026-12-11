@@ -27,5 +27,8 @@
   "SkeletonEditor.SelectedBone.Name": "名称",
   "SkeletonEditor.SelectedBone.Translation": "位移",
   "SkeletonEditor.SelectedBone.Rotation": "旋转",
-  "SkeletonEditor.SelectedBone.LengthScale": "长度缩放"
+  "SkeletonEditor.SelectedBone.LengthScale": "长度缩放",
+
+  "SkeletonEditor.NoBoneSelected": "未选择骨骼。",
+  "SkeletonEditor.NothingToPaste": "请先复制一个骨骼；当前没有可粘贴的内容。"
 }

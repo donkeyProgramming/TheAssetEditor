@@ -168,5 +168,8 @@
   "AudioProjectEditor.ShowModdedStatesOnly": "仅显示 Mod 状态",
   "AudioProjectEditor.Tooltips.AddRowLine1": "将行添加到音频项目。",
   "AudioProjectEditor.Tooltips.AddRowShortcut": "快捷键: Ctrl + Q",
-  "AudioProjectEditor.Tooltips.ShowModdedStatesOnly": "在下拉菜单中仅显示 Mod 状态，而非 Mod 状态和原版状态。"
+  "AudioProjectEditor.Tooltips.ShowModdedStatesOnly": "在下拉菜单中仅显示 Mod 状态，而非 Mod 状态和原版状态。",
+
+  "AudioEditor.IncompleteStatePath": "State Path 不完整，可能是因为 CA 更改了该对话事件。请先添加缺少的 State。",
+  "AudioEditor.SpaceInProjectName": "音频项目的名称不能包含空格。请先重命名 {0}。"
 }

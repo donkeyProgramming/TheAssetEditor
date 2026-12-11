@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics;
 using System.IO;
-using System.Windows;
 using Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinWh3Converter;
 using Newtonsoft.Json;
 using Shared.Core.Events;
@@ -8,6 +7,7 @@ using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.AnimationMeta.Parsing;
@@ -29,19 +29,17 @@ namespace Editors.AnimationFragmentEditor.Reports
 
         private readonly MetaDataFileParser _metaDataFileParser;
         private readonly JsonSerializerSettings _jsonOptions;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
 
-        public AnimMetaDataJsonGenerator(IPackFileService pfs, ApplicationSettingsService settingsService, MetaDataFileParser metaDataFileParser)
+        public AnimMetaDataJsonGenerator(IPackFileService pfs, ApplicationSettingsService settingsService, MetaDataFileParser metaDataFileParser, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             _pfs = pfs;
             _settingsService = settingsService;
             _metaDataFileParser = metaDataFileParser;
             _jsonOptions = new JsonSerializerSettings { Formatting = Formatting.Indented };
-        }
-
-        public static void Generate(IPackFileService pfs, ApplicationSettingsService settingsService,MetaDataFileParser metaDataFileParser)
-        {
-            var instance = new AnimMetaDataJsonGenerator(pfs, settingsService, metaDataFileParser);
-            instance.Create();
         }
 
         void DumpAsJson(string gameOutputDir, string fileName, object data)
@@ -69,12 +67,19 @@ namespace Editors.AnimationFragmentEditor.Reports
             var converter = new AnimationBinWh3FileToXmlConverter(null, _metaDataFileParser, null);
             foreach (var animFile in animPackFile.Files)
             {
-                if (animFile is AnimationBinWh3)
+                if (animFile is not AnimationBinWh3)
+                    continue;
+
+                try
                 {
                     var text = converter.GetText(animFile.ToByteArray());
                     var xmlFilePath = Path.Join(gameOutputDir, animFile.FileName + ".xml");
                     Directory.CreateDirectory(Path.GetDirectoryName(xmlFilePath));
                     File.WriteAllText(xmlFilePath, text);
+                }
+                catch (Exception e)
+                {
+                    _logger.Here().Information($"Animation set parsing failed {animFile.FileName} - {e.Message}");
                 }
             }
 
@@ -110,7 +115,7 @@ namespace Editors.AnimationFragmentEditor.Reports
                 }
             }
 
-            MessageBox.Show($"Done - Created at {gameOutputDir}");
+            _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("MetaJsonsReport.Done"), gameOutputDir), _localizationManager.Get("MetaJsonsReport.DoneTitle"));
             Process.Start("explorer.exe", gameOutputDir);
         }
     }

@@ -1,10 +1,10 @@
-﻿using System.Windows;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using Editors.KitbasherEditor.Core;
 using Editors.Shared.Core.Editors.BoneMapping;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
 using Shared.Ui.Common;
+using Shared.Core.Services;
 
 namespace Editors.KitbasherEditor.ViewModels.SceneExplorer.Nodes.Rmv2
 {
@@ -12,6 +12,8 @@ namespace Editors.KitbasherEditor.ViewModels.SceneExplorer.Nodes.Rmv2
     {
         private readonly KitbasherRootScene _kitbasherRootScene;
         private readonly ISkeletonAnimationLookUpHelper _animLookUp;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
         Rmv2MeshNode? _meshNode;
 
         [ObservableProperty] public partial string SkeletonName { get; set; } = string.Empty;
@@ -19,8 +21,10 @@ namespace Editors.KitbasherEditor.ViewModels.SceneExplorer.Nodes.Rmv2
         [ObservableProperty] public partial FilterCollection<AnimatedBone> AttachableBones { get; set; } = new(null);
         [ObservableProperty] public partial int AnimationMatrixOverride { get; set; } = -1;
 
-        public AnimationViewModel(KitbasherRootScene kitbasherRootScene, ISkeletonAnimationLookUpHelper animLookUp)
+        public AnimationViewModel(KitbasherRootScene kitbasherRootScene, ISkeletonAnimationLookUpHelper animLookUp, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             _kitbasherRootScene = kitbasherRootScene;
             _animLookUp = animLookUp;
         }
@@ -47,7 +51,7 @@ namespace Editors.KitbasherEditor.ViewModels.SceneExplorer.Nodes.Rmv2
 
                 var hasValidBoneMapping = activeBonesMin >= 0 && skeletonBonesMax >= activeBonesMax;
                 if (!hasValidBoneMapping)
-                    MessageBox.Show("Mesh an invalid bones, this might cause issues. Its a result of an invalid re-rigging");
+                    _standardDialogs.ShowDialogBox(_localizationManager.Get("KitbasherTool.InvalidBones"), _localizationManager.Get("Dialog.WarningTitle"));
 
                 var boneList = AnimatedBoneHelper.CreateFlatSkeletonList(skeletonFile);
 

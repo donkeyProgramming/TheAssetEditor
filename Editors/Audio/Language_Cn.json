@@ -4,5 +4,20 @@
   "WaveformVisualiser.Play": "播放",
   "WaveformVisualiser.Pause": "暂停",
   "MenuBar.Reports.DialogueEventsStateGroups": "带状态组的对话事件",
-  "MenuBar.Reports.DialogueEventNames": "对话事件和事件名称"
+  "MenuBar.Reports.DialogueEventNames": "对话事件和事件名称",
+
+  "AudioProjectIntegrity.SourceIdsRefreshed": "所有 WEM ID 已更新。请删除所有现有的 WEM，然后重新编译音频项目。",
+  "AudioProjectIntegrity.DialogueEventsChanged": "对话事件检查失败。\n\nCA 更改了游戏的对话事件。请将此错误报告给 AssetEditor 开发团队。",
+  "AudioProjectIntegrity.DialogueEventsOnlyInGame": "音频编辑器中没有的游戏对话事件：\n - {0}",
+  "AudioProjectIntegrity.DialogueEventsOnlyInAudioEditor": "游戏中没有的音频编辑器对话事件：\n - {0}",
+  "AudioProjectIntegrity.StateGroupsChanged": "部分对话事件的 State Group 与游戏不一致。可能是游戏已更新，或文件被手动修改过。\n\n这些对话事件的行现在使用新的 State Group，不再使用的 State Group 已被移除。新的 State Group 尚未设置 State：请点击“更新行”并添加。\n\n受影响的对话事件：",
+  "AudioProjectIntegrity.StateGroupsChangedEvent": "对话事件：{0}\n旧 State Group：{1}\n新 State Group：{2}",
+  "AudioProjectIntegrity.MissingWavFiles": "找不到以下 wav 文件：\n - {0}\n\n请恢复这些文件，或在音频项目中改用正确的路径。",
+  "AudioProjectIntegrity.HircIdConflicts": "以下 Hirc ID 已被游戏使用：\n{0}",
+  "AudioProjectIntegrity.SourceIdConflicts": "以下 .wem 文件的 ID 已被游戏使用：\n{0}",
+  "AudioProjectIntegrity.ClashLanguage": "语言：{0}",
+  "AudioProjectIntegrity.ClashHircId": "Hirc ID {0} 也存在于：{1}",
+  "AudioProjectIntegrity.ClashSourceId": "Source ID {0} 也存在于：{1}",
+
+  "AudioProjectIntegrity.IdClashes": "同一语言的部分 SoundBank 使用了相同的 Hirc ID 或 Source ID。下面列出了每个 SoundBank 的重复 ID，以及同样包含这些 ID 的其他 SoundBank。"
 }

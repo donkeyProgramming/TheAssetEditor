@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
-using System.Windows.Forms;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using GameWorld.Core.Rendering;
@@ -11,6 +10,7 @@ using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
 using Shared.Core.Commands;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
+using Shared.Core.Services;
 
 namespace Editors.KitbasherEditor.ViewModels.SceneNodeEditor.Nodes.MeshNode.Mesh.WsMaterial.ShaderTexture
 {
@@ -21,12 +21,16 @@ namespace Editors.KitbasherEditor.ViewModels.SceneNodeEditor.Nodes.MeshNode.Mesh
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly IScopedResourceLibrary _resourceLibrary;
         private readonly IPackFileDialogs _packFileDialogs;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
 
         [ObservableProperty] string _path;
         [ObservableProperty] bool _shouldRenderTexture;
 
-        public ShaderTextureViewModel(TextureInput shaderTextureReference, IPackFileService packFileService, IUiCommandFactory uiCommandFactory, IScopedResourceLibrary resourceLibrary, IPackFileDialogs packFileDialogs) 
+        public ShaderTextureViewModel(TextureInput shaderTextureReference, IPackFileService packFileService, IUiCommandFactory uiCommandFactory, IScopedResourceLibrary resourceLibrary, IPackFileDialogs packFileDialogs, IStandardDialogs standardDialogs, LocalizationManager localizationManager) 
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             _shaderTextureReference = shaderTextureReference;
             _packFileService = packFileService;
             _uiCommandFactory = uiCommandFactory;
@@ -70,7 +74,7 @@ namespace Editors.KitbasherEditor.ViewModels.SceneNodeEditor.Nodes.MeshNode.Mesh
                 }
                 catch
                 {
-                    MessageBox.Show($"Failed to load texture {result.File}");
+                    _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("KitbasherTool.TextureLoadFailed"), result.File.Name), _localizationManager.Get("Dialog.ErrorTitle"));
                     ShouldRenderTexture = false;
                 }
             }

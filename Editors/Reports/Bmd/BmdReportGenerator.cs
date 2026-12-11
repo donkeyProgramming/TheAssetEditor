@@ -1,6 +1,5 @@
 ﻿using System.Dynamic;
 using System.Globalization;
-using System.Windows;
 using CsvHelper;
 using Shared.Core.ErrorHandling.Exceptions;
 using Shared.Core.Events;
@@ -8,6 +7,7 @@ using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.GameFormats.Bmd;
 
@@ -18,10 +18,13 @@ namespace Editors.Reports.Bmd
         public void Execute() => generator.Create();
     }
 
-    public class BmdReportGenerator(IPackFileService pfs, ApplicationSettingsService applicationSettingsService)
+    public class BmdReportGenerator(IPackFileService pfs, ApplicationSettingsService applicationSettingsService, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
     {
+        private readonly ILogger _logger = Logging.Create<BmdReportGenerator>();
         private readonly IPackFileService _pfs = pfs;
         private readonly ApplicationSettingsService _applicationSettingsService = applicationSettingsService;
+        private readonly IStandardDialogs _standardDialogs = standardDialogs;
+        private readonly LocalizationManager _localizationManager = localizationManager;
 
         public void Create(string? outputDir = null)
         {
@@ -679,11 +682,12 @@ namespace Editors.Reports.Bmd
                 Write(grassListReferenceRecords, outputDir + "GrassListReferences.csv");
                 Write(waterOutlineRecords, outputDir + "WaterOutlines.csv");
 
-                MessageBox.Show($"Done - Created at {outputDir}");
+                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("Report.Done"), outputDir), _localizationManager.Get("Report.DoneTitle"));
             }
-            catch
+            catch (Exception e)
             {
-                MessageBox.Show("Unable to write reports to file!");
+                _logger.Here().Error(e, "Unable to write the report");
+                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("Report.WriteFailed"), outputDir, e.Message), _localizationManager.Get("Dialog.ErrorTitle"));
             }
         }
 

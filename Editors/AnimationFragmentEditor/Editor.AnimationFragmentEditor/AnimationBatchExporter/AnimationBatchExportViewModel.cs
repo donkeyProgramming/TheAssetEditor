@@ -1,6 +1,5 @@
 ﻿using System.Collections.ObjectModel;
 using System.IO;
-using System.Windows;
 using GameWorld.Core.Services;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Misc;
@@ -8,6 +7,7 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Shared.GameFormats.Animation;
 using Shared.Ui.BaseDialogs.ErrorListDialog;
@@ -20,6 +20,8 @@ namespace Editors.AnimationFragmentEditor.AnimationBatchExporter
         private readonly ILogger _logger = Logging.Create<AnimationBatchExportViewModel>();
         private readonly IPackFileService _pfs;
         private readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
 
         public ObservableCollection<PackFileListItem> PackfileList { get; set; } = [];
         public ObservableCollection<uint> PossibleOutputFormats { get; set; } = [5, 6, 7, 8];
@@ -30,8 +32,10 @@ namespace Editors.AnimationFragmentEditor.AnimationBatchExporter
 
      
 
-        public AnimationBatchExportViewModel(IPackFileService pfs, ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper)
+        public AnimationBatchExportViewModel(IPackFileService pfs, ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             _pfs = pfs;
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
 
@@ -49,11 +53,11 @@ namespace Editors.AnimationFragmentEditor.AnimationBatchExporter
             var outputPack = _pfs.GetEditablePack();
             if (outputPack == null)
             {
-                MessageBox.Show("No output packfile selectd. Please set Editable pack before running the converter", "Error");
+                _standardDialogs.ShowDialogBox(_localizationManager.Get("Dialog.NoEditablePack"), _localizationManager.Get("Dialog.ErrorTitle"));
                 return;
             }
 
-            if (MessageBox.Show("The converter will preplace any file with overlapping names in the output folder. Are you sure?", "", MessageBoxButton.YesNo) == MessageBoxResult.No)
+            if (_standardDialogs.ShowYesNoBox(_localizationManager.Get("AnimationBatchExporter.ConfirmReplace"), _localizationManager.Get("AnimationBatchExporter.ConfirmReplaceTitle")) != ShowMessageBoxResult.OK)
                 return;
 
             var errorList = new ErrorList();

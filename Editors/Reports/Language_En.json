@@ -5,5 +5,10 @@
   "MenuBar.Reports.FileList": "File List",
   "MenuBar.Reports.Materials": "Materials",
   "MenuBar.Reports.DatDump": "Dat Dump",
-  "MenuBar.Reports.Search": "Search"
+  "MenuBar.Reports.Search": "Search",
+
+  "Report.DoneTitle": "Report finished",
+  "Report.Done": "The report was written to:\n{0}",
+  "Report.WriteFailed": "Unable to write the report to {0}:\n{1}",
+  "DeepSearch.NoText": "Type the text to search for."
 }

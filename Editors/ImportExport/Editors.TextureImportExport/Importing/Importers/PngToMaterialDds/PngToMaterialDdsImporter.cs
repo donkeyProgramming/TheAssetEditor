@@ -1,5 +1,4 @@
 ﻿using System.Drawing;
-using System.Windows;
 using Shared.Core.PackFiles;
 
 namespace Editors.TextureImportExport.Importing.Importers.PngToMaterialDds
@@ -17,15 +16,8 @@ namespace Editors.TextureImportExport.Importing.Importers.PngToMaterialDds
 
         public void Import(String importFilePath)
         {
-            try
-            {
-                Bitmap image = (Bitmap)Image.FromFile(importFilePath);
-                ConvertToTotalWarFormat(image, "C:/franz/", importFilePath);
-            }
-            catch (NullReferenceException exception)
-            {
-                MessageBox.Show(exception.Message + importFilePath);
-            }
+            Bitmap image = (Bitmap)Image.FromFile(importFilePath);
+            ConvertToTotalWarFormat(image, "C:/franz/", importFilePath);
         }
 
         internal void ConvertToTotalWarFormat(Bitmap image, string outputPath, string fileDirectory)

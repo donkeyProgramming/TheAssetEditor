@@ -109,7 +109,6 @@ namespace GameWorld.Core.Components.Gizmo
 
             if (_activeCommand is TransformVertexCommand transformVertexCommand)
             {
-                //   MessageBox.Show("Transform debug check - Please inform the creator of the tool that you got this message. Would also love it if you tried undoing your last command to see if that works..\n E-001");
                 transformVertexCommand.InvertWindingOrder = _invertedWindingOrder;
                 transformVertexCommand.Transform = _totalGizomTransform;
                 transformVertexCommand.PivotPoint = Position;

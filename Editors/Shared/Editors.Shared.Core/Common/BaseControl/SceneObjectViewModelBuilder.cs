@@ -17,6 +17,7 @@ namespace Editors.Shared.Core.Common.BaseControl
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly IStandardDialogs _packFileUiProvider;
         private readonly IPackFileDialogs _packFileDialogs;
+        private readonly LocalizationManager _localizationManager;
 
         public SceneObjectViewModelBuilder(
             AnimationPlayerViewModel animationPlayerViewModel, 
@@ -25,8 +26,10 @@ namespace Editors.Shared.Core.Common.BaseControl
             ISkeletonAnimationLookUpHelper skeletonHelper, 
             IUiCommandFactory uiCommandFactory,
             IStandardDialogs packFileUiProvider,
-            IPackFileDialogs packFileDialogs)
+            IPackFileDialogs packFileDialogs,
+            LocalizationManager localizationManager)
         {
+            _localizationManager = localizationManager;
             _animationPlayerViewModel = animationPlayerViewModel;
             _sceneObjectEditor = assetViewModelBuilder;
             _pfs = pfs;
@@ -39,7 +42,7 @@ namespace Editors.Shared.Core.Common.BaseControl
         public SceneObjectViewModel CreateAsset(string uniqeId, bool createByDefault, string header, Color skeletonColour, AnimationToolInput? input)
         {
             var mainAsset = _sceneObjectEditor.CreateAsset(uniqeId, header, skeletonColour);
-            var returnObj = new SceneObjectViewModel(_uiCommandFactory, _pfs, _packFileUiProvider, _packFileDialogs, mainAsset, header + ":", _sceneObjectEditor, _skeletonHelper);
+            var returnObj = new SceneObjectViewModel(_uiCommandFactory, _pfs, _packFileUiProvider, _packFileDialogs, mainAsset, header + ":", _sceneObjectEditor, _skeletonHelper, _localizationManager);
 
             if (createByDefault)
             {

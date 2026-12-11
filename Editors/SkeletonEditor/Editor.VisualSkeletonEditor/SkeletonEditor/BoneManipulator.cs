@@ -1,5 +1,4 @@
-﻿using System.Windows;
-using Editors.Shared.Core.Common.ReferenceModel;
+﻿using Editors.Shared.Core.Common.ReferenceModel;
 using GameWorld.Core.Animation;
 using Microsoft.Xna.Framework;
 using Shared.Core.Misc;
@@ -49,10 +48,7 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
         public static void Copy(CopyPasteManager copyPasteManager, SkeletonBoneNode selectedBone, GameSkeleton skeleton)
         {
             if (selectedBone == null)
-            {
-                MessageBox.Show("No bone selected");
                 return;
-            }
 
             var copyItem = new BoneCopyPasteItem()
             {
@@ -62,20 +58,19 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             copyPasteManager.SetCopyItem(copyItem);
         }
 
-        public static void Paste(CopyPasteManager copyPasteManager, SkeletonBoneNode selectedBone, GameSkeleton skeleton)
+        /// <summary>False if no bone has been copied.</summary>
+        public static bool Paste(CopyPasteManager copyPasteManager, SkeletonBoneNode selectedBone, GameSkeleton skeleton)
         {
             if (selectedBone == null)
-                return;
+                return true;
 
             var pasteObject = copyPasteManager.GetPasteObject<BoneCopyPasteItem>();
             if (pasteObject == null)
-            {
-                MessageBox.Show("No valid object found to paste");
-                return;
-            }
+                return false;
 
             PasteBones(pasteObject.SourceSkeleton, pasteObject.BoneIndex, skeleton, selectedBone.BoneIndex, true);
             skeleton.RebuildSkeletonMatrix();
+            return true;
         }
 
         static void PasteBones(GameSkeleton source, int sourceIndex, GameSkeleton target, int targetIndex, bool setUsingWorldTransform = false)

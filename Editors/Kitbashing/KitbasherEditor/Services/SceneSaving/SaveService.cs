@@ -1,11 +1,11 @@
-﻿using System.Windows;
-using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
+﻿using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
 using Editors.KitbasherEditor.Services.SceneSaving.Lod;
 using Editors.KitbasherEditor.Services.SceneSaving.Material;
 using GameWorld.Core.Rendering.Geometry;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
+using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Shared.GameFormats.RigidModel;
 
@@ -20,13 +20,19 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
         private readonly GeometryStrategyProvider _geometryStrategyProvider;
         private readonly LodStrategyProvider _lodStrategyProvider;
         private readonly MaterialStrategyProvider _materialStrategyProvider;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
 
         public SaveService(IPackFileService packFileService,
             IEventHub eventHub,
             GeometryStrategyProvider geometryStrategyProvider,
             LodStrategyProvider lodStrategyProvider,
-            MaterialStrategyProvider materialStrategyProvider)
+            MaterialStrategyProvider materialStrategyProvider,
+            IStandardDialogs standardDialogs,
+            LocalizationManager localizationManager)
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             _packFileService = packFileService;
             _eventHub = eventHub;
             _geometryStrategyProvider = geometryStrategyProvider;
@@ -38,7 +44,7 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
         {
             if (_packFileService.GetEditablePack() == null)
             {
-                MessageBox.Show("No editable pack selected", "error");
+                _standardDialogs.ShowDialogBox(_localizationManager.Get("Dialog.NoEditablePack"), _localizationManager.Get("Dialog.ErrorTitle"));
                 return new SaveResult(false, null, null, null, null);
             }
 

@@ -10,12 +10,14 @@ using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.Types;
 using Shared.GameFormats.WsModel;
 using Shared.TestUtility;
 using Test.TestingUtility.TestUtility;
+using Moq;
 
 namespace Test.KitbashEditor.SceneSaving
 {
@@ -56,7 +58,7 @@ namespace Test.KitbashEditor.SceneSaving
             _editablePack = _pfs.CreateNewPackFileContainer("output", PackFileVersion.PFH5, PackFileCAType.MOD, true);
 
             _saveService = new FileSaveService(_pfs, null, MockScopedLogger.Create());
-            _generator = new WsModelGeneratorService(_pfs, _saveService, MockScopedLogger.Create());
+            _generator = new WsModelGeneratorService(_pfs, _saveService, MockScopedLogger.Create(), Mock.Of<IStandardDialogs>(), new LocalizationManager());
             _serializerFactory = new MaterialToWsMaterialFactory(_pfs, _saveService);
             _materialFactory = new CapabilityMaterialFactory(new ApplicationSettingsService(_game), null);
         }

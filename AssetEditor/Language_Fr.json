@@ -299,5 +299,8 @@
   "SettingsWindow.SavedTitle": "Settings saved",
   "SettingsWindow.RestartNeeded": "Restart Asset Editor for the new settings to take effect.",
   "SettingsWindow.NotAGameFolderTitle": "Is this the right folder?",
-  "SettingsWindow.NotAGameFolder": "The selected folder holds no .pack files and no manifest.txt, so it is probably not a game's data folder."
+  "SettingsWindow.NotAGameFolder": "The selected folder holds no .pack files and no manifest.txt, so it is probably not a game's data folder.",
+
+  "Viewport.BoneSelection.NoObject": "Select an object first, then its bones.",
+  "Viewport.BoneSelection.NoAnimation": "Load an animation and pick a frame with the controls under the viewport first."
 }

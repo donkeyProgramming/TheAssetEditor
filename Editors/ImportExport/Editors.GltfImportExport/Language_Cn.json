@@ -38,5 +38,7 @@
   "RmvToGltfStaticExporter.DisplacementSharpness": "置换锐度",
   "RmvToGltfStaticExporter.SixteenBitExport": "16 位导出",
   "RmvToGltfStaticExporter.MultiScaleProcessing": "多尺度处理",
-  "RmvToGltfStaticExporter.PoissonReconstruction": "泊松重建"
+  "RmvToGltfStaticExporter.PoissonReconstruction": "泊松重建",
+
+  "GltfExport.SkeletonNotFound": "找不到骨架 {0}。是否已加载游戏 Pack，并选择了正确的游戏？\n\n要在不含骨架和动画的情况下导出吗？"
 }

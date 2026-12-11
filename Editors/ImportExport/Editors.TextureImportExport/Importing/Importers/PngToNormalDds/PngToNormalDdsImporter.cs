@@ -1,5 +1,4 @@
 ﻿using System.Drawing;
-using System.Windows;
 using Shared.Core.PackFiles;
 
 namespace Editors.TextureImportExport.Importing.Importers.PngToNormalDds
@@ -17,16 +16,9 @@ namespace Editors.TextureImportExport.Importing.Importers.PngToNormalDds
 
         public void Import(String importFilePath)
         {
-            try
-            {
-                //Image image = Image.FromFile(importFilePath);
-                Bitmap image = (Bitmap)Image.FromFile(importFilePath);
-                ConvertToOrangeNormalMap(image, "C:/franz/", importFilePath);
-            }
-            catch (NullReferenceException exception)
-            {
-                MessageBox.Show(exception.Message + importFilePath);
-            }
+            //Image image = Image.FromFile(importFilePath);
+            Bitmap image = (Bitmap)Image.FromFile(importFilePath);
+            ConvertToOrangeNormalMap(image, "C:/franz/", importFilePath);
         }
 
         private void ConvertToOrangeNormalMap(Bitmap image, string outputPath, string fileDirectory)

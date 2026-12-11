@@ -70,5 +70,10 @@
   "ExportWindow.SystemPath":  "System Path",
   "ExportWindow.Browse":  "Browse",
   "ExportWindow.AvailableExporters":  "Available Exporters",
-  "ExportWindow.ExportButton":  "Export"
+  "ExportWindow.ExportButton":  "Export",
+
+  "TextEditor.SaveWithError": "{0}\n\nThe file might not work. Save anyway?",
+  "TextEditor.OpenAndLoseText": "{0} has typing that is not saved. Open another file and lose it?",
+  "AnimationSets.WrongSkeleton": "The animation set {0} is for the skeleton {1}, but the model uses {2}.",
+  "ExportWindow.InvalidPath": "The path to export to is empty or not valid."
 }

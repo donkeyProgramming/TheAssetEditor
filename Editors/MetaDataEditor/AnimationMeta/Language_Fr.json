@@ -16,5 +16,7 @@
   "MetadataEditor.Entry.HeaderPrefix":  "Meta Data (v",
   "MetadataEditor.Entry.HeaderSuffix":  ") Entries:",
   "MetadataEditor.Attribute.Description":  "Decription:",
-  "MetadataEditor.NewEntryWindow.Title":  "Create MetaData entry"
+  "MetadataEditor.NewEntryWindow.Title":  "Create MetaData entry",
+
+  "NewMetaDataEntryWindow.NothingSelected": "Select the type of entry to add first."
 }

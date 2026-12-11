@@ -311,5 +311,8 @@
   "SettingsWindow.SavedTitle": "设置已保存",
   "SettingsWindow.RestartNeeded": "请重启 Asset Editor 以使新设置生效。",
   "SettingsWindow.NotAGameFolderTitle": "文件夹是否正确？",
-  "SettingsWindow.NotAGameFolder": "所选文件夹中没有 .pack 文件，也没有 manifest.txt，因此很可能不是游戏的 data 文件夹。"
+  "SettingsWindow.NotAGameFolder": "所选文件夹中没有 .pack 文件，也没有 manifest.txt，因此很可能不是游戏的 data 文件夹。",
+
+  "Viewport.BoneSelection.NoObject": "请先选择一个对象，然后再选择其骨骼。",
+  "Viewport.BoneSelection.NoAnimation": "请先加载动画，并使用视口下方的控件选择一帧。"
 }

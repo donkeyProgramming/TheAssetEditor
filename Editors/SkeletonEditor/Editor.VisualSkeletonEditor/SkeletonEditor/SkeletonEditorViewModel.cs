@@ -50,6 +50,7 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
         // The source skeleton name and the bones as bytes before and after each edit; the selection is the bone index
         readonly SnapshotEditHistory<int> _history;
+        private readonly LocalizationManager _localizationManager;
         bool _applyingSnapshot;
         public bool CanUndo => _history.CanUndo;
         public bool CanRedo => _history.CanRedo;
@@ -64,9 +65,11 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             IEditorHostParameters editorHostParameters,
             IStandardDialogs packFileUiProvider,
             IPackFileDialogs packFileDialogs,
-            IFileSaveService packFileSaveService)
+            IFileSaveService packFileSaveService,
+            LocalizationManager localizationManager)
             : base(editorHostParameters)
         {
+            _localizationManager = localizationManager;
             DisplayName = "Skeleton Editor";
 
             _packFileService = pfs;
@@ -270,13 +273,23 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
         public void CopyBoneAction()
         {
+            if (SelectedBone == null)
+            {
+                _packFileUiProvider.ShowDialogBox(_localizationManager.Get("SkeletonEditor.NoBoneSelected"), _localizationManager.Get("Dialog.ErrorTitle"));
+                return;
+            }
+
             BoneManipulator.Copy(_copyPasteManager, SelectedBone, _techSkeletonNode.Skeleton);
             RefreshBoneList();
         }
 
         public void PasteBoneAction()
         {
-            ChangeBones(() => BoneManipulator.Paste(_copyPasteManager, SelectedBone, _techSkeletonNode.Skeleton));
+            ChangeBones(() =>
+            {
+                if (!BoneManipulator.Paste(_copyPasteManager, SelectedBone, _techSkeletonNode.Skeleton))
+                    _packFileUiProvider.ShowDialogBox(_localizationManager.Get("SkeletonEditor.NothingToPaste"), _localizationManager.Get("Dialog.ErrorTitle"));
+            });
         }
 
         public void SaveSkeletonAction() => Save();

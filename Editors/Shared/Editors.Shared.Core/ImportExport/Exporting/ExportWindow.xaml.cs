@@ -2,6 +2,7 @@
 using System.Windows;
 using Microsoft.Xna.Framework.Graphics;
 using Shared.Core.PackFiles.Models;
+using Shared.Ui.Common;
 
 namespace Editors.Shared.Core.ImportExport.Exporting
 {
@@ -28,7 +29,7 @@ namespace Editors.Shared.Core.ImportExport.Exporting
         {
             if (!PathValidator.IsValid(_viewModel.SystemPath))
             {
-                MessageBox.Show("Invalid or empty path", "Error");
+                MessageBox.Show(LocExtension.GetText("ExportWindow.InvalidPath"), LocExtension.GetText("Dialog.ErrorTitle"));
                 return;
             }
 

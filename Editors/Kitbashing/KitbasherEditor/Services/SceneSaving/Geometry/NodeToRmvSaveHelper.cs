@@ -1,5 +1,4 @@
 ﻿using System.Text;
-using System.Windows;
 using GameWorld.Core.Animation;
 using GameWorld.Core.Rendering.Geometry;
 using GameWorld.Core.Rendering.Materials.Serialization;
@@ -8,6 +7,7 @@ using GameWorld.Core.SceneNodes;
 using Microsoft.Xna.Framework;
 using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.LodHeader;
 using Shared.GameFormats.RigidModel.Types;
@@ -19,9 +19,13 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Geometry
         private readonly ILogger _logger;
         private readonly IFileSaveService _packFileSaveService;
         private readonly MeshBuilderService _meshBuilderService;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
        
-        public NodeToRmvSaveHelper(IFileSaveService packFileSaveService, MeshBuilderService meshBuilderService, IScopedLogger scopedLogger)
+        public NodeToRmvSaveHelper(IFileSaveService packFileSaveService, MeshBuilderService meshBuilderService, IScopedLogger scopedLogger, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             _logger = scopedLogger.ForContext<NodeToRmvSaveHelper>();
             _packFileSaveService = packFileSaveService;
             _meshBuilderService = meshBuilderService;
@@ -42,7 +46,7 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Geometry
             catch (Exception e)
             {
                 _logger.Here().Error("Error saving model - " + e.ToString());
-                MessageBox.Show($"Saving failed!\n{e.Message}" );
+                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("KitbasherTool.SaveFailed"), e.Message), _localizationManager.Get("Dialog.ErrorTitle"));
 
                 return null;
             }

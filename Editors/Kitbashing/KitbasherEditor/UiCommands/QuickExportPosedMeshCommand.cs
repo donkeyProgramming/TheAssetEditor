@@ -9,9 +9,9 @@ using GameWorld.Core.SceneNodes;
 using Editors.KitbasherEditor.Services.SceneSaving;
 using Shared.Core.Events;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.Services;
 using Shared.GameFormats.RigidModel;
 using Editors.KitbasherEditor.Core.MenuSystem;
-using MessageBox = System.Windows.MessageBox;
 
 namespace Editors.KitbasherEditor.UiCommands
 {
@@ -29,6 +29,8 @@ namespace Editors.KitbasherEditor.UiCommands
         private readonly SaveService _saveService;
         private readonly GeometrySaveSettings _saveSettings;
         private readonly IExportFileContextMenuHelper _exportFileContextMenuHelper;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
 
         public QuickExportPosedMeshCommand(
             AnimationsContainerComponent animationsContainerComponent,
@@ -37,8 +39,12 @@ namespace Editors.KitbasherEditor.UiCommands
             SceneManager sceneManager,
             SaveService saveService,
             GeometrySaveSettings saveSettings,
-            IExportFileContextMenuHelper exportFileContextMenuHelper)
+            IExportFileContextMenuHelper exportFileContextMenuHelper,
+            IStandardDialogs standardDialogs,
+            LocalizationManager localizationManager)
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             _animationsContainerComponent = animationsContainerComponent;
             _selectionManager = selectionManager;
             _commandFactory = commandFactory;
@@ -59,7 +65,7 @@ namespace Editors.KitbasherEditor.UiCommands
                 var frame = mainPlayer.GetCurrentAnimationFrame();
                 if (frame is null)
                 {
-                    MessageBox.Show("An animation must be playing for this tool to work");
+                    _standardDialogs.ShowDialogBox(_localizationManager.Get("KitbasherTool.AnimationNeeded"), _localizationManager.Get("Dialog.ErrorTitle"));
                     return;
                 }
 
@@ -69,7 +75,7 @@ namespace Editors.KitbasherEditor.UiCommands
 
                 if (!selectedMeshNodes.Any())
                 {
-                    MessageBox.Show("No mesh objects selected");
+                    _standardDialogs.ShowDialogBox(_localizationManager.Get("KitbasherTool.NoMeshSelected"), _localizationManager.Get("Dialog.ErrorTitle"));
                     return;
                 }
 
@@ -142,7 +148,7 @@ namespace Editors.KitbasherEditor.UiCommands
                             lod.AddObject(child);
                     }
 
-                    MessageBox.Show("Failed to save posed mesh");
+                    _standardDialogs.ShowDialogBox(_localizationManager.Get("KitbasherTool.QuickExport.SaveFailed"), _localizationManager.Get("Dialog.ErrorTitle"));
                     return;
                 }
 
@@ -167,7 +173,7 @@ namespace Editors.KitbasherEditor.UiCommands
                             fileBytes = File.ReadAllBytes(tempPath);
                         else
                         {
-                            MessageBox.Show("Unable to obtain generated mesh bytes for export");
+                            _standardDialogs.ShowDialogBox(_localizationManager.Get("KitbasherTool.QuickExport.SaveFailed"), _localizationManager.Get("Dialog.ErrorTitle"));
                             return;
                         }
                     }
@@ -211,12 +217,12 @@ namespace Editors.KitbasherEditor.UiCommands
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Error exporting posed mesh: {ex.Message}");
+                    _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("KitbasherTool.QuickExport.Failed"), ex.Message), _localizationManager.Get("Dialog.ErrorTitle"));
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Error in quick export: {ex.Message}");
+                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("KitbasherTool.QuickExport.Failed"), ex.Message), _localizationManager.Get("Dialog.ErrorTitle"));
             }
         }
     }

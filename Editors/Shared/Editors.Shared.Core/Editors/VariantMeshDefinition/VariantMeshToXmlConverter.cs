@@ -1,5 +1,4 @@
 ﻿using System.Text;
-using System.Windows;
 using System.Xml;
 using Editors.Shared.Core.Editors.TextEditor;
 using Shared.Core.ErrorHandling.Exceptions;
@@ -13,15 +12,7 @@ namespace Editors.Shared.Core.Editors.VariantMeshDefinition
     {
         public string GetText(byte[] bytes)
         {
-            try
-            {
-                return Encoding.UTF8.GetString(bytes);
-            }
-            catch (Exception e)
-            {
-                MessageBox.Show("Unable to open file\n" + e.Message);
-                return "";
-            }
+            return Encoding.UTF8.GetString(bytes);
         }
 
         public byte[] ToBytes(string text, string filePath, IPackFileService pfs, out ITextConverter.SaveError error)

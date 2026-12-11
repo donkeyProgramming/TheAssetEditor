@@ -9,6 +9,7 @@ using GameWorld.Core.Components.Gizmo;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using Microsoft.Xna.Framework;
+using Moq;
 using Shared.Core.Commands;
 using Shared.Core.ToolCreation;
 using static Test.TestingUtility.Shared.VanillaRiders;
@@ -325,6 +326,23 @@ namespace Test.KeyframeEditor
 
             Assert.That(editor.Rider.AnimationClip.DynamicFrames[state.CurrentFrame].Rotation[bone], Is.Not.EqualTo(before));
             Assert.That(editor.GetModifiedBones(), Does.Contain(bone), "the editor heard about the edit");
+        }
+
+        // Needs no game files
+        [Test]
+        public void EditingWithoutAnAnimationSaysSo()
+        {
+            var runner = new AssetEditorTestRunner([new KeyframeEditorPlugin()]);
+            _runners.Add(runner);
+            var editor = (AnimationKeyframeEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(KeyframeEditorPlugin.KeyframeEditor);
+
+            Action[] actions = [editor.DuplicateFrame, editor.CopyCurrentPose, editor.PasteIntoCurrentFrame, editor.PasteASingleFrameClipboard, editor.SelectFrameAInterpolation, editor.Save];
+            foreach (var action in actions)
+            {
+                runner.Dialogs.Invocations.Clear();
+                action();
+                runner.Dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once, action.Method.Name);
+            }
         }
 
         [Test]

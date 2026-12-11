@@ -2,13 +2,13 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using System.Windows;
 using Editors.Audio.Shared.AudioProject.Compiler;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Shared.GameFormats.Wwise;
 using Shared.Core.PackFiles;
+using Shared.Core.Services;
 using Shared.GameFormats.Wwise.Hirc;
 
 namespace Editors.Audio.Shared.AudioProject
@@ -24,10 +24,14 @@ namespace Editors.Audio.Shared.AudioProject
         void CheckMergingSoundBanksIdIntegrity();
     }
 
-    public class AudioEditorIntegrityService(IPackFileService packFileService, IAudioRepository audioRepository) : IAudioEditorIntegrityService
+    public class AudioEditorIntegrityService(IPackFileService packFileService, IAudioRepository audioRepository, IStandardDialogs standardDialogs, LocalizationManager localizationManager) : IAudioEditorIntegrityService
     {
         private readonly IPackFileService _packFileService = packFileService;
         private readonly IAudioRepository _audioRepository = audioRepository;
+        private readonly IStandardDialogs _standardDialogs = standardDialogs;
+        private readonly LocalizationManager _localizationManager = localizationManager;
+
+        void ShowError(string message) => _standardDialogs.ShowDialogBox(message, _localizationManager.Get("Dialog.ErrorTitle"));
 
         public void EnsureCorrectSoundBankNames(AudioProjectFile audioProject, string audioProjectNameWithoutExtension)
         {
@@ -61,7 +65,7 @@ namespace Editors.Audio.Shared.AudioProject
                 audioFile.Id = audioFileIds.Id;
             }
 
-            MessageBox.Show("Delete all your existing WEMs and then recompile the Audio Project as all WEM IDs have now been updated.", "Warning");
+            _standardDialogs.ShowDialogBox(_localizationManager.Get("AudioProjectIntegrity.SourceIdsRefreshed"), _localizationManager.Get("Dialog.WarningTitle"));
         }
 
         public void CheckDialogueEventInformationIntegrity(List<Wh3DialogueEventDefinition> information)
@@ -78,11 +82,9 @@ namespace Editors.Audio.Shared.AudioProject
                 var dialogueEventsOnlyInGameText = string.Join("\n - ", dialogueEventsOnlyInGame);
                 var dialogueEventsOnlyInAudioEditorText = string.Join("\n - ", dialogueEventsOnlyInAudioEditor);
 
-                var message = $"Dialogue Event integrity check failed." +
-                    $"\n\nThis is due to a change in the game's Dialogue Events by CA." +
-                    $"\n\nPlease report this error to the AssetEditor development team.";
-                var dialogueEventsOnlyInGameMessage = $"\n\nGame Dialogue Events not in the Audio Editor:\n - {dialogueEventsOnlyInGameText}";
-                var dialogueEventsOnlyInAudioEditorMessage = $"\n\nAudio Editor Dialogue Events not in the game:\n - {dialogueEventsOnlyInAudioEditorText}";
+                var message = _localizationManager.Get("AudioProjectIntegrity.DialogueEventsChanged");
+                var dialogueEventsOnlyInGameMessage = "\n\n" + string.Format(_localizationManager.Get("AudioProjectIntegrity.DialogueEventsOnlyInGame"), dialogueEventsOnlyInGameText);
+                var dialogueEventsOnlyInAudioEditorMessage = "\n\n" + string.Format(_localizationManager.Get("AudioProjectIntegrity.DialogueEventsOnlyInAudioEditor"), dialogueEventsOnlyInAudioEditorText);
 
                 if (dialogueEventsOnlyInGame.Count > 0)
                     message += dialogueEventsOnlyInGameMessage;
@@ -90,7 +92,7 @@ namespace Editors.Audio.Shared.AudioProject
                 if (dialogueEventsOnlyInAudioEditor.Count > 0)
                     message += dialogueEventsOnlyInAudioEditorMessage;
 
-                MessageBox.Show(message, "Error");
+                ShowError(message);
             }
         }
 
@@ -100,11 +102,7 @@ namespace Editors.Audio.Shared.AudioProject
             var dialogueEventsWithStateGroupsWithIntegrityError = new Dictionary<string, List<string>>();
             var hasIntegrityError = false;
 
-            var message = $"Dialogue Events State Groups integrity check failed." +
-                $"\n\nThis is likely due to a change in the State Groups by a recent update to the game or you've done something silly with the file." +
-                $"\n\nWhen browsing the affected Dialogue Events you will see the rows have been updated to accommodate for the new State Groups, and if any of the old State Groups are no longer used they will have been removed." +
-                $" The new State Group(s) will have no State set in them so you need to click Update Row and add the State(s). " +
-                $"\n\nAffected Dialogue Events:";
+            var message = _localizationManager.Get("AudioProjectIntegrity.StateGroupsChanged");
 
             foreach (var soundBank in audioProject.SoundBanks)
             {
@@ -122,13 +120,9 @@ namespace Editors.Audio.Shared.AudioProject
                                 if (!hasIntegrityError)
                                     hasIntegrityError = true;
 
-                                message += $"\n\nDialogue Event: {dialogueEvent.Name}";
-
-                                var audioProjectDialogueEventStateGroupsText = string.Join("-->", audioProjectDialogueEventStateGroups);
-                                message += $"\n\nOld State Groups: {audioProjectDialogueEventStateGroupsText}";
-
+                                                var audioProjectDialogueEventStateGroupsText = string.Join("-->", audioProjectDialogueEventStateGroups);
                                 var gameDialogueEventStateGroupsText = string.Join("-->", gameDialogueEventStateGroups);
-                                message += $"\n\nNew State Groups: {gameDialogueEventStateGroupsText}";
+                                message += "\n\n" + string.Format(_localizationManager.Get("AudioProjectIntegrity.StateGroupsChangedEvent"), dialogueEvent.Name, audioProjectDialogueEventStateGroupsText, gameDialogueEventStateGroupsText);
                             }
                         }
                     }
@@ -136,7 +130,7 @@ namespace Editors.Audio.Shared.AudioProject
             }
 
             if (hasIntegrityError)
-                MessageBox.Show(message, "Error");
+                ShowError(message);
         }
 
         public void CheckAudioProjectWavFilesIntegrity(AudioProjectFile audioProject)
@@ -158,13 +152,9 @@ namespace Editors.Audio.Shared.AudioProject
                 var sortedMissingWavFiles = missingWavFiles.OrderBy(wavFilePath => wavFilePath).ToList();
                 var missingWavFilesText = string.Join("\n - ", sortedMissingWavFiles);
 
-                var message =
-                    $"Wav files integrity check failed." +
-                    $"\n\nThe following wav files could not be found:" +
-                    $"\n - {missingWavFilesText}" +
-                    $"\n\nEnsure all wav files are in the correct location or update their usage in the Audio Project to the correct path.";
+                var message = string.Format(_localizationManager.Get("AudioProjectIntegrity.MissingWavFiles"), missingWavFilesText);
 
-                MessageBox.Show(message, "Error");
+                ShowError(message);
             }
         }
 
@@ -199,11 +189,7 @@ namespace Editors.Audio.Shared.AudioProject
 
             if (hircIdConflicts.Count > 0)
             {
-                MessageBox.Show(
-                    "Detected ID conflicts with vanilla for the following Hirc IDs:\n" +
-                    string.Join(", ", hircIdConflicts),
-                    "Error"
-                );
+                ShowError(string.Format(_localizationManager.Get("AudioProjectIntegrity.HircIdConflicts"), string.Join(", ", hircIdConflicts)));
             }
 
             // Reset and remove any Source IDs used in vanilla so we can handle them
@@ -224,11 +210,7 @@ namespace Editors.Audio.Shared.AudioProject
 
             if (sourceIdConflicts.Count > 0)
             {
-                MessageBox.Show(
-                    "Detected Source ID conflicts with vanilla for the following .wem files:\n" +
-                    string.Join(", ", sourceIdConflicts.Select(id => id + ".wem")),
-                    "Error"
-                );
+                ShowError(string.Format(_localizationManager.Get("AudioProjectIntegrity.SourceIdConflicts"), string.Join(", ", sourceIdConflicts.Select(id => id + ".wem"))));
             }
 
             usedHircIds.UnionWith(audioProjectGeneratableItemIds);
@@ -528,10 +510,7 @@ namespace Editors.Audio.Shared.AudioProject
 
             var hasClashes = false;
             var messageBuilder = new StringBuilder()
-                .AppendLine("Merging SoundBanks ID Integrity Check failed.")
-                .AppendLine()
-                .AppendLine("The following Hirc Ids or SourceIds are used by multiple SoundBanks within the same language.")
-                .AppendLine("For each source SoundBank, listed Ids also exist in the listed other SoundBanks.")
+                .AppendLine(_localizationManager.Get("AudioProjectIntegrity.IdClashes"))
                 .AppendLine();
 
             foreach (var languageEntry in moddedHircsByBnkByLanguage)
@@ -608,7 +587,7 @@ namespace Editors.Audio.Shared.AudioProject
                     continue;
 
                 hasClashes = true;
-                messageBuilder.AppendLine($"Language: {languageName}");
+                messageBuilder.AppendLine(string.Format(_localizationManager.Get("AudioProjectIntegrity.ClashLanguage"), languageName));
 
                 var conflictingBnks = clashingIdsById.Values
                     .SelectMany(bnkNames => bnkNames)
@@ -640,7 +619,7 @@ namespace Editors.Audio.Shared.AudioProject
                                 .Where(other => !string.Equals(other, sourceBnk, StringComparison.OrdinalIgnoreCase))
                                 .OrderBy(name => name, StringComparer.OrdinalIgnoreCase);
 
-                            messageBuilder.AppendLine($"Hirc Id {id} also in: {string.Join(", ", otherBnks)}");
+                            messageBuilder.AppendLine(string.Format(_localizationManager.Get("AudioProjectIntegrity.ClashHircId"), id, string.Join(", ", otherBnks)));
                         }
                     }
 
@@ -657,7 +636,7 @@ namespace Editors.Audio.Shared.AudioProject
                                 .Where(other => !string.Equals(other, sourceBnk, StringComparison.OrdinalIgnoreCase))
                                 .OrderBy(name => name, StringComparer.OrdinalIgnoreCase);
 
-                            messageBuilder.AppendLine($"SourceId {sourceId} also in: {string.Join(", ", otherBnks)}");
+                            messageBuilder.AppendLine(string.Format(_localizationManager.Get("AudioProjectIntegrity.ClashSourceId"), sourceId, string.Join(", ", otherBnks)));
                         }
                     }
 
@@ -669,7 +648,7 @@ namespace Editors.Audio.Shared.AudioProject
             }
 
             if (hasClashes)
-                MessageBox.Show(messageBuilder.ToString(), "Error");
+                ShowError(messageBuilder.ToString());
         }
     }
 }

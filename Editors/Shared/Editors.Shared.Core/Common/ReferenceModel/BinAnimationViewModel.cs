@@ -1,5 +1,4 @@
 ﻿using System.IO;
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using GameWorld.Core.Animation;
 using GameWorld.Core.Services;
@@ -8,6 +7,7 @@ using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.GameFormats.AnimationPack;
 using Shared.Ui.Common;
 
@@ -20,6 +20,8 @@ namespace Editors.Shared.Core.Common.ReferenceModel
         private readonly IPackFileService _pfs;
         private readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
         private readonly IUiCommandFactory _uiCommandFactory;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
 
         [ObservableProperty] FilterCollection<IAnimationBinGenericFormat> _fragmentList;
         [ObservableProperty] FilterCollection<AnimationBinEntryGenericFormat> _fragmentSlotList;
@@ -31,8 +33,10 @@ namespace Editors.Shared.Core.Common.ReferenceModel
         // Selections AE makes itself (skeleton change, reload) don't ask the scene object first
         bool _isReselecting;
 
-        public BinAnimationViewModel(SceneObjectEditor sceneObjectEditor, IPackFileService pfs, ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, SceneObject sceneObject, IUiCommandFactory uiCommandFactory)
+        public BinAnimationViewModel(SceneObjectEditor sceneObjectEditor, IPackFileService pfs, ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, SceneObject sceneObject, IUiCommandFactory uiCommandFactory, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             _sceneObjectEditor = sceneObjectEditor;
             _pfs = pfs;
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
@@ -141,7 +145,7 @@ namespace Editors.Shared.Core.Common.ReferenceModel
             var existingSkeletonName = Path.GetFileNameWithoutExtension(skeletonName);
             if (newSkeletonName != existingSkeletonName)
             {
-                MessageBox.Show("This fragment does not fit the current skeleton");
+                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("AnimationSets.WrongSkeleton"), value.Name, newSkeletonName, existingSkeletonName), _localizationManager.Get("Dialog.ErrorTitle"));
                 return;
             }
 

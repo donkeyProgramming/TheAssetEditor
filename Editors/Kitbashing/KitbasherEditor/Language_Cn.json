@@ -228,5 +228,14 @@
   "KitbashTool.BloodView.BloodMapTexture": "纹理 - 血液贴图",
   "KitbashTool.VertexFalloffTooltip": "所选顶点的衰减距离",
   "KitbashTool.ModelMaterial.Title": "模型材质",
-  "KitbashTool.ModelMaterial.SelectedShader": "   所选着色器"
+  "KitbashTool.ModelMaterial.SelectedShader": "   所选着色器",
+
+  "KitbasherTool.AnimationNeeded": "请先播放动画：此工具使用动画当前显示的姿势。",
+  "KitbasherTool.NoMeshSelected": "未选择网格。",
+  "KitbasherTool.QuickExport.SaveFailed": "无法生成摆好姿势的网格，因此没有导出任何内容。",
+  "KitbasherTool.QuickExport.Failed": "导出失败：\n{0}",
+  "KitbasherTool.SaveFailed": "无法保存模型：\n{0}",
+  "KitbasherTool.WsModelFailed": "无法生成 wsmodel：\n{0}",
+  "KitbasherTool.InvalidBones": "此网格使用了其骨架中不存在的骨骼，可能是重新绑定有误。动画可能无法正常显示。",
+  "KitbasherTool.TextureLoadFailed": "无法加载贴图 {0}。"
 }

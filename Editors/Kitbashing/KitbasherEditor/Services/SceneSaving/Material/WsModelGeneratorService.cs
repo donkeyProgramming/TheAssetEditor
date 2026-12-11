@@ -1,12 +1,12 @@
 ﻿using System.IO;
 using System.Text;
-using System.Windows;
 using GameWorld.Core.Rendering.Materials.Serialization;
 using GameWorld.Core.Rendering.Materials.Shaders;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.GameFormats.RigidModel;
 
 namespace Editors.KitbasherEditor.Services.SceneSaving.Material
@@ -18,9 +18,13 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Material
         private readonly ILogger _logger;
         private readonly IPackFileService _packFileService;
         private readonly IFileSaveService _packFileSaveService;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
 
-        public WsModelGeneratorService(IPackFileService packFileService, IFileSaveService packFileSaveService, IScopedLogger scopedLogger)
+        public WsModelGeneratorService(IPackFileService packFileService, IFileSaveService packFileSaveService, IScopedLogger scopedLogger, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             _logger = scopedLogger.ForContext<WsModelGeneratorService>();
             _packFileService = packFileService;
             _packFileSaveService = packFileSaveService;
@@ -33,7 +37,7 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Material
             {
                 if (_packFileService.GetEditablePack() == null)
                 {
-                    MessageBox.Show("No editable pack selected", "error");
+                    _standardDialogs.ShowDialogBox(_localizationManager.Get("Dialog.NoEditablePack"), _localizationManager.Get("Dialog.ErrorTitle"));
                     return new WsMaterialResult(false, null, null); 
                 }
                
@@ -48,7 +52,7 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Material
             catch (Exception e)
             {
                 _logger.Here().Error("Error generating ws model - " + e.Message);
-                MessageBox.Show("Generation failed!");
+                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("KitbasherTool.WsModelFailed"), e.Message), _localizationManager.Get("Dialog.ErrorTitle"));
                 return new WsMaterialResult(false, null, null);
             }
         }

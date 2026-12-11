@@ -41,7 +41,7 @@ namespace Editors.KitbasherEditor.ChildEditors.MeshFitter
         public Vector3ViewModel BonePositionOffset { get; set; } = new Vector3ViewModel(0, 0, 0);
         public Vector3ViewModel BoneRotationOffset { get; set; } = new Vector3ViewModel(0, 0, 0);
 
-        public MeshFitterViewModel(IUiCommandFactory commandFactory, AnimationsContainerComponent animationsContainerComponent, SceneManager sceneManager, LocalizationManager localizationManager) : base(localizationManager)
+        public MeshFitterViewModel(IUiCommandFactory commandFactory, AnimationsContainerComponent animationsContainerComponent, SceneManager sceneManager, LocalizationManager localizationManager, IStandardDialogs standardDialogs) : base(localizationManager, standardDialogs)
         {
             _commandFactory = commandFactory;
             _animationsContainerComponent = animationsContainerComponent;

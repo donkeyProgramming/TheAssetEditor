@@ -212,5 +212,14 @@
   "KitbashTool.BloodView.BloodMapTexture":  "Texture - Blood map",
   "KitbashTool.VertexFalloffTooltip":  "Falloff distance for the selected vertices",
   "KitbashTool.ModelMaterial.Title":  "Model Material",
-  "KitbashTool.ModelMaterial.SelectedShader":  "   Selected Shader"
+  "KitbashTool.ModelMaterial.SelectedShader":  "   Selected Shader",
+
+  "KitbasherTool.AnimationNeeded": "Play an animation first: this tool uses the pose it shows.",
+  "KitbasherTool.NoMeshSelected": "No mesh is selected.",
+  "KitbasherTool.QuickExport.SaveFailed": "The posed mesh couldn't be created, so nothing was exported.",
+  "KitbasherTool.QuickExport.Failed": "The export failed:\n{0}",
+  "KitbasherTool.SaveFailed": "The model couldn't be saved:\n{0}",
+  "KitbasherTool.WsModelFailed": "The wsmodel couldn't be generated:\n{0}",
+  "KitbasherTool.InvalidBones": "This mesh uses bones its skeleton doesn't have, probably because of a bad re-rig. It may not animate correctly.",
+  "KitbasherTool.TextureLoadFailed": "Unable to load the texture {0}."
 }

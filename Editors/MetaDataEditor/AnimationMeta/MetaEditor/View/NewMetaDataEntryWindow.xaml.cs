@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using CommunityToolkit.Diagnostics;
 using Shared.Core.Misc;
+using Shared.Ui.Common;
 
 namespace Editors.AnimationMeta.Presentation.View
 {
@@ -22,7 +23,7 @@ namespace Editors.AnimationMeta.Presentation.View
 
             if (model.SelectedItem == null)
             {
-                MessageBox.Show("Nothing selected");
+                MessageBox.Show(LocExtension.GetText("NewMetaDataEntryWindow.NothingSelected"), Title);
                 return;
             }
 

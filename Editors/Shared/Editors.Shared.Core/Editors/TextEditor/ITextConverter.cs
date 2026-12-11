@@ -13,6 +13,7 @@ namespace Editors.Shared.Core.Editors.TextEditor
             public int ErrorLength { get; set; } = 0;
         }
 
+        /// <summary>The file as text. Throws if it can't be read; the editor tells the user.</summary>
         string GetText(byte[] bytes);
         bool ShouldShowLineNumbers();
         string GetSyntaxType();

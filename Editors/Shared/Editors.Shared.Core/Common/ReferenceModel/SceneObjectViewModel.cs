@@ -37,7 +37,8 @@ namespace Editors.Shared.Core.Common.ReferenceModel
             SceneObject data,
             string headerName,
             SceneObjectEditor sceneObjectBuilder,
-            ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper)
+            ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper,
+            LocalizationManager localizationManager)
         {
             _pfs = packFileService;
             _uiProvider = uiProvider;
@@ -48,7 +49,7 @@ namespace Editors.Shared.Core.Common.ReferenceModel
             HeaderName = headerName;
 
             SkeletonInformation = new SkeletonPreviewViewModel(Data);
-            FragAndSlotSelection = new BinAnimationViewModel(sceneObjectBuilder, _pfs, skeletonAnimationLookUpHelper, Data, uiCommandFactory);
+            FragAndSlotSelection = new BinAnimationViewModel(sceneObjectBuilder, _pfs, skeletonAnimationLookUpHelper, Data, uiCommandFactory, uiProvider, localizationManager);
 
             Data.AnimationChanged += OnDataAnimationChanged;
             Data.SkeletonChanged += OnDataSkeletonChanged;

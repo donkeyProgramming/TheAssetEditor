@@ -4,11 +4,12 @@ using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.Ui.BaseDialogs;
 
 namespace Editors.Reports.DeepSearch
 {
-    public class DeepSearchCommand(DeepSearchReport deepSearchReport) : IAeCommand
+    public class DeepSearchCommand(DeepSearchReport deepSearchReport, IStandardDialogs standardDialogs, LocalizationManager localizationManager) : IAeCommand
     {
         public void Execute()
         {
@@ -17,7 +18,7 @@ namespace Editors.Reports.DeepSearch
             {
                 if (string.IsNullOrWhiteSpace(window.TextValue))
                 {
-                    System.Windows.MessageBox.Show("Invalid input");
+                    standardDialogs.ShowDialogBox(localizationManager.Get("DeepSearch.NoText"), localizationManager.Get("Dialog.ErrorTitle"));
                     return;
                 }
                 deepSearchReport.DeepSearch(window.TextValue, false);

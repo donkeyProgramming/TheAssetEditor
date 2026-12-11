@@ -26,5 +26,8 @@
   "SkeletonEditor.SelectedBone.Name":  "Name",
   "SkeletonEditor.SelectedBone.Translation":  "Translation",
   "SkeletonEditor.SelectedBone.Rotation":  "Rotation",
-  "SkeletonEditor.SelectedBone.LengthScale":  "Length Scale"
+  "SkeletonEditor.SelectedBone.LengthScale":  "Length Scale",
+
+  "SkeletonEditor.NoBoneSelected": "No bone is selected.",
+  "SkeletonEditor.NothingToPaste": "Copy a bone first; there is nothing to paste."
 }
