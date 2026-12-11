@@ -19,6 +19,7 @@
     <ProjectReference Include="..\Editors.Audio.csproj" />
     <ProjectReference Include="..\..\AudioEditor\Editors.AudioEditor.csproj" />
     <ProjectReference Include="..\..\AudioExplorer\Editors.AudioExplorer.csproj" />
+    <ProjectReference Include="..\..\..\Testing\Shared\Test.TestingUtility.csproj" />
   </ItemGroup>
 
   <ItemGroup>

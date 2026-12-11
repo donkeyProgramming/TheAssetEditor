@@ -74,9 +74,10 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer
             _eventHub.Register<AudioFilesChangedEvent>(this, OnAudioFilesChanged);
             _eventHub.Register<PackFileContainerSetAsMainEditableEvent>(this, x => OnPackFileContainerSetAsMainEditable(x.Container));
             _eventHub.Register<PackFileContainerFilesAddedEvent>(this, x => OnPackFilesChanged(x.Container));
-            _eventHub.Register<PackFileContainerFilesRemovedEvent>(this, x => OnPackFilesChanged(x.Container));
+            _eventHub.Register<PackFileContainerRemovalDoneEvent>(this, x => OnPackFilesChanged(x.Container));
             _eventHub.Register<PackFileContainerFilesUpdatedEvent>(this, x => OnPackFilesChanged(x.Container));
-            _eventHub.Register<PackFileContainerFolderRemovedEvent>(this, x => OnPackFilesChanged(x.Container));
+            _eventHub.Register<PackFileContainerFolderRenamedEvent>(this, x => OnPackFilesChanged(x.Container));
+            _eventHub.Register<PackFileContainerReloadedEvent>(this, x => OnPackFilesChanged(x.Container));
 
             AudioFilesExplorerLabel = $"Audio Files Explorer";
 
@@ -151,7 +152,13 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer
         private void OnPackFileContainerSetAsMainEditable(IPackFileContainer packFileContainer)
         {
             if (packFileContainer == null)
+            {
+                IsImportWavFilesButtonEnabled = false;
+                AudioFilesExplorerLabel = "Audio Files Explorer";
+                SelectedTreeNodes.Clear();
+                AudioFilesTree = [];
                 return;
+            }
 
             IsImportWavFilesButtonEnabled = true;
             AudioFilesExplorerLabel = $"Audio Files Explorer - {WpfHelpers.DuplicateUnderscores(packFileContainer.Name)}";
@@ -168,6 +175,7 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer
         private void RefreshAudioFilesTree(IPackFileContainer packFileContainer)
         {
             AudioFilesTree = _audioFilesTreeBuilder.BuildTree(_packFileService, packFileContainer);
+            SetupIsExpandedHandlers(AudioFilesTree);
             CacheRootWaveformVisualisations();
         }
 

@@ -107,6 +107,7 @@ namespace Shared.Core.PackFiles
             {
                 systemFolderContainer.FilesAddedExternally += OnSystemFolderContainerFilesAddedExternally;
                 systemFolderContainer.FilesRemovedExternally += OnSystemFolderContainerFilesRemovedExternally;
+                systemFolderContainer.RemovalDoneExternally += OnSystemFolderContainerRemovalDoneExternally;
                 systemFolderContainer.FilesChangedExternally += OnSystemFolderContainerFilesChangedExternally;
             }
 
@@ -198,6 +199,7 @@ namespace Shared.Core.PackFiles
             {
                 systemFolderContainer.FilesAddedExternally -= OnSystemFolderContainerFilesAddedExternally;
                 systemFolderContainer.FilesRemovedExternally -= OnSystemFolderContainerFilesRemovedExternally;
+                systemFolderContainer.RemovalDoneExternally -= OnSystemFolderContainerRemovalDoneExternally;
                 systemFolderContainer.FilesChangedExternally -= OnSystemFolderContainerFilesChangedExternally;
             }
 
@@ -239,6 +241,12 @@ namespace Shared.Core.PackFiles
                 _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, e.Files, FileRemovalReason.RemovedOnDisk));
         }
 
+        private void OnSystemFolderContainerRemovalDoneExternally(object? sender, EventArgs e)
+        {
+            if (sender is IPackFileContainer container)
+                _globalEventHub?.PublishGlobalEvent(new PackFileContainerRemovalDoneEvent(container));
+        }
+
         // Editors with one of the files open reload it (ChangedOnDisk); anything showing them refreshes (FilesUpdated)
         private void OnSystemFolderContainerFilesChangedExternally(object? sender, SystemFolderContainerFilesChangedEventArgs e)
         {
@@ -271,6 +279,7 @@ namespace Shared.Core.PackFiles
             _logger.Here().Information($"Deleting folder '{folder}' from '{DescribeContainer(container)}'");
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerFolderRemovedEvent(container, folder));
             container.DeleteFolder(folder);
+            _globalEventHub?.PublishGlobalEvent(new PackFileContainerRemovalDoneEvent(container));
         }
 
         public void DeleteFile(IPackFileContainer pf, PackFile file)
@@ -280,6 +289,7 @@ namespace Shared.Core.PackFiles
             _logger.Here().Information($"Deleting file '{DescribeFile(container, file)}' from '{DescribeContainer(container)}'");
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, [file]));
             container.DeleteFile(file);
+            _globalEventHub?.PublishGlobalEvent(new PackFileContainerRemovalDoneEvent(container));
         }
 
         public void MoveFile(IPackFileContainer pf, PackFile file, string newFolderPath)

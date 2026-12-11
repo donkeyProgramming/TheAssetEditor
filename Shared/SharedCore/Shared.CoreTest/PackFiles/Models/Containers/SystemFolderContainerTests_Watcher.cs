@@ -97,6 +97,9 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void ExternalFileDeleted_PublishesFilesRemovedEvent()
         {
+            bool? isThereWhenDone = null;
+            _container.RemovalDoneExternally += (_, _) => isThereWhenDone = _container.ContainsFile("existing.txt");
+
             // Simulate deletion of the existing file
             File.Delete(Path.Combine(_tempDir, "existing.txt"));
             _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(WatcherChangeTypes.Deleted, _tempDir, "existing.txt"));
@@ -108,6 +111,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             )), Times.Once);
 
             Assert.That(_container.ContainsFile("existing.txt"), Is.False);
+            Assert.That(isThereWhenDone, Is.False);
         }
 
         [Test]

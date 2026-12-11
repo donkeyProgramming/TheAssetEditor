@@ -35,7 +35,9 @@ namespace Shared.Core.PackFiles.Models.Containers
         /// files that large. They are not in the tree and not packed.</summary>
         public IReadOnlyList<string> FilesTooLargeToLoad => _filesTooLargeToLoad;
         internal event EventHandler<SystemFolderContainerFilesChangedEventArgs>? FilesAddedExternally;
+        // Raised while the files are still in the list, so their paths resolve; RemovalDoneExternally once they are gone
         internal event EventHandler<SystemFolderContainerFilesChangedEventArgs>? FilesRemovedExternally;
+        internal event EventHandler? RemovalDoneExternally;
         // Files still in the project whose content another program changed (written into, or replaced by delete/rename)
         internal event EventHandler<SystemFolderContainerFilesChangedEventArgs>? FilesChangedExternally;
 
@@ -629,6 +631,8 @@ namespace Shared.Core.PackFiles.Models.Containers
             // Now actually remove the entries
             foreach (var key in distinctKeysToRemove)
                 _fileList.Remove(key);
+            if (removedFiles.Count > 0)
+                RemovalDoneExternally?.Invoke(this, EventArgs.Empty);
 
             if (addedFiles.Count > 0)
                 FilesAddedExternally?.Invoke(this, new SystemFolderContainerFilesChangedEventArgs(addedFiles));

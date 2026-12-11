@@ -128,7 +128,9 @@ namespace AnimationEditor.MountAnimationCreator
 
             _eventHub.Register<PackFileContainerFilesAddedEvent>(this, x => OnPackFilesChanged(x.AddedFiles));
             _eventHub.Register<PackFileContainerFilesUpdatedEvent>(this, x => OnPackFilesChanged(x.ChangedFiles));
-            _eventHub.Register<PackFileContainerFilesRemovedEvent>(this, x => OnPackFilesChanged(x.RemovedFiles));
+            _eventHub.Register<PackFileContainerFilesRemovedEvent>(this, x => _animPackRemoved |= x.Reason != FileRemovalReason.Moved && x.RemovedFiles.Any(IsAnimPack));
+            _eventHub.Register<PackFileContainerFolderRemovedEvent>(this, _ => _animPackRemoved = true);
+            _eventHub.Register<PackFileContainerRemovalDoneEvent>(this, _ => OnRemovalDone());
         }
 
         public void SetDebugInputParameters(AnimationToolInput rider, AnimationToolInput mount)
@@ -232,8 +234,20 @@ namespace AnimationEditor.MountAnimationCreator
         // New or changed animation sets show up in the set lists
         void OnPackFilesChanged(List<PackFile> files)
         {
-            if (files.Any(x => x.Name.EndsWith(".animpack", StringComparison.OrdinalIgnoreCase)))
+            if (files.Any(IsAnimPack))
                 Sets.Reload();
+        }
+
+        static bool IsAnimPack(PackFile file) => file.Name.EndsWith(".animpack", StringComparison.OrdinalIgnoreCase);
+
+        // The removal events come while the files can still be found, so the sets are read again once they are gone
+        bool _animPackRemoved;
+        void OnRemovalDone()
+        {
+            if (!_animPackRemoved)
+                return;
+            _animPackRemoved = false;
+            Sets.Reload();
         }
 
         void UpdateCanSaveAndPreviewStates()
