@@ -95,10 +95,9 @@ namespace AssetEditor.ViewModels
                 return;
             }
 
-            IsClosingWithoutPrompt = MessageBox.Show(
-                "You have unsaved changes. Do you want to quit without saving?",
-                "Quit Without Saving",
-                MessageBoxButton.YesNo) == MessageBoxResult.Yes;
+            IsClosingWithoutPrompt = _messageDialogs.ShowYesNoBox(
+                _localizationManager.Get("MainWindow.QuitWithoutSaving"),
+                _localizationManager.Get("MainWindow.QuitWithoutSavingTitle")) == ShowMessageBoxResult.OK;
         }
 
         [RelayCommand] void CloseTool(IEditorInterface tool) => EditorManager.CloseTool(tool);

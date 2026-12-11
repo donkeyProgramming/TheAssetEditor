@@ -4,6 +4,7 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
+using Shared.Ui.Common;
 
 namespace Shared.Ui.BaseDialogs.StandardDialog.PackFile
 {
@@ -57,13 +58,13 @@ namespace Shared.Ui.BaseDialogs.StandardDialog.PackFile
             if (string.IsNullOrWhiteSpace(CurrentFileName))
             {
                 s_logger.Here().Warning("Save pack file dialog was confirmed without a file name");
-                MessageBox.Show("No name provided, can not save file");
+                MessageBox.Show(LocExtension.GetText("Dialog.SavePackFile.NoName"), LocExtension.GetText("Dialog.ErrorTitle"));
                 return;
             }
 
             if (SelectedFile != null)
             {
-                if (MessageBox.Show("Replace file?", "", MessageBoxButton.YesNo) == MessageBoxResult.No)
+                if (MessageBox.Show(string.Format(LocExtension.GetText("Dialog.SavePackFile.ConfirmReplace"), SelectedFile.Name), LocExtension.GetText("Dialog.SavePackFile.ConfirmReplaceTitle"), MessageBoxButton.YesNo) == MessageBoxResult.No)
                 {
                     s_logger.Here().Information($"Save pack file dialog replace declined for '{SelectedFile.Name}'");
                     return;

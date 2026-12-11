@@ -152,9 +152,11 @@ namespace AssetEditor
                 var loadRes = containerLoader.CreateFromGameEnum(PackFileContainerType.Database, settingsService.CurrentSettings.CurrentGame);
 
                 if (loadRes == null)
-                    MessageBox.Show(Directory.Exists(gamePath)
-                        ? $"Unable to load all CA packfiles in {gamePath}"
-                        : $"The game folder '{gamePath}' does not exist, so no game packs were loaded. Set the right folder in Settings, then load them from File > Open Game files.");
+                {
+                    var localizationManager = _serviceProvider.GetRequiredService<LocalizationManager>();
+                    var messageKey = Directory.Exists(gamePath) ? "Startup.GamePacksLoadFailed" : "Startup.GameFolderMissing";
+                    _serviceProvider.GetRequiredService<IMessageDialogs>().ShowDialogBox(string.Format(localizationManager.Get(messageKey), gamePath), localizationManager.Get("Dialog.ErrorTitle"));
+                }
                 else
                     packfileService.AddContainer(loadRes);
             }

@@ -6,6 +6,7 @@ using Shared.Core.ErrorHandling.Exceptions;
 using Shared.Core.Events;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
+using Shared.Ui.Common;
 
 namespace Shared.Ui.BaseDialogs.StandardDialog.ExceptionHandling
 {
@@ -91,7 +92,7 @@ namespace Shared.Ui.BaseDialogs.StandardDialog.ExceptionHandling
             };
             var text = JsonSerializer.Serialize(_extendedExceptionInformation, options);
             Clipboard.SetText(text);
-            MessageBox.Show("Error message copied to clipboard!");
+            MessageBox.Show(LocExtension.GetText("Dialog.Exception.Copied"), LocExtension.GetText("Dialog.Exception.Title"));
         }
 
         private void CloseButtonPressed(object sender, RoutedEventArgs e) => Close();

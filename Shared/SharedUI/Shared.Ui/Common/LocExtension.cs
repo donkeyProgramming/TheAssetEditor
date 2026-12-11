@@ -28,7 +28,7 @@ namespace Shared.Ui.Common
 
         /// <summary>For the code-behind of controls and windows that XAML creates, which can't take a
         /// <see cref="LocalizationManager"/>. Anything else should.</summary>
-        internal static string GetText(string key)
+        public static string GetText(string key)
         {
             if (Application.Current is IAssetEditorMain appMain)
             {

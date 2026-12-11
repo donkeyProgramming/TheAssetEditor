@@ -2,7 +2,6 @@
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
-using System.Windows.Forms;
 using System.Windows.Input;
 using AssetEditor.Hosting.Plugins;
 using AssetEditor.Services;
@@ -22,6 +21,7 @@ namespace AssetEditor.ViewModels
     {
         private readonly ApplicationSettingsService _settingsService;
         private readonly LocalizationManager _localizationManager;
+        private readonly IStandardDialogs _standardDialogs;
 
         public ObservableCollection<string> AvailableLangauges { get; set; } = [];
         public ObservableCollection<ThemeType> AvailableThemes { get; set; } = [];
@@ -51,6 +51,7 @@ namespace AssetEditor.ViewModels
         {
             _settingsService = settingsService;
             _localizationManager = localizationManager;
+            _standardDialogs = standardDialogs;
             PluginChanges = new PluginChangesViewModel(pluginInstaller, pluginCatalog, settingsService, standardDialogs, localizationManager);
             PluginList = new PluginListViewModel(pluginCatalog, settingsService.CurrentSettings, localizationManager, PluginChanges);
             PluginBrowser = new PluginBrowserViewModel(pluginListService, pluginInstaller, PluginChanges, standardDialogs, localizationManager, new Version(AssetEditorHost.Version));
@@ -77,7 +78,7 @@ namespace AssetEditor.ViewModels
             foreach (var game in GameInformationDatabase.Games.Values.OrderBy(game => game.DisplayName))
             {
                 GameDirectores.Add(
-                    new GamePathItem()
+                    new GamePathItem(standardDialogs, localizationManager)
                     {
                         GameName = $"{game.DisplayName}",
                         GameType = game.Type,
@@ -111,7 +112,7 @@ namespace AssetEditor.ViewModels
            
             _localizationManager.LoadLanguage(SelectedLanguage);
             _settingsService.Save();
-            MessageBox.Show("Please restart the tool after updating settings!");
+            _standardDialogs.ShowDialogBox(_localizationManager.Get("SettingsWindow.RestartNeeded"), _localizationManager.Get("SettingsWindow.SavedTitle"));
         }
     }
 
@@ -127,23 +128,28 @@ namespace AssetEditor.ViewModels
 
         public ICommand BrowseCommand { get; set; }
 
-        public GamePathItem()
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
+
+        public GamePathItem(IStandardDialogs standardDialogs, LocalizationManager localizationManager)
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             BrowseCommand = new RelayCommand(OnBrowse);
         }
 
         void OnBrowse()
         {
-            var dialog = new FolderBrowserDialog();
-            if (dialog.ShowDialog() == DialogResult.OK)
+            var dialog = _standardDialogs.ShowSystemFolderBrowserDialog();
+            if (dialog.Result)
             {
-                Path = dialog.SelectedPath;
+                Path = dialog.FolderPath;
                 var files = Directory.GetFiles(Path);
                 var packFiles = files.Count(x => System.IO.Path.GetExtension(x) == ".pack");
                 var manifest = files.Count(x => x.Contains("manifest.txt"));
 
                 if (packFiles == 0 && manifest == 0)
-                    System.Windows.MessageBox.Show($"The selected directory contains {packFiles} packfiles and {manifest} manifest files. It is probably not a game directory");
+                    _standardDialogs.ShowDialogBox(_localizationManager.Get("SettingsWindow.NotAGameFolder"), _localizationManager.Get("SettingsWindow.NotAGameFolderTitle"));
             }
         }
     }

@@ -51,7 +51,7 @@ namespace Shared.Ui.BaseDialogs.FilterDialog
 
         void ClearSelection()
         {
-            if (MessageBox.Show("Are you sure?", "", MessageBoxButton.YesNo) == MessageBoxResult.Yes)
+            if (MessageBox.Show(LocExtension.GetText("Dialog.Filter.ConfirmClear"), LocExtension.GetText("Dialog.Filter.ConfirmClearTitle"), MessageBoxButton.YesNo) == MessageBoxResult.Yes)
             {
                 FilterBox.SelectedItem = null;
                 HandleOnItemSelected();

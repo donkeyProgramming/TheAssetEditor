@@ -169,7 +169,7 @@ namespace AssetEditor.ViewModels
 
                     if (container == null)
                     {
-                        System.Windows.MessageBox.Show($"Unable to load packfiles {info.Path}");
+                        _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("MenuBar.RecentPackLoadFailed"), info.Path), _localizationManager.Get("Dialog.ErrorTitle"));
                         return;
                     }
 

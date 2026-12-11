@@ -17,12 +17,15 @@ namespace Shared.Ui.BaseDialogs.StandardDialog
         private readonly IScopeRepository _scopeRepository;
         private readonly IEventHub _eventHub;
         private readonly ScopeToken _scopeToken;
-        public StandardDialogs(IExceptionService exceptionService, IScopeRepository scopeRepository, IEventHub eventHub, ScopeToken scopeToken)
+        private readonly LocalizationManager _localizationManager;
+
+        public StandardDialogs(IExceptionService exceptionService, IScopeRepository scopeRepository, IEventHub eventHub, ScopeToken scopeToken, LocalizationManager localizationManager)
         {
             _exceptionService = exceptionService;
             _scopeRepository = scopeRepository;
             _eventHub = eventHub;
             _scopeToken = scopeToken;
+            _localizationManager = localizationManager;
         }
 
         public SystemOpenFileDialogResult ShowSystemOpenFileDialog(bool multiselect = false, string filter = "All files|*.*")
@@ -73,7 +76,7 @@ namespace Shared.Ui.BaseDialogs.StandardDialog
             while (!isInputCorrect)
             {
                 isInputCorrect = true;
-                var window = new TextInputWindow("Create folder", dialogTextBoxValue, true);
+                var window = new TextInputWindow(_localizationManager.Get("Dialog.FolderName.Title"), dialogTextBoxValue, true);
 
                 if (window.ShowDialog() == false)
                     return string.Empty;
@@ -83,13 +86,13 @@ namespace Shared.Ui.BaseDialogs.StandardDialog
 
                 if (string.IsNullOrWhiteSpace(newFolderName))
                 {
-                    System.Windows.MessageBox.Show("Folder name can not be empty! Please Try Again.");
+                    ShowFolderNameError("Dialog.FolderName.Empty");
                     isInputCorrect = false;
                 }
 
                 if (isInputCorrect && normalizedExistingNames.Contains(newFolderName))
                 {
-                    System.Windows.MessageBox.Show($"Folder with name '{newFolderName}' already exists in this folder!\nPlease Try Again.");
+                    ShowFolderNameError("Dialog.FolderName.Exists", newFolderName);
                     isInputCorrect = false;
                 }
 
@@ -100,7 +103,7 @@ namespace Shared.Ui.BaseDialogs.StandardDialog
                     {
                         if (listOfInvalidChars.Contains(c))
                         {
-                            System.Windows.MessageBox.Show($"Folder name contains invalid character: {c}. \nPlease Try Again.");
+                            ShowFolderNameError("Dialog.FolderName.InvalidCharacter", c);
                             isInputCorrect = false;
                             break;
                         }
@@ -113,6 +116,9 @@ namespace Shared.Ui.BaseDialogs.StandardDialog
 
             return string.Empty;
         }
+
+        void ShowFolderNameError(string key, params object[] args) =>
+            ShowDialogBox(string.Format(_localizationManager.Get(key), args), _localizationManager.Get("Dialog.ErrorTitle"));
 
         public void ShowExceptionWindow(Exception e, string userInfo = "")
         {
