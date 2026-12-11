@@ -197,6 +197,17 @@ namespace Shared.CoreTest.Events
             Assert.That(isEditorTriggered, Is.True);
         }
 
+        record ExampleQuestion : IQuestionEvent;
+
+        [Test]
+        public void PublishGlobalEvent_ThrowingSubscriberToAQuestion_ReachesPublisher()
+        {
+            var globalHub = _scopeRepository.GetRequiredServiceRootScope<IGlobalEventHub>();
+            globalHub.Register<ExampleQuestion>(this, x => throw new InvalidOperationException("subscriber failure"));
+
+            Assert.Throws<InvalidOperationException>(() => globalHub.PublishGlobalEvent(new ExampleQuestion()));
+        }
+
         [Test]
         public void Publish_SubscriberRegistersNewEventType_DoesNotThrow()
         {
