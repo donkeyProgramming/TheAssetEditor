@@ -197,17 +197,23 @@ namespace Editors.MusicProjectEditor.ViewModels
 
             var existing = _packFileService.FindFile(MusicAudioProjectService.ProjectFilePath);
             if (existing != null)
-                LoadFile(existing);
+                LoadFileOrShowError(existing);
         }
 
         public void LoadFile(PackFile file)
         {
+            var audioProject = _audioProjectFileService.DeserialiseAudioProject<MusicProjectFile>(file);
+            CurrentFile = file;
+            Show(audioProject, _packFileService.GetFullPath(file));
+            StatusText = $"{(audioProject.Music?.Cultures.Count ?? 0)} culture(s)";
+        }
+
+        // For a project this editor opens itself, rather than one it was created for
+        void LoadFileOrShowError(PackFile file)
+        {
             try
             {
-                var audioProject = _audioProjectFileService.DeserialiseAudioProject<MusicProjectFile>(file);
-                CurrentFile = file;
-                Show(audioProject, _packFileService.GetFullPath(file));
-                StatusText = $"{(audioProject.Music?.Cultures.Count ?? 0)} culture(s)";
+                LoadFile(file);
             }
             catch (Exception e)
             {
@@ -253,7 +259,7 @@ namespace Editors.MusicProjectEditor.ViewModels
 
             var result = _dialogs.DisplayBrowseDialog([MusicAudioProjectService.FileExtension]);
             if (result.Result)
-                LoadFile(result.File);
+                LoadFileOrShowError(result.File);
         }
 
         bool ConfirmDiscard() =>

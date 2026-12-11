@@ -104,13 +104,28 @@ namespace AssetEditor.Services
             {
                 // Open the file
                 _logger.Here().Information($"Opening {fullFileName} with {editorViewModel?.GetType().Name}");
-                fileEditor.LoadFile(file);
+                LoadFileOrDestroy(editorViewModel, fileEditor, file, fullFileName);
             }
 
             InsertEditorIntoTab(editorViewModel);
             if (editorViewModel is IFileEditor openedFileEditor && openedFileEditor.CurrentFile != null)
                 RememberContentIfReloadable(openedFileEditor.CurrentFile);
             return editorViewModel;
+        }
+
+        // An editor that can't load its file never gets a tab, so nothing would close it later. Its error goes on to the
+        // caller, and from the UI to the exception window.
+        private void LoadFileOrDestroy(IEditorInterface editor, IFileEditor fileEditor, PackFile file, string path)
+        {
+            try
+            {
+                fileEditor.LoadFile(file);
+            }
+            catch (Exception e)
+            {
+                DestroyEditor(editor);
+                throw new InvalidOperationException($"Failed to open '{path}'.", e);
+            }
         }
 
         // The tab that already has the file. With a preferred editor, only a tab of that editor counts, so opening a
@@ -143,7 +158,7 @@ namespace AssetEditor.Services
             var editorViewModel = _editorDatabase.Create(fullFileName, preferredEditor);
 
             if (editorViewModel is IFileEditor fileEditor)
-                fileEditor.LoadFile(packFile);
+                LoadFileOrDestroy(editorViewModel, fileEditor, packFile, fullFileName);
 
             var toolView = _editorDatabase.GetViewTypeFromViewModel(editorViewModel.GetType());
             var instance = Activator.CreateInstance(toolView) as Control;

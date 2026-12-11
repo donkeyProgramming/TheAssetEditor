@@ -23,6 +23,10 @@ namespace Shared.Core.ToolCreation
     public interface IFileEditor
     {
         PackFile CurrentFile { get; }
+
+        /// <summary>Throws when the file can't be loaded. The editor manager then destroys the editor and passes the
+        /// error on, and a reload after another program changed the file keeps the editor that was open. An editor that
+        /// shows the error itself gets an empty tab, and a reload replaces a working editor with it.</summary>
         public void LoadFile(PackFile file);
     }
 

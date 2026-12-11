@@ -52,7 +52,10 @@ namespace Test.CscEditor
             var file = editor.CurrentFile;
             var scene = editor.SceneData!;
 
-            editor.LoadFile(PackFile.CreateFromBytes("invalid.csc", [0, 1, 2, 3]));
+            _runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.OK);
+            _runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
+                .Returns(new BrowseDialogResultFile(true, PackFile.CreateFromBytes("invalid.csc", [0, 1, 2, 3])));
+            editor.OpenCommand.Execute(null);
 
             _runner.Dialogs.Verify(x => x.ShowExceptionWindow(It.IsAny<Exception>(), It.IsAny<string>()), Times.Once);
             Assert.Multiple(() =>

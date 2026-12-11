@@ -80,6 +80,20 @@ namespace Test.Editors.Shared.Core
         }
 
         [Test]
+        public void AFileThatFailsToLoad_LeavesNoEditorBehind_AndTheErrorReachesTheCaller()
+        {
+            var scopesBefore = _scopes.GetEditorHandles().Count;
+
+            var error = Assert.Throws<InvalidOperationException>(() => _editors.CreateFromFile(File(@"db\broken.probe"), null));
+
+            Assert.That(error.Message, Does.Contain(@"db\broken.probe"));
+            Assert.That(error.InnerException, Is.InstanceOf<System.IO.InvalidDataException>());
+            Assert.That(_editors.CurrentEditorsList, Is.Empty);
+            Assert.That(_scopes.GetEditorHandles(), Has.Count.EqualTo(scopesBefore));
+            Assert.That(ProbeEditor.Log, Is.EqualTo(new[] { "created", "close", "dispose" }));
+        }
+
+        [Test]
         public void ClosingATab_ClosesTheEditorBeforeDisposingItsScope()
         {
             var editor = _editors.CreateFromFile(File(@"db\good.probe"), null);

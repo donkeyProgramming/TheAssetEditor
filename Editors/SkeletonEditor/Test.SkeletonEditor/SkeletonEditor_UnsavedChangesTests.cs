@@ -12,6 +12,7 @@ using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
@@ -140,13 +141,39 @@ namespace Test.SkeletonEditor
             }
         }
 
-        // A skeleton that can't be read is reported through IStandardDialogs, so a test gets the mock, not a window
         [Test]
-        public void A_skeleton_that_cant_be_read_is_reported_through_the_dialogs_service()
+        public void A_skeleton_that_cant_be_read_opens_no_tab()
         {
             ProjectSkeleton.DataSource = new UnreadableSource();
 
-            Open();
+            Assert.That(() => Open(), Throws.Exception.With.InnerException.InstanceOf<IOException>());
+
+            Assert.That(_editors.CurrentEditorsList, Is.Empty);
+        }
+
+        [Test]
+        public void ChangedOnDisk_ToSomethingThatCantBeRead_KeepsTheOpenEditor()
+        {
+            var editor = Open();
+            var file = ProjectSkeleton;
+            file.DataSource = new UnreadableSource();
+
+            _runner.ServiceProvider.GetRequiredService<IGlobalEventHub>().PublishGlobalEvent(new PackFileContainerFilesChangedOnDiskEvent(_project, [file]));
+
+            Assert.That(_editors.CurrentEditorsList, Is.EqualTo(new[] { editor }));
+            Assert.That(SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones), Is.Not.Null);
+        }
+
+        // A skeleton picked inside the editor is reported through IStandardDialogs, so a test gets the mock, not a window
+        [Test]
+        public void A_picked_skeleton_that_cant_be_read_is_reported_through_the_dialogs_service()
+        {
+            var editor = Open();
+            var broken = new PackFile("broken.anim", new UnreadableSource());
+            _runner.PackFileService.AddFilesToPack(_project, [new NewPackFileEntry("animations", broken)]);
+            _runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, broken));
+
+            editor.LoadSkeletonAction();
 
             _runner.Dialogs.Verify(x => x.ShowDialogBox(It.Is<string>(m => m.StartsWith("Unable to load skeleton")), It.IsAny<string>()), Times.Once);
         }

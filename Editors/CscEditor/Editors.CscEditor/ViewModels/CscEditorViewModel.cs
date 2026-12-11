@@ -342,18 +342,7 @@ namespace Editors.CscEditor.ViewModels
         // Load / save
         // ---------------------------------------------------------------------
 
-        public void LoadFile(PackFile file)
-        {
-            try
-            {
-                LoadScene(file.DataSource.ReadData(), file, file.Name);
-            }
-            catch (Exception e)
-            {
-                _logger.Error(e, "Failed to load CSC file {Name}", file.Name);
-                _dialogs.ShowExceptionWindow(e, $"Failed to load '{file.Name}' as a CSC scene.");
-            }
-        }
+        public void LoadFile(PackFile file) => LoadScene(file.DataSource.ReadData(), file, file.Name);
 
         // An empty scene with no file yet; the first Save asks where to put it
         void New()
@@ -394,8 +383,18 @@ namespace Editors.CscEditor.ViewModels
             if (HasUnsavedChanges && _dialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Open another file and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
                 return;
             var picked = _dialogs.DisplayBrowseDialog([".csc"]);
-            if (picked.Result && picked.File != null)
+            if (!picked.Result || picked.File == null)
+                return;
+
+            try
+            {
                 LoadFile(picked.File);
+            }
+            catch (Exception e)
+            {
+                _logger.Error(e, "Failed to load CSC file {Name}", picked.File.Name);
+                _dialogs.ShowExceptionWindow(e, $"Failed to load '{picked.File.Name}' as a CSC scene.");
+            }
         }
 
         public bool Save()
