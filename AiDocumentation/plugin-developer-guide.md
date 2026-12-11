@@ -7,9 +7,9 @@ this repo, or in a repo of their own that has this one as a submodule. There's n
 ## What a plugin is
 
 A plugin is a .NET assembly that contains one plugin class. That class registers everything the plugin adds to AE:
-editors, file types, menu items and shortcuts, side panels, settings and their page, strings, 3D components and work to
-do at startup. The host's code doesn't
-mention your plugin, so you add an editor without editing the host's code, its language files or Shared.Core.
+editors, file types and their icons, menu items and shortcuts, side panels, pack-tree tooltips and new-file templates,
+settings and their page, strings, 3D components and work to do at startup. The host's code doesn't mention your
+plugin, so you add an editor without editing the host's code, its language files or Shared.Core.
 
 AE ships its own editors as plugins. Each one is built into its own folder under `Plugins\` beside the exe, and AE
 loads it from there at startup. Settings > Plugins lists every plugin, with its version and status, and lets the
@@ -313,6 +313,38 @@ services.AddSingleton<IPackFileContextMenuRegistration, ReportsPackFileContextMe
 public void Register(PackFileContextMenuRegistry registry) =>
     registry.RegisterPackFileContextMenuItem<RmvToTextCommand>(ContextMenuType.MainApplication, path: "Reports", priority: 50, ContextMenuCluster.Reports);
 ```
+
+### Pack tree: file icons, tooltips and new files
+
+```csharp
+// In Register
+registrar.AddFileIcon(".hello", "Icons/hello.png");
+registrar.AddNewFileTemplate("Hello.NewFile", ".hello", () => Encoding.UTF8.GetBytes("Hello!"), defaultName: "greeting");
+
+// In ConfigureServices
+services.AddTransient<IPackFileTooltipProvider, HelloTooltipProvider>();
+```
+
+**File icons.** The icon is a path to an image built into your DLL as a Resource (`<Resource Include="Icons\hello.png" />`
+in the csproj), or an absolute URI (`pack://`, `file:///`). It's shown 12 pixels wide. The extension starts with a dot
+and may have several parts. The longest matching extension wins; if two plugins register the same one, the first wins
+and AE logs a warning. An image that fails to load is logged once, and the file keeps the plain icon.
+
+**Tooltips.** An `IPackFileTooltipProvider` (in `Shared.Ui.BaseDialogs.PackFileTree`) describes a file when the mouse
+rests on it in the pack tree:
+
+- `CanDescribe(fullPath)` is a cheap check on the path in the pack, with backslashes. AE looks the file up only when a
+  provider says yes.
+- `GetTooltip(file, fullPath)` returns a string, an `ImageSource` (shown at most 256×256), other WPF content, or null.
+- AE asks on the UI thread each time the tooltip opens, never while it builds the tree, so keep it quick: read only
+  what you need, as `DataSource.PeekData` does.
+- Providers are asked in registration order, and the first that returns content wins. One that throws is logged and
+  skipped. Folders get no tooltip.
+
+**New-file templates.** Each template is an item in the pack tree's Create menu, after Create Folder, on folders and
+pack roots of packs that can be edited. AE asks for a name, suggesting `defaultName` plus the extension, and adds the
+extension if the user leaves it out. It refuses names that aren't valid or are already taken in that folder, then calls
+`createContent` and adds the file. The language key is the item's text.
 
 ### Importers and exporters
 
