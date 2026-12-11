@@ -172,7 +172,7 @@ Read-only containers cannot be set editable.
 
 ## Save Flows
 ### Save
-`SavePackFileContainerCommand` behavior:
+`PackSaveService` behavior, used by the tree's Save (`SavePackFileContainerCommand`) and the File menu's:
 - if container has no `SystemFilePath`, prompt save path
 - for `SystemFolderContainer`, force `.pack` extension
 - call `PackFileService.SavePackContainer`

@@ -40,6 +40,8 @@ namespace Shared.Core
             services.AddSingleton<CopyPasteManager>();
             services.AddSingleton<IPackFileService, PackFileService>();
             services.AddScoped<IFileSaveService, FileSaveService>();
+            services.AddScoped<PackSaveService>();
+            services.AddSingleton<PackExportService>();
             services.AddScoped<ScopeToken>();
             services.AddScoped<IScopedLogger, ScopedLogger>();
             services.AddSingleton<IScopeRepository, ScopeRepository>();

@@ -12,7 +12,6 @@ using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.Core.ToolCreation;
-using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
 
 namespace AssetEditor.ViewModels
 {
@@ -23,7 +22,7 @@ namespace AssetEditor.ViewModels
         private readonly IEditorDatabase _editorDatabase;
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly TouchedFilesRecorder _touchedFilesRecorder;
-        private readonly IFileSaveService _packFileSaveService;
+        private readonly PackSaveService _packSaveService;
         private readonly IPackFileContainerLoader _packFileContainerLoader;
         private readonly IStandardDialogs _standardDialogs;
         private readonly LocalizationManager _localizationManager;
@@ -39,7 +38,7 @@ namespace AssetEditor.ViewModels
             IEditorDatabase editorDatabase, 
             IUiCommandFactory uiCommandFactory,
             TouchedFilesRecorder touchedFilesRecorder, 
-            IFileSaveService packFileSaveService,
+            PackSaveService packSaveService,
             IPackFileContainerLoader packFileContainerLoader,
             IStandardDialogs standardDialogs,
             LocalizationManager localizationManager,
@@ -50,7 +49,7 @@ namespace AssetEditor.ViewModels
             _editorDatabase = editorDatabase;
             _uiCommandFactory = uiCommandFactory;
             _touchedFilesRecorder = touchedFilesRecorder;
-            _packFileSaveService = packFileSaveService;
+            _packSaveService = packSaveService;
             _packFileContainerLoader = packFileContainerLoader;
             _standardDialogs = standardDialogs;
             _localizationManager = localizationManager;
@@ -84,7 +83,7 @@ namespace AssetEditor.ViewModels
         public bool IsDirectPackEditingEnabled => _settingsService.CurrentSettings.EnableDirectPackEditing;
         public bool IsDirectPackEditingDisabled => IsDirectPackEditingEnabled == false;
         
-        [RelayCommand] private void SaveActivePack() => _uiCommandFactory.Create<SavePackFileContainerCommand>().ExecuteForEditablePack();
+        [RelayCommand] private void SaveActivePack() => _packSaveService.SaveEditablePack();
 
 
         [RelayCommand] private void TouchedFileRecorderStart() => _touchedFilesRecorder.Start();

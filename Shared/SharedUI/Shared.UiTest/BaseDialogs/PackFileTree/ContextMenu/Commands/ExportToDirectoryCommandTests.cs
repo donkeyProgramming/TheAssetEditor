@@ -1,3 +1,5 @@
+using Shared.Core.PackFiles.Utility;
+using Shared.Ui.BaseDialogs.PackFileTree;
 using Test.TestingUtility.TestUtility;
 using Moq;
 using Shared.Core.Services;
@@ -16,7 +18,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var root = viewModel.Files.First();
 
-            var command = new ExportToDirectoryCommand(_packFileService, new Mock<IStandardDialogs>().Object, new Mock<IFileSystemAccess>().Object, MockScopedLogger.Create());
+            var command = new ExportToDirectoryCommand(new PackExportService(new Mock<IFileSystemAccess>().Object), new Mock<IStandardDialogs>().Object, MockScopedLogger.Create());
 
             Assert.That(command.ShouldAdd(root), Is.True);
         }
@@ -28,7 +30,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var root = viewModel.Files.First();
 
-            var command = new ExportToDirectoryCommand(_packFileService, new Mock<IStandardDialogs>().Object, new Mock<IFileSystemAccess>().Object, MockScopedLogger.Create());
+            var command = new ExportToDirectoryCommand(new PackExportService(new Mock<IFileSystemAccess>().Object), new Mock<IStandardDialogs>().Object, MockScopedLogger.Create());
 
             Assert.That(command.IsEnabled(root), Is.True);
         }
@@ -46,7 +48,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var fileSystem = new Mock<IFileSystemAccess>();
 
             // Act
-            var command = new ExportToDirectoryCommand(_packFileService, dialogs.Object, fileSystem.Object, MockScopedLogger.Create());
+            var command = new ExportToDirectoryCommand(new PackExportService(fileSystem.Object), dialogs.Object, MockScopedLogger.Create());
             command.Configure(root);
 
             command.Execute();
@@ -55,58 +57,31 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             fileSystem.Verify(x => x.FileWriteAllBytes(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Never);
         }
 
-        [Test]
-        public void ComputeRelativePath_RepeatedSegmentDoesNotCorruptPath()
+        // Where each file ends up when the node at "path" is exported; "" is the pack itself
+        [TestCase("", new[] { @"data\data\unit.mesh", @"data\other.txt", @"data2\x.txt", "root.txt" })]
+        [TestCase("data", new[] { @"data\data\unit.mesh", @"data\other.txt" })]
+        [TestCase(@"data\data", new[] { @"data\unit.mesh" })]
+        [TestCase(@"data\data\unit.mesh", new[] { "unit.mesh" })]
+        [TestCase("root.txt", new[] { "root.txt" })]
+        public void Execute_ExportsTheNodeUnderItsOwnName(string path, string[] expected)
         {
-            var result = ExportToDirectoryCommand.ComputeRelativePath("data\\data\\unit.mesh", "data");
-            Assert.That(result, Is.EqualTo("\\data\\unit.mesh"));
-        }
+            AddPackFiles(false, "modfile", "c:\\mymod.pack", [@"data\data\unit.mesh", @"data\other.txt", @"data2\x.txt", "root.txt"]);
+            TreeNode node = PackFileBrowser().Files.First();
+            foreach (var name in path.Split('\\', StringSplitOptions.RemoveEmptyEntries))
+                node = node.Children.First(x => x.Name == name);
 
-        [Test]
-        public void ComputeRelativePath_NullRootReturnsFullPath()
-        {
-            var result = ExportToDirectoryCommand.ComputeRelativePath("sub\\file.mesh", null);
-            Assert.That(result, Is.EqualTo("\\sub\\file.mesh"));
-        }
-
-        [Test]
-        public void Execute_ExportMultipleFilesFromRoot_ExportsSuccessfully()
-        {
-            // Arrange
-            var container = AddPackFiles(false, "modfile", "c:\\mymod.pack", ["models\\mesh1.mesh", "models\\mesh2.mesh"]);
-            var viewModel = PackFileBrowser();
-            var root = viewModel.Files.First();
-
-            var outputDir = "C:\\export";
             var dialogs = new Mock<IStandardDialogs>();
-            dialogs.Setup(x => x.ShowSystemFolderBrowserDialog())
-                .Returns(new SystemBrowseFolderDialogResult(true, outputDir));
-
+            dialogs.Setup(x => x.ShowSystemFolderBrowserDialog()).Returns(new SystemBrowseFolderDialogResult(true, @"C:\export"));
+            var written = new List<string>();
             var fileSystem = new Mock<IFileSystemAccess>();
-            fileSystem.Setup(x => x.PathGetDirectoryName(It.IsAny<string>()))
-                .Returns<string>(p =>
-                {
-                    if (string.IsNullOrEmpty(p)) return null;
-                    var lastSlash = p.LastIndexOf('\\');
-                    return lastSlash > 0 ? p.Substring(0, lastSlash) : null;
-                });
-            fileSystem.Setup(x => x.PathGetFileName(It.IsAny<string>()))
-                .Returns<string>(p =>
-                {
-                    if (string.IsNullOrEmpty(p)) return p;
-                    var lastSlash = p.LastIndexOf('\\');
-                    return lastSlash >= 0 ? p.Substring(lastSlash + 1) : p;
-                });
-
-            // Act
-            var command = new ExportToDirectoryCommand(_packFileService, dialogs.Object, fileSystem.Object, MockScopedLogger.Create());
-            command.Configure(root);
+            fileSystem.Setup(x => x.FileWriteAllBytes(It.IsAny<string>(), It.IsAny<byte[]>())).Callback((string file, byte[] _) => written.Add(file));
+            var command = new ExportToDirectoryCommand(new PackExportService(fileSystem.Object), dialogs.Object, MockScopedLogger.Create());
+            command.Configure(node);
 
             command.Execute();
 
-            // Assert
-            fileSystem.Verify(x => x.FileWriteAllBytes(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Exactly(2));
-            dialogs.Verify(x => x.ShowDialogBox("2 files exported!", "Export"), Times.Once);
+            Assert.That(written, Is.EquivalentTo(expected.Select(x => @"C:\export\" + x)));
+            dialogs.Verify(x => x.ShowDialogBox($"{expected.Length} files exported!", "Export"), Times.Once);
         }
     }
 }
