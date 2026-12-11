@@ -2,6 +2,7 @@
 using Shared.Core.Events;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 
 namespace GameWorld.Core.Rendering
@@ -23,7 +24,9 @@ namespace GameWorld.Core.Rendering
         private readonly IStandardDialogs _standardDialogs;
         private readonly IGraphicsResourceCreator _graphicsResourceCreator;
 
+        // By path; an array texture by all of its paths
         private readonly Dictionary<string, Texture2D?> _cachedTextures = [];
+        private const char ArraySeparator = ';';
         private bool _isDisposed = false;
 
         public ScopedResourceLibrary(ResourceLibrary resourceLibrary, IEventHub eventHub, IStandardDialogs standardDialogs, IGraphicsResourceCreator graphicsResourceCreator)
@@ -33,7 +36,7 @@ namespace GameWorld.Core.Rendering
             _standardDialogs = standardDialogs;
             _graphicsResourceCreator = graphicsResourceCreator;
             _eventHub.Register<GraphicDeviceDisposedEvent>(this, x=> ClearTextureCache());
-            _eventHub.Register<PackFileContainerManipulationEvent>(this, x => ClearTextureCache());
+            _eventHub.Register<PackFileContainerManipulationEvent>(this, OnPackChanged);
         }
 
         public Texture2D? ForceLoadImage(PackFile image, out ImageInformation imageInformation) => _resourceLibrary.ForceLoadImage(image, out imageInformation, _graphicsResourceCreator);
@@ -62,7 +65,7 @@ namespace GameWorld.Core.Rendering
 
         public Texture2D? LoadTextureArray(IReadOnlyList<string> fileNames)
         {
-            var key = string.Join(';', fileNames);
+            var key = string.Join(ArraySeparator, fileNames);
             if (_cachedTextures.TryGetValue(key, out var cached))
                 return cached;
 
@@ -90,6 +93,57 @@ namespace GameWorld.Core.Rendering
             ClearTextureCache();
             _eventHub.UnRegister(this);
         }
+
+        // Drops the textures whose files changed. A path may also have had no file, and have one now, or the other way round.
+        void OnPackChanged(PackFileContainerManipulationEvent e)
+        {
+            switch (e)
+            {
+                case PackFileContainerFilesAddedEvent added:
+                    Evict(added.Container, added.AddedFiles);
+                    break;
+                case PackFileContainerFilesUpdatedEvent updated:
+                    Evict(updated.Container, updated.ChangedFiles);
+                    break;
+                case PackFileContainerFilesChangedOnDiskEvent changed:
+                    Evict(changed.Container, changed.ChangedFiles);
+                    break;
+                case PackFileContainerFilesRemovedEvent removed:
+                    Evict(removed.Container, removed.RemovedFiles);
+                    break;
+                case PackFileContainerFileRenamedEvent renamed:
+                    Evict(path => IsFile(path, renamed.OldPath) || IsFile(path, renamed.NewPath));
+                    break;
+                case PackFileContainerFolderRemovedEvent removed:
+                    Evict(path => IsInFolder(path, removed.Folder));
+                    break;
+                case PackFileContainerFolderRenamedEvent renamed:
+                    Evict(path => IsInFolder(path, renamed.OldNodePath) || IsInFolder(path, renamed.NewNodePath));
+                    break;
+                default: // a whole pack came, went or was reloaded
+                    ClearTextureCache();
+                    break;
+            }
+        }
+
+        void Evict(IPackFileContainer container, List<PackFile> files)
+        {
+            var changed = files.ToHashSet();
+            Evict(path => container.FindFile(path) is { } file && changed.Contains(file));
+        }
+
+        void Evict(Func<string, bool> isChanged)
+        {
+            foreach (var (key, texture) in _cachedTextures.Where(x => x.Key.Split(ArraySeparator).Any(isChanged)).ToList())
+            {
+                _graphicsResourceCreator.DisposeTracked(texture);
+                _cachedTextures.Remove(key);
+            }
+        }
+
+        static bool IsFile(string path, string changedPath) => PathNormalization.NormalizeFileName(path) == PathNormalization.NormalizeFileName(changedPath);
+
+        static bool IsInFolder(string path, string folder) => PathNormalization.NormalizeFileName(path).StartsWith(PathNormalization.NormalizeFileName(folder).TrimEnd('\\') + '\\');
 
         void ClearTextureCache()
         {

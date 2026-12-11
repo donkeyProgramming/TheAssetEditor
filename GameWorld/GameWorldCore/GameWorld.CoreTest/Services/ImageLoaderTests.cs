@@ -12,7 +12,7 @@ namespace GameWorld.Core.Test.Services
     internal class ImageLoaderTests
     {
         // DXT1 with every mip down to 1x1, all of one colour. The two smallest still take a whole 4x4 block.
-        static byte[] CreateDds(int size, ushort rgb565)
+        internal static byte[] CreateDds(int size, ushort rgb565)
         {
             var levels = (int)Math.Log2(size) + 1;
             using var stream = new MemoryStream();
