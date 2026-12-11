@@ -83,17 +83,14 @@ namespace Shared.CoreTest.PackFiles.Serialization
             AssertCorruptionDetectionFiles(loadedPack, writeMs);
         }
 
-        [TestCase(GameTypeEnum.Warhammer3, PackFileVersion.PFH4, "folder//filex.txt", CompressionFormat.Zstd, CompressionFormat.None, true)]
-        [TestCase(GameTypeEnum.Warhammer3, PackFileVersion.PFH5, "folder//filex.txt", CompressionFormat.Zstd, CompressionFormat.Zstd, false)]
-        [TestCase(GameTypeEnum.Warhammer3, PackFileVersion.PFH5, "folder//filex.txt", CompressionFormat.Lzma1, CompressionFormat.Zstd, true)]
-        [TestCase(GameTypeEnum.Warhammer3, PackFileVersion.PFH4, "folder//filex", CompressionFormat.None, CompressionFormat.None, false)]
-        [TestCase(GameTypeEnum.Warhammer3, PackFileVersion.PFH4, "folder//filex", CompressionFormat.Lz4, CompressionFormat.None, true)]
-        [TestCase(GameTypeEnum.Rome2, PackFileVersion.PFH4, "folder//filex.txt", CompressionFormat.Lz4, CompressionFormat.None, true)]
-        [TestCase(GameTypeEnum.Rome2, PackFileVersion.PFH4, "folder//filex.txt", CompressionFormat.None, CompressionFormat.None, false)]
+        [TestCase(GameTypeEnum.Warhammer3, "folder//filex.txt", CompressionFormat.Zstd, CompressionFormat.Zstd, false)]
+        [TestCase(GameTypeEnum.Warhammer3, "folder//filex.txt", CompressionFormat.Lzma1, CompressionFormat.Zstd, true)]
+        [TestCase(GameTypeEnum.Warhammer3, "folder//filex", CompressionFormat.Lz4, CompressionFormat.None, true)]
+        [TestCase(GameTypeEnum.Rome2, "folder//filex.txt", CompressionFormat.Lz4, CompressionFormat.None, true)]
+        [TestCase(GameTypeEnum.Rome2, "folder//filex.txt", CompressionFormat.None, CompressionFormat.None, false)]
         // Rome 2 cases
         public void DetermineFileCompression(
             GameTypeEnum game,
-            PackFileVersion outputPackFileVersion, 
             string fileName, 
             CompressionFormat currentFileCompression, 
             CompressionFormat expected_Compression, 
@@ -101,14 +98,13 @@ namespace Shared.CoreTest.PackFiles.Serialization
         {
             var gameInfo = GameInformationDatabase.GetGameById(game);
 
-            var res = PackFileSerializerWriter.DetermineFileCompression(outputPackFileVersion, gameInfo, fileName, currentFileCompression);
+            var res = PackFileSerializerWriter.DetermineFileCompression(gameInfo, fileName, currentFileCompression);
             Assert.That(res.DecompressBeforeSaving, Is.EqualTo(expected_deserializeBeforeWrite));
             Assert.That(res.IntendedCompressionFormat, Is.EqualTo(expected_Compression));
         }
 
         [Test]
         [TestCase(GameTypeEnum.Rome2, PackFileVersion.PFH4, false)]
-        [TestCase(GameTypeEnum.Warhammer3, PackFileVersion.PFH4, false)]
         [TestCase(GameTypeEnum.Warhammer3, PackFileVersion.PFH5, true)]
         public void PackFileSerializerWriterTests_GameWithoutCompression(
             GameTypeEnum game,

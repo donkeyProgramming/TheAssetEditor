@@ -57,5 +57,48 @@ namespace Shared.CoreTest.PackFiles.Utility
                 }
             }
         }
+
+        [TestCase("folder\\file.material", CompressionFormat.Lz4)]
+        [TestCase("folder\\file.collision", CompressionFormat.Lz4)]
+        [TestCase("folder\\file.xml", CompressionFormat.None)]
+        [TestCase("folder\\file.XML", CompressionFormat.None)]
+        [TestCase("folder\\file.wem", CompressionFormat.None)]
+        [TestCase("folder\\file.anim", CompressionFormat.Zstd)]
+        [TestCase("folder\\file", CompressionFormat.None)]
+        [TestCase("db\\table", CompressionFormat.Zstd)]
+        public void GetCompressionFormat_Warhammer3(string fileName, CompressionFormat expectedCompressionFormat)
+        {
+            var gameInformation = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+
+            Assert.That(FileCompression.GetCompressionFormat(gameInformation, fileName), Is.EqualTo(expectedCompressionFormat));
+        }
+
+        [TestCase("folder\\file.bin", CompressionFormat.Lzma1)]
+        [TestCase("folder\\file.dds", CompressionFormat.None)]
+        [TestCase("folder\\file.rigid_model_v2", CompressionFormat.None)]
+        [TestCase("folder\\file.wsmodel", CompressionFormat.None)]
+        [TestCase("folder\\file.xml", CompressionFormat.None)]
+        [TestCase("folder\\file", CompressionFormat.None)]
+        [TestCase("db\\table", CompressionFormat.None)]
+        [TestCase("text\\file.loc", CompressionFormat.None)]
+        public void GetCompressionFormat_Warhammer2(string fileName, CompressionFormat expectedCompressionFormat)
+        {
+            var gameInformation = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer2);
+
+            Assert.That(FileCompression.GetCompressionFormat(gameInformation, fileName), Is.EqualTo(expectedCompressionFormat));
+        }
+
+        [TestCase(GameTypeEnum.ThronesOfBritannia)]
+        [TestCase(GameTypeEnum.ThreeKingdoms)]
+        [TestCase(GameTypeEnum.Troy)]
+        [TestCase(GameTypeEnum.Pharaoh)]
+        [TestCase(GameTypeEnum.PharaohDynasties)]
+        public void GetCompressionFormat_GamesWithoutCompressedFiles_IsNone(GameTypeEnum game)
+        {
+            var gameInformation = GameInformationDatabase.GetGameById(game);
+
+            foreach (var fileName in new[] { "folder\\file.bin", "folder\\file.dds", "folder\\file.xml", "folder\\file", "db\\table" })
+                Assert.That(FileCompression.GetCompressionFormat(gameInformation, fileName), Is.EqualTo(CompressionFormat.None), fileName);
+        }
     }
 }

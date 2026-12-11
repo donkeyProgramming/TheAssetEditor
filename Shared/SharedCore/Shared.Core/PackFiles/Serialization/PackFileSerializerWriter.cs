@@ -241,17 +241,16 @@ namespace Shared.Core.PackFiles.Serialization
             return fileNamesOffset;
         }
          
-        public static FileCompressionInfo DetermineFileCompression(PackFileVersion outputPackFileVersion, GameInformation currentGameInformation, string fullFileName, CompressionFormat currentFileCompressionFormat)
+        public static FileCompressionInfo DetermineFileCompression(GameInformation currentGameInformation, string fullFileName, CompressionFormat currentFileCompressionFormat)
         {
-            var doesGameSupportCompression = FileCompression.DoesGameSupportCompression(currentGameInformation);
-            var compressIfPossible = doesGameSupportCompression && outputPackFileVersion == PackFileVersion.PFH5;
+            var gameSupportsCompression = currentGameInformation.SupportsCompression();
 
             var targetFileCompressionFormat = FileCompression.GetCompressionFormat(currentGameInformation, fullFileName);
             var isFileCompressed = currentFileCompressionFormat != CompressionFormat.None;
 
             if (isFileCompressed == false)
             {
-                if (compressIfPossible)
+                if (gameSupportsCompression)
                 {
                     // Case 1 - Not a compressed file, going to a packfile/game with compression
                     return new FileCompressionInfo(targetFileCompressionFormat, true);
@@ -264,7 +263,7 @@ namespace Shared.Core.PackFiles.Serialization
             }
             else
             {
-                if (compressIfPossible)
+                if (gameSupportsCompression)
                 {
                     // Case 3 - A compressed file, going to a packfile/game with compression. Same target and source format
                     if (currentFileCompressionFormat == targetFileCompressionFormat)
@@ -291,7 +290,7 @@ namespace Shared.Core.PackFiles.Serialization
                 var packFile = file.Value;
                 var fileCompressionInfo = CanCopyAsIs(packFile.DataSource, container.Header.Version, currentGameInformation)
                     ? new FileCompressionInfo(packFile.DataSource.CompressionFormat, false, CopyAsIs: true)
-                    : DetermineFileCompression(container.Header.Version, currentGameInformation, file.Key, packFile.DataSource.CompressionFormat);
+                    : DetermineFileCompression(currentGameInformation, file.Key, packFile.DataSource.CompressionFormat);
                 filesToWrite.Add(new PackFileWriteInformation(packFile, file.Key, 0, fileCompressionInfo));
             }
 
@@ -314,7 +313,7 @@ namespace Shared.Core.PackFiles.Serialization
             // Stored compressed: the output needs PFH5's per-file compression flag and a format the game reads
             return outputVersion == PackFileVersion.PFH5
                 && packed.CompressionFormat != CompressionFormat.None
-                && gameInformation.CompressionFormats.Contains(packed.CompressionFormat);
+                && gameInformation.GetCompressionFormats().Contains(packed.CompressionFormat);
         }
 
         static void SerializeFileTable(List<PackFileWriteInformation> fileMetaData, PackFileContainer container, BinaryWriter writer)

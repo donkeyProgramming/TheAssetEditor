@@ -65,11 +65,24 @@
         public required GameTypeEnum Type { get; init; }
         public required string DisplayName { get; init; }
         public required PackFileVersion PackFileVersion { get; init; }
-        public List<CompressionFormat> CompressionFormats { get; init; } = [CompressionFormat.None];
+        public CompressionFormat DefaultCompressionFormat { get; init; } = CompressionFormat.None;
+        // How CA compresses certain file types, file types not listed use the default format
+        public Dictionary<CompressionFormat, List<string>> FileTypeCompressionFormats { get; init; } = [];
+        // Only compress tables in WH3 (and newer games?) as compressed tables are bugged in older games
+        public CompressionFormat TablesCompressionFormat { get; init; } = CompressionFormat.None;
         public EncryptionKeystream EncryptionKeystream { get; init; } = EncryptionKeystream.None;
         public WsModelVersion? WsModelVersion { get; init; }
         public GameBnkVersion BankGeneratorVersion { get; init; } = GameBnkVersion.Unsupported;
         public WwiseProjectId WwiseProjectId { get; init; } = WwiseProjectId.Unsupported;
+
+        public List<CompressionFormat> GetCompressionFormats() => FileTypeCompressionFormats.Keys
+            .Append(DefaultCompressionFormat)
+            .Append(TablesCompressionFormat)
+            .Where(compressionFormat => compressionFormat != CompressionFormat.None)
+            .Distinct()
+            .ToList();
+
+        public bool SupportsCompression() => GetCompressionFormats().Count != 0;
     }
 
     public static class GameInformationDatabase
@@ -109,7 +122,7 @@
                 Type = GameTypeEnum.Warhammer2,
                 DisplayName = "Warhammer II",
                 PackFileVersion = PackFileVersion.PFH5,
-                CompressionFormats = [CompressionFormat.Lzma1],
+                FileTypeCompressionFormats = new() { [CompressionFormat.Lzma1] = [".bin"] },
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
                 WsModelVersion = WsModelVersion.Version1,
             };
@@ -127,7 +140,6 @@
                 Type = GameTypeEnum.ThreeKingdoms,
                 DisplayName = "Three Kingdoms",
                 PackFileVersion = PackFileVersion.PFH5,
-                CompressionFormats = [CompressionFormat.Lzma1],
                 WsModelVersion = WsModelVersion.Version1,
             };
 
@@ -136,7 +148,6 @@
                 Type = GameTypeEnum.Troy,
                 DisplayName = "Troy",
                 PackFileVersion = PackFileVersion.PFH5,
-                CompressionFormats = [CompressionFormat.Lzma1],
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
                 WsModelVersion = WsModelVersion.Unknown,
             };
@@ -146,7 +157,49 @@
                 Type = GameTypeEnum.Warhammer3,
                 DisplayName = "Warhammer III",
                 PackFileVersion = PackFileVersion.PFH5,
-                CompressionFormats = [CompressionFormat.Lzma1, CompressionFormat.Lz4, CompressionFormat.Zstd],
+                DefaultCompressionFormat = CompressionFormat.Zstd,
+                FileTypeCompressionFormats = new()
+                {
+                    [CompressionFormat.None] =
+                    [
+                        // In CA packs these files are exclusively in this format
+                        ".bnk",
+                        ".ca_vp8",
+                        ".fxc",
+                        ".hlsl_compiled",
+                        ".log",
+                        ".manifest",
+                        // WEMs sound tinny if compressed
+                        ".wem",
+                        // In CA packs these files are mostly in this format
+                        ".rigid_model_v2",
+                        ".xml",
+                        // Action Events don't play if the DAT file their names are stored in is compressed
+                        ".dat",
+                        // Files without an extension. CA predominantly compress these but we don't
+                        "",
+                        // How RPFM formats these files
+                        ".rpfm_reserved",
+                        // .wav files aren't in CA packs but probably better not to compress them
+                        ".wav",
+                    ],
+                    [CompressionFormat.Lz4] =
+                    [
+                        // In CA packs these files are exclusively in this format
+                        ".animpack",
+                        ".collision",
+                        ".cs2",
+                        ".exr",
+                        ".mvscene",
+                        ".variantmeshdefinition",
+                        ".wsmodel",
+                        ".xt",
+                        // In CA packs these files are mostly in this format
+                        ".material",
+                        ".parsed",
+                    ],
+                },
+                TablesCompressionFormat = CompressionFormat.Zstd,
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
                 WsModelVersion = WsModelVersion.Version3,
                 BankGeneratorVersion = GameBnkVersion.Warhammer3,
@@ -158,7 +211,6 @@
                 Type = GameTypeEnum.Pharaoh,
                 DisplayName = "Pharaoh",
                 PackFileVersion = PackFileVersion.PFH5,
-                CompressionFormats = [CompressionFormat.Lzma1],
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
                 WsModelVersion = WsModelVersion.Unknown,
             };
@@ -168,7 +220,6 @@
                 Type = GameTypeEnum.PharaohDynasties,
                 DisplayName = "Pharaoh Dynasties",
                 PackFileVersion = PackFileVersion.PFH5,
-                CompressionFormats = [CompressionFormat.Lzma1],
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
                 WsModelVersion = WsModelVersion.Unknown,
                 WwiseProjectId = WwiseProjectId.PharaohDynasties,
