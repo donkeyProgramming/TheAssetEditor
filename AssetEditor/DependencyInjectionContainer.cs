@@ -48,8 +48,6 @@ namespace AssetEditor
             serviceCollection.AddTransient<AboutViewModel>();
             serviceCollection.AddScoped<MenuBarViewModel>();
 
-            serviceCollection.AddScoped<MainWindow>();
-
             serviceCollection.AddSingleton<RecentFilesTracker>();
             serviceCollection.AddScoped<PackChangedOnDiskChecker>();
             serviceCollection.AddSingleton<TouchedFilesRecorder>();

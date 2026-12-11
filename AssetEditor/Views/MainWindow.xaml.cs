@@ -5,9 +5,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using AssetEditor.WindowsTitleMenu;
-using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Services;
-using Shared.Core.Settings;
 using Shared.Core.ToolCreation;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.Common;
@@ -19,11 +17,11 @@ namespace AssetEditor.Views
         Point _lastMouseDown;
         IEditorInterface _draggedItem;
 
-        private readonly ApplicationSettingsService _applicationSettingsService;
+        private readonly LocalizationManager _localizationManager;
 
-        public MainWindow(ApplicationSettingsService applicationSettingsService)
+        public MainWindow(LocalizationManager localizationManager)
         {
-            _applicationSettingsService = applicationSettingsService;
+            _localizationManager = localizationManager;
 
             InitializeComponent();
             SourceInitialized += OnSourceInitialized;
@@ -40,9 +38,7 @@ namespace AssetEditor.Views
                     if (e.Key == Key.F)
                     {
                         var packFileBrowserView = FindChild<PackFileBrowserView>(this);
-
-                        if (packFileBrowserView != null) { }
-                            packFileBrowserView.TriggerPreviewKeyDown();
+                        packFileBrowserView?.TriggerPreviewKeyDown();
                     }
                 }
             }
@@ -194,26 +190,12 @@ namespace AssetEditor.Views
         private void MaximizeRestoreButton_ToolTipOpening(object sender, ToolTipEventArgs e)
         {
             var key = WindowState == WindowState.Normal ? "WindowChrome.Maximise" : "WindowChrome.Restore";
-            if (Application.Current is IAssetEditorMain appMain)
-                maximizeRestoreButton.ToolTip = appMain.ServiceProvider.GetRequiredService<LocalizationManager>().Get(key);
+            maximizeRestoreButton.ToolTip = _localizationManager.Get(key);
         }
 
         private void OnCloseButtonClick(object sender, RoutedEventArgs e)
         {
             SystemCommands.CloseWindow(this);
-        }
-
-        private void NewWindowMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            var w = new MainWindow(_applicationSettingsService);
-            w.WindowState = WindowState.Normal;
-            w.WindowStartupLocation = WindowStartupLocation.CenterScreen;
-            w.Show();
-        }
-
-        private void QuitMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            this.Close();
         }
 
         private void Icon_MouseDown(object sender, MouseButtonEventArgs e)
