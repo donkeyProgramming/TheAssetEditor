@@ -21,6 +21,13 @@ namespace GameWorld.Core.Services
         ObservableCollection<AnimationReference> GetAnimationsForSkeleton(string skeletonName);
         AnimationFile? GetSkeletonFileFromName(string skeletonName);
     }
+
+    // The index is kept in plain collections guarded by _threadLock and changed only by the initial load and by one
+    // serial queue of updates, so a Removed and an Added event (MoveFile) can't overtake each other.
+    // An update applies only the differences, so the AnimationReferences of unchanged files, and any selection made
+    // from them, survive a save.
+    // The ObservableCollections handed out are views of that index. They are created on request and only changed on
+    // the UI thread, because WPF controls bind to them.
     public class SkeletonAnimationLookUpHelper : IDisposable, ISkeletonAnimationLookUpHelper
     {
         private readonly ILogger _logger = Logging.Create<SkeletonAnimationLookUpHelper>();
@@ -28,17 +35,25 @@ namespace GameWorld.Core.Services
 
         private readonly IPackFileService _packFileService;
         private readonly IGlobalEventHub _globalEventHub;
+        private readonly System.Windows.Threading.Dispatcher? _uiDispatcher;
         private readonly Task _initialIndexTask;
-        private Task _pendingUpdates = Task.CompletedTask;
+        private Task _pendingUpdates;
         private volatile bool _isDisposed;
 
-        private readonly Dictionary<string, ObservableCollection<AnimationReference>> _skeletonNameToAnimationMap = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, List<AnimationReference>> _skeletonNameToAnimations = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, List<string>> _skeletonNameToSkeletonPaths = new(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<string, string> _animationPathToSkeletonName = new(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<string, AnimationReference> _animationPathToReference = new(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<IPackFileContainer, HashSet<string>> _containerToAnimationPaths = [];
-        private readonly Dictionary<IPackFileContainer, HashSet<string>> _containerToSkeletonPaths = [];
-        private readonly ObservableCollection<string> _skeletonFileNames = [];
+        private readonly Dictionary<IPackFileContainer, ContainerIndex> _containers = [];
+        private readonly List<string> _skeletonFileNames = [];
+
+        class ContainerIndex
+        {
+            public Dictionary<string, (string SkeletonName, AnimationReference Reference)> Animations { get; } = new(StringComparer.OrdinalIgnoreCase);
+            public HashSet<string> SkeletonPaths { get; } = new(StringComparer.OrdinalIgnoreCase);
+        }
+
+        // Views handed out to callers, see the class comment
+        private readonly Dictionary<string, ObservableCollection<AnimationReference>> _animationViews = new(StringComparer.OrdinalIgnoreCase);
+        private ObservableCollection<string>? _skeletonFileNamesView;
 
         // Empty .anim files are skipped separately, see FileDiscovered
         private static readonly HashSet<string> BrokenFiles = new(StringComparer.OrdinalIgnoreCase)
@@ -50,18 +65,23 @@ namespace GameWorld.Core.Services
         {
             _packFileService = packFileService;
             _globalEventHub = globalEventHub;
+            _uiDispatcher = System.Windows.Application.Current?.Dispatcher;
 
-            _globalEventHub.Register<PackFileContainerAddedEvent>(this, x => PackfileContainerRefresh(x.Container));
-            _globalEventHub.Register<PackFileContainerFilesAddedEvent>(this, x => PackfileContainerRefresh(x.Container));
-            _globalEventHub.Register<PackFileContainerFolderRenamedEvent>(this, x => PackfileContainerRefresh(x.Container));
-            _globalEventHub.Register<PackFileContainerReloadedEvent>(this, x => PackfileContainerRefresh(x.Container));
-
-            _globalEventHub.Register<PackFileContainerRemovedEvent>(this, x => PackfileContainerRemove(x.Container));
-            _globalEventHub.Register<PackFileContainerFilesRemovedEvent>(this, x => PackfileContainerRemove(x.Container));
-            _globalEventHub.Register<PackFileContainerFolderRemovedEvent>(this, x => PackfileContainerRemove(x.Container));
-
-            // Initialize in background so startup is not blocked.
+            // Initialize in background so startup is not blocked. Queued updates run after it.
             _initialIndexTask = Task.Run(LoadAllContainersInBackground);
+            _pendingUpdates = _initialIndexTask;
+
+            // Anything that can add, rename or replace animations re-indexes the container. Renames and saves raise FilesUpdated.
+            _globalEventHub.Register<PackFileContainerAddedEvent>(this, x => QueueContainerRefresh(x.Container));
+            _globalEventHub.Register<PackFileContainerFilesAddedEvent>(this, x => QueueContainerRefresh(x.Container));
+            _globalEventHub.Register<PackFileContainerFilesUpdatedEvent>(this, OnFilesUpdated);
+            _globalEventHub.Register<PackFileContainerFolderRenamedEvent>(this, x => QueueContainerRefresh(x.Container));
+            _globalEventHub.Register<PackFileContainerReloadedEvent>(this, x => QueueContainerRefresh(x.Container));
+
+            // Removals drop only what was removed; the rest of the container stays indexed
+            _globalEventHub.Register<PackFileContainerRemovedEvent>(this, x => QueueRemove(x.Container, _ => true));
+            _globalEventHub.Register<PackFileContainerFilesRemovedEvent>(this, OnFilesRemoved);
+            _globalEventHub.Register<PackFileContainerFolderRemovedEvent>(this, OnFolderRemoved);
         }
 
         public void Dispose()
@@ -70,18 +90,64 @@ namespace GameWorld.Core.Services
             _globalEventHub.UnRegister(this);
         }
 
-        void PackfileContainerRefresh(IPackFileContainer packFileContainer)
+        // Takes the container's file list now, on the publishing thread, which is the thread that changes it.
+        // Only reading and parsing the files happens in the background.
+        void QueueContainerRefresh(IPackFileContainer packFileContainer)
         {
-            RunContainerUpdateInBackground(() =>
+            var animationFiles = FindAnimationFiles(packFileContainer);
+            Enqueue(() =>
             {
-                UnloadAnimationFromContainer(packFileContainer);
-                LoadFromPackFileContainer(packFileContainer);
+                var discovered = DiscoverFromPackFileContainer(packFileContainer, animationFiles);
+                ReplaceContainerInIndex(packFileContainer, discovered);
             });
         }
 
-        void PackfileContainerRemove(IPackFileContainer packFileContainer)
+        void OnFilesUpdated(PackFileContainerFilesUpdatedEvent e)
         {
-            RunContainerUpdateInBackground(() => UnloadAnimationFromContainer(packFileContainer));
+            if (e.ChangedFiles.Any(x => x.Name.EndsWith(".anim", StringComparison.OrdinalIgnoreCase)))
+                QueueContainerRefresh(e.Container);
+        }
+
+        // Published before the files are removed, so their paths still resolve
+        void OnFilesRemoved(PackFileContainerFilesRemovedEvent e)
+        {
+            var removedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var allResolved = true;
+            foreach (var file in e.RemovedFiles)
+            {
+                var path = e.Container.GetFullPath(file);
+                if (path == null)
+                    allResolved = false;
+                else
+                    removedPaths.Add(path);
+            }
+
+            QueueRemove(e.Container, removedPaths.Contains);
+            if (allResolved == false)
+                QueueContainerRefresh(e.Container);
+        }
+
+        void OnFolderRemoved(PackFileContainerFolderRemovedEvent e)
+        {
+            if (string.IsNullOrEmpty(e.Folder))
+            {
+                QueueRemove(e.Container, _ => true);
+                return;
+            }
+
+            var prefix = e.Folder.TrimEnd('\\', '/') + "\\";
+            QueueRemove(e.Container, path => path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
+        }
+
+        void QueueRemove(IPackFileContainer packFileContainer, Func<string, bool> isRemoved)
+        {
+            Enqueue(() =>
+            {
+                var viewChanges = new List<Action>();
+                lock (_threadLock)
+                    RemoveFromIndex(packFileContainer, (path, _) => isRemoved(path), isRemoved, viewChanges);
+                ApplyToViews(viewChanges);
+            });
         }
 
         void LoadAllContainersInBackground()
@@ -97,7 +163,8 @@ namespace GameWorld.Core.Services
                 // this load from rethrowing its error
                 try
                 {
-                    LoadFromPackFileContainer(container);
+                    var discovered = DiscoverFromPackFileContainer(container, FindAnimationFiles(container));
+                    ReplaceContainerInIndex(container, discovered);
                 }
                 catch (Exception e)
                 {
@@ -112,32 +179,50 @@ namespace GameWorld.Core.Services
                 containers.Count);
         }
 
-        // Done once the initial load and every container update started so far have finished
+        // Done once the initial load and every container update queued so far have finished
         internal Task WhenUpdatesDone()
         {
             lock (_threadLock)
                 return Task.WhenAll(_initialIndexTask, _pendingUpdates);
         }
 
-        void RunContainerUpdateInBackground(Action action)
+        void Enqueue(Action update)
         {
-            var update = Task.Run(() =>
-            {
-                try
-                {
-                    WaitForInitialLoad();
-                    if (_isDisposed)
-                        return;
-                    action();
-                }
-                catch (Exception e)
-                {
-                    _logger.Here().Error("Skeleton animation lookup update failed\n" + e);
-                }
-            });
-
             lock (_threadLock)
-                _pendingUpdates = Task.WhenAll(_pendingUpdates, update);
+            {
+                _pendingUpdates = _pendingUpdates.ContinueWith(_ =>
+                {
+                    try
+                    {
+                        if (_isDisposed)
+                            return;
+                        update();
+                    }
+                    catch (Exception e)
+                    {
+                        _logger.Here().Error("Skeleton animation lookup update failed\n" + e);
+                    }
+                }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+            }
+        }
+
+        // Runs view changes on the UI thread, in order. Posted, not waited for: the UI thread may itself be waiting
+        // for the initial load. Without a UI thread (tests, tools) they run here.
+        void ApplyToViews(List<Action> viewChanges)
+        {
+            if (viewChanges.Count == 0)
+                return;
+
+            void Apply()
+            {
+                foreach (var change in viewChanges)
+                    change();
+            }
+
+            if (_uiDispatcher == null || _uiDispatcher.CheckAccess())
+                Apply();
+            else if (_uiDispatcher.HasShutdownStarted == false)
+                _uiDispatcher.BeginInvoke(Apply);
         }
 
         void WaitForInitialLoad(string callerName = "Unknown")
@@ -155,21 +240,43 @@ namespace GameWorld.Core.Services
                 callerName);
         }
 
-        void LoadFromPackFileContainer(IPackFileContainer packFileContainer)
+        List<(string FileName, PackFile Pack)> FindAnimationFiles(IPackFileContainer packFileContainer)
         {
-            var discovered = DiscoverFromPackFileContainer(packFileContainer);
+            return PackFileServiceUtility.FindAllWithExtentionIncludePaths(_packFileService, ".anim", packFileContainer);
+        }
 
+        void ReplaceContainerInIndex(IPackFileContainer packFileContainer, (List<string> SkeletonFileNames, Dictionary<string, List<AnimationReference>> AnimationsBySkeletonName) discovered)
+        {
+            var animationSkeletonNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (skeletonName, references) in discovered.AnimationsBySkeletonName)
+            {
+                foreach (var reference in references)
+                    animationSkeletonNames[reference.AnimationFile] = skeletonName;
+            }
+            var discoveredSkeletonPaths = new HashSet<string>(discovered.SkeletonFileNames, StringComparer.OrdinalIgnoreCase);
+
+            var viewChanges = new List<Action>();
             lock (_threadLock)
             {
-                if (_containerToAnimationPaths.ContainsKey(packFileContainer) == false)
-                    _containerToAnimationPaths[packFileContainer] = [];
-                if (_containerToSkeletonPaths.ContainsKey(packFileContainer) == false)
-                    _containerToSkeletonPaths[packFileContainer] = [];
+                RemoveFromIndex(
+                    packFileContainer,
+                    (path, skeletonName) => animationSkeletonNames.TryGetValue(path, out var newName) == false
+                        || string.Equals(newName, skeletonName, StringComparison.OrdinalIgnoreCase) == false,
+                    path => discoveredSkeletonPaths.Contains(path) == false,
+                    viewChanges);
 
+                if (_containers.TryGetValue(packFileContainer, out var container) == false)
+                    _containers[packFileContainer] = container = new ContainerIndex();
+
+                var skeletonView = _skeletonFileNamesView;
                 foreach (var skeletonPath in discovered.SkeletonFileNames)
                 {
+                    if (container.SkeletonPaths.Add(skeletonPath) == false)
+                        continue;
+
                     _skeletonFileNames.Add(skeletonPath);
-                    _containerToSkeletonPaths[packFileContainer].Add(skeletonPath);
+                    if (skeletonView != null)
+                        viewChanges.Add(() => skeletonView.Add(skeletonPath));
 
                     var skeletonLookupName = Path.GetFileNameWithoutExtension(skeletonPath);
                     if (_skeletonNameToSkeletonPaths.ContainsKey(skeletonLookupName) == false)
@@ -177,30 +284,34 @@ namespace GameWorld.Core.Services
                     _skeletonNameToSkeletonPaths[skeletonLookupName].Add(skeletonPath);
                 }
 
-                foreach (var animation in discovered.AnimationsBySkeletonName)
+                foreach (var (skeletonName, references) in discovered.AnimationsBySkeletonName)
                 {
-                    if (_skeletonNameToAnimationMap.ContainsKey(animation.Key) == false)
-                        _skeletonNameToAnimationMap[animation.Key] = [];
+                    if (_skeletonNameToAnimations.ContainsKey(skeletonName) == false)
+                        _skeletonNameToAnimations[skeletonName] = [];
+                    _animationViews.TryGetValue(skeletonName, out var animationView);
 
-                    foreach (var animationReference in animation.Value)
+                    foreach (var reference in references)
                     {
-                        _skeletonNameToAnimationMap[animation.Key].Add(animationReference);
-                        _containerToAnimationPaths[packFileContainer].Add(animationReference.AnimationFile);
-                        _animationPathToSkeletonName[animationReference.AnimationFile] = animation.Key;
-                        _animationPathToReference[animationReference.AnimationFile] = animationReference;
+                        if (container.Animations.TryAdd(reference.AnimationFile, (skeletonName, reference)) == false)
+                            continue;
+
+                        _skeletonNameToAnimations[skeletonName].Add(reference);
+                        if (animationView != null)
+                            viewChanges.Add(() => animationView.Add(reference));
                     }
                 }
             }
+
+            ApplyToViews(viewChanges);
         }
 
-        (List<string> SkeletonFileNames, Dictionary<string, List<AnimationReference>> AnimationsBySkeletonName) DiscoverFromPackFileContainer(IPackFileContainer packFileContainer)
+        (List<string> SkeletonFileNames, Dictionary<string, List<AnimationReference>> AnimationsBySkeletonName) DiscoverFromPackFileContainer(IPackFileContainer packFileContainer, List<(string FileName, PackFile Pack)> allAnimations)
         {
             var stopwatch = Stopwatch.StartNew();
             var skeletonFileNameList = new ConcurrentBag<string>();
             var animationList = new ConcurrentDictionary<string, ConcurrentBag<AnimationReference>>(StringComparer.OrdinalIgnoreCase);
             var emptyFiles = new ConcurrentBag<string>();
 
-            var allAnimations = PackFileServiceUtility.FindAllWithExtentionIncludePaths(_packFileService, ".anim", packFileContainer);
 
             // Split animations in to two categories.
             // One for packfiles which are saved to disk, and one for in memory. 
@@ -299,72 +410,82 @@ namespace GameWorld.Core.Services
             }
         }
 
-        void UnloadAnimationFromContainer(IPackFileContainer packFileContainer)
+        // Call with _threadLock held. isAnimationRemoved gets the animation's path and skeleton name.
+        void RemoveFromIndex(IPackFileContainer packFileContainer, Func<string, string, bool> isAnimationRemoved, Func<string, bool> isSkeletonRemoved, List<Action> viewChanges)
         {
-            lock (_threadLock)
+            if (_containers.TryGetValue(packFileContainer, out var container) == false)
+                return;
+
+            var removedAnimations = container.Animations.Where(x => isAnimationRemoved(x.Key, x.Value.SkeletonName)).ToList();
+            foreach (var skeletonGroup in removedAnimations.GroupBy(x => x.Value.SkeletonName, x => x.Value.Reference, StringComparer.OrdinalIgnoreCase))
             {
-                if (_containerToAnimationPaths.TryGetValue(packFileContainer, out var animationPaths))
+                // All of a skeleton's references at once: unloading the game packs removes tens of thousands
+                var references = skeletonGroup.ToHashSet();
+                if (_skeletonNameToAnimations.TryGetValue(skeletonGroup.Key, out var entries))
+                    entries.RemoveAll(references.Contains);
+                if (_animationViews.TryGetValue(skeletonGroup.Key, out var animationView))
                 {
-                    foreach (var animationPath in animationPaths)
-                    {
-                        if (_animationPathToSkeletonName.TryGetValue(animationPath, out var skeletonName)
-                            && _skeletonNameToAnimationMap.TryGetValue(skeletonName, out var entries)
-                            && _animationPathToReference.TryGetValue(animationPath, out var reference))
-                        {
-                            entries.Remove(reference);
-                        }
-
-                        _animationPathToSkeletonName.Remove(animationPath);
-                        _animationPathToReference.Remove(animationPath);
-                    }
-
-                    _containerToAnimationPaths.Remove(packFileContainer);
-                }
-
-                if (_containerToSkeletonPaths.TryGetValue(packFileContainer, out var skeletonPaths))
-                {
-                    foreach (var skeletonPath in skeletonPaths)
-                    {
-                        _skeletonFileNames.Remove(skeletonPath);
-
-                        var skeletonLookupName = Path.GetFileNameWithoutExtension(skeletonPath);
-                        if (_skeletonNameToSkeletonPaths.TryGetValue(skeletonLookupName, out var mappedPaths))
-                        {
-                            mappedPaths.RemoveAll(x => string.Equals(x, skeletonPath, StringComparison.OrdinalIgnoreCase));
-                            if (mappedPaths.Count == 0)
-                                _skeletonNameToSkeletonPaths.Remove(skeletonLookupName);
-                        }
-                    }
-
-                    _containerToSkeletonPaths.Remove(packFileContainer);
+                    foreach (var reference in references)
+                        viewChanges.Add(() => animationView.Remove(reference));
                 }
             }
+            foreach (var animation in removedAnimations)
+                container.Animations.Remove(animation.Key);
+
+            var skeletonView = _skeletonFileNamesView;
+            foreach (var skeletonPath in container.SkeletonPaths.Where(isSkeletonRemoved).ToList())
+            {
+                // Once, not all: another pack can have the same path
+                _skeletonFileNames.Remove(skeletonPath);
+                if (skeletonView != null)
+                    viewChanges.Add(() => skeletonView.Remove(skeletonPath));
+
+                var skeletonLookupName = Path.GetFileNameWithoutExtension(skeletonPath);
+                if (_skeletonNameToSkeletonPaths.TryGetValue(skeletonLookupName, out var mappedPaths))
+                {
+                    mappedPaths.Remove(skeletonPath);
+                    if (mappedPaths.Count == 0)
+                        _skeletonNameToSkeletonPaths.Remove(skeletonLookupName);
+                }
+
+                container.SkeletonPaths.Remove(skeletonPath);
+            }
+
+            if (container.Animations.Count == 0 && container.SkeletonPaths.Count == 0)
+                _containers.Remove(packFileContainer);
         }
 
         public ObservableCollection<AnimationReference> GetAnimationsForSkeleton(string skeletonName)
         {
             lock (_threadLock)
             {
-                if (_skeletonNameToAnimationMap.TryGetValue(skeletonName, out var existingAnimations))
-                    return existingAnimations;
+                if (_skeletonNameToAnimations.ContainsKey(skeletonName))
+                    return GetOrCreateAnimationView(skeletonName);
             }
 
             WaitForInitialLoad(nameof(GetAnimationsForSkeleton));
 
             lock (_threadLock)
-            {
-                if (_skeletonNameToAnimationMap.TryGetValue(skeletonName, out var loadedAnimations))
-                    return loadedAnimations;
+                return GetOrCreateAnimationView(skeletonName);
+        }
 
-                _skeletonNameToAnimationMap[skeletonName] = [];
-                return _skeletonNameToAnimationMap[skeletonName];
-            }
+        // Call with _threadLock held. A view made now already holds every change made to the index so far; later
+        // changes reach it through ApplyToViews.
+        ObservableCollection<AnimationReference> GetOrCreateAnimationView(string skeletonName)
+        {
+            if (_animationViews.TryGetValue(skeletonName, out var view))
+                return view;
+
+            view = _skeletonNameToAnimations.TryGetValue(skeletonName, out var animations) ? new(animations) : [];
+            _animationViews[skeletonName] = view;
+            return view;
         }
 
         public ObservableCollection<string> GetAllSkeletonFileNames()
         {
             WaitForInitialLoad(nameof(GetAllSkeletonFileNames));
-            return _skeletonFileNames;
+            lock (_threadLock)
+                return _skeletonFileNamesView ??= new ObservableCollection<string>(_skeletonFileNames);
         }
 
         public AnimationFile? GetSkeletonFileFromName(string skeletonName)
@@ -406,15 +527,12 @@ namespace GameWorld.Core.Services
             lock (_threadLock)
             {
                 var fullPath = _packFileService.GetFullPath(animation);
-                if (_animationPathToReference.TryGetValue(fullPath, out var existingReference))
-                    return existingReference;
-
-                var f = _packFileService.FindFile(fullPath);
-                if (f != null)
+                var container = _packFileService.GetPackFileContainer(animation);
+                if (container != null)
                 {
-                    var pf = _packFileService.GetPackFileContainer(animation);
-                    if (pf != null)
-                        return new AnimationReference(fullPath, pf);
+                    if (_containers.TryGetValue(container, out var containerIndex) && containerIndex.Animations.TryGetValue(fullPath, out var indexed))
+                        return indexed.Reference;
+                    return new AnimationReference(fullPath, container);
                 }
                 return null;
             }
