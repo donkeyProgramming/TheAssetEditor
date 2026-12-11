@@ -229,6 +229,7 @@
   "MainWindow.StatusBar.NoBackup": " — no backup",
   "MainWindow.NoEditorForFileTitle": "Can't open file",
   "MainWindow.NoEditorForFile": "No editor can open {0}",
+  "Viewport.AnimationFailed": "The animation could not be played and was stopped.",
   "Viewport.RenderingStopped": "Drawing stopped after an error. Click to try again.",
 
   "Dialog.TextInput.Title": "TextInputWindow",

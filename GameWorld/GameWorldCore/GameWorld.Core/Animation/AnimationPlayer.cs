@@ -4,7 +4,6 @@ using Shared.Core.Misc;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows;
 
 namespace GameWorld.Core.Animation
 {
@@ -55,6 +54,8 @@ namespace GameWorld.Core.Animation
     public delegate void FrameChanged(int currentFrame);
     public class AnimationPlayer
     {
+        private static readonly ILogger _logger = Logging.Create<AnimationPlayer>();
+
         public event FrameChanged OnFrameChanged;
 
         GameSkeleton _skeleton;
@@ -68,6 +69,9 @@ namespace GameWorld.Core.Animation
         public bool IsEnabled { get; set; } = false;
         public bool LoopAnimation { get; set; } = true;
         public bool MarkedForRemoval { get; set; } = false;
+
+        private Exception? _playbackError;
+        private bool _hasPlaybackFailed;
 
         public List<IAnimationChangeRule> AnimationRules { get; set; } = new List<IAnimationChangeRule>();
 
@@ -117,10 +121,18 @@ namespace GameWorld.Core.Animation
             _skeleton = skeleton;
             _animationClip = animation;
             _timeSinceStart = new TimeSpanExtension();
+            _hasPlaybackFailed = false;
             Refresh();
         }
 
-
+        /// <summary>The error that stopped the animation, once per animation; null when there is none. The animation is
+        /// sampled while a frame is drawn, so the owner asks for it and shows it afterwards.</summary>
+        public Exception? TakePlaybackError()
+        {
+            var error = _playbackError;
+            _playbackError = null;
+            return error;
+        }
 
         public void Update(GameTime gameTime)
         {
@@ -156,7 +168,6 @@ namespace GameWorld.Core.Animation
                     _currentAnimFrame = null;
                     return;
                 }
-                //Fix this so if crash no break
                 float sampleT = 0;
                 var animationLengthUs = GetAnimationLengthUs();
                 if (animationLengthUs != 0)
@@ -164,10 +175,19 @@ namespace GameWorld.Core.Animation
                 _currentAnimFrame = AnimationSampler.Sample(sampleT, _skeleton, _animationClip, AnimationRules, !IsPlaying);
                 _skeleton?.Update();
             }
-            catch
+            catch (Exception e)
             {
-                MessageBox.Show("Error playing animation");
-                SetAnimation(null, _skeleton);
+                // Drop the animation first, or the next frame fails the same way
+                _animationClip = null;
+                AnimationRules.Clear();
+                _timeSinceStart = new TimeSpanExtension();
+                _currentAnimFrame = null;
+                if (_hasPlaybackFailed)
+                    return;
+
+                _hasPlaybackFailed = true;
+                _playbackError = e;
+                _logger.Here().Error(e, $"Playing an animation on skeleton '{_skeleton?.SkeletonName}' failed");
             }
         }
 
