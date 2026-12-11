@@ -244,17 +244,25 @@ with a separator between groups. Where they go depends on the menu:
 ### Settings
 
 ```csharp
-registrar.AddSettings<HelloSettings>();   // then inject HelloSettings where you need it
+registrar.AddSettings<HelloSettings>();                      // then inject HelloSettings where you need it
+registrar.AddSettings<HelloSettings, HelloSettingsView>();   // the same, with a page in Settings > Plugin settings
 ```
 
 - One settings class per plugin, with a parameterless constructor. AE stores it as JSON in the user's
-  `ApplicationSettings.json`, under `Plugins.<plugin id>`.
-- Inject the class to read or change it, and call `ApplicationSettingsService.Save()` to write it to disk.
+  `ApplicationSettings.json`, under `Plugins.<plugin id>`. Public properties with a getter and a setter are stored.
+- Inject the class to read or change it, and call `ApplicationSettingsService.Save()` to write it to disk. Every
+  service gets the same object.
 - If the stored settings can't be read, you get the defaults, and the stored copy is left as it is.
-- The Settings window has no page for plugin settings yet, so give the user another way to change them, such as a
-  panel in your editor.
 - To take over a setting that used to be in core's `ApplicationSettings`, implement `IMigratesRetiredSettings`.
   `KitbashSettings` is the example.
+
+**A settings page.** With a view type, the Settings window gets a Plugin settings tab, which lists every plugin that
+has a page, by name. The view is a WPF control with a parameterless constructor; AE creates it the first time the
+user selects the page. Its `DataContext` is a copy of the settings, so bind to the settings class's properties.
+Save in the Settings window copies the values into the live settings object and writes them to disk; closing the
+window without saving drops the copy. A copy the user didn't change isn't applied, so settings that couldn't be read
+stay on disk as they are. If the view's constructor throws, the page shows the error instead. Settings > Plugins
+lists the page under where to find the plugin. `HelloSettingsView` in the sample is a minimal page.
 
 ### Startup tasks
 
@@ -277,11 +285,108 @@ public void Register(PackFileContextMenuRegistry registry) =>
     registry.RegisterPackFileContextMenuItem<RmvToTextCommand>(ContextMenuType.MainApplication, path: "Reports", priority: 50, ContextMenuCluster.Reports);
 ```
 
+### Importers and exporters
+
+The Import and Export windows, opened from the pack tree's context menu, list every `IImporterViewModel` and
+`IExporterViewModel` registered in DI, from any plugin. Both interfaces are in `Editors.Shared.Core.ImportExport`, so
+reference Editors.Shared.Core. Register them in `ConfigureServices`:
+
+```csharp
+services.AddTransient<IExporterViewModel, DdsToPngExporterViewModel>();
+services.AddTransient<IImporterViewModel, PngToDdsImporterViewModel>();
+```
+
+- An exporter turns a pack file into a file on disk. `CanExportFile` returns `NotSupported` to stay out of the list
+  for a file, and `HighPriority` to be the one selected when the window opens. `Initialize` gets the file before the window shows the exporter's settings, and `Execute` writes the
+  output. An exporter that also implements `IViewProvider<TView>` (Shared.Ui) shows that view as its settings.
+- An importer turns a file on disk into pack files. `InputExtensions` fill the file picker's filter, and the
+  window lists the importers whose `CanImportFile` isn't `NotSupported` for the picked file (`HighPriority` selects
+  it when the window opens). `Execute` runs on a background thread and returns an `ImportResult`. Report progress through the
+  `IProgress<TaskProgress>` it's given, and set `SupportsCancellation` if it watches the token.
+- The Texture and glTF import and export plugins are the examples.
+
 ### Dev configs
 
 An `IDeveloperConfiguration` opens files and changes settings at startup, to speed up debugging. Register yours with
 `RegisterAllAsInterface<IDeveloperConfiguration>(services, ServiceLifetime.Transient)` and start AE with
 `-devcfg <ClassName>`. While a dev config is active, AE doesn't save settings changes.
+
+## Using AE's services
+
+Inject these into your view models, commands and services. All are in Shared.Core unless noted.
+
+| Service | Use it to |
+|---|---|
+| `IPackFileService` | Find files (`FindFile`, `FindAllWithExtention`), read the loaded packs, and add, save, move, rename or delete files in them |
+| `IFileSaveService` | Save bytes to the editable pack, asking where when needed (`Save`, `SaveAs`, `SaveOpenFile`) |
+| `IStandardDialogs` | Show message boxes, the system file and folder dialogs, a text-input dialog and the exception window |
+| `IUiCommandFactory` | Create commands, such as `OpenEditorCommand` |
+| `ILongRunningTaskRunner` | Run long work behind a progress window. See [Long work](#long-work) |
+| `IEventHub`, `IGlobalEventHub` | Hear about changes. See [Events](#events) |
+| `LocalizationManager` | Get text by language key (`Get`) |
+| `ApplicationSettingsService` | Read core settings, such as the game's folder, and save settings |
+
+For logging, create a logger with `Logging.Create<T>()` and write with `_logger.Here().Information(...)`. AE's log
+and the exception report include it.
+
+### Events
+
+AE publishes an event when something changes, so editors don't need to poll. Subscribe with
+`Register<TEvent>(this, handler)` and stop with `UnRegister(this)`.
+
+- **`IEventHub`** is scoped: each editor tab has its own, and AE drops its subscribers when the tab closes. Use it in
+  anything that belongs to an editor. `Publish` reaches only that tab; `PublishGlobalEvent` reaches every hub.
+- **`IGlobalEventHub`** is for singletons. A subscriber stays registered, and stays alive, until it calls
+  `UnRegister`.
+- The pack events are in `Shared.Core.PackFiles.Events`: a pack added, removed or reloaded, the editable pack
+  changed, files added, updated, removed or renamed, folders removed or renamed, a pack saved, and files changed on
+  disk. `EditorFilesOpenedEvent` (in `Shared.Core.ToolCreation`) says an editor opened files.
+- If a handler throws, AE logs the exception and goes on to the next handler. The publisher never sees it. The
+  exception is an `IQuestionEvent` such as `BeforePackFileContainerRemovedEvent`, which asks subscribers before
+  something happens: a handler that throws stops it.
+- Your own events are plain records. To talk to another plugin through events, put the record in Shared.Core, as
+  [Using another plugin's code](#using-another-plugins-code) describes for interfaces.
+
+### Long work
+
+`ILongRunningTaskRunner` runs work on a background thread behind a modal progress window, with a progress bar
+and a Cancel button. Call it from the UI thread:
+
+```csharp
+var containers = _packFileService.GetAllPackfileContainers();   // read on the UI thread
+
+var result = await _taskRunner.RunAsync(_localization.Get("Hello.CountFiles.Title"), (progress, token) =>
+{
+    // On a thread-pool thread
+    var count = 0;
+    for (var i = 0; i < containers.Count; i++)
+    {
+        token.ThrowIfCancellationRequested();
+        progress.Report(new TaskProgress(_localization.Get("Hello.CountFiles.Status"), containers[i].Name, i, containers.Count));
+        count += containers[i].GetAllFiles().Count;
+    }
+    return Task.FromResult(count);
+});
+
+if (result.Status == TaskRunStatus.Failed)
+    _standardDialogs.ShowExceptionWindow(result.Exception!);
+```
+
+- `TaskProgress(Status, Detail, Completed, Total)`: a `Total` of 0 or less shows a bar with no known length.
+  Report as often as you like, from any thread; the window shows the latest report every 100 ms.
+  `TaskProgress.IsReportStep` limits a loop to about a hundred reports.
+- The work runs on a thread-pool thread, so it mustn't touch WPF objects. `Dispatcher.Invoke` from the work is
+  fine. Work that isn't asynchronous returns `Task.FromResult(value)`.
+- The result's `Status` is `Completed`, `Cancelled` or `Failed`. `Value` is set only when the work completed.
+- Cancel, Escape and closing the window only signal the token. The result is `Cancelled` only if the work then
+  throws `OperationCanceledException`; work that returns normally is `Completed`, so it can report what it did
+  before the user cancelled. Pass `canCancel: false` to hide the Cancel button.
+- The runner never throws the work's exception and never shows it. A failure comes back as `Failed` with its
+  `Exception`; decide what the user sees.
+- `IAeCommand.Execute` isn't asynchronous. The sample's `HelloCountFilesCommand` has an `ExecuteAsync` for tests
+  and an `async void Execute` that awaits it.
+- In tests, `runner.TaskRunner` runs the work inline and records each run's title, progress reports and result.
+  Set `CancelAfterReports` to press Cancel after that many reports.
 
 ## Strings
 
@@ -376,6 +481,10 @@ reads it before loading any of the plugin's code.
 - A plugin that depends on one that failed, is missing or is turned off isn't loaded.
 - Exceptions from viewport navigation callbacks are logged and isolated to that viewport, which falls back to
   native navigation. Other exceptions during plugin use can appear in AE's exception window.
+- The exception window and its copied report name the plugins whose code is in the stack trace, the current
+  editor's plugin, and every loaded plugin that doesn't come with AE, with their versions and folders. A plugin
+  owns its plugin class's assembly and every assembly loaded from its folder. When a folder plugin is in the stack
+  trace, the error text starts with "In plugin: <name> <version>", so users know to report it to you.
 - Turning a plugin on or off takes effect the next time AE starts.
 
 ## Versions and compatibility
@@ -398,11 +507,6 @@ For AE's maintainers:
    This also shows whether the workflows that plugin authors use still work.
 3. Tell plugin authors that the release is out, and which changes to Shared.*, GameWorld.Core and Editors.Shared.Core are
    likely to break plugins. The same workflow in their own repos shows whether their plugin still builds.
-
-## Not built yet
-
-- A page in the Settings window for plugin settings.
-- The plugin's name and version in the exception report.
 
 ## How built-in plugins are built
 
