@@ -52,14 +52,21 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.Utility
             if (string.Equals(newFullPath, packFileService.GetFullPath(draggedFile, container), StringComparison.OrdinalIgnoreCase))
                 return false;
 
-            if (container.FindFile(newFullPath) is { } existing)
+            // A folder of that name can't be replaced; a file can, if the user says so
+            var replace = false;
+            if (container.FindFile(newFullPath) != null)
             {
                 if (mayReplace(container, newFullPath) == false)
                     return false;
-                packFileService.DeleteFile(container, existing);
+                replace = true;
+            }
+            else if (packFileService.IsPathTaken(container, newFullPath))
+            {
+                return false;
             }
 
-            packFileService.MoveFile(container, draggedFile, dropPath);
+            // Replaced in the same step as the move, so a move that fails leaves the file that was there
+            packFileService.MoveFile(container, draggedFile, dropPath, replaceFile: replace);
 
             return true;
         }

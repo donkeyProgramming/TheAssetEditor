@@ -506,6 +506,9 @@ namespace Editors.CscEditor.ViewModels
         /// gesture). A scene that can't be written is still marked changed, without a step.</summary>
         void RecordEdit()
         {
+            // Undo/redo rebuilding the view from a snapshot; its field writes are not edits
+            if (_document.IsApplyingSnapshot)
+                return;
             _document.RecordChange();
             RefreshElementTimeline();
         }

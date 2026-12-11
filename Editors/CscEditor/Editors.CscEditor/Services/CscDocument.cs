@@ -61,6 +61,9 @@ namespace Editors.CscEditor.Services
             _history.InitializeLoadedDocument(bytes);
         }
 
+        /// <summary>Undo or redo is putting a recorded scene back; the edits the view makes meanwhile are not changes.</summary>
+        public bool IsApplyingSnapshot => _applyingSnapshot;
+
         /// <summary>Records the change just made as one undo step, or folds it into the active gesture.</summary>
         public void RecordChange()
         {

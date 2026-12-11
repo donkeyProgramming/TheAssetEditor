@@ -285,7 +285,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             return string.IsNullOrWhiteSpace(pathByReference) ? null : pathByReference;
         }
 
-        public virtual void MoveFile(PackFile file, string newFolderPath)
+        public virtual void MoveFile(PackFile file, string newFolderPath, bool replace = false)
         {
             var newFullPath = BuildPackPath(newFolderPath, file.Name);
             var key = FileList.FirstOrDefault(x => x.Value == file).Key;

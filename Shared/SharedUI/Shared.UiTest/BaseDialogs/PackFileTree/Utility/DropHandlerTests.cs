@@ -100,5 +100,20 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.Utility
             Assert.That(container.FindFile(@"foldera\file.txt"), mayReplace ? Is.Null : Is.SameAs(dragged));
             Assert.That(PackFileBrowserViewModelTestHelper.GetFromPath(root, "folderb")!.Children, Has.Count.EqualTo(1));
         }
+
+        [Test]
+        public void DroppingAFileNamedLikeAFolderThere_IsRefused()
+        {
+            var container = AddPackFiles(false, "myPack", @"c:\myPack.pack", @"foldera\textures", @"folderb\textures\a.dds");
+            var root = PackFileBrowser().Files[0];
+            var dragged = container.FindFile(@"foldera\textures");
+
+            var result = DropHandler.Drop(
+                PackFileBrowserViewModelTestHelper.GetFromPath(root, @"foldera\textures")!,
+                PackFileBrowserViewModelTestHelper.GetFromPath(root, "folderb")!, _packFileService, (_, _) => true);
+
+            Assert.That(result, Is.False);
+            Assert.That(container.FindFile(@"foldera\textures"), Is.SameAs(dragged));
+        }
     }
 }

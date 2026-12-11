@@ -15,7 +15,8 @@ namespace Shared.Core.PackFiles.Models
         PackFile? DeleteFile(PackFile file);
         // The files that were in it
         List<PackFile> DeleteFolder(string folder);
-        void MoveFile(PackFile file, string newFolderPath);
+        // replace: a file already at the new path is replaced in the same step
+        void MoveFile(PackFile file, string newFolderPath, bool replace = false);
         string RenameDirectory(string currentNodeName, string newName);
         void RenameFile(PackFile file, string newName);
         void SaveFileData(PackFile file, byte[] data);
