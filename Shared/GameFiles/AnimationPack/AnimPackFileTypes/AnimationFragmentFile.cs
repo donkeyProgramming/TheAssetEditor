@@ -3,7 +3,6 @@ using System.Diagnostics;
 using Shared.ByteParsing;
 using Shared.Core.Games;
 using Shared.Core.Misc;
-using Shared.GameFormats.DB;
 
 namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes
 {

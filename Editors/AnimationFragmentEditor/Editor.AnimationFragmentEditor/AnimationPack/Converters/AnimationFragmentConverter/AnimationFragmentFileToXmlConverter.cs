@@ -4,7 +4,6 @@ using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
-using Shared.GameFormats.DB;
 
 namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFragmentConverter
 {
