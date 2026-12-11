@@ -17,6 +17,7 @@ namespace Test.Editors.Shared.Core
         AssetEditorTestRunner _runner = null!;
         EditorManager _editors = null!;
         IScopeRepository _scopes = null!;
+        IPackFileContainer _mod = null!;
 
         [TearDown]
         public void DisposeRunner() => _runner.Dispose();
@@ -30,8 +31,8 @@ namespace Test.Editors.Shared.Core
             _editors = (EditorManager)_runner.ServiceProvider.GetRequiredService<IEditorManager>();
             _scopes = _runner.ServiceProvider.GetRequiredService<IScopeRepository>();
 
-            var container = _runner.CreateEmptyPackFile("mod", false);
-            _runner.PackFileService.AddFilesToPack(container, [
+            _mod = _runner.CreateEmptyPackFile("mod", false);
+            _runner.PackFileService.AddFilesToPack(_mod, [
                 new NewPackFileEntry("db", new PackFile("a.xml", Source("<a/>"))),
                 new NewPackFileEntry("db", new PackFile("good.probe", Source("fine"))),
                 new NewPackFileEntry("db", new PackFile("broken.probe", Source(ProbeEditor.Broken)))]);
@@ -77,6 +78,44 @@ namespace Test.Editors.Shared.Core
             Assert.That(_editors.CurrentEditorsList, Has.Count.EqualTo(2));
             Assert.That(_editors.SelectedEditorIndex, Is.EqualTo(0));
         }
+
+        [Test]
+        public void ClosingATab_ClosesTheEditorBeforeDisposingItsScope()
+        {
+            var editor = _editors.CreateFromFile(File(@"db\good.probe"), null);
+
+            _editors.CloseTool(editor);
+
+            Assert.That(ProbeEditor.Log, Is.EqualTo(new[] { "created", "close", "dispose" }));
+            Assert.That(_scopes.GetEditorHandles(), Does.Not.Contain(editor));
+        }
+
+        [Test]
+        public void ClosingThePackOfAnOpenFile_ClosesTheEditorBeforeDisposingItsScope()
+        {
+            _editors.AskToCloseOpenFiles = _ => true;
+            _editors.CreateFromFile(File(@"db\good.probe"), null);
+
+            _runner.PackFileService.UnloadPackContainer(_mod);
+
+            Assert.That(_editors.CurrentEditorsList, Is.Empty);
+            Assert.That(ProbeEditor.Log, Is.EqualTo(new[] { "created", "close", "dispose" }));
+        }
+
+        [Test]
+        public void AnEditorThatFailsToClose_IsStillDisposed_AndTheOthersStillClose()
+        {
+            _editors.AskToCloseOpenFiles = _ => true;
+            var failing = (ProbeEditor)_editors.CreateFromFile(File(@"db\good.probe"), null);
+            failing.FailToClose = true;
+            var text = _editors.CreateFromFile(File(@"db\a.xml"), SharedEditorsPlugin.TextEditor);
+
+            _runner.PackFileService.UnloadPackContainer(_mod);
+
+            Assert.That(failing.IsDisposed, Is.True);
+            Assert.That(_editors.CurrentEditorsList, Is.Empty);
+            Assert.That(_scopes.GetEditorHandles(), Does.Not.Contain(failing).And.Not.Contain(text));
+        }
     }
 
     // An editor for .probe files (and .xml when asked for by id) that records its lifecycle
@@ -99,7 +138,14 @@ namespace Test.Editors.Shared.Core
         }
 
         public bool IsDisposed { get; private set; }
-        public void Close() => Log.Add(IsDisposed ? "close after dispose" : "close");
+        public bool FailToClose { get; set; }
+        public void Close()
+        {
+            Log.Add(IsDisposed ? "close after dispose" : "close");
+            if (FailToClose)
+                throw new InvalidOperationException("Failed to close");
+        }
+
         public void Dispose()
         {
             Log.Add("dispose");

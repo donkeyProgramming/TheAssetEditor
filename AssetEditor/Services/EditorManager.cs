@@ -156,13 +156,7 @@ namespace AssetEditor.Services
                 Title = editorViewModel.DisplayName
             };
 
-            newWindow.Closed += (s, args) =>
-            {
-                _logger.Here().Information($"Editor destroyed: '{editorViewModel.DisplayName}' ({editorViewModel.GetType().Name})");
-                _editorDatabase.DestroyEditor(editorViewModel);
-                editorViewModel.Close();
-                _globalEventHub.UnRegister(editorViewModel);
-            };
+            newWindow.Closed += (s, args) => DestroyEditor(editorViewModel);
 
             return newWindow;
         }
@@ -199,11 +193,8 @@ namespace AssetEditor.Services
             foreach (var editor in openFiles)
             {
                 CurrentEditorsList.Remove(editor);
-                _editorDatabase.DestroyEditor(editor);
-                editor.Close();
-                _globalEventHub.UnRegister(editor);
+                DestroyEditor(editor);
             }
-            ForgetClosedFiles();
         }
 
         // --- Files changed by another program ---
@@ -334,19 +325,31 @@ namespace AssetEditor.Services
             }
         }
 
+        // The one teardown of an editor, in tabs or windows: Close() while its scope is still alive, then unregister it
+        // from the global hub, then dispose the scope, which disposes the editor and everything scoped with it. Each
+        // step runs even if an earlier one throws, so one failing editor doesn't stop the rest from closing.
         private void DestroyEditor(IEditorInterface editor)
         {
             _logger.Here().Information($"Editor destroyed: '{editor.DisplayName}' ({editor.GetType().Name})");
+            try
+            {
+                editor.Close();
+            }
+            catch (Exception e)
+            {
+                _logger.Here().Error(e, $"Error closing editor {editor.DisplayName}");
+            }
+
+            _globalEventHub.UnRegister(editor);
+
             try
             {
                 _editorDatabase.DestroyEditor(editor);
             }
             catch (Exception e)
             {
-                _logger.Here().Error($"Error destroying editor {editor.DisplayName}: {e.Message}");
+                _logger.Here().Error(e, $"Error destroying editor {editor.DisplayName}");
             }
-            editor.Close();
-            _globalEventHub.UnRegister(editor);
             ForgetClosedFiles();
         }
 
@@ -379,18 +382,7 @@ namespace AssetEditor.Services
             }
 
             CurrentEditorsList.Remove(tool);
-            _logger.Here().Information($"Editor destroyed: '{tool.DisplayName}' ({tool.GetType().Name})");
-            try
-            {
-                _editorDatabase.DestroyEditor(tool);
-            }
-            catch (Exception e)
-            {
-                _logger.Here().Error($"Error destroying editor {tool.DisplayName}: {e.Message}");
-            }
-            tool.Close();
-            _globalEventHub.UnRegister(tool);
-            ForgetClosedFiles();
+            DestroyEditor(tool);
         }
 
         public void CloseOtherTools(IEditorInterface tool)

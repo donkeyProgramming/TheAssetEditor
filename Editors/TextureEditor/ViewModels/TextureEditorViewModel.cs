@@ -61,7 +61,8 @@ namespace Editors.TextureEditor.ViewModels
 
         public void ShowTextureDetailsInfo() => ViewModel.ShowTextureDetailsInfo();
 
-        public void Close() => Dispose();
+        // The scope disposes this editor straight after
+        public void Close() { }
 
         public void Dispose()
         {
