@@ -39,7 +39,7 @@ namespace Test.TestingUtility.Shared
 
         public static IAnimationBinGenericFormat Set(IPackFileService pfs, string name) =>
             PackFileServiceUtility.GetAllAnimPacks(pfs)
-                .SelectMany(x => AnimationPackSerializer.Load(x, pfs).GetGenericAnimationSets())
+                .SelectMany(x => AnimationPackSerializer.Load(x.DataSource.ReadDataAsChunk(), pfs.GetFullPath(x)).GetGenericAnimationSets())
                 .First(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
 
         public static GameSkeleton Skeleton(IPackFileService pfs, string path) => new(AnimationFile.Create(pfs.FindFile(path)!), null);

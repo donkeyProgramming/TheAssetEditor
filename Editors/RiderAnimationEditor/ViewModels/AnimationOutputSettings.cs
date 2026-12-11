@@ -37,7 +37,7 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
             var animFile = clip.ConvertToFileFormat(skeleton);
             var format = SelectedAnimationOutputFormat.Value;
             if (format != 7)
-                animFile.ConvertToVersion(format, skeletonLookUp.GetSkeletonFileFromName(animFile.Header.SkeletonName), pfs);
+                animFile.ConvertToVersion(format, skeletonLookUp.GetSkeletonFileFromName(animFile.Header.SkeletonName));
             fileSaveService.Save(path, AnimationFile.ConvertToBytes(animFile), false);
             madeThisRun?.Add(path);
             return path;

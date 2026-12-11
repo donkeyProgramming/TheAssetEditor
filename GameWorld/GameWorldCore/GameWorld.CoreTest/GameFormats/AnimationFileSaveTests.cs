@@ -66,7 +66,7 @@ namespace GameWorld.Core.Test.GameFormats
             part.DynamicFrames.Clear();
             part.DeclaredFrameCount = 4;
 
-            pose.ConvertToVersion(version, skeleton, null!);
+            pose.ConvertToVersion(version, skeleton);
             var reloaded = AnimationFile.Create(new ByteChunk(AnimationFile.ConvertToBytes(pose))).AnimationParts.Single();
 
             Assert.That(reloaded.DynamicFrames, Has.Count.EqualTo(4));

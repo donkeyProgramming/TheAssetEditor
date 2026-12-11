@@ -103,7 +103,7 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
                         continue;
                 }
 
-                var animPackFile = AnimationPackSerializer.Load(animPack, _pfs);
+                var animPackFile = AnimationPackSerializer.Load(animPack.DataSource.ReadDataAsChunk(), _pfs.GetFullPath(animPack));
                 var fragments = animPackFile.GetGenericAnimationSets(skeletonName);
                 foreach (var fragment in fragments)
                     outputFragments.Add(fragment);

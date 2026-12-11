@@ -98,7 +98,7 @@ namespace CommonControls.Editors.AnimationBatchExporter
                 {
                     var animationFile = AnimationFile.Create(file);
                     var skeleton = _skeletonAnimationLookUpHelper.GetSkeletonFileFromName(animationFile.Header.SkeletonName);
-                    animationFile.ConvertToVersion(outputAnimationFormat, skeleton, _pfs);
+                    animationFile.ConvertToVersion(outputAnimationFormat, skeleton);
 
                     var bytes = AnimationFile.ConvertToBytes(animationFile);
                     var newPackFile = new PackFile(file.Name, new MemorySource(bytes));

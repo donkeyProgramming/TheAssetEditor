@@ -1,7 +1,5 @@
 ﻿using Shared.ByteParsing;
 using Shared.Core.Games;
-using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
 
 namespace Shared.GameFormats.AnimationPack
@@ -66,9 +64,6 @@ namespace Shared.GameFormats.AnimationPack
 
             return new UnknownAnimFileSerializer();
         }
-
-        public static AnimationPackFileDatabase Load(PackFile pf, IPackFileService pfs, GameTypeEnum preferedGame = GameTypeEnum.Unknown)
-            => Load(pf.DataSource.ReadDataAsChunk(), pfs.GetFullPath(pf), preferedGame);
 
         public static AnimationPackFileDatabase Load(ByteChunk dataChunk, string fullPath, GameTypeEnum preferedGame = GameTypeEnum.Unknown)
         {

@@ -269,7 +269,7 @@ namespace CommonControls.Editors.AnimationPack
             SelectedItemViewModel?.ResetChangeLog();
             AnimationPackItems.SelectedItem = null;
             _packFile = file;
-            var animPack = AnimationPackSerializer.Load(_packFile, _pfs);
+            var animPack = AnimationPackSerializer.Load(_packFile.DataSource.ReadDataAsChunk(), _pfs.GetFullPath(_packFile));
             var itemNames = animPack.Files.ToList();
             AnimationPackItems.UpdatePossibleValues(itemNames);
             DisplayName = animPack.FileName;
