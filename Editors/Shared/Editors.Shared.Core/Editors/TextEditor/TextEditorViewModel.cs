@@ -25,9 +25,6 @@ namespace Editors.Shared.Core.Editors.TextEditor
         string _displayName = "Text Editor";
         public string DisplayName { get => _displayName; set => SetAndNotify(ref _displayName, value); }
 
-        // The text files the Text Editor opens; an editor for one kind of file (.anim, .bone_inv_trans_mats) opens that kind
-        static readonly List<string> TextExtensions = [".xml", ".json", ".txt", ".csv", ".wsmodel", ".xml.material", ".anm.meta.xml", ".bmd.xml", ".bnk.xml", ".aproj", ".twui.xml"];
-
         string _text;
         public string Text
         {
@@ -72,7 +69,7 @@ namespace Editors.Shared.Core.Editors.TextEditor
         {
             if (HasUnsavedChanges && _dialogs.ShowYesNoBox($"{DisplayName} has typing that is not saved. Open another file and lose it?", "Unsaved changes") != ShowMessageBoxResult.OK)
                 return;
-            var extensions = _converter is DefaultTextConverter || _packFile == null ? TextExtensions : [System.IO.Path.GetExtension(_packFile.Name)];
+            var extensions = _converter is DefaultTextConverter || _packFile == null ? DefaultTextConverter.Extensions.ToList() : [System.IO.Path.GetExtension(_packFile.Name)];
             var result = _packFileDialogs.DisplayBrowseDialog(extensions);
             if (result.Result && result.File != null)
             {
