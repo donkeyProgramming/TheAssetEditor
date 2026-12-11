@@ -1,7 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Editors.KitbasherEditor.ChildEditors.BmiEditor;
 using GameWorld.Core.Animation;
 using GameWorld.Core.SceneNodes;
 using Shared.Ui.Common.DataTemplates;

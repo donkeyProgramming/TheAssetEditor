@@ -60,7 +60,6 @@ namespace Editors.KitbasherEditor
             // View models 
             serviceCollection.AddScoped<KitbasherView>();
             serviceCollection.AddScoped<KitbasherViewModel>();
-            serviceCollection.AddScoped<IEditorInterface, KitbasherViewModel>();
             serviceCollection.AddScoped<SceneExplorerViewModel>();
             serviceCollection.AddTransient<SceneExplorerContextMenuHandler>();
             serviceCollection.AddScoped<AnimationControllerViewModel>();
@@ -94,7 +93,6 @@ namespace Editors.KitbasherEditor
             serviceCollection.AddTransient<AddObjectsToGroupCommand>();
             serviceCollection.AddTransient<UnGroupObjectsCommand>();
             serviceCollection.AddTransient<GroupObjectsCommand>();
-            serviceCollection.AddTransient<GrowMeshCommand>();
 
             // Saving
             serviceCollection.AddScoped<GeometrySaveSettings>();

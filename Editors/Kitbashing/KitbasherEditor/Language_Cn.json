@@ -200,10 +200,6 @@
 
   "KitbashTool.MainView.Apply": "应用",
   "KitbashTool.MainView.VertexFalloff": "顶点衰减:",
-  "KitbashTool.Bmi.CheckAllChildren": "选中所有子级",
-  "KitbashTool.Bmi.UncheckAllChildren": "取消选中所有子级",
-  "KitbashTool.Bmi.ScaleFactor": "缩放因子:",
-  "KitbashTool.Bmi.Apply": "应用",
   "KitbashTool.ReRigging.Title": "重绑工具",
   "KitbashTool.ReRigging.Ok": "确定",
   "KitbashTool.ReRigging.Cancel": "取消",

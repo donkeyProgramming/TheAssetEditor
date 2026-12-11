@@ -1,6 +1,5 @@
 ﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Editors.KitbasherEditor.ChildEditors.BmiEditor;
 
 namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Skeleton
 {

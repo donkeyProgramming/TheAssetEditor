@@ -200,10 +200,6 @@
 
   "KitbashTool.MainView.Apply": "Apply",
   "KitbashTool.MainView.VertexFalloff": "Vertex Fall-of:",
-  "KitbashTool.Bmi.CheckAllChildren": "Check all children",
-  "KitbashTool.Bmi.UncheckAllChildren": "Un-check all children",
-  "KitbashTool.Bmi.ScaleFactor": "Scale factor:",
-  "KitbashTool.Bmi.Apply": "Apply",
   "KitbashTool.ReRigging.Title": "Re-Rigging Tool",
   "KitbashTool.ReRigging.Ok": "OK",
   "KitbashTool.ReRigging.Cancel": "Cancel",

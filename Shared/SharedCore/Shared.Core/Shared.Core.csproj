@@ -29,8 +29,6 @@
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.7" />
         <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.7" />
 
-        <!-- Libs to override stuff that gives error related to monogame-->
-        <PackageReference Include="Libuv" Version="1.10.0" />
     </ItemGroup>
 
     <ItemGroup>

@@ -32,7 +32,6 @@ namespace Editors.BmdEditor
             serviceCollection.AddTransient<BmdEditorView>();
 
             serviceCollection.AddScoped<BmdEditorViewModel>();
-            serviceCollection.AddScoped<IEditorInterface, BmdEditorViewModel>();
 
             serviceCollection.AddScoped<BmdSceneCreator>();
             serviceCollection.AddScoped<BmdPropMeshCache>();
