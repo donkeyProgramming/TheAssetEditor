@@ -12,6 +12,7 @@ using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Editors.Audio.WaveformVisualiser.Presentation;
+using Editors.MusicProjectEditor.MusicProject.Script;
 using Editors.MusicProjectEditor.Views;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;

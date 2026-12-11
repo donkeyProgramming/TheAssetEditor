@@ -2,6 +2,7 @@ using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Compiler;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
+using Editors.MusicProjectEditor.MusicProject.Script;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;

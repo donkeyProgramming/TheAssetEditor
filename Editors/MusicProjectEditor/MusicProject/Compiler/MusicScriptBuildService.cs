@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Editors.Audio.Shared.AudioProject.Models;
+using Editors.MusicProjectEditor.MusicProject.Script;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;

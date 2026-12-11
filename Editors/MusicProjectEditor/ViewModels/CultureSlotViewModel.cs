@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
+using Editors.MusicProjectEditor.MusicProject.Script;
 using Shared.GameFormats.MusicDat;
 using Editors.MusicProjectEditor.GameInformation;
 

@@ -1,3 +1,4 @@
+using Editors.MusicProjectEditor.MusicProject.Script;
 using Shared.GameFormats.MusicDat;
 
 namespace Test.MusicProjectEditor

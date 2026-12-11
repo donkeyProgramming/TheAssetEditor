@@ -1,6 +1,7 @@
 using System.Text;
+using Shared.GameFormats.MusicDat;
 
-namespace Shared.GameFormats.MusicDat
+namespace Editors.MusicProjectEditor.MusicProject.Script
 {
     /// <summary>
     /// Finds the one place in each music script where a culture is wired up, and adds a new

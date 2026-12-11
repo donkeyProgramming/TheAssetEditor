@@ -1,4 +1,6 @@
-namespace Shared.GameFormats.MusicDat
+using Shared.GameFormats.MusicDat;
+
+namespace Editors.MusicProjectEditor.MusicProject.Script
 {
     /// <summary>
     /// The one structural edit the music script needs: splicing new words into the shared
