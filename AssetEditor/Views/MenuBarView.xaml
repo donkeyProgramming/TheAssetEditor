@@ -72,8 +72,11 @@
 
                 <MenuItem Header="{loc:Loc MenuBar.File.OpenGamePacks}">
                     <MenuItem Header="{loc:Loc MenuBar.File.GameAttila}" Command="{Binding MenuBar.OpenAttilaPacksCommand}"/>
-                    <MenuItem Header="{loc:Loc MenuBar.File.GameRomeRemastered}" Command="{Binding MenuBar.OpenRomeRemasteredPacksCommand}"/>
+                    <MenuItem Header="{loc:Loc MenuBar.File.GameRome2}" Command="{Binding MenuBar.OpenRome2PacksCommand}"/>
+                    <!-- Not supported: AE has no GameInformation for it -->
+                    <MenuItem Header="{loc:Loc MenuBar.File.GameRomeRemastered}" IsEnabled="False"/>
                     <MenuItem Header="{loc:Loc MenuBar.File.GameThreeKingdoms}" Command="{Binding MenuBar.OpenThreeKingdomsPacksCommand}"/>
+                    <MenuItem Header="{loc:Loc MenuBar.File.GameWarhammer}" Command="{Binding MenuBar.OpenWarhammerPacksCommand}"/>
                     <MenuItem Header="{loc:Loc MenuBar.File.GameWarhammer2}" Command="{Binding MenuBar.OpenWarhammer2PacksCommand}"/>
                     <MenuItem Header="{loc:Loc MenuBar.File.GameWarhammer3}" Command="{Binding MenuBar.OpenWarhammer3PacksCommand}"/>
                     <MenuItem Header="{loc:Loc MenuBar.File.GameTroy}" Command="{Binding MenuBar.OpenTroyPacksCommand}"/>
