@@ -1,31 +1,12 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json.Serialization;
 using GameWorld.Core.Animation;
-using GameWorld.Core.Commands;
+using GameWorld.Core.Commands.Bone.Clipboard;
 using Microsoft.Xna.Framework;
 using Shared.Core.Events;
 
-namespace GameWorld.Core.Commands.Bone.Clipboard
+namespace Editors.KeyframeEditor.Commands
 {
-    public class BoneTransformClipboardData
-    {
-        [JsonInclude]
-        public string SkeletonName;
-        [JsonInclude]
-        public Dictionary<int, Frame> Frames = new();
-        public struct Frame
-        {
-            [JsonInclude]
-            public Dictionary<string, Vector3> BoneIdToPosition = new();
-            [JsonInclude]
-            public Dictionary<string, Quaternion> BoneIdToQuaternion = new();
-            [JsonInclude]
-            public Dictionary<string, Vector3> BoneIdToScale = new();
-            public Frame() { }
-        }
-    }
-
     public class PasteWholeTransformFromClipboardBoneCommand : IAeUndoCommandCommand
     {
         public string HintText => "Copy/paste bone transform from clipboard";

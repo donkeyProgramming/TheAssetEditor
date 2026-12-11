@@ -1,8 +1,9 @@
 using GameWorld.Core.Rendering;
+using GameWorld.Core.Rendering.Geometry;
 using Microsoft.Xna.Framework;
 using Shared.GameFormats.RigidModel;
 
-namespace GameWorld.Core.Rendering.Geometry
+namespace Editors.KitbasherEditor.Commands
 {
     public class PrimitiveConstructor
     {

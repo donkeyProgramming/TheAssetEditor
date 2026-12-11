@@ -1,4 +1,5 @@
-﻿using Editors.Shared.Core.Common.BaseControl;
+﻿using Editors.KeyframeEditor.Commands;
+using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
@@ -16,6 +17,18 @@ namespace Editors.KeyframeEditor
         public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             serviceCollection.AddScoped<AnimationKeyframeEditorViewModel>();
+
+            serviceCollection.AddTransient<DeleteFrameBoneCommand>();
+            serviceCollection.AddTransient<DuplicateFrameBoneCommand>();
+            serviceCollection.AddTransient<InterpolateFramesBoneCommand>();
+            serviceCollection.AddTransient<InterpolateFramesSelectedBonesBoneCommand>();
+            serviceCollection.AddTransient<PasteIntoSelectedBonesInRangeTransformFromClipboardBoneCommand>();
+            serviceCollection.AddTransient<PasteIntoSelectedBonesTransformBoneCommand>();
+            serviceCollection.AddTransient<PasteIntoSelectedBonesTransformFromClipboardBoneCommand>();
+            serviceCollection.AddTransient<PasteWholeInRangeTransformFromClipboardBoneCommand>();
+            serviceCollection.AddTransient<PasteWholeTransformBoneCommand>();
+            serviceCollection.AddTransient<PasteWholeTransformFromClipboardBoneCommand>();
+            serviceCollection.AddTransient<ResetTransformBoneCommand>();
         }
 
         public override void Register(IPluginRegistrar registrar)

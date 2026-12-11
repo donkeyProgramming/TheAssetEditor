@@ -1,11 +1,12 @@
 ﻿using System.Collections.Generic;
+using System.Linq;
 using GameWorld.Core.Animation;
-using GameWorld.Core.Commands;
+using Microsoft.Xna.Framework;
 using Shared.Core.Events;
 
-namespace GameWorld.Core.Commands.Bone
+namespace Editors.KeyframeEditor.Commands
 {
-    public class DuplicateFrameBoneCommand : IAeUndoCommandCommand
+    public class DeleteFrameBoneCommand : IAeUndoCommandCommand
     {
         public string HintText => "duplicate/add frame";
 
@@ -28,8 +29,7 @@ namespace GameWorld.Core.Commands.Bone
 
         public void Execute()
         {
-            var clone = _animation.DynamicFrames[_frameToInsert].Clone();
-            _animation.DynamicFrames.Insert(_frameToInsert, clone);
+            _animation.DynamicFrames.RemoveAt(_frameToInsert);
         }
 
         public void Undo()

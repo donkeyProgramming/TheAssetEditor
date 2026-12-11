@@ -1,7 +1,6 @@
 ﻿using System.Diagnostics;
 using GameWorld.Core.Commands;
 using GameWorld.Core.Commands.Bone;
-using GameWorld.Core.Commands.Bone.Clipboard;
 using GameWorld.Core.Commands.Face;
 using GameWorld.Core.Commands.Object;
 using GameWorld.Core.Commands.Vertex;
@@ -115,17 +114,6 @@ namespace GameWorld.Core
 
             serviceCollection.AddTransient<BoneSelectionCommand>();
             serviceCollection.AddTransient<TransformBoneCommand>();
-            serviceCollection.AddTransient<ResetTransformBoneCommand>();
-            serviceCollection.AddTransient<PasteWholeTransformBoneCommand>();
-            serviceCollection.AddTransient<PasteIntoSelectedBonesTransformBoneCommand>();
-            serviceCollection.AddTransient<PasteIntoSelectedBonesInRangeTransformFromClipboardBoneCommand>();
-            serviceCollection.AddTransient<PasteIntoSelectedBonesTransformFromClipboardBoneCommand>();
-            serviceCollection.AddTransient<PasteWholeInRangeTransformFromClipboardBoneCommand>();
-            serviceCollection.AddTransient<PasteWholeTransformFromClipboardBoneCommand>();
-            serviceCollection.AddTransient<DuplicateFrameBoneCommand>();
-            serviceCollection.AddTransient<DeleteFrameBoneCommand>();
-            serviceCollection.AddTransient<InterpolateFramesBoneCommand>();
-            serviceCollection.AddTransient<InterpolateFramesSelectedBonesBoneCommand>();
         }
 
         // A component every 3D editor's view gets. Only the shared ones belong here: an editor adds its own with

@@ -1,5 +1,6 @@
 ﻿using System.Windows.Forms;
 using Editors.KeyframeEditor;
+using Editors.KeyframeEditor.Commands;
 using GameWorld.Core.Commands.Bone.Clipboard;
 using Newtonsoft.Json;
 

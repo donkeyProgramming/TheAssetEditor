@@ -1,10 +1,10 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using GameWorld.Core.Animation;
-using GameWorld.Core.Commands;
+using GameWorld.Core.Commands.Bone.Clipboard;
 using Shared.Core.Events;
 
-namespace GameWorld.Core.Commands.Bone.Clipboard
+namespace Editors.KeyframeEditor.Commands
 {
     public class PasteIntoSelectedBonesTransformFromClipboardBoneCommand : IAeUndoCommandCommand
     {

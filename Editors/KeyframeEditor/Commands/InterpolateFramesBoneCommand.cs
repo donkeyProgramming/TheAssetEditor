@@ -1,13 +1,11 @@
-﻿using System.Collections.Generic;
-using GameWorld.Core.Animation;
-using GameWorld.Core.Commands;
+﻿using GameWorld.Core.Animation;
 using Shared.Core.Events;
 
-namespace GameWorld.Core.Commands.Bone
+namespace Editors.KeyframeEditor.Commands
 {
-    public class InterpolateFramesSelectedBonesBoneCommand : IAeUndoCommandCommand
+    public class InterpolateFramesBoneCommand : IAeUndoCommandCommand
     {
-        public string HintText => "interpolates between 2 frames on selected bones";
+        public string HintText => "interpolates between 2 frames";
 
         public bool IsMutation => true;
 
@@ -21,10 +19,10 @@ namespace GameWorld.Core.Commands.Bone
         bool _interpolatePosition;
         bool _interpolateRotation;
         bool _interpolateScale;
-        List<int> _selectedBones;
+
 
         public void Configure(AnimationClip animation, int frameNrToInterpolate, int frameANr,
-            int frameBNr, GameSkeleton skeleton, float interpolationValue, List<int> selectedBones,
+            int frameBNr, GameSkeleton skeleton, float interpolationValue,
             bool interpolatePosition = true, bool interpolateRotation = true, bool interpolateScale = true)
         {
             _frameNr = frameNrToInterpolate;
@@ -37,18 +35,19 @@ namespace GameWorld.Core.Commands.Bone
             _interpolatePosition = interpolatePosition;
             _interpolateRotation = interpolateRotation;
             _interpolateScale = interpolateScale;
-            _selectedBones = selectedBones;
         }
 
         public void Execute()
         {
             var sampledFrame = AnimationSampler.SampleBetween2Frames(_frameANr, _frameBNr, _interpolationValue, _skeleton, _animationBackup);
-            foreach (var bone in _selectedBones)
+            for (var i = 0; i < sampledFrame.BoneTransforms.Count; i++)
             {
-                if (_interpolatePosition) _target.DynamicFrames[_frameNr].Position[bone] = sampledFrame.BoneTransforms[bone].Translation;
-                if (_interpolateRotation) _target.DynamicFrames[_frameNr].Rotation[bone] = sampledFrame.BoneTransforms[bone].Rotation;
-                if (_interpolateScale) _target.DynamicFrames[_frameNr].Scale[bone] = sampledFrame.BoneTransforms[bone].Scale;
+                if (_interpolatePosition) _target.DynamicFrames[_frameNr].Position[i] = sampledFrame.BoneTransforms[i].Translation;
+                if (_interpolateRotation) _target.DynamicFrames[_frameNr].Rotation[i] = sampledFrame.BoneTransforms[i].Rotation;
+                if (_interpolateScale) _target.DynamicFrames[_frameNr].Scale[i] = sampledFrame.BoneTransforms[i].Scale;
+
             }
+
         }
 
         public void Undo()

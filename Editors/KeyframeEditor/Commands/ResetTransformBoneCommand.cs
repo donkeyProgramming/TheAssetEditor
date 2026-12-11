@@ -1,8 +1,7 @@
 ﻿using GameWorld.Core.Animation;
-using GameWorld.Core.Commands;
 using Shared.Core.Events;
 
-namespace GameWorld.Core.Commands.Bone
+namespace Editors.KeyframeEditor.Commands
 {
     public class ResetTransformBoneCommand : IAeUndoCommandCommand
     {

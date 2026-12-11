@@ -1,6 +1,6 @@
 ﻿using System.Windows.Forms;
 using Editors.KeyframeEditor;
-using GameWorld.Core.Commands.Bone;
+using Editors.KeyframeEditor.Commands;
 
 namespace AnimationEditor.AnimationKeyframeEditor
 {
