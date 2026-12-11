@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -46,8 +47,14 @@ namespace AssetEditor.ViewModels
         public PluginListViewModel PluginList { get; }
         public PluginBrowserViewModel PluginBrowser { get; }
 
+        /// <summary>The plugins' own pages in Settings > Plugin settings, by plugin name.</summary>
+        public ObservableCollection<PluginSettingsPageViewModel> PluginSettingsPages { get; } = [];
+        public bool HasPluginSettingsPages => PluginSettingsPages.Count != 0;
+        [ObservableProperty] private PluginSettingsPageViewModel? _selectedPluginSettingsPage;
+
         public SettingsViewModel(ApplicationSettingsService settingsService, LocalizationManager localizationManager, PluginInstaller pluginInstaller,
-            PluginListService pluginListService, IStandardDialogs standardDialogs, PluginCatalog? pluginCatalog = null)
+            PluginListService pluginListService, IStandardDialogs standardDialogs, PluginCatalog? pluginCatalog = null,
+            IEnumerable<PluginSettingsPageRegistration>? pluginSettingsPages = null)
         {
             _settingsService = settingsService;
             _localizationManager = localizationManager;
@@ -86,6 +93,13 @@ namespace AssetEditor.ViewModels
                     });
             }
 
+            var pages = (pluginSettingsPages ?? [])
+                .Select(x => new PluginSettingsPageViewModel(x, pluginCatalog?.Plugins.FirstOrDefault(p => p.Id == x.PluginId)?.Name ?? x.PluginId, _settingsService))
+                .OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase);
+            foreach (var page in pages)
+                PluginSettingsPages.Add(page);
+            SelectedPluginSettingsPage = PluginSettingsPages.FirstOrDefault();
+
         }
 
 
@@ -106,6 +120,8 @@ namespace AssetEditor.ViewModels
             _settingsService.CurrentSettings.EnableDirectPackEditing = EnableDirectPackEditing;
             _settingsService.CurrentSettings.BackupPacksOnFirstSave = BackupPacksOnFirstSave;
             PluginList.ApplyTo(_settingsService.CurrentSettings);
+            foreach (var page in PluginSettingsPages)
+                page.Apply(_settingsService);
 
             foreach (var item in GameDirectores)
                 _settingsService.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(item.GameType, item.Path));

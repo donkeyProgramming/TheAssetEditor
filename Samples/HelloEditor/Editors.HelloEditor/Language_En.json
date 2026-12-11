@@ -5,6 +5,7 @@
   "MenuBar.Hello": "Hello",
   "MenuBar.Hello.Greet": "Say Hello",
   "Hello.Greeting.Title": "Hello",
+  "Hello.Settings.Greeting": "Greeting",
   "Hello.Text.Save": "Save",
   "Hello.Text.Words": "Words:",
   "Hello.Scene.CubeSize": "Cube size",

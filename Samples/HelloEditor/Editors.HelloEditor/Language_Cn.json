@@ -5,6 +5,7 @@
   "MenuBar.Hello": "Hello",
   "MenuBar.Hello.Greet": "打个招呼",
   "Hello.Greeting.Title": "你好",
+  "Hello.Settings.Greeting": "问候语",
   "Hello.Text.Save": "保存",
   "Hello.Text.Words": "字数：",
   "Hello.Scene.CubeSize": "立方体大小",

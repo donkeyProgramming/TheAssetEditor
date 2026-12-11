@@ -200,5 +200,15 @@ namespace E2EVerification
             Assert.That(list.Plugins.Single(x => x.Id == "other").Location, Is.EqualTo("Shown once the plugin is loaded"), "It's disabled, so what it adds isn't known");
             Assert.That(list.SelectedPlugin, Is.SameAs(list.Plugins[0]));
         }
+
+        [Test]
+        public void The_details_list_a_plugins_settings_page()
+        {
+            var hello = s_hello with { HasSettingsPage = true };
+
+            var list = Create(new ApplicationSettings(), s_builtIn, hello);
+
+            Assert.That(list.Plugins.Single(x => x.Id == "hello").Location, Is.EqualTo($"Settings > Plugin settings > {s_hello.Name}"));
+        }
     }
 }

@@ -126,6 +126,7 @@ namespace Test.HelloEditor
 
             Assert.DoesNotThrow(() => _ = new HelloTextView { DataContext = open.Execute(HelloPlugin.HelloTextEditor) });
             Assert.DoesNotThrow(() => _ = new HelloSceneView { DataContext = open.Execute(HelloPlugin.HelloSceneEditor) });
+            Assert.DoesNotThrow(() => _ = new HelloSettingsView { DataContext = new HelloSettings() });
         }
 
         [Test]
