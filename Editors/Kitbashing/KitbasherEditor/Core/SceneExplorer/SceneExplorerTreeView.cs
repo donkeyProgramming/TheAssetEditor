@@ -28,9 +28,9 @@ namespace KitbasherEditor.Views
         }
     }
 
-    public class MultiSelectTreeView : TreeView, IDisposable
+    public class SceneExplorerTreeView : TreeView, IDisposable
     {
-        private readonly ILogger _logger = Logging.Create<MultiSelectTreeView>();
+        private readonly ILogger _logger = Logging.Create<SceneExplorerTreeView>();
 
         TreeViewItem? _lastItemSelected;
         bool _ignoreSelectionEvents = false;
@@ -56,62 +56,62 @@ namespace KitbasherEditor.Views
             set { SetValue(SelectionManagerProperty, value); }
         }
 
-        public static readonly DependencyProperty EventHubProperty = DependencyProperty.Register(nameof(EventHub), typeof(IEventHub), typeof(MultiSelectTreeView), new FrameworkPropertyMetadata(AttemptRegistrationEventHub));
-        public static readonly DependencyProperty SceneManagerProperty = DependencyProperty.Register(nameof(SceneManager), typeof(SceneManager), typeof(MultiSelectTreeView), new FrameworkPropertyMetadata(AttemptRegistrationSceneManager));
-        public static readonly DependencyProperty SelectionManagerProperty = DependencyProperty.Register(nameof(SelectionManager), typeof(SelectionManager), typeof(MultiSelectTreeView));
+        public static readonly DependencyProperty EventHubProperty = DependencyProperty.Register(nameof(EventHub), typeof(IEventHub), typeof(SceneExplorerTreeView), new FrameworkPropertyMetadata(AttemptRegistrationEventHub));
+        public static readonly DependencyProperty SceneManagerProperty = DependencyProperty.Register(nameof(SceneManager), typeof(SceneManager), typeof(SceneExplorerTreeView), new FrameworkPropertyMetadata(AttemptRegistrationSceneManager));
+        public static readonly DependencyProperty SelectionManagerProperty = DependencyProperty.Register(nameof(SelectionManager), typeof(SelectionManager), typeof(SceneExplorerTreeView));
 
         private static void AttemptRegistrationSceneManager(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
-            (d as MultiSelectTreeView)?.Register();
+            (d as SceneExplorerTreeView)?.Register();
         }
 
         private static void AttemptRegistrationEventHub(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
-            var treeView = d as MultiSelectTreeView;
+            var treeView = d as SceneExplorerTreeView;
             if (treeView == null)
                 return;
 
             treeView.OnRegisterEventHub((IEventHub)e.OldValue, (IEventHub)e.NewValue);
         }
 
-        public MultiSelectTreeView()
+        public SceneExplorerTreeView()
         {
             SelectedItemChanged += MyTreeView_SelectedItemChanged;
             Focusable = true;
-            PreviewMouseDoubleClick += MultiSelectTreeView_PreviewMouseDoubleClick;
-            PreviewMouseRightButtonDown += MultiSelectTreeView_PreviewMouseRightButtonDown;
+            PreviewMouseDoubleClick += SceneExplorerTreeView_PreviewMouseDoubleClick;
+            PreviewMouseRightButtonDown += SceneExplorerTreeView_PreviewMouseRightButtonDown;
             ItemsSource = _nodes;
-            Unloaded += MultiSelectTreeView_Unloaded;
+            Unloaded += SceneExplorerTreeView_Unloaded;
         }
 
-        private void MultiSelectTreeView_Unloaded(object sender, RoutedEventArgs e) => Dispose();
+        private void SceneExplorerTreeView_Unloaded(object sender, RoutedEventArgs e) => Dispose();
 
-        private void MultiSelectTreeView_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+        private void SceneExplorerTreeView_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
         {
             if (e.OriginalSource == null)
             {
-                _logger.Here().Error("MultiSelectTreeView_PreviewMouseRightButtonDown: e.OriginalSource is null");
+                _logger.Here().Error("SceneExplorerTreeView_PreviewMouseRightButtonDown: e.OriginalSource is null");
                 return;
             }
 
             var dp = e.OriginalSource as DependencyObject;
             if (dp == null)
             {
-                _logger.Here().Error($"MultiSelectTreeView_PreviewMouseRightButtonDown: e.OriginalSource is not a DependencyObject, its: {dp.GetType()}");
+                _logger.Here().Error($"SceneExplorerTreeView_PreviewMouseRightButtonDown: e.OriginalSource is not a DependencyObject, its: {dp.GetType()}");
                 return;
             }
 
             var treeViewItem = ItemContainerGeneratorHelper.VisualUpwardSearch(dp);
             if (treeViewItem == null)
             {
-                _logger.Here().Error($"MultiSelectTreeView_PreviewMouseRightButtonDown: treeViewItem is null.");
+                _logger.Here().Error($"SceneExplorerTreeView_PreviewMouseRightButtonDown: treeViewItem is null.");
                 return;
             }
 
             var sceneNode = treeViewItem.DataContext as SceneExplorerNode;
             if (sceneNode == null)
             {
-                _logger.Here().Error($"MultiSelectTreeView_PreviewMouseRightButtonDown: sceneNode is null.");
+                _logger.Here().Error($"SceneExplorerTreeView_PreviewMouseRightButtonDown: sceneNode is null.");
                 return;
             }
 
@@ -197,7 +197,7 @@ namespace KitbasherEditor.Views
             EventHub?.Publish(new SceneNodeSelectedEvent(selectedNodes));
         }
 
-        private void MultiSelectTreeView_PreviewMouseDoubleClick(object sender, MouseButtonEventArgs e)
+        private void SceneExplorerTreeView_PreviewMouseDoubleClick(object sender, MouseButtonEventArgs e)
         {
             TreeViewItem treeViewItem = ItemContainerGeneratorHelper.VisualUpwardSearch(e.OriginalSource as DependencyObject);
             if (treeViewItem != null)
@@ -345,9 +345,9 @@ namespace KitbasherEditor.Views
             EventHub?.UnRegister(this);
 
             SelectedItemChanged -= MyTreeView_SelectedItemChanged;
-            PreviewMouseDoubleClick -= MultiSelectTreeView_PreviewMouseDoubleClick;
-            PreviewMouseRightButtonDown -= MultiSelectTreeView_PreviewMouseRightButtonDown;
-            Unloaded -= MultiSelectTreeView_Unloaded;
+            PreviewMouseDoubleClick -= SceneExplorerTreeView_PreviewMouseDoubleClick;
+            PreviewMouseRightButtonDown -= SceneExplorerTreeView_PreviewMouseRightButtonDown;
+            Unloaded -= SceneExplorerTreeView_Unloaded;
         }
 
         private static bool IsCtrlPressed

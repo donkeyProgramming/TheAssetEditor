@@ -7,7 +7,7 @@ using Shared.Core.Events;
 namespace Editors.KitbasherEditor.ViewModels.SceneExplorer
 {
     // This object only exists to handle the context menu and passing 
-    // the needed attributes the MultiSelectTreeView
+    // the needed attributes the SceneExplorerTreeView
     public partial class SceneExplorerViewModel : ObservableObject
     {
         [ObservableProperty] SceneManager _sceneManager;

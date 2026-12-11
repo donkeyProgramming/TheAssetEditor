@@ -25,7 +25,7 @@
     </UserControl.Resources>
 
     <DockPanel>
-        <local:MultiSelectTreeView x:Name="TheTreeView"
+        <local:SceneExplorerTreeView x:Name="TheTreeView"
 
             EventHub="{Binding Path=EventHub, UpdateSourceTrigger=PropertyChanged}"
             SceneManager="{Binding Path=SceneManager, UpdateSourceTrigger=PropertyChanged}"
@@ -71,7 +71,7 @@
             </TreeView.ItemTemplate>
         
             
-            <local:MultiSelectTreeView.Resources>
+            <local:SceneExplorerTreeView.Resources>
                 <ContextMenu x:Key="NodeContextMenu" ItemsSource="{Binding DataContext.ContextMenu.Items, UpdateSourceTrigger=PropertyChanged,  RelativeSource={RelativeSource FindAncestor, AncestorType=UserControl}}" DisplayMemberPath="Name">
                     <ContextMenu.Resources>
                         <ControlTemplate x:Key="MenuSeparatorTemplate">
@@ -91,9 +91,9 @@
                         </Style>
                     </ContextMenu.ItemContainerStyle>
                 </ContextMenu>
-            </local:MultiSelectTreeView.Resources>
+            </local:SceneExplorerTreeView.Resources>
 
-            <local:MultiSelectTreeView.ItemContainerStyle>
+            <local:SceneExplorerTreeView.ItemContainerStyle>
                 <Style TargetType="{x:Type TreeViewItem}"	BasedOn="{StaticResource {x:Type TreeViewItem}}" >
                     <Style.Resources>
                         <SolidColorBrush x:Key="{x:Static SystemColors.HighlightTextBrushKey}" Color="White" />
@@ -114,8 +114,8 @@
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
-            </local:MultiSelectTreeView.ItemContainerStyle>
+            </local:SceneExplorerTreeView.ItemContainerStyle>
             
-        </local:MultiSelectTreeView>
+        </local:SceneExplorerTreeView>
     </DockPanel>
 </UserControl>
