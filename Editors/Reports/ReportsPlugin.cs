@@ -43,6 +43,9 @@ namespace Editors.Reports
 
             serviceCollection.AddTransient<GenerateDatDumperReportCommand>();
             serviceCollection.AddTransient<DatDumper>();
+
+            serviceCollection.AddTransient<GenerateGamePacksReportCommand>();
+            serviceCollection.AddTransient<GamePacksReportGenerator>();
         }
 
         public override void Register(IPluginRegistrar registrar)
@@ -53,6 +56,7 @@ namespace Editors.Reports
             registrar.AddMenuItem<FileListReportCommand>(MainMenu.Reports, "MenuBar.Reports.FileList");
             registrar.AddMenuItem<MaterialReportCommand>(MainMenu.Reports, "MenuBar.Reports.Materials");
             registrar.AddMenuItem<GenerateDatDumperReportCommand>(MainMenu.Reports, "MenuBar.Reports.DatDump");
+            registrar.AddMenuItem<GenerateGamePacksReportCommand>(MainMenu.Reports, "MenuBar.Reports.GamePacks");
 
             registrar.AddMenuItem<DeepSearchCommand>(MainMenu.Reports, "MenuBar.Reports.Search", group: "Search");
         }

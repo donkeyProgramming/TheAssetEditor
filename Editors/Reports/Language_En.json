@@ -5,6 +5,7 @@
   "MenuBar.Reports.FileList": "File List",
   "MenuBar.Reports.Materials": "Materials",
   "MenuBar.Reports.DatDump": "Dat Dump",
+  "MenuBar.Reports.GamePacks": "Game Packs",
   "MenuBar.Reports.Search": "Search",
 
   "Report.DoneTitle": "Report finished",

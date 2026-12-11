@@ -5,6 +5,7 @@
   "MenuBar.Reports.FileList": "文件列表",
   "MenuBar.Reports.Materials": "材质",
   "MenuBar.Reports.DatDump": "Dat 导出",
+  "MenuBar.Reports.GamePacks": "游戏包文件",
   "MenuBar.Reports.Search": "搜索",
 
   "Report.DoneTitle": "报告已完成",

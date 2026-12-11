@@ -24,7 +24,7 @@ namespace E2EVerification
             {
                 "Meta Jsons", "-",
                 "Dialogue Events with State Groups", "Dialogue Event and Event Names", "-",
-                "Rmv2", "Bmd Report", "Meta Data", "File List", "Materials", "Dat Dump", "-", "Search",
+                "Rmv2", "Bmd Report", "Meta Data", "File List", "Materials", "Dat Dump", "Game Packs", "-", "Search",
             }));
 
             var file = menuBar.GetPluginMenuItems(MainMenu.File).Select(x => x.Header);
