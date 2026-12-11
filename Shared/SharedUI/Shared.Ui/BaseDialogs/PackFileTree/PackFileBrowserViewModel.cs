@@ -29,6 +29,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
         private readonly IMessageDialogs? _messageDialogs;
         private readonly LocalizationManager? _localization;
         private readonly bool _showCaFiles;
+        private readonly PackFileIconLookup? _fileIcons;
 
         public event FileSelectedDelegate FileOpen;
         public event NodeSelectedDelegate NodeSelected;
@@ -50,8 +51,10 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             IWindowsKeyboard windowKeyboard,
             bool showCaFiles, bool showFoldersOnly,
             IMessageDialogs? messageDialogs = null,
-            LocalizationManager? localization = null)
+            LocalizationManager? localization = null,
+            PackFileIconLookup? fileIcons = null)
         {
+            _fileIcons = fileIcons;
             _messageDialogs = messageDialogs;
             _localization = localization;
             _showCaFiles = showCaFiles;
@@ -331,7 +334,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
 
             var skipWemFiles = container.IsCaPackFile && _applicationSettingsService.CurrentSettings.ShowCAWemFiles == false;
 
-            var root = new RootTreeNode(container.Name, container);
+            var root = new RootTreeNode(container.Name, container) { FileIcons = _fileIcons };
             PackFileTreeBuilder.BuildTreeFromFiles(root, container, skipWemFiles);
             root.IsMainEditabelPack = _packFileService.GetEditablePack() == container;
 

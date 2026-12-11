@@ -47,6 +47,9 @@ namespace Editors.HelloEditor
             registrar.AddMenuItem<HelloGreetingCommand>(Menu, "MenuBar.Hello.Greet");
             registrar.AddSettings<HelloSettings>();
             registrar.AddStartupTask<HelloStartupTask>();
+
+            // The pack tree shows .hello files with this icon, built into this DLL as a Resource (see the csproj)
+            registrar.AddFileIcon(".hello", "Icons/hello.png");
         }
     }
 }

@@ -32,6 +32,7 @@ namespace Shared.Ui
             services.AddScoped<IPackFileDialogs, PackFileDialogs>();
             services.AddTransient<IToolSelectorUiProvider, ToolSelectorUiProvider>();
             services.AddScoped<PackFileTreeViewFactory>();
+            services.AddSingleton<PackFileIconLookup>();
 
             // Context menu
             services.AddSingleton(provider =>

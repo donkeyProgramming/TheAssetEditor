@@ -211,7 +211,7 @@ namespace AssetEditor.Hosting.Plugins
             {
                 plugin.ConfigureServices(_services);
 
-                var registrar = new PluginRegistrar(_services, record.Id);
+                var registrar = new PluginRegistrar(_services, record.Id, plugin.GetType().Assembly.GetName().Name);
                 plugin.Register(registrar);
 
                 foreach (var editor in registrar.Editors)

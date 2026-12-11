@@ -30,6 +30,8 @@ namespace Shared.Core
             typeof(MainMenuItemRegistration),
             typeof(StartupTaskRegistration),
             typeof(LanguageResources),
+            typeof(FileIconRegistration),
+            typeof(NewFileTemplate),
         ];
 
         public override void ConfigureServices(IServiceCollection services)

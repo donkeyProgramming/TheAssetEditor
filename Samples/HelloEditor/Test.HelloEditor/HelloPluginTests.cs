@@ -12,6 +12,7 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
+using Shared.Ui.BaseDialogs.PackFileTree;
 using Test.TestingUtility.Shared;
 
 namespace Test.HelloEditor
@@ -36,6 +37,19 @@ namespace Test.HelloEditor
             var sharedOnly = sharedOnlyRunner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos();
             Assert.That(editors.Select(x => x.Id).Except([HelloPlugin.HelloTextEditor, HelloPlugin.HelloSceneEditor]),
                 Is.EquivalentTo(sharedOnly.Select(x => x.Id)));
+        }
+
+        [Test]
+        public void The_pack_tree_shows_its_icon_for_hello_files()
+        {
+            using var runner = Boot();
+            var icons = runner.ServiceProvider.GetRequiredService<PackFileIconLookup>();
+
+            // Loads Icons\hello.png from the plugin's DLL, so this also checks the pack:// URI
+            var icon = icons.Find("greeting.hello");
+            Assert.That(icon, Is.Not.Null);
+            Assert.That(icon!.Width, Is.EqualTo(16));
+            Assert.That(icons.Find("greeting.txt"), Is.Null);
         }
 
         [Test]
