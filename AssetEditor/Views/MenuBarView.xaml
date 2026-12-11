@@ -100,7 +100,7 @@
             </MenuItem>
 
             <MenuItem x:Name="ViewMenu" Header="{loc:Loc MenuBar.View}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True">
-                <MenuItem Header="{loc:Loc MenuBar.View.TogglePackFileExplorer}" Command="{Binding MenuBar.TogglePackFileExplorerCommand}"/>
+                <MenuItem Header="{loc:Loc MenuBar.View.TogglePackFileExplorer}" Command="{Binding TogglePackFileExplorerCommand}"/>
             </MenuItem>
 
             <MenuItem Header="{loc:Loc MenuBar.Tools}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True" ItemsSource="{Binding MenuBar.Editors}">

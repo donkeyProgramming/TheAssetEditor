@@ -71,6 +71,12 @@ namespace AssetEditor.ViewModels
             CurrentGame = $"Current game: {GameInformationDatabase.GetGameById(applicationSettingsService.CurrentSettings.CurrentGame).DisplayName}";
         }
 
+        [RelayCommand] private void TogglePackFileExplorer()
+        {
+            IsPackFileExplorerVisible = !IsPackFileExplorerVisible;
+            FileTreeColumnWidth = IsPackFileExplorerVisible ? new GridLength(0.28, GridUnitType.Star) : new GridLength(0, GridUnitType.Pixel);
+        }
+
         void OpenFile(PackFile file)
         {
             var path = _packFileService.GetFullPath(file);

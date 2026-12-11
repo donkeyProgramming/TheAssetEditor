@@ -131,8 +131,6 @@ namespace AssetEditor.ViewModels
         // Keeps the Plugins folder, so the user's installed plugins survive
         [RelayCommand] private static void ClearAssetEditorFolder() => ApplicationFolderCleaner.Clear(DirectoryHelper.ApplicationDirectory);
 
-        [RelayCommand] private void TogglePackFileExplorer() => _uiCommandFactory.Create<TogglePackFileExplorerCommand>().Execute();
-
         void CreateRecentPackFilesItems()
         {
             var settings = _settingsService.CurrentSettings;

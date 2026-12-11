@@ -35,7 +35,6 @@ namespace AssetEditor
             serviceCollection.AddTransient<OpenWebpageCommand>();
             serviceCollection.AddTransient<PrintScopesCommand>();
             serviceCollection.AddTransient<PrintTrackedGraphicsResourcesCommand>();
-            serviceCollection.AddTransient<TogglePackFileExplorerCommand>();
 
             // The app replaces the installer with the one that made the last session's changes
             serviceCollection.AddSingleton(_ => PluginInstaller.CreateDefault());
