@@ -3,12 +3,14 @@ using AssetEditor.Hosting;
 using Editors.Shared.Core;
 using Editors.Shared.Core.Editors.TextEditor;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Shared.Core.Commands;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
+using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 
@@ -76,7 +78,7 @@ namespace Test.Editors.Shared.Core
             Assert.That(_editors.CurrentEditorsList, Does.Contain(editor), "it may hold the only copy");
 
             var asked = 0;
-            _editors.AskToCloseOpenFiles = _ => { asked++; return true; };
+            _runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(() => { asked++; return ShowMessageBoxResult.OK; });
             _runner.PackFileService.UnloadPackContainer(_pack);
 
             Assert.That(asked, Is.EqualTo(1));

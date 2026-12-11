@@ -197,6 +197,8 @@ namespace Shared.Core.PackFiles
                 return;
             }
 
+            _globalEventHub?.PublishGlobalEvent(new PackFileContainerRemovingEvent(container));
+
             if (container is SystemFolderContainer systemFolderContainer)
             {
                 systemFolderContainer.FilesAddedExternally -= OnSystemFolderContainerFilesAddedExternally;

@@ -2,6 +2,9 @@
 
 namespace Shared.Core.PackFiles.Events
 {
+    // All but the ones marked "before" are raised after the change.
+
+    // AE saved one file. A FilesUpdated event for it comes first.
     public record PackFileSavedEvent(PackFile File);
     public record PackFileContainerSavedEvent(IPackFileContainer Container);
     public record PackFileLookUpEvent(string FileName, IPackFileContainer? Container, bool Found);
@@ -12,12 +15,13 @@ namespace Shared.Core.PackFiles.Events
     public record PackFileContainerSetAsMainEditableEvent(IPackFileContainer? Container);
     public record PackFileContainerFilesUpdatedEvent(IPackFileContainer Container, List<PackFile> ChangedFiles) : PackFileContainerManipulationEvent;
     public record PackFileContainerFilesAddedEvent(IPackFileContainer Container, List<PackFile> AddedFiles) : PackFileContainerManipulationEvent;
-    // Raised before the files are removed, so their paths still resolve
+    // Before AE forgets the files, so their paths still resolve
     public record PackFileContainerFilesRemovedEvent(IPackFileContainer Container, List<PackFile> RemovedFiles, FileRemovalReason Reason = FileRemovalReason.Deleted) : PackFileContainerManipulationEvent;
     // Moved: the same PackFile comes back in a FilesAdded event. RemovedOnDisk: by another program, in a folder project.
     public enum FileRemovalReason { Deleted, Moved, RemovedOnDisk }
     // One file got a new name in the same folder. A FilesUpdated event for the file follows it.
     public record PackFileContainerFileRenamedEvent(IPackFileContainer Container, PackFile File, string OldPath, string NewPath) : PackFileContainerManipulationEvent;
+    // Before: the paths of the files in it still resolve
     public record PackFileContainerFolderRemovedEvent(IPackFileContainer Container, string Folder) : PackFileContainerManipulationEvent;
     public record PackFileContainerFolderRenamedEvent(IPackFileContainer Container, string OldNodePath, string NewNodePath) : PackFileContainerManipulationEvent;
 
@@ -27,9 +31,15 @@ namespace Shared.Core.PackFiles.Events
     // The pack was re-read after another program saved it. UnsavedFiles are the AE edits kept on top of the new version.
     public record PackFileContainerReloadedEvent(IPackFileContainer Container, List<PackFile> UnsavedFiles) : PackFileContainerManipulationEvent;
 
-    public class BeforePackFileContainerRemovedEvent(IPackFileContainer removed)
+    // Asks whether a pack may be closed; set AllowClose to false to keep it open. Only a question: something else may
+    // still refuse, so do nothing about the pack until PackFileContainerRemovingEvent.
+    public class BeforePackFileContainerRemovedEvent(IPackFileContainer container)
     {
-        public IPackFileContainer Removed { get; internal set; } = removed;
+        public IPackFileContainer Container { get; } = container;
         public bool AllowClose { get; set; } = true;
     }
+
+    // Before: nothing refused and the pack closes next, but its files still resolve. PackFileContainerRemovedEvent
+    // follows once it is gone.
+    public record PackFileContainerRemovingEvent(IPackFileContainer Container);
 }

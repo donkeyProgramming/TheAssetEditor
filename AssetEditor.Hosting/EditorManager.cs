@@ -1,5 +1,4 @@
 ﻿using System.Collections.ObjectModel;
-using System.Security.Cryptography;
 using System.Windows;
 using System.Windows.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -21,10 +20,8 @@ namespace AssetEditor.Hosting
         private readonly IEditorDatabase _editorDatabase;
         private readonly IGlobalEventHub _globalEventHub;
         private readonly LocalizationManager _localizationManager;
-
-        // Content hashes of the open files of packs that can be reloaded from disk. A reload replaces the whole pack,
-        // and by then the old bytes are gone, so this is how an open editor learns whether its own file changed.
-        private readonly Dictionary<PackFile, byte[]> _openPackFileHashes = [];
+        private readonly IMessageDialogs _messageDialogs;
+        private readonly ChangedFileReloader _changedFileReloader;
 
         // The pack each open file came from. A file that was deleted or replaced no longer resolves to one, but its editor
         // still has to close with that pack.
@@ -33,25 +30,18 @@ namespace AssetEditor.Hosting
         public ObservableCollection<IEditorInterface> CurrentEditorsList { get; set; } = [];
         [ObservableProperty] private int _selectedEditorIndex = -1;
 
-        // Asked before a pack with open files is closed; true closes it. A singleton cannot take the scoped
-        // IStandardDialogs, so tests answer through this instead.
-        public Func<string, bool> AskToCloseOpenFiles { get; set; } = message => MessageBox.Show(message, "", MessageBoxButton.YesNo) == MessageBoxResult.Yes;
-
-        // Asked before reloading an editor with unsaved changes whose file another program changed; true reloads it
-        public Func<string, string, bool> AskToReloadChangedFile { get; set; } = (message, title) => MessageBox.Show(message, title, MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
-
-        public EditorManager(IGlobalEventHub eventHub, IPackFileService packFileService, IEditorDatabase editorDatabase, LocalizationManager localizationManager)
+        public EditorManager(IGlobalEventHub eventHub, IPackFileService packFileService, IEditorDatabase editorDatabase, LocalizationManager localizationManager, IMessageDialogs messageDialogs)
         {
             _packFileService = packFileService;
             _editorDatabase = editorDatabase;
             _globalEventHub = eventHub;
             _localizationManager = localizationManager;
+            _messageDialogs = messageDialogs;
+            _changedFileReloader = new ChangedFileReloader(this, eventHub, packFileService, editorDatabase, localizationManager, messageDialogs);
 
-            eventHub.Register<BeforePackFileContainerRemovedEvent>(this, OnBeforeRemoved);
+            eventHub.Register<BeforePackFileContainerRemovedEvent>(this, AskToCloseOpenFiles);
+            eventHub.Register<PackFileContainerRemovingEvent>(this, CloseOpenFiles);
             eventHub.Register<ForceShutdownEvent>(this, OnForceShutdownEditor);
-            eventHub.Register<PackFileContainerFilesChangedOnDiskEvent>(this, OnFilesChangedOnDisk);
-            eventHub.Register<PackFileContainerReloadedEvent>(this, OnPackReloaded);
-            eventHub.Register<PackFileSavedEvent>(this, e => RememberContentIfReloadable(e.File));
             eventHub.Register<PackFileContainerFilesRemovedEvent>(this, OnFilesRemoved);
             eventHub.Register<PackFileContainerFolderRemovedEvent>(this, OnFolderRemoved);
             eventHub.Register<PackFileContainerFileRenamedEvent>(this, OnFileRenamed);
@@ -118,7 +108,7 @@ namespace AssetEditor.Hosting
             if (editorViewModel is IFileEditor openedFileEditor && openedFileEditor.CurrentFile != null)
             {
                 RememberContainer(openedFileEditor.CurrentFile);
-                RememberContentIfReloadable(openedFileEditor.CurrentFile);
+                _changedFileReloader.RememberContent(openedFileEditor.CurrentFile);
             }
             return editorViewModel;
         }
@@ -162,10 +152,12 @@ namespace AssetEditor.Hosting
             return editorViewModel;
         }
 
-        public Window CreateWindow(PackFile packFile, EditorId? preferredEditor = null)
+        public Window? CreateWindow(PackFile packFile, EditorId? preferredEditor = null)
         {
             var fullFileName = _packFileService.GetFullPath(packFile);
             var editorViewModel = _editorDatabase.Create(fullFileName, preferredEditor);
+            if (editorViewModel == null)
+                return null;
 
             if (editorViewModel is IFileEditor fileEditor)
                 LoadFileOrDestroy(editorViewModel, fileEditor, packFile, fullFileName);
@@ -193,33 +185,30 @@ namespace AssetEditor.Hosting
             SelectedEditorIndex = CurrentEditorsList.Count - 1;
         }
 
-        private void OnBeforeRemoved(BeforePackFileContainerRemovedEvent e)
+        // Answering No keeps the pack and its editors open
+        private void AskToCloseOpenFiles(BeforePackFileContainerRemovedEvent e)
         {
-            var container = e.Removed;
-            var openFiles = new List<IEditorInterface>();
-            for (var i = 0; i < CurrentEditorsList.Count; i++)
-            {
-                // An editor opened from the Tools menu may have no file yet
-                if (CurrentEditorsList[i] is not IFileEditor { CurrentFile: not null } fileEditor)
-                    continue;
-
-                if (ContainerOf(fileEditor.CurrentFile) == container)
-                    openFiles.Add(CurrentEditorsList[i]);
-            }
-
-            // Answering No keeps the pack and its editors open
-            if (openFiles.Any() && !AskToCloseOpenFiles($"Closing pack file '{container.Name}' with open files ({openFiles.First().DisplayName}), are you sure?"))
-            {
-                e.AllowClose = false;
+            var openFiles = EditorsWithFilesOf(e.Container);
+            if (openFiles.Count == 0)
                 return;
-            }
 
-            foreach (var editor in openFiles)
+            var message = string.Format(_localizationManager.Get("EditorManager.CloseOpenFiles"), e.Container.Name, string.Join(", ", openFiles.Select(x => x.DisplayName)));
+            if (_messageDialogs.ShowYesNoBox(message, _localizationManager.Get("EditorManager.CloseOpenFilesTitle")) != ShowMessageBoxResult.OK)
+                e.AllowClose = false;
+        }
+
+        private void CloseOpenFiles(PackFileContainerRemovingEvent e)
+        {
+            foreach (var editor in EditorsWithFilesOf(e.Container))
             {
                 CurrentEditorsList.Remove(editor);
                 DestroyEditor(editor);
             }
         }
+
+        // An editor opened from the Tools menu may have no file yet
+        private List<IEditorInterface> EditorsWithFilesOf(IPackFileContainer container) =>
+            CurrentEditorsList.Where(x => x is IFileEditor { CurrentFile: { } file } && ContainerOf(file) == container).ToList();
 
         // --- Open files deleted or renamed in AE ---
         // Deleting a file closes its editor. One with unsaved changes stays open, as it may hold the only copy; so does
@@ -278,81 +267,14 @@ namespace AssetEditor.Hosting
                 _openFileContainers[file] = container;
         }
 
-        // --- Files changed by another program ---
-        // An editor with no unsaved changes reloads its file without asking; one with unsaved changes asks first.
-        // Editors that can't save (viewers) count as having none.
-
-        private void OnFilesChangedOnDisk(PackFileContainerFilesChangedOnDiskEvent e)
+        // Puts an editor in another one's tab and closes the old one. False, closing the replacement, if the old one is gone.
+        internal bool ReplaceEditor(IEditorInterface editor, IEditorInterface replacement)
         {
-            var changed = e.ChangedFiles.ToHashSet();
-            ReloadEditorsOfChangedFiles(file => changed.Contains(file));
-        }
-
-        // Files AE edited but hadn't saved stay on top of the reloaded pack, so their editors are left alone
-        private void OnPackReloaded(PackFileContainerReloadedEvent e)
-        {
-            var keptUnsaved = e.UnsavedFiles.ToHashSet();
-            ReloadEditorsOfChangedFiles(file =>
-                !keptUnsaved.Contains(file)
-                && _packFileService.GetPackFileContainer(file) == e.Container
-                && ContentDiffersFromRemembered(file));
-        }
-
-        private void ReloadEditorsOfChangedFiles(Func<PackFile, bool> isChanged)
-        {
-            foreach (var editor in CurrentEditorsList.ToList())
-            {
-                if (editor is not IFileEditor fileEditor || fileEditor.CurrentFile is not { } file || !isChanged(file))
-                    continue;
-
-                var path = _packFileService.GetFullPath(file);
-                if (editor is ISaveableEditor { HasUnsavedChanges: true })
-                {
-                    var message = string.Format(_localizationManager.Get("EditorManager.ReloadChangedFile"), path);
-                    if (!AskToReloadChangedFile(message, _localizationManager.Get("EditorManager.ReloadChangedFileTitle")))
-                    {
-                        _logger.Here().Information($"'{path}' changed on disk; kept the open editor's unsaved changes");
-                        RememberContentIfReloadable(file);
-                        continue;
-                    }
-                }
-
-                ReloadEditor(editor, file, path);
-            }
-        }
-
-        // Opens the file in a new editor of the same kind in the same tab, so no editor has to support loading twice.
-        // If the new one fails to load, the old one stays.
-        private void ReloadEditor(IEditorInterface editor, PackFile file, string path)
-        {
-            var editorId = _editorDatabase.GetEditorInfos().FirstOrDefault(x => x.ViewModel == editor.GetType())?.Id;
-            if (editorId == null)
-            {
-                _logger.Here().Warning($"'{path}' changed on disk, but {editor.GetType().Name} is not a registered editor, so it was not reloaded");
-                return;
-            }
-
-            IEditorInterface? replacement = null;
-            try
-            {
-                replacement = _editorDatabase.Create(path, editorId);
-                if (replacement is not IFileEditor replacementFileEditor)
-                    throw new InvalidOperationException($"{editorId} did not create a file editor");
-                replacementFileEditor.LoadFile(file);
-            }
-            catch (Exception ex)
-            {
-                _logger.Here().Error(ex, $"Reloading '{path}' after it changed on disk failed; the open editor keeps the old version");
-                if (replacement != null)
-                    DestroyEditor(replacement);
-                return;
-            }
-
             var index = CurrentEditorsList.IndexOf(editor);
             if (index < 0)
             {
                 DestroyEditor(replacement);
-                return;
+                return false;
             }
 
             var wasSelected = SelectedEditorIndex == index;
@@ -364,52 +286,13 @@ namespace AssetEditor.Hosting
                 SelectedEditorIndex = -1;
                 SelectedEditorIndex = index;
             }
-
-            RememberContentIfReloadable(file);
-            _logger.Here().Information($"Reloaded '{path}' in {replacement.GetType().Name} after another program changed it");
-        }
-
-        // Only packs read from a .pack file on disk can be reloaded; folder projects report their changes per file
-        private void RememberContentIfReloadable(PackFile file)
-        {
-            var container = _packFileService.GetPackFileContainer(file);
-            if (container == null || container.IsCaPackFile || container.ContainerType == PackFileContainerType.SystemFolder || string.IsNullOrWhiteSpace(container.SystemFilePath))
-                return;
-            if (!CurrentEditorsList.OfType<IFileEditor>().Any(x => x.CurrentFile == file))
-                return;
-
-            try
-            {
-                _openPackFileHashes[file] = SHA256.HashData(file.DataSource.ReadData());
-            }
-            catch (Exception ex)
-            {
-                _logger.Here().Warning($"Could not read '{file.Name}' to notice later changes to it: {ex.Message}");
-                _openPackFileHashes.Remove(file);
-            }
-        }
-
-        // A file with nothing remembered counts as changed
-        private bool ContentDiffersFromRemembered(PackFile file)
-        {
-            if (!_openPackFileHashes.TryGetValue(file, out var remembered))
-                return true;
-
-            try
-            {
-                return !SHA256.HashData(file.DataSource.ReadData()).AsSpan().SequenceEqual(remembered);
-            }
-            catch (Exception ex)
-            {
-                _logger.Here().Warning($"Could not read '{file.Name}' after its pack was reloaded: {ex.Message}");
-                return false;
-            }
+            return true;
         }
 
         // The one teardown of an editor, in tabs or windows: Close() while its scope is still alive, then unregister it
         // from the global hub, then dispose the scope, which disposes the editor and everything scoped with it. Each
         // step runs even if an earlier one throws, so one failing editor doesn't stop the rest from closing.
-        private void DestroyEditor(IEditorInterface editor)
+        internal void DestroyEditor(IEditorInterface editor)
         {
             _logger.Here().Information($"Editor destroyed: '{editor.DisplayName}' ({editor.GetType().Name})");
             try
@@ -437,8 +320,7 @@ namespace AssetEditor.Hosting
         private void ForgetClosedFiles()
         {
             var open = CurrentEditorsList.OfType<IFileEditor>().Select(x => x.CurrentFile).ToHashSet();
-            foreach (var file in _openPackFileHashes.Keys.Where(x => !open.Contains(x)).ToList())
-                _openPackFileHashes.Remove(file);
+            _changedFileReloader.ForgetAllExcept(open);
             foreach (var file in _openFileContainers.Keys.Where(x => !open.Contains(x)).ToList())
                 _openFileContainers.Remove(file);
         }
@@ -460,7 +342,8 @@ namespace AssetEditor.Hosting
 
             if (tool is ISaveableEditor saveableEditor && saveableEditor.HasUnsavedChanges)
             {
-                if (MessageBox.Show("Unsaved changes - Are you sure?", "Close", MessageBoxButton.OKCancel) == MessageBoxResult.Cancel)
+                var message = string.Format(_localizationManager.Get("EditorManager.UnsavedChanges"), tool.DisplayName);
+                if (_messageDialogs.ShowYesNoBox(message, _localizationManager.Get("EditorManager.UnsavedChangesTitle")) != ShowMessageBoxResult.OK)
                     return;
             }
 

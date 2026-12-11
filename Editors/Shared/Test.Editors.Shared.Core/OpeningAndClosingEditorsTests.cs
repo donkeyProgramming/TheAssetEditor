@@ -2,10 +2,14 @@ using System.Text;
 using AssetEditor.Hosting;
 using Editors.Shared.Core;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
+using Shared.Core.Events;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Plugins;
+using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 
@@ -107,7 +111,7 @@ namespace Test.Editors.Shared.Core
         [Test]
         public void ClosingThePackOfAnOpenFile_ClosesTheEditorBeforeDisposingItsScope()
         {
-            _editors.AskToCloseOpenFiles = _ => true;
+            _runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.OK);
             _editors.CreateFromFile(File(@"db\good.probe"), null);
 
             _runner.PackFileService.UnloadPackContainer(_mod);
@@ -117,9 +121,22 @@ namespace Test.Editors.Shared.Core
         }
 
         [Test]
+        public void ARefusalToCloseAPack_KeepsItsEditors_WhoeverRefuses()
+        {
+            _runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.OK);
+            var editor = _editors.CreateFromFile(File(@"db\good.probe"), null);
+            _runner.ServiceProvider.GetRequiredService<IGlobalEventHub>().Register<BeforePackFileContainerRemovedEvent>(this, e => e.AllowClose = false);
+
+            _runner.PackFileService.UnloadPackContainer(_mod);
+
+            Assert.That(_editors.CurrentEditorsList, Is.EqualTo(new[] { editor }));
+            Assert.That(_runner.PackFileService.GetAllPackfileContainers(), Does.Contain(_mod));
+        }
+
+        [Test]
         public void AnEditorThatFailsToClose_IsStillDisposed_AndTheOthersStillClose()
         {
-            _editors.AskToCloseOpenFiles = _ => true;
+            _runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.OK);
             var failing = (ProbeEditor)_editors.CreateFromFile(File(@"db\good.probe"), null);
             failing.FailToClose = true;
             var text = _editors.CreateFromFile(File(@"db\a.xml"), SharedEditorsPlugin.TextEditor);

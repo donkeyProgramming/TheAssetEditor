@@ -44,7 +44,7 @@ namespace Test.SkeletonEditor
             _runner.CreateCaContainer();
             _editors = (EditorManager)_runner.ServiceProvider.GetRequiredService<IEditorManager>();
             _asked = 0;
-            _editors.AskToReloadChangedFile = (_, _) => { _asked++; return _answer; };
+            _runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(() => { _asked++; return _answer ? ShowMessageBoxResult.OK : ShowMessageBoxResult.Cancel; });
 
             var karlPack = _runner.LoadPackFile(PathHelper.GetDataFile("Karl_and_celestialgeneral.pack"), false)!;
             _skeletonBytes = _runner.PackFileService.FindFile(SkeletonPath, karlPack)!.DataSource.ReadData();

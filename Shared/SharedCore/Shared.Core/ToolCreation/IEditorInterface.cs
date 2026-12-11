@@ -42,7 +42,11 @@ namespace Shared.Core.ToolCreation
     {
         IEditorInterface CreateFromFile(PackFile file, EditorId? preferredEditor = null);
         IEditorInterface Create(EditorId editor, Action<IEditorInterface>? onInitializeCallback = null);
-        Window CreateWindow(PackFile packFile, EditorId? preferredEditor = null);
+
+        /// <summary>The editor in a window of its own, to show as a modal dialog. It isn't in <see cref="GetAllEditors"/>,
+        /// so nothing here closes or reloads it; closing the window destroys it. Null when no editor opens the file or the
+        /// user picks none.</summary>
+        Window? CreateWindow(PackFile packFile, EditorId? preferredEditor = null);
 
         IList<IEditorInterface> GetAllEditors();
         int GetCurrentEditor();
