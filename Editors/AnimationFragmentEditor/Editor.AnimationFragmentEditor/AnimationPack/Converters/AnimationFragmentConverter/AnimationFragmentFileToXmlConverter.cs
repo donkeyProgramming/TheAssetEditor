@@ -63,7 +63,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
                     BlendInTime = item.BlendInTime.Value,
                     Ignore = false,
                     SelectionWeight = item.SelectionWeight.Value,
-                    Slot = _preferedGame == GameTypeEnum.Troy ? AnimationSlotTypeHelperTroy.GetfromValue(item.Slot) : DefaultAnimationSlotTypeHelper.GetfromValue(item.Slot),
+                    Slot = _preferedGame == GameTypeEnum.Troy ? AnimationSlots.For(GameTypeEnum.Troy).GetfromValue(item.Slot) : AnimationSlots.For(GameTypeEnum.Warhammer2).GetfromValue(item.Slot),
                     Skeleton = animation.Skeleton,
                     Unknown0 = item.Unknown,
                 };

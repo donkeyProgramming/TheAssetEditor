@@ -5,6 +5,7 @@ using AnimationEditor.MountAnimationCreator.ViewModels;
 using GameWorld.Core.Animation;
 using GameWorld.Core.Services;
 using Shared.Core.ErrorHandling;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.GameFormats.Animation;
@@ -76,7 +77,7 @@ namespace Editors.RiderAnimationEditor.Services
 
             foreach (var entry in riderBin.AnimationTableEntries)
             {
-                var slot = AnimationSlotTypeHelperWh3.GetFromId((int)entry.AnimationId).Value;
+                var slot = AnimationSlots.For(GameTypeEnum.Warhammer3).GetFromId((int)entry.AnimationId).Value;
                 var newEntry = new AnimationBinEntry
                 {
                     AnimationId = entry.AnimationId,
@@ -144,7 +145,7 @@ namespace Editors.RiderAnimationEditor.Services
 
             foreach (var mountSlot in mountSlots.Keys.Where(x => riderSet.Entries.All(r => !string.Equals(r.SlotName, "RIDER_" + x, StringComparison.OrdinalIgnoreCase))))
             {
-                if (AnimationSlotTypeHelperWh3.GetfromValue("RIDER_" + mountSlot) != null)
+                if (AnimationSlots.For(GameTypeEnum.Warhammer3).GetfromValue("RIDER_" + mountSlot) != null)
                     log.Warning("RIDER_" + mountSlot, $"The rider set has no animation for the mount's {mountSlot}");
             }
 

@@ -2,6 +2,7 @@
 using Editors.Shared.Core.Editors.TextEditor;
 using GameWorld.Core.Services;
 using Shared.Core.ErrorHandling;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.GameFormats.AnimationPack;
 
@@ -24,7 +25,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
                 if (item.Slot == null)
                     return ITextConverter.GenerateError(text, lastIndex, "No slot provided");
 
-                var slot = DefaultAnimationSlotTypeHelper.GetfromValue(item.Slot);
+                var slot = AnimationSlots.For(GameTypeEnum.Warhammer2).GetfromValue(item.Slot);
                 if (slot == null)
                     return ITextConverter.GenerateError(text, lastIndex, $"{item.Slot} is an invalid animation slot.");
 

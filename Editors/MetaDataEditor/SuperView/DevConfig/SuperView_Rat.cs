@@ -44,7 +44,7 @@ namespace Editors.SuperView.DevConfig
             {
                 Mesh = packfileService.FindFile(@"variantmeshes\variantmeshdefinitions\skv_throt.variantmeshdefinition")!,
                 FragmentName = @"animations/database/battle/bin/hu17_dlc16_throt.bin",
-                AnimationSlot = DefaultAnimationSlotTypeHelper.GetfromValue("ATTACK_5")
+                AnimationSlot = AnimationSlots.For(GameTypeEnum.Warhammer2).GetfromValue("ATTACK_5")
             };
 
             var editor = creator.Create(SuperViewPlugin.SuperViewEditor) as SuperViewViewModel;
@@ -60,7 +60,7 @@ namespace Editors.SuperView.DevConfig
             {
                 Mesh = packfileService.FindFile(@"variantmeshes\variantmeshdefinitions\hef_alarielle.variantmeshdefinition"),
                 FragmentName = @"animations/animation_tables/hu1b_alarielle_staff_and_sword.frg",
-                AnimationSlot = DefaultAnimationSlotTypeHelper.GetfromValue("STAND")
+                AnimationSlot = AnimationSlots.For(GameTypeEnum.Warhammer2).GetfromValue("STAND")
             };
             //editorView.MainInput = new AnimationToolInput()
             //{
@@ -85,7 +85,7 @@ namespace Editors.SuperView.DevConfig
             {
                 Mesh = packfileService.FindFile(@"variantmeshes\variantmeshdefinitions\skv_throt.variantmeshdefinition"),
                 FragmentName = @"animations/database/battle/bin/hu17_dlc16_throt.bin",
-                AnimationSlot = DefaultAnimationSlotTypeHelper.GetfromValue("ATTACK_5")
+                AnimationSlot = AnimationSlots.For(GameTypeEnum.Warhammer2).GetfromValue("ATTACK_5")
             };
 
             creator.CreateEmptyEditor(editorView);
@@ -99,7 +99,7 @@ namespace Editors.SuperView.DevConfig
             {
                 Mesh = packfileService.FindFile(@"variantmeshes\variantmeshdefinitions\dae_plaguebearer_plagueridden.variantmeshdefinition"),
                 FragmentName = @"animations/database/battle/bin/hu4d_wh3_nurgle_sword_on_palanquin.bin",
-                AnimationSlot = DefaultAnimationSlotTypeHelper.GetfromValue("STAND_IDLE_2")
+                AnimationSlot = AnimationSlots.For(GameTypeEnum.Warhammer2).GetfromValue("STAND_IDLE_2")
             };
 
             creator.CreateEmptyEditor(editorView);

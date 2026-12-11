@@ -101,9 +101,9 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes
             _slot = data.ReadInt32();
 
             if (preferedGame == GameTypeEnum.Troy)
-                Slot = DefaultAnimationSlotTypeHelper.GetFromId(_slot);
+                Slot = AnimationSlots.For(GameTypeEnum.Warhammer2).GetFromId(_slot);
             else
-                Slot = AnimationSlotTypeHelperTroy.GetFromId(_slot);
+                Slot = AnimationSlots.For(GameTypeEnum.Troy).GetFromId(_slot);
 
             AnimationFile = data.ReadString();
             MetaDataFile = data.ReadString();

@@ -2,6 +2,7 @@ using CommonControls.BaseDialogs.ErrorListDialog;
 using Editors.Shared.Core.Editors.TextEditor;
 using GameWorld.Core.Services;
 using Shared.Core.ErrorHandling;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.Animation;
@@ -42,7 +43,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
             var binFile = new AnimationBinWh3("", bytes);
             var outputBin = new XmlFormat();
 
-            var slotHelper = binFile.TableVersion == 4 ? AnimationSlotTypeHelperWh3.GetInstance() : AnimationSlotTypeHelper3k.GetInstance();
+            var slotHelper = binFile.TableVersion == 4 ? AnimationSlots.For(GameTypeEnum.Warhammer3) : AnimationSlots.For(GameTypeEnum.ThreeKingdoms);
             outputBin.Version = binFile.TableVersion == 4 ? "Wh3" : "ThreeKingdom";
 
             outputBin.Data = new GeneralBinData()
@@ -99,7 +100,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
             binFile.UnknownValue1 = xmlBin.Data.UnknownValue1_RelatedToFlight;
             binFile.Unknown = "";
 
-            var slotHelper = binFile.TableVersion == 4 ? AnimationSlotTypeHelperWh3.GetInstance() : AnimationSlotTypeHelper3k.GetInstance();
+            var slotHelper = binFile.TableVersion == 4 ? AnimationSlots.For(GameTypeEnum.Warhammer3) : AnimationSlots.For(GameTypeEnum.ThreeKingdoms);
 
             foreach (var animationEntry in xmlBin.Animations)
             {
@@ -161,7 +162,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
                 }
             }
 
-            var slotHelper = type.Data.TableVersion == 4 ? AnimationSlotTypeHelperWh3.GetInstance() : AnimationSlotTypeHelper3k.GetInstance();
+            var slotHelper = type.Data.TableVersion == 4 ? AnimationSlots.For(GameTypeEnum.Warhammer3) : AnimationSlots.For(GameTypeEnum.ThreeKingdoms);
 
             if (string.IsNullOrWhiteSpace(type.Data.Name))
             {
