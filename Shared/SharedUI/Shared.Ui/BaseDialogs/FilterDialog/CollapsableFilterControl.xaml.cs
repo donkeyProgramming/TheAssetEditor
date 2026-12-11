@@ -2,8 +2,6 @@
 using System.Collections;
 using System.Windows;
 using System.Windows.Controls;
-using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.Services;
 using Shared.Ui.Common;
 using static Shared.Ui.BaseDialogs.FilterDialog.FilterUserControl;
 
@@ -22,14 +20,14 @@ namespace Shared.Ui.BaseDialogs.FilterDialog
             BrowseButton.Click += (a, b) => ToggleSearchFiled();
             ClearButton.Click += (a, b) => ClearSelection();
             FilterBox.Visibility = Visibility.Collapsed;
-            BrowseButton.Content = GetLocalizedString("Dialog.Filter.Browse");
+            BrowseButton.Content = LocExtension.GetText("Dialog.Filter.Browse");
         }
 
         void HandleItemDoubleClicked()
         {
             HandleOnItemSelected();
             FilterBox.Visibility = Visibility.Collapsed;
-            BrowseButton.Content = GetLocalizedString("Dialog.Filter.Browse");
+            BrowseButton.Content = LocExtension.GetText("Dialog.Filter.Browse");
         }
 
         void HandleOnItemSelected()
@@ -65,24 +63,15 @@ namespace Shared.Ui.BaseDialogs.FilterDialog
             if (FilterBox.Visibility == Visibility.Visible)
             {
                 FilterBox.Visibility = Visibility.Collapsed;
-                BrowseButton.Content = GetLocalizedString("Dialog.Filter.Browse");
+                BrowseButton.Content = LocExtension.GetText("Dialog.Filter.Browse");
             }
             else
             {
-                BrowseButton.Content = GetLocalizedString("Dialog.Filter.Hide");
+                BrowseButton.Content = LocExtension.GetText("Dialog.Filter.Hide");
                 FilterBox.Visibility = Visibility.Visible;
             }
         }
 
-        private static string GetLocalizedString(string key)
-        {
-            if (Application.Current is IAssetEditorMain appMain)
-            {
-                var localizationManager = appMain.ServiceProvider.GetRequiredService<LocalizationManager>();
-                return localizationManager.Get(key);
-            }
-            return key;
-        }
         #region properties
 
         public FrameworkElement InnerContent

@@ -17,19 +17,22 @@ namespace AssetEditor.UiCommands
         private readonly ISystemFolderContainerFactory _systemFolderContainerFactory;
         private readonly IStandardDialogs _standardDialogs;
         private readonly ApplicationSettingsService _applicationSettingsService;
+        private readonly LocalizationManager _localizationManager;
 
         public ImportPackAsAsProjectCommand(
             IPackFileService packFileService,
             IPackFileContainerLoader packFileContainerLoader,
             ISystemFolderContainerFactory systemFolderContainerFactory,
             IStandardDialogs standardDialogs,
-            ApplicationSettingsService applicationSettingsService)
+            ApplicationSettingsService applicationSettingsService,
+            LocalizationManager localizationManager)
         {
             _packFileService = packFileService;
             _packFileContainerLoader = packFileContainerLoader;
             _systemFolderContainerFactory = systemFolderContainerFactory;
             _standardDialogs = standardDialogs;
             _applicationSettingsService = applicationSettingsService;
+            _localizationManager = localizationManager;
         }
 
         public void Execute()
@@ -38,7 +41,7 @@ namespace AssetEditor.UiCommands
             if (!packDialog.Result || packDialog.FilePaths.Count == 0)
                 return;
 
-            var window = new NewPackFileWindow();
+            var window = new NewPackFileWindow(_localizationManager);
             if (window.ShowDialog() != true)
                 return;
 

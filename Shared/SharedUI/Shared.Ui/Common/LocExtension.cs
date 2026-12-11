@@ -24,20 +24,24 @@ namespace Shared.Ui.Common
             Key = key;
         }
 
-        public override object ProvideValue(IServiceProvider serviceProvider)
+        public override object ProvideValue(IServiceProvider serviceProvider) => GetText(Key);
+
+        /// <summary>For the code-behind of controls and windows that XAML creates, which can't take a
+        /// <see cref="LocalizationManager"/>. Anything else should.</summary>
+        internal static string GetText(string key)
         {
             if (Application.Current is IAssetEditorMain appMain)
             {
                 var applicationServiceProivder = appMain.ServiceProvider;
                 var service = applicationServiceProivder.GetRequiredService<LocalizationManager>();
-                return service.Get(Key);
+                return service.Get(key);
             }
 
             if (DesignerProperties.GetIsInDesignMode(new DependencyObject()) &&
-                s_designerStrings.Value.TryGetValue(Key, out var value))
+                s_designerStrings.Value.TryGetValue(key, out var value))
                 return value;
 
-            return Key;
+            return key;
         }
 
         private static IReadOnlyDictionary<string, string> LoadDesignerStrings()

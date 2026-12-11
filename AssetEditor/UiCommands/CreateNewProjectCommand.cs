@@ -14,22 +14,25 @@ namespace AssetEditor.UiCommands
         private readonly IStandardDialogs _standardDialogs;
         private readonly ISystemFolderContainerFactory _systemFolderContainerFactory;
         private readonly ApplicationSettingsService _applicationSettingsService;
+        private readonly LocalizationManager _localizationManager;
 
         public CreateNewProjectCommand(
             IPackFileService packFileService,
             IStandardDialogs standardDialogs,
             ISystemFolderContainerFactory systemFolderContainerFactory,
-            ApplicationSettingsService applicationSettingsService)
+            ApplicationSettingsService applicationSettingsService,
+            LocalizationManager localizationManager)
         {
             _packFileService = packFileService;
             _standardDialogs = standardDialogs;
             _systemFolderContainerFactory = systemFolderContainerFactory;
             _applicationSettingsService = applicationSettingsService;
+            _localizationManager = localizationManager;
         }
 
         public void Execute()
         {
-            var window = new NewPackFileWindow();
+            var window = new NewPackFileWindow(_localizationManager);
             if (window.ShowDialog() != true)
                 return;
 
