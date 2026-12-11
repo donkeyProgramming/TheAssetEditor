@@ -17,7 +17,7 @@
   "AnimationReTarget.Batch.Browse":  "Browse",
   "AnimationReTarget.Batch.OverwriteExisting":  "Overwrite existing files",
   "AnimationReTarget.Batch.Start":  "Batch retarget...",
-  "AnimationReTarget.Batch.Cancel":  "Cancel",
+  "AnimationReTarget.Batch.Progress":  "Retargeting",
   "AnimationReTarget.Batch.SelectAnimations":  "Select animations to retarget",
   "AnimationReTarget.Batch.Error.SkeletonsRequired":  "Select a source and a target skeleton first.",
   "AnimationReTarget.Batch.Error.InvalidSpeed":  "The animation speed multiplier must be greater than 0.",

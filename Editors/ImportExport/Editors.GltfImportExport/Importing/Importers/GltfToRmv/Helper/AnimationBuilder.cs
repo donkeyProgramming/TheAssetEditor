@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using Shared.Core.Services;
+using System.IO;
 using System.Numerics;
 using Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers;
 using Shared.Core.PackFiles.Models;
@@ -101,7 +102,7 @@ public class AnimationBuilder
                 frame);
             part.DynamicFrames.Add(frame);
             var completed = keyIndex + 1;
-            if (ImportProgress.IsReportStep(completed, keyCount))
+            if (TaskProgress.IsReportStep(completed, keyCount))
                 reportProgress?.Invoke(completed, keyCount);
         }
 

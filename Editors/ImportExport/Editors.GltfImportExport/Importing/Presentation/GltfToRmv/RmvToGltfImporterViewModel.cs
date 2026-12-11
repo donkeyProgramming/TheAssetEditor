@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+﻿using Shared.Core.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
 using Editors.GltfImportExport.Importing;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper;
@@ -50,7 +51,7 @@ namespace Editors.GltfImportExport.Importing.Presentation.RmvToGltf
 
         public void Initialize(PackFile inputFile) => NewSkeletonName = GltfSkeletonNameReader.GetDefaultName(inputFile.Name);
 
-        public ImportResult Execute(PackFile importSource, string outputPath, IPackFileContainer packFileContainer, GameTypeEnum gameType, IProgress<ImportProgress>? progress, CancellationToken cancellationToken)
+        public ImportResult Execute(PackFile importSource, string outputPath, IPackFileContainer packFileContainer, GameTypeEnum gameType, IProgress<TaskProgress>? progress, CancellationToken cancellationToken)
         {
             if (!float.IsFinite(AnimationKeysPerSecond) || AnimationKeysPerSecond <= 0)
                 return ImportResult.Failure(["The animation key samples per second must be greater than 0."]);

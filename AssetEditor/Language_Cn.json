@@ -274,6 +274,8 @@
   "Dialog.TextInput.Title": "文本输入窗口",
   "Dialog.TextInput.OkButton": "确定",
   "Dialog.TextInput.CancelButton": "取消",
+  "Dialog.LongRunningTask.Cancel": "取消",
+  "Dialog.LongRunningTask.Cancelling": "正在取消...",
   "Dialog.PackFileBrowser.Title": "Pack 文件浏览器窗口",
   "Dialog.PackFileBrowser.OkButton": "确定",
   "Dialog.PackFileBrowser.ExplorerTitle": "Pack 文件浏览器",

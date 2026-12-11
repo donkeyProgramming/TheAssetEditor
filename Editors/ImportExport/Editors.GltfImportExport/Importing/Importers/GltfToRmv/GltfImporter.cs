@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using Shared.Core.Services;
+using System.IO;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper;
 using GameWorld.Core.Services;
 using Shared.Core.ErrorHandling;
@@ -37,14 +38,14 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv
             return ImportSupportEnum.NotSupported;
         }
 
-        public GltfImportResult Import(GltfImporterSettings settings, IProgress<ImportProgress>? progress = null) =>
+        public GltfImportResult Import(GltfImporterSettings settings, IProgress<TaskProgress>? progress = null) =>
             Import(settings, progress, CancellationToken.None);
 
         /// <summary>
         /// Builds every output in memory first and writes them to the pack in one go,
         /// so a failed or cancelled import leaves the pack untouched.
         /// </summary>
-        public GltfImportResult Import(GltfImporterSettings settings, IProgress<ImportProgress>? progress, CancellationToken cancellationToken)
+        public GltfImportResult Import(GltfImporterSettings settings, IProgress<TaskProgress>? progress, CancellationToken cancellationToken)
         {
             try
             {
@@ -61,13 +62,13 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv
             }
         }
 
-        private GltfImportResult ImportCore(GltfImporterSettings settings, IProgress<ImportProgress>? progress, CancellationToken cancellationToken)
+        private GltfImportResult ImportCore(GltfImporterSettings settings, IProgress<TaskProgress>? progress, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            progress?.Report(new ImportProgress("Reading and validating the glTF/GLB file...", Path.GetFileName(settings.InputGltfFile)));
+            progress?.Report(new TaskProgress("Reading and validating the glTF/GLB file...", Path.GetFileName(settings.InputGltfFile)));
             var modelRoot = CreateModelRoot(settings);
             cancellationToken.ThrowIfCancellationRequested();
-            progress?.Report(new ImportProgress(
+            progress?.Report(new TaskProgress(
                 "Checking the scene, skeleton and import settings...",
                 $"{RmvMeshBuilder.GetMeshSources(modelRoot).Count:N0} mesh parts · {modelRoot.LogicalMaterials.Count:N0} materials · {modelRoot.LogicalAnimations.Count:N0} animations"));
 
@@ -119,7 +120,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv
             if (settings.ImportMeshes && rmv2File != null)
                 pendingFiles.Add(CreateRmvEntry(settings, GetImportedPackFileName(settings), rmv2File));
 
-            progress?.Report(new ImportProgress("Checking the files to write...", $"{pendingFiles.Count:N0} files"));
+            progress?.Report(new TaskProgress("Checking the files to write...", $"{pendingFiles.Count:N0} files"));
             cancellationToken.ThrowIfCancellationRequested();
             var validation = ValidatePendingFiles(pendingFiles);
             if (validation.Errors.Count != 0)
@@ -128,7 +129,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv
             if (validation.Files.Count != 0)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                progress?.Report(new ImportProgress("Writing to the pack...", $"{validation.Files.Count:N0} files"));
+                progress?.Report(new TaskProgress("Writing to the pack...", $"{validation.Files.Count:N0} files"));
                 var conflicts = PackFileDispatcherWriter.AddFilesToPackIfNoConflicts(_packFileService, settings.DestinationPackFileContainer, validation.Files, validation.Paths, settings.OverwriteExisting);
                 if (conflicts.Count != 0)
                 {
@@ -138,7 +139,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv
                 }
             }
 
-            progress?.Report(new ImportProgress("Import finished", $"{validation.Files.Count:N0} files", validation.Files.Count, validation.Files.Count));
+            progress?.Report(new TaskProgress("Import finished", $"{validation.Files.Count:N0} files", validation.Files.Count, validation.Files.Count));
 
             var warnings = BuildMeshWarnings(meshSummary).ToList();
             if (blendMaterialNames.Count != 0)
@@ -153,7 +154,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv
             AnimationFile? skeletonAnimFile,
             string skeletonName,
             float scaleFactor,
-            IProgress<ImportProgress>? progress,
+            IProgress<TaskProgress>? progress,
             CancellationToken cancellationToken)
         {
             if (modelRoot.LogicalAnimations.Count == 0)
@@ -180,9 +181,9 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv
                         settings.AutoDetectAnimationKeysPerSecond),
                     skeletonAnimFile,
                     animation,
-                    (completed, total) => progress?.Report(new ImportProgress(status, $"Animation \"{animationName}\" · frame {completed:N0}/{total:N0}", completed, total)),
+                    (completed, total) => progress?.Report(new TaskProgress(status, $"Animation \"{animationName}\" · frame {completed:N0}/{total:N0}", completed, total)),
                     cancellationToken);
-                progress?.Report(new ImportProgress(status, $"Animation \"{animationName}\" · adjusting translations and facing"));
+                progress?.Report(new TaskProgress(status, $"Animation \"{animationName}\" · adjusting translations and facing"));
                 HumanoidScaleCalculator.ScaleTranslations(animFile, scaleFactor);
                 GltfSourceForwardConverter.ConvertAnimation(animFile, settings.SourceForwardDirection);
 
@@ -190,7 +191,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv
                 var animBytes = AnimationFile.ConvertToBytes(animFile);
                 var packFileImported = new PackFile(candidateFileName, new MemorySource(animBytes));
                 animationEntries.Add(new NewPackFileEntry(settings.DestinationPackPath, packFileImported));
-                progress?.Report(new ImportProgress(status, candidateFileName, animationIndex + 1, animationCount));
+                progress?.Report(new TaskProgress(status, candidateFileName, animationIndex + 1, animationCount));
             }
 
             return animationEntries;
