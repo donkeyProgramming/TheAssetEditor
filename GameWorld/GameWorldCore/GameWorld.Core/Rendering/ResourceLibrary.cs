@@ -49,7 +49,6 @@ namespace GameWorld.Core.Rendering
                 if (_isInitialized)
                     return;
 
-                _isInitialized = true;
                 // Its own content manager, not the one passed in: that one asks the first editor's services for the
                 // graphics device, and closing that editor's tab removes the device from them. Every shader loaded
                 // after that (the VFX editor's bloom, opened after a Texture Viewer was closed) then failed.
@@ -80,6 +79,9 @@ namespace GameWorld.Core.Rendering
                 sg.Parameters["specularBRDF_LUT"]?.SetValue(_pbrLut);
                 // A lit particle takes the sky's light off the cube a model takes it off.
                 particle.Parameters["AmbientCube"]?.SetValue(_pbrDiffuse);
+
+                // Last, so the next 3D editor tries again if something failed to load
+                _isInitialized = true;
             }
             catch (Exception e)
             {
