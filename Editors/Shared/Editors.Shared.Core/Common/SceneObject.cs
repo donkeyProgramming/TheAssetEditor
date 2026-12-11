@@ -19,10 +19,10 @@ namespace Editors.Shared.Core.Common
         public void TriggerMetaDataChanged() => MetaDataChanged?.Invoke(this);
         public void TriggerAnimationChanged() => AnimationChanged?.Invoke(AnimationClip);
 
-        // Asked before the user picks another animation, e.g. by an editor holding unsaved edits to this one.
-        // Returns false to keep the current animation.
-        public Func<bool>? ConfirmAnimationReplace { get; set; }
-        public bool CanReplaceAnimation() => ConfirmAnimationReplace?.Invoke() != false;
+        // Asked before the user's pick replaces the animation or its META files, e.g. by an editor holding unsaved edits
+        // to them. Given the META and persistent META files that come instead. Returns false to keep what is loaded.
+        public Func<PackFile?, PackFile?, bool>? ConfirmAnimationReplace { get; set; }
+        public bool CanReplaceAnimation(PackFile? newMetaData = null, PackFile? newPersistMetaData = null) => ConfirmAnimationReplace?.Invoke(newMetaData, newPersistMetaData) != false;
 
 
         public SceneNode ParentNode { get; set; }

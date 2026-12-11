@@ -1,7 +1,12 @@
+using Editors.AnimationMeta.Presentation;
+using Editors.Shared.Core.Common;
+using Editors.Shared.Core.Common.ReferenceModel;
 using Editors.SuperView;
 using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Shared.GameFormats.AnimationPack;
 using Test.TestingUtility.Shared;
@@ -83,6 +88,82 @@ namespace Test.SuperView
             _superView.PersistentMetaEditor.SaveActionCommand.Execute(null);
             Assert.That(InOutput(PersistentPath), Is.True);
             Assert.That(InOutput(AnimationPath), Is.False);
+        }
+
+        BinAnimationViewModel Slots => _superView.SceneObjects[0].FragAndSlotSelection;
+        AnimationBinEntryGenericFormat Slot(string name) => Slots.FragmentSlotList.PossibleValues.First(x => x.SlotName == name);
+
+        void Answer(ShowMessageBoxResult answer) => _runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(answer);
+        void ExpectQuestions(int count) => _runner.Dialogs.Verify(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>()), Times.Exactly(count));
+
+        static void DeleteLastTag(MetaDataEditorViewModel editor)
+        {
+            editor.Tags.Last().IsSelected = true;
+            editor.DeleteActionCommand.Execute(null);
+        }
+
+        [Test]
+        public void AnotherSlot_AsksBeforeDroppingTheAnimationsMetaEdits()
+        {
+            DeleteLastTag(_superView.MetaEditor);
+            var tags = _superView.MetaEditor.Tags.Count;
+            var slot = Slots.FragmentSlotList.SelectedItem;
+
+            Answer(ShowMessageBoxResult.Cancel);
+            Slots.FragmentSlotList.SelectedItem = Slot("ATTACK_3");
+            ExpectQuestions(1);
+            Assert.That(Slots.FragmentSlotList.SelectedItem, Is.SameAs(slot));
+            Assert.That(_superView.MetaEditor.HasUnsavedChanges, Is.True);
+            Assert.That(_superView.MetaEditor.Tags, Has.Count.EqualTo(tags));
+
+            Answer(ShowMessageBoxResult.OK);
+            var other = Slots.FragmentSlotList.PossibleValues.First(x => x != slot && x.SlotName != "ATTACK_3" && x.MetaFile != slot!.MetaFile);
+            Slots.FragmentSlotList.SelectedItem = other;
+            ExpectQuestions(2);
+            Assert.That(_superView.MetaEditor.HasUnsavedChanges, Is.False);
+            Assert.That(Slots.FragmentSlotList.SelectedItem, Is.SameAs(other));
+        }
+
+        [Test]
+        public void AnotherSlot_KeepsEditsToTheBinsPersistentMeta_WithoutAsking()
+        {
+            DeleteLastTag(_superView.PersistentMetaEditor);
+            var tags = _superView.PersistentMetaEditor.Tags.Count;
+
+            Slots.FragmentSlotList.SelectedItem = Slot("ATTACK_3");
+
+            ExpectQuestions(0);
+            Assert.That(_superView.PersistentMetaEditor.HasUnsavedChanges, Is.True);
+            Assert.That(_superView.PersistentMetaEditor.Tags, Has.Count.EqualTo(tags));
+        }
+
+        [Test]
+        public void AnotherBin_AsksFirst()
+        {
+            DeleteLastTag(_superView.MetaEditor);
+            var bin = Slots.FragmentList.SelectedItem;
+
+            Answer(ShowMessageBoxResult.Cancel);
+            Slots.FragmentList.SelectedItem = Slots.FragmentList.PossibleValues.First(x => x != bin);
+
+            ExpectQuestions(1);
+            Assert.That(Slots.FragmentList.SelectedItem, Is.SameAs(bin));
+            Assert.That(_superView.MetaEditor.HasUnsavedChanges, Is.True);
+        }
+
+        [Test]
+        public void AnotherMesh_OnTheSameSkeleton_KeepsTheMetaFilesAndTheirEdits()
+        {
+            DeleteLastTag(_superView.MetaEditor);
+            var editor = _runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
+            var mesh = _runner.PackFileService.FindFile(@"variantmeshes\variantmeshdefinitions\skv_throt.variantmeshdefinition")!;
+
+            editor.SetMesh(_superView.SceneObjects[0].Data, mesh, askBeforeDroppingAnimation: true);
+
+            ExpectQuestions(0);
+            Assert.That(_superView.MetaEditor.HasUnsavedChanges, Is.True);
+            Assert.That(_superView.PersistentMetaEditor.CurrentFile, Is.Not.Null);
+            Assert.That(_superView.SceneObjects[0].Data.MetaDataItems, Is.Not.Empty);
         }
     }
 }

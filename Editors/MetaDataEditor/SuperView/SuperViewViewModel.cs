@@ -39,6 +39,7 @@ namespace Editors.SuperView
         private readonly MetaDataMarkerPickerComponent _markerPicker;
         private readonly IFileSaveService _fileSaveService;
         private readonly IPackFileDialogs _packFileDialogs;
+        private readonly UnsavedChangesGuard _unsavedChanges;
 
         // Which of a splash attack's points the gizmo is on: the one picked in the viewport, the start when picked in the list.
         CombatMetaDataPoint _splashPoint = CombatMetaDataPoint.SplashStart;
@@ -116,7 +117,8 @@ namespace Editors.SuperView
             CombatMetaDataGizmoComponent gizmo,
             MetaDataMarkerPickerComponent markerPicker,
             IFileSaveService fileSaveService,
-            IPackFileDialogs packFileDialogs)
+            IPackFileDialogs packFileDialogs,
+            UnsavedChangesGuard unsavedChanges)
             : base(editorHostParameters)
         {
             DisplayName = "Super view";
@@ -132,6 +134,7 @@ namespace Editors.SuperView
             _markerPicker = markerPicker;
             _fileSaveService = fileSaveService;
             _packFileDialogs = packFileDialogs;
+            _unsavedChanges = unsavedChanges;
 
             // Added to this editor's world only: registered as game components, they would join every editor's.
             GameWorld!.AddComponent(_gizmo);
@@ -262,6 +265,7 @@ namespace Editors.SuperView
 
             assetViewModel.Data.MetaDataChanged += OnMetaDataChanged;
             assetViewModel.Data.AnimationChanged += OnAnimationChanged;
+            assetViewModel.Data.ConfirmAnimationReplace = MayReplaceMetaFiles;
 
             // New, delete, move and paste rebuild an editor's Tags
             PersistentMetaEditor.TagsRebuilt += OnPersistentTagsRebuilt;
@@ -331,11 +335,33 @@ namespace Editors.SuperView
             FocusMarker(value.Source);
         }
 
+        // Asked before the user's pick brings other META files. The slots of a bin share its persistent META, so edits to
+        // that one alone are not in the way of going through them.
+        bool MayReplaceMetaFiles(PackFile? newMeta, PackFile? newPersistent)
+        {
+            var losesEdits = MetaEditor.HasUnsavedChanges && !KeepsEdits(MetaEditor, newMeta)
+                || PersistentMetaEditor.HasUnsavedChanges && !KeepsEdits(PersistentMetaEditor, newPersistent);
+            return !losesEdits || _unsavedChanges.MayReplace(this);
+        }
+
+        // Edits are kept when their file is loaded again. By path: a game pack can give another object for the same file.
+        bool KeepsEdits(MetaDataEditorViewModel editor, PackFile? next)
+        {
+            if (!editor.HasUnsavedChanges || editor.CurrentFile == null || next == null)
+                return false;
+            return editor.CurrentFile == next
+                || _packFileService.GetPackFileContainer(editor.CurrentFile) == _packFileService.GetPackFileContainer(next)
+                && _packFileService.TryGetFullPath(editor.CurrentFile) is { } path
+                && string.Equals(path, _packFileService.TryGetFullPath(next), StringComparison.OrdinalIgnoreCase);
+        }
+
         private void OnSceneObjectUpdated(SceneObjectUpdateEvent e)
         {
             var (persistent, animation) = (PersistentMetaEditor.ParsedFile, MetaEditor.ParsedFile);
-            PersistentMetaEditor.LoadFile(e.Owner.PersistMetaData);
-            MetaEditor.LoadFile(e.Owner.MetaData);
+            if (KeepsEdits(PersistentMetaEditor, e.Owner.PersistMetaData) == false)
+                PersistentMetaEditor.LoadFile(e.Owner.PersistMetaData);
+            if (KeepsEdits(MetaEditor, e.Owner.MetaData) == false)
+                MetaEditor.LoadFile(e.Owner.MetaData);
             // A file read again has new tags: the 3D edits' undo steps point at the old ones.
             if (PersistentMetaEditor.ParsedFile != persistent)
                 _editSession.ResetDocument(PersistentMetaEditor);

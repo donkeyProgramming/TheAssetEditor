@@ -58,7 +58,7 @@ namespace Editors.Shared.Core.Common
             return _mainScene.AddComponent(instance);
         }
 
-        // askBeforeDroppingAnimation: the user picked this mesh, so a skeleton change (which drops the animation) asks the scene object first
+        // askBeforeDroppingAnimation: the user picked this mesh, so a skeleton change (which drops the animation and its META files) asks the scene object first
         public void SetMesh(SceneObject sceneObject, PackFile file, bool updateSkeleton = true, bool askBeforeDroppingAnimation = false)
         {
             _logger.Here().Information($"Loading reference model - {_packFileService.GetFullPath(file)}");
@@ -77,8 +77,11 @@ namespace Editors.Shared.Core.Common
                 skeletonFile = _packFileService.FindFile($"animations\\skeletons\\{skeletonName}.anim");
             }
 
+            var dropsAnimation = updateSkeleton && WouldChangeSkeleton(sceneObject, skeletonFile);
+            var hasSomethingToDrop = sceneObject.AnimationClip != null || sceneObject.MetaData != null || sceneObject.PersistMetaData != null;
+
             // The loaded node isn't in the scene yet, so declining leaves everything as it was
-            if (askBeforeDroppingAnimation && updateSkeleton && sceneObject.AnimationClip != null && WouldChangeSkeleton(sceneObject, skeletonFile) && sceneObject.CanReplaceAnimation() == false)
+            if (askBeforeDroppingAnimation && dropsAnimation && hasSomethingToDrop && sceneObject.CanReplaceAnimation() == false)
                 return;
 
             if (sceneObject.MainNode != null)
@@ -99,8 +102,10 @@ namespace Editors.Shared.Core.Common
             if (updateSkeleton)
             {
                 skeletonChanged = true;
-                metaDataChanged = true;
-                SetMetaFile(sceneObject, null, null);
+                // On the same skeleton the animation stays, and so do the META files that belong to it
+                metaDataChanged = dropsAnimation;
+                if (dropsAnimation)
+                    SetMetaFile(sceneObject, null, null);
                 SetSkeleton(sceneObject, skeletonFile, false);
             }
             sceneObject.MeshName.Value = file.Name;

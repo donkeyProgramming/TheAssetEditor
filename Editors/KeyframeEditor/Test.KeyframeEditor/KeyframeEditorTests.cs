@@ -210,7 +210,7 @@ namespace Test.KeyframeEditor
             // The editor's own hook asks with a message box; answer it here instead
             var asked = 0;
             var answer = false;
-            rider.ConfirmAnimationReplace = () => { asked++; return answer; };
+            rider.ConfirmAnimationReplace = (_, _) => { asked++; return answer; };
 
             sceneObjectEditor.SetMesh(rider, runner.PackFileService.FindFile(MountMesh)!, askBeforeDroppingAnimation: true);
             Assert.That(asked, Is.EqualTo(1), "the horse has another skeleton, so it asks");

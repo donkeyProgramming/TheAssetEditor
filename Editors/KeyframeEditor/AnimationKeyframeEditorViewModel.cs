@@ -307,7 +307,7 @@ namespace Editors.KeyframeEditor
             _rider.SkeletonChanged += RiderSkeletonChanges;
             _rider.AnimationChanged += TryReGenerateAnimation;
             // Loading another animation replaces the edited clip, so the edits would be lost
-            _rider.ConfirmAnimationReplace = () => _unsavedChanges.MayReplace(this);
+            _rider.ConfirmAnimationReplace = (_, _) => _unsavedChanges.MayReplace(this);
 
             RiderSkeletonChanges(_rider.Skeleton);
             _rider.Player.OnFrameChanged += RiderOnFrameChanged;
