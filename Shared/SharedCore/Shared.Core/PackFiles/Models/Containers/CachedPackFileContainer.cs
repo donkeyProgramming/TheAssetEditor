@@ -377,7 +377,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             }
         }
 
-        public string? GetExactFullPath(PackFile file)
+        public string? GetFullPath(PackFile file)
         {
             if (file.DataSource is not PackedFileSource source)
                 return null;
@@ -397,25 +397,6 @@ namespace Shared.Core.PackFiles.Models.Containers
             }
 
             return entry?.RelativePath;
-        }
-
-        public string? GetFullPath(PackFile file)
-        {
-            var exactPath = GetExactFullPath(file);
-            if (exactPath != null)
-                return exactPath;
-
-            List<string> matchingPaths;
-            lock (_dbLock)
-            {
-                matchingPaths = _db.Files
-                    .Where(f => f.FileName.ToLower() == file.Name.ToLower())
-                    .Select(f => f.RelativePath)
-                    .Take(2)
-                    .ToList();
-            }
-
-            return matchingPaths.Count == 1 ? matchingPaths[0] : null;
         }
 
         public List<(string FileName, PackFile Pack)> FindAllWithExtention(string extention)

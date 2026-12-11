@@ -6,9 +6,6 @@ namespace Shared.Core.PackFiles.Models
     {
         List<(string FileName, PackFile Pack)> FindAllWithExtention(string extention);
         List<(string Path, PackFile File)> GetDirectoryContent(string directoryPath);
-
-        // Like GetFullPath, but without the fallback to matching by file name
-        string? GetExactFullPath(PackFile file);
     }
 
     // A container whose files can be changed. The cached game packs aren't; one that is can still be open read-only.

@@ -150,10 +150,9 @@ TestFolder\
 > - **B13** — multi-GB memory behaviour.
 > - **B16** — live editor UI reaction to external deletes.
 
-### B1. Duplicate filenames in different folders (GetFullPath name fallback)
-**Hypothesis:** `GetFullPath` falls back to matching by *name* when reference lookup fails,
-so an operation on one of two identically-named files can resolve to the wrong path /
-wrong tree node.
+### B1. Duplicate filenames in different folders 
+**Hypothesis:** an operation on one of two identically-named files can resolve to the wrong
+path / wrong tree node. (`GetFullPath` no longer matches by name, only by the file itself.)
 
 1. Seed `folderA\data.bin` and `folderB\data.bin` (different contents: "AAA" vs "BBB").
 2. Open as pack; confirm both appear.

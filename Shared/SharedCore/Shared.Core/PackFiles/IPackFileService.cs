@@ -17,7 +17,10 @@ namespace Shared.Core.PackFiles
         List<IPackFileContainer> GetAllPackfileContainers();
         bool IsPackFileLoaded(string packFilePath);
         IPackFileContainer? GetEditablePack();
+        // Throws when no loaded pack holds the file, e.g. one that was deleted while an editor had it open
         string GetFullPath(PackFile file, IPackFileContainer? container = null);
+        // Null when no loaded pack holds the file
+        string? TryGetFullPath(PackFile file);
         IPackFileContainer? GetPackFileContainer(PackFile file);
         void MoveFile(IPackFileContainer pf, PackFile file, string newFolderPath);
         void RenameDirectory(IPackFileContainer pf, string currentNodeName, string newName);

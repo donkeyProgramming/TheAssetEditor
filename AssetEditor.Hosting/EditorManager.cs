@@ -228,8 +228,7 @@ namespace AssetEditor.Hosting
         {
             var folder = e.Folder.TrimEnd('\\') + "\\";
             CloseEditorsOfDeletedFiles(file =>
-                ContainerOf(file) == e.Container
-                && _packFileService.GetFullPath(file, e.Container).StartsWith(folder, StringComparison.OrdinalIgnoreCase));
+                e.Container.GetFullPath(file)?.StartsWith(folder, StringComparison.OrdinalIgnoreCase) == true);
         }
 
         private void CloseEditorsOfDeletedFiles(Func<PackFile, bool> isDeleted)
@@ -257,7 +256,7 @@ namespace AssetEditor.Hosting
             }
         }
 
-        // The remembered pack first: the service would find a deleted file by name alone, maybe in another pack
+        // The remembered pack first: the service no longer finds a deleted file
         private IPackFileContainer? ContainerOf(PackFile file) =>
             _openFileContainers.GetValueOrDefault(file) ?? _packFileService.GetPackFileContainer(file);
 

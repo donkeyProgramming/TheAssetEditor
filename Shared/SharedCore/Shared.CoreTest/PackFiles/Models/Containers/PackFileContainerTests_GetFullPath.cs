@@ -37,25 +37,13 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         }
 
         [Test]
-        public void GetFullPath_DuplicateFileName_WithUnknownSource_ReturnsNullForCachedContainer()
-        {
-            IgnoreIfNotCached("Ambiguous filename fallback");
-
-            var unknownSourceFile = PackFile.CreateFromBytes("shared.txt", [1, 2, 3]);
-
-            var path = _container.GetFullPath(unknownSourceFile);
-
-            Assert.That(path, Is.Null);
-        }
-
-        [Test]
-        public void GetFullPath_UniqueFileName_WithUnknownSource_UsesNameFallback()
+        public void GetFullPath_AnotherFileWithTheSameName_ReturnsNull()
         {
             var unknownSourceFile = PackFile.CreateFromBytes("file.txt", [1, 2, 3]);
 
             var path = _container.GetFullPath(unknownSourceFile);
 
-            Assert.That(path, Is.EqualTo("folder\\file.txt"));
+            Assert.That(path, Is.Null);
         }
     }
 }

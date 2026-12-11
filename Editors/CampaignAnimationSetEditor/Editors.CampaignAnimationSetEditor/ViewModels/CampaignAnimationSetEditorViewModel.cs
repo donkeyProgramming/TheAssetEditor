@@ -163,11 +163,10 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
                 return false;
 
             // Launched blank from the Tools menu or generated fresh from a battle set, so there's no
-            // path yet - fall back to the same pick-a-destination flow Save As uses.
-            if (CurrentFile == null)
-                return SaveAsInternal();
-
-            return SaveToPath(_packFileService.GetFullPath(CurrentFile));
+            // path yet - fall back to the same pick-a-destination flow Save As uses. So does a file
+            // that was deleted while it was open.
+            var path = CurrentFile == null ? null : _packFileService.TryGetFullPath(CurrentFile);
+            return path == null ? SaveAsInternal() : SaveToPath(path);
         }
 
         /// <summary>The destination folder is fixed (see <see cref="CampaignBinFolder"/>), so this

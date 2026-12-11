@@ -118,7 +118,7 @@ namespace Editors.Shared.Core.Editors.TextEditor
         {
             if (MainFile == null)
                 return false; // nothing opened yet
-            var path = _pf.GetFullPath(MainFile);
+            var path = _pf.TryGetFullPath(MainFile) ?? MainFile.Name;
 
             var bytes = _converter.ToBytes(Text, path, _pf, out var error);
             if (bytes == null || error != null)
@@ -137,7 +137,7 @@ namespace Editors.Shared.Core.Editors.TextEditor
                 }
             }
 
-            var res = _packFileSaveService.Save(path, bytes, false);
+            var res = _packFileSaveService.SaveOpenFile(MainFile, System.IO.Path.GetExtension(MainFile.Name), bytes);
             if (res != null)
                 MainFile = res;
             return res != null;

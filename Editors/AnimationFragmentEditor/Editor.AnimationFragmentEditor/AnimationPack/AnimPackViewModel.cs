@@ -100,9 +100,12 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
         public bool CanUndo => _history.CanUndo;
         public bool CanRedo => _history.CanRedo;
 
+        // The file may have been deleted while it was open
+        string PackPath => _pfs.TryGetFullPath(_packFile) ?? _packFile.Name;
+
         AnimationPackFileDatabase BuildPack()
         {
-            var pack = new AnimationPackFileDatabase(_pfs.GetFullPath(_packFile));
+            var pack = new AnimationPackFileDatabase(PackPath);
             foreach (var file in AnimationPackItems.PossibleValues)
                 pack.AddFile(file);
             return pack;
@@ -113,7 +116,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
         void ApplySnapshot(byte[] bytes, int selectedIndex)
         {
             SelectedItemViewModel?.ResetChangeLog();
-            var animPack = AnimationPackSerializer.Load(new ByteChunk(bytes), _pfs.GetFullPath(_packFile));
+            var animPack = AnimationPackSerializer.Load(new ByteChunk(bytes), PackPath);
             var files = animPack.Files.ToList();
             foreach (var file in files)
                 file.IsChanged.Value = !_savedFiles.TryGetValue(file.FileName, out var saved) || !saved.AsSpan().SequenceEqual(file.ToByteArray());
@@ -250,16 +253,16 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
 
             var newAnimPack = BuildPack();
 
-            var savePath = _pfs.GetFullPath(_packFile);
+            var result = _packFileSaveService.SaveOpenFile(_packFile, ".animpack", AnimationPackSerializer.ConvertToBytes(newAnimPack));
+            if (result == null)
+                return false;
 
-            var result = _packFileSaveService.Save(savePath, AnimationPackSerializer.ConvertToBytes(newAnimPack), false);
-            if (result != null)
-            {
-                _history.MarkSaved();
-                RememberSavedFiles();
-                foreach (var file in AnimationPackItems.PossibleValues)
-                    file.IsChanged.Value = false;
-            }
+            _packFile = result;
+            DisplayName = PackPath;
+            _history.MarkSaved();
+            RememberSavedFiles();
+            foreach (var file in AnimationPackItems.PossibleValues)
+                file.IsChanged.Value = false;
 
             return true;
         }

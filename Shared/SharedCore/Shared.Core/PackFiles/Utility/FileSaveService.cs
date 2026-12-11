@@ -7,7 +7,10 @@ namespace Shared.Core.PackFiles.Utility
     public interface IFileSaveService
     {
         PackFile? Save(string fullPathWithExtention, byte[] content, bool prompOnConflict);
-        PackFile? SaveAs(string fullPathWithExtention, byte[] content);
+        PackFile? SaveAs(string extention, byte[] content);
+        /// <summary>Saves the file an editor has open to its own path in the editable pack. Asks where to save when
+        /// there is no such path: nothing has been saved yet (null), or the file was deleted since it was opened.</summary>
+        PackFile? SaveOpenFile(PackFile? file, string extention, byte[] content);
     }
 
     public class FileSaveService : IFileSaveService
@@ -21,6 +24,17 @@ namespace Shared.Core.PackFiles.Utility
             _logger = scopedLogger.ForContext<FileSaveService>();
             _packFileService = packFileService;
             _packFileDialogs = packFileDialogs;
+        }
+
+        public PackFile? SaveOpenFile(PackFile? file, string extention, byte[] content)
+        {
+            var path = file == null ? null : _packFileService.TryGetFullPath(file);
+            if (path != null)
+                return Save(path, content, prompOnConflict: false);
+
+            if (file != null)
+                _logger.Here().Information($"'{file.Name}' is no longer in a pack; asking where to save it");
+            return SaveAs(extention, content);
         }
 
         public PackFile? SaveAs(string extention, byte[] content)

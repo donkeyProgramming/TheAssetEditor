@@ -408,9 +408,7 @@ namespace Editors.CscEditor.ViewModels
             try
             {
                 var bytes = CscSceneWriter.Write(SceneData);
-                var result = CurrentFile == null
-                    ? _fileSaveService.SaveAs(".csc", bytes)
-                    : _fileSaveService.Save(_packFileService.GetFullPath(CurrentFile), bytes, prompOnConflict: false);
+                var result = _fileSaveService.SaveOpenFile(CurrentFile, ".csc", bytes);
                 if (result != null)
                 {
                     CurrentFile = result;

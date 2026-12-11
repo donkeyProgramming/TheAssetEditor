@@ -485,9 +485,8 @@ namespace Editors.BmdEditor.ViewModels
             try
             {
                 var bytes = BmdWriter.Write(BmdFile);
-                var result = CurrentFile == null
-                    ? _fileSaveService.SaveAs(BmdFileNames.BmdExtension, bytes)
-                    : _fileSaveService.Save(_packFileService.GetFullPath(CurrentFile), bytes, prompOnConflict: false);
+                var extension = CurrentFile == null ? BmdFileNames.BmdExtension : Path.GetExtension(CurrentFile.Name);
+                var result = _fileSaveService.SaveOpenFile(CurrentFile, extension, bytes);
                 if (result != null)
                 {
                     CurrentFile = result;

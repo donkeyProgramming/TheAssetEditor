@@ -16,8 +16,9 @@ namespace Shared.Core.PackFiles.Models
         int GetFileCount();
         PackFile? FindFile(string path);
         bool ContainsFile(string path);
+        // Null when this pack doesn't hold the file. Another file with the same name is not a match.
         string? GetFullPath(PackFile file);
-  
+
         Dictionary<string, PackFile> GetAllFiles();
         SortedDictionary<string, List<string>> GetAllFilesByFolder();
 

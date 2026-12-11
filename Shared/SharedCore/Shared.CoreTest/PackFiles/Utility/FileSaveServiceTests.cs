@@ -86,6 +86,33 @@ namespace Shared.CoreTest.PackFiles.Utility
         }
 
         [Test]
+        public void SaveOpenFile_SavesToItsOwnPath()
+        {
+            var saveService = new FileSaveService(_pfs, _uiProvider.Object, _scopedLogger);
+
+            var result = saveService.SaveOpenFile(_fileHandle, ".test", [3]);
+
+            Assert.That(result, Is.SameAs(_fileHandle));
+            Assert.That(_fileHandle.DataSource.ReadData(), Is.EqualTo(new byte[] { 3 }));
+            _uiProvider.Verify(x => x.DisplaySaveDialog(_pfs, It.IsAny<List<string>>()), Times.Never);
+        }
+
+        // An editor with unsaved changes stays open when its file is deleted
+        [Test]
+        public void SaveOpenFile_DeletedFile_AsksWhereAndLeavesTheOtherOneWithItsNameAlone()
+        {
+            _pfs.AddFilesToPack(_container, [new NewPackFileEntry("other", PackFile.CreateFromBytes("File1.test", [7]))]);
+            _pfs.DeleteFile(_container, _fileHandle);
+            _uiProvider.Setup(x => x.DisplaySaveDialog(_pfs, It.IsAny<List<string>>())).Returns(new SaveDialogResult(true, null, "picked\\new.test"));
+            var saveService = new FileSaveService(_pfs, _uiProvider.Object, _scopedLogger);
+
+            var result = saveService.SaveOpenFile(_fileHandle, ".test", [3]);
+
+            Assert.That(_pfs.GetFullPath(result!), Is.EqualTo("picked\\new.test"));
+            Assert.That(_pfs.FindFile("other\\File1.test")!.DataSource.ReadData(), Is.EqualTo(new byte[] { 7 }));
+        }
+
+        [Test]
         public void Save_NoExistingFile_PromptOnConflict()
         {
             // Arrange

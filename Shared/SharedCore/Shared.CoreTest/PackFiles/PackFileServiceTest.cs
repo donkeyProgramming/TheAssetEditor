@@ -636,6 +636,17 @@ namespace Shared.CoreTest.PackFiles
         }
 
         [Test]
+        public void TryGetFullPath_DeletedFile_DoesNotFindTheOtherOneWithItsName()
+        {
+            var (pfs, _, modFile, mod) = CreateSameNameInTwoPacks();
+
+            pfs.DeleteFile(mod, modFile);
+
+            Assert.That(pfs.TryGetFullPath(modFile), Is.Null);
+            Assert.That(pfs.GetPackFileContainer(modFile), Is.Null);
+        }
+
+        [Test]
         public void GetPackFileContainer_SameNameInEarlierContainer_ReturnsOwningContainer()
         {
             var (pfs, _, modFile, mod) = CreateSameNameInTwoPacks();

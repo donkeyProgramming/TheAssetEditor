@@ -66,14 +66,14 @@ namespace Editors.VfxEditor
         {
             get
             {
-                var path = File == null ? "" : packFileService.GetFullPath(File).Replace('/', '\\');
+                var path = File == null ? "" : (packFileService.TryGetFullPath(File) ?? File.Name).Replace('/', '\\');
                 if (path.StartsWith("vfx\\", StringComparison.OrdinalIgnoreCase))
                     path = path[4..];
                 return (path.EndsWith(".xml", StringComparison.OrdinalIgnoreCase) ? path[..^4] : path).Replace('\\', '/');
             }
         }
 
-        public bool Save() => File == null ? SaveAs() : Store(fileSaveService.Save(packFileService.GetFullPath(File), Document!.Save(), prompOnConflict: false));
+        public bool Save() => Store(fileSaveService.SaveOpenFile(File, ".xml", Document!.Save()));
 
         public bool SaveAs() => Store(fileSaveService.SaveAs(".xml", Document!.Save()));
 

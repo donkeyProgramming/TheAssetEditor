@@ -164,22 +164,10 @@ namespace Shared.Core.PackFiles.Models.Containers
             return _fileList.ContainsKey(normalizedPath);
         }
 
-        public string? GetExactFullPath(PackFile file)
+        public string? GetFullPath(PackFile file)
         {
             var pathByReference = _fileList.FirstOrDefault(x => ReferenceEquals(x.Value, file)).Key;
             return string.IsNullOrWhiteSpace(pathByReference) ? null : pathByReference;
-        }
-
-        public string? GetFullPath(PackFile file)
-        {
-            var pathByReference = GetExactFullPath(file);
-            if (pathByReference != null)
-                return pathByReference;
-
-            // Fallback: match by name, but only when it is unambiguous. Matching by name
-            // when several files share the same name could resolve to the wrong file.
-            var matchesByName = _fileList.Where(x => string.Equals(x.Value.Name, file.Name, StringComparison.OrdinalIgnoreCase)).ToList();
-            return matchesByName.Count == 1 ? matchesByName[0].Key : null;
         }
 
         public Dictionary<string, PackFile> GetAllFiles() => _fileList;

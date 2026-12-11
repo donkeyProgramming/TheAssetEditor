@@ -354,16 +354,9 @@ namespace Shared.Core.PackFiles
             return null;
         }
 
-        // An exact match in any container wins over a name match, or a mod file named like a vanilla one resolves to the vanilla path
+        // Never by name alone: a mod file is often named like a vanilla one, and editors save to the path this gives
         (IPackFileContainerInternal Container, string Path)? ResolveFile(PackFile file)
         {
-            foreach (var pf in _packFileContainers)
-            {
-                var exactPath = pf.GetExactFullPath(file);
-                if (exactPath != null)
-                    return (pf, exactPath);
-            }
-
             foreach (var pf in _packFileContainers)
             {
                 var path = pf.GetFullPath(file);
@@ -405,6 +398,8 @@ namespace Shared.Core.PackFiles
                 _globalEventHub?.PublishGlobalEvent(new PackFileLookUpEvent(path, null, false));
             return null;
         }
+
+        public string? TryGetFullPath(PackFile file) => ResolveFile(file)?.Path;
 
         public string GetFullPath(PackFile file, IPackFileContainer? container = null)
         {
