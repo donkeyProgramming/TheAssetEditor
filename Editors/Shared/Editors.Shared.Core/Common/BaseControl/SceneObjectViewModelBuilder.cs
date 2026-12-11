@@ -1,5 +1,4 @@
 ﻿using Editors.Shared.Core.Common.AnimationPlayer;
-using Editors.Shared.Core.Common.BaseControl;
 using Editors.Shared.Core.Common.ReferenceModel;
 using GameWorld.Core.Services;
 using Microsoft.Xna.Framework;
@@ -7,7 +6,7 @@ using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.Services;
 
-namespace Editors.Shared.Core.Common
+namespace Editors.Shared.Core.Common.BaseControl
 {
     public class SceneObjectViewModelBuilder
     {
