@@ -6,7 +6,7 @@ using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public abstract class OpenNodeInCommand(IStandardDialogs standardDialogs, IFileSystemAccess fileSystemAccess, IScopedLogger scopedLogger) : IContextMenuCommand
+    public abstract class OpenNodeInCommand(IStandardDialogs standardDialogs, IFileSystemAccess fileSystemAccess, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<OpenNodeInCommand>();
 
@@ -28,7 +28,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             if (fileSystemAccess.FileExists(applicationPath) == false)
             {
                 _logger.Here().Warning($"Unable to open '{packFile.Name}' because application '{applicationPath}' was not found");
-                standardDialogs.ShowDialogBox($"Application {applicationPath} does not exist");
+                standardDialogs.ShowDialogBox(string.Format(localization.Get("PackFileTree.AppNotFound"), applicationPath), localization.Get("Dialog.ErrorTitle"));
                 return;
             }
 
@@ -60,7 +60,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             if (packFile == null)
             {
                 _logger.Here().Warning($"Unable to resolve file for node '{CommandLoggingHelper.DescribeNode(selectedNode)}'");
-                standardDialogs.ShowDialogBox("Unable to resolve selected file");
+                standardDialogs.ShowDialogBox(localization.Get("PackFileTree.FileNotFound"), localization.Get("Dialog.ErrorTitle"));
                 return;
             }
 
@@ -68,15 +68,15 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
         }
     }
 
-    public class OpenNodeInNotepadCommand(IStandardDialogs standardDialogs, IFileSystemAccess fileSystemAccess, IScopedLogger scopedLogger) : OpenNodeInCommand(standardDialogs, fileSystemAccess, scopedLogger)
+    public class OpenNodeInNotepadCommand(IStandardDialogs standardDialogs, IFileSystemAccess fileSystemAccess, LocalizationManager localization, IScopedLogger scopedLogger) : OpenNodeInCommand(standardDialogs, fileSystemAccess, localization, scopedLogger)
     {
-        public override string GetDisplayName(TreeNode node) => "Open in Notepad++";
+        public override string GetDisplayName(TreeNode node) => localization.Get("PackFileTree.ContextMenu.OpenInNotepad");
         public override void Execute() => OpenSelectedNodeUsing(_node, ResolveApplicationPath(@"Notepad++\notepad++.exe"));
     }
 
-    public class OpenNodeInHxDCommand(IStandardDialogs standardDialogs, IFileSystemAccess fileSystemAccess, IScopedLogger scopedLogger) : OpenNodeInCommand(standardDialogs, fileSystemAccess, scopedLogger)
+    public class OpenNodeInHxDCommand(IStandardDialogs standardDialogs, IFileSystemAccess fileSystemAccess, LocalizationManager localization, IScopedLogger scopedLogger) : OpenNodeInCommand(standardDialogs, fileSystemAccess, localization, scopedLogger)
     {
-        public override string GetDisplayName(TreeNode node) => "Open in Hxd";
+        public override string GetDisplayName(TreeNode node) => localization.Get("PackFileTree.ContextMenu.OpenInHxd");
         public override void Execute() => OpenSelectedNodeUsing(_node, ResolveApplicationPath(@"HxD\HxD.exe"));
     }
 }

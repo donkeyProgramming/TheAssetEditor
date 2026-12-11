@@ -8,11 +8,11 @@ using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class DuplicateFileCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, IScopedLogger scopedLogger) : IContextMenuCommand
+    public class DuplicateFileCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<DuplicateFileCommand>();
 
-        public string GetDisplayName(TreeNode node) => "Duplicate";
+        public string GetDisplayName(TreeNode node) => localization.Get("PackFileTree.ContextMenu.Duplicate");
         public bool ShouldAdd(TreeNode node)
         {
             var container = TreeNodeHelper.GetPackFileContainer(node);
@@ -59,7 +59,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             if (editablePack == null)
             {
                 _logger.Here().Warning($"Duplicate requested for '{item.Name}' but no editable pack is selected");
-                standardDialogs.ShowDialogBox("No editable pack selected.");
+                standardDialogs.ShowDialogBox(localization.Get("PackFileTree.NoActiveProject"), localization.Get("Dialog.ErrorTitle"));
                 return;
             }
 

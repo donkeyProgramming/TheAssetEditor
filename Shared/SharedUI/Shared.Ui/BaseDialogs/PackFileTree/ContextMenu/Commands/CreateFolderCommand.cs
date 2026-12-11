@@ -5,11 +5,11 @@ using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class CreateFolderCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, IScopedLogger scopedLogger) : IContextMenuCommand
+    public class CreateFolderCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<CreateFolderCommand>();
 
-        public string GetDisplayName(TreeNode node) => "Create Folder";
+        public string GetDisplayName(TreeNode node) => localization.Get("PackFileTree.ContextMenu.CreateFolder");
         public bool ShouldAdd(TreeNode node)
         {
             var container = TreeNodeHelper.GetPackFileContainer(node);
@@ -27,20 +27,9 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 
         public void Execute()
         {
-            var container = TreeNodeHelper.GetPackFileContainer(_node);
+            var container = NodePack.FindEditable(_node, standardDialogs, localization, _logger);
             if (container == null)
-            {
-                _logger.Here().Warning($"Create folder blocked because no container was resolved for '{CommandLoggingHelper.DescribeNode(_node)}'");
-                standardDialogs.ShowDialogBox("Unable to resolve selected packfile");
                 return;
-            }
-
-            if (container.IsReadOnly)
-            {
-                _logger.Here().Warning($"Create folder blocked for readonly pack '{CommandLoggingHelper.DescribePack(container)}'");
-                standardDialogs.ShowDialogBox("Unable to edit readonly packfile");
-                return;
-            }
 
             var folderName = standardDialogs.ShowFolderNameDialog(_node.Children.Select(x => x.Name), "");
 

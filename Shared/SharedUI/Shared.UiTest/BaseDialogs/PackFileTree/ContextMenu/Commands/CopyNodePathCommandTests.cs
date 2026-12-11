@@ -1,4 +1,5 @@
 using Test.TestingUtility.TestUtility;
+using Shared.Core.Services;
 using System.Threading;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
@@ -16,7 +17,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var file = TreeNodeHelper.FindNode(viewModel, container, "folder\\file.txt");
 
-            var command = new CopyNodePathCommand(MockScopedLogger.Create());
+            var command = new CopyNodePathCommand(new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.ShouldAdd(file), Is.True);
         }
@@ -28,7 +29,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var file = TreeNodeHelper.FindNode(viewModel, container, "folder\\file.txt");
 
-            var command = new CopyNodePathCommand(MockScopedLogger.Create());
+            var command = new CopyNodePathCommand(new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.IsEnabled(file), Is.True);
         }
@@ -41,7 +42,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var file = TreeNodeHelper.FindNode(viewModel, container, "folder\\file.txt");
 
             string? copied = null;
-            var command = new CopyNodePathCommand(MockScopedLogger.Create(), text => copied = text);
+            var command = new CopyNodePathCommand(new LocalizationManager(), MockScopedLogger.Create(), text => copied = text);
             command.Configure(file);
 
             command.Execute();

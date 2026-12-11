@@ -8,16 +8,12 @@ using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
     // Picks up changes another program (e.g. RPFM) saved to a pack opened from a .pack file
-    public class ReloadPackFromDiskCommand(PackReloader packReloader, LocalizationManager localizationManager) : IContextMenuCommand
+    public class ReloadPackFromDiskCommand(PackReloader packReloader, LocalizationManager localization) : IContextMenuCommand
     {
         private const string DisplayNameKey = "PackFileTree.ContextMenu.ReloadFromDisk";
         private TreeNode _node = null!;
 
-        public string GetDisplayName(TreeNode node)
-        {
-            var localizedText = localizationManager.Get(DisplayNameKey);
-            return localizedText == DisplayNameKey ? "Reload from disk" : localizedText;
-        }
+        public string GetDisplayName(TreeNode node) => localization.Get(DisplayNameKey);
 
         public bool ShouldAdd(TreeNode node)
         {

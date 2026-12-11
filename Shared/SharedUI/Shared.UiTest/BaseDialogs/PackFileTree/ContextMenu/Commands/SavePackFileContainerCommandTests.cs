@@ -132,7 +132,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             new(packFileService, dialogs, settings, new LocalizationManager(), MockScopedLogger.Create());
 
         private static SavePackFileContainerCommand Create(IPackFileService packFileService, IStandardDialogs dialogs, ApplicationSettingsService settings) =>
-            new(CreateService(packFileService, dialogs, settings), dialogs, MockScopedLogger.Create());
+            new(CreateService(packFileService, dialogs, settings), dialogs, new LocalizationManager(), MockScopedLogger.Create());
 
         private static ApplicationSettingsService Settings(bool directEditing, bool backups)
         {

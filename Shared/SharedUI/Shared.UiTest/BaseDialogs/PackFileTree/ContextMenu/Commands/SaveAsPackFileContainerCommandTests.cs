@@ -21,7 +21,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var root = viewModel.Files.First();
 
-            var command = new SaveAsPackFileContainerCommand(_packFileService, new ApplicationSettingsService(GameTypeEnum.Warhammer3), new Mock<IStandardDialogs>().Object, MockScopedLogger.Create());
+            var command = new SaveAsPackFileContainerCommand(_packFileService, new ApplicationSettingsService(GameTypeEnum.Warhammer3), new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.ShouldAdd(root), Is.True);
         }
@@ -33,7 +33,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var root = viewModel.Files.First();
 
-            var command = new SaveAsPackFileContainerCommand(_packFileService, new ApplicationSettingsService(GameTypeEnum.Warhammer3), new Mock<IStandardDialogs>().Object, MockScopedLogger.Create());
+            var command = new SaveAsPackFileContainerCommand(_packFileService, new ApplicationSettingsService(GameTypeEnum.Warhammer3), new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.IsEnabled(root), Is.True);
         }
@@ -71,7 +71,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 
             CreateCommand(root, packFileService, dialogs).Execute();
 
-            dialogs.Verify(x => x.ShowDialogBox(It.Is<string>(m => m.Contains("disk full")), "Error"), Times.Once);
+            dialogs.Verify(x => x.ShowDialogBox("PackFileTree.SaveFailed", It.IsAny<string>()), Times.Once);
             Assert.That(((RootTreeNode)root).UnsavedChanges.HasChanges, Is.True);
         }
 
@@ -93,7 +93,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 
         static SaveAsPackFileContainerCommand CreateCommand(TreeNode root, Mock<IPackFileService> packFileService, Mock<IStandardDialogs> dialogs)
         {
-            var command = new SaveAsPackFileContainerCommand(packFileService.Object, new ApplicationSettingsService(GameTypeEnum.Warhammer3), dialogs.Object, MockScopedLogger.Create());
+            var command = new SaveAsPackFileContainerCommand(packFileService.Object, new ApplicationSettingsService(GameTypeEnum.Warhammer3), dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(root);
             return command;
         }

@@ -18,7 +18,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var root = viewModel.Files.First();
 
-            var command = new ExportToDirectoryCommand(new PackExportService(new Mock<IFileSystemAccess>().Object), new Mock<IStandardDialogs>().Object, MockScopedLogger.Create());
+            var command = new ExportToDirectoryCommand(new PackExportService(new Mock<IFileSystemAccess>().Object), new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.ShouldAdd(root), Is.True);
         }
@@ -30,7 +30,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var root = viewModel.Files.First();
 
-            var command = new ExportToDirectoryCommand(new PackExportService(new Mock<IFileSystemAccess>().Object), new Mock<IStandardDialogs>().Object, MockScopedLogger.Create());
+            var command = new ExportToDirectoryCommand(new PackExportService(new Mock<IFileSystemAccess>().Object), new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.IsEnabled(root), Is.True);
         }
@@ -48,7 +48,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var fileSystem = new Mock<IFileSystemAccess>();
 
             // Act
-            var command = new ExportToDirectoryCommand(new PackExportService(fileSystem.Object), dialogs.Object, MockScopedLogger.Create());
+            var command = new ExportToDirectoryCommand(new PackExportService(fileSystem.Object), dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(root);
 
             command.Execute();
@@ -75,13 +75,13 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var written = new List<string>();
             var fileSystem = new Mock<IFileSystemAccess>();
             fileSystem.Setup(x => x.FileWriteAllBytes(It.IsAny<string>(), It.IsAny<byte[]>())).Callback((string file, byte[] _) => written.Add(file));
-            var command = new ExportToDirectoryCommand(new PackExportService(fileSystem.Object), dialogs.Object, MockScopedLogger.Create());
+            var command = new ExportToDirectoryCommand(new PackExportService(fileSystem.Object), dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(node);
 
             command.Execute();
 
             Assert.That(written, Is.EquivalentTo(expected.Select(x => @"C:\export\" + x)));
-            dialogs.Verify(x => x.ShowDialogBox($"{expected.Length} files exported!", "Export"), Times.Once);
+            dialogs.Verify(x => x.ShowDialogBox("PackFileTree.Exported", It.IsAny<string>()), Times.Once);
         }
     }
 }

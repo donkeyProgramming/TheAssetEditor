@@ -7,10 +7,10 @@ using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class SaveAsPackFileContainerCommand(IPackFileService packFileService, ApplicationSettingsService applicationSettingsService, IStandardDialogs standardDialogs, IScopedLogger scopedLogger) : IContextMenuCommand
+    public class SaveAsPackFileContainerCommand(IPackFileService packFileService, ApplicationSettingsService applicationSettingsService, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<SaveAsPackFileContainerCommand>();
-        public string GetDisplayName(TreeNode node) => "Save As";
+        public string GetDisplayName(TreeNode node) => localization.Get("PackFileTree.ContextMenu.SaveAs");
         public bool ShouldAdd(TreeNode node)
         {
             var container = TreeNodeHelper.GetPackFileContainer(node);
@@ -28,13 +28,9 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 
         public void Execute()
         {
-            var container = TreeNodeHelper.GetPackFileContainer(_node);
+            var container = NodePack.Find(_node, standardDialogs, localization, _logger);
             if (container == null)
-            {
-                _logger.Here().Warning($"Save As blocked because no container was resolved for '{CommandLoggingHelper.DescribeNode(_node)}'");
-                standardDialogs.ShowDialogBox("Unable to resolve selected packfile", "Error");
                 return;
-            }
 
             var packDescription = CommandLoggingHelper.DescribePack(container);
             var saveDialogResult = standardDialogs.ShowSystemSaveFileDialog(container.Name, "PackFile | *.pack", "pack");
@@ -57,7 +53,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
                 catch (Exception e)
                 {
                     _logger.Here().Error(e, "Exception while saving");
-                    standardDialogs.ShowDialogBox("Error saving:\n\n" + e.Message, "Error");
+                    standardDialogs.ShowDialogBox(string.Format(localization.Get("PackFileTree.SaveFailed"), e.Message), localization.Get("Dialog.ErrorTitle"));
                 }
             }
         }

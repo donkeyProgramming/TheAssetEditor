@@ -8,11 +8,11 @@ using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class ImportDirectoryCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, IFileSystemAccess fileSystemAccess, IScopedLogger scopedLogger) : IContextMenuCommand
+    public class ImportDirectoryCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, IFileSystemAccess fileSystemAccess, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<ImportDirectoryCommand>();
 
-        public string GetDisplayName(TreeNode node) => "Import Directory";
+        public string GetDisplayName(TreeNode node) => localization.Get("PackFileTree.ContextMenu.ImportDirectory");
         public bool ShouldAdd(TreeNode node)
         {
             var container = TreeNodeHelper.GetPackFileContainer(node);
@@ -30,20 +30,9 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 
         public void Execute()
         {
-            var container = TreeNodeHelper.GetPackFileContainer(_node);
+            var container = NodePack.FindEditable(_node, standardDialogs, localization, _logger);
             if (container == null)
-            {
-                _logger.Here().Warning($"Import directory blocked because no container was resolved for '{CommandLoggingHelper.DescribeNode(_node)}'");
-                standardDialogs.ShowDialogBox("Unable to resolve selected packfile");
                 return;
-            }
-
-            if (container.IsReadOnly)
-            {
-                _logger.Here().Warning($"Import directory blocked for readonly pack '{CommandLoggingHelper.DescribePack(container)}'");
-                standardDialogs.ShowDialogBox("Unable to edit readonly packfile");
-                return;
-            }
 
             var folderDialogResult = standardDialogs.ShowSystemFolderBrowserDialog();
             if (folderDialogResult.Result && !string.IsNullOrEmpty(folderDialogResult.FolderPath))
