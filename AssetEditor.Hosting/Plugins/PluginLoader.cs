@@ -27,6 +27,7 @@ namespace AssetEditor.Hosting.Plugins
 
         readonly List<PluginRecord> _records = [];
         readonly List<EditorInfo> _editors = [];
+        readonly List<PanelRegistration> _panels = [];
 
         /// <param name="services">Holds the registrations of core and the program, and nothing of any plugin's yet.</param>
         /// <param name="assetEditorVersion">The running version, which built-in plugins have and folder plugins are
@@ -220,21 +221,38 @@ namespace AssetEditor.Hosting.Plugins
                         throw new InvalidOperationException($"The editor id '{editor.Id.Value}' is already used by another editor");
                 }
 
+                var takenPanel = registrar.Panels.FirstOrDefault(x => _panels.Any(p => p.Id == x.Id));
+                if (takenPanel != null)
+                    throw new InvalidOperationException($"The panel id '{takenPanel.Id}' is already used by another panel");
+
                 _services.AddSingleton(new LanguageResources(record.Id, plugin.GetType().Assembly));
 
-                var warnings = record.Warnings.Concat(CoreServiceWarnings(snapshot)).ToList();
+                var warnings = record.Warnings.Concat(CoreServiceWarnings(snapshot)).Concat(ShortcutWarnings(registrar.MenuItems)).ToList();
                 foreach (var warning in warnings)
                     _logger.Here().Warning($"Plugin '{record.Id}': {warning}");
 
                 _editors.AddRange(registrar.Editors);
+                _panels.AddRange(registrar.Panels);
                 _logger.Here().Information($"Plugin '{record.Id}' {record.Version} ({record.Source}) registered");
-                return Add(record with { Status = PluginStatus.Loaded, Warnings = warnings, Editors = [.. registrar.Editors], MenuItems = [.. registrar.MenuItems], HasSettingsPage = registrar.SettingsPage != null, Assembly = plugin.GetType().Assembly });
+                return Add(record with { Status = PluginStatus.Loaded, Warnings = warnings, Editors = [.. registrar.Editors], MenuItems = [.. registrar.MenuItems], HasSettingsPage = registrar.SettingsPage != null, Assembly = plugin.GetType().Assembly, Panels = [.. registrar.Panels] });
             }
             catch (Exception e)
             {
                 Restore(snapshot);
                 return Fail(record, e.Message, e);
             }
+        }
+
+        // The plugin's menu items that don't get the shortcut they asked for, because core or an item registered before
+        // has it. MainMenuRegistry makes the same choice over all the items.
+        IEnumerable<string> ShortcutWarnings(IReadOnlyList<MainMenuItemRegistration> items)
+        {
+            if (items.All(x => x.Shortcut == null))
+                return [];
+
+            var earlier = _records.Where(x => x.Status == PluginStatus.Loaded).SelectMany(x => x.MenuItems);
+            var resolved = MainMenuShortcuts.Resolve(earlier.Concat(items));
+            return items.Select(x => resolved.TryGetValue(x, out var reason) ? reason : null).OfType<string>();
         }
 
         void Restore(ServiceDescriptor[] snapshot)

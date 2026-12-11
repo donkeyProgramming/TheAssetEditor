@@ -32,6 +32,17 @@ namespace E2EVerification
             Assert.That(menuBar.GetPluginOnlyMenus(), Is.Empty);
         }
 
+        // Built-in plugins mustn't take each other's keys, or core's
+        [Test]
+        public void Every_shortcut_a_built_in_plugin_asks_for_it_gets()
+        {
+            using var runner = new AppTestRunner();
+            var registry = runner.ServiceProvider.GetRequiredService<MainMenuRegistry>();
+
+            var reasons = MainMenuShortcuts.Resolve(registry.Menus.SelectMany(registry.Get));
+            Assert.That(reasons.Values.OfType<string>(), Is.Empty);
+        }
+
         [TestCase("en")]
         [TestCase("cn")]
         [TestCase("fr")]

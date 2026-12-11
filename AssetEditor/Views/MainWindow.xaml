@@ -147,14 +147,42 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <views:FileTreeView  
-                    Grid.Row="1" 
-                    Grid.Column="0" 
-                    DataContext="{Binding FileTree}" 
-                    Padding="10, 0, 10, 5" 
-                    BorderBrush="{DynamicResource App.Border}" 
-                    BorderThickness="0, 1, 1, 0" 
-                    Visibility="{Binding DataContext.IsPackFileExplorerVisible, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibilityConverter}}"/>
+                <!-- The pack tree, and below it the side panels plugins add (AddPanel), one tab each. With no panel
+                     shown, the splitter and the tabs collapse and the tree has the whole column. -->
+                <Grid Grid.Row="1" Grid.Column="0" 
+                      Visibility="{Binding IsPackFileExplorerVisible, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <!-- Two-way, so the splitter's size is kept when the panels are hidden and shown again -->
+                        <RowDefinition Height="{Binding PanelAreaHeight, Mode=TwoWay}"/>
+                    </Grid.RowDefinitions>
+
+                    <views:FileTreeView  
+                        Grid.Row="0" 
+                        DataContext="{Binding FileTree}" 
+                        Padding="10, 0, 10, 5" 
+                        BorderBrush="{DynamicResource App.Border}" 
+                        BorderThickness="0, 1, 1, 0"/>
+
+                    <GridSplitter Grid.Row="1" Height="2.9" HorizontalAlignment="Stretch" ResizeDirection="Rows" Background="{DynamicResource App.Border}"
+                                  Visibility="{Binding HasVisiblePanels, Converter={StaticResource BoolToVisibilityConverter}}"/>
+
+                    <TabControl x:Name="PluginPanels" Grid.Row="2" ItemsSource="{Binding VisiblePanels}" SelectedItem="{Binding SelectedPanel, Mode=TwoWay}"
+                                BorderBrush="{DynamicResource App.Border}" BorderThickness="0, 1, 1, 0"
+                                Visibility="{Binding HasVisiblePanels, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TabControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Title}"/>
+                            </DataTemplate>
+                        </TabControl.ItemTemplate>
+                        <TabControl.ContentTemplate>
+                            <DataTemplate>
+                                <ContentControl Content="{Binding View}"/>
+                            </DataTemplate>
+                        </TabControl.ContentTemplate>
+                    </TabControl>
+                </Grid>
 
                 <GridSplitter Grid.Row="1" Grid.RowSpan="1" Grid.Column="1" Width="2.9" HorizontalAlignment="Stretch" Background="{DynamicResource App.Border}" 
                               Visibility="{Binding IsPackFileExplorerVisible, Converter={StaticResource BoolToVisibilityConverter}}"/>

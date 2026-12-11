@@ -153,6 +153,58 @@ namespace E2EVerification
             Assert.That(services, Has.Count.EqualTo(countAfterFirst), "EditorB's view model registration is rolled back");
         }
 
+        class PanelA { }
+        class PanelB { }
+
+        [Test]
+        public void A_plugin_reusing_a_panel_id_fails_and_the_first_keeps_it()
+        {
+            var services = CoreServices();
+            var loader = Loader(services);
+
+            var first = loader.RegisterBuiltIn(new TestPlugin("first", register: r => r.AddPanel<PanelA, System.Windows.Controls.UserControl>("shared-panel", "Key.A")));
+            var countAfterFirst = services.Count;
+            var second = loader.RegisterBuiltIn(new TestPlugin("second", register: r => r.AddPanel<PanelB, System.Windows.Controls.UserControl>("shared-panel", "Key.B")));
+
+            Assert.That(first.Panels.Select(x => x.ViewModelType), Is.EqualTo(new[] { typeof(PanelA) }));
+            Assert.That(second.Status, Is.EqualTo(PluginStatus.Failed));
+            Assert.That(second.Message, Does.Contain("shared-panel"));
+            Assert.That(services, Has.Count.EqualTo(countAfterFirst), "PanelB and its registration are rolled back");
+        }
+
+        [Test]
+        public void A_shortcut_wpf_cant_bind_fails_the_plugin()
+        {
+            var services = CoreServices();
+            var loader = Loader(services);
+
+            var record = loader.RegisterBuiltIn(new TestPlugin("bad-key", register: r => r.AddMenuItem<DescribedCommand>(MainMenu.Reports, "MenuBar.Reports.Bad", shortcut: "Ctrl+Nonsense")));
+
+            Assert.That(record.Status, Is.EqualTo(PluginStatus.Failed));
+            Assert.That(record.Message, Does.Contain("Ctrl+Nonsense"));
+        }
+
+        [Test]
+        public void A_shortcut_core_or_an_earlier_plugin_has_loads_with_a_warning()
+        {
+            var services = CoreServices();
+            var loader = Loader(services);
+
+            var first = loader.RegisterBuiltIn(new TestPlugin("first", register: r => r.AddMenuItem<DescribedCommand>(MainMenu.Reports, "MenuBar.First", shortcut: "Ctrl+Shift+H")));
+            var second = loader.RegisterBuiltIn(new TestPlugin("second", register: r =>
+            {
+                r.AddMenuItem<DescribedCommand>(MainMenu.Reports, "MenuBar.Second", shortcut: "Ctrl+Shift+H");
+                r.AddMenuItem<DescribedCommand>(MainMenu.Reports, "MenuBar.Search", shortcut: "Ctrl+Shift+F");
+                r.AddMenuItem<DescribedCommand>(MainMenu.Reports, "MenuBar.Free", shortcut: "Ctrl+Shift+J");
+            }));
+
+            Assert.That(first.Warnings, Is.Empty);
+            Assert.That(second.Status, Is.EqualTo(PluginStatus.Loaded), "the items still work, without the keys");
+            Assert.That(second.Warnings, Has.Count.EqualTo(2));
+            Assert.That(second.Warnings[0], Does.Contain("MenuBar.Second").And.Contain("MenuBar.First"));
+            Assert.That(second.Warnings[1], Does.Contain("MenuBar.Search").And.Contain("AssetEditor uses itself"));
+        }
+
         [Test]
         public void Replacing_a_core_service_loads_with_a_warning()
         {

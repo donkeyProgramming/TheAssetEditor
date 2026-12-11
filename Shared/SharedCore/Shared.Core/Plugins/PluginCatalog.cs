@@ -60,6 +60,8 @@ namespace Shared.Core.Plugins
         public bool HasSettingsPage { get; init; }
         /// <summary>The assembly of its plugin class. Null unless it loaded.</summary>
         public System.Reflection.Assembly? Assembly { get; init; }
+        /// <summary>The side panels it registered. Empty unless it loaded.</summary>
+        public IReadOnlyList<PanelRegistration> Panels { get; init; } = [];
     }
 
     /// <summary>Every plugin the host found at startup, in load order, and what became of it. The host registers it as a

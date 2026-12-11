@@ -1,5 +1,6 @@
 using System.Text;
 using Editors.HelloEditor;
+using Editors.HelloEditor.Panel;
 using Editors.HelloEditor.SceneEditor;
 using Editors.HelloEditor.TextEditor;
 using Editors.Shared.Core;
@@ -149,6 +150,41 @@ namespace Test.HelloEditor
             runner.Dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
         }
 
+        [Test]
+        public void Registers_its_panel()
+        {
+            using var runner = Boot();
+            var panel = runner.ServiceProvider.GetRequiredService<PanelRegistry>().Panels.Single();
+
+            Assert.That(panel.Id, Is.EqualTo(HelloPlugin.Panel));
+            Assert.That(panel.ViewType, Is.EqualTo(typeof(HelloPanelView)));
+            Assert.That(panel.ViewModelType, Is.EqualTo(typeof(HelloPanelViewModel)));
+        }
+
+        [Test]
+        public void The_panel_shows_the_greeting_and_says_hello()
+        {
+            using var runner = Boot();
+            runner.ServiceProvider.GetRequiredService<HelloSettings>().Greeting = "Hi from the panel";
+            using var scope = runner.ServiceProvider.CreateScope();
+            var panel = scope.ServiceProvider.GetRequiredService<HelloPanelViewModel>();
+
+            Assert.That(panel.Greeting, Is.EqualTo("Hi from the panel"));
+            panel.SayHelloCommand.Execute(null);
+            runner.Dialogs.Verify(x => x.ShowDialogBox("Hi from the panel", It.IsAny<string>()), Times.Once);
+        }
+
+        [Test]
+        public void The_menu_item_has_its_shortcut()
+        {
+            using var runner = Boot();
+            var registry = runner.ServiceProvider.GetRequiredService<MainMenuRegistry>();
+
+            var shortcut = registry.GetShortcut(registry.Get(HelloPlugin.Menu).Single(x => x.CommandType == typeof(HelloGreetingCommand)));
+            Assert.That(shortcut, Is.Not.Null);
+            Assert.That(MainMenuShortcuts.Text(shortcut!), Is.EqualTo("Ctrl+Shift+H"));
+        }
+
         // The host builds the views itself, so this is the only place a broken XAML file shows up before the app runs
         [Test, Apartment(ApartmentState.STA)]
         public void The_views_load()
@@ -159,6 +195,8 @@ namespace Test.HelloEditor
             Assert.DoesNotThrow(() => _ = new HelloTextView { DataContext = open.Execute(HelloPlugin.HelloTextEditor) });
             Assert.DoesNotThrow(() => _ = new HelloSceneView { DataContext = open.Execute(HelloPlugin.HelloSceneEditor) });
             Assert.DoesNotThrow(() => _ = new HelloSettingsView { DataContext = new HelloSettings() });
+            using var scope = runner.ServiceProvider.CreateScope();
+            Assert.DoesNotThrow(() => _ = new HelloPanelView { DataContext = scope.ServiceProvider.GetRequiredService<HelloPanelViewModel>() });
         }
 
         [Test]

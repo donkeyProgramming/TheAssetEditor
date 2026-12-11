@@ -12,5 +12,7 @@
   "Hello.Text.Save": "保存",
   "Hello.Text.Words": "字数：",
   "Hello.Scene.CubeSize": "立方体大小",
+  "Hello.Panel.Title": "你好",
+  "Hello.Panel.Greeting": "问候语：",
   "Hello.Scene.ResetCamera": "重置相机"
 }

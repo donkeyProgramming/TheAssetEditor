@@ -27,6 +27,21 @@ namespace AssetEditor.Views
             SourceInitialized += OnSourceInitialized;
 
             KeyDown += MainWindow_KeyDown;
+            DataContextChanged += OnDataContextChanged;
+        }
+
+        bool _pluginShortcutsBound;
+
+        // Plugin menu items' shortcuts, on the window, so they work wherever the focus is, unless the focused control
+        // uses the key itself (it marks the key handled, and the window's bindings never see it)
+        private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (_pluginShortcutsBound || e.NewValue is not ViewModels.MainViewModel { MenuBar: { } menuBar })
+                return;
+            _pluginShortcutsBound = true;
+
+            foreach (var item in menuBar.GetPluginShortcuts())
+                InputBindings.Add(new KeyBinding(item.Command, item.Shortcut));
         }
 
         private void MainWindow_KeyDown(object sender, KeyEventArgs e)
