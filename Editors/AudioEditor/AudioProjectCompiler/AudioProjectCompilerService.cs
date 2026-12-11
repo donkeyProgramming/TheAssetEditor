@@ -8,7 +8,7 @@ using Editors.Audio.Shared.Wwise.Generators;
 using Shared.Core.Misc;
 using Shared.GameFormats.Wwise;
 
-namespace Editors.Audio.Shared.AudioProject.Compiler
+namespace Editors.Audio.AudioProjectCompiler
 {
     public interface IAudioProjectCompilerService
     {

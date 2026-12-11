@@ -4,7 +4,7 @@ using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.Storage;
 using Shared.GameFormats.Wwise;
 
-namespace Editors.Audio.Shared.AudioProject.Compiler
+namespace Editors.Audio.Shared.AudioProject
 {
     // Hirc and Source IDs are scoped to the language folder they're in so we only care about ID conflicts within a language.
     public class IdGenerator()

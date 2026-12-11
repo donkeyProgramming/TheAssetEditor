@@ -1,5 +1,5 @@
 ﻿using System.Collections.Generic;
-using Editors.Audio.Shared.AudioProject.Compiler;
+using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Models;
 
 namespace Editors.Audio.Shared.AudioProject.Factories

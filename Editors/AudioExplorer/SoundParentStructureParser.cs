@@ -6,7 +6,7 @@ using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
 using Shared.GameFormats.Wwise.Hirc.V136;
 
-namespace Editors.Audio.Shared.Wwise.HircExploration
+namespace Editors.Audio.AudioExplorer
 {
     public class SoundParentStructureParser
     {

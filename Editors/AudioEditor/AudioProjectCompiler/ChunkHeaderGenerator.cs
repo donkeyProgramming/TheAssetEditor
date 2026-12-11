@@ -1,6 +1,6 @@
 ﻿using Shared.GameFormats.Wwise;
 
-namespace Editors.Audio.Shared.Wwise.Generators
+namespace Editors.Audio.AudioProjectCompiler
 {
     public class ChunkHeaderGenerator
     {

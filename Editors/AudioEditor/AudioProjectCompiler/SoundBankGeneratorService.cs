@@ -1,11 +1,11 @@
 ﻿using System.Data;
 using System.IO;
+using Editors.Audio.AudioEditor.Core;
 using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
-using Editors.Audio.Shared.Wwise.Generators.Bkhd;
-using Editors.Audio.Shared.Wwise.Generators.Hirc;
+using Editors.Audio.Shared.Wwise.Generators;
 using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
@@ -18,7 +18,7 @@ using Shared.GameFormats.Wwise.Hirc;
 using Shared.GameFormats.Wwise.Hirc.V136;
 using Shared.GameFormats.Wwise.Hirc.V136.Shared;
 
-namespace Editors.Audio.Shared.Wwise.Generators
+namespace Editors.Audio.AudioProjectCompiler
 {
     public interface ISoundBankGeneratorService
     {

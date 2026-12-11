@@ -1,8 +1,9 @@
 ﻿using Editors.Audio.Shared.Storage;
+using Editors.Audio.Shared.Wwise.HircExploration;
 using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
 
-namespace Editors.Audio.Shared.Wwise.HircExploration
+namespace Editors.Audio.AudioExplorer
 {
     public class HircTreeParentParser : HircTreeBaseParser
     {

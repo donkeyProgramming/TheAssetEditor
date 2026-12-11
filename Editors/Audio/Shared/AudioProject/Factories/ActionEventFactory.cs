@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using Editors.Audio.Shared.AudioProject.Compiler;
+using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Shared.GameFormats.Wwise;

@@ -1,8 +1,9 @@
 ﻿using System.Collections.Generic;
+using Editors.Audio.Shared.AudioProject.Factories;
 using Editors.Audio.Shared.AudioProject.Models;
 using Shared.GameFormats.Wwise.Enums;
 
-namespace Editors.Audio.Shared.AudioProject.Factories
+namespace Editors.Audio.AudioEditor.Core.AudioProjectMutation
 {
     public record StatePathFactoryResult
     {

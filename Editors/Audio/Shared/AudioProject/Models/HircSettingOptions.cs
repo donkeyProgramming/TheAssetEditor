@@ -1,10 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
-using System.Reflection;
+﻿using System.ComponentModel.DataAnnotations;
 
-namespace Editors.Audio.Shared.Wwise
+namespace Editors.Audio.Shared.AudioProject.Models
 {
+    // The choices of HircSettings
     public enum ContainerType
     {
         [Display(Name = "Random")] Random,
@@ -44,25 +42,5 @@ namespace Editors.Audio.Shared.Wwise
         [Display(Name = "Delay")] Delay,
         [Display(Name = "Sample Accurate")] SampleAccurate,
         [Display(Name = "Trigger Rate")] TriggerRate
-    }
-
-    public class HircSettings
-    {
-        public static string GetEnumDisplayName<TEnum>(TEnum value) where TEnum : struct, Enum
-        {
-            var field = typeof(TEnum).GetField(value.ToString());
-            var display = field?.GetCustomAttribute<DisplayAttribute>();
-            if (display != null)
-                return display.GetName();
-            return value.ToString();
-        }
-
-        public static List<string> GetAllDisplayNamesFor<TEnum>() where TEnum : struct, Enum
-        {
-            var names = new List<string>();
-            foreach (var enumValue in Enum.GetValues<TEnum>())
-                names.Add(GetEnumDisplayName(enumValue));
-            return names;
-        }
     }
 }

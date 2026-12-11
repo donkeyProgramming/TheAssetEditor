@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using Editors.Audio.Shared.AudioProject.Compiler;
+using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
@@ -11,7 +11,7 @@ using Shared.Core.PackFiles;
 using Shared.Core.Services;
 using Shared.GameFormats.Wwise.Hirc;
 
-namespace Editors.Audio.Shared.AudioProject
+namespace Editors.Audio.AudioEditor.Core
 {
     public interface IAudioEditorIntegrityService
     {

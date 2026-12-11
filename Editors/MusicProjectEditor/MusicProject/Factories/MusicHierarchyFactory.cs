@@ -1,7 +1,7 @@
 #nullable disable
 using System.Collections.Generic;
 using System.IO;
-using Editors.Audio.Shared.AudioProject.Compiler;
+using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.MusicProjectEditor.GameInformation;

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Editors.Audio.Shared.AudioProject.Models;
 
-namespace Editors.Audio.Shared.AudioProject
+namespace Editors.Audio.AudioEditor.Core
 {
     public static class AudioProjectFileMerger
     {

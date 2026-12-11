@@ -3,7 +3,7 @@ using Editors.Audio.Shared.Wwise.Generators;
 using Shared.GameFormats.Wwise.Bkhd;
 using Shared.GameFormats.Wwise.Enums;
 
-namespace Editors.Audio.Shared.Wwise.Generators.Bkhd
+namespace Editors.Audio.AudioProjectCompiler
 {
     class BkhdChunkGenerator
     {

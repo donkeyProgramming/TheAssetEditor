@@ -3,7 +3,6 @@ using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
-using Editors.Audio.Shared.Wwise.Generators.Hirc;
 using Editors.Audio.Shared.Wwise.Generators.Hirc.V136;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;

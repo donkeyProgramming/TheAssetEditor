@@ -3,7 +3,7 @@ using System.Linq;
 using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
 
-namespace Editors.Audio.Shared.Wwise.Generators.Hirc
+namespace Editors.Audio.AudioProjectCompiler
 {
     public class HircChunkGenerator
     {

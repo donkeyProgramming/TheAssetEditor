@@ -9,7 +9,7 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.GameFormats.MusicDat;
 using Editors.MusicProjectEditor.MusicProject.Models;
-using Editors.Audio.Shared.AudioProject.Compiler;
+using Editors.Audio.Shared.AudioProject;
 
 namespace Editors.MusicProjectEditor.MusicProject.Compiler
 {
