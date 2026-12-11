@@ -3,7 +3,7 @@ using System.Linq;
 using System.Windows.Controls;
 using System.Windows.Input;
 
-namespace KitbasherEditor.Views
+namespace Editors.KitbasherEditor.Core.SceneExplorer
 {
 
 

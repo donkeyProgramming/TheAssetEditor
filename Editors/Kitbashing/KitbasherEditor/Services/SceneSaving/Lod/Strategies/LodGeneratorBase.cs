@@ -1,5 +1,4 @@
-﻿using Editors.KitbasherEditor.Services;
-using GameWorld.Core.Rendering.Materials.Capabilities;
+﻿using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Utility;
 using Shared.Core.ErrorHandling;

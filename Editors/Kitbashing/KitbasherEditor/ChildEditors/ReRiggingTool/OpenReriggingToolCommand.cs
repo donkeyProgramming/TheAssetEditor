@@ -1,5 +1,4 @@
-﻿using Editors.KitbasherEditor.ChildEditors.MeshFitter;
-using Editors.KitbasherEditor.Core;
+﻿using Editors.KitbasherEditor.Core;
 using Editors.KitbasherEditor.Core.MenuBarViews;
 using Editors.Shared.Core.Editors.BoneMapping;
 using GameWorld.Core.Components.Selection;

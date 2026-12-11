@@ -1,7 +1,8 @@
 ﻿using System;
 using System.Collections.ObjectModel;
+using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Skeleton;
 
-namespace KitbasherEditor.ViewModels.BmiEditor
+namespace Editors.KitbasherEditor.ChildEditors.BmiEditor
 {
     class FilterHelper
     {

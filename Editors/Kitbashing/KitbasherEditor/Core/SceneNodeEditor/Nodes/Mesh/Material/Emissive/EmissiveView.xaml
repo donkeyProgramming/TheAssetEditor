@@ -1,0 +1,112 @@
+﻿<UserControl x:Class="Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Emissive.EmissiveView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Emissive" 
+             xmlns:mathviews="clr-namespace:Shared.Ui.BaseDialogs.MathViews;assembly=Shared.Ui" xmlns:behaviors="clr-namespace:Shared.Ui.Common.Behaviors;assembly=Shared.Ui" xmlns:b="http://schemas.microsoft.com/xaml/behaviors" xmlns:userinterface="clr-namespace:Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.ShaderTexture" xmlns:colourpickerbutton="clr-namespace:Shared.Ui.BaseDialogs.ColourPickerButton;assembly=Shared.Ui" xmlns:mathviews1="clr-namespace:Shared.Ui.BaseDialogs.MathViews;assembly=Shared.Ui" xmlns:basedialogs="clr-namespace:Shared.Ui.BaseDialogs;assembly=Shared.Ui"
+             xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"
+             mc:Ignorable="d" 
+             d:DesignHeight="450" d:DesignWidth="800">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="..\ModelMaterialResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <ContentControl DockPanel.Dock="Top">
+
+        <Expander DockPanel.Dock="Top" IsExpanded="True">
+            <Expander.Header>
+                <DockPanel  DockPanel.Dock="Top"  Background="{DynamicResource GroupBox.Header.Static.Background}">
+                    <Label Content="{loc:Loc KitbashTool.Emissive.Title}" FontSize="{StaticResource HeaderFontSize}" Width="{StaticResource HeaderLabelLength}"/>
+                    <Separator/>
+                </DockPanel>
+            </Expander.Header>
+
+            <DockPanel LastChildFill="False">
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.Emissive.Emissive}" LabelWidth="{StaticResource labelWidth}"  >
+                    <userinterface:ShaderTextureView DataContext="{Binding EmissiveTexture}"/>
+                </basedialogs:AeAttribute>
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.Emissive.EmissiveDistortion}" LabelWidth="{StaticResource labelWidth}"  >
+                    <userinterface:ShaderTextureView DataContext="{Binding EmissiveDistortionTexture}"/>
+                </basedialogs:AeAttribute>
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.Emissive.EmissiveDirection}" LabelWidth="{StaticResource labelWidth}"  >
+                    <mathviews1:Vector2View DataContext="{Binding EmissiveDirection}" />
+                </basedialogs:AeAttribute>
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.Emissive.DistortStrength}" LabelWidth="{StaticResource labelWidth}"  >
+                    <TextBox Margin="2" Text="{Binding EmissiveDistortStrength, UpdateSourceTrigger=LostFocus}" MaxLength="8"  VerticalContentAlignment="Center" Width="100" HorizontalAlignment="Left" HorizontalContentAlignment="Right"/>
+                </basedialogs:AeAttribute>
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.Emissive.FresnelStrength}" LabelWidth="{StaticResource labelWidth}"  >
+                    <TextBox Margin="2" Text="{Binding EmissiveFresnelStrength, UpdateSourceTrigger=LostFocus}" MaxLength="8"  VerticalContentAlignment="Center" Width="100" HorizontalAlignment="Left" HorizontalContentAlignment="Right"/>
+                </basedialogs:AeAttribute>
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.Emissive.EmissiveTint}" LabelWidth="{StaticResource labelWidth}"  >
+                    <colourpickerbutton:ColourPickerButtonView DataContext="{Binding EmissiveTint}" Margin="5,0,5,0" HorizontalAlignment="Left" Width="20" Height="20"/>
+                </basedialogs:AeAttribute>
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.Emissive.Gradient1}" LabelWidth="{StaticResource labelWidth}" >
+                    <DockPanel DockPanel.Dock="Top">
+                        <colourpickerbutton:ColourPickerButtonView DataContext="{Binding Gradient0}" Margin="5,0,5,0" HorizontalAlignment="Left" Width="20" Height="20"/>
+                        <Label Content="{loc:Loc KitbashTool.Emissive.Time}"/>
+                        <TextBox Margin="2"  Text="{Binding GradientTime0, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center" Width="50" HorizontalAlignment="Left" HorizontalContentAlignment="Right"/>
+                    </DockPanel>
+                </basedialogs:AeAttribute>
+
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.Emissive.Gradient2}" LabelWidth="{StaticResource labelWidth}"  >
+                    <DockPanel DockPanel.Dock="Top">
+    
+                        <colourpickerbutton:ColourPickerButtonView DataContext="{Binding Gradient1}" Margin="5,0,5,0" HorizontalAlignment="Left" Width="20" Height="20"/>
+                        <Label Content="{loc:Loc KitbashTool.Emissive.Time}"/>
+                        <TextBox Margin="2"  Text="{Binding GradientTime1, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center" Width="50" HorizontalAlignment="Left" HorizontalContentAlignment="Right"/>
+                    </DockPanel>
+                </basedialogs:AeAttribute>
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.Emissive.Gradient3}" LabelWidth="{StaticResource labelWidth}"  >
+                    <DockPanel DockPanel.Dock="Top">
+                        <colourpickerbutton:ColourPickerButtonView DataContext="{Binding Gradient2}" Margin="5,0,5,0" HorizontalAlignment="Left" Width="20" Height="20"/>
+                        <Label Content="{loc:Loc KitbashTool.Emissive.Time}"/>
+                        <TextBox Margin="2"  Text="{Binding GradientTime2, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center" Width="50" HorizontalAlignment="Left" HorizontalContentAlignment="Right"/>
+                    </DockPanel>
+                </basedialogs:AeAttribute>
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.Emissive.Gradient4}" LabelWidth="{StaticResource labelWidth}" >
+                    <DockPanel DockPanel.Dock="Top">
+                        <colourpickerbutton:ColourPickerButtonView DataContext="{Binding Gradient3}" Margin="5,0,5,0" HorizontalAlignment="Left" Width="20" Height="20"/>
+                        <Label Content="{loc:Loc KitbashTool.Emissive.Time}"/>
+                        <TextBox Margin="2"  Text="{Binding GradientTime3, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center" Width="50" HorizontalAlignment="Left" HorizontalContentAlignment="Right"/>
+                    </DockPanel>
+                </basedialogs:AeAttribute>
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.Emissive.Speed}" LabelWidth="{StaticResource labelWidth}"  >
+                    <TextBox Margin="2"  Text="{Binding EmissiveSpeed, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center" Width="100" HorizontalAlignment="Left" HorizontalContentAlignment="Right"/>
+                </basedialogs:AeAttribute>
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.Emissive.PulseSpeed}" LabelWidth="{StaticResource labelWidth}"  >
+                    <TextBox Margin="2"  Text="{Binding EmissivePulseSpeed, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center" Width="100" HorizontalAlignment="Left" HorizontalContentAlignment="Right"/>
+                </basedialogs:AeAttribute>
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.Emissive.PulseStrength}" LabelWidth="{StaticResource labelWidth}"  >
+                    <TextBox Margin="2"  Text="{Binding EmissivePulseStrength, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center" Width="100" HorizontalAlignment="Left" HorizontalContentAlignment="Right"/>
+                </basedialogs:AeAttribute>
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.Emissive.Strength}" LabelWidth="{StaticResource labelWidth}" >
+                    <TextBox Margin="2" Text="{Binding EmissiveStrength, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center" Width="100" HorizontalAlignment="Left" HorizontalContentAlignment="Right"/>
+                </basedialogs:AeAttribute>
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.Emissive.Tiling}" LabelWidth="{StaticResource labelWidth}"  >
+                    <mathviews1:Vector2View DataContext="{Binding EmissiveTiling}"/>
+                </basedialogs:AeAttribute>
+
+            </DockPanel>
+        </Expander>
+    </ContentControl>
+</UserControl>

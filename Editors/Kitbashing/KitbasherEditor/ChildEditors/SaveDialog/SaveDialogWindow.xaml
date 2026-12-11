@@ -1,11 +1,11 @@
 ﻿<windowhandling:AssetEditorWindow  
-    x:Class="Editors.KitbasherEditor.ViewModels.SaveDialog.SaveDialogWindow"
+    x:Class="Editors.KitbasherEditor.ChildEditors.SaveDialog.SaveDialogWindow"
       xmlns:windowhandling="clr-namespace:WindowHandling;assembly=Shared.Ui"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:Editors.KitbasherEditor.ViewModels.SaveDialog"
+        xmlns:local="clr-namespace:Editors.KitbasherEditor.ChildEditors.SaveDialog"
         xmlns:s="http://schemas.singulink.com/xaml" 
         xmlns:common="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"
         xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"

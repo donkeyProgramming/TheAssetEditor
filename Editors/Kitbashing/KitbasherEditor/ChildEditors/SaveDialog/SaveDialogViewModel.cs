@@ -12,7 +12,7 @@ using GameWorld.Core.SceneNodes;
 using Shared.Core.PackFiles;
 using Shared.Core.Settings;
 
-namespace KitbasherEditor.ViewModels.SaveDialog
+namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
 {
     public partial class SaveDialogViewModel : ObservableObject 
     {

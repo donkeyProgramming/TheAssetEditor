@@ -1,4 +1,5 @@
-﻿using Editors.KitbasherEditor.UiCommands;
+﻿using Editors.KitbasherEditor.Core;
+using Editors.KitbasherEditor.UiCommands;
 using Shared.Core.Commands;
 using Shared.Core.DevConfig;
 using Shared.Core.Events;
@@ -33,7 +34,7 @@ namespace Editors.KitbasherEditor.DevConfig
             var editor = _uiCommandFactory.Create<OpenEditorCommand>().Execute(inputFile, KitbasherPlugin.KitbashEditor);
            
             // Import the second mesh so its ready for running the meshFitter tool
-            var typedEditor = editor as KitbasherEditor.ViewModels.KitbasherViewModel;
+            var typedEditor = editor as KitbasherViewModel;
             var editorHandle = _scopeRepository.GetEditorHandles().First();
             var uiCommandFactory = _scopeRepository.GetRequiredService<IUiCommandFactory>(editorHandle);
 

@@ -1,7 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using Editors.KitbasherEditor.Commands;
-using Editors.KitbasherEditor.Services;
 using GameWorld.Core.Commands;
 using GameWorld.Core.Commands.Face;
 using GameWorld.Core.Commands.Object;

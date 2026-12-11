@@ -4,7 +4,7 @@ using GameWorld.Core.Services;
 using Shared.Core.PackFiles;
 using Editors.KitbasherEditor.Core.MenuSystem;
 
-namespace Editors.KitbasherEditor.UiCommands
+namespace Editors.KitbasherEditor.ChildEditors.BmiEditor
 {
     public class OpenBmiToolCommand : ITransientKitbasherUiCommand
     {

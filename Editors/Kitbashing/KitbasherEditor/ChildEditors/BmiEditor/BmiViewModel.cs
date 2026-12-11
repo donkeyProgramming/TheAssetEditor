@@ -1,5 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using Editors.KitbasherEditor.Commands;
+using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Skeleton;
 using GameWorld.Core.Animation;
 using GameWorld.Core.Commands;
 using GameWorld.Core.Commands.Object;
@@ -8,7 +9,7 @@ using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Ui.BaseDialogs.MathViews;
 
-namespace KitbasherEditor.ViewModels.BmiEditor
+namespace Editors.KitbasherEditor.ChildEditors.BmiEditor
 {
     public class BmiViewModel : NotifyPropertyChangedImpl
     {

@@ -1,6 +1,6 @@
 ﻿using System.Windows.Controls;
 
-namespace KitbasherEditor.Views.EditorViews
+namespace Editors.KitbasherEditor.Core.Animation
 {
     /// <summary>
     /// Interaction logic for AnimationView.xaml

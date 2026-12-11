@@ -5,6 +5,7 @@ using Editors.AnimationFragmentEditor;
 using Editors.AnimationFragmentEditor.AnimationPack;
 using Editors.AnimationMeta;
 using Editors.AnimationMeta.Presentation;
+using Editors.KitbasherEditor.Core;
 using Editors.KitbasherEditor;
 using Editors.Shared.Core;
 using Editors.Shared.Core.Editors.TextEditor;
@@ -105,7 +106,7 @@ namespace E2EVerification
             var picks = new Queue<PackFile>(models.Select(x => x.Pack));
             runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(() => new BrowseDialogResultFile(true, picks.Dequeue()));
             var editors = (EditorManager)runner.ServiceProvider.GetRequiredService<IEditorManager>();
-            var editor = (Editors.KitbasherEditor.ViewModels.KitbasherViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(KitbasherPlugin.KitbashEditor);
+            var editor = (Editors.KitbasherEditor.Core.KitbasherViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(KitbasherPlugin.KitbashEditor);
             var open = runner.GetRequiredServiceInCurrentEditorScope<Editors.KitbasherEditor.UiCommands.OpenModelCommand>();
 
             open.Execute();

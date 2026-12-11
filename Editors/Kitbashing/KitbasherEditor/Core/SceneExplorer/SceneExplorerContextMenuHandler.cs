@@ -12,7 +12,7 @@ using GameWorld.Core.SceneNodes;
 using Shared.Core.Events;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 
-namespace KitbasherEditor.ViewModels.SceneExplorerNodeViews
+namespace Editors.KitbasherEditor.Core.SceneExplorer
 {
     public partial class SceneExplorerContextMenuHandler : ObservableObject, IDisposable
     {

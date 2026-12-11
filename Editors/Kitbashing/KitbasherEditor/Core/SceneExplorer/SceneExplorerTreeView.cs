@@ -4,14 +4,13 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Editors.KitbasherEditor.Core.SceneExplorer;
 using Editors.KitbasherEditor.Events;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.Events;
 
-namespace KitbasherEditor.Views
+namespace Editors.KitbasherEditor.Core.SceneExplorer
 {
     public partial class SceneExplorerNode : ObservableObject
     {

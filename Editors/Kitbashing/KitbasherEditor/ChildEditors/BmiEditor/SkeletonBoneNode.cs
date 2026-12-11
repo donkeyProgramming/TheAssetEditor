@@ -1,8 +1,9 @@
-﻿using Shared.Core.Misc;
+﻿using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Skeleton;
+using Shared.Core.Misc;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 
-namespace KitbasherEditor.ViewModels.BmiEditor
+namespace Editors.KitbasherEditor.ChildEditors.BmiEditor
 {
     public class SkeletonBoneNode : NotifyPropertyChangedImpl
     {

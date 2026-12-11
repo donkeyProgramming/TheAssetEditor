@@ -1,9 +1,8 @@
 ﻿using System.Collections.ObjectModel;
 using System.Windows.Media.Imaging;
-using Editors.KitbasherEditor.Core.MenuBarViews;
 using Editors.KitbasherEditor.Core.MenuSystem;
 
-namespace KitbasherEditor.ViewModels.MenuBarViews.Helpers
+namespace Editors.KitbasherEditor.Core.MenuBarViews.Helpers
 {
     public class ButtonBuilder
     {

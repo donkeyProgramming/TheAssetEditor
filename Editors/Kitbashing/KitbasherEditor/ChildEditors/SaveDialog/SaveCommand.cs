@@ -1,6 +1,5 @@
 ﻿using Editors.KitbasherEditor.Core.MenuBarViews;
 using Editors.KitbasherEditor.Services.SceneSaving;
-using Editors.KitbasherEditor.ViewModels.SaveDialog;
 using GameWorld.Core.Components;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.Misc;

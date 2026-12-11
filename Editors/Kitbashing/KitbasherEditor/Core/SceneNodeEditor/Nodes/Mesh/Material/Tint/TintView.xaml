@@ -1,0 +1,66 @@
+﻿<UserControl x:Class="Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Tint.TintView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Tint" xmlns:mathviews="clr-namespace:Shared.Ui.BaseDialogs.MathViews;assembly=Shared.Ui" xmlns:colourpickerbutton="clr-namespace:Shared.Ui.BaseDialogs.ColourPickerButton;assembly=Shared.Ui" xmlns:basedialogs="clr-namespace:Shared.Ui.BaseDialogs;assembly=Shared.Ui"
+             xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"
+             mc:Ignorable="d" 
+             d:DesignHeight="450" d:DesignWidth="800">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="..\ModelMaterialResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <ContentControl DockPanel.Dock="Top">
+
+        <Expander DockPanel.Dock="Top" IsExpanded="True" >
+            <Expander.Header>
+                <DockPanel  DockPanel.Dock="Top"  Background="{DynamicResource GroupBox.Header.Static.Background}">
+                    <Label Content="{loc:Loc KitbashTool.TintView.Title}" FontSize="{StaticResource HeaderFontSize}" Width="{StaticResource HeaderLabelLength}"/>
+                    <Separator/>
+                </DockPanel>
+            </Expander.Header>
+
+            <DockPanel LastChildFill="False" Margin="0,2,0,0">
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.TintView.PreviewCapability}" LabelWidth="{StaticResource labelWidth}"  >
+                    <CheckBox Margin="0,2,2,2" IsChecked="{Binding ApplyCapability, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                </basedialogs:AeAttribute>
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.TintView.TintMask}" LabelWidth="{StaticResource labelWidth}" >
+                    <DockPanel>
+                        <mathviews:Vector4View DataContext="{Binding TintMask}"/>
+                    </DockPanel>
+                </basedialogs:AeAttribute>
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.TintView.TintColour}" LabelWidth="{StaticResource labelWidth}"  >
+                    <DockPanel>
+                        <colourpickerbutton:ColourPickerButtonView DataContext="{Binding TintColour}" HorizontalAlignment="Left" Width="20" Height="20"/>
+                        <Label Content="{loc:Loc KitbashTool.TintView.Variation}"/>
+                        <TextBox Margin="3" Text="{Binding TintVariation, UpdateSourceTrigger=LostFocus}" VerticalContentAlignment="Center" Width="50" HorizontalAlignment="Left" HorizontalContentAlignment="Right"/>
+                    </DockPanel>
+                </basedialogs:AeAttribute>
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.TintView.UseFactionColours}" LabelWidth="{StaticResource labelWidth}">
+                    <DockPanel>
+                        <CheckBox IsChecked="{Binding UseFactionColours, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <colourpickerbutton:ColourPickerButtonView DataContext="{Binding FactionColour0}" Margin="5,0,5,0" HorizontalAlignment="Left" Width="20" Height="20"/>
+                        <colourpickerbutton:ColourPickerButtonView DataContext="{Binding FactionColour1}" Margin="5,0,5,0" HorizontalAlignment="Left" Width="20" Height="20"/>
+                        <colourpickerbutton:ColourPickerButtonView DataContext="{Binding FactionColour2}" Margin="5,0,5,0" HorizontalAlignment="Left" Width="20" Height="20"/>
+                    </DockPanel>
+                </basedialogs:AeAttribute>
+
+                <basedialogs:AeAttribute DockPanel.Dock="Top" LabelText="{loc:Loc KitbashTool.TintView.FactionColour3Mask}" LabelWidth="{StaticResource labelWidth}"  >
+                    <mathviews:Vector4View DataContext="{Binding FactionColour3Mask}"/>
+                </basedialogs:AeAttribute>
+
+            </DockPanel>
+        </Expander>
+    </ContentControl>
+
+
+</UserControl>
+

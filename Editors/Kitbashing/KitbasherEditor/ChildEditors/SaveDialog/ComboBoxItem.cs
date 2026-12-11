@@ -1,4 +1,4 @@
-﻿namespace KitbasherEditor.ViewModels.SaveDialog
+﻿namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
 {
     public class ComboBoxItem<T> where T : Enum
     {

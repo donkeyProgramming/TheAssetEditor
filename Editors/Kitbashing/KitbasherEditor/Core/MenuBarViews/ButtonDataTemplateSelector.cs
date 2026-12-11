@@ -2,7 +2,7 @@
 using System.Windows;
 using System.Windows.Controls;
 
-namespace KitbasherEditor.ViewModels.MenuBarViews
+namespace Editors.KitbasherEditor.Core.MenuBarViews
 {
     public class ButtonDataTemplateSelector : DataTemplateSelector
     {

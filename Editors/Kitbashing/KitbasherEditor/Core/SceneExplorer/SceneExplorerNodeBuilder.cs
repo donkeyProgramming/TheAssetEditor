@@ -1,7 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using GameWorld.Core.Components;
 using GameWorld.Core.SceneNodes;
-using KitbasherEditor.Views;
 
 namespace Editors.KitbasherEditor.Core.SceneExplorer
 {

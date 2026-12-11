@@ -1,7 +1,7 @@
 using Editors.Audio.Shared.Storage;
 using Editors.Ipc;
+using Editors.KitbasherEditor.Core;
 using Editors.KitbasherEditor;
-using Editors.KitbasherEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Events;
 using Shared.Core.PackFiles.Models;

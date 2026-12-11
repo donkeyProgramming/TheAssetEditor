@@ -1,12 +1,16 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
+using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Group;
+using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.MainEditable;
+using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh;
+using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Skeleton;
+using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes;
 using Editors.KitbasherEditor.Events;
-using Editors.KitbasherEditor.ViewModels.SceneExplorer.Nodes;
 using GameWorld.Core.Components;
 using GameWorld.Core.SceneNodes;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Events;
 
-namespace Editors.KitbasherEditor.ViewModels.SceneNodeEditor
+namespace Editors.KitbasherEditor.Core.SceneNodeEditor
 {
     public partial class SceneNodeEditorViewModel : ObservableObject, IDisposable
     {

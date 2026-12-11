@@ -1,5 +1,4 @@
-﻿using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
-using GameWorld.Core.SceneNodes;
+﻿using GameWorld.Core.SceneNodes;
 using Shared.GameFormats.RigidModel;
 
 namespace Editors.KitbasherEditor.Services.SceneSaving.Geometry.Strategies

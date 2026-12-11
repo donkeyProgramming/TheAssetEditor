@@ -1,6 +1,6 @@
 ﻿using System.Windows.Controls;
 
-namespace KitbasherEditor.Views
+namespace Editors.KitbasherEditor.Core.SceneNodeEditor
 {
     /// <summary>
     /// Interaction logic for SceneItemEditorView.xaml

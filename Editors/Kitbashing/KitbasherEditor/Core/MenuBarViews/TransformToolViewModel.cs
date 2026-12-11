@@ -10,7 +10,7 @@ using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Ui.BaseDialogs.MathViews;
 
-namespace KitbasherEditor.ViewModels.MenuBarViews
+namespace Editors.KitbasherEditor.Core.MenuBarViews
 {
     public class TransformToolViewModel : NotifyPropertyChangedImpl
     {

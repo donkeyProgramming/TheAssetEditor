@@ -1,5 +1,5 @@
 ﻿using Editors.KitbasherEditor.ChildEditors.MeshFitter;
-using Editors.KitbasherEditor.ViewModels;
+using Editors.KitbasherEditor.Core;
 using Editors.KitbasherEditor.UiCommands;
 using GameWorld.Core.Animation;
 using GameWorld.Core.Components;

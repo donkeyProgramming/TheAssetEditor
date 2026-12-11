@@ -1,6 +1,6 @@
 ﻿using System.Windows.Controls;
 
-namespace KitbasherEditor.Views.EditorViews
+namespace Editors.KitbasherEditor.ChildEditors.BmiEditor
 {
     /// <summary>
     /// Interaction logic for BmiView.xaml

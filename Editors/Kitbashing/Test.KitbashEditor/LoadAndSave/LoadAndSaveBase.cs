@@ -1,5 +1,5 @@
 ﻿using Editors.KitbasherEditor.ChildEditors.SaveDialog;
-using Editors.KitbasherEditor.ViewModels;
+using Editors.KitbasherEditor.Core;
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Rendering.Materials.Shaders.SpecGloss;
 using GameWorld.Core.SceneNodes;

@@ -3,7 +3,6 @@ using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
-using Editors.KitbasherEditor.Core;
 using Editors.KitbasherEditor.Events;
 using GameWorld.Core.Animation;
 using GameWorld.Core.Services;
@@ -14,7 +13,7 @@ using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.Animation;
 using static Shared.Ui.BaseDialogs.FilterDialog.FilterUserControl;
 
-namespace Editors.KitbasherEditor.ViewModels
+namespace Editors.KitbasherEditor.Core.Animation
 {
     public class AnimationControllerViewModel : NotifyPropertyChangedImpl, IDisposable
     {

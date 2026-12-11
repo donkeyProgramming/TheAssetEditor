@@ -1,9 +1,8 @@
 ﻿using System.Windows;
 using Editors.KitbasherEditor.Services.SceneSaving;
-using KitbasherEditor.ViewModels.SaveDialog;
 using WindowHandling;
 
-namespace Editors.KitbasherEditor.ViewModels.SaveDialog
+namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
 {
     public partial class SaveDialogWindow : AssetEditorWindow
     {

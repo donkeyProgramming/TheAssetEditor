@@ -5,7 +5,7 @@ using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.Common;
 using Editors.KitbasherEditor.Core.MenuSystem;
 
-namespace KitbasherEditor.Views
+namespace Editors.KitbasherEditor.Core
 {
     /// <summary>
     /// Interaction logic for KitbasherView.xaml

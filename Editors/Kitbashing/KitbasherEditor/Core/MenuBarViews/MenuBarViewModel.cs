@@ -1,22 +1,22 @@
 ﻿using System.Collections.ObjectModel;
 using System.Windows.Input;
+using Editors.KitbasherEditor.ChildEditors.BmiEditor;
 using Editors.KitbasherEditor.ChildEditors.MeshFitter;
 using Editors.KitbasherEditor.ChildEditors.PhotoStudio;
 using Editors.KitbasherEditor.ChildEditors.PinTool.UiCommands;
 using Editors.KitbasherEditor.ChildEditors.ReRiggingTool;
 using Editors.KitbasherEditor.ChildEditors.SaveDialog;
 using Editors.KitbasherEditor.ChildEditors.VertexDebugger;
-using Editors.KitbasherEditor.Core.MenuBarViews;
+using Editors.KitbasherEditor.Core.MenuBarViews.Helpers;
 using Editors.KitbasherEditor.UiCommands;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Services;
-using KitbasherEditor.ViewModels.MenuBarViews.Helpers;
 using Shared.Core.Events;
 using Shared.Core.Services;
 using Shared.EmbeddedResources;
 using Editors.KitbasherEditor.Core.MenuSystem;
 
-namespace KitbasherEditor.ViewModels.MenuBarViews
+namespace Editors.KitbasherEditor.Core.MenuBarViews
 {
     public class MenuBarViewModel : IKeyboardHandler
     {
@@ -26,13 +26,13 @@ namespace KitbasherEditor.ViewModels.MenuBarViews
         public TransformToolViewModel TransformTool { get; set; }
 
         private readonly IUiCommandFactory _uiCommandFactory;
-        private readonly Shared.Core.Events.CommandManager _commandExecutor;
+        private readonly global::Shared.Core.Events.CommandManager _commandExecutor;
         private readonly MenuItemVisibilityRuleEngine _menuItemVisibilityRuleEngine;
         private readonly ActionHotkeyHandler _hotKeyHandler = new ActionHotkeyHandler();
         private readonly LocalizationManager _localizationManager;
         private readonly Dictionary<Type, MenuAction> _uiCommands = new();
 
-        public MenuBarViewModel(Shared.Core.Events.CommandManager commandExecutor, IEventHub eventHub, MenuItemVisibilityRuleEngine menuItemVisibilityRuleEngine, TransformToolViewModel transformToolViewModel, IUiCommandFactory uiCommandFactory, LocalizationManager localizationManager)
+        public MenuBarViewModel(global::Shared.Core.Events.CommandManager commandExecutor, IEventHub eventHub, MenuItemVisibilityRuleEngine menuItemVisibilityRuleEngine, TransformToolViewModel transformToolViewModel, IUiCommandFactory uiCommandFactory, LocalizationManager localizationManager)
         {
             _commandExecutor = commandExecutor;
             _menuItemVisibilityRuleEngine = menuItemVisibilityRuleEngine;

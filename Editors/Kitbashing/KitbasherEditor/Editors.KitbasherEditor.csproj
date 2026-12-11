@@ -11,17 +11,6 @@
       <PluginName>Kitbash Tool</PluginName>
   </PropertyGroup>
   <Import Project="..\..\Plugin.props" />
-  <ItemGroup>
-    <Compile Remove="Core\SceneNodeEditor\Nodes\MeshNode\Mesh.Material\Dissolve\**" />
-    <Compile Remove="Core\SceneNodeEditor\Nodes\MeshNode\Mesh.Material\Iridescence\**" />
-    <EmbeddedResource Remove="Core\SceneNodeEditor\Nodes\MeshNode\Mesh.Material\Dissolve\**" />
-    <EmbeddedResource Remove="Core\SceneNodeEditor\Nodes\MeshNode\Mesh.Material\Iridescence\**" />
-    <None Remove="Core\SceneNodeEditor\Nodes\MeshNode\Mesh.Material\Dissolve\**" />
-    <None Remove="Core\SceneNodeEditor\Nodes\MeshNode\Mesh.Material\Iridescence\**" />
-    <Page Remove="Core\SceneNodeEditor\Nodes\MeshNode\Mesh.Material\Dissolve\**" />
-    <Page Remove="Core\SceneNodeEditor\Nodes\MeshNode\Mesh.Material\Iridescence\**" />
-  </ItemGroup>
-
 
 
   <ItemGroup>
