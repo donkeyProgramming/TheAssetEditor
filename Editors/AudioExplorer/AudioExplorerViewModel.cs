@@ -4,8 +4,10 @@ using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Editors.Audio.Shared.Explorer;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Editors.Audio.Shared.Wwise.HircExploration;
@@ -28,7 +30,7 @@ namespace Editors.Audio.AudioExplorer
         [ObservableProperty] private bool _isChecked = isChecked;
     }
 
-    public partial class AudioExplorerViewModel : ObservableObject, IEditorInterface
+    public partial class AudioExplorerViewModel : ObservableObject, IEditorInterface, IShowsAudioEvent
     {
         private readonly ILogger _logger = Logging.Create<AudioExplorerViewModel>();
         private readonly IAudioRepository _audioRepository;
@@ -531,6 +533,16 @@ namespace Editors.Audio.AudioExplorer
             }
 
             return anyMatches;
+        }
+
+        public void ShowEvent(string eventName)
+        {
+            SearchByActionEvent = true; // resets and reloads the filtered list for Wwise Events
+            ExplorerFilter.ExplorerList.Filter = Regex.Escape(eventName);
+
+            var match = ExplorerFilter.ExplorerList.Values.FirstOrDefault();
+            if (match != null)
+                ExplorerFilter.ExplorerList.SelectedItem = match;
         }
 
         private void Reset()

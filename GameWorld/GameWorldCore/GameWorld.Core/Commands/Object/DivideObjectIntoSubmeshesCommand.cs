@@ -3,7 +3,6 @@ using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
-using Shared.Ui.Common;
 
 namespace GameWorld.Core.Commands.Object
 {
@@ -37,56 +36,53 @@ namespace GameWorld.Core.Commands.Object
         {
             _originalSelectionState = _selectionManager.GetStateCopy();
 
-            using (new WaitCursor())
+            var newSplitMeshes = MeshSplitterService.SplitMesh(_objectToSplit.Geometry, _combineOverlappingVertexes);
+            var sortedNewMeshes = newSplitMeshes.OrderBy(x => x.VertexCount()).ToList();
+
+            _logger.Here().Information($"{newSplitMeshes.Count} meshes generated from splitting");
+
+            var parent = _objectToSplit.Parent;
+            if (parent is GroupNode groupNode && groupNode.IsUngroupable)
+                parent = parent.Parent;
+
+            GroupNode? currentGroupNode = null;
+
+            var counter = 0;
+            var createdMeshes = new List<Rmv2MeshNode>();
+
+            foreach (var mesh in newSplitMeshes)
             {
-                var newSplitMeshes = MeshSplitterService.SplitMesh(_objectToSplit.Geometry, _combineOverlappingVertexes);
-                var sortedNewMeshes = newSplitMeshes.OrderBy(x => x.VertexCount()).ToList();
-
-                _logger.Here().Information($"{newSplitMeshes.Count} meshes generated from splitting");
-
-                var parent = _objectToSplit.Parent;
-                if (parent is GroupNode groupNode && groupNode.IsUngroupable)
-                    parent = parent.Parent;
-
-                GroupNode? currentGroupNode = null;
-
-                var counter = 0;
-                var createdMeshes = new List<Rmv2MeshNode>();
-
-                foreach (var mesh in newSplitMeshes)
+                if (counter % 500 == 0)
                 {
-                    if (counter % 500 == 0)
+                    if (currentGroupNode != null)
                     {
-                        if (currentGroupNode != null)
-                        {
-                            currentGroupNode.IsVisible = false;
-                            currentGroupNode.IsExpanded = false;
-                            currentGroupNode.Name += "_500";
-                        }
-
-                        currentGroupNode = parent.AddObject(new GroupNode(_objectToSplit.Name + "_Collection") { IsSelectable = true, IsUngroupable = true, IsLockable = true });
-                        _newGroupNodes.Add(currentGroupNode);
+                        currentGroupNode.IsVisible = false;
+                        currentGroupNode.IsExpanded = false;
+                        currentGroupNode.Name += "_500";
                     }
 
-                    var meshNode = (_objectToSplit.CreateCopyInstance() as Rmv2MeshNode)!;
-                    (_objectToSplit as Rmv2MeshNode)!.CopyInto(meshNode, false);
-
-                    meshNode.Geometry = mesh;
-                    meshNode.IsVisible = true;
-
-                    var meshName = $"{_objectToSplit.Name}_submesh_{counter++}";
-                    meshNode.Name = meshName;
-
-                    createdMeshes.Add(meshNode);
-                    currentGroupNode.AddObject(meshNode);
+                    currentGroupNode = parent.AddObject(new GroupNode(_objectToSplit.Name + "_Collection") { IsSelectable = true, IsUngroupable = true, IsLockable = true });
+                    _newGroupNodes.Add(currentGroupNode);
                 }
 
-                _objectToSplit.Parent.RemoveObject(_objectToSplit as SceneNode);
+                var meshNode = (_objectToSplit.CreateCopyInstance() as Rmv2MeshNode)!;
+                (_objectToSplit as Rmv2MeshNode)!.CopyInto(meshNode, false);
 
-                var newState = (ObjectSelectionState)_selectionManager.CreateSelectionSate(GeometrySelectionMode.Object, null);
-                if (_newGroupNodes.Count == 1)
-                    newState.ModifySelection(createdMeshes, false);
+                meshNode.Geometry = mesh;
+                meshNode.IsVisible = true;
+
+                var meshName = $"{_objectToSplit.Name}_submesh_{counter++}";
+                meshNode.Name = meshName;
+
+                createdMeshes.Add(meshNode);
+                currentGroupNode.AddObject(meshNode);
             }
+
+            _objectToSplit.Parent.RemoveObject(_objectToSplit as SceneNode);
+
+            var newState = (ObjectSelectionState)_selectionManager.CreateSelectionSate(GeometrySelectionMode.Object, null);
+            if (_newGroupNodes.Count == 1)
+                newState.ModifySelection(createdMeshes, false);
         }
 
         public void Undo()

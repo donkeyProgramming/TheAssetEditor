@@ -1,7 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Services;
-using GameWorld.Core.Utility.UserInterface;
+using Editors.KitbasherEditor.ViewModels.SceneNodeEditor.Nodes.MeshNode.Mesh.WsMaterial.ShaderTexture;
 using Microsoft.Xna.Framework;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;

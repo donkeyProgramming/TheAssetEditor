@@ -2,7 +2,7 @@
 using Editors.KitbasherEditor.Core.MenuBarViews;
 using GameWorld.Core.Components.Grid;
 using GameWorld.Core.Components.Rendering;
-using GameWorld.Core.Utility.RenderSettingsDialog;
+using Editors.Shared.Core.Common.RenderSettingsDialog;
 using Shared.Ui.Common.MenuSystem;
 
 namespace Editors.KitbasherEditor.UiCommands

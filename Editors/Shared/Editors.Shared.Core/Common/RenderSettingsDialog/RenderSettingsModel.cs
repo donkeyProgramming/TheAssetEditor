@@ -1,7 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using Shared.Ui.BaseDialogs.ColourPickerButton;
 
-namespace GameWorld.Core.Utility.RenderSettingsDialog
+namespace Editors.Shared.Core.Common.RenderSettingsDialog
 {
     public partial class RenderSettingsModel : ObservableObject
     {

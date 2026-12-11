@@ -13,7 +13,7 @@ using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.Services;
 
-namespace GameWorld.Core.Utility.UserInterface
+namespace Editors.KitbasherEditor.ViewModels.SceneNodeEditor.Nodes.MeshNode.Mesh.WsMaterial.ShaderTexture
 {
     public partial class ShaderTextureViewModel : ObservableObject, INotifyDataErrorInfo
     {

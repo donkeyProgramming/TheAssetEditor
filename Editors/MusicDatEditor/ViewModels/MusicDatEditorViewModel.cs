@@ -1,11 +1,9 @@
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Text.RegularExpressions;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Editors.Audio;
-using Editors.Audio.AudioExplorer;
+using Editors.Audio.Shared.Explorer;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
@@ -31,6 +29,7 @@ namespace Editors.MusicDatEditor.ViewModels
         readonly IPackFileService _packFileService;
         readonly IStandardDialogs _dialogs;
         readonly IEditorManager _editorManager;
+        readonly IEditorDatabase _editorDatabase;
 
         MusicDatFile? _file;
         IReadOnlyDictionary<int, string> _functionNamesByOffset = new Dictionary<int, string>();
@@ -67,13 +66,14 @@ namespace Editors.MusicDatEditor.ViewModels
         public ICommand OpenCommand { get; }
         public ICommand FindInAudioExplorerCommand { get; }
 
-        public MusicDatEditorViewModel(IPackFileService packFileService, IStandardDialogs dialogs, IEditorManager editorManager)
+        public MusicDatEditorViewModel(IPackFileService packFileService, IStandardDialogs dialogs, IEditorManager editorManager, IEditorDatabase editorDatabase)
         {
             _packFileService = packFileService;
             _dialogs = dialogs;
             _editorManager = editorManager;
+            _editorDatabase = editorDatabase;
             OpenCommand = new RelayCommand(Open);
-            FindInAudioExplorerCommand = new RelayCommand<SymbolListItemViewModel>(FindInAudioExplorer);
+            FindInAudioExplorerCommand = new RelayCommand<SymbolListItemViewModel>(FindInAudioExplorer, _ => IsAudioExplorerLoaded);
         }
 
         /// <summary>Lets a modder switch (or, from an empty tab, choose) which music script
@@ -95,26 +95,19 @@ namespace Editors.MusicDatEditor.ViewModels
 
         /// <summary>Opens a fresh Audio Explorer tab pre-filtered to this event name and selects
         /// the first match, if any - delegates entirely to Audio Explorer's own search/load so this
-        /// editor doesn't need its own copy of the (potentially large) Wwise data.</summary>
+        /// editor doesn't need its own copy of the (potentially large) Wwise data. It goes through the request
+        /// contract in Editors.Audio, so this plugin doesn't depend on the Audio Explorer plugin.</summary>
         void FindInAudioExplorer(SymbolListItemViewModel? item)
         {
             if (item == null || string.IsNullOrWhiteSpace(item.Value))
                 return;
 
             var eventName = item.Value;
-            _editorManager.Create(AudioExplorerPlugin.AudioExplorerEditor, editor =>
-            {
-                if (editor is not AudioExplorerViewModel vm)
-                    return;
-
-                vm.SearchByActionEvent = true; // resets and reloads the filtered list for Wwise Events
-                vm.ExplorerFilter.ExplorerList.Filter = Regex.Escape(eventName);
-
-                var match = vm.ExplorerFilter.ExplorerList.Values.FirstOrDefault();
-                if (match != null)
-                    vm.ExplorerFilter.ExplorerList.SelectedItem = match;
-            });
+            _editorManager.Create(AudioExplorerRequests.AudioExplorerEditor, editor => (editor as IShowsAudioEvent)?.ShowEvent(eventName));
         }
+
+        // Audio Explorer is a separate plugin that can be turned off; its editor is only registered while it's loaded
+        bool IsAudioExplorerLoaded => _editorDatabase.GetEditorInfos().Any(x => x.Id == AudioExplorerRequests.AudioExplorerEditor);
 
         public void LoadFile(PackFile file)
         {

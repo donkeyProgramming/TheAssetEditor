@@ -4,7 +4,7 @@ using GameWorld.Core.Components.Rendering;
 using Microsoft.Xna.Framework;
 using Shared.Ui.BaseDialogs.ColourPickerButton;
 
-namespace GameWorld.Core.Utility.RenderSettingsDialog
+namespace Editors.Shared.Core.Common.RenderSettingsDialog
 {
     public partial class RenderSettingsWindow : Window
     {
@@ -42,6 +42,8 @@ namespace GameWorld.Core.Utility.RenderSettingsDialog
 
             DataContext = _model;
             InitializeComponent();
+            // Not set in the XAML: its generated code would name this class from "Editors.", which the Editors.Shared.Core.Editors namespace hides
+            ContentRendered += Window_OnContentRendered;
         }
 
         private void Window_OnContentRendered(object sender, EventArgs e)
