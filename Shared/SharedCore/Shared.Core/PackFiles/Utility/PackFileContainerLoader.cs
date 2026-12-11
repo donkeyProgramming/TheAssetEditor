@@ -24,17 +24,38 @@ namespace Shared.Core.PackFiles.Utility
     {
         private readonly IFileSystemAccess _fileSystemAccess;
         private readonly Func<IFileSystemWatcher> _watcherFactory;
+        private readonly IMessageDialogs _messageDialogs;
+        private readonly LocalizationManager _localizationManager;
 
-        public SystemFolderContainerFactory(IFileSystemAccess fileSystemAccess, Func<IFileSystemWatcher> watcherFactory)
+        public SystemFolderContainerFactory(IFileSystemAccess fileSystemAccess, Func<IFileSystemWatcher> watcherFactory, IMessageDialogs messageDialogs, LocalizationManager localizationManager)
         {
             _fileSystemAccess = fileSystemAccess;
             _watcherFactory = watcherFactory;
+            _messageDialogs = messageDialogs;
+            _localizationManager = localizationManager;
         }
 
         public IPackFileContainer Create(string folderPath)
         {
             var uiThread = Application.Current is { } app ? new DispatcherSynchronizationContext(app.Dispatcher) : null;
-            return new SystemFolderContainer(folderPath, _fileSystemAccess, _watcherFactory(), uiThread);
+            var container = new SystemFolderContainer(folderPath, _fileSystemAccess, _watcherFactory(), uiThread);
+            ReportFilesTooLargeToLoad(container.FilesTooLargeToLoad);
+            return container;
+        }
+
+        private void ReportFilesTooLargeToLoad(IReadOnlyList<string> files)
+        {
+            if (files.Count == 0)
+                return;
+
+            const int maxListed = 10;
+            var list = string.Join("\n", files.Take(maxListed));
+            if (files.Count > maxListed)
+                list += "\n" + string.Format(_localizationManager.Get("SystemFolder.FilesTooLarge.More"), files.Count - maxListed);
+
+            _messageDialogs.ShowDialogBox(
+                string.Format(_localizationManager.Get("SystemFolder.FilesTooLarge.Message"), list),
+                _localizationManager.Get("SystemFolder.FilesTooLarge.Title"));
         }
     }
 

@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using Shared.Core.Games;
 using Shared.Core.Misc;
+using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
@@ -18,6 +19,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         private readonly IFileSystemWatcher? _watcher;
         private readonly SynchronizationContext? _syncContext;
         private readonly Dictionary<string, PackFile> _fileList = new();
+        private readonly List<string> _filesTooLargeToLoad = new();
         private readonly List<FileSystemEventArgs> _pendingEvents = new();
         private Timer? _debounceTimer;
         internal volatile bool _suppressWatcher = false;
@@ -29,6 +31,9 @@ namespace Shared.Core.PackFiles.Models.Containers
         public string? SystemFilePath { get; }
         public PackFileSettings PackFileSettings { get; } = new();
         public PackFileContainerType ContainerType => PackFileContainerType.SystemFolder;
+        /// <summary>Files in the folder, relative to it, that were left out when it was opened because AE can't read
+        /// files that large. They are not in the tree and not packed.</summary>
+        public IReadOnlyList<string> FilesTooLargeToLoad => _filesTooLargeToLoad;
         internal event EventHandler<SystemFolderContainerFilesChangedEventArgs>? FilesAddedExternally;
         internal event EventHandler<SystemFolderContainerFilesChangedEventArgs>? FilesRemovedExternally;
         // Files still in the project whose content another program changed (written into, or replaced by delete/rename)
@@ -71,9 +76,17 @@ namespace Shared.Core.PackFiles.Models.Containers
                 if (IsProjectSettingsFilePath(normalizedPath) || PackFileSettings.IsExcluded(normalizedPath))
                     continue;
 
-                var fileName = Path.GetFileName(absolutePath);
-                var packFile = new PackFile(fileName, new FileSystemSource(absolutePath));
-                _fileList[normalizedPath] = packFile;
+                try
+                {
+                    var fileName = Path.GetFileName(absolutePath);
+                    var packFile = new PackFile(fileName, new FileSystemSource(absolutePath));
+                    _fileList[normalizedPath] = packFile;
+                }
+                catch (FileTooLargeException ex)
+                {
+                    _logger.Here().Warning($"Left a file out of the project: {ex.Message}");
+                    _filesTooLargeToLoad.Add(relativePath);
+                }
             }
         }
 
