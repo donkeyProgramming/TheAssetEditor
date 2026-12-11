@@ -57,6 +57,7 @@ namespace AssetEditor
             serviceCollection.AddSingleton<TouchedFilesRecorder>();
 
             serviceCollection.AddScoped<IExceptionInformationProvider, CurrentEditorExceptionInfoProvider>();
+            serviceCollection.AddScoped<IExceptionInformationProvider, PluginExceptionInfoProvider>();
 
 
             RegisterAllAsInterface<IDeveloperConfiguration>(serviceCollection, ServiceLifetime.Transient);
