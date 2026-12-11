@@ -4,6 +4,7 @@ using System.Windows;
 using Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinWh3Converter;
 using Newtonsoft.Json;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;

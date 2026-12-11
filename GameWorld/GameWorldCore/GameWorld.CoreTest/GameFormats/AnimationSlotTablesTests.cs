@@ -1,4 +1,4 @@
-using Shared.Core.Settings;
+using Shared.Core.Games;
 using Shared.GameFormats.AnimationPack;
 
 namespace GameWorld.Core.Test.GameFormats

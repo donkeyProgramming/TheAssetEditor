@@ -2,8 +2,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Xna.Framework;
+using Shared.Core.Games;
 using Shared.Core.Misc;
-using Shared.Core.PackFiles.Models;
 
 namespace Shared.Core.Settings
 {

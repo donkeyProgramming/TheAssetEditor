@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using Shared.Core.Games;
 using Shared.GameFormats.Wwise;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;

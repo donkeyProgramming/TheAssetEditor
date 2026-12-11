@@ -4,6 +4,7 @@ using System.Windows;
 using CsvHelper;
 using Shared.Core.ErrorHandling.Exceptions;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;

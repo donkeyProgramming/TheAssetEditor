@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.DependencyInjection;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
 using Shared.Core.ToolCreation;
@@ -18,6 +19,7 @@ namespace Shared.CoreTest.Events
             var serviceCollection = new ServiceCollection();
             serviceCollection.AddSingleton<IScopeRepository, ScopeRepository>();
             serviceCollection.AddSingleton<IGlobalEventHub, GlobalEventHub>();
+            serviceCollection.AddSingleton<IScopedEventHubs, ScopedEventHubs>();
             serviceCollection.AddScoped<IEventHub, LocalScopeEventHub>();
             serviceCollection.AddScoped<ScopedClass>();
             serviceCollection.AddScoped<ScopeToken>();

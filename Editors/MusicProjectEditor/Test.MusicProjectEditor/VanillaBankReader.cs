@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
@@ -48,6 +49,7 @@ namespace Test.MusicProjectEditor
             dialogs.Setup(x => x.ShowWaitCursor()).Returns(new Mock<IWaitCursor>().Object);
             services.AddSingleton(dialogs.Object);
             services.AddSingleton<IMessageDialogs>(dialogs.Object);
+            services.AddSingleton(Mock.Of<IPackFileDialogs>());
 
             var provider = services.BuildServiceProvider();
 

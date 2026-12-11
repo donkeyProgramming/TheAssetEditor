@@ -28,6 +28,7 @@ namespace Editors.MusicDatEditor.ViewModels
         readonly ILogger _logger = Logging.Create<MusicDatEditorViewModel>();
         readonly IPackFileService _packFileService;
         readonly IStandardDialogs _dialogs;
+        readonly IPackFileDialogs _packFileDialogs;
         readonly IEditorManager _editorManager;
         readonly IEditorDatabase _editorDatabase;
 
@@ -66,10 +67,11 @@ namespace Editors.MusicDatEditor.ViewModels
         public ICommand OpenCommand { get; }
         public ICommand FindInAudioExplorerCommand { get; }
 
-        public MusicDatEditorViewModel(IPackFileService packFileService, IStandardDialogs dialogs, IEditorManager editorManager, IEditorDatabase editorDatabase)
+        public MusicDatEditorViewModel(IPackFileService packFileService, IStandardDialogs dialogs, IPackFileDialogs packFileDialogs, IEditorManager editorManager, IEditorDatabase editorDatabase)
         {
             _packFileService = packFileService;
             _dialogs = dialogs;
+            _packFileDialogs = packFileDialogs;
             _editorManager = editorManager;
             _editorDatabase = editorDatabase;
             OpenCommand = new RelayCommand(Open);
@@ -82,7 +84,7 @@ namespace Editors.MusicDatEditor.ViewModels
         /// browser's own extension match would otherwise show .data files too.</summary>
         void Open()
         {
-            var result = _dialogs.DisplayBrowseDialog([".dat"], IsMusicScript);
+            var result = _packFileDialogs.DisplayBrowseDialog([".dat"], IsMusicScript);
             if (!result.Result)
                 return;
 

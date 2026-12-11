@@ -1,6 +1,6 @@
 ﻿using Shared.Core.ToolCreation;
 
-namespace Shared.Core.Events.Scoped
+namespace Shared.Core.ToolCreation
 {
     public class ScopedFileSavedEvent
     {

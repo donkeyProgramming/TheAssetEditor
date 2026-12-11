@@ -1,7 +1,7 @@
 ﻿using Editors.Shared.Core.Editors.TextEditor;
 using GameWorld.Core.Services;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
-using Shared.Core.Settings;
 using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
 using Shared.GameFormats.DB;

@@ -1,7 +1,7 @@
 ﻿using System.Text;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
 
 namespace Shared.GameFormats.AnimationPack
 {

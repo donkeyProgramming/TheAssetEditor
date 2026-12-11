@@ -39,6 +39,7 @@ namespace Editors.MusicProjectEditor.ViewModels
         readonly ILogger _logger = Logging.Create<MusicProjectEditorViewModel>();
         readonly IPackFileService _packFileService;
         readonly IStandardDialogs _dialogs;
+        readonly IPackFileDialogs _packFileDialogs;
         readonly IAudioProjectFileService _audioProjectFileService;
         readonly IMusicAudioProjectService _musicAudioProjectService;
         readonly IMusicScriptBuildService _musicScriptBuildService;
@@ -169,6 +170,7 @@ namespace Editors.MusicProjectEditor.ViewModels
         public MusicProjectEditorViewModel(
             IPackFileService packFileService,
             IStandardDialogs dialogs,
+            IPackFileDialogs packFileDialogs,
             IAudioProjectFileService audioProjectFileService,
             IMusicAudioProjectService musicAudioProjectService,
             IMusicScriptBuildService musicScriptBuildService,
@@ -179,6 +181,7 @@ namespace Editors.MusicProjectEditor.ViewModels
         {
             _packFileService = packFileService;
             _dialogs = dialogs;
+            _packFileDialogs = packFileDialogs;
             _audioProjectFileService = audioProjectFileService;
             _musicAudioProjectService = musicAudioProjectService;
             _musicScriptBuildService = musicScriptBuildService;
@@ -257,7 +260,7 @@ namespace Editors.MusicProjectEditor.ViewModels
             if (!ConfirmDiscard())
                 return;
 
-            var result = _dialogs.DisplayBrowseDialog([MusicAudioProjectService.FileExtension]);
+            var result = _packFileDialogs.DisplayBrowseDialog([MusicAudioProjectService.FileExtension]);
             if (result.Result)
                 LoadFileOrShowError(result.File);
         }
@@ -387,7 +390,7 @@ namespace Editors.MusicProjectEditor.ViewModels
             if (!CanEditSelectedEventAudio)
                 return;
 
-            var result = _dialogs.DisplayBrowseDialog([".wav"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".wav"]);
             if (!result.Result)
                 return;
 

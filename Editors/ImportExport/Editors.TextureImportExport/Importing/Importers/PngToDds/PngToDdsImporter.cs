@@ -3,9 +3,9 @@ using System.Runtime.InteropServices;
 using DirectXTexNet;
 using Editors.TextureImportExport.Common.Interfaces;
 using Editors.TextureImportExport.Importing.Importers.PngToDds.Helpers;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel.Types;
 
 namespace Editors.TextureImportExport.Importing.Importers.PngToDds

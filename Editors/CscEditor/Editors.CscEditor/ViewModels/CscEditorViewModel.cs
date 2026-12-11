@@ -34,6 +34,7 @@ namespace Editors.CscEditor.ViewModels
         readonly IPackFileService _packFileService;
         readonly IFileSaveService _fileSaveService;
         readonly IStandardDialogs _dialogs;
+        readonly IPackFileDialogs _packFileDialogs;
         readonly IEventHub _eventHub;
         readonly CscSceneGraphBuilder _sceneBuilder;
         readonly CscAnimationComponent _animation;
@@ -220,6 +221,7 @@ namespace Editors.CscEditor.ViewModels
             IPackFileService packFileService,
             IFileSaveService fileSaveService,
             IStandardDialogs dialogs,
+            IPackFileDialogs packFileDialogs,
             IEventHub eventHub,
             IWpfGame gameWorld,
             IComponentInserter componentInserter,
@@ -233,6 +235,7 @@ namespace Editors.CscEditor.ViewModels
             _packFileService = packFileService;
             _fileSaveService = fileSaveService;
             _dialogs = dialogs;
+            _packFileDialogs = packFileDialogs;
             _eventHub = eventHub;
             _sceneBuilder = sceneBuilder;
             _animation = animationComponent;
@@ -382,7 +385,7 @@ namespace Editors.CscEditor.ViewModels
         {
             if (HasUnsavedChanges && _dialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Open another file and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
                 return;
-            var picked = _dialogs.DisplayBrowseDialog([".csc"]);
+            var picked = _packFileDialogs.DisplayBrowseDialog([".csc"]);
             if (!picked.Result || picked.File == null)
                 return;
 
@@ -844,7 +847,7 @@ namespace Editors.CscEditor.ViewModels
 
         void AddModel()
         {
-            var result = _dialogs.DisplayBrowseDialog([".rigid_model_v2", ".wsmodel"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".rigid_model_v2", ".wsmodel"]);
             if (result.Result == false || result.File == null)
                 return;
 
@@ -853,7 +856,7 @@ namespace Editors.CscEditor.ViewModels
 
         void AddVariantModel()
         {
-            var result = _dialogs.DisplayBrowseDialog([".variantmeshdefinition"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".variantmeshdefinition"]);
             if (result.Result == false || result.File == null)
                 return;
 
@@ -862,7 +865,7 @@ namespace Editors.CscEditor.ViewModels
 
         void AddCompositeScene()
         {
-            var result = _dialogs.DisplayBrowseDialog([".csc"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".csc"]);
             if (result.Result == false || result.File == null)
                 return;
 
@@ -871,7 +874,7 @@ namespace Editors.CscEditor.ViewModels
 
         void AddPrefab()
         {
-            var result = _dialogs.DisplayBrowseDialog([".bmd"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".bmd"]);
             if (result.Result == false || result.File == null)
                 return;
 
@@ -880,7 +883,7 @@ namespace Editors.CscEditor.ViewModels
 
         void AddAnimation()
         {
-            var result = _dialogs.DisplayBrowseDialog([".anim"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".anim"]);
             if (result.Result == false || result.File == null)
                 return;
 

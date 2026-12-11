@@ -3,6 +3,7 @@ using Editors.KitbasherEditor.Services.SceneSaving;
 using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
 using Editors.KitbasherEditor.Services.SceneSaving.Lod;
 using Editors.KitbasherEditor.Services.SceneSaving.Material;
+using Shared.Core.Games;
 using Shared.Core.Settings;
 
 namespace Test.KitbashEditor.Settings

@@ -39,6 +39,7 @@ namespace Shared.Core
           
             services.AddScoped<IEventHub, LocalScopeEventHub>();
             services.AddSingleton<IGlobalEventHub, GlobalEventHub>();
+            services.AddSingleton<IScopedEventHubs, ScopedEventHubs>();
             services.AddScoped<IExceptionService, ExceptionService>();
             services.AddScoped<IExceptionInformationProvider, BasicExceptionInformationProvider>();
             services.AddScoped<IExceptionInformationProvider, PackFileExceptionInformationProvider>();

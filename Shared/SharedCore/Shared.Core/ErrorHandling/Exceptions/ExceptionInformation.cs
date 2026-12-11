@@ -1,4 +1,5 @@
-﻿using Shared.Core.Settings;
+﻿using Shared.Core.Games;
+using Shared.Core.Settings;
 
 namespace Shared.Core.ErrorHandling.Exceptions
 {

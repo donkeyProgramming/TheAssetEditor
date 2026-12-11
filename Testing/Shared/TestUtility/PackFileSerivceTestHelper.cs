@@ -1,7 +1,7 @@
 ﻿using System.Runtime.CompilerServices;
 using Moq;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Serialization.CacheDatabase;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Events;

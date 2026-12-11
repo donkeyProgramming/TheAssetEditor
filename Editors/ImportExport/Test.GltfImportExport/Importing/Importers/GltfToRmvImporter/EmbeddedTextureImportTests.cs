@@ -1,8 +1,8 @@
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Models.FileSources;
 using Editors.TextureImportExport.Common.Interfaces;
 using Editors.TextureImportExport.Importing.Importers.PngToDds;
 using Editors.TextureImportExport.Importing.Importers.PngToDds.Helpers.ImageProcessor;
-using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel.Types;
 using System.Drawing;
 using System.Drawing.Imaging;

@@ -9,8 +9,9 @@ using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Editors.Audio.Shared.Wwise.HircExploration;
+using Shared.Core.Games;
+using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.GameFormats.Audio.Formats.Pcm;
 using Shared.GameFormats.Wwise;
@@ -22,7 +23,7 @@ namespace Editors.Audio.AudioProjectConverter
 {
     public partial class AudioProjectConverterViewModel : ObservableObject
     {
-        private readonly IStandardDialogs _standardDialogs;
+        private readonly IPackFileDialogs _packFileDialogs;
         private readonly IFileSaveService _fileSaveService;
         private readonly IAudioRepository _audioRepository;
         private readonly IAudioEditorFileService _audioEditorFileService;
@@ -48,13 +49,13 @@ namespace Editors.Audio.AudioProjectConverter
         [ObservableProperty] private bool _isOkButtonEnabled;
 
         public AudioProjectConverterViewModel(
-            IStandardDialogs standardDialogs,
+            IPackFileDialogs packFileDialogs,
             IFileSaveService fileSaveService,
             IAudioRepository audioRepository,
             IAudioEditorFileService audioEditorFileService,
             ApplicationSettingsService applicationSettingsService)
         {
-            _standardDialogs = standardDialogs;
+            _packFileDialogs = packFileDialogs;
             _fileSaveService = fileSaveService;
             _audioRepository = audioRepository;
             _audioEditorFileService = audioEditorFileService;
@@ -635,7 +636,7 @@ namespace Editors.Audio.AudioProjectConverter
 
         [RelayCommand] public void SetOutputDirectoryPath()
         {
-            var result = _standardDialogs.DisplayBrowseFolderDialog();
+            var result = _packFileDialogs.DisplayBrowseFolderDialog();
             if (result.Result)
             {
                 var filePath = result.Folder;

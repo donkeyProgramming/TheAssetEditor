@@ -9,6 +9,7 @@ using AssetEditor.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Xna.Framework;
+using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.Plugins;
 using Shared.Core.Services;

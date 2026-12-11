@@ -4,6 +4,7 @@ using GameWorld.Core.Rendering.Materials.Serialization;
 using GameWorld.Core.Rendering.Materials.Shaders;
 using GameWorld.Core.Rendering.Materials.Shaders.SpecGloss;
 using Microsoft.Xna.Framework;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel;

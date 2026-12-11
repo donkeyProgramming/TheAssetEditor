@@ -5,7 +5,6 @@ using Editors.KitbasherEditor.ViewModels.SceneNodeEditor.Nodes.MeshNode.Mesh.WsM
 using Microsoft.Xna.Framework;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
-using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.MathViews;
 using static Shared.GameFormats.RigidModel.MaterialHeaders.WeightedMaterial;
 
@@ -36,7 +35,7 @@ namespace Editors.KitbasherEditor.ViewModels.SceneNodeEditor.Nodes.MeshNode.Mesh
         [ObservableProperty] bool _showSkinMask;
         [ObservableProperty] bool _showUvScale;
         [ObservableProperty] bool _showTextureTransform;
-        public AdvancedRmvMaterialViewModel(AdvancedMaterialCapability capability, IUiCommandFactory uiCommandFactory, IPackFileService packFileService, IScopedResourceLibrary resourceLibrary, IStandardDialogs packFileUiProvider)
+        public AdvancedRmvMaterialViewModel(AdvancedMaterialCapability capability, IUiCommandFactory uiCommandFactory, IPackFileService packFileService, IScopedResourceLibrary resourceLibrary, IPackFileDialogs packFileDialogs)
         {
             _capability = capability;
 
@@ -44,10 +43,10 @@ namespace Editors.KitbasherEditor.ViewModels.SceneNodeEditor.Nodes.MeshNode.Mesh
             _useDirt = capability.UseDirt;
             _useSkin = capability.UseSkin;
 
-            _dirtMap = new ShaderTextureViewModel(_capability.DirtMap, packFileService, uiCommandFactory, resourceLibrary, packFileUiProvider);
-            _dirtMask = new ShaderTextureViewModel(_capability.DirtMask, packFileService, uiCommandFactory, resourceLibrary, packFileUiProvider);
-            _decalMask = new ShaderTextureViewModel(_capability.DecalMask, packFileService, uiCommandFactory, resourceLibrary, packFileUiProvider);
-            _skinMask = new ShaderTextureViewModel(_capability.SkinMask, packFileService, uiCommandFactory, resourceLibrary, packFileUiProvider);
+            _dirtMap = new ShaderTextureViewModel(_capability.DirtMap, packFileService, uiCommandFactory, resourceLibrary, packFileDialogs);
+            _dirtMask = new ShaderTextureViewModel(_capability.DirtMask, packFileService, uiCommandFactory, resourceLibrary, packFileDialogs);
+            _decalMask = new ShaderTextureViewModel(_capability.DecalMask, packFileService, uiCommandFactory, resourceLibrary, packFileDialogs);
+            _skinMask = new ShaderTextureViewModel(_capability.SkinMask, packFileService, uiCommandFactory, resourceLibrary, packFileDialogs);
 
             _uvScale = new Vector2ViewModel(_capability.UvScale, OnUvScaleChanged);
             _textureTransform = new Vector4ViewModel(_capability.TextureTransform, OnTextureTransformChanged);

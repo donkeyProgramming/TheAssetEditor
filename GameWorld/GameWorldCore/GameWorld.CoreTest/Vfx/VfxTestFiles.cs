@@ -1,8 +1,8 @@
 ﻿using System.Text;
 using Microsoft.Xna.Framework;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.Settings;
 using Shared.TestUtility;
 
 namespace GameWorld.Core.Test.Vfx

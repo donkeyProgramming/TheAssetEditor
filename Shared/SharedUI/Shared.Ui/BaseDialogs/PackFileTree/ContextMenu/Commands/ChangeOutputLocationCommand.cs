@@ -1,5 +1,6 @@
 using System.IO;
 using Shared.Core.ErrorHandling;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;

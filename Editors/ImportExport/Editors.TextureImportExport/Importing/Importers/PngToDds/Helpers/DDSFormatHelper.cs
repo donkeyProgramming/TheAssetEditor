@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using DirectXTexNet;
-using Shared.Core.Settings;
+using Shared.Core.Games;
 using Shared.GameFormats.RigidModel.Types;
 
 namespace Editors.TextureImportExport.Importing.Importers.PngToDds.Helpers

@@ -1,5 +1,5 @@
 ﻿using Shared.ByteParsing;
-using Shared.Core.PackFiles.Utility;
+using Shared.Core.Games;
 
 namespace Shared.Core.PackFiles.Models.FileSources
 {

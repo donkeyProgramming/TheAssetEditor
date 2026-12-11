@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Shared.Core.Commands;
-using Shared.Core.PackFiles.Models;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Utility;
 using Test.TestingUtility.Shared;
 

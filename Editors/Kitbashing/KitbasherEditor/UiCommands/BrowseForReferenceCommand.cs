@@ -3,7 +3,6 @@ using Editors.KitbasherEditor.Services;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.Services;
 using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.UiCommands
@@ -11,21 +10,21 @@ namespace Editors.KitbasherEditor.UiCommands
     public class BrowseForReferenceCommand : ITransientKitbasherUiCommand
     {
         private readonly KitbashSceneCreator _kitbashSceneCreator;
-        private readonly IStandardDialogs _packFileUiProvider;
+        private readonly IPackFileDialogs _packFileDialogs;
 
         public string ToolTip { get; set; } = "Import Reference model";
         public ActionEnabledRule EnabledRule => ActionEnabledRule.Always;
         public Hotkey? HotKey { get; } = null;
 
-        public BrowseForReferenceCommand(KitbashSceneCreator kitbashSceneCreator, IStandardDialogs packFileUiProvider)
+        public BrowseForReferenceCommand(KitbashSceneCreator kitbashSceneCreator, IPackFileDialogs packFileDialogs)
         {
             _kitbashSceneCreator = kitbashSceneCreator;
-            _packFileUiProvider = packFileUiProvider;
+            _packFileDialogs = packFileDialogs;
         }
 
         public void Execute()
         {
-            var result = _packFileUiProvider.DisplayBrowseDialog(new List<string>() { ".variantmeshdefinition", ".wsmodel", ".rigid_model_v2" });
+            var result = _packFileDialogs.DisplayBrowseDialog(new List<string>() { ".variantmeshdefinition", ".wsmodel", ".rigid_model_v2" });
             if (result.Result == true && result.File != null)
                 _kitbashSceneCreator.LoadReference(result.File);
         }

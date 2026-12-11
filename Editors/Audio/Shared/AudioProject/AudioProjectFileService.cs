@@ -6,7 +6,6 @@ using Editors.Audio.Shared.AudioProject.Models;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Services;
 
 namespace Editors.Audio.Shared.AudioProject
 {
@@ -25,11 +24,11 @@ namespace Editors.Audio.Shared.AudioProject
     public class AudioProjectFileService(
         IPackFileService packFileService,
         IFileSaveService fileSaveService,
-        IStandardDialogs standardDialogs) : IAudioProjectFileService
+        IPackFileDialogs packFileDialogs) : IAudioProjectFileService
     {
         private readonly IPackFileService _packFileService = packFileService;
         private readonly IFileSaveService _fileSaveService = fileSaveService;
-        private readonly IStandardDialogs _standardDialogs = standardDialogs;
+        private readonly IPackFileDialogs _packFileDialogs = packFileDialogs;
 
         public void Save(AudioProjectFile audioProject, string fileName, string filePath)
         {
@@ -52,7 +51,7 @@ namespace Editors.Audio.Shared.AudioProject
 
         public AudioProjectFileServiceLoadResult LoadFromDialog()
         {
-            var result = _standardDialogs.DisplayBrowseDialog([".aproj"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".aproj"]);
             if (result.Result)
             {
                 var filePath = _packFileService.GetFullPath(result.File);

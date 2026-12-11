@@ -1,4 +1,4 @@
-﻿using Shared.Core.Settings;
+﻿using Shared.Core.Games;
 
 namespace Shared.Core.PackFiles.Models
 {

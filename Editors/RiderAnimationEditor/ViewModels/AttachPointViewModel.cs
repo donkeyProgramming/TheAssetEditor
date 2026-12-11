@@ -16,6 +16,7 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
     public class AttachPointViewModel
     {
         private readonly IStandardDialogs _dialogs;
+        private readonly IPackFileDialogs _packFileDialogs;
         private readonly IPackFileService _pfs;
         private readonly LocalizationManager _loc;
 
@@ -28,9 +29,10 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
 
         public bool IsSet => Skeleton != null && SelectedAttachBone.Value != null;
 
-        public AttachPointViewModel(IStandardDialogs dialogs, IPackFileService pfs, LocalizationManager loc)
+        public AttachPointViewModel(IStandardDialogs dialogs, IPackFileDialogs packFileDialogs, IPackFileService pfs, LocalizationManager loc)
         {
             _dialogs = dialogs;
+            _packFileDialogs = packFileDialogs;
             _pfs = pfs;
             _loc = loc;
             SelectedAttachBone = new NotifyAttr<string>(null, _ => Changed?.Invoke());
@@ -38,7 +40,7 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
 
         public void BrowseAttachSkeleton()
         {
-            var result = _dialogs.DisplayBrowseDialog([".anim"], path => path.Contains(@"\tech\", StringComparison.OrdinalIgnoreCase));
+            var result = _packFileDialogs.DisplayBrowseDialog([".anim"], path => path.Contains(@"\tech\", StringComparison.OrdinalIgnoreCase));
             if (result.Result && result.File != null)
                 SetAttachSkeleton(result.File);
         }

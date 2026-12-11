@@ -1,6 +1,6 @@
 ﻿using GameWorld.Core.Rendering.Materials.Serialization;
 using GameWorld.Core.Rendering.Materials.Shaders;
-using Shared.Core.Settings;
+using Shared.Core.Games;
 using Shared.GameFormats.RigidModel;
 using Test.TestingUtility.TestUtility;
 

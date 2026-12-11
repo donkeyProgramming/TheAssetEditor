@@ -30,7 +30,7 @@ namespace CommonControls.Editors.AnimationPack
         private readonly ApplicationSettingsService _appSettings;
         private readonly IFileSaveService _packFileSaveService;
         private readonly MetaDataFileParser _metaDataFileParser;
-        private readonly Shared.Core.Services.IStandardDialogs _standardDialogs;
+        private readonly IPackFileDialogs _packFileDialogs;
 
         string _displayName = "Animation Pack Editor";
         public string DisplayName { get => _displayName; set => SetAndNotify(ref _displayName, value); }
@@ -48,9 +48,9 @@ namespace CommonControls.Editors.AnimationPack
             ApplicationSettingsService appSettings, 
             IFileSaveService packFileSaveService,
             MetaDataFileParser metaDataFileParser,
-            Shared.Core.Services.IStandardDialogs standardDialogs)
+            IPackFileDialogs packFileDialogs)
         {
-            _standardDialogs = standardDialogs;
+            _packFileDialogs = packFileDialogs;
             _uiCommandFactory = uiCommandFactory;
             _pfs = pfs;
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
@@ -86,7 +86,7 @@ namespace CommonControls.Editors.AnimationPack
         {
             if (HasUnsavedChanges && MessageBox.Show($"{DisplayName} has changes that are not saved. Open another file and lose them?", "Unsaved changes", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
                 return;
-            var result = _standardDialogs.DisplayBrowseDialog([".animpack"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".animpack"]);
             if (result.Result && result.File != null)
                 LoadFile(result.File);
         }

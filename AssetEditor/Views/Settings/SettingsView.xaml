@@ -3,8 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:System="clr-namespace:System;assembly=mscorlib" 
-             xmlns:gameinfo="clr-namespace:Shared.Core.Services;assembly=Shared.Core" 
              xmlns:behaviors="clr-namespace:Shared.Ui.Common.Behaviors;assembly=Shared.Ui"
              xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"
              xmlns:local="clr-namespace:AssetEditor.Views.Settings" xmlns:viewmodels="clr-namespace:AssetEditor.ViewModels"
@@ -13,12 +11,6 @@
              mc:Ignorable="d" >
 
     <UserControl.Resources>
-        <ObjectDataProvider x:Key="GameTypeEnums" MethodName="GetValues" ObjectType="{x:Type System:Enum}">
-            <ObjectDataProvider.MethodParameters>
-                <x:Type TypeName="gameinfo:GameTypeEnum"/>
-            </ObjectDataProvider.MethodParameters>
-        </ObjectDataProvider>
-
         <local:SettingsEnumConverter x:Key="SettingsEnumConverter"/>
         <DataTemplate x:Key="SettingsEnumConverterTemplate">
             <TextBlock Text="{Binding Converter={StaticResource SettingsEnumConverter}}"/>

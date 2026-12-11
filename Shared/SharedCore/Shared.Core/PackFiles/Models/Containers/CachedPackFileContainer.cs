@@ -2,10 +2,10 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Serialization.CacheDatabase;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
 
 namespace Shared.Core.PackFiles.Models.Containers
 {
@@ -503,7 +503,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 var source = new PackedFileSource(
                     parent, entry.Offset, entry.Size,
                     entry.IsEncrypted, entry.IsCompressed,
-                    (Utility.CompressionFormat)entry.CompressionFormat, entry.UncompressedSize);
+                    (CompressionFormat)entry.CompressionFormat, entry.UncompressedSize);
 
                 result[entry.RelativePath] = new PackFile(entry.FileName, source);
             }
@@ -547,7 +547,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                         packedFileSourceParentCache[f.SourcePackFilePath] = parent;
                     }
 
-                    var source = new PackedFileSource(parent, f.Offset, f.Size, f.IsEncrypted, f.IsCompressed, (Utility.CompressionFormat)f.CompressionFormat, f.UncompressedSize);
+                    var source = new PackedFileSource(parent, f.Offset, f.Size, f.IsEncrypted, f.IsCompressed, (CompressionFormat)f.CompressionFormat, f.UncompressedSize);
                     var relativePath = string.IsNullOrEmpty(f.FolderPath) ? f.FileName : $"{f.FolderPath}\\{f.FileName}";
                     return (Path: relativePath, File: new PackFile(f.FileName, source));
                 })
@@ -590,7 +590,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             var source = new PackedFileSource(
                 parent, entry.Offset, entry.Size,
                 entry.IsEncrypted, entry.IsCompressed,
-                (Utility.CompressionFormat)entry.CompressionFormat, entry.UncompressedSize);
+                (CompressionFormat)entry.CompressionFormat, entry.UncompressedSize);
             return new PackFile(entry.FileName, source);
         }
 

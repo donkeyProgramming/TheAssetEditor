@@ -1,8 +1,10 @@
 ﻿using System.Globalization;
+using Shared.Core.ErrorHandling;
+using Shared.Core.ErrorHandling.Exceptions;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 
-namespace Shared.Core.ErrorHandling.Exceptions
+namespace Shared.Core.Services
 {
     class BasicExceptionInformationProvider : IExceptionInformationProvider
     {

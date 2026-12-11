@@ -25,6 +25,7 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
         private readonly IPackFileService _packFileService;
         private readonly CopyPasteManager _copyPasteManager;
         private readonly IStandardDialogs _packFileUiProvider;
+        private readonly IPackFileDialogs _packFileDialogs;
         private readonly IFileSaveService _packFileSaveService;
 
         [ObservableProperty] string _skeletonName = "";
@@ -62,6 +63,7 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             CopyPasteManager copyPasteManager,
             IEditorHostParameters editorHostParameters,
             IStandardDialogs packFileUiProvider,
+            IPackFileDialogs packFileDialogs,
             IFileSaveService packFileSaveService)
             : base(editorHostParameters)
         {
@@ -70,6 +72,7 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             _packFileService = pfs;
             _copyPasteManager = copyPasteManager;
             _packFileUiProvider = packFileUiProvider;
+            _packFileDialogs = packFileDialogs;
             _packFileSaveService = packFileSaveService;
             _selectedBoneRotationOffset = new Vector3ViewModel(0, 0, 0, x=> HandleTranslationChanged());
             _selectedBoneTranslationOffset = new Vector3ViewModel(0, 0, 0, x => HandleTranslationChanged());
@@ -364,7 +367,7 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
         public void LoadSkeletonAction()
         {
-            var result = _packFileUiProvider.DisplayBrowseDialog([".anim"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".anim"]);
             if (!result.Result || result.File == null)
                 return;
 
@@ -380,7 +383,7 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
         public void LoadRefMeshAction()
         {
-            var result = _packFileUiProvider.DisplayBrowseDialog([".variantmeshdefinition", ".wsmodel", ".rigid_model_v2"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".variantmeshdefinition", ".wsmodel", ".rigid_model_v2"]);
             if (result.Result && result.File != null)
             {
                 var file = result.File;

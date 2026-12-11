@@ -3,8 +3,8 @@ using Editors.GltfImportExport.Importing;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper;
 using Editors.GltfImportExport.Importing.Presentation.RmvToGltf;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.Settings;
 using Shared.Ui.Common.DataTemplates;
 
 namespace Editors.GltfImportExport.Importing.Presentation.RmvToGltf

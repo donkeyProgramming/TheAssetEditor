@@ -1,5 +1,6 @@
 using AssetEditor.UiCommands;
 using Moq;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;

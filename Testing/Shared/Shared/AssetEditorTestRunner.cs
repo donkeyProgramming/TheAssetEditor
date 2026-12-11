@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
@@ -33,6 +34,7 @@ namespace Test.TestingUtility.Shared
         public IUiCommandFactory CommandFactory { get; private set; }
         public IScopeRepository ScopeRepository { get; private set; }
         public Mock<IStandardDialogs> Dialogs { get; private set; }
+        public Mock<IPackFileDialogs> PackFileDialogs { get; private set; }
         public TestKeyboard Keyboard { get; private set; }
 
 
@@ -180,7 +182,9 @@ namespace Test.TestingUtility.Shared
             Replace<ISystemFolderContainerFactory>(services, _ => new FolderSnapshotContainerFactory());
 
             Dialogs = new Mock<IStandardDialogs>();
+            PackFileDialogs = new Mock<IPackFileDialogs>();
             Replace<IStandardDialogs>(services, _ => Dialogs.Object);
+            Replace<IPackFileDialogs>(services, _ => PackFileDialogs.Object);
             Replace<IMessageDialogs>(services, _ => Dialogs.Object);
         }
 

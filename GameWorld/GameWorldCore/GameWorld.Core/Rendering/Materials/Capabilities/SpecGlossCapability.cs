@@ -2,7 +2,7 @@
 using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
 using GameWorld.Core.Rendering.Materials.Serialization;
 using Microsoft.Xna.Framework.Graphics;
-using Shared.Core.Settings;
+using Shared.Core.Games;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Shared.GameFormats.RigidModel.Types;
 using Shared.GameFormats.WsModel;

@@ -4,8 +4,8 @@ using CommunityToolkit.Mvvm.Input;
 using Editors.Audio.AudioEditor.Core;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
-using Shared.Core.Services;
 using Shared.Core.Settings;
 
 namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
@@ -16,7 +16,7 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
         private readonly IAudioEditorStateService _audioEditorStateService;
         private readonly IAudioEditorFileService _audioEditorFileService;
         private readonly ApplicationSettingsService _applicationSettingsService;
-        private readonly IStandardDialogs _standardDialogs;
+        private readonly IPackFileDialogs _packFileDialogs;
 
         readonly ILogger _logger = Logging.Create<NewAudioProjectViewModel>();
         private System.Action _closeAction;
@@ -36,13 +36,13 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
             IAudioEditorStateService audioEditorStateService,
             IAudioEditorFileService audioEditorFileService,
             ApplicationSettingsService applicationSettingsService,
-            IStandardDialogs standardDialogs)
+            IPackFileDialogs packFileDialogs)
         {
             _packFileService = packFileService;
             _audioEditorStateService = audioEditorStateService;
             _audioEditorFileService = audioEditorFileService;
             _applicationSettingsService = applicationSettingsService;
-            _standardDialogs = standardDialogs;
+            _packFileDialogs = packFileDialogs;
 
             AudioProjectDirectory = "audio\\audio_projects";
             SelectedLanguage = Wh3Language.EnglishUK;
@@ -75,7 +75,7 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
 
         [RelayCommand] public void SetNewFileLocation()
         {
-            var result = _standardDialogs.DisplayBrowseFolderDialog();
+            var result = _packFileDialogs.DisplayBrowseFolderDialog();
             if (result.Result)
             {
                 var filePath = result.Folder;

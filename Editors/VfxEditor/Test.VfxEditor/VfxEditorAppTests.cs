@@ -227,7 +227,7 @@ namespace Test.VfxEditor
             runner.PackFileService.AddFilesToPack(source, [new NewPackFileEntry("vfx", PackFile.CreateFromBytes("fx.xml", Fixtures.Utf16(Fixtures.Default)))]);
             runner.CreateOutputPack();
             var file = runner.PackFileService.FindFile("vfx\\fx.xml")!;
-            runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, file));
+            runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, file));
 
             var database = (IEditorDatabase)runner.ServiceProvider.GetService(typeof(IEditorDatabase))!;
             var info = database.GetEditorInfos().Single(x => x.Id == Editors.VfxEditor.VfxEditorPlugin.VfxEditor);
@@ -424,7 +424,7 @@ namespace Test.VfxEditor
             Assert.That(puff.Label, Is.EqualTo("puff (continuous_mesh)"));
             Assert.That(puff.Children[0].Children.Select(n => n.Label), Is.EqualTo(new[] { "ps_texture", "vs_colour" }));
 
-            runner.Dialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>())).Returns(new SaveDialogResult(true, null, @"vfx\my_puff.xml"));
+            runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>())).Returns(new SaveDialogResult(true, null, @"vfx\my_puff.xml"));
             Assert.That(editor.Save(), Is.True);
             Assert.That(runner.PackFileService.FindFile(@"vfx\my_puff.xml", output), Is.Not.Null);
             Assert.That(editor.CurrentFile?.Name, Is.EqualTo("my_puff.xml"));
@@ -466,7 +466,7 @@ namespace Test.VfxEditor
 
             Assert.That(Row("diffuse path").Thumbnail, Is.InstanceOf<BitmapSource>().With.Property("PixelWidth").EqualTo(4));
             var b = runner.PackFileService.FindFile(@"vfx\textures\b.dds")!;
-            runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, b));
+            runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, b));
             editor.BrowseFileCommand.Execute(Row("diffuse path"));
             Assert.That(Row("diffuse path").Value, Is.EqualTo(@"vfx\textures\b.dds").IgnoreCase);
             Assert.That(Row("diffuse path").Thumbnail, Is.InstanceOf<BitmapSource>().With.Property("PixelWidth").EqualTo(8));
@@ -1004,7 +1004,7 @@ namespace Test.VfxEditor
             runner.PackFileService.AddFilesToPack(source, [new NewPackFileEntry("vfx", PackFile.CreateFromBytes("fx.xml", Fixtures.Utf16(Fixtures.Default)))]);
             runner.CreateOutputPack();
             var model = runner.PackFileService.FindFile(KarlFranz)!;
-            runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, model));
+            runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, model));
             var editor = Open(runner);
             return (runner, editor, runner.GetRequiredServiceInCurrentEditorScope<VfxPreviewComponent>());
         }

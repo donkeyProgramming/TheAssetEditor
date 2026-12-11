@@ -18,7 +18,7 @@ namespace Test.BmdEditor
         {
             using var runner = new AssetEditorTestRunner([new BmdEditorPlugin()]);
             runner.CreateOutputPack();
-            runner.Dialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
+            runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
                 .Returns(new SaveDialogResult(true, null, @"prefabs\my_prefab.bmd"));
             var editor = (BmdEditorViewModel)runner.CommandFactory.Create<Shared.Core.Commands.OpenEditorCommand>().Execute(BmdEditorPlugin.BmdEditor);
 
@@ -47,7 +47,7 @@ namespace Test.BmdEditor
             using var runner = new AssetEditorTestRunner([new BmdEditorPlugin()]);
             runner.CreateCaContainer();
             var loader = (IPackFileContainerLoader)runner.ServiceProvider.GetService(typeof(IPackFileContainerLoader))!;
-            var pack = runner.PackFileService.AddContainer(loader.CreateFromPackFile(Shared.Core.PackFiles.Models.PackFileContainerType.Normal, Path.Combine(dataFolder!, "data.pack"), true))!;
+            var pack = runner.PackFileService.AddContainer(loader.CreateFromPackFile(Shared.Core.Games.PackFileContainerType.Normal, Path.Combine(dataFolder!, "data.pack"), true))!;
 
             var vanilla = runner.PackFileService.FindFile(@"prefabs\brt_nature_edge_04.bmd", pack)!.DataSource.ReadData();
             Assert.That(BmdWriter.Write(BmdElementFactory.CreateEmptyPrefab()), Is.EqualTo(vanilla));

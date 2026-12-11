@@ -1,7 +1,6 @@
 ﻿using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.Services;
 
 namespace Shared.Core.PackFiles.Utility
 {
@@ -15,13 +14,13 @@ namespace Shared.Core.PackFiles.Utility
     {
         private readonly ILogger _logger;
         private readonly IPackFileService _packFileService;
-        private readonly IStandardDialogs _packFileUiProvider;
+        private readonly IPackFileDialogs _packFileDialogs;
 
-        public FileSaveService(IPackFileService packFileService, IStandardDialogs packFileUiProvider, IScopedLogger scopedLogger)
+        public FileSaveService(IPackFileService packFileService, IPackFileDialogs packFileDialogs, IScopedLogger scopedLogger)
         {
             _logger = scopedLogger.ForContext<FileSaveService>();
             _packFileService = packFileService;
-            _packFileUiProvider = packFileUiProvider;
+            _packFileDialogs = packFileDialogs;
         }
 
         public PackFile? SaveAs(string extention, byte[] content)
@@ -35,7 +34,7 @@ namespace Shared.Core.PackFiles.Utility
 
             _logger.Here().Information($"SaveAs requested for extension '{extention}' in '{DescribePack(editablePack)}' ({content.Length} bytes)");
 
-            var saveDialogResult = _packFileUiProvider.DisplaySaveDialog(_packFileService, [extention]);
+            var saveDialogResult = _packFileDialogs.DisplaySaveDialog(_packFileService, [extention]);
             if (saveDialogResult.Result == false)
             {
                 _logger.Here().Information($"SaveAs cancelled for extension '{extention}' in '{DescribePack(editablePack)}'");
@@ -102,7 +101,7 @@ namespace Shared.Core.PackFiles.Utility
             {
                 var extention = Path.GetExtension(fullPathWithExtention);
                 _logger.Here().Information($"Existing file detected for '{fullPathWithExtention}'. Prompting user for an alternative save path");
-                var saveDialogResult = _packFileUiProvider.DisplaySaveDialog(_packFileService, [extention]);
+                var saveDialogResult = _packFileDialogs.DisplaySaveDialog(_packFileService, [extention]);
                 if (saveDialogResult.Result == false)
                 {
                     _logger.Here().Information($"Save cancelled after conflict prompt for '{fullPathWithExtention}'");

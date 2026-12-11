@@ -1,5 +1,4 @@
 ﻿using Shared.Core.ErrorHandling;
-using Shared.Core.ToolCreation;
 
 namespace Shared.Core.Events
 {
@@ -23,22 +22,46 @@ namespace Shared.Core.Events
         void UnRegister(object owner);
     }
 
+    /// <summary>The hubs a global event is passed on to. Whatever owns the scopes implements it.</summary>
+    interface IScopedEventHubs
+    {
+        /// <summary>The main scope's hub, such as the main window's pack tree listens to, then each open editor's.</summary>
+        IEnumerable<IEventHub> GetAll();
+    }
+
     class GlobalEventHub : EventHub, IGlobalEventHub
     {
-        public GlobalEventHub(IScopeRepository scopeRepository) 
-            : base(scopeRepository, nameof(IGlobalEventHub), true)
+        private readonly IScopedEventHubs _scopedEventHubs;
+
+        public GlobalEventHub(IScopedEventHubs scopedEventHubs)
+            : base(nameof(IGlobalEventHub))
         {
             _logger = Logging.Create<GlobalEventHub>();
+            _scopedEventHubs = scopedEventHubs;
+        }
+
+        public void PublishGlobalEvent<T>(T e)
+        {
+            _logger.Here().Information($"Publshing global event {e!.GetType().Name} on {_hubName}");
+
+            Publish(e);
+            foreach (var hub in _scopedEventHubs.GetAll())
+                hub.Publish(e);
         }
     }
 
     class LocalScopeEventHub : EventHub, IEventHub
     {
-        public LocalScopeEventHub(IScopeRepository scopeRepository, IScopedLogger scopedLogger) 
-            : base(scopeRepository, nameof(IEventHub), false)
+        private readonly IGlobalEventHub _globalEventHub;
+
+        public LocalScopeEventHub(IGlobalEventHub globalEventHub, IScopedLogger scopedLogger)
+            : base(nameof(IEventHub))
         {
             _logger = scopedLogger.ForContext<LocalScopeEventHub>();
+            _globalEventHub = globalEventHub;
         }
+
+        public void PublishGlobalEvent<T>(T e) => _globalEventHub.PublishGlobalEvent(e);
     }
 
     abstract class EventHub : IDisposable
@@ -47,48 +70,11 @@ namespace Shared.Core.Events
         bool _isDisposed = false;
         
         readonly Dictionary<Type, List<(Delegate Callback, object Owner)>> _callbackList = new();
-        private readonly IScopeRepository _scopeRepository;
-        private readonly string _hubName;
-        private readonly bool _isGlobal;
+        protected readonly string _hubName;
 
-        public EventHub(IScopeRepository scopeRepository, string hubName, bool isGlobal)
+        public EventHub(string hubName)
         {
-            _scopeRepository = scopeRepository;
             _hubName = hubName;
-            _isGlobal = isGlobal;
-        }
-
-
-        public void PublishGlobalEvent<T>(T e)
-        {
-            // If gloabl, send to self and all children
-            if (_isGlobal)
-            {
-                _logger.Here().Information($"Publshing global event {e!.GetType().Name} on {_hubName}");
-
-                // Send to global subscribers 
-                Publish(e);
-
-                // Send to the main scope, such as the main window's pack tree
-                var mainScope = _scopeRepository.GetRequiredServiceRootScope<IEventHub>();
-                mainScope.Publish(e);
-
-                // Send to all editors
-                var handles = _scopeRepository.GetEditorHandles();
-                foreach (var editorHandle in handles)
-                {
-                    var scopedEventHub = _scopeRepository.GetRequiredService<IEventHub>(editorHandle);
-                    if (scopedEventHub != null)
-                        scopedEventHub.Publish(e);
-                }
-            }
-            // If local, send to global
-            else
-            {
-                var globalEventHub = _scopeRepository.GetRequiredServiceRootScope<IGlobalEventHub>();
-                if (globalEventHub != null)
-                    globalEventHub.PublishGlobalEvent(e);
-            }
         }
 
         public void Publish<T>(T instance)

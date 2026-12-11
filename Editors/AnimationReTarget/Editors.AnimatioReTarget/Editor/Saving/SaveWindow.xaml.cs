@@ -4,6 +4,7 @@ using CommonControls.SelectionListDialog;
 using GameWorld.Core.Services;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Misc;
+using Shared.Core.PackFiles;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.SelectionListDialog;
 
@@ -13,15 +14,17 @@ namespace Editors.AnimatioReTarget.Editor.Saving
     {
         private readonly SaveSettings _settings;
         private readonly IStandardDialogs _standardDialogs;
+        private readonly IPackFileDialogs _packFileDialogs;
         private readonly LocalizationManager _loc;
         private SaveManager _saveManager;
         private CancellationTokenSource? _batchCancellation;
 
-        public SaveWindow(SaveSettings viewModel, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
+        public SaveWindow(SaveSettings viewModel, IStandardDialogs standardDialogs, IPackFileDialogs packFileDialogs, LocalizationManager localizationManager)
         {
             InitializeComponent();
             _settings = viewModel;
             _standardDialogs = standardDialogs;
+            _packFileDialogs = packFileDialogs;
             _loc = localizationManager;
             DataContext = viewModel;
         }
@@ -44,7 +47,7 @@ namespace Editors.AnimatioReTarget.Editor.Saving
 
         private void BrowseButtonClick(object sender, RoutedEventArgs e)
         {
-            var result = _standardDialogs.DisplayBrowseFolderDialog();
+            var result = _packFileDialogs.DisplayBrowseFolderDialog();
             if (result.Result)
                 _settings.BatchTargetFolder = result.Folder;
         }

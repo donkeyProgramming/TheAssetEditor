@@ -2,9 +2,9 @@ using System.Collections.ObjectModel;
 using System.Text;
 using System.Text.Json;
 using Moq;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
-using Shared.Core.Settings;
 
 namespace Shared.CoreTest.PackFiles.Models
 {

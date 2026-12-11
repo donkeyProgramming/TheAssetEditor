@@ -12,7 +12,6 @@ using GameWorld.Core.WpfWindow;
 using KitbasherEditor.ViewModels.MenuBarViews;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
-using Shared.Core.Events.Scoped;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.ToolCreation;
 using Shared.Ui.Common;

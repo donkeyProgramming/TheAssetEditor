@@ -10,7 +10,6 @@ using Editors.KitbasherEditor.Services.SceneSaving.Material;
 using GameWorld.Core.Components;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.PackFiles;
-using Shared.Core.Services;
 using Shared.Core.Settings;
 
 namespace KitbasherEditor.ViewModels.SaveDialog
@@ -20,7 +19,7 @@ namespace KitbasherEditor.ViewModels.SaveDialog
         private readonly SceneManager _sceneManager;
         private readonly SaveService _saveService;
         private readonly IPackFileService _pfs;
-        private readonly IStandardDialogs _packFileUiProvider;
+        private readonly IPackFileDialogs _packFileDialogs;
         private readonly KitbashSettings _kitbashSettings;
         private readonly ApplicationSettingsService _applicationSettingsService;
         private GeometrySaveSettings? _saveSettings;
@@ -40,7 +39,7 @@ namespace KitbasherEditor.ViewModels.SaveDialog
         [ObservableProperty] bool _regenerateMaterials = false;
         [ObservableProperty] int _numberOfLodsToGenerate;
 
-        public SaveDialogViewModel(SceneManager sceneManager, SaveService saveService, IPackFileService pfs, IStandardDialogs packFileUiProvider,
+        public SaveDialogViewModel(SceneManager sceneManager, SaveService saveService, IPackFileService pfs, IPackFileDialogs packFileDialogs,
             KitbashSettings kitbashSettings, ApplicationSettingsService applicationSettingsService)
         {
             _kitbashSettings = kitbashSettings;
@@ -48,7 +47,7 @@ namespace KitbasherEditor.ViewModels.SaveDialog
             _sceneManager = sceneManager;
             _saveService = saveService;
             _pfs = pfs;
-            _packFileUiProvider = packFileUiProvider;
+            _packFileDialogs = packFileDialogs;
             MeshStrategies = _saveService.GetGeometryStrategies().Select(x => new ComboBoxItem<GeometryStrategy>(x.StrategyId, x.Name, x.Description)).ToList();
             WsStrategies = _saveService.GetMaterialStrategies().Select(x => new ComboBoxItem<MaterialStrategy>(x.StrategyId, x.Name, x.Description)).ToList();
             LodStrategies = _saveService.GetLodStrategies().Select(x => new ComboBoxItem<LodStrategy>(x.StrategyId, x.Name, x.Description)).ToList();
@@ -121,7 +120,7 @@ namespace KitbasherEditor.ViewModels.SaveDialog
         void HandleBrowseLocation()
         {
             var extension = ".rigid_model_v2";
-            var dialogResult = _packFileUiProvider.DisplaySaveDialog(_pfs, [extension]);
+            var dialogResult = _packFileDialogs.DisplaySaveDialog(_pfs, [extension]);
 
             if (dialogResult.Result == true)
             {

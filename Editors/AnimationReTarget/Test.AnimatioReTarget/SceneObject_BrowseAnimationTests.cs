@@ -3,6 +3,7 @@ using Editors.AnimatioReTarget.Editor;
 using Editors.Shared.Core.Common;
 using Moq;
 using Shared.Core.Commands;
+using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 using Test.TestingUtility.Shared;
@@ -37,7 +38,7 @@ namespace Test.AnimatioReTarget
 
             Func<string, bool>? offeredFilter = null;
             var animationFile = runner.PackFileService.FindFile(KarlAnimation)!;
-            runner.Dialogs
+            runner.PackFileDialogs
                 .Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>(), It.IsAny<Func<string, bool>?>()))
                 .Callback<List<string>, Func<string, bool>?>((_, filter) => offeredFilter = filter)
                 .Returns(new BrowseDialogResultFile(true, animationFile));
@@ -70,7 +71,7 @@ namespace Test.AnimatioReTarget
 
             source.BrowseAnimation();
 
-            runner.Dialogs.Verify(x => x.DisplayBrowseDialog(It.IsAny<List<string>>(), It.IsAny<Func<string, bool>?>()), Times.Never);
+            runner.PackFileDialogs.Verify(x => x.DisplayBrowseDialog(It.IsAny<List<string>>(), It.IsAny<Func<string, bool>?>()), Times.Never);
             runner.Dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
         }
     }

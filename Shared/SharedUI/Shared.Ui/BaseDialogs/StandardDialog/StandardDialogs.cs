@@ -2,63 +2,28 @@
 using System.Windows;
 using CommonControls.BaseDialogs;
 using CommonControls.BaseDialogs.ErrorListDialog;
+using Shared.Core.DependencyInjection;
 using Shared.Core.ErrorHandling;
 using Shared.Core.ErrorHandling.Exceptions;
 using Shared.Core.Events;
-using Shared.Core.PackFiles;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
-using Shared.Ui.BaseDialogs.PackFileTree;
-using Shared.Ui.BaseDialogs.StandardDialog.PackFile;
 using Shared.Ui.Common.Exceptions;
 
 namespace Shared.Ui.BaseDialogs.StandardDialog
 {
     public class StandardDialogs : MessageDialogs, IStandardDialogs
     {
-        private readonly PackFileTreeViewFactory _packFileBrowserBuilder;
         private readonly IExceptionService _exceptionService;
         private readonly IScopeRepository _scopeRepository;
         private readonly IEventHub _eventHub;
         private readonly ScopeToken _scopeToken;
-        public StandardDialogs(PackFileTreeViewFactory packFileBrowserBuilder, IExceptionService exceptionService, IScopeRepository scopeRepository, IEventHub eventHub, ScopeToken scopeToken)
+        public StandardDialogs(IExceptionService exceptionService, IScopeRepository scopeRepository, IEventHub eventHub, ScopeToken scopeToken)
         {
-            _packFileBrowserBuilder = packFileBrowserBuilder;
             _exceptionService = exceptionService;
             _scopeRepository = scopeRepository;
             _eventHub = eventHub;
             _scopeToken = scopeToken;
-        }
-
-        public SaveDialogResult DisplaySaveDialog(IPackFileService pfs, List<string> extensions)
-        {
-            using var browser = new SavePackFileWindow(pfs, _packFileBrowserBuilder);
-            browser.ViewModel.Filter.SetExtensions(extensions);
-
-            if (browser.ShowDialog() == true)
-                return new SaveDialogResult(true, browser.SelectedFile, browser.FilePath);
-
-            return new SaveDialogResult(false, null, null);
-        }
-
-        public BrowseDialogResultFile DisplayBrowseDialog(List<string> extensions) => DisplayBrowseDialog(extensions, null);
-
-        public BrowseDialogResultFile DisplayBrowseDialog(List<string> extensions, Func<string, bool>? pathFilter)
-        {
-            using var browser = new PackFileBrowserWindow(_packFileBrowserBuilder, extensions, showCaFiles: true, showFoldersOnly: false, pathFilter);
-
-            var saveResult = browser.ShowDialog();
-            var output = new BrowseDialogResultFile(saveResult, browser.SelectedFile);
-            return output;
-        }
-
-        public BrowseDialogResultFolder DisplayBrowseFolderDialog()
-        {
-            using var browser = new PackFileBrowserWindow(_packFileBrowserBuilder, null, showCaFiles: false, showFoldersOnly: true);
-
-            var saveResult = browser.ShowDialog();
-            var output = new BrowseDialogResultFolder(saveResult, browser.SelectedFolder);
-            return output;
         }
 
         public SystemOpenFileDialogResult ShowSystemOpenFileDialog(bool multiselect = false, string filter = "All files|*.*")

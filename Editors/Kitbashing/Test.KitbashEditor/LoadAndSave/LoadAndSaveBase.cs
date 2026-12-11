@@ -6,7 +6,7 @@ using GameWorld.Core.SceneNodes;
 using Editors.KitbasherEditor.Services.SceneSaving;
 using Shared.Core.Commands;
 using Shared.Core.Events;
-using Shared.Core.Settings;
+using Shared.Core.Games;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Shared.GameFormats.RigidModel.Types;

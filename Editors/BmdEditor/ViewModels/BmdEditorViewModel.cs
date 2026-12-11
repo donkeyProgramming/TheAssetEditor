@@ -30,6 +30,7 @@ namespace Editors.BmdEditor.ViewModels
         private readonly IPackFileService _packFileService;
         private readonly IEditorManager _editorCreator;
         private readonly IStandardDialogs _standardDialogs;
+        private readonly IPackFileDialogs _packFileDialogs;
         private readonly IFileSystemAccess _fileSystemAccess;
         private readonly IFileSaveService _fileSaveService;
         private readonly Shared.Core.Events.IEventHub _eventHub;
@@ -141,6 +142,7 @@ namespace Editors.BmdEditor.ViewModels
             IPackFileService packFileService,
             IEditorManager editorCreator,
             IStandardDialogs standardDialogs,
+            IPackFileDialogs packFileDialogs,
             IFileSystemAccess fileSystemAccess,
             IFileSaveService fileSaveService,
             Shared.Core.Events.IEventHub eventHub,
@@ -154,6 +156,7 @@ namespace Editors.BmdEditor.ViewModels
             _packFileService = packFileService;
             _editorCreator = editorCreator;
             _standardDialogs = standardDialogs;
+            _packFileDialogs = packFileDialogs;
             _fileSystemAccess = fileSystemAccess;
             _fileSaveService = fileSaveService;
             _eventHub = eventHub;
@@ -318,7 +321,7 @@ namespace Editors.BmdEditor.ViewModels
         {
             if (BmdFile == null)
                 return;
-            var result = _standardDialogs.DisplayBrowseDialog([".rigid_model_v2", ".wsmodel"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".rigid_model_v2", ".wsmodel"]);
             if (result.Result == false || result.File == null)
                 return;
 
@@ -330,7 +333,7 @@ namespace Editors.BmdEditor.ViewModels
         {
             if (BmdFile == null)
                 return;
-            var result = _standardDialogs.DisplayBrowseDialog([".rigid_model_v2", ".wsmodel"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".rigid_model_v2", ".wsmodel"]);
             if (result.Result == false || result.File == null)
                 return;
 
@@ -410,7 +413,7 @@ namespace Editors.BmdEditor.ViewModels
         {
             if (BmdFile == null)
                 return;
-            var result = _standardDialogs.DisplayBrowseDialog([".csc"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".csc"]);
             if (result.Result == false || result.File == null)
                 return;
 
@@ -461,7 +464,7 @@ namespace Editors.BmdEditor.ViewModels
         {
             if (HasUnsavedChanges && _standardDialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Open another file and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
                 return;
-            var picked = _standardDialogs.DisplayBrowseDialog([BmdFileNames.BmdExtension, BmdFileNames.BinExtension], BmdFileNames.IsBmd);
+            var picked = _packFileDialogs.DisplayBrowseDialog([BmdFileNames.BmdExtension, BmdFileNames.BinExtension], BmdFileNames.IsBmd);
             if (!picked.Result || picked.File == null)
                 return;
             try

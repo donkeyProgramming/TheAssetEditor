@@ -1,12 +1,7 @@
-﻿namespace Shared.Core.PackFiles.Models
-{
-    public enum PackFileContainerType
-    {
-        Database,
-        Normal,
-        SystemFolder
-    }
+﻿using Shared.Core.Games;
 
+namespace Shared.Core.PackFiles.Models
+{
     public interface IPackFileContainer
     {
         string Name { get; }

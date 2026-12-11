@@ -1,10 +1,9 @@
 using Editors.VfxEditor.Vocabulary;
 using Moq;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
 using Shared.TestUtility;
 
 namespace Test.VfxEditor

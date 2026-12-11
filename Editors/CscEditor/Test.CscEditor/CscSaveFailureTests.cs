@@ -53,7 +53,7 @@ namespace Test.CscEditor
             var scene = editor.SceneData!;
 
             _runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.OK);
-            _runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
+            _runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
                 .Returns(new BrowseDialogResultFile(true, PackFile.CreateFromBytes("invalid.csc", [0, 1, 2, 3])));
             editor.OpenCommand.Execute(null);
 
@@ -81,7 +81,7 @@ namespace Test.CscEditor
             // A new scene has no file yet, so saving asks where; cancelling that is a save that doesn't complete
             var editor = (CscEditorViewModel)_runner.CommandFactory.Create<OpenEditorCommand>().Execute(CscEditorPlugin.CscEditor);
             editor.NewCommand.Execute(null);
-            _runner.Dialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
+            _runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
                 .Returns(new SaveDialogResult(false, null, null));
 
             Assert.That(editor.Save(), Is.False);

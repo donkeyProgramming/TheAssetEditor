@@ -1,10 +1,10 @@
 using System.IO;
 using System.Text;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
 using Shared.Ui.BaseDialogs.PackFileTree;
 
 namespace Shared.UiTest.BaseDialogs.PackFileTree

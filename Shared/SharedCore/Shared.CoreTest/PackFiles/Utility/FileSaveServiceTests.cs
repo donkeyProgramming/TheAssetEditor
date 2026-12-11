@@ -1,4 +1,5 @@
-﻿using Shared.TestUtility;
+﻿using Shared.Core.Games;
+using Shared.TestUtility;
 using Moq;
 using Serilog;
 using Shared.Core.ErrorHandling;
@@ -9,7 +10,6 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.Settings;
 using Test.TestingUtility.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Utility
@@ -18,7 +18,7 @@ namespace Shared.CoreTest.PackFiles.Utility
     {
         IPackFileService _pfs;
         IPackFileContainer _container;
-        Mock<IStandardDialogs> _uiProvider = null!;
+        Mock<IPackFileDialogs> _uiProvider = null!;
         Mock<IGlobalEventHub> _eventHub = null!;
         IScopedLogger _scopedLogger;
         PackFile _fileHandle;

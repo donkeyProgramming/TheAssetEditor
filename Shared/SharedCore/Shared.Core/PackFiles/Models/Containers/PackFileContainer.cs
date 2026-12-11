@@ -1,9 +1,9 @@
 ﻿using CommunityToolkit.Diagnostics;
+using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
 
 namespace Shared.Core.PackFiles.Models.Containers
 {

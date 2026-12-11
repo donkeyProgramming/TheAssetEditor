@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
+using Shared.Core.PackFiles;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Shared.Ui.BaseDialogs.PackFileTree;
@@ -24,6 +25,7 @@ namespace Shared.Ui
             services.AddScoped<IWindowsKeyboard, WindowKeyboard>();
             services.AddSingleton<IMessageDialogs, MessageDialogs>();
             services.AddScoped<IStandardDialogs, StandardDialogs>();
+            services.AddScoped<IPackFileDialogs, PackFileDialogs>();
             services.AddTransient<IToolSelectorUiProvider, ToolSelectorUiProvider>();
             services.AddScoped<PackFileTreeViewFactory>();
 

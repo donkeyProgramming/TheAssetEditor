@@ -11,7 +11,6 @@ using Editors.Shared.Core.Common.BaseControl;
 using Editors.Shared.Core.Common.ReferenceModel;
 using Microsoft.Xna.Framework;
 using Shared.Core.Events;
-using Shared.Core.Events.Scoped;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
@@ -39,7 +38,7 @@ namespace Editors.SuperView
         private readonly CombatMetaDataGizmoComponent _gizmo;
         private readonly MetaDataMarkerPickerComponent _markerPicker;
         private readonly IFileSaveService _fileSaveService;
-        private readonly IStandardDialogs _standardDialogs;
+        private readonly IPackFileDialogs _packFileDialogs;
 
         // Which of a splash attack's points the gizmo is on: the one picked in the viewport, the start when picked in the list.
         CombatMetaDataPoint _splashPoint = CombatMetaDataPoint.SplashStart;
@@ -117,7 +116,7 @@ namespace Editors.SuperView
             CombatMetaDataGizmoComponent gizmo,
             MetaDataMarkerPickerComponent markerPicker,
             IFileSaveService fileSaveService,
-            IStandardDialogs standardDialogs)
+            IPackFileDialogs packFileDialogs)
             : base(editorHostParameters)
         {
             DisplayName = "Super view";
@@ -132,7 +131,7 @@ namespace Editors.SuperView
             _gizmo = gizmo;
             _markerPicker = markerPicker;
             _fileSaveService = fileSaveService;
-            _standardDialogs = standardDialogs;
+            _packFileDialogs = packFileDialogs;
 
             // Added to this editor's world only: registered as game components, they would join every editor's.
             GameWorld!.AddComponent(_gizmo);
@@ -221,7 +220,7 @@ namespace Editors.SuperView
         string? BrowseVfx()
         {
             static bool UnderVfx(string path) => path.StartsWith("vfx\\", StringComparison.OrdinalIgnoreCase) || path.StartsWith("vfx/", StringComparison.OrdinalIgnoreCase);
-            var result = _standardDialogs.DisplayBrowseDialog([".xml"], path => UnderVfx(path.TrimStart('\\', '/')));
+            var result = _packFileDialogs.DisplayBrowseDialog([".xml"], path => UnderVfx(path.TrimStart('\\', '/')));
             if (!result.Result || result.File == null)
                 return null;
             var path = _packFileService.GetFullPath(result.File).TrimStart('\\', '/');

@@ -1,7 +1,7 @@
 ﻿using Shared.ByteParsing;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.Settings;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
 
 namespace Shared.GameFormats.AnimationPack

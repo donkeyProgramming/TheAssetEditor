@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Globalization;
 using System.Windows.Data;
+using Shared.Core.Games;
 using Shared.Core.Settings;
 using static Shared.Core.Settings.ThemesController;
 using static Shared.Core.Settings.ApplicationSettingsHelper;

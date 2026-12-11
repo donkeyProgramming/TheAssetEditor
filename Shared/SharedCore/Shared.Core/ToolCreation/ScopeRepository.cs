@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text;
 using CommunityToolkit.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.DependencyInjection;
 
 namespace Shared.Core.ToolCreation
 {
@@ -23,19 +24,6 @@ namespace Shared.Core.ToolCreation
 
         void Print();
         IEditorInterface? GetEditorFromToken(ScopeToken token);
-    }
-
-    public class ScopeToken
-    { 
-        private static int _scopeCounter = 0;
-
-        public string MetaData { get; set; } = string.Empty;
-        public int ScopeId { get; private set; }
-
-        public ScopeToken()
-        {
-            ScopeId = _scopeCounter++;
-        }
     }
 
     public class ScopeRepository : IScopeRepository, IDisposable

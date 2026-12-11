@@ -1,5 +1,5 @@
 using AssetEditor.Services;
-using Shared.Core.Settings;
+using Shared.Core.Games;
 using Test.TestingUtility.Shared;
 
 namespace E2EVerification

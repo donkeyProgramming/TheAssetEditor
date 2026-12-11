@@ -1,5 +1,5 @@
-﻿using Shared.Core.PackFiles.Serialization;
-using Shared.Core.Settings;
+﻿using Shared.Core.Games;
+using Shared.Core.PackFiles.Serialization;
 
 namespace Shared.Core.PackFiles.Models
 {

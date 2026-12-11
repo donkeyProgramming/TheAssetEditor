@@ -76,7 +76,7 @@ namespace E2EVerification
             var runner = new AppTestRunner();
             runner.CreateCaContainer();
             runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), true);
-            runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
+            runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
                 .Returns(() => new BrowseDialogResultFile(true, runner.PackFileService.FindFile(path)));
             return runner;
         }
@@ -103,7 +103,7 @@ namespace E2EVerification
             var models = runner.PackFileService.FindAllWithExtention(".rigid_model_v2").Take(2).ToList();
             Assume.That(models, Has.Count.EqualTo(2));
             var picks = new Queue<PackFile>(models.Select(x => x.Pack));
-            runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(() => new BrowseDialogResultFile(true, picks.Dequeue()));
+            runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(() => new BrowseDialogResultFile(true, picks.Dequeue()));
             var editors = (EditorManager)runner.ServiceProvider.GetRequiredService<IEditorManager>();
             var editor = (Editors.KitbasherEditor.ViewModels.KitbasherViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(KitbasherPlugin.KitbashEditor);
             var open = runner.GetRequiredServiceInCurrentEditorScope<Editors.KitbasherEditor.UiCommands.OpenModelCommand>();
@@ -124,7 +124,7 @@ namespace E2EVerification
             using var runner = new AppTestRunner();
             var pack = runner.CreateOutputPack();
             runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("db", PackFile.CreateFromASCII("notes.xml", "<a/>"))]);
-            runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
+            runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
                 .Returns(() => new BrowseDialogResultFile(true, runner.PackFileService.FindFile(@"db\notes.xml")));
             var editor = (TextEditorViewModel<DefaultTextConverter>)runner.CommandFactory.Create<OpenEditorCommand>().Execute(SharedEditorsPlugin.TextEditor);
             Assert.That(editor.Save(), Is.False, "nothing to save before a file is open");
@@ -142,7 +142,7 @@ namespace E2EVerification
             var pack = runner.CreateOutputPack();
             var animPack = new AnimationPackFileDatabase(@"animations\database\battle\bin\test.animpack");
             runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry(@"animations\database\battle\bin", PackFile.CreateFromBytes("test.animpack", AnimationPackSerializer.ConvertToBytes(animPack)))]);
-            runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
+            runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
                 .Returns(() => new BrowseDialogResultFile(true, runner.PackFileService.FindFile(@"animations\database\battle\bin\test.animpack")));
             var editor = (AnimPackViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationFragmentEditorPlugin.AnimationPackEditor);
 

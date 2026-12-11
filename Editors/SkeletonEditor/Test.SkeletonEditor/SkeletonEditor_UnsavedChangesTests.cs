@@ -7,11 +7,11 @@ using Microsoft.Extensions.DependencyInjection;
 using Shared.ByteParsing;
 using Shared.Core.Commands;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
@@ -171,7 +171,7 @@ namespace Test.SkeletonEditor
             var editor = Open();
             var broken = new PackFile("broken.anim", new UnreadableSource());
             _runner.PackFileService.AddFilesToPack(_project, [new NewPackFileEntry("animations", broken)]);
-            _runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, broken));
+            _runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, broken));
 
             editor.LoadSkeletonAction();
 

@@ -11,7 +11,6 @@ using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
 using Shared.Core.Commands;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
-using Shared.Core.Services;
 
 namespace Editors.KitbasherEditor.ViewModels.SceneNodeEditor.Nodes.MeshNode.Mesh.WsMaterial.ShaderTexture
 {
@@ -21,18 +20,18 @@ namespace Editors.KitbasherEditor.ViewModels.SceneNodeEditor.Nodes.MeshNode.Mesh
         private readonly IPackFileService _packFileService;
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly IScopedResourceLibrary _resourceLibrary;
-        private readonly IStandardDialogs _packFileUiProvider;
+        private readonly IPackFileDialogs _packFileDialogs;
 
         [ObservableProperty] string _path;
         [ObservableProperty] bool _shouldRenderTexture;
 
-        public ShaderTextureViewModel(TextureInput shaderTextureReference, IPackFileService packFileService, IUiCommandFactory uiCommandFactory, IScopedResourceLibrary resourceLibrary, IStandardDialogs packFileUiProvider) 
+        public ShaderTextureViewModel(TextureInput shaderTextureReference, IPackFileService packFileService, IUiCommandFactory uiCommandFactory, IScopedResourceLibrary resourceLibrary, IPackFileDialogs packFileDialogs) 
         {
             _shaderTextureReference = shaderTextureReference;
             _packFileService = packFileService;
             _uiCommandFactory = uiCommandFactory;
             _resourceLibrary = resourceLibrary;
-            _packFileUiProvider = packFileUiProvider;
+            _packFileDialogs = packFileDialogs;
             Path = _shaderTextureReference.TexturePath;
             _shouldRenderTexture = _shaderTextureReference.UseTexture;
         }
@@ -58,7 +57,7 @@ namespace Editors.KitbasherEditor.ViewModels.SceneNodeEditor.Nodes.MeshNode.Mesh
         [RelayCommand]
         void HandleBrowseTexture()
         {
-            var result = _packFileUiProvider.DisplayBrowseDialog([".dds", ".png"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".dds", ".png"]);
             if (result.Result == true && result.File != null)
             {
                 try

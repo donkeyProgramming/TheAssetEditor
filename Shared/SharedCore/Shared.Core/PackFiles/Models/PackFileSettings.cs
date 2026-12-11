@@ -3,9 +3,9 @@ using System.Collections.Specialized;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.Settings;
 
 namespace Shared.Core.PackFiles.Models
 {

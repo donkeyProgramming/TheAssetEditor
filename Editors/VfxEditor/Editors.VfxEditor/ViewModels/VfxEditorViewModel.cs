@@ -41,6 +41,7 @@ namespace Editors.VfxEditor.ViewModels
         readonly IPackFileService _packFileService;
         readonly IUiCommandFactory _commands;
         readonly IStandardDialogs _dialogs;
+        readonly IPackFileDialogs _packFileDialogs;
         readonly IEventHub _eventHub;
         readonly Dictionary<string, ImageSource?> _thumbnails = new(StringComparer.OrdinalIgnoreCase);
         VfxVocabulary? _vocabulary;
@@ -51,7 +52,7 @@ namespace Editors.VfxEditor.ViewModels
         readonly DispatcherTimer _previewTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
         int _shownLines;
 
-        public VfxEditorViewModel(IPackFileService packFileService, IFileSaveService fileSaveService, IStandardDialogs dialogs, IUiCommandFactory commands,
+        public VfxEditorViewModel(IPackFileService packFileService, IFileSaveService fileSaveService, IStandardDialogs dialogs, IPackFileDialogs packFileDialogs, IUiCommandFactory commands,
             IWpfGame gameWorld, IComponentInserter componentInserter, VfxVocabularyService vocabularyService, VfxPreviewComponent preview, GridComponent grid,
             IEventHub eventHub, RenderEngineComponent renderEngine, SceneRenderParametersStore sceneParameters)
         {
@@ -65,6 +66,7 @@ namespace Editors.VfxEditor.ViewModels
             _commands = commands;
             _session = new VfxFileSession(packFileService, fileSaveService);
             _dialogs = dialogs;
+            _packFileDialogs = packFileDialogs;
             Scene = gameWorld;
             componentInserter.Execute();
             _preview = preview;
@@ -523,7 +525,7 @@ namespace Editors.VfxEditor.ViewModels
                 return;
             var extension = row.Value.EndsWith(".xml.material", StringComparison.OrdinalIgnoreCase) ? ".xml.material"
                 : System.IO.Path.GetExtension(row.Value) is { Length: > 0 } named ? named : ".dds";
-            var picked = _dialogs.DisplayBrowseDialog([extension]);
+            var picked = _packFileDialogs.DisplayBrowseDialog([extension]);
             if (picked.Result && picked.File != null)
                 row.Value = _packFileService.GetFullPath(picked.File);
         }
@@ -780,7 +782,7 @@ namespace Editors.VfxEditor.ViewModels
         [RelayCommand]
         void LoadModel()
         {
-            var picked = _dialogs.DisplayBrowseDialog([".rigid_model_v2"]);
+            var picked = _packFileDialogs.DisplayBrowseDialog([".rigid_model_v2"]);
             if (!picked.Result || picked.File == null)
                 return;
             _preview.LoadModel(picked.File);
@@ -855,7 +857,7 @@ namespace Editors.VfxEditor.ViewModels
             FlushPendingEdits?.Invoke();
             if (HasUnsavedChanges && _dialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Open another file and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
                 return;
-            var picked = _dialogs.DisplayBrowseDialog([".xml"]);
+            var picked = _packFileDialogs.DisplayBrowseDialog([".xml"]);
             if (picked.Result && picked.File != null)
                 LoadFile(picked.File);
         }

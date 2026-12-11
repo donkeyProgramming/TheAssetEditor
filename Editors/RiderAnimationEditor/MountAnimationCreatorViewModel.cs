@@ -49,6 +49,7 @@ namespace AnimationEditor.MountAnimationCreator
         public override Type EditorViewModelType => typeof(EditorView);
         private readonly IFileSaveService _fileSaveService;
         private readonly IStandardDialogs _standardDialogs;
+        private readonly IPackFileDialogs _packFileDialogs;
         private readonly AnimationPlayerViewModel _animationPlayerViewModel;
         private readonly IPackFileService _pfs;
         private readonly SelectionManager _selectionManager;
@@ -97,11 +98,13 @@ namespace AnimationEditor.MountAnimationCreator
             AnimationPlayerViewModel animationPlayerViewModel,
             IFileSaveService fileSaveService,
             IStandardDialogs standardDialogs,
+            IPackFileDialogs packFileDialogs,
             IEventHub eventHub,
             IEditorManager editorManager,
             LocalizationManager localizationManager) : base(editorHostParameters)
         {
             _standardDialogs = standardDialogs;
+            _packFileDialogs = packFileDialogs;
             DisplayName = "Rider Animation Editor";
             _animationPlayerViewModel = animationPlayerViewModel;
             _fileSaveService = fileSaveService;
@@ -163,7 +166,7 @@ namespace AnimationEditor.MountAnimationCreator
             _rider.SkeletonChanged += RiderSkeletonChanges;
             _rider.AnimationChanged += TryReGenerateAnimation;
 
-            AttachPoint = new AttachPointViewModel(_standardDialogs, _pfs, _loc);
+            AttachPoint = new AttachPointViewModel(_standardDialogs, _packFileDialogs, _pfs, _loc);
             AttachedMountChange = new AttachedMountChangeViewModel(rider, mount, newAnimation, _sceneObjectEditor, _standardDialogs, _pfs, _fileSaveService, _skeletonAnimationLookUpHelper, Output, Sets, AttachPoint, _loc);
             AttachedRiders = new AttachedRiderConversionViewModel(rider, mount, newAnimation, _sceneObjectEditor, _standardDialogs, _pfs, _fileSaveService, _skeletonAnimationLookUpHelper, Output, Sets, AttachPoint, _loc);
 

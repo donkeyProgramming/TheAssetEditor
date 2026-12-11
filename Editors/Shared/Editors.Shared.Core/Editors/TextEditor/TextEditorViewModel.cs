@@ -52,18 +52,20 @@ namespace Editors.Shared.Core.Editors.TextEditor
         ITextEditor _textEditor;
         TextConverter _converter;
 
-        public TextEditorViewModel(IFileSaveService packFileSaveService, IPackFileService pf, TextConverter converter, IStandardDialogs dialogs)
+        public TextEditorViewModel(IFileSaveService packFileSaveService, IPackFileService pf, TextConverter converter, IStandardDialogs dialogs, IPackFileDialogs packFileDialogs)
         {
             _converter = converter;
 
             _packFileSaveService = packFileSaveService;
             _pf = pf;
             _dialogs = dialogs;
+            _packFileDialogs = packFileDialogs;
             SaveCommand = new RelayCommand(() => Save());
             OpenCommand = new RelayCommand(Open);
         }
 
         readonly IStandardDialogs _dialogs;
+        readonly IPackFileDialogs _packFileDialogs;
 
         // A file picked from the loaded packs, the way a tab opened from the Tools menu gets one
         void Open()
@@ -71,7 +73,7 @@ namespace Editors.Shared.Core.Editors.TextEditor
             if (HasUnsavedChanges && _dialogs.ShowYesNoBox($"{DisplayName} has typing that is not saved. Open another file and lose it?", "Unsaved changes") != ShowMessageBoxResult.OK)
                 return;
             var extensions = _converter is DefaultTextConverter || _packFile == null ? TextExtensions : [System.IO.Path.GetExtension(_packFile.Name)];
-            var result = _dialogs.DisplayBrowseDialog(extensions);
+            var result = _packFileDialogs.DisplayBrowseDialog(extensions);
             if (result.Result && result.File != null)
             {
                 LoadFile(result.File);

@@ -1,10 +1,10 @@
 using Moq;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.Settings;
 using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers

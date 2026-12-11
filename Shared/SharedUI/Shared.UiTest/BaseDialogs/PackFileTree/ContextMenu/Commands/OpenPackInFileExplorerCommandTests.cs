@@ -1,3 +1,4 @@
+using Shared.Core.Games;
 using Test.TestingUtility.TestUtility;
 using System.Diagnostics;
 using Moq;

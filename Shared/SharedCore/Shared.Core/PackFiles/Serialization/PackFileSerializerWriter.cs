@@ -1,10 +1,10 @@
 ﻿using System.Diagnostics;
 using System.Text;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
 
 namespace Shared.Core.PackFiles.Serialization
 {

@@ -1,10 +1,10 @@
 ﻿using CommunityToolkit.Diagnostics;
 using Editors.AnimationMeta.Presentation;
 using Shared.Core.Events;
-using Shared.Core.Events.Scoped;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
+using Shared.Core.ToolCreation;
 using Shared.GameFormats.AnimationMeta.Parsing;
 
 namespace Editors.AnimationMeta.MetaEditor.Commands

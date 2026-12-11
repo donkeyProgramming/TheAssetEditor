@@ -16,7 +16,7 @@ namespace Editors.HelloEditor.TextEditor
     {
         readonly IPackFileService _packFileService;
         readonly IFileSaveService _saveService;
-        readonly IStandardDialogs _dialogs;
+        readonly IPackFileDialogs _packFileDialogs;
         string _savedText = string.Empty;
 
         // The tab's title
@@ -30,11 +30,11 @@ namespace Editors.HelloEditor.TextEditor
         public int WordCount => Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
         public ICommand SaveCommand { get; }
 
-        public HelloTextViewModel(IPackFileService packFileService, IFileSaveService saveService, IStandardDialogs dialogs, LocalizationManager localization)
+        public HelloTextViewModel(IPackFileService packFileService, IFileSaveService saveService, IPackFileDialogs packFileDialogs, LocalizationManager localization)
         {
             _packFileService = packFileService;
             _saveService = saveService;
-            _dialogs = dialogs;
+            _packFileDialogs = packFileDialogs;
             _displayName = localization.Get(EditorNames.LanguageKey(HelloPlugin.HelloTextEditor));
             SaveCommand = new RelayCommand(() => Save());
         }
@@ -74,7 +74,7 @@ namespace Editors.HelloEditor.TextEditor
 
         string? AskForPath()
         {
-            var result = _dialogs.DisplaySaveDialog(_packFileService, [".hello"]);
+            var result = _packFileDialogs.DisplaySaveDialog(_packFileService, [".hello"]);
             return result.Result ? result.SelectedFilePath : null;
         }
 

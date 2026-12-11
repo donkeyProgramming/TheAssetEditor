@@ -28,6 +28,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
         readonly IPackFileService _packFileService;
         readonly IFileSaveService _fileSaveService;
         readonly IStandardDialogs _dialogs;
+        readonly IPackFileDialogs _packFileDialogs;
         readonly CampaignAnimationSetGeneratorService _generatorService;
 
         [ObservableProperty] string _displayName = "Campaign Animation Set Editor";
@@ -65,11 +66,13 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             IPackFileService packFileService,
             IFileSaveService fileSaveService,
             IStandardDialogs dialogs,
+            IPackFileDialogs packFileDialogs,
             CampaignAnimationSetGeneratorService generatorService)
         {
             _packFileService = packFileService;
             _fileSaveService = fileSaveService;
             _dialogs = dialogs;
+            _packFileDialogs = packFileDialogs;
             _generatorService = generatorService;
 
             _history = new SnapshotEditHistory<int>(CaptureSnapshot, () => SelectedStatus == null ? -1 : Statuses.IndexOf(SelectedStatus), ApplySnapshot);
@@ -360,7 +363,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
                 return;
             }
 
-            var browseResult = _dialogs.DisplayBrowseDialog([".anim"]);
+            var browseResult = _packFileDialogs.DisplayBrowseDialog([".anim"]);
             if (browseResult.Result == false || browseResult.File == null)
                 return;
 

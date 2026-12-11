@@ -9,6 +9,7 @@ using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
 using Editors.KitbasherEditor.Services.SceneSaving.Lod;
 using Editors.KitbasherEditor.Services.SceneSaving.Material;
 using Moq;
+using Shared.Core.Games;
 using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel.LodHeader;
 

@@ -3,7 +3,7 @@ using System.Drawing.Imaging;
 using System.IO;
 using Editors.TextureImportExport;
 using Editors.TextureImportExport.Importing.Importers.PngToDds;
-using Shared.Core.Settings;
+using Shared.Core.Games;
 using Shared.GameFormats.RigidModel.Types;
 
 namespace Test.TextureImportExport.Importing.Importers.PngToDds;

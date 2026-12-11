@@ -1,6 +1,6 @@
 ﻿using GameWorld.Core.Rendering.Materials.Serialization;
 using GameWorld.Core.SceneNodes;
-using Shared.Core.Settings;
+using Shared.Core.Games;
 
 namespace Editors.KitbasherEditor.Services.SceneSaving.Material.Strategies
 {

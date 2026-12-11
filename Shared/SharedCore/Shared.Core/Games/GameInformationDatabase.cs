@@ -1,6 +1,4 @@
-﻿using Shared.Core.PackFiles.Utility;
-
-namespace Shared.Core.Settings
+﻿namespace Shared.Core.Games
 {
     public enum GameTypeEnum
     {

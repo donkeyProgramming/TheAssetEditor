@@ -16,7 +16,7 @@ namespace Test.CscEditor
         {
             using var runner = new AssetEditorTestRunner([new CscEditorPlugin()]);
             runner.CreateOutputPack();
-            runner.Dialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
+            runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
                 .Returns(new SaveDialogResult(true, null, @"composite_scene\my_scene.csc"));
             var editor = (CscEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(CscEditorPlugin.CscEditor);
 

@@ -1,4 +1,5 @@
 ﻿using Shared.ByteParsing;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Utility;
 

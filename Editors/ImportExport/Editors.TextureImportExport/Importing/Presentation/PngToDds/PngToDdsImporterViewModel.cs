@@ -2,9 +2,9 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Editors.TextureImportExport.Importing.Importers.PngToDds;
 using Editors.TextureImportExport.Misc;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel.Types;
 using Shared.Ui.Common.DataTemplates;
 

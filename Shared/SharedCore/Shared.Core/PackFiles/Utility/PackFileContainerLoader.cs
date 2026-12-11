@@ -2,6 +2,7 @@
 using System.Reflection;
 using System.Text;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;

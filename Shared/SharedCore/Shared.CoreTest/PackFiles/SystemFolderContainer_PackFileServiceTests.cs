@@ -1,4 +1,5 @@
-﻿using Shared.TestUtility;
+﻿using Shared.Core.Games;
+using Shared.TestUtility;
 using Moq;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
@@ -8,7 +9,6 @@ using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.Settings;
 
 namespace Shared.CoreTest.PackFiles
 {
