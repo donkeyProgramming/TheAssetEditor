@@ -16,7 +16,8 @@
         Warhammer2,
         Warhammer3,
         Troy,
-        Pharaoh
+        Pharaoh,
+        PharaohDynasties
     }
 
     public enum GameBnkVersion : uint
@@ -146,6 +147,15 @@
                 WsModelVersion.Unknown,
                 [CompressionFormat.Lzma1]);
 
+            var pharaohDynasties = new GameInformation(
+                GameTypeEnum.PharaohDynasties,
+                "Pharaoh Dynasties",
+                PackFileVersion.PFH5,
+                GameBnkVersion.Unsupported,
+                WwiseProjectId.Unsupported,
+                WsModelVersion.Unknown,
+                [CompressionFormat.Lzma1]);
+
             Games = new Dictionary<GameTypeEnum, GameInformation>
             {
                 { GameTypeEnum.Warhammer, warhammer },
@@ -155,7 +165,8 @@
                 { GameTypeEnum.ThreeKingdoms, threeKingdoms },
                 { GameTypeEnum.Rome2, rome2 },
                 { GameTypeEnum.Attila, attila },
-                { GameTypeEnum.Pharaoh, pharaoh }
+                { GameTypeEnum.Pharaoh, pharaoh },
+                { GameTypeEnum.PharaohDynasties, pharaohDynasties }
             };
         }
 
@@ -183,6 +194,7 @@
                 GameTypeEnum.Warhammer3 => "Warhammer III",
                 GameTypeEnum.Troy => "Troy",
                 GameTypeEnum.Pharaoh => "Pharaoh",
+                GameTypeEnum.PharaohDynasties => "Pharaoh Dynasties",
                 _ => throw new Exception($"Unknown game - {game}"),
             };
         }

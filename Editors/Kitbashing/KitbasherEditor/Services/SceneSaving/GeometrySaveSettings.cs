@@ -30,7 +30,7 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
 
             GameTypeEnum[] rmv7Games = [
                 GameTypeEnum.Warhammer3, GameTypeEnum.ThreeKingdoms,    // Actually rmv8, but not supported by tool for now
-                GameTypeEnum.Pharaoh, GameTypeEnum.Troy, GameTypeEnum.Warhammer2, GameTypeEnum.Warhammer];
+                GameTypeEnum.Pharaoh, GameTypeEnum.PharaohDynasties, GameTypeEnum.Troy, GameTypeEnum.Warhammer2, GameTypeEnum.Warhammer];
 
             if (rmv7Games.Contains(_applicationSettingsService.CurrentSettings.CurrentGame) == false)
                 GeometryOutputType = GeometryStrategy.Rmv6;
@@ -39,7 +39,7 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
             {
                 GameTypeEnum.Warhammer3 => MaterialStrategy.WsModel_Warhammer3,
                 GameTypeEnum.Warhammer2 => MaterialStrategy.WsModel_Warhammer2,
-                GameTypeEnum.Pharaoh => MaterialStrategy.WsModel_Pharaoh,
+                GameTypeEnum.Pharaoh or GameTypeEnum.PharaohDynasties => MaterialStrategy.WsModel_Pharaoh,
                 _ => MaterialStrategy.None,
             };
         }

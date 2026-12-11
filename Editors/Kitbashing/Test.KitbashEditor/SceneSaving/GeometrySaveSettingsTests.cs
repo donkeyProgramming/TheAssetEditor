@@ -32,6 +32,16 @@ namespace Test.KitbashEditor.SceneSaving
             Assert.That(saveSettings.LodGenerationMethod, Is.EqualTo(LodStrategy.AssetEditor));
         }
 
+        [TestCase(GameTypeEnum.Pharaoh)]
+        [TestCase(GameTypeEnum.PharaohDynasties)]
+        public void Initialize_BothPharaohGames(GameTypeEnum game)
+        {
+            var saveSettings = new GeometrySaveSettings(new ApplicationSettingsService(game));
+
+            Assert.That(saveSettings.GeometryOutputType, Is.EqualTo(GeometryStrategy.Rmv7));
+            Assert.That(saveSettings.MaterialOutputType, Is.EqualTo(MaterialStrategy.WsModel_Pharaoh));
+        }
+
         [TestCase]
         public void Initialize_OldGame()
         {

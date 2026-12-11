@@ -81,6 +81,7 @@
                     <MenuItem Header="{loc:Loc MenuBar.File.GameWarhammer3}" Command="{Binding MenuBar.OpenWarhammer3PacksCommand}"/>
                     <MenuItem Header="{loc:Loc MenuBar.File.GameTroy}" Command="{Binding MenuBar.OpenTroyPacksCommand}"/>
                     <MenuItem Header="{loc:Loc MenuBar.File.GamePharaoh}" Command="{Binding MenuBar.OpenPharaohPacksCommand}"/>
+                    <MenuItem Header="{loc:Loc MenuBar.File.GamePharaohDynasties}" Command="{Binding MenuBar.OpenPharaohDynastiesPacksCommand}"/>
                 </MenuItem>
                 
                 <MenuItem Header="{loc:Loc MenuBar.File.OpenRecentPacks}" Style="{StaticResource RecentPacksMenuItem}"

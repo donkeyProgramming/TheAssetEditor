@@ -38,6 +38,12 @@ namespace Editors.TextureImportExport.Importing.Importers.PngToDds.Helpers
             {(GameTypeEnum.Pharaoh, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
             {(GameTypeEnum.Pharaoh, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},
 
+            {(GameTypeEnum.PharaohDynasties, TextureType.Diffuse), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(GameTypeEnum.PharaohDynasties, TextureType.Specular), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(GameTypeEnum.PharaohDynasties, TextureType.Gloss), DXGI_FORMAT.BC3_UNORM},
+            {(GameTypeEnum.PharaohDynasties, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
+            {(GameTypeEnum.PharaohDynasties, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},
+
             // metal-roughness material games            
             {(GameTypeEnum.Warhammer3, TextureType.BaseColour), DXGI_FORMAT.BC1_UNORM_SRGB},
             {(GameTypeEnum.Warhammer3, TextureType.MaterialMap), DXGI_FORMAT.BC1_UNORM_SRGB},

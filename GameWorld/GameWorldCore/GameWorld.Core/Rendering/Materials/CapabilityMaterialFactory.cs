@@ -173,6 +173,7 @@ namespace GameWorld.Core.Rendering.Materials
                 case GameTypeEnum.Shogun2:
                 case GameTypeEnum.Troy:
                 case GameTypeEnum.Pharaoh:
+                case GameTypeEnum.PharaohDynasties:
                 case GameTypeEnum.ThronesOfBritannia:
                 case GameTypeEnum.Warhammer:
                 case GameTypeEnum.Warhammer2:
