@@ -53,7 +53,7 @@ namespace AnimationEditor.MountAnimationCreator
         private readonly IPackFileService _pfs;
         private readonly SelectionManager _selectionManager;
         private readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
-        private readonly IGlobalEventHub _globalEventHub;
+        private readonly IEventHub _eventHub;
         private readonly IEditorManager _editorManager;
         private readonly LocalizationManager _loc;
 
@@ -97,7 +97,7 @@ namespace AnimationEditor.MountAnimationCreator
             AnimationPlayerViewModel animationPlayerViewModel,
             IFileSaveService fileSaveService,
             IStandardDialogs standardDialogs,
-            IGlobalEventHub globalEventHub,
+            IEventHub eventHub,
             IEditorManager editorManager,
             LocalizationManager localizationManager) : base(editorHostParameters)
         {
@@ -108,7 +108,7 @@ namespace AnimationEditor.MountAnimationCreator
             _pfs = pfs;
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
             _selectionManager = selectionManager;
-            _globalEventHub = globalEventHub;
+            _eventHub = eventHub;
             _editorManager = editorManager;
             _loc = localizationManager;
 
@@ -123,9 +123,9 @@ namespace AnimationEditor.MountAnimationCreator
 
             Initialize();
 
-            _globalEventHub.Register<PackFileContainerFilesAddedEvent>(this, x => OnPackFilesChanged(x.AddedFiles));
-            _globalEventHub.Register<PackFileContainerFilesUpdatedEvent>(this, x => OnPackFilesChanged(x.ChangedFiles));
-            _globalEventHub.Register<PackFileContainerFilesRemovedEvent>(this, x => OnPackFilesChanged(x.RemovedFiles));
+            _eventHub.Register<PackFileContainerFilesAddedEvent>(this, x => OnPackFilesChanged(x.AddedFiles));
+            _eventHub.Register<PackFileContainerFilesUpdatedEvent>(this, x => OnPackFilesChanged(x.ChangedFiles));
+            _eventHub.Register<PackFileContainerFilesRemovedEvent>(this, x => OnPackFilesChanged(x.RemovedFiles));
         }
 
         public void SetDebugInputParameters(AnimationToolInput rider, AnimationToolInput mount)
@@ -353,7 +353,7 @@ namespace AnimationEditor.MountAnimationCreator
 
         public void Dispose()
         {
-            _globalEventHub.UnRegister(this);
+            _eventHub.UnRegister(this);
 
             if (_mount != null)
             {

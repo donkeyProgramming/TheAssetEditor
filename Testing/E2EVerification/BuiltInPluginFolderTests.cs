@@ -1,6 +1,7 @@
 using System.Reflection;
 using AssetEditor.Services;
 using AssetEditor.Services.Plugins;
+using Shared.Core.Events;
 using Shared.Core.Plugins;
 
 namespace E2EVerification
@@ -41,6 +42,19 @@ namespace E2EVerification
                 Assert.That(Path.GetFileName(candidate.Folder), Is.EqualTo(manifest.Id));
                 Assert.That(manifest.AssetEditorVersion, Is.EqualTo(DependencyInjectionConfig.AssetEditorVersion));
             }
+        }
+
+        // A subscriber on the global hub outlives its editor unless it unregisters. The Audio Editor's file list didn't, so
+        // every one ever opened kept rebuilding its tree. An editor's own IEventHub gets the same events and is cleaned up.
+        [Test]
+        public void No_plugin_class_takes_the_global_event_hub()
+        {
+            var users = FindAll()
+                .SelectMany(x => Assembly.Load(Path.GetFileNameWithoutExtension(x.Manifest!.EntryAssembly)).GetTypes())
+                .Where(x => x.GetConstructors().SelectMany(c => c.GetParameters()).Any(p => p.ParameterType == typeof(IGlobalEventHub)))
+                .Select(x => x.FullName);
+
+            Assert.That(users, Is.Empty);
         }
 
         // Settings > Plugins shows each plugin's description, and a Documentation button for its help page, which for a

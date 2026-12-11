@@ -3,6 +3,8 @@ using Shared.Core.ToolCreation;
 
 namespace Shared.Core.Events
 {
+    // Each editor's own hub. It also gets every global event, and drops its subscribers when the editor's scope is
+    // disposed, so anything that belongs to an editor subscribes here.
     public interface IEventHub
     {
         void PublishGlobalEvent<T>(T e);
@@ -13,6 +15,7 @@ namespace Shared.Core.Events
     }
 
 
+    // For services that live as long as the application. A subscriber stays here, and stays alive, until it unregisters.
     public interface IGlobalEventHub
     {
         void PublishGlobalEvent<T>(T e);

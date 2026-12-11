@@ -33,7 +33,6 @@ namespace Editors.SuperView
         private readonly IMetaDataBuilder _metaDataFactory;
         private readonly IPackFileService _packFileService;
         private readonly IEventHub _eventHub;
-        private readonly IGlobalEventHub _globalEventHub;
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly LocalizationManager _localizationManager;
         private readonly CombatMetaDataEditSession _editSession;
@@ -108,7 +107,6 @@ namespace Editors.SuperView
         public SuperViewViewModel(
             IPackFileService packFileService,
             IEventHub eventHub,
-            IGlobalEventHub globalEventHub,
             IUiCommandFactory uiCommandFactory,
             SceneObjectEditor sceneObjectBuilder,
             IEditorHostParameters editorHostParameters,
@@ -125,7 +123,6 @@ namespace Editors.SuperView
             DisplayName = "Super view";
             _packFileService = packFileService;
             _eventHub = eventHub;
-            _globalEventHub = globalEventHub;
             _uiCommandFactory = uiCommandFactory;
             _sceneObjectBuilder = sceneObjectBuilder;
             _metaDataFileParser = metaDataFileParser;
@@ -149,8 +146,8 @@ namespace Editors.SuperView
             eventHub.Register<SceneObjectUpdateEvent>(this, OnSceneObjectUpdated);
             eventHub.Register<MetaDataAttributeChangedEvent>(this, OnMetaDataAttributeChanged);
             eventHub.Register<SelecteMetaDataAttributeChangedEvent>(this, OnSelectedMetaDataAttributeChanged);
-            globalEventHub.Register<PackFileContainerFilesAddedEvent>(this, x => OnPackFilesChanged(x.Container, x.AddedFiles));
-            globalEventHub.Register<PackFileContainerFilesUpdatedEvent>(this, x => OnPackFilesChanged(x.Container, x.ChangedFiles));
+            eventHub.Register<PackFileContainerFilesAddedEvent>(this, x => OnPackFilesChanged(x.Container, x.AddedFiles));
+            eventHub.Register<PackFileContainerFilesUpdatedEvent>(this, x => OnPackFilesChanged(x.Container, x.ChangedFiles));
         }
 
         // A vfx file, or a texture, model, material or animation a particle may draw, changed in a pack: forget what was
@@ -601,7 +598,6 @@ namespace Editors.SuperView
             MetaEditor.HistoryChanged -= NotifyEditState;
             _asset.Data.AnimationChanged -= OnAnimationChanged;
             _asset.FragAndSlotSelection.PropertyChanged -= OnSlotSelectionChanged;
-            _globalEventHub.UnRegister(this);
             base.Close();
         }
 
