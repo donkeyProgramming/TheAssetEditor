@@ -72,9 +72,11 @@ namespace GameWorld.Core.Services
             _pendingUpdates = _initialIndexTask;
 
             // Anything that can add, rename or replace animations re-indexes the container. Renames and saves raise FilesUpdated.
+            // Renamed covers a file that is no longer an .anim, which FilesUpdated can't tell.
             _globalEventHub.Register<PackFileContainerAddedEvent>(this, x => QueueContainerRefresh(x.Container));
             _globalEventHub.Register<PackFileContainerFilesAddedEvent>(this, x => QueueContainerRefresh(x.Container));
             _globalEventHub.Register<PackFileContainerFilesUpdatedEvent>(this, OnFilesUpdated);
+            _globalEventHub.Register<PackFileContainerFileRenamedEvent>(this, OnFileRenamed);
             _globalEventHub.Register<PackFileContainerFolderRenamedEvent>(this, x => QueueContainerRefresh(x.Container));
             _globalEventHub.Register<PackFileContainerReloadedEvent>(this, x => QueueContainerRefresh(x.Container));
 
@@ -104,9 +106,17 @@ namespace GameWorld.Core.Services
 
         void OnFilesUpdated(PackFileContainerFilesUpdatedEvent e)
         {
-            if (e.ChangedFiles.Any(x => x.Name.EndsWith(".anim", StringComparison.OrdinalIgnoreCase)))
+            if (e.ChangedFiles.Any(x => IsAnimation(x.Name)))
                 QueueContainerRefresh(e.Container);
         }
+
+        void OnFileRenamed(PackFileContainerFileRenamedEvent e)
+        {
+            if (IsAnimation(e.OldPath) && IsAnimation(e.NewPath) == false)
+                QueueContainerRefresh(e.Container);
+        }
+
+        static bool IsAnimation(string path) => path.EndsWith(".anim", StringComparison.OrdinalIgnoreCase);
 
         // Published before the files are removed, so their paths still resolve
         void OnFilesRemoved(PackFileContainerFilesRemovedEvent e)

@@ -178,6 +178,17 @@ namespace GameWorld.Core.Test.Services
             Assert.That(setup.Animations("human_skeleton"), Is.EquivalentTo(new[] { WalkAnimation, @"animations\battle\human\idle_2.anim" }));
         }
 
+        [Test]
+        public async Task RenamingAnAnimationToAnotherType_RemovesIt()
+        {
+            using var setup = await PackSetup.Create();
+
+            setup.PackFileService.RenameFile(setup.Pack, setup.File(LoadedAnimation), "idle.anim_backup");
+            await setup.UpdatesDone();
+
+            Assert.That(setup.Animations("human_skeleton"), Is.EqualTo(new[] { WalkAnimation }));
+        }
+
         // MoveFile raises a removed and then an added event
         [Test]
         public async Task MovingAFile_IndexesItsNewPathAndKeepsTheRest()
