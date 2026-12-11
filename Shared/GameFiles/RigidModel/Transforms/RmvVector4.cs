@@ -9,13 +9,6 @@ namespace Shared.GameFormats.RigidModel.Transforms
         public byte Y { get; set; }
     }
 
-    public struct ByteVector3
-    {
-        public byte X { get; set; }
-        public byte Y { get; set; }
-        public byte Z { get; set; }
-    }
-
     public struct ByteVector4
     {
         public byte X { get; set; }

@@ -160,11 +160,4 @@ namespace Shared.GameFormats.AnimationPack
     {
         public IAnimationPackFile Load(AnimationEntryMetaData info, ByteChunk data, GameTypeEnum preferedGame) => new AnimPackFileTypes.Wh3.AnimationBinWh3(info.Name, data.GetBytesFromBuffer(info.StartOffset, info.Size));
     }
-
-    public interface IMatchedCombatBin : IAnimationPackFile
-    { }
-
-
-
-
 }

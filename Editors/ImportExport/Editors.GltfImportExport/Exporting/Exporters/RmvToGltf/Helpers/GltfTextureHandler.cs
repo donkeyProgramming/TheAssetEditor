@@ -17,7 +17,6 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers
         string SystemFilePath,
         KnownChannel GlftTexureType,
         bool HasAlphaChannel = false);
-    public record MaskTextureResult(int MeshIndex, string SystemFilePath);
 
     /// <summary>
     /// Conversion cache owned by one export operation.  Composed VMD exports
