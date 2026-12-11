@@ -1,8 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
-using Shared.Ui.BaseDialogs.MathViews;
 
-namespace CommonControls.MathViews
+namespace Shared.Ui.BaseDialogs.MathViews
 {
     /// <summary>
     /// Interaction logic for Vector4View.xaml

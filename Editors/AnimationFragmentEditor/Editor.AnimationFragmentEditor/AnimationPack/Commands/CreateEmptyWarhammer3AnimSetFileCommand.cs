@@ -1,9 +1,8 @@
-﻿using CommonControls.BaseDialogs;
-using CommonControls.Editors.AnimationPack;
-using Shared.Core.Events;
+﻿using Shared.Core.Events;
 using Shared.Core.PackFiles.Utility;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3;
+using Shared.Ui.BaseDialogs;
 using static Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3.AnimationBinEntry;
 using AnimationBinEntry = Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3.AnimationBinEntry;
 

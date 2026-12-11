@@ -1,7 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
-using CommonControls.BaseDialogs.ErrorListDialog;
 using GameWorld.Core.Services;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Misc;
@@ -11,9 +10,10 @@ using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.ToolCreation;
 using Shared.GameFormats.Animation;
+using Shared.Ui.BaseDialogs.ErrorListDialog;
 using Shared.Ui.Common;
 
-namespace CommonControls.Editors.AnimationBatchExporter
+namespace Editors.AnimationFragmentEditor.AnimationBatchExporter
 {
     public class AnimationBatchExportViewModel : IEditorInterface
     {

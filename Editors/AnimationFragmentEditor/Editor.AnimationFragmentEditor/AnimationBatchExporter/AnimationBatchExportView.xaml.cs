@@ -1,6 +1,6 @@
 ﻿using System.Windows.Controls;
 
-namespace CommonControls.Editors.AnimationBatchExporter
+namespace Editors.AnimationFragmentEditor.AnimationBatchExporter
 {
     /// <summary>
     /// Interaction logic for AnimationBatchExportView.xaml

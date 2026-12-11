@@ -1,5 +1,6 @@
 ﻿using WindowHandling;
 
+
 namespace Editors.KitbasherEditor.ChildEditors.PhotoStudio
 {
     /// <summary>

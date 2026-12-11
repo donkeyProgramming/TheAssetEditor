@@ -1,5 +1,5 @@
-using CommonControls.Editors.AnimationPack;
 using Editors.AnimationFragmentEditor;
+using Editors.AnimationFragmentEditor.AnimationPack;
 using Shared.Core.Commands;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;

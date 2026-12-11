@@ -1,10 +1,10 @@
 ﻿using System.Windows.Input;
-using CommonControls.BaseDialogs.ErrorListDialog;
 using Editors.KitbasherEditor.Core.MenuBarViews;
 using Editors.KitbasherEditor.Services;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Services;
 using Shared.Core.ErrorHandling;
+using Shared.Ui.BaseDialogs.ErrorListDialog;
 using Shared.Ui.Common;
 using Editors.KitbasherEditor.Core.MenuSystem;
 

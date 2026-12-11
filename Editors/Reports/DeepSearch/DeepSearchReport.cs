@@ -1,10 +1,10 @@
 ﻿using System.Text;
-using CommonControls.BaseDialogs;
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
+using Shared.Ui.BaseDialogs;
 
 namespace Editors.Reports.DeepSearch
 {

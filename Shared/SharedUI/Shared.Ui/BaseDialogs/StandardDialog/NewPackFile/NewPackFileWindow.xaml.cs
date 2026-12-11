@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Services;
 using Shared.Ui.Common;
 
-namespace CommonControls.BaseDialogs
+namespace Shared.Ui.BaseDialogs
 {
     public partial class NewPackFileWindow : Window
     {

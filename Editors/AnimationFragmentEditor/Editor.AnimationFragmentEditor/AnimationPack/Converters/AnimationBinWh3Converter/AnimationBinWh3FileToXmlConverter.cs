@@ -1,4 +1,3 @@
-using CommonControls.BaseDialogs.ErrorListDialog;
 using Editors.Shared.Core.Editors.TextEditor;
 using GameWorld.Core.Services;
 using Shared.Core.ErrorHandling;
@@ -10,6 +9,7 @@ using Shared.GameFormats.AnimationMeta.Definitions;
 using Shared.GameFormats.AnimationMeta.Parsing;
 using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3;
+using Shared.Ui.BaseDialogs.ErrorListDialog;
 
 namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinWh3Converter
 {

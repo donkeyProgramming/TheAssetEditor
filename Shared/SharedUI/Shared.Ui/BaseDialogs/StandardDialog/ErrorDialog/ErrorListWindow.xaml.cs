@@ -4,10 +4,9 @@ using System.Linq;
 using System.Windows;
 using Microsoft.Win32;
 using Shared.Core.ErrorHandling;
-using Shared.Ui.BaseDialogs.ErrorListDialog;
 using static Shared.Ui.BaseDialogs.ErrorListDialog.ErrorListViewModel;
 
-namespace CommonControls.BaseDialogs.ErrorListDialog
+namespace Shared.Ui.BaseDialogs.ErrorListDialog
 {
     /// <summary>
     /// Interaction logic for ErrorListWindow.xaml

@@ -1,6 +1,6 @@
 ﻿using System.Windows;
 
-namespace CommonControls.BaseDialogs.ToolSelector
+namespace Shared.Ui.BaseDialogs.ToolSelector
 {
     /// <summary>
     /// Interaction logic for ToolSelectorWindow.xaml

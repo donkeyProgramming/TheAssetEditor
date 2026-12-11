@@ -1,10 +1,10 @@
 ﻿using System.Windows;
-using CommonControls.BaseDialogs;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.GameFormats.AnimationPack;
+using Shared.Ui.BaseDialogs;
 
 
 namespace Editors.AnimationFragmentEditor.AnimationPack.Commands

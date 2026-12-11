@@ -1,7 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
-using CommonControls.BaseDialogs.ToolSelector;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 

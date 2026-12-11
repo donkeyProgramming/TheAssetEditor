@@ -9,7 +9,7 @@ using System.Windows.Markup;
 using System.Windows.Media;
 using Shared.Ui.Common;
 
-namespace CommonControls.FilterDialog
+namespace Shared.Ui.BaseDialogs.FilterDialog
 {
     /// <summary>
     /// Interaction logic for FilterUserControl.xaml

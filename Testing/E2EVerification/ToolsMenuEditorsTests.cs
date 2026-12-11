@@ -1,8 +1,8 @@
 using System.Reflection;
 using AssetEditor.Hosting;
 using AssetEditor.Services;
-using CommonControls.Editors.AnimationPack;
 using Editors.AnimationFragmentEditor;
+using Editors.AnimationFragmentEditor.AnimationPack;
 using Editors.AnimationMeta;
 using Editors.AnimationMeta.Presentation;
 using Editors.KitbasherEditor;

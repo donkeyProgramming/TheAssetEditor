@@ -6,7 +6,7 @@
              xmlns:s="http://schemas.singulink.com/xaml"
              xmlns:behaviors="clr-namespace:Shared.Ui.Common.Behaviors;assembly=Shared.Ui"
              xmlns:b="http://schemas.microsoft.com/xaml/behaviors"
-             xmlns:mathviews="clr-namespace:CommonControls.MathViews;assembly=Shared.Ui"
+             xmlns:mathviews="clr-namespace:Shared.Ui.BaseDialogs.MathViews;assembly=Shared.Ui"
              xmlns:System="clr-namespace:System;assembly=System.Runtime" 
              xmlns:presentation="clr-namespace:Editors.AnimatioReTarget.Editor.BoneHandling.Presentation"
              xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"

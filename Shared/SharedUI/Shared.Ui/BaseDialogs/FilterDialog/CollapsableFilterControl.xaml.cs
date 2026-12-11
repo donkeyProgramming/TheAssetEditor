@@ -5,9 +5,9 @@ using System.Windows.Controls;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Services;
 using Shared.Ui.Common;
-using static CommonControls.FilterDialog.FilterUserControl;
+using static Shared.Ui.BaseDialogs.FilterDialog.FilterUserControl;
 
-namespace CommonControls.FilterDialog
+namespace Shared.Ui.BaseDialogs.FilterDialog
 {
     /// <summary>
     /// Interaction logic for CollapsableFilterControl.xaml

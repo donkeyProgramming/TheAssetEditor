@@ -12,7 +12,7 @@ using Shared.Core.Events;
 using Shared.Core.Services;
 using Shared.GameFormats.RigidModel.Types;
 using Shared.Ui.Common.DataTemplates;
-using static CommonControls.FilterDialog.FilterUserControl;
+using static Shared.Ui.BaseDialogs.FilterDialog.FilterUserControl;
 
 namespace Editors.KitbasherEditor.ViewModels.SceneExplorer.Nodes
 {

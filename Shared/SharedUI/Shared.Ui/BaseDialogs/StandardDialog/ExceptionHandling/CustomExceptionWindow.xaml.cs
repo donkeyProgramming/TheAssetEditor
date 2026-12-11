@@ -7,7 +7,7 @@ using Shared.Core.Events;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 
-namespace Shared.Ui.Common.Exceptions
+namespace Shared.Ui.BaseDialogs.StandardDialog.ExceptionHandling
 {
     public partial class CustomExceptionWindow : Window
     {

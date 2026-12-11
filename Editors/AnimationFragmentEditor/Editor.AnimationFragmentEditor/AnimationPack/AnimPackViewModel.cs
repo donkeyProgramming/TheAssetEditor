@@ -6,6 +6,7 @@ using Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinWh3Co
 using Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFragmentConverter;
 using Editors.Shared.Core.Editors.TextEditor;
 using GameWorld.Core.Services;
+using Shared.ByteParsing;
 using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
@@ -19,7 +20,7 @@ using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3;
 using Shared.Ui.Common;
 
-namespace CommonControls.Editors.AnimationPack
+namespace Editors.AnimationFragmentEditor.AnimationPack
 {
     public partial class AnimPackViewModel : NotifyPropertyChangedImpl, IEditorInterface, ISaveableEditor, IFileEditor
     {
@@ -112,7 +113,7 @@ namespace CommonControls.Editors.AnimationPack
         void ApplySnapshot(byte[] bytes, int selectedIndex)
         {
             SelectedItemViewModel?.ResetChangeLog();
-            var animPack = AnimationPackSerializer.Load(new Shared.ByteParsing.ByteChunk(bytes), _pfs.GetFullPath(_packFile));
+            var animPack = AnimationPackSerializer.Load(new ByteChunk(bytes), _pfs.GetFullPath(_packFile));
             var files = animPack.Files.ToList();
             foreach (var file in files)
                 file.IsChanged.Value = !_savedFiles.TryGetValue(file.FileName, out var saved) || !saved.AsSpan().SequenceEqual(file.ToByteArray());

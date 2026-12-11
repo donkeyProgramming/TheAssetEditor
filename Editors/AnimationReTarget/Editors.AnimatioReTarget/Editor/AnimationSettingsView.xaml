@@ -7,7 +7,7 @@
              xmlns:local="clr-namespace:AnimationEditor.AnimationTransferTool"
              mc:Ignorable="d" 
              xmlns:b="http://schemas.microsoft.com/xaml/behaviors"
-             xmlns:mathviews="clr-namespace:CommonControls.MathViews;assembly=Shared.Ui"
+             xmlns:mathviews="clr-namespace:Shared.Ui.BaseDialogs.MathViews;assembly=Shared.Ui"
               xmlns:s="http://schemas.singulink.com/xaml" 
              xmlns:behaviors="clr-namespace:Shared.Ui.Common.Behaviors;assembly=Shared.Ui"
              xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"

@@ -1,6 +1,6 @@
-﻿using CommonControls.Editors.AnimationBatchExporter;
-using CommonControls.Editors.AnimationPack;
+﻿using Editors.AnimationFragmentEditor.AnimationBatchExporter;
 using Editors.AnimationFragmentEditor.AnimationFilePreviewEditor;
+using Editors.AnimationFragmentEditor.AnimationPack;
 using Editors.AnimationFragmentEditor.AnimationPack.Commands;
 using Editors.AnimationFragmentEditor.Reports;
 using Editors.Shared.Core.Editors.TextEditor;
