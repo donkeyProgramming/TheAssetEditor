@@ -35,7 +35,7 @@ namespace Shared.Core.Games
         Unsupported = 0,
         Warhammer3 = 2361,
         PharaohDynasties = 13601,
-        FruitOfTheDragon = 11883,
+        FruitOfTheDragon = 11883
     }
 
     public enum PackFileVersion
@@ -50,20 +50,12 @@ namespace Shared.Core.Games
         PFH8
     }
 
-    public enum WsModelVersion
-    {
-        Unknown = 0,
-        Version1,
-        Version2,
-        Version3,
-    }
-
     public enum EncryptionKeystream
     {
         Unknown = 0,
         None,
         ThirtyTwoBitComplement,
-        SixtyFourBitComplement,
+        SixtyFourBitComplement
     }
 
     public class GameInformation
@@ -78,7 +70,6 @@ namespace Shared.Core.Games
         // Only compress tables in WH3 (and newer games?) as compressed tables are bugged in older games
         public CompressionFormat TablesCompressionFormat { get; init; } = CompressionFormat.None;
         public EncryptionKeystream EncryptionKeystream { get; init; } = EncryptionKeystream.None;
-        public WsModelVersion? WsModelVersion { get; init; }
         public GameBnkVersion BankGeneratorVersion { get; init; } = GameBnkVersion.Unsupported;
         public WwiseProjectId WwiseProjectId { get; init; } = WwiseProjectId.Unsupported;
 
@@ -111,7 +102,7 @@ namespace Shared.Core.Games
                 Game = Game.Rome2,
                 DisplayName = "Rome II",
                 PackFileVersion = PackFileVersion.PFH4,
-                EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement,
+                EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement
             };
 
             var attila = new GameInformation
@@ -120,7 +111,7 @@ namespace Shared.Core.Games
                 DisplayName = "Attila",
                 PackFileVersion = PackFileVersion.PFH4,
                 EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement,
-                BankGeneratorVersion = GameBnkVersion.Attila,
+                BankGeneratorVersion = GameBnkVersion.Attila
             };
 
             var warhammer = new GameInformation
@@ -128,8 +119,7 @@ namespace Shared.Core.Games
                 Game = Game.Warhammer,
                 DisplayName = "Warhammer",
                 PackFileVersion = PackFileVersion.PFH4,
-                EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
-                WsModelVersion = WsModelVersion.Unknown,
+                EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement
             };
 
             var warhammer2 = new GameInformation
@@ -138,8 +128,7 @@ namespace Shared.Core.Games
                 DisplayName = "Warhammer II",
                 PackFileVersion = PackFileVersion.PFH5,
                 FileTypeCompressionFormats = new() { [CompressionFormat.Lzma1] = [".bin"] },
-                EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
-                WsModelVersion = WsModelVersion.Version1,
+                EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement
             };
 
             var thronesOfBritannia = new GameInformation
@@ -147,15 +136,14 @@ namespace Shared.Core.Games
                 Game = Game.ThronesOfBritannia,
                 DisplayName = "Thrones of Britannia",
                 PackFileVersion = PackFileVersion.PFH4,
-                EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement,
+                EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement
             };
 
             var threeKingdoms = new GameInformation
             {
                 Game = Game.ThreeKingdoms,
                 DisplayName = "Three Kingdoms",
-                PackFileVersion = PackFileVersion.PFH5,
-                WsModelVersion = WsModelVersion.Version1,
+                PackFileVersion = PackFileVersion.PFH5
             };
 
             var troy = new GameInformation
@@ -165,8 +153,7 @@ namespace Shared.Core.Games
                 PackFileVersion = PackFileVersion.PFH5,
                 // Mod packs are PFH6 in Troy per RPFM
                 ModPackFileVersion = PackFileVersion.PFH6,
-                EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
-                WsModelVersion = WsModelVersion.Unknown,
+                EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement
             };
 
             var warhammer3 = new GameInformation
@@ -198,7 +185,7 @@ namespace Shared.Core.Games
                         // How RPFM formats these files
                         ".rpfm_reserved",
                         // .wav files aren't in CA packs but probably better not to compress them
-                        ".wav",
+                        ".wav"
                     ],
                     [CompressionFormat.Lz4] =
                     [
@@ -213,14 +200,13 @@ namespace Shared.Core.Games
                         ".xt",
                         // In CA packs these files are mostly in this format
                         ".material",
-                        ".parsed",
-                    ],
+                        ".parsed"
+                    ]
                 },
                 TablesCompressionFormat = CompressionFormat.Zstd,
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
-                WsModelVersion = WsModelVersion.Version3,
                 BankGeneratorVersion = GameBnkVersion.Warhammer3,
-                WwiseProjectId = WwiseProjectId.Warhammer3,
+                WwiseProjectId = WwiseProjectId.Warhammer3
             };
 
             var pharaoh = new GameInformation
@@ -228,8 +214,7 @@ namespace Shared.Core.Games
                 Game = Game.Pharaoh,
                 DisplayName = "Pharaoh",
                 PackFileVersion = PackFileVersion.PFH5,
-                EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
-                WsModelVersion = WsModelVersion.Unknown,
+                EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement
             };
 
             var pharaohDynasties = new GameInformation
@@ -238,8 +223,7 @@ namespace Shared.Core.Games
                 DisplayName = "Pharaoh Dynasties",
                 PackFileVersion = PackFileVersion.PFH5,
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
-                WsModelVersion = WsModelVersion.Unknown,
-                WwiseProjectId = WwiseProjectId.PharaohDynasties,
+                WwiseProjectId = WwiseProjectId.PharaohDynasties
             };
 
             var fruitOfTheDragon = new GameInformation
@@ -250,7 +234,7 @@ namespace Shared.Core.Games
                 DefaultCompressionFormat = CompressionFormat.Lz4,
                 EncryptionKeystream = EncryptionKeystream.None,
                 BankGeneratorVersion = GameBnkVersion.FruitOfTheDragon,
-                WwiseProjectId = WwiseProjectId.FruitOfTheDragon,
+                WwiseProjectId = WwiseProjectId.FruitOfTheDragon
             };
 
             Games = new Dictionary<Game, GameInformation>
@@ -307,7 +291,7 @@ namespace Shared.Core.Games
                 Game.Pharaoh => "Pharaoh",
                 Game.PharaohDynasties => "Pharaoh Dynasties",
                 Game.FruitOfTheDragon => "Fruit of the Dragon",
-                _ => throw new Exception($"Unknown game - {game}"),
+                _ => throw new Exception($"Unknown game - {game}")
             };
         }
     }
