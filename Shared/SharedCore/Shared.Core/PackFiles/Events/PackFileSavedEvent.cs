@@ -1,4 +1,5 @@
-﻿using Shared.Core.PackFiles.Models;
+﻿using Shared.Core.Events;
+using Shared.Core.PackFiles.Models;
 
 namespace Shared.Core.PackFiles.Events
 {
@@ -37,8 +38,9 @@ namespace Shared.Core.PackFiles.Events
     public record PackFileContainerReloadedEvent(IPackFileContainer Container, List<PackFile> UnsavedFiles) : PackFileContainerManipulationEvent;
 
     // Asks whether a pack may be closed; set AllowClose to false to keep it open. Only a question: something else may
-    // still refuse, so do nothing about the pack until PackFileContainerRemovingEvent.
-    public class BeforePackFileContainerRemovedEvent(IPackFileContainer container)
+    // still refuse, so do nothing about the pack until PackFileContainerRemovingEvent. A subscriber that throws keeps it
+    // open, and the exception reaches whoever asked to close it.
+    public class BeforePackFileContainerRemovedEvent(IPackFileContainer container) : IQuestionEvent
     {
         public IPackFileContainer Container { get; } = container;
         public bool AllowClose { get; set; } = true;

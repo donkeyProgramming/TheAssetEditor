@@ -328,7 +328,7 @@ namespace Shared.Core.PackFiles
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, [file], [path]));
         }
 
-        public void MoveFile(IPackFileContainer pf, PackFile file, string newFolderPath)
+        public void MoveFile(IPackFileContainer pf, PackFile file, string newFolderPath, bool replaceFile = false)
         {
             var container = RequireWritable(pf, "move files inside", _settingsService.GameInformation);
 
@@ -336,12 +336,18 @@ namespace Shared.Core.PackFiles
             var newPath = JoinPath(newFolderPath, file.Name);
             if (IsSamePath(oldPath, newPath))
                 return;
-            RequireFree(container, newPath);
 
-            container.MoveFile(file, newFolderPath);
+            var replaced = replaceFile ? container.FindFile(newPath) : null;
+            if (replaced == null)
+                RequireFree(container, newPath);
+
+            container.MoveFile(file, newFolderPath, replace: replaced != null);
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, [file], [oldPath], FileRemovalReason.Moved));
-            _logger.Here().Information($"Moved file '{oldPath}' to '{newFolderPath}' in '{DescribeContainer(container)}'");
-            _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesAddedEvent(container, [file]));
+            _logger.Here().Information($"Moved file '{oldPath}' to '{newFolderPath}' in '{DescribeContainer(container)}'{(replaced != null ? ", replacing the file there" : "")}");
+            var replacedFiles = new Dictionary<PackFile, PackFile>();
+            if (replaced != null)
+                replacedFiles[replaced] = file;
+            _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesAddedEvent(container, [file]) { ReplacedFiles = replacedFiles });
         }
 
         public void RenameDirectory(IPackFileContainer pf, string currentNodeName, string newName)

@@ -26,7 +26,8 @@ namespace Shared.Core.PackFiles
         // Null when no loaded pack holds the file
         string? TryGetFullPath(PackFile file);
         IPackFileContainer? GetPackFileContainer(PackFile file);
-        void MoveFile(IPackFileContainer pf, PackFile file, string newFolderPath);
+        // Throws when the path is taken, unless replaceFile and what is there is a file: that one is then replaced
+        void MoveFile(IPackFileContainer pf, PackFile file, string newFolderPath, bool replaceFile = false);
         void RenameDirectory(IPackFileContainer pf, string currentNodeName, string newName);
         void RenameFile(IPackFileContainer pf, PackFile file, string newName);
         void SaveFile(PackFile file, byte[] data);

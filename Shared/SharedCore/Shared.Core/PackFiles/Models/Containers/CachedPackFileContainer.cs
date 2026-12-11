@@ -429,7 +429,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                     .ToList();
             }
 
-            return entries.Select(e => (e.RelativePath, ToPackFile(e))).ToList();
+            return ToPackFiles(entries);
         }
 
         public List<(string Path, PackFile File)> SearchFiles(string? textFilter, IReadOnlyList<string>? extensions)
@@ -454,7 +454,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 entries = query.OrderBy(f => f.RelativePath).ToList();
             }
 
-            return entries.Select(e => (e.RelativePath, ToPackFile(e))).ToList();
+            return ToPackFiles(entries);
         }
 
         public SortedDictionary<string, List<string>> GetAllFilesByFolder()
@@ -521,14 +521,41 @@ namespace Shared.Core.PackFiles.Models.Containers
         private PackFile ToPackFile(CachedFileEntity entry)
         {
             lock (_filesInUse)
-            {
-                if (FindInUse(entry.RelativePath) is { } inUse)
-                    return inUse;
+                return ToPackFileLocked(entry);
+        }
 
-                var file = CreatePackFile(entry);
-                _filesInUse[entry.RelativePath] = new WeakReference<PackFile>(file);
-                return file;
+        // One lock for the whole list: a search can return most of the game
+        private List<(string Path, PackFile File)> ToPackFiles(List<CachedFileEntity> entries)
+        {
+            lock (_filesInUse)
+                return entries.Select(e => (e.RelativePath, ToPackFileLocked(e))).ToList();
+        }
+
+        private PackFile ToPackFileLocked(CachedFileEntity entry)
+        {
+            if (FindInUse(entry.RelativePath) is { } inUse)
+                return inUse;
+
+            var file = CreatePackFile(entry);
+            _filesInUse[entry.RelativePath] = new WeakReference<PackFile>(file);
+            if (_filesInUse.Count > _pruneInUseAt)
+                PruneFilesNoLongerInUse();
+            return file;
+        }
+
+        // A search hands out a file for each result, and most are dropped soon after; without this every file the game
+        // ever returned would keep an entry. The limit doubles with what is still alive, so pruning stays rare.
+        private const int MinPruneInUseAt = 4096;
+        private int _pruneInUseAt = MinPruneInUseAt;
+
+        private void PruneFilesNoLongerInUse()
+        {
+            foreach (var (path, reference) in _filesInUse)
+            {
+                if (!reference.TryGetTarget(out _))
+                    _filesInUse.TryRemove(path, out _);
             }
+            _pruneInUseAt = Math.Max(MinPruneInUseAt, _filesInUse.Count * 2);
         }
 
         private PackFile CreatePackFile(CachedFileEntity entry)

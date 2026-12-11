@@ -1,4 +1,5 @@
 using Moq;
+using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
@@ -49,6 +50,8 @@ namespace Shared.CoreTest.PackFiles
                 .Callback((string p) => File.Delete(p));
             _fileSystemAccess.Setup(x => x.FileMove(It.IsAny<string>(), It.IsAny<string>()))
                 .Callback((string s, string d) => { Directory.CreateDirectory(Path.GetDirectoryName(d)!); File.Move(s, d); });
+            _fileSystemAccess.Setup(x => x.FileMoveReplacing(It.IsAny<string>(), It.IsAny<string>()))
+                .Callback((string s, string d) => File.Move(s, d, overwrite: true));
             _fileSystemAccess.Setup(x => x.DirectoryMove(It.IsAny<string>(), It.IsAny<string>()))
                 .Callback((string s, string d) => Directory.Move(s, d));
             _fileSystemAccess.Setup(x => x.DirectoryDelete(It.IsAny<string>(), It.IsAny<bool>()))
@@ -196,6 +199,66 @@ namespace Shared.CoreTest.PackFiles
             Assert.That(container.FindFile(@"data\file.txt"), Is.SameAs(file));
             _eventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFilesRemovedEvent>()), Times.Never);
             _eventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFolderRemovedEvent>()), Times.Never);
+        }
+
+        // A project with data\file.txt and other\file.txt
+        private SystemFolderContainer CreateContainerWithTwoFilesOfTheSameName()
+        {
+            var otherPath = Path.Combine(_tempDir, "other", "file.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(otherPath)!);
+            File.WriteAllText(otherPath, "other");
+            _fileSystemAccess.Setup(x => x.DirectoryGetFiles(_tempDir, "*.*", SearchOption.AllDirectories))
+                .Returns([Path.Combine(_tempDir, "data", "file.txt"), otherPath]);
+            var container = CreateContainer();
+            _pfs.AddContainer(container);
+            return container;
+        }
+
+        [Test]
+        public void MovingOverAFile_WhenToldTo_ReplacesIt()
+        {
+            var container = CreateContainerWithTwoFilesOfTheSameName();
+            var file = container.FindFile(@"data\file.txt")!;
+            var replaced = container.FindFile(@"other\file.txt")!;
+
+            _pfs.MoveFile(container, file, "other", replaceFile: true);
+
+            Assert.That(container.FindFile(@"other\file.txt"), Is.SameAs(file));
+            Assert.That(container.FindFile(@"data\file.txt"), Is.Null);
+            Assert.That(File.ReadAllText(Path.Combine(_tempDir, "other", "file.txt")), Is.EqualTo("hello"));
+            _eventHub.Verify(x => x.PublishGlobalEvent(It.Is<PackFileContainerFilesAddedEvent>(e => e.ReplacedFiles[replaced] == file)), Times.Once);
+        }
+
+        [Test]
+        public void MovingOverAFile_WhenTheMoveFails_KeepsBoth()
+        {
+            var container = CreateContainerWithTwoFilesOfTheSameName();
+            _fileSystemAccess.Setup(x => x.FileMoveReplacing(It.IsAny<string>(), It.IsAny<string>())).Throws(new IOException("locked"));
+            var file = container.FindFile(@"data\file.txt")!;
+            var target = container.FindFile(@"other\file.txt")!;
+
+            Assert.Throws<IOException>(() => _pfs.MoveFile(container, file, "other", replaceFile: true));
+
+            Assert.That(container.FindFile(@"data\file.txt"), Is.SameAs(file));
+            Assert.That(container.FindFile(@"other\file.txt"), Is.SameAs(target));
+            Assert.That(File.ReadAllText(Path.Combine(_tempDir, "other", "file.txt")), Is.EqualTo("other"));
+            _eventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFilesRemovedEvent>()), Times.Never);
+        }
+
+        [Test]
+        public void MovingOntoAFolderOfTheSameName_IsRefusedEvenWhenToldToReplace()
+        {
+            var inFolderPath = Path.Combine(_tempDir, "other", "file.txt", "inner.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(inFolderPath)!);
+            File.WriteAllText(inFolderPath, "inner");
+            _fileSystemAccess.Setup(x => x.DirectoryGetFiles(_tempDir, "*.*", SearchOption.AllDirectories))
+                .Returns([Path.Combine(_tempDir, "data", "file.txt"), inFolderPath]);
+            var container = CreateContainer();
+            _pfs.AddContainer(container);
+            var file = container.FindFile(@"data\file.txt")!;
+
+            Assert.Throws<PackPathTakenException>(() => _pfs.MoveFile(container, file, "other", replaceFile: true));
+            Assert.That(container.FindFile(@"data\file.txt"), Is.SameAs(file));
         }
     }
 }

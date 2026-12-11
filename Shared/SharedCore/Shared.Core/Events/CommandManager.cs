@@ -1,4 +1,4 @@
-﻿using System.Windows.Threading;
+﻿using System.Windows;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Services;
 
@@ -70,8 +70,15 @@ namespace Shared.Core.Events
             }
         }
 
-        // Viewport input runs commands while a frame is drawn, and a dialog there would let WPF start drawing another one
-        private void ShowError(Exception e) => Dispatcher.CurrentDispatcher.BeginInvoke(() => _standardDialogs.ShowExceptionWindow(e));
+        // Viewport input runs commands while a frame is drawn, and a dialog there would let WPF start drawing another one.
+        // Posted to the UI thread's dispatcher: a command run on another thread has one that never runs.
+        private void ShowError(Exception e)
+        {
+            if (Application.Current?.Dispatcher is { } dispatcher)
+                dispatcher.BeginInvoke(() => _standardDialogs.ShowExceptionWindow(e));
+            else
+                _standardDialogs.ShowExceptionWindow(e);
+        }
 
         public string GetUndoHint()
         {

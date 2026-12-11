@@ -22,6 +22,11 @@ namespace Shared.Core.Events
         void UnRegister(object owner);
     }
 
+    /// <summary>An event that asks its subscribers something before the publisher acts, as whether a pack may close.
+    /// A subscriber that throws one of these stops the publish and the exception reaches the publisher: an answer that
+    /// failed must not count as a yes.</summary>
+    public interface IQuestionEvent;
+
     /// <summary>The hubs a global event is passed on to. Whatever owns the scopes implements it.</summary>
     interface IScopedEventHubs
     {
@@ -91,6 +96,7 @@ namespace Shared.Core.Events
 
             // Each subscriber is isolated: one that throws must not stop delivery to the rest,
             // and must not surface from the publisher (PackFileService has already applied the change).
+            // A question is the exception: nothing has happened yet, and a failed answer must not let it go ahead.
             foreach (var subscriber in subscribers)
             {
                 try
@@ -98,7 +104,7 @@ namespace Shared.Core.Events
                     var action = (Action<T>)subscriber.Callback;
                     action(instance);
                 }
-                catch (Exception ex)
+                catch (Exception ex) when (instance is not IQuestionEvent)
                 {
                     _logger.Here().Error(ex, $"Subscriber {subscriber.Owner.GetType().Name} failed to handle {typeof(T).Name} on {_hubName}");
                 }

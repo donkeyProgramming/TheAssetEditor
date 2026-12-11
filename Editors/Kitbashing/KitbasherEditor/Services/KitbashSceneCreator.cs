@@ -56,11 +56,24 @@ namespace Editors.KitbasherEditor.Services
             _modelAssetResolver = modelAssetResolver ?? new ModelAssetResolver(packFileService);
         }
 
+        // The skeleton, editable model and reference group every Kitbash scene has. A tab opened from the Tools menu
+        // has no model yet, so it gets them before any file is loaded, and loading a model later reuses them.
+        public void EnsureSceneNodes()
+        {
+            if (_sceneManager.GetNodeByName<MainEditableNode>(SpecialNodes.EditableModel) == null)
+            {
+                var skeletonNode = _sceneManager.RootNode.AddObject(new SkeletonNode(null) { IsLockable = false });
+                _sceneManager.RootNode.AddObject(new MainEditableNode(SpecialNodes.EditableModel, skeletonNode, _packFileService));
+            }
+
+            if (_sceneManager.GetNodeByName<GroupNode>(SpecialNodes.ReferenceMeshs) == null)
+                _sceneManager.RootNode.AddObject(new GroupNode(SpecialNodes.ReferenceMeshs) { IsEditable = false, IsLockable = false });
+        }
+
         public void CreateFromPackFile(PackFile file)
         {
-            var skeletonNode = _sceneManager.RootNode.AddObject(new SkeletonNode(null) { IsLockable = false });
-            var mainNode = _sceneManager.RootNode.AddObject(new MainEditableNode(SpecialNodes.EditableModel, skeletonNode, _packFileService));
-            _ = _sceneManager.RootNode.AddObject(new GroupNode(SpecialNodes.ReferenceMeshs) { IsEditable = false, IsLockable = false });
+            EnsureSceneNodes();
+            var mainNode = _sceneManager.GetNodeByName<MainEditableNode>(SpecialNodes.EditableModel);
 
             // Load the opened model
             var modelFullPath = _packFileService.GetFullPath(file);
@@ -145,9 +158,12 @@ namespace Editors.KitbasherEditor.Services
         {
             _logger.Here().Information($"Loading reference model - {_packFileService.GetFullPath(file)}");
             var result = LoadModel(file, _settingsService.CurrentSettings.OnlyLoadLod0ForReferenceMeshes);
+            if (result == null)
+                return;
 
+            EnsureSceneNodes();
             var referenceMeshNode = _sceneManager.GetNodeByName<GroupNode>(SpecialNodes.ReferenceMeshs);
-            referenceMeshNode.AddObject(result!);
+            referenceMeshNode.AddObject(result);
         }
 
         SceneNode? LoadModel(PackFile file, bool onlyLoadRootNode)
