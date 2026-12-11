@@ -46,7 +46,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             IEventHub? eventHub, 
             IWindowsKeyboard windowKeyboard,
             bool showCaFiles, bool showFoldersOnly,
-            IStandardDialogs? standardDialogs = null)
+            IMessageDialogs? messageDialogs = null)
         {
             _packFileService = packFileService;
             _eventHub = eventHub;
@@ -69,7 +69,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             _eventHub?.Register<PackFileContainerSavedEvent>(this, OnPackFileContainerSavedEvent);
             _eventHub?.Register<PackFileContainerReloadedEvent>(this, OnPackFileContainerReloadedEvent);
 
-            Filter = new SearchFilter(Files, standardDialogs)
+            Filter = new SearchFilter(Files, messageDialogs)
             {
                 ShowFoldersOnly = showFoldersOnly
             };
