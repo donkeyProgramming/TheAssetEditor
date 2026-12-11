@@ -26,6 +26,8 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
         private readonly PackFileContextMenuComposer _contextMenuComposer;
         private readonly ContextMenuType _contextMenuType;
         private readonly DoubleClickCommand _doubleClickCommand;
+        private readonly IMessageDialogs? _messageDialogs;
+        private readonly LocalizationManager? _localization;
 
         public event FileSelectedDelegate FileOpen;
         public event NodeSelectedDelegate NodeSelected;
@@ -46,8 +48,11 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             IEventHub? eventHub, 
             IWindowsKeyboard windowKeyboard,
             bool showCaFiles, bool showFoldersOnly,
-            IMessageDialogs? messageDialogs = null)
+            IMessageDialogs? messageDialogs = null,
+            LocalizationManager? localization = null)
         {
+            _messageDialogs = messageDialogs;
+            _localization = localization;
             _packFileService = packFileService;
             _eventHub = eventHub;
             _applicationSettingsService = applicationSettingsService;
@@ -330,7 +335,8 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
 
         public bool AllowDrop(TreeNode node, TreeNode? targetNode = null) => DropHandler.AllowDrop(node, targetNode, _packFileService);
 
-        public bool Drop(TreeNode node, TreeNode? targeNode) => DropHandler.Drop(node, targeNode, _packFileService);
+        public bool Drop(TreeNode node, TreeNode? targeNode) => DropHandler.Drop(node, targeNode, _packFileService,
+            (container, path) => _messageDialogs != null && _localization != null && ReplaceFilesQuestion.MayReplace(container, [path], _messageDialogs, _localization));
 
         private RootTreeNode GetRootNode(IPackFileContainer container)
         {

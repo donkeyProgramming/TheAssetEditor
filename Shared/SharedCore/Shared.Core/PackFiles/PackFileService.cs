@@ -1,5 +1,6 @@
 ﻿using Shared.Core.Events;
 using Shared.Core.Games;
+using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
@@ -294,6 +295,11 @@ namespace Shared.Core.PackFiles
             var container = RequireWritable(pf, "move files inside");
 
             var oldPath = container.GetFullPath(file) ?? throw new Exception($"Can't move '{file.Name}': it is not in '{DescribeContainer(container)}'");
+            var newPath = JoinPath(newFolderPath, file.Name);
+            if (IsSamePath(oldPath, newPath))
+                return;
+            RequireFree(container, newPath);
+
             container.MoveFile(file, newFolderPath);
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, [file], [oldPath], FileRemovalReason.Moved));
             _logger.Here().Information($"Moved file '{oldPath}' to '{newFolderPath}' in '{DescribeContainer(container)}'");
@@ -306,6 +312,11 @@ namespace Shared.Core.PackFiles
 
             if (string.IsNullOrWhiteSpace(newName))
                 throw new Exception("Name can not be empty");
+
+            var requestedPath = JoinPath(Path.GetDirectoryName(currentNodeName), newName);
+            if (IsSamePath(currentNodeName, requestedPath))
+                return;
+            RequireFree(container, requestedPath);
 
             var newNodePath = container.RenameDirectory(currentNodeName, newName);
             _logger.Here().Information($"Renamed directory '{currentNodeName}' to '{newNodePath}' in '{DescribeContainer(container)}'");
@@ -320,12 +331,36 @@ namespace Shared.Core.PackFiles
                 throw new Exception("Name can not be empty");
 
             var previousPath = container.GetFullPath(file) ?? file.Name;
+            var requestedPath = JoinPath(Path.GetDirectoryName(previousPath), newName);
+            if (IsSamePath(previousPath, requestedPath) == false)
+                RequireFree(container, requestedPath);
+
             container.RenameFile(file, newName);
             var newPath = DescribeFile(container, file);
             _logger.Here().Information($"Renamed file '{previousPath}' to '{newPath}' in '{DescribeContainer(container)}'");
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerFileRenamedEvent(container, file, previousPath, newPath));
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesUpdatedEvent(container, [file]));
         }
+
+        public bool IsPathTaken(IPackFileContainer pf, string path)
+        {
+            var normalizedPath = PathNormalization.NormalizeFileName(path);
+            return pf.ContainsFile(normalizedPath) || pf.GetAllFiles().Keys.Any(x => x.StartsWith(normalizedPath + '\\', StringComparison.OrdinalIgnoreCase));
+        }
+
+        private void RequireFree(IPackFileContainer container, string path)
+        {
+            if (IsPathTaken(container, path))
+                throw new PackPathTakenException(path);
+        }
+
+        private static string JoinPath(string? folder, string name)
+        {
+            var directory = PathNormalization.NormalizeDirectoryPath(folder);
+            return directory.Length == 0 ? name.Trim() : directory + '\\' + name.Trim();
+        }
+
+        private static bool IsSamePath(string a, string b) => PathNormalization.NormalizeFileName(a) == PathNormalization.NormalizeFileName(b);
 
         public void SaveFile(PackFile file, byte[] data)
         {

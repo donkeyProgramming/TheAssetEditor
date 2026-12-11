@@ -87,10 +87,35 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 
             // Assert
             Assert.That(dirNode.Name, Is.EqualTo("renamed_folder"));
+            Assert.That(dirNode.UnsavedChanged, Is.True);
+            Assert.That(root.UnsavedChanges.HasChanges, Is.True);
             var file0 = container.FindFile("renamed_folder\\file0.txt");
             var file1 = container.FindFile("renamed_folder\\file1.txt");
             Assert.That(file0, Is.Not.Null);
             Assert.That(file1, Is.Not.Null);
+        }
+
+        [TestCase("folder\\a.txt", "b.txt")]
+        [TestCase("folder", "other")]
+        [TestCase("folder", "file.txt")]
+        public void ANameThatIsTaken_IsRefused(string path, string newName)
+        {
+            string[] files = ["folder\\a.txt", "folder\\b.txt", "other\\c.txt", "file.txt"];
+            var container = AddPackFiles(false, "modfile", "c:\\mymod.pack", files);
+            var before = files.ToDictionary(x => x, container.FindFile);
+            var node = TreeNodeHelper.FindNode(PackFileBrowser(), container, path);
+            var oldName = node.Name;
+            var dialogs = new Mock<IStandardDialogs>();
+            dialogs.Setup(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>())).Returns(new TextInputDialogResult(true, newName));
+
+            var command = new RenameNodeCommand(_packFileService, dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
+            command.Configure(node);
+            command.Execute();
+
+            dialogs.Verify(x => x.ShowDialogBox("PackFileTree.NameTaken", It.IsAny<string>()), Times.Once);
+            Assert.That(node.Name, Is.EqualTo(oldName));
+            foreach (var file in files)
+                Assert.That(container.FindFile(file), Is.SameAs(before[file]), file);
         }
     }
 }

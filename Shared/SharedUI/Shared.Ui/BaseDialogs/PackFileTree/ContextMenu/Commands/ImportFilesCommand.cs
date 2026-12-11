@@ -40,6 +40,10 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
                 var parentPath = _node.GetFullPath();
                 var files = dialogResult.FilePaths;
                 _logger.Here().Information($"Importing {files.Count} file(s) into '{CommandLoggingHelper.DescribeNode(_node)}'");
+                var targetPaths = files.Select(x => string.IsNullOrEmpty(parentPath) ? Path.GetFileName(x) : $"{parentPath}\\{Path.GetFileName(x)}");
+                if (ReplaceFilesQuestion.MayReplace(container, targetPaths, standardDialogs, localization) == false)
+                    return;
+
                 foreach (var file in files)
                 {
                     var fileName = Path.GetFileName(file);

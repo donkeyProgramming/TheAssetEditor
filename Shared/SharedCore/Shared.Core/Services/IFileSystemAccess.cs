@@ -12,6 +12,7 @@ namespace Shared.Core.Services
         bool FileExists(string path);
 
         void FileDelete(string path);
+        // Throws when there is already a file there
         void FileMove(string sourceFileName, string destFileName);
 
         bool DirectoryExists(string path);

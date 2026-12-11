@@ -49,11 +49,10 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
                 fileName = item.Name.Substring(0, index);
                 extension = item.Name.Substring(index);
             }
-            var newName = fileName + "_copy" + extension;
-            ReadAndSave(newName, item);
+            ReadAndSave(fileName + "_copy", extension, item);
         }
 
-        private void ReadAndSave(string newName, PackFile item)
+        private void ReadAndSave(string newNameStart, string extension, PackFile item)
         {
             var editablePack = packFileService.GetEditablePack();
             if (editablePack == null)
@@ -64,10 +63,17 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             }
 
             var bytes = item.DataSource.ReadData();
-            var packFile = new PackFile(newName, new MemorySource(bytes));
             var parentPath = packFileService.GetFullPath(item);
             var path = Path.GetDirectoryName(parentPath);
-            var duplicatePath = string.IsNullOrWhiteSpace(path) ? newName : $"{path}\\{newName}";
+
+            // The first free name: _copy, _copy2, _copy3 ...
+            var newName = newNameStart + extension;
+            for (var i = 2; packFileService.IsPathTaken(editablePack, PathOf(newName)); i++)
+                newName = newNameStart + i + extension;
+            string PathOf(string name) => string.IsNullOrWhiteSpace(path) ? name : $"{path}\\{name}";
+
+            var duplicatePath = PathOf(newName);
+            var packFile = new PackFile(newName, new MemorySource(bytes));
 
             var fileEntry = new NewPackFileEntry(path, packFile);
             packFileService.AddFilesToPack(editablePack, [fileEntry]);

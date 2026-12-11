@@ -88,7 +88,9 @@ namespace AssetEditor.ViewModels
 
         [RelayCommand] private void Closing()
         {
-            var hasUnsavedPackFiles = FileTree.Files.Any(node => node.UnsavedChanges.HasChanges);
+            // The packs themselves, and the tree's marks: a project's are for what its .pack doesn't have yet
+            var hasUnsavedPackFiles = _packFileService.GetAllPackfileContainers().Any(x => !x.IsReadOnly && _packFileService.HasUnsavedChanges(x))
+                || FileTree.Files.Any(node => node.UnsavedChanges.HasChanges);
             if (!hasUnsavedPackFiles && !EditorManager.HasUnsavedChanges())
             {
                 IsClosingWithoutPrompt = true;

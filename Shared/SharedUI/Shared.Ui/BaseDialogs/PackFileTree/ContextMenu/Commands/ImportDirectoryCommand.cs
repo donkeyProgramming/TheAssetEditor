@@ -69,6 +69,9 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
                     filesAdded.Add(new NewPackFileEntry(packDirectoryPath, file));
                 }
 
+                if (ReplaceFilesQuestion.MayReplace(container, filesAdded.Select(x => $"{x.DirectoyPath}\\{x.PackFile.Name}"), standardDialogs, localization) == false)
+                    return;
+
                 packFileService.AddFilesToPack(container, filesAdded);
                 _logger.Here().Information($"Imported {filesAdded.Count} file(s) from '{folderPath}' into '{CommandLoggingHelper.DescribeNode(_node)}'");
             }

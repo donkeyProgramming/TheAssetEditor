@@ -11,6 +11,9 @@ namespace Shared.Core.PackFiles
         void AddFilesToPack(IPackFileContainer container, List<NewPackFileEntry> newFiles);
         void CopyFileFromOtherPackFile(IPackFileContainer source, string path, IPackFileContainer target);
         IPackFileContainer CreateNewPackFileContainer(string name, PackFileVersion packFileVersion, PackFileCAType type, bool setEditablePack = false);
+        /// <summary>Whether the pack has a file or a folder at the path. Renaming and moving to such a path throws
+        /// <see cref="ErrorHandling.PackPathTakenException"/>; adding a file there replaces the one it has.</summary>
+        bool IsPathTaken(IPackFileContainer pf, string path);
         void DeleteFile(IPackFileContainer pf, PackFile file);
         void DeleteFolder(IPackFileContainer pf, string folder);
         PackFile? FindFile(string path, IPackFileContainer? container = null);

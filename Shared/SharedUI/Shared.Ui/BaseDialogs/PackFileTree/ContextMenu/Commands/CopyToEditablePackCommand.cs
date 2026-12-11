@@ -40,9 +40,12 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             if (container == null)
                 return;
 
+            var files = _node.GetAllChildFileNodes();
+            if (ReplaceFilesQuestion.MayReplace(editablePack, files.Select(x => x.GetFullPath()), standardDialogs, localization) == false)
+                return;
+
             using (standardDialogs.ShowWaitCursor())
             {
-                var files = _node.GetAllChildFileNodes();
                 _logger.Here().Information($"Copying {files.Count} file(s) from '{CommandLoggingHelper.DescribeNode(_node)}' to editable pack '{CommandLoggingHelper.DescribePack(editablePack)}'");
                 foreach (var file in files)
                     packFileService.CopyFileFromOtherPackFile(container, file.GetFullPath(), editablePack);

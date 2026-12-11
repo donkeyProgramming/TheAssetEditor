@@ -1,6 +1,7 @@
 ﻿using Serilog;
 using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
@@ -28,6 +29,23 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             _node = node;
         }
 
+        // The tree also has empty folders, which the pack doesn't know about
+        private bool IsNameTaken(IPackFileContainer container, string newName)
+        {
+            if (string.Equals(newName, _node.Name, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            var folder = _node.Parent?.GetFullPath();
+            var isTaken = _node.Parent?.Children.Any(x => x != _node && string.Equals(x.Name, newName, StringComparison.OrdinalIgnoreCase)) == true
+                || packFileService.IsPathTaken(container, string.IsNullOrEmpty(folder) ? newName : $"{folder}\\{newName}");
+            if (isTaken)
+            {
+                _logger.Here().Information($"Rename of '{CommandLoggingHelper.DescribeNode(_node)}' to '{newName}' refused: the name is taken");
+                standardDialogs.ShowDialogBox(string.Format(localization.Get("PackFileTree.NameTaken"), newName), localization.Get("Dialog.ErrorTitle"));
+            }
+            return isTaken;
+        }
+
         public void Execute()
         {
             var container = NodePack.FindEditable(_node, standardDialogs, localization, _logger);
@@ -41,8 +59,11 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
                 var newFolderName = inputResult.Result ? inputResult.Text.ToLower().Trim() : string.Empty;
                 if (newFolderName.Any())
                 {
+                    if (IsNameTaken(container, newFolderName))
+                        return;
+
+                    // The tree names the node when it hears of the rename
                     _logger.Here().Information($"Renaming directory '{currentPath}' to '{newFolderName}'");
-                    _node.Name = newFolderName;
                     packFileService.RenameDirectory(container, currentPath, newFolderName);
                 }
                 else
@@ -59,7 +80,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
                 if (newFileName.Any())
                 {
                     var packFile = TreeNodeHelper.GetPackFile(_node);
-                    if (packFile == null)
+                    if (packFile == null || IsNameTaken(container, newFileName))
                         return;
 
                     _logger.Here().Information($"Renaming file '{currentPath}' to '{newFileName}'");

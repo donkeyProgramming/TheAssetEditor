@@ -1,4 +1,5 @@
-﻿using Shared.Core.Games;
+using Shared.Core.PackFiles.ErrorHandling;
+using Shared.Core.Games;
 using Shared.CoreTest.PackFiles.Models.Containers;
 using Shared.TestUtility;
 using Moq;
@@ -701,6 +702,25 @@ namespace Shared.CoreTest.PackFiles
             Assert.That(file.DataSource.ReadData(), Is.EqualTo(new byte[] { 4, 5, 6 }));
             eventHub.Verify(m => m.PublishGlobalEvent(It.IsAny<PackFileContainerFilesUpdatedEvent>()), Times.Once);
             eventHub.Verify(m => m.PublishGlobalEvent(It.IsAny<PackFileSavedEvent>()), Times.Once);
+        }
+
+        [Test]
+        public void RenamingOrMovingOntoATakenPath_ThrowsAndChangesNothing()
+        {
+            var pfs = CreateServiceWithCaPack();
+            var container = PackFileContainer.CreatePackFile("Custom", "path");
+            string[] paths = ["a\\1.txt", "a\\2.txt", "b\\1.txt", "root.txt"];
+            foreach (var path in paths)
+                container.AddOrUpdateFile(path, new PackFile(Path.GetFileName(path), new MemorySource([1])));
+            pfs.AddContainer(container, true);
+            var before = paths.Select(container.FindFile).ToList();
+
+            Assert.Throws<PackPathTakenException>(() => pfs.RenameFile(container, container.FindFile("a\\1.txt")!, "2.txt"));
+            Assert.Throws<PackPathTakenException>(() => pfs.RenameFile(container, container.FindFile("root.txt")!, "a"));
+            Assert.Throws<PackPathTakenException>(() => pfs.MoveFile(container, container.FindFile("a\\1.txt")!, "b"));
+            Assert.Throws<PackPathTakenException>(() => pfs.RenameDirectory(container, "a", "b"));
+
+            Assert.That(paths.Select(container.FindFile), Is.EqualTo(before));
         }
     }
 }

@@ -30,7 +30,8 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.Utility
             return true;
         }
 
-        public static bool Drop(TreeNode node, TreeNode? targetNode, IPackFileService packFileService)
+        /// <param name="mayReplace">Asked when the folder already has a file of that name; false leaves both where they are</param>
+        public static bool Drop(TreeNode node, TreeNode? targetNode, IPackFileService packFileService, Func<IPackFileContainer, string, bool> mayReplace)
         {
             if (targetNode == null)
                 return false;
@@ -48,8 +49,15 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.Utility
             var newFullPath = string.IsNullOrWhiteSpace(dropPath)
                 ? draggedFile.Name
                 : dropPath + "\\" + draggedFile.Name;
-            if (newFullPath == packFileService.GetFullPath(draggedFile, container))
+            if (string.Equals(newFullPath, packFileService.GetFullPath(draggedFile, container), StringComparison.OrdinalIgnoreCase))
                 return false;
+
+            if (container.FindFile(newFullPath) is { } existing)
+            {
+                if (mayReplace(container, newFullPath) == false)
+                    return false;
+                packFileService.DeleteFile(container, existing);
+            }
 
             packFileService.MoveFile(container, draggedFile, dropPath);
 

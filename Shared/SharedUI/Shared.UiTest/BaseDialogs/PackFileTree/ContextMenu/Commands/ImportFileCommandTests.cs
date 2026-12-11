@@ -86,5 +86,24 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var importedFile = container.FindFile("file.txt");
             Assert.That(importedFile, Is.Not.Null);
         }
+
+        [TestCase(ShowMessageBoxResult.Cancel, "content")]
+        [TestCase(ShowMessageBoxResult.OK, "new")]
+        public void AFileThePackAlreadyHas_IsReplacedOnlyWhenTheUserAgrees(ShowMessageBoxResult answer, string expected)
+        {
+            var container = AddPackFiles(false, "modfile", "c:\\mymod.pack", ["folder\\file.txt"]);
+            var node = TreeNodeHelper.FindNode(PackFileBrowser(), container, "folder");
+            var dialogs = new Mock<IStandardDialogs>();
+            dialogs.Setup(x => x.ShowSystemOpenFileDialog(It.IsAny<bool>(), It.IsAny<string>())).Returns(new SystemOpenFileDialogResult(true, ["c:\\temp\\file.txt"]));
+            dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(answer);
+            var fileSystem = new Mock<IFileSystemAccess>();
+            fileSystem.Setup(x => x.FileReadAllBytes(It.IsAny<string>())).Returns("new"u8.ToArray());
+
+            var command = new ImportFileCommand(_packFileService, dialogs.Object, fileSystem.Object, new LocalizationManager(), MockScopedLogger.Create());
+            command.Configure(node);
+            command.Execute();
+
+            Assert.That(System.Text.Encoding.UTF8.GetString(container.FindFile("folder\\file.txt")!.DataSource.ReadData()), Is.EqualTo(expected));
+        }
     }
 }

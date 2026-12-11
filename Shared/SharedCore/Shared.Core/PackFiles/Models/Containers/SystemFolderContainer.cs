@@ -327,8 +327,12 @@ namespace Shared.Core.PackFiles.Models.Containers
             var oldAbsolutePath = Path.Combine(SystemFilePath!, oldNodePath);
             var newAbsolutePath = Path.Combine(SystemFilePath!, newNodePath);
 
+            // A folder just created in the file tree is only on disk once it has a file
             using (SuppressWatcher())
-                _fileSystemAccess.DirectoryMove(oldAbsolutePath, newAbsolutePath);
+            {
+                if (_fileSystemAccess.DirectoryExists(oldAbsolutePath))
+                    _fileSystemAccess.DirectoryMove(oldAbsolutePath, newAbsolutePath);
+            }
 
             var oldPathPrefix = oldNodePath + "\\";
             var filesToUpdate = _fileList
