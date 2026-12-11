@@ -1,5 +1,4 @@
-﻿using System.Windows.Forms;
-using Editors.KeyframeEditor;
+﻿using Editors.KeyframeEditor;
 using Editors.KeyframeEditor.Commands;
 
 namespace AnimationEditor.AnimationKeyframeEditor
@@ -49,15 +48,12 @@ namespace AnimationEditor.AnimationKeyframeEditor
             
             if(noKeyframeSelected)
             {
-                MessageBox.Show("keyframe A and B must be selected to use this tool", "error", MessageBoxButtons.OK, MessageBoxIcon.Stop);
+                _parent.ShowMessage("AnimationKeyframeEditor.Dialog.SelectKeyframes");
                 return false;
             }
 
-            if (_parent.Rider.AnimationClip == null)
-            {
-                MessageBox.Show("animation not loaded!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!_parent.CheckAnimationLoaded())
                 return false;
-            }
 
 
             return true;
@@ -67,10 +63,9 @@ namespace AnimationEditor.AnimationKeyframeEditor
         {
             if (_parent.InterpolationOnlyOnSelectedBones)
             {
-                if (_parent.GetSelectedBones() == null || _parent.GetSelectedBones().Count == 0)
+                if (!_parent.CheckBonesSelected())
                 {
                     _parent.InterpolationOnlyOnSelectedBones = false;
-                    MessageBox.Show("no bones were selected!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return false;
                 }
             }
@@ -141,22 +136,16 @@ namespace AnimationEditor.AnimationKeyframeEditor
 
         public void SelectFrameA(int frameNrA)
         {
-            if (_parent.Rider.AnimationClip == null)
-            {
-                MessageBox.Show("animation not loaded!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!_parent.CheckAnimationLoaded())
                 return;
-            }
 
             _keyframeNrA = frameNrA;
         }
 
         public void SelectFrameB(int frameNrB)
         {
-            if (_parent.Rider.AnimationClip == null)
-            {
-                MessageBox.Show("animation not loaded!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!_parent.CheckAnimationLoaded())
                 return;
-            }
 
             _keyframeNrB = frameNrB;
         }        

@@ -1,5 +1,4 @@
-﻿using System.Windows.Forms;
-using Editors.KeyframeEditor;
+﻿using Editors.KeyframeEditor;
 using Editors.KeyframeEditor.Commands;
 
 namespace AnimationEditor.AnimationKeyframeEditor
@@ -15,11 +14,8 @@ namespace AnimationEditor.AnimationKeyframeEditor
 
         public void CopyCurrentPose()
         {
-            if (_parent.Rider.AnimationClip == null)
-            {
-                MessageBox.Show("animation not loaded!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!_parent.CheckAnimationLoaded())
                 return;
-            }
 
             _parent.Pause();
             _frameNrToCopy = _parent.Rider.Player.CurrentFrame;
@@ -32,11 +28,8 @@ namespace AnimationEditor.AnimationKeyframeEditor
         public void PasteIntoCurrentFrame()
         {
             var currentFrame = _parent.Rider.Player.CurrentFrame;
-            if (_parent.Rider.AnimationClip == null)
-            {
-                MessageBox.Show("animation not loaded!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!_parent.CheckAnimationLoaded())
                 return;
-            }
 
             _parent.Pause();
             _parent.CommandFactory.CreateWithBuilder<PasteWholeTransformBoneCommand>().Configure(x => x.Configure(
@@ -54,17 +47,11 @@ namespace AnimationEditor.AnimationKeyframeEditor
         public void PasteIntoSelectedCurrentNode()
         {
             var currentFrame = _parent.Rider.Player.CurrentFrame;
-            if (_parent.Rider.AnimationClip == null)
-            {
-                MessageBox.Show("animation not loaded!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!_parent.CheckAnimationLoaded())
                 return;
-            }
 
-            if (_parent.GetSelectedBones() == null || _parent.GetSelectedBones().Count == 0)
-            {
-                MessageBox.Show("no bones were selected", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!_parent.CheckBonesSelected())
                 return;
-            }
 
 
             _parent.Pause();
@@ -82,15 +69,12 @@ namespace AnimationEditor.AnimationKeyframeEditor
         public void PastePreviousEditedNodesIntoCurrentPose()
         {
             var currentFrame = _parent.Rider.Player.CurrentFrame;
-            if (_parent.Rider.AnimationClip == null)
-            {
-                MessageBox.Show("animation not loaded!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!_parent.CheckAnimationLoaded())
                 return;
-            }
 
             if (_parent.GetModifiedBones()  == null || _parent.GetModifiedBones().Count == 0)
             {
-                MessageBox.Show("no bones were modified", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _parent.ShowMessage("AnimationKeyframeEditor.Dialog.NoBonesModified");
                 return;
             }
 
