@@ -29,6 +29,8 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             File.WriteAllText(seedPath, "seed");
 
             _fileSystemAccess = new Mock<IFileSystemAccess>();
+            _fileSystemAccess.Setup(x => x.DirectoryGetFiles(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<SearchOption>()))
+                .Returns((string p, string pattern, SearchOption o) => Directory.GetFiles(p, pattern, o));
             _fileSystemAccess.Setup(x => x.DirectoryExists(_tempDir)).Returns(true);
             _fileSystemAccess.Setup(x => x.DirectoryGetFiles(_tempDir, "*.*", SearchOption.AllDirectories))
                 .Returns([seedPath]);

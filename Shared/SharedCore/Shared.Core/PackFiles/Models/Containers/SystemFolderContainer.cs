@@ -23,7 +23,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         private readonly List<FileSystemEventArgs> _pendingEvents = new();
         private Timer? _debounceTimer;
         private bool _rescanNeeded; // guarded by _pendingEvents
-        // The packs this project was written to, and their temp files. One inside the project folder is AE's own write, not
+        // The pack this project was last written to, and its temp file. One inside the project folder is AE's own write, not
         // a change to the project.
         private readonly HashSet<string> _outputPaths = new(StringComparer.OrdinalIgnoreCase);
         private bool _disposed = false;
@@ -425,7 +425,9 @@ namespace Shared.Core.PackFiles.Models.Containers
                 transientContainer.AddOrUpdateFile(relativePath, memFile);
             }
 
-            // The new sources would only re-point the throwaway in-memory copies, so they are dropped
+            // The new sources would only re-point the throwaway in-memory copies, so they are dropped.
+            // Only the current output is AE's own: a pack left at an old output path is a project file like any other.
+            _outputPaths.Clear();
             _outputPaths.Add(outputFullPath);
             _outputPaths.Add(tempFullPath);
             SaveUtility.WriteThroughTempFile(path,
@@ -585,7 +587,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 var onDisk = _fileSystemAccess.DirectoryGetFiles(SystemFilePath!, "*.*", SearchOption.AllDirectories);
                 foreach (var path in onDisk)
                     HandleExternalCreated(path, addedFiles, changedFiles);
-                keysToRemove.AddRange(_fileList.Keys.Where(x => !File.Exists(Path.Combine(SystemFilePath!, x))));
+                keysToRemove.AddRange(_fileList.Keys.Where(x => !_fileSystemAccess.FileExists(Path.Combine(SystemFilePath!, x))));
             }
             catch (Exception ex)
             {
@@ -612,11 +614,11 @@ namespace Shared.Core.PackFiles.Models.Containers
                 return;
 
             // If this is a directory, scan and add all files within it
-            if (Directory.Exists(absolutePath) && !File.Exists(absolutePath))
+            if (_fileSystemAccess.DirectoryExists(absolutePath) && !_fileSystemAccess.FileExists(absolutePath))
             {
                 try
                 {
-                    var filesInDir = Directory.GetFiles(absolutePath, "*.*", SearchOption.AllDirectories);
+                    var filesInDir = _fileSystemAccess.DirectoryGetFiles(absolutePath, "*.*", SearchOption.AllDirectories);
                     foreach (var filePath in filesInDir)
                     {
                         HandleExternalCreated(filePath, addedFiles, changedFiles);
@@ -643,7 +645,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             }
 
             // Created and gone again within the batch, like the temp file a program saves through
-            if (!File.Exists(absolutePath))
+            if (!_fileSystemAccess.FileExists(absolutePath))
                 return;
 
             try
@@ -685,7 +687,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         {
             try
             {
-                if (!File.Exists(absolutePath))
+                if (!_fileSystemAccess.FileExists(absolutePath))
                     return;
                 if (file.DataSource is FileSystemSource source && source.MatchesFileOnDisk(absolutePath))
                     return;
@@ -712,7 +714,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             // reset delete a file and create it again, so both events usually land in one batch. Keep it.
             if (_fileList.ContainsKey(normalizedPath))
             {
-                if (!File.Exists(absolutePath))
+                if (!_fileSystemAccess.FileExists(absolutePath))
                     keysToRemove.Add(normalizedPath);
                 return;
             }
@@ -721,7 +723,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             var folderPrefix = normalizedPath + "\\";
             var matchingKeys = _fileList.Keys
                 .Where(k => k.StartsWith(folderPrefix, StringComparison.InvariantCultureIgnoreCase))
-                .Where(k => !File.Exists(Path.Combine(SystemFilePath!, k)))
+                .Where(k => !_fileSystemAccess.FileExists(Path.Combine(SystemFilePath!, k)))
                 .ToList();
 
             keysToRemove.AddRange(matchingKeys);
