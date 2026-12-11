@@ -33,9 +33,9 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
         private readonly string _templateName;
         private string _templateBuffer;
         
-        public WsMaterialTemplateEditor(CapabilityMaterial material, Game gameType)
+        public WsMaterialTemplateEditor(CapabilityMaterial material, Game game)
         {
-            GameHint = gameType;
+            GameHint = game;
 
             var template = s_materialToTemplateMap.FirstOrDefault(x=> x.Game == GameHint && x.MaterialType == material.Type);
             if (template == null)

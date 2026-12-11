@@ -28,17 +28,17 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
             var _ = _pfs.CreateNewPackFileContainer("output", PackFileCAType.MOD, true);
         }
 
-        CapabilityMaterialFactory GetMaterialFactory(Game gameTypeEnum)
+        CapabilityMaterialFactory GetMaterialFactory(Game game)
         {
-            var appSettings = new ApplicationSettingsService(gameTypeEnum);
+            var appSettings = new ApplicationSettingsService(game);
             return new CapabilityMaterialFactory(appSettings, null);
         }
 
-        MaterialToWsMaterialSerializer CreateWsMaterialSerializer(Game gameTypeEnum)
+        MaterialToWsMaterialSerializer CreateWsMaterialSerializer(Game game)
         {
             var saveHelper = new FileSaveService(_pfs, null, MockScopedLogger.Create());
             var materialRepo = new WsMaterialRepository(_pfs);
-            return new MaterialToWsMaterialSerializer(saveHelper, materialRepo, gameTypeEnum);
+            return new MaterialToWsMaterialSerializer(saveHelper, materialRepo, game);
         }
 
         WsModelMaterialFile GetWsModelFile()
@@ -97,14 +97,14 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
         [Test]
         [TestCase(Game.Troy)]
         [TestCase(Game.Warhammer2)]
-        public void GenerateWsMaterial(Game gameType)
+        public void GenerateWsMaterial(Game game)
         {
             // Arrange
             var wsMaterial = GetWsModelFile();
 
             // Act
-            var material = GetMaterialFactory(gameType).Create(null, wsMaterial);
-            var serializer = CreateWsMaterialSerializer(gameType);
+            var material = GetMaterialFactory(game).Create(null, wsMaterial);
+            var serializer = CreateWsMaterialSerializer(game);
             var wsMaterialPath = serializer.ProsessMaterial("custompath/materials", "mymesh", UiVertexFormat.Cinematic, material);
             var packfile = _pfs.FindFile(wsMaterialPath);
             var generatedMaterial = new WsModelMaterialFile(packfile);
@@ -124,14 +124,14 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
         }
         [Test]
         [TestCase(Game.Pharaoh)]
-        public void GenerateWsMaterialPharaoh(Game gameType)
+        public void GenerateWsMaterialPharaoh(Game game)
         {
             //Arrange
             var wsMaterial = GetWsModelFile();
 
             //Act
-            var material = GetMaterialFactory(gameType).Create(null, wsMaterial);
-            var serializer = CreateWsMaterialSerializer(gameType);
+            var material = GetMaterialFactory(game).Create(null, wsMaterial);
+            var serializer = CreateWsMaterialSerializer(game);
             var wsMaterialPath = serializer.ProsessMaterial("custompath/materials", "mymesh", UiVertexFormat.Cinematic, material);
             var packfile = _pfs.FindFile(wsMaterialPath);
             var generatedMaterial = new WsModelMaterialFile(packfile);

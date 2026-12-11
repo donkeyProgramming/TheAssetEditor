@@ -136,7 +136,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
 
                 if (itText.Texture == null) continue;
 
-                var gameType = settings.SelectedGame;                
+                var game = settings.SelectedGame;
                 
                 var texturePackFolder = GetTexturePackFolder(settings, source.ModelName, postFixString);
                 var shouldConvert = textureType switch
@@ -150,7 +150,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
                 var ddsPackFile = PngToDdsImporter.Import(
                     imageStream,
                     textureType,
-                    gameType,
+                    game,
                     Path.GetFileName(texturePackFolder),
                     shouldConvert,
                     textureType == TextureType.BaseColour ? alphaThreshold : 0.5f);
@@ -162,7 +162,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
                     textureType,
                     texturePackFolder,
                     ddsPackFile,
-                    gameType,
+                    game,
                     shouldConvert,
                     textureType == TextureType.BaseColour ? alphaThreshold : 0.5f);
                 assignedTextureTypes.Add(textureType);
@@ -267,14 +267,14 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
             TextureType textureType,
             string texturePath,
             PackFile ddsPackFile,
-            Game gameType,
+            Game game,
             bool shouldConvert,
             float alphaThreshold)
         {
             var hash = Convert.ToHexString(SHA256.HashData(
                 ddsPackFile.DataSource.ReadData()));
             var cacheKey = new TextureCacheKey(
-                gameType,
+                game,
                 textureType,
                 shouldConvert,
                 alphaThreshold,

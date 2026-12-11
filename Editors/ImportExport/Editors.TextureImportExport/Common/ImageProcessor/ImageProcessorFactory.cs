@@ -11,7 +11,7 @@ namespace Editors.TextureImportExport.Common.Interfaces
 {
     public static class ImageProcessorFactory
     {
-        private static readonly Dictionary<TextureType, IImageProcessor> _textureAndGameTypeToTranformer = new Dictionary<TextureType, IImageProcessor>()
+        private static readonly Dictionary<TextureType, IImageProcessor> _textureAndGameToTranformer = new Dictionary<TextureType, IImageProcessor>()
         {
              {TextureType.Diffuse, new DefaultImageProcessor() },
              {TextureType.MaterialMap, new BlenderToWH3MaterialMapProcessor() },
@@ -25,7 +25,7 @@ namespace Editors.TextureImportExport.Common.Interfaces
             if (!convertSpecialTexture && (textureType == TextureType.MaterialMap || textureType == TextureType.Normal))
                 return new DefaultImageProcessor();
 
-            if (_textureAndGameTypeToTranformer.TryGetValue(textureType, out var imageProcessor))
+            if (_textureAndGameToTranformer.TryGetValue(textureType, out var imageProcessor))
             {                
                 return imageProcessor;
             }

@@ -45,14 +45,14 @@ namespace E2EVerification
             var menu = scope.ServiceProvider.GetRequiredService<MenuBarViewModel>();
             var items = menu.SupportedGames;
 
-            Assert.That(items.Select(item => item.Type), Is.EqualTo(GameInformationDatabase.Games.Keys));
+            Assert.That(items.Select(item => item.Game), Is.EqualTo(GameInformationDatabase.Games.Keys));
             foreach (var item in items)
             {
-                var labelKey = $"MenuBar.File.Game{item.Type}";
+                var labelKey = $"MenuBar.File.Game{item.Game}";
                 var label = localisation.Get(labelKey);
                 Assert.That(label, Is.Not.EqualTo(labelKey));
                 Assert.That(item.Header, Is.EqualTo(label));
-                Assert.That(item.Command.CanExecute(item.Type), Is.True);
+                Assert.That(item.Command.CanExecute(item.Game), Is.True);
             }
         }
 

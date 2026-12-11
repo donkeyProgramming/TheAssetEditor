@@ -279,7 +279,7 @@ public class GltfToRmvImporterViewModelTests
             PackFile exportSource,
             string outputPath,
             IPackFileContainer packFileContainer,
-            Game gameType,
+            Game game,
             IProgress<ImportProgress>? progress,
             CancellationToken cancellationToken) => result;
 
@@ -299,7 +299,7 @@ public class GltfToRmvImporterViewModelTests
             PackFile exportSource,
             string outputPath,
             IPackFileContainer packFileContainer,
-            Game gameType,
+            Game game,
             IProgress<ImportProgress>? progress,
             CancellationToken cancellationToken)
         {

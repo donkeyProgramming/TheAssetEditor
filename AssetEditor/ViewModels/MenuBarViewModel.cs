@@ -38,7 +38,7 @@ namespace AssetEditor.ViewModels
             })
             .ToList();
 
-        public sealed record GamePackMenuItem(string Header, Game Type, ICommand Command);
+        public sealed record GamePackMenuItem(string Header, Game Game, ICommand Command);
 
         public ObservableCollection<RecentPackFileItem> RecentPackFiles { get; set; } = [];
         /// <summary>Tools menu entries: <see cref="EditorShortcutViewModel"/>s, with a

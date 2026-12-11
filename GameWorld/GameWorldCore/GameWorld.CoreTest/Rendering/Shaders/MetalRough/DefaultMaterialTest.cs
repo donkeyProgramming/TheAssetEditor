@@ -32,17 +32,17 @@ namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
             _pfs.CreateNewPackFileContainer("output", PackFileCAType.MOD, true);
         }
 
-        CapabilityMaterialFactory GetMaterialFactory(Game gameTypeEnum)
+        CapabilityMaterialFactory GetMaterialFactory(Game game)
         {
-            var appSettings = new ApplicationSettingsService(gameTypeEnum);
+            var appSettings = new ApplicationSettingsService(game);
             return new CapabilityMaterialFactory(appSettings, null);
         }
 
-        MaterialToWsMaterialSerializer CreateWsMaterialSerializer(Game gameTypeEnum)
+        MaterialToWsMaterialSerializer CreateWsMaterialSerializer(Game game)
         {
             var saveHelper = new FileSaveService(_pfs, null, MockScopedLogger.Create());
             var materialRepo = new WsMaterialRepository(_pfs);
-            return new MaterialToWsMaterialSerializer(saveHelper, materialRepo, gameTypeEnum);
+            return new MaterialToWsMaterialSerializer(saveHelper, materialRepo, game);
         }
 
         IRmvMaterial GetRmvMaterial()
@@ -83,14 +83,14 @@ namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
         [Test]
         [TestCase(Game.Warhammer3)]
         [TestCase(Game.ThreeKingdoms)]
-        public void GenerateWsMaterial(Game gameType)
+        public void GenerateWsMaterial(Game game)
         {
             // Arrange
             var wsMaterial = WsMaterialHelper.GetDefaultMetalRoughWsModelFile();
 
             // Act
-            var material = GetMaterialFactory(gameType).Create(null, wsMaterial);
-            var serializer = CreateWsMaterialSerializer(gameType);
+            var material = GetMaterialFactory(game).Create(null, wsMaterial);
+            var serializer = CreateWsMaterialSerializer(game);
             var wsMaterialPath = serializer.ProsessMaterial("custompath/materials", "mymesh", UiVertexFormat.Cinematic, material);
             var packfile = _pfs.FindFile(wsMaterialPath);
             var generatedMaterial = new WsModelMaterialFile(packfile);

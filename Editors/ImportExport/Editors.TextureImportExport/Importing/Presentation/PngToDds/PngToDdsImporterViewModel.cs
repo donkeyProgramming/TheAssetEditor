@@ -60,14 +60,14 @@ namespace Editors.TextureImportExport.Importing.Presentation.PngToDds
             return TextureType.BaseColour;
         }
 
-        public ImportResult Execute(PackFile importSource, string outputPath, IPackFileContainer packFileContainer, Game gameType, IProgress<ImportProgress>? progress, CancellationToken cancellationToken)
+        public ImportResult Execute(PackFile importSource, string outputPath, IPackFileContainer packFileContainer, Game game, IProgress<ImportProgress>? progress, CancellationToken cancellationToken)
         {
             try
             {
                 var ddsName = Path.GetFileNameWithoutExtension(importSource.Name) + ".dds";
                 var ddsPath = string.IsNullOrEmpty(outputPath) ? ddsName : Path.Combine(outputPath, ddsName);
 
-                var ddsFile = PngToDdsImporter.Import(importSource.Name, TextureType, gameType, ddsName, CanConvertFromBlender && ConvertFromBlender);
+                var ddsFile = PngToDdsImporter.Import(importSource.Name, TextureType, game, ddsName, CanConvertFromBlender && ConvertFromBlender);
                 var conflicts = PackFileDispatcherWriter.AddFilesToPackIfNoConflicts(_packFileService, packFileContainer, [new NewPackFileEntry(outputPath, ddsFile)], [ddsPath], OverwriteExisting);
                 if (conflicts.Count != 0)
                     return ImportResult.Failure([$"{ddsPath} already exists. Tick Overwrite existing file to replace it."]);

@@ -181,7 +181,7 @@ public class GltfHumanoidAutoScaleTests
 
     [TestCase(Game.Warhammer3)]
     [TestCase(Game.Warhammer2)]
-    public void Import_ExternalNonHumanoid_PreservesSizeWithoutLoadingReferenceSkeleton(Game gameType)
+    public void Import_ExternalNonHumanoid_PreservesSizeWithoutLoadingReferenceSkeleton(Game game)
     {
         var glbPath = CreateExternalHumanoidGlb(
             sourceHeight: 4,
@@ -191,7 +191,7 @@ public class GltfHumanoidAutoScaleTests
         try
         {
             var destination = PackFileServiceTestHelper.CreatePackFile("test");
-            var result = CreateImporter(destination).Import(CreateSettings(glbPath, destination, gameType: gameType));
+            var result = CreateImporter(destination).Import(CreateSettings(glbPath, destination, game: game));
 
             Assert.Multiple(() =>
             {
@@ -311,7 +311,7 @@ public class GltfHumanoidAutoScaleTests
                     CreateSettings(
                         glbPath,
                         destination,
-                        gameType: Game.Warhammer2));
+                        game: Game.Warhammer2));
 
             Assert.Multiple(() =>
             {
@@ -386,11 +386,11 @@ public class GltfHumanoidAutoScaleTests
         PackFileContainer destination,
         bool autoScaleHumanoid = true,
         bool importAnimations = true,
-        Game gameType = Game.Warhammer3) => new(
+        Game game = Game.Warhammer3) => new(
         glbPath,
         "models",
         destination,
-        gameType,
+        game,
         true,
         false,
         false,

@@ -11,7 +11,7 @@ namespace Editors.TextureImportExport.Importing.Importers.PngToDds.Helpers
 {
     public class DDSFormatHelper
     {
-        static private readonly Dictionary<(Game, TextureType), DXGI_FORMAT> _gameTypeAndTextureTypeToFormat = new Dictionary<(Game, TextureType), DXGI_FORMAT>
+        static private readonly Dictionary<(Game, TextureType), DXGI_FORMAT> _gameAndTextureTypeToFormat = new Dictionary<(Game, TextureType), DXGI_FORMAT>
         {
             // spec gloss material games
             {(Game.Warhammer, TextureType.Diffuse), DXGI_FORMAT.BC1_UNORM_SRGB},
@@ -65,12 +65,12 @@ namespace Editors.TextureImportExport.Importing.Importers.PngToDds.Helpers
             {(Game.Attila, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
         };
 
-        public static DXGI_FORMAT GetDDSFormat(Game gameType, TextureType textureType)
+        public static DXGI_FORMAT GetDDSFormat(Game game, TextureType textureType)
         {
-            if (_gameTypeAndTextureTypeToFormat.TryGetValue((gameType, textureType), out var format))
+            if (_gameAndTextureTypeToFormat.TryGetValue((game, textureType), out var format))
                 return format;
 
-            // TODO: LOG No format found for gameType and textureType
+            // TODO: LOG No format found for game and textureType
 
             return DXGI_FORMAT.BC3_UNORM;                        
         }
