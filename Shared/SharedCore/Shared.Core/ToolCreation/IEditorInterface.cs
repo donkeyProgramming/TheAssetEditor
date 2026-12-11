@@ -6,7 +6,11 @@ namespace Shared.Core.ToolCreation
     public interface IEditorInterface
     {
         string DisplayName { get; set; }
-        
+
+        /// <summary>Called when the tab or window closes, while the editor's DI scope is still alive, so it can use
+        /// its scoped services. The scope is disposed straight after, which disposes the editor too if it is
+        /// <see cref="IDisposable"/>: put cleanup of what the editor owns in Dispose, and use Close for what needs
+        /// the scope or for unhooking from longer-lived objects.</summary>
         void Close();
     }
 
@@ -19,6 +23,10 @@ namespace Shared.Core.ToolCreation
     public interface IFileEditor
     {
         PackFile CurrentFile { get; }
+
+        /// <summary>Throws when the file can't be loaded. The editor manager then destroys the editor and passes the
+        /// error on, and a reload after another program changed the file keeps the editor that was open. An editor that
+        /// shows the error itself gets an empty tab, and a reload replaces a working editor with it.</summary>
         public void LoadFile(PackFile file);
     }
 

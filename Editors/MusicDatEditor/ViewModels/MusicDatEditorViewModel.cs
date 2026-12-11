@@ -83,8 +83,18 @@ namespace Editors.MusicDatEditor.ViewModels
         void Open()
         {
             var result = _dialogs.DisplayBrowseDialog([".dat"], IsMusicScript);
-            if (result.Result)
+            if (!result.Result)
+                return;
+
+            try
+            {
                 LoadFile(result.File);
+            }
+            catch (Exception e)
+            {
+                _logger.Error(e, "Failed to load music script {Name}", result.File.Name);
+                _dialogs.ShowExceptionWindow(e, $"Failed to load '{result.File.Name}' as a music script.");
+            }
         }
 
         static bool IsMusicScript(string path) =>
@@ -113,17 +123,8 @@ namespace Editors.MusicDatEditor.ViewModels
         {
             CurrentFile = file;
             DisplayName = file.Name;
-
-            try
-            {
-                _file = MusicDatParser.Parse(file.DataSource.ReadData());
-                RebuildAll();
-            }
-            catch (Exception e)
-            {
-                _logger.Error(e, "Failed to load music script {Name}", file.Name);
-                _dialogs.ShowExceptionWindow(e, $"Failed to load '{file.Name}' as a music script.");
-            }
+            _file = MusicDatParser.Parse(file.DataSource.ReadData());
+            RebuildAll();
         }
 
         /// <summary>Re-derives everything shown from <see cref="_file"/>, keeping the selected

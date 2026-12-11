@@ -21,6 +21,8 @@ namespace GameWorld.Core.WpfWindow
         private static readonly object GraphicsDeviceLock = new object();
 
         private bool _isRendering;
+        private bool _isFirstFrameSinceStart;
+        private bool _isInitialized;
 
         // The Direct3D 11 device (shared by all D3D11Host elements)
         // TODO: find out why the original implementation had this as static & shared
@@ -62,6 +64,7 @@ namespace GameWorld.Core.WpfWindow
             Stretch = Stretch.Fill;
 
             Loaded += OnLoaded;
+            IsVisibleChanged += OnIsVisibleChanged;
         }
 
         /// <summary>
@@ -135,10 +138,8 @@ namespace GameWorld.Core.WpfWindow
         }
 
         /// <summary>
-        /// Gets whether the current control is active.
-        /// This property will be true, when the control is active (parent window has focus).
-        /// Note that if the game is inside a tab, then this property will only be true if the window has focus and the tab is active.
-        /// If either the window loses focus or the tab is switched, this property will be false.
+        /// Gets whether the current control is active: visible, and so in the tab in front if it is in a tab.
+        /// The window doesn't need to have focus.
         /// </summary>
         public bool IsActive
         {
@@ -191,14 +192,12 @@ namespace GameWorld.Core.WpfWindow
         public GameServiceContainer Services { get; } = new GameServiceContainer();
 
         /// <summary>
-        /// Event is invoked when the game is activated (window receives focus).
-        /// Note for game instances inside a tab control this will fire only when the tab is activated (or the tab was active and the window is focused).
+        /// Event is invoked when the game becomes visible, such as when its tab is selected.
         /// </summary>
         public event EventHandler<EventArgs> Activated;
 
         /// <summary>
-        /// Event is invoked when the game is deactivated (window loses focus).
-        /// Note for game instances inside a tab control this will fire only when the tab is deactivated (or the tab was active and the window loses focus).
+        /// Event is invoked when the game stops being visible, such as when another tab is selected.
         /// </summary>
         public event EventHandler<EventArgs> Deactivated;
 
@@ -342,24 +341,9 @@ namespace GameWorld.Core.WpfWindow
         private void CreateBackBuffer()
         {
             _d3D11Image.SetBackBuffer(null);
-            if (_sharedRenderTarget != null)
-            {
-                // can't directly dispose rendertargets now since Monogame needs it for one more frame
-                // (when a rendertarget is swapped, monogame still uses the old one for one more frame)
-                // so queue dispose for later
-                _toBeDisposedNextFrame.Add(_sharedRenderTarget);
-            }
 
-            var sampleCount = 0;
-            if (_cachedRenderTarget != null)
-            {
-                // if there was a previous rendertarget, reuse its sample count
-                sampleCount = _cachedRenderTarget.MultiSampleCount;
-                // can't directly dispose rendertargets now since Monogame needs it for one more frame
-                // (when a rendertarget is swapped, monogame still uses the old one for one more frame)
-                // so queue dispose for later
-                _toBeDisposedNextFrame.Add(_cachedRenderTarget);
-            }
+            // if there was a previous rendertarget, reuse its sample count
+            var sampleCount = _cachedRenderTarget?.MultiSampleCount ?? 0;
 
             var width = (int)(Math.Max(ActualWidth, 1) * DpiScalingFactor);
             var height = (int)(Math.Max(ActualHeight, 1) * DpiScalingFactor);
@@ -378,8 +362,16 @@ namespace GameWorld.Core.WpfWindow
             var height = pp.BackBufferHeight;
             var ms = pp.MultiSampleCount;
 
-                _sharedRenderTarget = _graphicsResourceCreator.CreateRenderTarget2D(width, height, false, SurfaceFormat.Bgr32,
-                    DepthFormat.Depth24Stencil8, 0, RenderTargetUsage.DiscardContents, true);
+            // can't directly dispose rendertargets now since Monogame needs it for one more frame
+            // (when a rendertarget is swapped, monogame still uses the old one for one more frame)
+            // so queue dispose for later
+            if (_sharedRenderTarget != null)
+                _toBeDisposedNextFrame.Add(_sharedRenderTarget);
+            if (_cachedRenderTarget != null)
+                _toBeDisposedNextFrame.Add(_cachedRenderTarget);
+
+            _sharedRenderTarget = _graphicsResourceCreator.CreateRenderTarget2D(width, height, false, SurfaceFormat.Bgr32,
+                DepthFormat.Depth24Stencil8, 0, RenderTargetUsage.DiscardContents, true);
             _sharedRenderTarget.Name = "sharedRenderTarget";
             _d3D11Image.SetBackBuffer(_sharedRenderTarget);
 
@@ -425,31 +417,6 @@ namespace GameWorld.Core.WpfWindow
 
             _loaded = true;
 
-            // get the current window and register Activate/Deactivate
-            //var window = LogicalTreeHelperEx.FindParent<Window>(this);
-            //if (window == null)
-            //    throw new NotSupportedException("The game control does not have a parent window, this is currently not supported");
-
-            //window.Activated += OnWindowActivated;
-            //window.Deactivated += OnWindowDeactivated;
-            //window.Closed += OnWindowClosed;
-            var tabControl = LogicalTreeHelperEx.FindParent<TabControl>(this);
-            // if there is any parent that is a tabitem, we must be inside a TabControl
-
-            var windowIsInTab = tabControl != null;
-            if (windowIsInTab)
-            {
-                // also hook up to tab events
-                tabControl.SelectionChanged += TabChanged;
-            }
-            // check whether current window is indeed the active one (usually it will be)
-            // but there are some edge cases (programmatically show a tab with this game control after a timer) -> window doesn't have to be active
-            //var active = Application.Current.Windows.OfType<Window>().SingleOrDefault(x => x.IsActive);
-            //if (active == window && IsVisible)
-            {
-                IsActive = true;
-            }
-
             if (!GraphicsDeviceInitialized)
             {
                 InitializeGraphicsDevice();
@@ -465,6 +432,7 @@ namespace GameWorld.Core.WpfWindow
                 // user can fuck up anything an have an exception thrown
                 // if it throws, we don't want rendering to start
                 Initialize();
+                _isInitialized = true;
                 StartRendering();
             }
             catch (Exception ex)
@@ -485,53 +453,15 @@ namespace GameWorld.Core.WpfWindow
             }
         }
 
-        private void TabChanged(object sender, SelectionChangedEventArgs e)
+        // A tab that isn't in front, or an editor built before it has a tab, isn't visible and draws nothing.
+        // The world is built before the control has a parent, so it can't look for its tab instead.
+        private void OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs eventArgs)
         {
-            if (e.Source is TabControl)
-            {
-                // are we being added or removed?
-                var gameParent = LogicalTreeHelperEx.FindParent<TabItem>(this);
-                if (e.AddedItems.Contains(gameParent))
-                {
-                    // added
-                    IsActive = true;
-                }
-                else if (e.RemovedItems.Contains(gameParent))
-                {
-                    // removed
-                    IsActive = false;
-                }
-            }
-        }
-
-        private void OnWindowClosed(object sender, EventArgs e)
-        {
-            Dispose();
-        }
-
-        private void OnWindowActivated(object sender, EventArgs e)
-        {
-            var tabControl = LogicalTreeHelperEx.FindParent<TabControl>(this);
-            // if there is any parent that is a tabitem, we must be inside a TabControl
-            // 
-            var windowIsInTab = tabControl != null;
-            if (windowIsInTab)
-            {
-                // inside a tab, check whether the tab is active
-                var tabItem = LogicalTreeHelperEx.FindParent<TabItem>(this);
-                // only set to true for the currently active tab
-                IsActive = tabControl.SelectedItem == tabItem;
-            }
+            IsActive = IsVisible;
+            if (IsVisible)
+                StartRendering();
             else
-            {
-                // regular control on the window
-                IsActive = true;
-            }
-        }
-
-        private void OnWindowDeactivated(object sender, EventArgs e)
-        {
-            IsActive = false;
+                StopRendering();
         }
 
         private void OnRendering(object sender, EventArgs eventArgs)
@@ -559,7 +489,8 @@ namespace GameWorld.Core.WpfWindow
             {
                 // get time since last actual rendering
 
-                var deltaTicks = renderingEventArgs.RenderingTime.Ticks - _lastRenderingTime.Ticks;
+                // The time spent stopped isn't part of the game's time, or animations would jump ahead by it
+                var deltaTicks = _isFirstFrameSinceStart ? 0 : renderingEventArgs.RenderingTime.Ticks - _lastRenderingTime.Ticks;
                 // accumulate until time is greater than target time between frames
                 if (IsFrameDue(_lastRenderingTime, renderingEventArgs.RenderingTime, TargetElapsedTime))
                 {
@@ -570,6 +501,7 @@ namespace GameWorld.Core.WpfWindow
                     GraphicsDevice.Flush();
 
                     _lastRenderingTime = renderingEventArgs.RenderingTime;
+                    _isFirstFrameSinceStart = false;
                 }
             }
             else if (_resetBackBuffer)
@@ -610,12 +542,14 @@ namespace GameWorld.Core.WpfWindow
 
         protected void StartRendering()
         {
-            if (_disposed)
+            if (_disposed || _isRendering || !IsVisible)
                 return;
 
-            if (_isRendering)
+            // Not created yet (or failed to), or the screen is locked. Both start rendering once they're over.
+            if (!_isInitialized || _d3D11Image?.IsFrontBufferAvailable != true)
                 return;
 
+            _isFirstFrameSinceStart = true;
             CompositionTarget.Rendering += OnRendering;
             _isRendering = true;
         }
@@ -646,17 +580,10 @@ namespace GameWorld.Core.WpfWindow
             }
             if (_cachedRenderTarget != null)
             {
-                if (_cachedRenderTarget.MultiSampleCount > 0 && UseASingleSharedGraphicsDevice)
-                {
-                    // TODO: this is a memoryleak, the code is intentional because Dispose actually crashes Monogame when using a shared graphicsdevice and disposing MSAA enabled rendertargets
-                    // at the very latest this will happen on window close, for SPA this is fine as the process will shut down
-                    // but if your editor has multiple windows (or tabs) that can be created/closed multiple times this will slowly increase memory usage..
-                    _graphicsResourceCreator.RemoveTracking(_cachedRenderTarget);
-                }
-                else
-                {
-                    _graphicsResourceCreator.DisposeTracked(_cachedRenderTarget);
-                }
+                // The last frame left it as the shared device's render target. Another view sets its own before it draws.
+                if (GraphicsDevice?.IsDisposed == false && GraphicsDevice.GetRenderTargets().Any(x => x.RenderTarget == _cachedRenderTarget))
+                    GraphicsDevice.SetRenderTarget(null);
+                _graphicsResourceCreator.DisposeTracked(_cachedRenderTarget);
                 _cachedRenderTarget = null;
             }
         }

@@ -3,6 +3,7 @@ using GameWorld.Core.Services;
 using Microsoft.Xna.Framework.Graphics;
 using Pfim;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
 
 namespace GameWorld.Core.Utility
 {
@@ -10,9 +11,10 @@ namespace GameWorld.Core.Utility
     {
         private static readonly ILogger _logger = Logging.CreateStatic(typeof(ImageLoader));
 
-        public static Texture2D ForceLoadImage(string fileName, IPackFileService packFileService, GraphicsDevice graphicsDevice, out ImageInformation imageInfo, bool fromFile = false, IGraphicsResourceCreator graphicsResourceCreator = null)
+        // The given file itself. Looking its path up finds the copy in the pack loaded last.
+        public static Texture2D LoadTextureAsTexture2d(PackFile file, GraphicsDevice device, out ImageInformation imageInfo, IGraphicsResourceCreator graphicsResourceCreator = null)
         {
-            return LoadTextureAsTexture2d(fileName, packFileService, graphicsDevice, out imageInfo, fromFile, graphicsResourceCreator);
+            return CreateTexture(file.Name, file.DataSource.ReadData(), device, out imageInfo, graphicsResourceCreator);
         }
 
         public static void SaveTexture(Texture2D texture, string path)
@@ -161,6 +163,11 @@ namespace GameWorld.Core.Utility
             if (imageContent == null)
                 return null;
 
+            return CreateTexture(fileName, imageContent, device, out out_imageInfo, graphicsResourceCreator);
+        }
+
+        private static Texture2D CreateTexture(string fileName, byte[] imageContent, GraphicsDevice device, out ImageInformation out_imageInfo, IGraphicsResourceCreator graphicsResourceCreator)
+        {
             // Pfim only reads DDS and TGA
             var extension = Path.GetExtension(fileName).ToLower();
             if (extension is ".png" or ".jpeg" or ".jpg")

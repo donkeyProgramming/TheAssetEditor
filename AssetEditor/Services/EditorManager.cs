@@ -87,6 +87,17 @@ namespace AssetEditor.Services
             }
 
             var fullFileName = _packFileService.GetFullPath(file);
+
+            // Look for an open tab before creating anything: creating an editor builds its DI scope (for a 3D editor,
+            // a whole game world) and may ask the user to pick an editor first
+            var openIndex = FindOpenEditor(file, preferredEditor);
+            if (openIndex >= 0)
+            {
+                _logger.Here().Information($"Attempting to open file '{fullFileName}', but it is already open");
+                SelectedEditorIndex = openIndex;
+                return CurrentEditorsList[openIndex];
+            }
+
             var editorViewModel = _editorDatabase.Create(fullFileName, preferredEditor);
             if (editorViewModel == null)
             {
@@ -98,24 +109,9 @@ namespace AssetEditor.Services
             // TODO: Ensure we can only get here if we have a fileEditor
             if (editorViewModel is IFileEditor fileEditor)
             {
-                // Ensure file is not already open
-                for (var i = 0; i < CurrentEditorsList.Count; i++)
-                {
-                    var existingEditor = CurrentEditorsList[i];
-                    if (existingEditor is IFileEditor existingFileEditor)
-                    {
-                        if (existingFileEditor.CurrentFile == file)
-                        {
-                            _logger.Here().Information($"Attempting to open file '{fullFileName}', but is is already open");
-                            SelectedEditorIndex = i;
-                            return CurrentEditorsList[i];
-                        }
-                    }
-                }
-
                 // Open the file
                 _logger.Here().Information($"Opening {fullFileName} with {editorViewModel?.GetType().Name}");
-                fileEditor.LoadFile(file);
+                LoadFileOrDestroy(editorViewModel, fileEditor, file, fullFileName);
             }
 
             InsertEditorIntoTab(editorViewModel);
@@ -125,6 +121,35 @@ namespace AssetEditor.Services
                 RememberContentIfReloadable(openedFileEditor.CurrentFile);
             }
             return editorViewModel;
+        }
+
+        // An editor that can't load its file never gets a tab, so nothing would close it later. Its error goes on to the
+        // caller, and from the UI to the exception window.
+        private void LoadFileOrDestroy(IEditorInterface editor, IFileEditor fileEditor, PackFile file, string path)
+        {
+            try
+            {
+                fileEditor.LoadFile(file);
+            }
+            catch (Exception e)
+            {
+                DestroyEditor(editor);
+                throw new InvalidOperationException($"Failed to open '{path}'.", e);
+            }
+        }
+
+        // The tab that already has the file. With a preferred editor, only a tab of that editor counts, so opening a
+        // .wsmodel in the Text Editor doesn't switch to the Kitbash tab that has it open.
+        private int FindOpenEditor(PackFile file, EditorId? preferredEditor)
+        {
+            var preferredType = preferredEditor == null ? null : _editorDatabase.GetEditorInfos().FirstOrDefault(x => x.Id == preferredEditor)?.ViewModel;
+            for (var i = 0; i < CurrentEditorsList.Count; i++)
+            {
+                var editor = CurrentEditorsList[i];
+                if (editor is IFileEditor fileEditor && fileEditor.CurrentFile == file && (preferredType == null || editor.GetType() == preferredType))
+                    return i;
+            }
+            return -1;
         }
 
         public IEditorInterface Create(EditorId editor, Action<IEditorInterface>? onInitializeCallback = null)
@@ -143,7 +168,7 @@ namespace AssetEditor.Services
             var editorViewModel = _editorDatabase.Create(fullFileName, preferredEditor);
 
             if (editorViewModel is IFileEditor fileEditor)
-                fileEditor.LoadFile(packFile);
+                LoadFileOrDestroy(editorViewModel, fileEditor, packFile, fullFileName);
 
             var toolView = _editorDatabase.GetViewTypeFromViewModel(editorViewModel.GetType());
             var instance = Activator.CreateInstance(toolView) as Control;
@@ -156,13 +181,7 @@ namespace AssetEditor.Services
                 Title = editorViewModel.DisplayName
             };
 
-            newWindow.Closed += (s, args) =>
-            {
-                _logger.Here().Information($"Editor destroyed: '{editorViewModel.DisplayName}' ({editorViewModel.GetType().Name})");
-                _editorDatabase.DestroyEditor(editorViewModel);
-                editorViewModel.Close();
-                _globalEventHub.UnRegister(editorViewModel);
-            };
+            newWindow.Closed += (s, args) => DestroyEditor(editorViewModel);
 
             return newWindow;
         }
@@ -198,11 +217,8 @@ namespace AssetEditor.Services
             foreach (var editor in openFiles)
             {
                 CurrentEditorsList.Remove(editor);
-                _editorDatabase.DestroyEditor(editor);
-                editor.Close();
-                _globalEventHub.UnRegister(editor);
+                DestroyEditor(editor);
             }
-            ForgetClosedFiles();
         }
 
         // --- Open files deleted or renamed in AE ---
@@ -390,19 +406,31 @@ namespace AssetEditor.Services
             }
         }
 
+        // The one teardown of an editor, in tabs or windows: Close() while its scope is still alive, then unregister it
+        // from the global hub, then dispose the scope, which disposes the editor and everything scoped with it. Each
+        // step runs even if an earlier one throws, so one failing editor doesn't stop the rest from closing.
         private void DestroyEditor(IEditorInterface editor)
         {
             _logger.Here().Information($"Editor destroyed: '{editor.DisplayName}' ({editor.GetType().Name})");
+            try
+            {
+                editor.Close();
+            }
+            catch (Exception e)
+            {
+                _logger.Here().Error(e, $"Error closing editor {editor.DisplayName}");
+            }
+
+            _globalEventHub.UnRegister(editor);
+
             try
             {
                 _editorDatabase.DestroyEditor(editor);
             }
             catch (Exception e)
             {
-                _logger.Here().Error($"Error destroying editor {editor.DisplayName}: {e.Message}");
+                _logger.Here().Error(e, $"Error destroying editor {editor.DisplayName}");
             }
-            editor.Close();
-            _globalEventHub.UnRegister(editor);
             ForgetClosedFiles();
         }
 
@@ -437,18 +465,7 @@ namespace AssetEditor.Services
             }
 
             CurrentEditorsList.Remove(tool);
-            _logger.Here().Information($"Editor destroyed: '{tool.DisplayName}' ({tool.GetType().Name})");
-            try
-            {
-                _editorDatabase.DestroyEditor(tool);
-            }
-            catch (Exception e)
-            {
-                _logger.Here().Error($"Error destroying editor {tool.DisplayName}: {e.Message}");
-            }
-            tool.Close();
-            _globalEventHub.UnRegister(tool);
-            ForgetClosedFiles();
+            DestroyEditor(tool);
         }
 
         public void CloseOtherTools(IEditorInterface tool)

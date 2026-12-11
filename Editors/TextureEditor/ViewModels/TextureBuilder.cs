@@ -9,6 +9,7 @@ using GameWorld.Core.Rendering;
 using GameWorld.Core.Services;
 using GameWorld.Core.WpfWindow;
 using Microsoft.Xna.Framework.Graphics;
+using Shared.Core.PackFiles.Models;
 
 namespace Editors.TextureEditor.ViewModels
 {
@@ -30,9 +31,9 @@ namespace Editors.TextureEditor.ViewModels
             _textureRenderer = new TextureToTextureRenderer(_wpfGame.GraphicsDevice, _graphicsResourceCreator.CreateSpriteBatch(), _resourceLib, _graphicsResourceCreator);
         }
 
-        public void Build(TexturePreviewViewModel viewModel, string imagePath)
+        public void Build(TexturePreviewViewModel viewModel, PackFile image)
         {
-            var texture = _resourceLib.ForceLoadImage(imagePath, out var imageInformation);
+            var texture = _resourceLib.ForceLoadImage(image, out var imageInformation);
 
             viewModel.SetImageInformation(imageInformation);
             viewModel.PreviewImage = DoSomething(texture);

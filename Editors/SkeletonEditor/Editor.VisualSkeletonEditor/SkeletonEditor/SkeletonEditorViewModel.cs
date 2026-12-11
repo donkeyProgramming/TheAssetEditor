@@ -114,32 +114,24 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
 
         public PackFile CurrentFile { get; private set; }
-        public void LoadFile(PackFile file) => LoadSkeleton(file);
 
         // Loads the given file itself, not whatever a lookup of its path finds first, so a reload after another
         // program changed it shows that file
-        void LoadSkeleton(PackFile file)
+        public void LoadFile(PackFile file)
         {
             var skeletonPath = _packFileService.GetFullPath(file);
-            try
-            {
-                CurrentFile = file;
-                DisplayName = Path.GetFileName(skeletonPath);
+            CurrentFile = file;
+            DisplayName = Path.GetFileName(skeletonPath);
 
-                RefreshBoneInformation(null);
-                SkeletonName = skeletonPath;
-                SceneObjectEditor.SetSkeleton(_techSkeletonNode, file);
-                RefreshBoneList();
-                IsTechSkeleton = skeletonPath.ToLower().Contains("tech");
-                _applyingSnapshot = true;
-                SourceSkeletonName = _techSkeletonNode.Skeleton.SkeletonName;
-                _applyingSnapshot = false;
-                _history.InitializeFromCurrent();
-            }
-            catch (Exception e)
-            {
-                _packFileUiProvider.ShowDialogBox($"Unable to load skeleton '{skeletonPath}'\n\n" + e.Message);
-            }
+            RefreshBoneInformation(null);
+            SkeletonName = skeletonPath;
+            SceneObjectEditor.SetSkeleton(_techSkeletonNode, file);
+            RefreshBoneList();
+            IsTechSkeleton = skeletonPath.ToLower().Contains("tech");
+            _applyingSnapshot = true;
+            SourceSkeletonName = _techSkeletonNode.Skeleton.SkeletonName;
+            _applyingSnapshot = false;
+            _history.InitializeFromCurrent();
         }
 
         void RefreshBoneList(int boneToSelect = -1)
@@ -373,8 +365,17 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
         public void LoadSkeletonAction()
         {
             var result = _packFileUiProvider.DisplayBrowseDialog([".anim"]);
-            if (result.Result && result.File != null)
-                LoadSkeleton(result.File);
+            if (!result.Result || result.File == null)
+                return;
+
+            try
+            {
+                LoadFile(result.File);
+            }
+            catch (Exception e)
+            {
+                _packFileUiProvider.ShowDialogBox($"Unable to load skeleton '{_packFileService.GetFullPath(result.File)}'\n\n" + e.Message);
+            }
         }
 
         public void LoadRefMeshAction()
