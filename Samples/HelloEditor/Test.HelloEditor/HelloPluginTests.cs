@@ -111,10 +111,42 @@ namespace Test.HelloEditor
             using var runner = Boot();
             runner.ServiceProvider.GetRequiredService<HelloSettings>().Greeting = "Hi from the test";
 
-            var item = runner.ServiceProvider.GetRequiredService<MainMenuRegistry>().Get(HelloPlugin.Menu).Single();
+            var item = runner.ServiceProvider.GetRequiredService<MainMenuRegistry>().Get(HelloPlugin.Menu).Single(x => x.CommandType == typeof(HelloGreetingCommand));
             item.Execute(runner.CommandFactory);
 
             runner.Dialogs.Verify(x => x.ShowDialogBox("Hi from the test", It.IsAny<string>()), Times.Once);
+        }
+
+        [Test]
+        public async Task Count_files_counts_every_loaded_pack_behind_the_progress_window()
+        {
+            using var runner = Boot();
+            var pack = runner.CreateOutputPack();
+            runner.PackFileService.AddFilesToPack(pack, [
+                new NewPackFileEntry("hello", PackFile.CreateFromBytes("a.hello", [1])),
+                new NewPackFileEntry("hello", PackFile.CreateFromBytes("b.hello", [1])),
+                new NewPackFileEntry("hello", PackFile.CreateFromBytes("c.txt", [1])),
+            ]);
+
+            await runner.ServiceProvider.GetRequiredService<HelloCountFilesCommand>().ExecuteAsync();
+
+            var run = runner.TaskRunner.Runs.Single();
+            Assert.That(run.Result!.Status, Is.EqualTo(TaskRunStatus.Completed));
+            Assert.That(run.Reports, Is.Not.Empty);
+            runner.Dialogs.Verify(x => x.ShowDialogBox(It.Is<string>(text => text.Contains(".hello: 2") && text.Contains(".txt: 1")), It.IsAny<string>()), Times.Once);
+        }
+
+        [Test]
+        public async Task Count_files_shows_nothing_when_cancelled()
+        {
+            using var runner = Boot();
+            runner.CreateOutputPack();
+            runner.TaskRunner.CancelAfterReports = 0;
+
+            await runner.ServiceProvider.GetRequiredService<HelloCountFilesCommand>().ExecuteAsync();
+
+            Assert.That(runner.TaskRunner.Runs.Single().Result!.Status, Is.EqualTo(TaskRunStatus.Cancelled));
+            runner.Dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
         }
 
         // The host builds the views itself, so this is the only place a broken XAML file shows up before the app runs

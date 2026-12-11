@@ -45,6 +45,8 @@ namespace Editors.HelloEditor
                 .AddGameComponent<HelloCubeComponent>();
 
             registrar.AddMenuItem<HelloGreetingCommand>(Menu, "MenuBar.Hello.Greet");
+            // Long work behind AE's progress window, through ILongRunningTaskRunner
+            registrar.AddMenuItem<HelloCountFilesCommand>(Menu, "MenuBar.Hello.CountFiles");
             registrar.AddSettings<HelloSettings>();
             registrar.AddStartupTask<HelloStartupTask>();
         }
