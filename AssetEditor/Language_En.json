@@ -216,6 +216,8 @@
   "MainWindow.TabContextMenu.CloseTabsToRight": "Close Tabs To Right",
   "MainWindow.StatusBar.DirectPack": "Active pack (editing .pack directly): {0} — saves use {1} rules",
   "MainWindow.StatusBar.NoBackup": " — no backup",
+  "MainWindow.NoEditorForFileTitle": "Can't open file",
+  "MainWindow.NoEditorForFile": "No editor can open {0}",
 
   "Dialog.TextInput.Title": "TextInputWindow",
   "Dialog.TextInput.OkButton": "Ok",

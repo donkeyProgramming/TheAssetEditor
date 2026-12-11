@@ -216,6 +216,8 @@
   "MainWindow.TabContextMenu.CloseTabsToRight": "关闭右侧标签页",
   "MainWindow.StatusBar.DirectPack": "当前 pack（直接编辑 .pack）：{0} — 保存时使用 {1} 规则",
   "MainWindow.StatusBar.NoBackup": " — 无备份",
+  "MainWindow.NoEditorForFileTitle": "无法打开文件",
+  "MainWindow.NoEditorForFile": "没有编辑器可以打开 {0}",
 
   "Dialog.TextInput.Title": "文本输入窗口",
   "Dialog.TextInput.OkButton": "确定",

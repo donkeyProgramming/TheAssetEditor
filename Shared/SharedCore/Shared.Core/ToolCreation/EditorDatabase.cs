@@ -1,5 +1,4 @@
-﻿using System.Text.RegularExpressions;
-using Shared.Core.ErrorHandling;
+﻿using Shared.Core.ErrorHandling;
 
 namespace Shared.Core.ToolCreation
 {
@@ -7,6 +6,11 @@ namespace Shared.Core.ToolCreation
     {
         public void Register(EditorInfo editorInfo);
 
+        /// <summary>False when no editor can open a file with this path</summary>
+        bool HasEditorFor(string fullFileName);
+
+        /// <summary>Creates the editor for a file: the preferred one if it can open it, else the only one that can, else
+        /// the one the user picks. Null when there is none, or the user picks none.</summary>
         IEditorInterface? Create(string fullFileName, EditorId? preferredEditor = null);
         IEditorInterface Create(EditorId editor);
 
@@ -66,28 +70,15 @@ namespace Shared.Core.ToolCreation
                 return null;
             }
 
-            Type? selectedEditor = null;
-            if (allEditors.Count == 1)
-            {
-                selectedEditor = allEditors.First().ViewModel;
-            }
-            else if (allEditors.Count > 1 && preferredEditor != null)
-            {
-                var preferredEditorType = allEditors.FirstOrDefault(x => x.Id == preferredEditor);
-                if(preferredEditorType == null)
-                    throw new Exception($"The preferred editor {preferredEditor} can not open {fullFileName}");
-                selectedEditor = preferredEditorType.ViewModel;
-            }
-            else
-            {
-                var selectedTool = _toolSelectorUiProvider.CreateAndShow(allEditors);
-                if (selectedTool == null)
-                    return null;
-                selectedEditor = selectedTool.ViewModel;
-            }
+            var preferred = allEditors.FirstOrDefault(x => x.Id == preferredEditor);
+            if (preferred == null && preferredEditor != null)
+                _logger.Here().Warning($"The preferred editor {preferredEditor} can't open {fullFileName}");
 
-            return CreateEditorInternal(selectedEditor);
+            var selected = preferred ?? (allEditors.Count == 1 ? allEditors[0] : _toolSelectorUiProvider.CreateAndShow(allEditors));
+            return selected == null ? null : CreateEditorInternal(selected.ViewModel);
         }
+
+        public bool HasEditorFor(string fullFileName) => GetAllPossibleEditors(fullFileName).Count != 0;
 
         IEditorInterface CreateEditorInternal(Type editorType)
         {
@@ -96,64 +87,25 @@ namespace Shared.Core.ToolCreation
             return instance;
         }
 
+        // The editors with the longest extension the name ends with, so "a.twui.xml" goes to the .twui.xml editors and not
+        // the .xml ones, while dots elsewhere in the name don't matter. Highest priority first.
         List<EditorInfo> GetAllPossibleEditors(string fullFileName)
         {
-            var extension = Regex.Match(fullFileName, @"\..*").Value;
-            if (extension.Contains("{") && extension.Contains("}"))
-            {
-                var ext2 = Regex.Match(extension, @"\..*\.(.*)\.(.*)");
-                if (ext2.Success)
-                {
-                    extension = "." + ext2.Groups[1].Value + "." + ext2.Groups[2].Value;
-                }
-            }
+            var matches = _editors
+                .Where(x => x.FolderRules.Count == 0 || x.FolderRules.Any(rule => fullFileName.Contains(rule, StringComparison.OrdinalIgnoreCase)))
+                .SelectMany(editor => editor.Extensions
+                    .Where(x => fullFileName.EndsWith(x.Extension, StringComparison.OrdinalIgnoreCase))
+                    .Select(x => (Editor: editor, x.Extension, x.Priority)))
+                .ToList();
+            if (matches.Count == 0)
+                return [];
 
-            var output = new List<(EditorInfo info, int priority)>();
-            foreach (var toolLookUp in _editors)
-            {
-                var hasValidExtension = false;
-         
-                var priority = -1;
-
-                foreach (var toolExtension in toolLookUp.Extensions)
-                {
-                    if (toolExtension.Extension == extension)
-                    {
-                        if (toolExtension.Priority > priority)
-                        {
-                            hasValidExtension = true;
-                            priority = toolExtension.Priority;
-                        }
-                    }
-                }
-
-                var isValidForFolder = false;
-                if (toolLookUp.FolderRules.Count == 0)
-                {
-                    isValidForFolder = true;
-                }
-                else
-                {
-                    foreach (var folderRule in toolLookUp.FolderRules)
-                    {
-                        if (fullFileName.Contains(folderRule))
-                            isValidForFolder = true;
-                    }
-                }
- 
-                if (hasValidExtension && isValidForFolder)
-                    output.Add((toolLookUp, priority));
-            }
-
-            if (output.Count == 0)
-            {
-                var error = $"Attempting to get view model for file {fullFileName}, unable to find tool based on rules";
-                _logger.Here().Error(error);
-            }
-
-            return output
-                .OrderByDescending(x=>x.priority)
-                .Select(x=>x.info)
+            var longest = matches.Max(x => x.Extension.Length);
+            return matches
+                .Where(x => x.Extension.Length == longest)
+                .GroupBy(x => x.Editor)
+                .OrderByDescending(x => x.Max(match => match.Priority))
+                .Select(x => x.Key)
                 .ToList();
         }
 

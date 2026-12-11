@@ -23,6 +23,8 @@ namespace AssetEditor.ViewModels
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly ApplicationSettingsService _settingsService;
         private readonly LocalizationManager _localizationManager;
+        private readonly IMessageDialogs _messageDialogs;
+        private readonly IPackFileService _packFileService;
 
         public PackFileBrowserViewModel FileTree { get; private set; }
         public MenuBarViewModel MenuBar { get; set; }
@@ -46,11 +48,14 @@ namespace AssetEditor.ViewModels
                 IUiCommandFactory uiCommandFactory, 
                 IEventHub eventHub,
                 ApplicationSettingsService applicationSettingsService,
-                LocalizationManager localizationManager)
+                LocalizationManager localizationManager,
+                IMessageDialogs messageDialogs)
         {
             MenuBar = menuViewModel;
             _settingsService = applicationSettingsService;
             _localizationManager = localizationManager;
+            _messageDialogs = messageDialogs;
+            _packFileService = packfileService;
 
             EditorManager = editorManager;
             _uiCommandFactory = uiCommandFactory;
@@ -66,7 +71,14 @@ namespace AssetEditor.ViewModels
             CurrentGame = $"Current game: {GameInformationDatabase.GetGameById(applicationSettingsService.CurrentSettings.CurrentGame).DisplayName}";
         }
 
-        void OpenFile(PackFile file) => _uiCommandFactory.Create<OpenEditorCommand>().Execute(file);
+        void OpenFile(PackFile file)
+        {
+            var path = _packFileService.GetFullPath(file);
+            if (ToolsFactory.HasEditorFor(path))
+                _uiCommandFactory.Create<OpenEditorCommand>().Execute(file);
+            else
+                _messageDialogs.ShowDialogBox(string.Format(_localizationManager.Get("MainWindow.NoEditorForFile"), path), _localizationManager.Get("MainWindow.NoEditorForFileTitle"));
+        }
 
         [RelayCommand] private void Closing(IEditorInterface editor) 
         {

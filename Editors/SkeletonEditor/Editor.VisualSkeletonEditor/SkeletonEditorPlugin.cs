@@ -28,7 +28,7 @@ namespace Editor.VisualSkeletonEditor
                 .AddEditor<SkeletonEditorViewModel, EditorHostView>(SkeletonEditor, "Skeleton Tool")
                 .AddExtension(".anim", EditorPriority.High)
                 .ValidForFoldersContaining(@"animations\skeletons")
-                .ValidForFoldersContaining("tech")
+                .ValidForFoldersContaining(@"\tech\")
                 .AddToToolsMenu(ToolsMenuSection.Animation);
         }
     }
