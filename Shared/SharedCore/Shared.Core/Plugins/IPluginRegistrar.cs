@@ -27,7 +27,11 @@ namespace Shared.Core.Plugins
         /// <param name="languageKey">The item's text.</param>
         /// <param name="execute">What to call on the command. By default, <see cref="IAeCommand.Execute"/>.</param>
         /// <param name="group">Items keep their registration order, with a rule between groups.</param>
-        void AddMenuItem<TCommand>(string menu, string languageKey, Action<TCommand>? execute = null, string group = "") where TCommand : class, IAeCommand;
+        /// <param name="shortcut">A key that runs the item from anywhere in the main window, such as "Ctrl+Shift+H" or
+        /// "F6", unless the focused control uses that key itself. Text WPF can't bind (a letter needs Ctrl or Alt) fails
+        /// the plugin's registration. If core or an earlier item already has the key, the item keeps working without
+        /// it, and Settings &gt; Plugins says so.</param>
+        void AddMenuItem<TCommand>(string menu, string languageKey, Action<TCommand>? execute = null, string group = "", string? shortcut = null) where TCommand : class, IAeCommand;
     }
 
     public sealed class PluginRegistrar(IServiceCollection services, string pluginId) : IPluginRegistrar
@@ -66,12 +70,13 @@ namespace Shared.Core.Plugins
             services.AddSingleton(new StartupTaskRegistration(typeof(TTask)));
         }
 
-        public void AddMenuItem<TCommand>(string menu, string languageKey, Action<TCommand>? execute = null, string group = "") where TCommand : class, IAeCommand
+        public void AddMenuItem<TCommand>(string menu, string languageKey, Action<TCommand>? execute = null, string group = "", string? shortcut = null) where TCommand : class, IAeCommand
         {
             if (string.IsNullOrWhiteSpace(menu))
                 throw new ArgumentException($"{typeof(TCommand).Name} was added to the menu bar without a menu", nameof(menu));
             if (string.IsNullOrWhiteSpace(languageKey))
                 throw new ArgumentException($"{typeof(TCommand).Name} was added to the menu bar without a language key", nameof(languageKey));
+            var gesture = string.IsNullOrWhiteSpace(shortcut) ? null : MainMenuShortcuts.Parse(shortcut);
 
             if (services.Any(x => x.ServiceType == typeof(TCommand) && !x.IsKeyedService) == false)
                 services.AddTransient<TCommand>();
@@ -84,6 +89,7 @@ namespace Shared.Core.Plugins
                 LanguageKey = languageKey,
                 CommandType = typeof(TCommand),
                 Execute = factory => run(factory.Create<TCommand>()),
+                Shortcut = gesture,
             };
             services.AddSingleton(item);
             _menuItems.Add(item);

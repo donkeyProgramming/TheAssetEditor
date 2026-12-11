@@ -154,6 +154,39 @@ namespace E2EVerification
         }
 
         [Test]
+        public void A_shortcut_wpf_cant_bind_fails_the_plugin()
+        {
+            var services = CoreServices();
+            var loader = Loader(services);
+
+            var record = loader.RegisterBuiltIn(new TestPlugin("bad-key", register: r => r.AddMenuItem<DescribedCommand>(MainMenu.Reports, "MenuBar.Reports.Bad", shortcut: "Ctrl+Nonsense")));
+
+            Assert.That(record.Status, Is.EqualTo(PluginStatus.Failed));
+            Assert.That(record.Message, Does.Contain("Ctrl+Nonsense"));
+        }
+
+        [Test]
+        public void A_shortcut_core_or_an_earlier_plugin_has_loads_with_a_warning()
+        {
+            var services = CoreServices();
+            var loader = Loader(services);
+
+            var first = loader.RegisterBuiltIn(new TestPlugin("first", register: r => r.AddMenuItem<DescribedCommand>(MainMenu.Reports, "MenuBar.First", shortcut: "Ctrl+Shift+H")));
+            var second = loader.RegisterBuiltIn(new TestPlugin("second", register: r =>
+            {
+                r.AddMenuItem<DescribedCommand>(MainMenu.Reports, "MenuBar.Second", shortcut: "Ctrl+Shift+H");
+                r.AddMenuItem<DescribedCommand>(MainMenu.Reports, "MenuBar.Search", shortcut: "Ctrl+Shift+F");
+                r.AddMenuItem<DescribedCommand>(MainMenu.Reports, "MenuBar.Free", shortcut: "Ctrl+Shift+J");
+            }));
+
+            Assert.That(first.Warnings, Is.Empty);
+            Assert.That(second.Status, Is.EqualTo(PluginStatus.Loaded), "the items still work, without the keys");
+            Assert.That(second.Warnings, Has.Count.EqualTo(2));
+            Assert.That(second.Warnings[0], Does.Contain("MenuBar.Second").And.Contain("MenuBar.First"));
+            Assert.That(second.Warnings[1], Does.Contain("MenuBar.Search").And.Contain("AssetEditor uses itself"));
+        }
+
+        [Test]
         public void Replacing_a_core_service_loads_with_a_warning()
         {
             var services = CoreServices();

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Shared.Core.Plugins;
@@ -38,8 +39,11 @@ namespace AssetEditor.ViewModels
 
             var records = catalog?.Plugins ?? [];
             var disabled = settings.DisabledPlugins.ToHashSet(StringComparer.Ordinal);
+            // As the menu bar has them: an item whose key another has first gets none
+            var shortcuts = MainMenuShortcuts.Resolve(records.Where(x => x.Status == PluginStatus.Loaded).SelectMany(x => x.MenuItems));
+            KeyGesture? ShortcutOf(MainMenuItemRegistration item) => shortcuts.TryGetValue(item, out var reason) && reason == null ? item.Shortcut : null;
             var items = records
-                .Select(x => new PluginListItem(x, PluginListItem.CanBeTurnedOff(x) == false || disabled.Contains(x.Id) == false, localization, OnItemChanged));
+                .Select(x => new PluginListItem(x, PluginListItem.CanBeTurnedOff(x) == false || disabled.Contains(x.Id) == false, localization, OnItemChanged, ShortcutOf));
             Plugins = new ObservableCollection<PluginListItem>(items);
 
             // Names rather than ids, and the other way round too: turning a plugin off turns off the ones that need it
@@ -119,7 +123,8 @@ namespace AssetEditor.ViewModels
 
         [ObservableProperty] private bool _isEnabled;
 
-        public PluginListItem(PluginRecord plugin, bool isEnabled, LocalizationManager localization, Action<PluginListItem> onChanged)
+        /// <param name="shortcutOf">The shortcut a menu item got; by default the one it asked for.</param>
+        public PluginListItem(PluginRecord plugin, bool isEnabled, LocalizationManager localization, Action<PluginListItem> onChanged, Func<MainMenuItemRegistration, KeyGesture?>? shortcutOf = null)
         {
             _onChanged = onChanged;
             Record = plugin;
@@ -142,7 +147,7 @@ namespace AssetEditor.ViewModels
             Author = plugin.Author;
             // Only a loaded plugin's registrations are known
             Location = plugin.Status == PluginStatus.Loaded
-                ? NullIfEmpty(string.Join(Environment.NewLine, Locations(plugin, localization)))
+                ? NullIfEmpty(string.Join(Environment.NewLine, Locations(plugin, localization, shortcutOf ?? (x => x.Shortcut))))
                 : localization.Get("SettingsWindow.Plugins.LocationNotLoaded");
             FileTypes = NullIfEmpty(string.Join(Environment.NewLine, plugin.Editors
                 .SelectMany(e => e.Extensions.Select(x => e.FolderRules.Count == 0 ? x.Extension : $"{x.Extension} ({string.Join(", ", e.FolderRules)})"))
@@ -156,7 +161,7 @@ namespace AssetEditor.ViewModels
 
         // "Tools > Audio > Audio Editor" for each Tools menu editor, and "Reports > Search" for each menu bar item, in the
         // menu bar's own words
-        static IEnumerable<string> Locations(PluginRecord plugin, LocalizationManager localization)
+        static IEnumerable<string> Locations(PluginRecord plugin, LocalizationManager localization, Func<MainMenuItemRegistration, KeyGesture?> shortcutOf)
         {
             string Title(string key, string fallback)
             {
@@ -174,7 +179,10 @@ namespace AssetEditor.ViewModels
             }
 
             foreach (var item in plugin.MenuItems)
-                yield return $"{Title(MainMenu.LanguageKey(item.Menu), item.Menu)} > {Title(item.LanguageKey, item.LanguageKey)}";
+            {
+                var location = $"{Title(MainMenu.LanguageKey(item.Menu), item.Menu)} > {Title(item.LanguageKey, item.LanguageKey)}";
+                yield return shortcutOf(item) is { } shortcut ? $"{location} ({MainMenuShortcuts.Text(shortcut)})" : location;
+            }
         }
 
         public static string? NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;

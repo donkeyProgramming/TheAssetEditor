@@ -200,5 +200,23 @@ namespace E2EVerification
             Assert.That(list.Plugins.Single(x => x.Id == "other").Location, Is.EqualTo("Shown once the plugin is loaded"), "It's disabled, so what it adds isn't known");
             Assert.That(list.SelectedPlugin, Is.SameAs(list.Plugins[0]));
         }
+
+        // A shortcut follows its menu item, unless an item listed before has the key, as in the menu bar
+        [Test]
+        public void The_details_show_the_shortcuts_the_items_got()
+        {
+            static MainMenuItemRegistration Item(string key, string shortcut) => new()
+            {
+                Menu = MainMenu.Reports, Group = "", LanguageKey = key, CommandType = typeof(object), Execute = _ => { },
+                Shortcut = MainMenuShortcuts.Parse(shortcut),
+            };
+            var first = s_shipped with { MenuItems = [Item("SettingsWindow.Plugins", "Ctrl+Shift+H")] };
+            var second = s_hello with { MenuItems = [Item("SettingsWindow.Plugins", "Ctrl+Shift+H"), Item("SettingsWindow.General", "F6")] };
+
+            var list = Create(new ApplicationSettings(), first, second);
+
+            Assert.That(list.Plugins.Single(x => x.Id == first.Id).Location, Is.EqualTo("Reports > Plugins (Ctrl+Shift+H)"));
+            Assert.That(list.Plugins.Single(x => x.Id == "hello").Location, Is.EqualTo($"Reports > Plugins{Environment.NewLine}Reports > General (F6)"));
+        }
     }
 }

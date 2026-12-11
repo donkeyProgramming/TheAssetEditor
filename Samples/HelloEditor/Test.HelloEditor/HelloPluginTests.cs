@@ -117,6 +117,17 @@ namespace Test.HelloEditor
             runner.Dialogs.Verify(x => x.ShowDialogBox("Hi from the test", It.IsAny<string>()), Times.Once);
         }
 
+        [Test]
+        public void The_menu_item_has_its_shortcut()
+        {
+            using var runner = Boot();
+            var registry = runner.ServiceProvider.GetRequiredService<MainMenuRegistry>();
+
+            var shortcut = registry.GetShortcut(registry.Get(HelloPlugin.Menu).Single());
+            Assert.That(shortcut, Is.Not.Null);
+            Assert.That(MainMenuShortcuts.Text(shortcut!), Is.EqualTo("Ctrl+Shift+H"));
+        }
+
         // The host builds the views itself, so this is the only place a broken XAML file shows up before the app runs
         [Test, Apartment(ApartmentState.STA)]
         public void The_views_load()

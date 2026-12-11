@@ -44,7 +44,8 @@ namespace Editors.HelloEditor
                 .AddToToolsMenu(ToolsSection)
                 .AddGameComponent<HelloCubeComponent>();
 
-            registrar.AddMenuItem<HelloGreetingCommand>(Menu, "MenuBar.Hello.Greet");
+            // Ctrl+Shift+H runs it from anywhere in the main window, unless the focused control uses the key itself
+            registrar.AddMenuItem<HelloGreetingCommand>(Menu, "MenuBar.Hello.Greet", shortcut: "Ctrl+Shift+H");
             registrar.AddSettings<HelloSettings>();
             registrar.AddStartupTask<HelloStartupTask>();
         }

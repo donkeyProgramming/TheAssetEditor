@@ -195,10 +195,16 @@ namespace AssetEditor.ViewModels
                 previousGroup = item.Group;
 
                 var execute = item.Execute;
-                output.Add(new PluginMenuItemViewModel(_localizationManager.Get(item.LanguageKey), new RelayCommand(() => execute(_uiCommandFactory))));
+                output.Add(new PluginMenuItemViewModel(_localizationManager.Get(item.LanguageKey), new RelayCommand(() => execute(_uiCommandFactory)), _mainMenuRegistry.GetShortcut(item)));
             }
             return output;
         }
+
+        /// <summary>Every plugin menu item that has a shortcut, in every menu, for the main window to bind.</summary>
+        public IReadOnlyList<PluginMenuItemViewModel> GetPluginShortcuts() => _mainMenuRegistry.Menus
+            .SelectMany(GetPluginMenuItems)
+            .Where(x => x.Shortcut != null)
+            .ToList();
 
         /// <summary>The menus plugins added that the menu bar doesn't have, with their titles.</summary>
         public IReadOnlyList<(string Menu, string Title)> GetPluginOnlyMenus()
