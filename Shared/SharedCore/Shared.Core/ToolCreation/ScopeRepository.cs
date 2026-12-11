@@ -13,6 +13,11 @@ namespace Shared.Core.ToolCreation
         IEditorInterface CreateScope(Type owner);
         void RemoveScope(IEditorInterface owner);
 
+        /// <summary>The scope of everything that isn't part of an editor, such as the main window. It lives as long as
+        /// the application.</summary>
+        IServiceProvider MainScope { get; }
+
+        /// <summary>Resolves from <see cref="MainScope"/></summary>
         T GetRequiredServiceRootScope<T>() where T : notnull;
         T GetRequiredService<T>(IEditorInterface editorHandle) where T : notnull;
 
@@ -33,20 +38,26 @@ namespace Shared.Core.ToolCreation
         }
     }
 
-    public class ScopeRepository : IScopeRepository
+    public class ScopeRepository : IScopeRepository, IDisposable
     {
         private record ScopeInfo(IServiceScope Scope, ScopeToken token);
         private readonly ILogger _logger = Logging.Create<ScopeRepository>();
 
         private readonly Dictionary<IEditorInterface, ScopeInfo> _scopes = [];
         private readonly IServiceProvider _rootProvider;
+        private readonly IServiceScope _mainScope;
+
+        public IServiceProvider MainScope => _mainScope.ServiceProvider;
 
         public List<IEditorInterface> GetEditorHandles() => _scopes.Select(x=>x.Key).ToList();
 
         public ScopeRepository(IServiceProvider rootProvider)
         {
             _rootProvider = rootProvider;
+            _mainScope = rootProvider.CreateScope();
         }
+
+        public void Dispose() => _mainScope.Dispose();
 
         public IServiceScope CreateScope(IEditorInterface owner)
         { 
@@ -127,7 +138,7 @@ namespace Shared.Core.ToolCreation
 
         public T GetRequiredServiceRootScope<T>() where T : notnull
         {
-            var instance = _rootProvider.GetRequiredService<T>();
+            var instance = MainScope.GetRequiredService<T>();
             return instance;
         }
 
@@ -135,7 +146,7 @@ namespace Shared.Core.ToolCreation
         {
             var builder = new StringBuilder();
             builder.AppendLine($"ScopeTable info - Num Scopes:{_scopes.Count}");
-            GenerateDebugString(_rootProvider, "RootScope", builder);
+            GenerateDebugString(MainScope, "MainScope", builder);
             foreach (var scope in _scopes)
                 GenerateDebugString(scope.Value.Scope.ServiceProvider, $"{scope.Key.GetType()}-'{scope.Key.DisplayName}-[{scope.Value.token.ScopeId}]'", builder);
 

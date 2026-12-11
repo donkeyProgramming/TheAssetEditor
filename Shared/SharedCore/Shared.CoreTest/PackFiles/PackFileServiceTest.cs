@@ -435,6 +435,7 @@ namespace Shared.CoreTest.PackFiles
 
             Assert.That(file.Name, Is.EqualTo("new.txt"));
             eventHub.Verify(m => m.PublishGlobalEvent(It.IsAny<PackFileContainerFilesUpdatedEvent>()), Times.Once);
+            eventHub.Verify(m => m.PublishGlobalEvent(new PackFileContainerFileRenamedEvent(container, file, "folder\\old.txt", "folder\\new.txt")), Times.Once);
         }
 
         [Test]

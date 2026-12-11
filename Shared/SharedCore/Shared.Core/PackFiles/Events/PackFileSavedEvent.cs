@@ -12,7 +12,12 @@ namespace Shared.Core.PackFiles.Events
     public record PackFileContainerSetAsMainEditableEvent(IPackFileContainer? Container);
     public record PackFileContainerFilesUpdatedEvent(IPackFileContainer Container, List<PackFile> ChangedFiles) : PackFileContainerManipulationEvent;
     public record PackFileContainerFilesAddedEvent(IPackFileContainer Container, List<PackFile> AddedFiles) : PackFileContainerManipulationEvent;
-    public record PackFileContainerFilesRemovedEvent(IPackFileContainer Container, List<PackFile> RemovedFiles) : PackFileContainerManipulationEvent;
+    // Raised before the files are removed, so their paths still resolve
+    public record PackFileContainerFilesRemovedEvent(IPackFileContainer Container, List<PackFile> RemovedFiles, FileRemovalReason Reason = FileRemovalReason.Deleted) : PackFileContainerManipulationEvent;
+    // Moved: the same PackFile comes back in a FilesAdded event. RemovedOnDisk: by another program, in a folder project.
+    public enum FileRemovalReason { Deleted, Moved, RemovedOnDisk }
+    // One file got a new name in the same folder. A FilesUpdated event for the file follows it.
+    public record PackFileContainerFileRenamedEvent(IPackFileContainer Container, PackFile File, string OldPath, string NewPath) : PackFileContainerManipulationEvent;
     public record PackFileContainerFolderRemovedEvent(IPackFileContainer Container, string Folder) : PackFileContainerManipulationEvent;
     public record PackFileContainerFolderRenamedEvent(IPackFileContainer Container, string OldNodePath, string NewNodePath) : PackFileContainerManipulationEvent;
 

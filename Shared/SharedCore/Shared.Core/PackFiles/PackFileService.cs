@@ -236,7 +236,7 @@ namespace Shared.Core.PackFiles
         private void OnSystemFolderContainerFilesRemovedExternally(object? sender, SystemFolderContainerFilesChangedEventArgs e)
         {
             if (sender is IPackFileContainer container)
-                _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, e.Files));
+                _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, e.Files, FileRemovalReason.RemovedOnDisk));
         }
 
         // Editors with one of the files open reload it (ChangedOnDisk); anything showing them refreshes (FilesUpdated)
@@ -293,7 +293,7 @@ namespace Shared.Core.PackFiles
                 throw new Exception("Can not move files inside readonly pack file");
 
             var key = container.GetFullPath(file);
-            _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, [file]));
+            _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesRemovedEvent(container, [file], FileRemovalReason.Moved));
             container.MoveFile(file, newFolderPath);
             _logger.Here().Information($"Moved file '{key ?? file.Name}' to '{newFolderPath}' in '{DescribeContainer(container)}'");
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesAddedEvent(container, [file]));
@@ -324,7 +324,9 @@ namespace Shared.Core.PackFiles
 
             var previousPath = container.GetFullPath(file) ?? file.Name;
             container.RenameFile(file, newName);
-            _logger.Here().Information($"Renamed file '{previousPath}' to '{DescribeFile(container, file)}' in '{DescribeContainer(container)}'");
+            var newPath = DescribeFile(container, file);
+            _logger.Here().Information($"Renamed file '{previousPath}' to '{newPath}' in '{DescribeContainer(container)}'");
+            _globalEventHub?.PublishGlobalEvent(new PackFileContainerFileRenamedEvent(container, file, previousPath, newPath));
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesUpdatedEvent(container, [file]));
         }
 

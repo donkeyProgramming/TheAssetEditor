@@ -36,7 +36,7 @@ namespace Test.TestingUtility.Shared
 
 
         /// <summary>Boots core and every built-in plugin, as the app does.</summary>
-        public AssetEditorTestRunner(GameTypeEnum gameEnum = GameTypeEnum.Warhammer3, bool forceValidateServiceScopes = false)
+        public AssetEditorTestRunner(GameTypeEnum gameEnum = GameTypeEnum.Warhammer3, bool forceValidateServiceScopes = true)
         {
             Boot(null, gameEnum, forceValidateServiceScopes);
         }
@@ -44,7 +44,7 @@ namespace Test.TestingUtility.Shared
         /// <summary>Boots core, <paramref name="plugins"/> and the plugins their assemblies reference, such as
         /// Editors.Shared.Core's, so an editor's tests also show it doesn't need the other editors.</summary>
         public AssetEditorTestRunner(IEnumerable<AssetEditorPlugin> plugins, GameTypeEnum gameEnum = GameTypeEnum.Warhammer3,
-            bool forceValidateServiceScopes = false, Action<IServiceCollection>? configureServices = null)
+            bool forceValidateServiceScopes = true, Action<IServiceCollection>? configureServices = null)
         {
             Boot(WithDependencies(plugins), gameEnum, forceValidateServiceScopes, configureServices: configureServices);
         }
@@ -56,7 +56,7 @@ namespace Test.TestingUtility.Shared
 
         AssetEditorTestRunner(IReadOnlyList<string> pluginSearchPaths, GameTypeEnum gameEnum)
         {
-            Boot(null, gameEnum, false, pluginSearchPaths);
+            Boot(null, gameEnum, true, pluginSearchPaths);
         }
 
         /// <summary><paramref name="plugins"/> in order, each after the plugins its assembly references, directly

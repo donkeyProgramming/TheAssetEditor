@@ -146,7 +146,7 @@ namespace E2EVerification
             try
             {
                 var config = new AssetEditor.Services.DependencyInjectionConfig(false, pluginSearchPaths: [copy]);
-                using var provider = (ServiceProvider)config.Build(false);
+                using var provider = (IDisposable)config.Build(false);
 
                 var again = config.Catalog.Plugins.Single(x => x.Id == "hello-again");
                 Assert.That(again.Status, Is.EqualTo(PluginStatus.Failed));

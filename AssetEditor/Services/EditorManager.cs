@@ -26,6 +26,10 @@ namespace AssetEditor.Services
         // and by then the old bytes are gone, so this is how an open editor learns whether its own file changed.
         private readonly Dictionary<PackFile, byte[]> _openPackFileHashes = [];
 
+        // The pack each open file came from. A file that was deleted or replaced no longer resolves to one, but its editor
+        // still has to close with that pack.
+        private readonly Dictionary<PackFile, IPackFileContainer> _openFileContainers = [];
+
         public ObservableCollection<IEditorInterface> CurrentEditorsList { get; set; } = [];
         [ObservableProperty] private int _selectedEditorIndex = -1;
 
@@ -48,6 +52,9 @@ namespace AssetEditor.Services
             eventHub.Register<PackFileContainerFilesChangedOnDiskEvent>(this, OnFilesChangedOnDisk);
             eventHub.Register<PackFileContainerReloadedEvent>(this, OnPackReloaded);
             eventHub.Register<PackFileSavedEvent>(this, e => RememberContentIfReloadable(e.File));
+            eventHub.Register<PackFileContainerFilesRemovedEvent>(this, OnFilesRemoved);
+            eventHub.Register<PackFileContainerFolderRemovedEvent>(this, OnFolderRemoved);
+            eventHub.Register<PackFileContainerFileRenamedEvent>(this, OnFileRenamed);
         }
 
         public IList<IEditorInterface> GetAllEditors() => CurrentEditorsList;
@@ -113,7 +120,10 @@ namespace AssetEditor.Services
 
             InsertEditorIntoTab(editorViewModel);
             if (editorViewModel is IFileEditor openedFileEditor && openedFileEditor.CurrentFile != null)
+            {
+                RememberContainer(openedFileEditor.CurrentFile);
                 RememberContentIfReloadable(openedFileEditor.CurrentFile);
+            }
             return editorViewModel;
         }
 
@@ -174,8 +184,7 @@ namespace AssetEditor.Services
                 if (CurrentEditorsList[i] is not IFileEditor { CurrentFile: not null } fileEditor)
                     continue;
 
-                var containterForPack = _packFileService.GetPackFileContainer(fileEditor.CurrentFile);
-                if (containterForPack == container)
+                if (ContainerOf(fileEditor.CurrentFile) == container)
                     openFiles.Add(CurrentEditorsList[i]);
             }
 
@@ -194,6 +203,63 @@ namespace AssetEditor.Services
                 _globalEventHub.UnRegister(editor);
             }
             ForgetClosedFiles();
+        }
+
+        // --- Open files deleted or renamed in AE ---
+        // Deleting a file closes its editor. One with unsaved changes stays open, as it may hold the only copy; so does
+        // the editor of a file that another program removed, which may be about to write it again.
+
+        private void OnFilesRemoved(PackFileContainerFilesRemovedEvent e)
+        {
+            if (e.Reason != FileRemovalReason.Deleted)
+                return;
+
+            var removed = e.RemovedFiles.ToHashSet();
+            CloseEditorsOfDeletedFiles(removed.Contains);
+        }
+
+        // Raised before the folder is deleted, so the paths of its files still resolve
+        private void OnFolderRemoved(PackFileContainerFolderRemovedEvent e)
+        {
+            var folder = e.Folder.TrimEnd('\\') + "\\";
+            CloseEditorsOfDeletedFiles(file =>
+                ContainerOf(file) == e.Container
+                && _packFileService.GetFullPath(file, e.Container).StartsWith(folder, StringComparison.OrdinalIgnoreCase));
+        }
+
+        private void CloseEditorsOfDeletedFiles(Func<PackFile, bool> isDeleted)
+        {
+            foreach (var editor in CurrentEditorsList.ToList())
+            {
+                if (editor is not IFileEditor { CurrentFile: { } file } || !isDeleted(file))
+                    continue;
+
+                if (editor is ISaveableEditor { HasUnsavedChanges: true })
+                    _logger.Here().Information($"'{file.Name}' was deleted; its editor has unsaved changes and stays open");
+                else
+                    CloseTool(editor);
+            }
+        }
+
+        // Only a title that is the file's name follows it; some editors show something else
+        private void OnFileRenamed(PackFileContainerFileRenamedEvent e)
+        {
+            var oldName = e.OldPath[(e.OldPath.LastIndexOf('\\') + 1)..];
+            foreach (var editor in CurrentEditorsList)
+            {
+                if (editor is IFileEditor fileEditor && fileEditor.CurrentFile == e.File && editor.DisplayName == oldName)
+                    editor.DisplayName = e.File.Name;
+            }
+        }
+
+        // The remembered pack first: the service would find a deleted file by name alone, maybe in another pack
+        private IPackFileContainer? ContainerOf(PackFile file) =>
+            _openFileContainers.GetValueOrDefault(file) ?? _packFileService.GetPackFileContainer(file);
+
+        private void RememberContainer(PackFile file)
+        {
+            if (_packFileService.GetPackFileContainer(file) is { } container)
+                _openFileContainers[file] = container;
         }
 
         // --- Files changed by another program ---
@@ -345,6 +411,8 @@ namespace AssetEditor.Services
             var open = CurrentEditorsList.OfType<IFileEditor>().Select(x => x.CurrentFile).ToHashSet();
             foreach (var file in _openPackFileHashes.Keys.Where(x => !open.Contains(x)).ToList())
                 _openPackFileHashes.Remove(file);
+            foreach (var file in _openFileContainers.Keys.Where(x => !open.Contains(x)).ToList())
+                _openFileContainers.Remove(file);
         }
 
         private void OnForceShutdownEditor(ForceShutdownEvent e)

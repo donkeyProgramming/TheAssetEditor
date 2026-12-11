@@ -3,6 +3,8 @@ using Shared.Core.ToolCreation;
 
 namespace Shared.Core.Events
 {
+    // Each editor's own hub. It also gets every global event, and drops its subscribers when the editor's scope is
+    // disposed, so anything that belongs to an editor subscribes here.
     public interface IEventHub
     {
         void PublishGlobalEvent<T>(T e);
@@ -13,6 +15,7 @@ namespace Shared.Core.Events
     }
 
 
+    // For services that live as long as the application. A subscriber stays here, and stays alive, until it unregisters.
     public interface IGlobalEventHub
     {
         void PublishGlobalEvent<T>(T e);
@@ -66,7 +69,7 @@ namespace Shared.Core.Events
                 // Send to global subscribers 
                 Publish(e);
 
-                // get the event hub that lives in the "main" scope
+                // Send to the main scope, such as the main window's pack tree
                 var mainScope = _scopeRepository.GetRequiredServiceRootScope<IEventHub>();
                 mainScope.Publish(e);
 
@@ -90,21 +93,29 @@ namespace Shared.Core.Events
 
         public void Publish<T>(T instance)
         {
+            // Snapshot the matching subscribers first: a callback may register or unregister
+            // (for example EditorManager creating a replacement editor), which would otherwise
+            // change the collections while they are enumerated.
+            var subscribers = new List<(Delegate Callback, object Owner)>();
             foreach (var callbackItem in _callbackList)
             {
-                var subscribedType = callbackItem.Key;
-                var isSameType = subscribedType == typeof(T);
-                var isAssignableFrom = subscribedType.IsAssignableFrom(typeof(T));
+                if (callbackItem.Key.IsAssignableFrom(typeof(T)))
+                    subscribers.AddRange(callbackItem.Value);
+            }
 
-                if (isSameType || isAssignableFrom)
+            // Each subscriber is isolated: one that throws must not stop delivery to the rest,
+            // and must not surface from the publisher (PackFileService has already applied the change).
+            foreach (var subscriber in subscribers)
+            {
+                try
                 {
-                    foreach (var subscriber in callbackItem.Value)
-                    {
-                        var action = (Action<T>)subscriber.Callback;
-                        action(instance);
-                    }
+                    var action = (Action<T>)subscriber.Callback;
+                    action(instance);
                 }
-
+                catch (Exception ex)
+                {
+                    _logger.Here().Error(ex, $"Subscriber {subscriber.Owner.GetType().Name} failed to handle {typeof(T).Name} on {_hubName}");
+                }
             }
         }
 

@@ -41,7 +41,7 @@ namespace Editors.VfxEditor.ViewModels
         readonly IPackFileService _packFileService;
         readonly IUiCommandFactory _commands;
         readonly IStandardDialogs _dialogs;
-        readonly IGlobalEventHub _globalEventHub;
+        readonly IEventHub _eventHub;
         readonly Dictionary<string, ImageSource?> _thumbnails = new(StringComparer.OrdinalIgnoreCase);
         VfxVocabulary? _vocabulary;
         readonly VfxPreviewComponent _preview;
@@ -53,13 +53,13 @@ namespace Editors.VfxEditor.ViewModels
 
         public VfxEditorViewModel(IPackFileService packFileService, IFileSaveService fileSaveService, IStandardDialogs dialogs, IUiCommandFactory commands,
             IWpfGame gameWorld, IComponentInserter componentInserter, VfxVocabularyService vocabularyService, VfxPreviewComponent preview, GridComponent grid,
-            IGlobalEventHub globalEventHub, RenderEngineComponent renderEngine, SceneRenderParametersStore sceneParameters)
+            IEventHub eventHub, RenderEngineComponent renderEngine, SceneRenderParametersStore sceneParameters)
         {
             _renderEngine = renderEngine;
             _sceneParameters = sceneParameters;
-            _globalEventHub = globalEventHub;
-            globalEventHub.Register<PackFileContainerFilesAddedEvent>(this, x => OnPackFilesChanged(x.AddedFiles));
-            globalEventHub.Register<PackFileContainerFilesUpdatedEvent>(this, x => OnPackFilesChanged(x.ChangedFiles));
+            _eventHub = eventHub;
+            eventHub.Register<PackFileContainerFilesAddedEvent>(this, x => OnPackFilesChanged(x.AddedFiles));
+            eventHub.Register<PackFileContainerFilesUpdatedEvent>(this, x => OnPackFilesChanged(x.ChangedFiles));
             _grid = grid;
             _packFileService = packFileService;
             _commands = commands;
@@ -906,7 +906,7 @@ namespace Editors.VfxEditor.ViewModels
         public void Dispose()
         {
             _previewTimer.Stop();
-            _globalEventHub.UnRegister(this);
+            _eventHub.UnRegister(this);
             _preview.TimeChanged -= OnPreviewTimeChanged;
             if (_session.Document != null)
                 _session.Document.Changed -= OnDocumentChanged;
