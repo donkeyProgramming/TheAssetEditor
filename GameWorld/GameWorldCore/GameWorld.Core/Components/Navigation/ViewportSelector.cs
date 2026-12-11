@@ -15,12 +15,12 @@ namespace GameWorld.Core.Components.Navigation
         private readonly FocusSelectableObjectService _focusService;
         private readonly ViewportGizmo _navigationGizmo;
         private readonly CameraTransitionAnimation _cameraTransition;
-
-        internal ViewportNavigationHost? NavigationHost { get; set; }
+        private readonly ViewportNavigationState _navigation;
 
         public ViewportSelector(ArcBallCamera camera, IKeyboardComponent keyboard, IMouseComponent mouse,
-            FocusSelectableObjectService focusService, ViewportGizmo viewportGizmo, IEventHub eventHub)
+            FocusSelectableObjectService focusService, ViewportGizmo viewportGizmo, IEventHub eventHub, ViewportNavigationState navigation)
         {
+            _navigation = navigation;
             _camera = camera;
             _keyboard = keyboard;
             _mouse = mouse;
@@ -33,7 +33,7 @@ namespace GameWorld.Core.Components.Navigation
 
         public override void Update(GameTime gameTime)
         {
-            if (NavigationHost?.IsExternalActive == true)
+            if (_navigation.IsExternalActive)
                 return;
 
             HandleAxisClick();
@@ -91,7 +91,7 @@ namespace GameWorld.Core.Components.Navigation
                 _focusService.FocusSelection();
         }
 
-        private bool Released(Keys key) => NavigationHost?.AllowsNativeKey(key) != false && _keyboard.IsKeyReleased(key);
+        private bool Released(Keys key) => _navigation.AllowsNativeKey(key) && _keyboard.IsKeyReleased(key);
 
         private bool ControlOnRelease(Keys key) => _keyboard is KeyboardComponent keyboard
             ? keyboard.IsKeyReleased(key, ViewportModifiers.Control)
@@ -99,7 +99,7 @@ namespace GameWorld.Core.Components.Navigation
 
         private void RequestView(ViewPresetType view)
         {
-            if (NavigationHost?.TryRequestView(view) == true)
+            if (_navigation.TryRequestView(view))
                 return;
             _cameraTransition.StartTransition(view, _camera.LookAt);
         }

@@ -19,7 +19,7 @@ namespace GameWorld.Core.Test.Navigation
             mouse.SetupProperty(value => value.MouseOwner);
             mouse.Setup(value => value.IsMouseOwner(It.IsAny<IGameComponent>())).Returns(true);
             var keyboard = new Mock<IKeyboardComponent>();
-            var controller = new CameraController(camera, mouse.Object, keyboard.Object);
+            var controller = new CameraController(camera, mouse.Object, keyboard.Object, new ViewportNavigationState());
             Assert.Multiple(() =>
             {
                 Assert.That(camera.Yaw, Is.EqualTo(0.8f));

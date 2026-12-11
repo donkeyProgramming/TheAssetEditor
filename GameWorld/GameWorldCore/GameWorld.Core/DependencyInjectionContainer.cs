@@ -94,7 +94,8 @@ namespace GameWorld.Core
             RegisterGameComponent<ViewportSelector>(serviceCollection);
             RegisterGameComponent<CameraController>(serviceCollection);
             RegisterGameComponent<ViewportNavigationHost>(serviceCollection);
-            serviceCollection.AddScoped<IScopeOwnerAware>(x => x.GetRequiredService<ViewportNavigationHost>());
+            serviceCollection.AddScoped<ViewportNavigationState>();
+            serviceCollection.AddScoped<IScopeOwnerAware>(x => x.GetRequiredService<ViewportNavigationState>());
 
             if (Debugger.IsAttached)
                 RegisterGameComponent<GraphicsResourceStatsComponent>(serviceCollection);

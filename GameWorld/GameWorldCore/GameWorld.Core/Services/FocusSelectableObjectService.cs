@@ -14,12 +14,12 @@ namespace GameWorld.Core.Services
         private readonly SelectionManager _selectionManager;
         private readonly ArcBallCamera _camera;
         private readonly SceneManager _sceneManager;
-
-        internal ViewportNavigationHost? NavigationHost { get; set; }
+        private readonly ViewportNavigationState _navigation;
 
         public FocusSelectableObjectService(SelectionManager selectionManager, ArcBallCamera arcBallCamera,
-            SceneManager sceneManager, IScopedLogger scopedLogger)
+            SceneManager sceneManager, IScopedLogger scopedLogger, ViewportNavigationState navigation)
         {
+            _navigation = navigation;
             _logger = scopedLogger.ForContext<FocusSelectableObjectService>();
             _selectionManager = selectionManager;
             _camera = arcBallCamera;
@@ -28,7 +28,7 @@ namespace GameWorld.Core.Services
 
         public void LookAt(Vector3 position)
         {
-            NavigationHost?.CancelTransition();
+            _navigation.CancelTransition();
             _camera.LookAt = position;
         }
 
@@ -66,7 +66,7 @@ namespace GameWorld.Core.Services
 
         private void FocusBounds(BoundingBox bounds, bool resize)
         {
-            if (NavigationHost?.TryFrameBounds(bounds) == true)
+            if (_navigation.TryFrameBounds(bounds))
                 return;
 
             LookAt((bounds.Min + bounds.Max) * 0.5f);
@@ -76,7 +76,7 @@ namespace GameWorld.Core.Services
 
         public void ResetCamera()
         {
-            if (NavigationHost?.TryReset() == true)
+            if (_navigation.TryReset())
                 return;
 
             LookAt(Vector3.Zero);
