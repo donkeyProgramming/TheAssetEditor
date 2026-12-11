@@ -50,7 +50,7 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
                 throw new Exception($"Unexpected vertex weights for {Type}");
 
             var half = VertexLoadHelper.CreatePositionForVersion(vertex.Position, rmvVersion, isSkinned: false);
-            var position = VertexLoadHelper.CreatePositionVector4(new Vector4(half.X, half.Y, half.Z, half.W));
+            var position = VertexLoadHelper.CreatePositionVector4(new Vector4((float)half.X, (float)half.Y, (float)half.Z, (float)half.W));
 
             var typedVert = new Data()
             {
