@@ -13,7 +13,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\EmbeddedResources\Shared.EmbeddedResources.csproj" />
+    <EmbeddedResource Include="Resources\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SharedCore\Shared.Core\Shared.Core.csproj" />
   </ItemGroup>
 
