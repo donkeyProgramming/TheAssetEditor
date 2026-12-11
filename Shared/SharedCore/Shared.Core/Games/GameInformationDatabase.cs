@@ -18,14 +18,16 @@ namespace Shared.Core.Games
         RomeRemastered,
         Warhammer3,
         Pharaoh,
-        PharaohDynasties
+        PharaohDynasties,
+        FruitOfTheDragon
     }
 
     public enum GameBnkVersion : uint
     {
         Unsupported = 0,
+        Attila = 112,
         Warhammer3 = 2147483784,
-        Attila = 112
+        FruitOfTheDragon = 2147483798
     }
 
     public enum WwiseProjectId : uint
@@ -33,6 +35,7 @@ namespace Shared.Core.Games
         Unsupported = 0,
         Warhammer3 = 2361,
         PharaohDynasties = 13601,
+        FruitOfTheDragon = 11883,
     }
 
     public enum PackFileVersion
@@ -239,6 +242,17 @@ namespace Shared.Core.Games
                 WwiseProjectId = WwiseProjectId.PharaohDynasties,
             };
 
+            var fruitOfTheDragon = new GameInformation
+            {
+                Game = Game.FruitOfTheDragon,
+                DisplayName = "Fruit of the Dragon",
+                PackFileVersion = PackFileVersion.PFH8,
+                DefaultCompressionFormat = CompressionFormat.Lz4,
+                EncryptionKeystream = EncryptionKeystream.None,
+                BankGeneratorVersion = GameBnkVersion.FruitOfTheDragon,
+                WwiseProjectId = WwiseProjectId.FruitOfTheDragon,
+            };
+
             Games = new Dictionary<Game, GameInformation>
             {
                 { Game.Rome2, rome2 },
@@ -250,7 +264,8 @@ namespace Shared.Core.Games
                 { Game.Troy, troy },
                 { Game.Warhammer3, warhammer3 },
                 { Game.Pharaoh, pharaoh },
-                { Game.PharaohDynasties, pharaohDynasties }
+                { Game.PharaohDynasties, pharaohDynasties },
+                { Game.FruitOfTheDragon, fruitOfTheDragon }
             };
         }
 
@@ -291,6 +306,7 @@ namespace Shared.Core.Games
                 Game.Warhammer3 => "Warhammer III",
                 Game.Pharaoh => "Pharaoh",
                 Game.PharaohDynasties => "Pharaoh Dynasties",
+                Game.FruitOfTheDragon => "Fruit of the Dragon",
                 _ => throw new Exception($"Unknown game - {game}"),
             };
         }
