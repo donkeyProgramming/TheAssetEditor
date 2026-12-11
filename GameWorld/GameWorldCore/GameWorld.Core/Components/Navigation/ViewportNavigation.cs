@@ -1,5 +1,6 @@
 using GameWorld.Core.Components.Input;
 using GameWorld.Core.Components.Rendering;
+using GameWorld.Core.WpfWindow.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Shared.Core.ToolCreation;
@@ -29,19 +30,6 @@ namespace GameWorld.Core.Components.Navigation
         /// <summary>Stops any pending transition without changing the camera.</summary>
         void CancelTransition();
     }
-
-    public enum ViewportPointerCaptureMode { UntilRelease, ContinuousWrap }
-
-    [Flags]
-    public enum ViewportModifiers { None = 0, Shift = 1, Control = 2, Alt = 4, Windows = 8 }
-
-    [Flags]
-    public enum ViewportButtons { None = 0, Left = 1, Right = 2, Middle = 4, XButton1 = 8, XButton2 = 16 }
-
-    public readonly record struct ViewportButtonTransition(
-        MouseButton Button, bool IsPressed, Vector2 LogicalPosition, ViewportModifiers Modifiers);
-
-    public readonly record struct ViewportKeyTransition(Keys Key, bool IsPressed, ViewportModifiers Modifiers);
 
     /// <summary>Input delivered before model tools update. Pointer motion is current minus previous position in WPF
     /// logical units. A positive wheel delta means forward scroll. InputGeneration changes when a gesture is released

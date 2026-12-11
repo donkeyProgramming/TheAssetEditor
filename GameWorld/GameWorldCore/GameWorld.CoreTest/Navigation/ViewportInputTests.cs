@@ -10,7 +10,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Moq;
 using Shared.Core.ErrorHandling;
-using MouseButton = GameWorld.Core.Components.Input.MouseButton;
+using MouseButton = GameWorld.Core.WpfWindow.Input.MouseButton;
 using Keyboard = System.Windows.Input.Keyboard;
 
 namespace GameWorld.Core.Test.Navigation

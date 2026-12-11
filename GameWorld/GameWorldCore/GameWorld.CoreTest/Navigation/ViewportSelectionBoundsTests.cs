@@ -1,11 +1,11 @@
 using GameWorld.Core.Animation;
+using GameWorld.Core.Components.Navigation;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Rendering;
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Rendering.Materials.Shaders;
 using GameWorld.Core.SceneNodes;
-using GameWorld.Core.Services;
 using GameWorld.Core.Test.TestUtility;
 using GameWorld.Core.Utility;
 using Microsoft.Xna.Framework;

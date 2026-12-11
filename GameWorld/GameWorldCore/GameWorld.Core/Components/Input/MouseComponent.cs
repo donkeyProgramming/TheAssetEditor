@@ -7,15 +7,6 @@ using Shared.Core.ErrorHandling;
 
 namespace GameWorld.Core.Components.Input
 {
-    public enum MouseButton
-    {
-        Left,
-        Right,
-        Middle,
-        XButton1,
-        XButton2,
-    }
-
     /// <summary>
     /// Cursor types for modal transform operations (Blender-style)
     /// </summary>

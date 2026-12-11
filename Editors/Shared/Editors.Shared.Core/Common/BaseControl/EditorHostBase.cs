@@ -5,7 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Editors.Shared.Core.Common.AnimationPlayer;
 using Editors.Shared.Core.Common.ReferenceModel;
-using GameWorld.Core.Services;
+using GameWorld.Core.Components.Navigation;
 using GameWorld.Core.WpfWindow;
 using Shared.Core.ToolCreation;
 

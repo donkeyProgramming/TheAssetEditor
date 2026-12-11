@@ -1,6 +1,5 @@
 ﻿using System.Windows;
 using System.Windows.Input;
-using GameWorld.Core.Components.Navigation;
 using Microsoft.Xna.Framework.Input;
 using Keyboard = System.Windows.Input.Keyboard;
 

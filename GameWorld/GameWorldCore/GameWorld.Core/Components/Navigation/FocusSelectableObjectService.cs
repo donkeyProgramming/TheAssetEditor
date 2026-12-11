@@ -1,12 +1,10 @@
-﻿using GameWorld.Core.Components;
-using GameWorld.Core.Components.Navigation;
-using GameWorld.Core.Components.Rendering;
+﻿using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using Microsoft.Xna.Framework;
 using Shared.Core.ErrorHandling;
 
-namespace GameWorld.Core.Services
+namespace GameWorld.Core.Components.Navigation
 {
     public class FocusSelectableObjectService
     {

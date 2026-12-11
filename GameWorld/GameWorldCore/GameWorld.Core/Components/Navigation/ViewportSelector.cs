@@ -1,6 +1,6 @@
 using GameWorld.Core.Components.Input;
 using GameWorld.Core.Components.Rendering;
-using GameWorld.Core.Services;
+using GameWorld.Core.WpfWindow.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Shared.Core.Events;

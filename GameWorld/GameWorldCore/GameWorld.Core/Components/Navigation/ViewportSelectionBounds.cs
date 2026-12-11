@@ -1,10 +1,9 @@
 using GameWorld.Core.Animation;
-using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using Microsoft.Xna.Framework;
 
-namespace GameWorld.Core.Services
+namespace GameWorld.Core.Components.Navigation
 {
     internal static class ViewportSelectionBounds
     {
