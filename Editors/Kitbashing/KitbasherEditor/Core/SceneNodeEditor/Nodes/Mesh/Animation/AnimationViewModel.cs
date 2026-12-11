@@ -1,4 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
+using Editors.KitbasherEditor.Core.RootScene;
 using Editors.Shared.Core.Editors.BoneMapping;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;

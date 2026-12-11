@@ -2,6 +2,7 @@
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Editors.KitbasherEditor.Core.RootScene;
 using Editors.KitbasherEditor.UiCommands;
 using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.SceneNodes;

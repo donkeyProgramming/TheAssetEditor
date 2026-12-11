@@ -1,5 +1,4 @@
-﻿using Editors.KitbasherEditor.Core.MenuBarViews;
-using GameWorld.Core.Components.Gizmo;
+﻿using GameWorld.Core.Components.Gizmo;
 using Editors.KitbasherEditor.Core.MenuSystem;
 using System.Windows.Input;
 

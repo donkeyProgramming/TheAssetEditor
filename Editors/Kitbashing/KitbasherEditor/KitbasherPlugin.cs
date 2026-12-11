@@ -1,4 +1,6 @@
-﻿using Editors.KitbasherEditor.ChildEditors.MeshFitter;
+﻿using Editors.KitbasherEditor.Core.MenuSystem;
+using Editors.KitbasherEditor.Core.RootScene;
+using Editors.KitbasherEditor.ChildEditors.MeshFitter;
 using Editors.KitbasherEditor.ChildEditors.PhotoStudio;
 using Editors.KitbasherEditor.ChildEditors.PinTool.Presentation;
 using Editors.KitbasherEditor.ChildEditors.PinTool;

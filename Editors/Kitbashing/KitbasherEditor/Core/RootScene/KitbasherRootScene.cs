@@ -9,7 +9,7 @@ using Shared.GameFormats.Animation;
 using Shared.GameFormats.RigidModel.Transforms;
 using Shared.GameFormats.RigidModel.Types;
 
-namespace Editors.KitbasherEditor.Core
+namespace Editors.KitbasherEditor.Core.RootScene
 {
     public class KitbasherRootScene : ISkeletonProvider
     {

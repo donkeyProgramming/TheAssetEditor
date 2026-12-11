@@ -1,5 +1,4 @@
-﻿using Editors.KitbasherEditor.Core.MenuBarViews;
-using Editors.KitbasherEditor.Services;
+﻿using Editors.KitbasherEditor.Services;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;

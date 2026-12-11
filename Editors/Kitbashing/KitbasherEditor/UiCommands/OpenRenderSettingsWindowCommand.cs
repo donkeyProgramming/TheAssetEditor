@@ -1,5 +1,4 @@
 ﻿using System.Windows;
-using Editors.KitbasherEditor.Core.MenuBarViews;
 using GameWorld.Core.Components.Grid;
 using GameWorld.Core.Components.Rendering;
 using Editors.Shared.Core.Common.RenderSettingsDialog;

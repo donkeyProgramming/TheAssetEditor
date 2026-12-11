@@ -1,5 +1,4 @@
 ﻿using Editors.KitbasherEditor.Commands;
-using Editors.KitbasherEditor.Core.MenuBarViews;
 using GameWorld.Core.Commands;
 using GameWorld.Core.Commands.Object;
 using GameWorld.Core.Components;

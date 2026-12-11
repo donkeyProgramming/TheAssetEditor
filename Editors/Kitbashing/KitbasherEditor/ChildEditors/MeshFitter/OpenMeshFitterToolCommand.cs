@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using Editors.KitbasherEditor.Core.MenuBarViews;
 using Editors.Shared.Core.Editors.BoneMapping;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;

@@ -3,6 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
+using Editors.KitbasherEditor.Core.RootScene;
 using Editors.KitbasherEditor.Events;
 using GameWorld.Core.Animation;
 using GameWorld.Core.Services;

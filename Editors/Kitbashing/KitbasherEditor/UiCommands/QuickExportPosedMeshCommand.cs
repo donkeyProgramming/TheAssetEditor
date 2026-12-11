@@ -1,7 +1,6 @@
 ﻿using System.IO;
 using Editors.KitbasherEditor.Commands;
 using Editors.Shared.Core.ImportExport;
-using Editors.KitbasherEditor.Core.MenuBarViews;
 using GameWorld.Core.Commands.Object;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;

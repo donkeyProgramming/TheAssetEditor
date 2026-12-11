@@ -1,5 +1,4 @@
 ﻿using Editors.KitbasherEditor.ChildEditors.PinTool.Presentation;
-using Editors.KitbasherEditor.Core.MenuBarViews;
 using Shared.Core.Misc;
 using Editors.KitbasherEditor.Core.MenuSystem;
 

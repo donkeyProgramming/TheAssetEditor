@@ -1,6 +1,5 @@
 ﻿using System.Windows.Input;
 using Editors.KitbasherEditor.Commands;
-using Editors.KitbasherEditor.Core.MenuBarViews;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Services;
 using Shared.Ui.Common;

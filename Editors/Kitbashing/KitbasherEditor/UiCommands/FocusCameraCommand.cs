@@ -1,5 +1,4 @@
 ﻿using System.Windows.Input;
-using Editors.KitbasherEditor.Core.MenuBarViews;
 using GameWorld.Core.Components.Navigation;
 using Editors.KitbasherEditor.Core.MenuSystem;
 
