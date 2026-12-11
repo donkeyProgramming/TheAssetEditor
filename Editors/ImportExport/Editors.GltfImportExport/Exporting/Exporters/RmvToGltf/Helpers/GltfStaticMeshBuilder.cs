@@ -74,25 +74,7 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers
                 vertexList.Add(glTfvertex);
             }
 
-            var triangleCount = rmvMesh.IndexList.Length;
-            for (var i = 0; i < triangleCount; i += 3)
-            {
-                ushort i0, i1, i2;
-                if (doMirror) // if mirrored, flip the winding order
-                {
-                    i0 = rmvMesh.IndexList[i + 0];
-                    i1 = rmvMesh.IndexList[i + 2];
-                    i2 = rmvMesh.IndexList[i + 1];
-                }
-                else
-                {
-                    i0 = rmvMesh.IndexList[i + 0];
-                    i1 = rmvMesh.IndexList[i + 1];
-                    i2 = rmvMesh.IndexList[i + 2];
-                }
-
-                prim.AddTriangle(vertexList[i0], vertexList[i1], vertexList[i2]);
-            }
+            GltfMeshBuilderParts.AddTriangles(prim, vertexList, rmvMesh.IndexList, doMirror);
             return mesh;
         }
 
@@ -216,18 +198,7 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers
                 material.WithAlpha(AlphaMode.OPAQUE);
             }
 
-            foreach (var texture in texturesForModel)
-            {
-                material.WithChannelImage(texture.GlftTexureType, texture.SystemFilePath);
-
-                var channel = material.UseChannel(texture.GlftTexureType);
-                if (channel?.Texture?.PrimaryImage != null)
-                {
-                    // Set SharpGLTF to re-resave textures with specified paths
-                    channel.Texture.PrimaryImage.AlternateWriteFileName = Path.GetFileName(texture.SystemFilePath);
-                }
-            }
-
+            GltfMeshBuilderParts.AddTextures(material, texturesForModel);
             return material;
         }
     }
