@@ -34,27 +34,28 @@ namespace Editors.BmdEditor.ViewModels
         private readonly UnsavedChangesGuard _unsavedChanges;
         private readonly IPackFileDialogs _packFileDialogs;
         private readonly IFileSystemAccess _fileSystemAccess;
-        private readonly IFileSaveService _fileSaveService;
         private readonly Shared.Core.Events.IEventHub _eventHub;
-        private BmdFile? _bmdFile;
+
+        // The open file, its data and its undo history; this view model shows it
+        private readonly BmdDocument _document;
 
         private string _displayName = "BMD Editor";
         public string DisplayName { get => _displayName; set => SetAndNotify(ref _displayName, value); }
-        public PackFile CurrentFile { get; private set; } = null!;
+        public PackFile CurrentFile => _document.File!;
         public string StatusText { get; set; } = "Ready";
 
-        private bool _hasUnsavedChanges;
+        // Set to false only by a save made outside the editor
         public bool HasUnsavedChanges
         {
-            get => _hasUnsavedChanges;
-            set => SetAndNotify(ref _hasUnsavedChanges, value);
+            get => _document.HasUnsavedChanges;
+            set
+            {
+                if (!value)
+                    _document.MarkSaved();
+            }
         }
 
-        public BmdFile? BmdFile
-        {
-            get => _bmdFile;
-            set => SetAndNotify(ref _bmdFile, value);
-        }
+        public BmdFile? BmdFile => _document.Data;
 
         public ObservableCollection<BmdElementViewModel> AllElements { get; } = [];
         public ObservableCollection<BattlefieldBuildingViewModel> BattlefieldBuildings { get; } = [];
@@ -89,8 +90,8 @@ namespace Editors.BmdEditor.ViewModels
         public ICommand SaveCommand { get; }
         public ICommand UndoCommand { get; }
         public ICommand RedoCommand { get; }
-        public bool CanUndo => _history.CanUndo;
-        public bool CanRedo => _history.CanRedo;
+        public bool CanUndo => _document.CanUndo;
+        public bool CanRedo => _document.CanRedo;
         public ICommand NavigateToReferencedFileCommand { get; }
         public ICommand GizmoTranslateCommand { get; }
         public ICommand GizmoRotateCommand { get; }
@@ -135,9 +136,6 @@ namespace Editors.BmdEditor.ViewModels
         private readonly BmdElementLoader _bmdElementLoader;
         private readonly BmdGizmoComponent _gizmo;
 
-        // The BMD as written bytes before and after each edit; the selection is the element's index in AllElements.
-        private readonly SnapshotEditHistory<int> _history;
-
         public IWpfGame Scene { get; set; }
 
         public BmdEditorViewModel(
@@ -162,7 +160,6 @@ namespace Editors.BmdEditor.ViewModels
             _unsavedChanges = unsavedChanges;
             _packFileDialogs = packFileDialogs;
             _fileSystemAccess = fileSystemAccess;
-            _fileSaveService = fileSaveService;
             _eventHub = eventHub;
             _bmdSceneCreator = bmdSceneCreator;
             _selectionManager = selectionManager;
@@ -180,8 +177,8 @@ namespace Editors.BmdEditor.ViewModels
             NewCommand = new RelayCommand(New);
             OpenCommand = new RelayCommand(Open);
             SaveCommand = new RelayCommand(() => Save());
-            UndoCommand = new RelayCommand(() => { WpfHelpers.CommitFocusedTextBox(); _history.Undo(); });
-            RedoCommand = new RelayCommand(() => { WpfHelpers.CommitFocusedTextBox(); _history.Redo(); });
+            UndoCommand = new RelayCommand(() => { WpfHelpers.CommitFocusedTextBox(); _document.Undo(); });
+            RedoCommand = new RelayCommand(() => { WpfHelpers.CommitFocusedTextBox(); _document.Redo(); });
             NavigateToReferencedFileCommand = new RelayCommand<string>(NavigateToReferencedFile);
             GizmoTranslateCommand = new RelayCommand(() => _gizmo.SetMode(GameWorld.Core.Components.Gizmo.GizmoMode.Translate));
             GizmoRotateCommand = new RelayCommand(() => _gizmo.SetMode(GameWorld.Core.Components.Gizmo.GizmoMode.Rotate));
@@ -201,57 +198,43 @@ namespace Editors.BmdEditor.ViewModels
 
             _eventHub.Register<SelectionChangedEvent>(this, OnSelectionChanged);
 
-            _history = new SnapshotEditHistory<int>(() => BmdWriter.Write(BmdFile!), () => SelectedComponent == null ? -1 : AllElements.IndexOf(SelectedComponent), ApplySnapshot);
-            _history.Changed += () =>
+            // The selection is the element's index in AllElements
+            _document = new BmdDocument(fileSaveService, () => SelectedComponent == null ? -1 : AllElements.IndexOf(SelectedComponent));
+            _document.HistoryChanged += () =>
             {
-                HasUnsavedChanges = _history.HasUnsavedChanges;
+                NotifyPropertyChanged(nameof(HasUnsavedChanges));
                 NotifyPropertyChanged(nameof(CanUndo));
                 NotifyPropertyChanged(nameof(CanRedo));
             };
-            _gizmo.DragStarted += _history.BeginGesture;
-            _gizmo.DragEnded += () => RecordOrMarkUnrecorded(() => _history.EndGesture());
+            _document.Replaced += ShowSnapshot;
+            _document.RecordFailed += e => StatusText = $"Edit not added to undo: {e.Message}";
+            _gizmo.DragStarted += _document.BeginGesture;
+            _gizmo.DragEnded += _document.EndGesture;
         }
 
         public void LoadFile(PackFile packFile)
         {
-            // Parsed first: a file that fails to load must not take over the open file's save destination.
-            var data = packFile.DataSource.ReadData();
-            using var stream = new MemoryStream(data);
-            ShowFile(new BmdParser(stream).Parse(), packFile, packFile.Name, data);
+            _document.Load(packFile);
+            ShowDocument();
         }
 
-        // An empty WH3 prefab with no file yet; the first Save asks where to put it
         private void New()
         {
             if (!_unsavedChanges.MayReplace(this))
                 return;
-            ShowFile(BmdElementFactory.CreateEmptyPrefab(), null, "New prefab.bmd");
-            _history.MarkUnsaved();
+            _document.New();
+            ShowDocument();
         }
 
-        private void ShowFile(BmdFile parsed, PackFile? packFile, string name, byte[]? loadedBytes = null)
+        // After a load or New: everything shown is from the new document
+        private void ShowDocument()
         {
-            // The first undo snapshot is taken before any editor state changes, so a file the writer
-            // refuses can't leave the editor half switched. Such a file falls back to its loaded bytes.
-            byte[] firstSnapshot;
-            try
-            {
-                firstSnapshot = BmdWriter.Write(parsed);
-            }
-            catch when (loadedBytes != null)
-            {
-                firstSnapshot = loadedBytes;
-            }
-
-            CurrentFile = packFile!;
-            DisplayName = name;
+            DisplayName = _document.Name;
+            NotifyPropertyChanged(nameof(BmdFile));
             ExportCommand.NotifyCanExecuteChanged();
             _gizmo.SetTarget(null);
             SelectedComponent = null;
             ComponentDetails = "Select a component to view details";
-
-            BmdFile = parsed;
-            _history.InitializeLoadedDocument(firstSnapshot);
 
             // A (re)load reads everything from the packs again, referenced BMDs and prop models included.
             _bmdElementLoader.ClearReferencedBmdCache();
@@ -260,37 +243,17 @@ namespace Editors.BmdEditor.ViewModels
         }
 
         // Records an edit already made to BmdFile as one undo step (inside a gizmo drag, the drag records when it ends)
-        private void Edited(int? selectedIndexBefore = null) => RecordOrMarkUnrecorded(() =>
-        {
-            if (selectedIndexBefore is int index)
-                _history.RecordChange(index);
-            else
-                _history.RecordChange();
-        });
+        private void Edited(int? selectedIndexBefore = null) => _document.RecordChange(selectedIndexBefore);
 
-        private void RecordOrMarkUnrecorded(Action record)
+        // Undo or redo replaced the document's data
+        private void ShowSnapshot(int selectedIndex)
         {
-            try
-            {
-                record();
-            }
-            catch (Exception e)
-            {
-                // A value the writer can't write yet: still unsaved, the next edit that writes records from the last good state
-                _history.MarkUnrecordedChange();
-                StatusText = $"Edit not added to undo: {e.Message}";
-            }
-        }
-
-        private void ApplySnapshot(byte[] bytes, int selectedIndex)
-        {
-            using var stream = new MemoryStream(bytes);
             _gizmo.SetTarget(null);
             _selectionManager.GetState<ObjectSelectionState>()?.Clear();
             SelectedComponent = null;
             ComponentDetails = "Select a component to view details";
 
-            BmdFile = new BmdParser(stream).Parse();
+            NotifyPropertyChanged(nameof(BmdFile));
             RebuildAfterEdit();
 
             if (selectedIndex >= 0 && selectedIndex < AllElements.Count)
@@ -488,19 +451,14 @@ namespace Editors.BmdEditor.ViewModels
 
             try
             {
-                var bytes = BmdWriter.Write(BmdFile);
-                var extension = CurrentFile == null ? BmdFileNames.BmdExtension : Path.GetExtension(CurrentFile.Name);
-                var result = _fileSaveService.SaveOpenFile(CurrentFile, extension, bytes);
-                if (result != null)
-                {
-                    CurrentFile = result;
-                    DisplayName = result.Name;
-                    ExportCommand.NotifyCanExecuteChanged();
-                    _history.MarkSaved();
-                    StatusText = $"Saved {result.Name}";
-                    return true;
-                }
-                return false;
+                var result = _document.Save();
+                if (result == null)
+                    return false;
+
+                DisplayName = result.Name;
+                ExportCommand.NotifyCanExecuteChanged();
+                StatusText = $"Saved {result.Name}";
+                return true;
             }
             catch (Exception e)
             {
