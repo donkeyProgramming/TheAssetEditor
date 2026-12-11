@@ -1,4 +1,6 @@
-﻿using Shared.Core.ErrorHandling;
+﻿using System.Windows.Threading;
+using Shared.Core.ErrorHandling;
+using Shared.Core.Services;
 
 namespace Shared.Core.Events
 {
@@ -10,19 +12,21 @@ namespace Shared.Core.Events
         protected ILogger _logger;
         private readonly Stack<IAeUndoCommandCommand> _commands = new Stack<IAeUndoCommandCommand>();
         private readonly IEventHub _eventHub;
+        private readonly IStandardDialogs _standardDialogs;
 
-        public CommandManager(IEventHub eventHub, IScopedLogger scopedLogger)
+        public CommandManager(IEventHub eventHub, IScopedLogger scopedLogger, IStandardDialogs standardDialogs)
         {
+            _standardDialogs = standardDialogs;
             _logger = scopedLogger.ForContext<CommandManager>();
             _eventHub = eventHub;
         }
 
+        /// <summary>Runs the command and, unless told otherwise, keeps it for Undo. One that fails is shown to the user and
+        /// not kept.</summary>
         public void ExecuteCommand(IAeUndoCommandCommand command, bool isUndoable = true)
         {
             if (command == null)
                 throw new ArgumentNullException("Command is null");
-            if (isUndoable)
-                _commands.Push(command);
 
             _logger.Here().Information($"Executing {command.GetType().Name}");
             try
@@ -32,10 +36,13 @@ namespace Shared.Core.Events
             catch (Exception e)
             {
                 _logger.Here().Error($"Failed to execute command : {e}");
+                ShowError(e);
+                return;
             }
 
             if (isUndoable)
             {
+                _commands.Push(command);
                 _eventHub.Publish(new CommandStackChangedEvent(command.HintText, command.IsMutation));
             }
         }
@@ -54,13 +61,17 @@ namespace Shared.Core.Events
                 }
                 catch (Exception e)
                 {
-                    _logger.Here().Error($"Failed to Undoing command : {e}");
+                    _logger.Here().Error($"Failed to undo command : {e}");
+                    ShowError(e);
                 }
 
                 var undoText = GetUndoHint();
                 _eventHub.Publish(new CommandStackUndoEvent(undoText));
             }
         }
+
+        // Viewport input runs commands while a frame is drawn, and a dialog there would let WPF start drawing another one
+        private void ShowError(Exception e) => Dispatcher.CurrentDispatcher.BeginInvoke(() => _standardDialogs.ShowExceptionWindow(e));
 
         public string GetUndoHint()
         {
