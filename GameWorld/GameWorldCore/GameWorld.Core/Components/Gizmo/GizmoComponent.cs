@@ -62,13 +62,19 @@ namespace GameWorld.Core.Components.Gizmo
             _gizmo.ScaleEvent += GizmoScaleEvent;
             _gizmo.StartEvent += GizmoTransformStart;
             _gizmo.StopEvent += GizmoTransformEnd;
+            if (_activeTransformation != null)
+                _gizmo.Selection.Add(_activeTransformation);
         }
 
         private void OnSelectionChanged(ISelectionState state)
         {
-            _gizmo.FinishDragIfNeeded();
-            _gizmo.Selection.Clear();
+            // The selection can change before Initialize, which then picks up the transformation
+            _gizmo?.FinishDragIfNeeded();
             _activeTransformation = TransformGizmoWrapper.CreateFromSelectionState(state, _commandFactory, _scopedLogger);
+            if (_gizmo == null)
+                return;
+
+            _gizmo.Selection.Clear();
             if (_activeTransformation != null)
                 _gizmo.Selection.Add(_activeTransformation);
 
@@ -195,7 +201,7 @@ namespace GameWorld.Core.Components.Gizmo
 
         public void Dispose()
         {
-            _gizmo.Dispose();
+            _gizmo?.Dispose();
         }
 
         public void Handle(SelectionChangedEvent notification) => OnSelectionChanged(notification.NewState);
