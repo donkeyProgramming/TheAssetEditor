@@ -18,6 +18,12 @@ namespace Shared.Core.Plugins
         /// over fields core settings used to have. One settings type per plugin.</summary>
         void AddSettings<TSettings>() where TSettings : class, new();
 
+        /// <summary>As <see cref="AddSettings{TSettings}"/>, and adds a page for them to Settings > Plugin settings.
+        /// <typeparamref name="TView"/> is a WPF control with a parameterless constructor. Its DataContext is a copy of
+        /// the settings, which replaces the live settings' values when the user presses Save, and is dropped when the
+        /// window is closed without saving.</summary>
+        void AddSettings<TSettings, TView>() where TSettings : class, new() where TView : class;
+
         /// <summary>Runs <typeparamref name="TTask"/> once the main window is showing. See <see cref="IStartupTask"/>.</summary>
         void AddStartupTask<TTask>() where TTask : class, IStartupTask;
 
@@ -35,9 +41,12 @@ namespace Shared.Core.Plugins
         private readonly List<EditorInfo> _editors = [];
         private readonly List<MainMenuItemRegistration> _menuItems = [];
         private Type? _settingsType;
+        private PluginSettingsPageRegistration? _settingsPage;
 
         public IReadOnlyList<EditorInfo> Editors => _editors;
         public IReadOnlyList<MainMenuItemRegistration> MenuItems => _menuItems;
+        /// <summary>The page it added to Settings > Plugin settings, if any.</summary>
+        public PluginSettingsPageRegistration? SettingsPage => _settingsPage;
 
         public EditorInfoBuilder AddEditor<TViewModel, TView>(EditorId id, string displayName) where TViewModel : class, IEditorInterface
         {
@@ -58,6 +67,13 @@ namespace Shared.Core.Plugins
             // Transient, so a resolve after the settings are loaded again gets the new object.
             // ApplicationSettingsService keeps it the same object until then.
             services.AddTransient(sp => sp.GetRequiredService<ApplicationSettingsService>().GetPluginSettings<TSettings>(pluginId));
+        }
+
+        public void AddSettings<TSettings, TView>() where TSettings : class, new() where TView : class
+        {
+            AddSettings<TSettings>();
+            _settingsPage = new PluginSettingsPageRegistration(pluginId, typeof(TSettings), typeof(TView));
+            services.AddSingleton(_settingsPage);
         }
 
         public void AddStartupTask<TTask>() where TTask : class, IStartupTask

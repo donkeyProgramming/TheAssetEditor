@@ -45,7 +45,8 @@ namespace Editors.HelloEditor
                 .AddGameComponent<HelloCubeComponent>();
 
             registrar.AddMenuItem<HelloGreetingCommand>(Menu, "MenuBar.Hello.Greet");
-            registrar.AddSettings<HelloSettings>();
+            // Settings, with a page in Settings > Plugin settings to change them
+            registrar.AddSettings<HelloSettings, HelloSettingsView>();
             registrar.AddStartupTask<HelloStartupTask>();
         }
     }

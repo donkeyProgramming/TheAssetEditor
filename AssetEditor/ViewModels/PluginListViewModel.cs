@@ -175,6 +175,9 @@ namespace AssetEditor.ViewModels
 
             foreach (var item in plugin.MenuItems)
                 yield return $"{Title(MainMenu.LanguageKey(item.Menu), item.Menu)} > {Title(item.LanguageKey, item.LanguageKey)}";
+
+            if (plugin.HasSettingsPage)
+                yield return $"{Title("SettingsWindow.Title", "Settings")} > {Title("SettingsWindow.PluginSettings", "Plugin settings")} > {plugin.Name}";
         }
 
         public static string? NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;

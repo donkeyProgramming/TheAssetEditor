@@ -40,6 +40,11 @@ namespace Shared.Ui.BaseDialogs.StandardDialog.ExceptionHandling
                 ErrorTextHandle.Text += extendedExceptionInformation.UserMessage + "\n\n";
             }
 
+            // A plugin that doesn't come with AssetEditor in the stack trace is the first thing to report, and to whom
+            var folderPluginsInTrace = extendedExceptionInformation.PluginsInStackTrace.Where(x => x.IsBuiltIn == false).ToList();
+            if (folderPluginsInTrace.Count != 0)
+                ErrorTextHandle.Text += $"In plugin: {string.Join(", ", folderPluginsInTrace.Select(x => $"{x.Name} {x.Version}"))}\n\n";
+
             ErrorTextHandle.Text += string.Join("\n", allMessages);
 
             var lastStackFrame = extendedExceptionInformation.ExceptionInfo.LastOrDefault();
@@ -62,6 +67,21 @@ namespace Shared.Ui.BaseDialogs.StandardDialog.ExceptionHandling
             extraInfo.AppendLine("Packed Files:");
             foreach (var item in extendedExceptionInformation.ActivePackFiles)
                 extraInfo.AppendLine($"\t'{item.Name}' @ '{item.SystemPath}' IsCa:{item.IsCa} IsMain:{item.IsMainEditable}");
+
+            if (extendedExceptionInformation.PluginsInStackTrace.Count != 0)
+            {
+                extraInfo.AppendLine("Plugins in the stack trace:");
+                foreach (var plugin in extendedExceptionInformation.PluginsInStackTrace)
+                    extraInfo.AppendLine($"\t{plugin}");
+            }
+            if (extendedExceptionInformation.CurrentEditorPlugin != null)
+                extraInfo.AppendLine($"Current editor's plugin: {extendedExceptionInformation.CurrentEditorPlugin}");
+            if (extendedExceptionInformation.FolderPlugins.Count != 0)
+            {
+                extraInfo.AppendLine("Plugins not from AssetEditor:");
+                foreach (var plugin in extendedExceptionInformation.FolderPlugins)
+                    extraInfo.AppendLine($"\t{plugin}");
+            }
 
             extraInfo.AppendLine($"Runtime: {extendedExceptionInformation.RunTimeInSeconds}");
             extraInfo.AppendLine($"OSVersion: {extendedExceptionInformation.OSVersion}");

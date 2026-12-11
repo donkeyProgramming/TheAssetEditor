@@ -95,6 +95,7 @@
   "SettingsWindow.BackupPacksOnFirstSave": "首次保存 .pack 时创建备份",
   "SettingsWindow.BackupPacksOnFirstSaveTooltip": "打开 .pack 后第一次保存时，AssetEditor 会把磁盘上原来的版本保留在它旁边，例如 mymod.pack 对应 mymod.pack1（类似 Blender 的 .blend1），并替换之前的备份。要恢复，请关闭该 pack，然后把 .pack1 重命名回 .pack。关闭此选项后，出错的保存将无法撤销。",
   "SettingsWindow.Plugins": "插件",
+  "SettingsWindow.PluginSettings": "插件设置",
   "SettingsWindow.Plugins.AccessNote": "插件拥有与 AssetEditor 相同的权限，可以访问你的文件和计算机。",
   "SettingsWindow.Plugins.RestartNote": "插件的更改将在下次启动 AssetEditor 时生效。",
   "SettingsWindow.Plugins.Enabled": "启用",

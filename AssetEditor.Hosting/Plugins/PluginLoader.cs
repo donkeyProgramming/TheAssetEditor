@@ -228,7 +228,7 @@ namespace AssetEditor.Hosting.Plugins
 
                 _editors.AddRange(registrar.Editors);
                 _logger.Here().Information($"Plugin '{record.Id}' {record.Version} ({record.Source}) registered");
-                return Add(record with { Status = PluginStatus.Loaded, Warnings = warnings, Editors = [.. registrar.Editors], MenuItems = [.. registrar.MenuItems] });
+                return Add(record with { Status = PluginStatus.Loaded, Warnings = warnings, Editors = [.. registrar.Editors], MenuItems = [.. registrar.MenuItems], HasSettingsPage = registrar.SettingsPage != null, Assembly = plugin.GetType().Assembly });
             }
             catch (Exception e)
             {

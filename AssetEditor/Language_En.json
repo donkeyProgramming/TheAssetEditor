@@ -95,6 +95,7 @@
   "SettingsWindow.BackupPacksOnFirstSave": "Back up a .pack the first time it's saved",
   "SettingsWindow.BackupPacksOnFirstSaveTooltip": "The first time you save a .pack after opening it, AssetEditor keeps the version that was on disk next to it, e.g. mymod.pack1 for mymod.pack (like Blender's .blend1), replacing the previous one. To restore it, close the pack and rename the .pack1 back to .pack. With this off, a bad save can't be undone.",
   "SettingsWindow.Plugins": "Plugins",
+  "SettingsWindow.PluginSettings": "Plugin settings",
   "SettingsWindow.Plugins.AccessNote": "Plugins run with the same access to your files and computer as AssetEditor.",
   "SettingsWindow.Plugins.RestartNote": "Changes to plugins take effect the next time AssetEditor starts.",
   "SettingsWindow.Plugins.Enabled": "On",

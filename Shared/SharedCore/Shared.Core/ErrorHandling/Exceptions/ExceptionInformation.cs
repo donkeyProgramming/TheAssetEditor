@@ -5,6 +5,11 @@ namespace Shared.Core.ErrorHandling.Exceptions
 {
     public record ExceptionPackFileContainerInfo(bool IsMainEditable, bool IsCa, string Name, string? SystemPath);
     public record ExceptionInstance(string Message, string[] StackTrace);
+    /// <summary>A plugin, for the report: its id, name, version, whether it comes with AssetEditor, the folder it was loaded from, and the AssetEditor version it was built for, if it says.</summary>
+    public record ExceptionPluginInfo(string Id, string Name, string Version, bool IsBuiltIn, string? Folder, string? BuiltForVersion)
+    {
+        public override string ToString() => $"{Name} ({Id}) {Version}, " + (IsBuiltIn ? "built-in" : Folder) + (BuiltForVersion == null ? "" : $", built for {BuiltForVersion}");
+    }
     public record GraphicsResourceScopeInfo(string ScopeOwner, bool IsCurrentScope, int ResourceCount, List<string> Resources);
 
     public class ExceptionInformation
@@ -23,6 +28,17 @@ namespace Shared.Core.ErrorHandling.Exceptions
 
         // Exception Info
         public ExceptionInstance[] ExceptionInfo { get; set; } = [];
+        /// <summary>The exception itself, for the providers. Not part of the copied report, which has <see cref="ExceptionInfo"/>.</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public Exception? Exception { get; set; }
+
+        // Plugin info
+        /// <summary>The plugins whose code is in the stack traces, innermost exception's first.</summary>
+        public List<ExceptionPluginInfo> PluginsInStackTrace { get; set; } = [];
+        /// <summary>The plugin of the current editor.</summary>
+        public ExceptionPluginInfo? CurrentEditorPlugin { get; set; }
+        /// <summary>The loaded plugins that don't come with AssetEditor.</summary>
+        public List<ExceptionPluginInfo> FolderPlugins { get; set; } = [];
 
         // Contex info
         public string? CurrentEditorName { get; set; }
