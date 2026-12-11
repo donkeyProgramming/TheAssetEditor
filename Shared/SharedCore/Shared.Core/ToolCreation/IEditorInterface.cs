@@ -14,9 +14,10 @@ namespace Shared.Core.ToolCreation
         void Close();
     }
 
+    /// <summary>An editor that can have unsaved changes. AE asks before closing or reloading it while it has any; saving
+    /// is up to the editor itself.</summary>
     public interface ISaveableEditor
     {
-        bool Save();
         bool HasUnsavedChanges { get; set; }
     }
 

@@ -104,8 +104,6 @@ namespace Editors.KitbasherEditor.ViewModels
             }
         }
 
-        public bool Save() => true;
-
         readonly IUiCommandFactory _uiCommandFactory;
 
         // File > Open: a tab opened from the Tools menu has no model yet and loads it; one that has opens it in a new tab

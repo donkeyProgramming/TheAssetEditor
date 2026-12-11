@@ -764,12 +764,6 @@ namespace Editors.KeyframeEditor
                 IsDirty.Value = false;
         }
 
-        bool ISaveableEditor.Save()
-        {
-            Save();
-            return !IsDirty.Value;
-        }
-
         // Every bone selection change, undo included, comes through SelectionChangedEvent
         private void UpdateSelectedBonesText()
         {
