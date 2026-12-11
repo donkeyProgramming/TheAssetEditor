@@ -218,5 +218,14 @@ namespace E2EVerification
             Assert.That(list.Plugins.Single(x => x.Id == first.Id).Location, Is.EqualTo("Reports > Plugins (Ctrl+Shift+H)"));
             Assert.That(list.Plugins.Single(x => x.Id == "hello").Location, Is.EqualTo($"Reports > Plugins{Environment.NewLine}Reports > General (F6)"));
         }
+
+        [Test]
+        public void The_details_list_a_plugins_panels_under_the_view_menu()
+        {
+            var panel = new PanelRegistration { Id = "hello-panel", LanguageKey = "SettingsWindow.Plugins", ViewModelType = typeof(object), ViewType = typeof(object) };
+            var list = Create(new ApplicationSettings(), s_hello with { Panels = [panel] });
+
+            Assert.That(list.Plugins.Single().Location, Is.EqualTo("View > Plugins"));
+        }
     }
 }

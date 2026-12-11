@@ -43,6 +43,9 @@ namespace Shared.Core.Settings
         // drops into the Plugins folder is on. PluginDiscovery.ReadDisabledPlugins reads it before the services are built.
         public List<string> DisabledPlugins { get; set; } = [];
 
+        // Ids of the plugin side panels the user hid with the View menu. A panel that isn't listed shows.
+        public List<string> HiddenPanels { get; set; } = [];
+
         // Fields this version doesn't have: retired ones a plugin can migrate (IMigratesRetiredSettings), or ones
         // a newer version added. Written back unchanged.
         [JsonExtensionData]

@@ -1,4 +1,6 @@
-﻿using System.Linq;
+﻿using System;
+using System.Collections.ObjectModel;
+using System.Linq;
 using System.Windows;
 using AssetEditor.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -38,6 +40,17 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] public partial bool IsPackFileExplorerVisible { get; set; } = true;
         [ObservableProperty] public partial GridLength FileTreeColumnWidth { get; set; } = new GridLength(0.28, GridUnitType.Star);
 
+        /// <summary>Every plugin side panel, in registration order, shown or not: the View menu lists them all.</summary>
+        public IReadOnlyList<PluginPanelViewModel> Panels { get; }
+        /// <summary>The panels shown below the pack tree, one tab each.</summary>
+        public ObservableCollection<PluginPanelViewModel> VisiblePanels { get; } = [];
+        [ObservableProperty] public partial bool HasVisiblePanels { get; set; }
+        /// <summary>The height of the panels below the pack tree. The splitter above them sets it too, so it comes back
+        /// at the user's size after they hide and show the panels.</summary>
+        [ObservableProperty] public partial GridLength PanelAreaHeight { get; set; } = new GridLength(0, GridUnitType.Pixel);
+        [ObservableProperty] public partial PluginPanelViewModel? SelectedPanel { get; set; }
+        private GridLength _shownPanelAreaHeight = new(0.6, GridUnitType.Star);
+
 
         public MainViewModel(
                 IEditorManager editorManager,
@@ -49,7 +62,9 @@ namespace AssetEditor.ViewModels
                 IEventHub eventHub,
                 ApplicationSettingsService applicationSettingsService,
                 LocalizationManager localizationManager,
-                IMessageDialogs messageDialogs)
+                IMessageDialogs messageDialogs,
+                PanelRegistry panelRegistry,
+                IServiceProvider serviceProvider)
         {
             MenuBar = menuViewModel;
             _settingsService = applicationSettingsService;
@@ -67,6 +82,12 @@ namespace AssetEditor.ViewModels
 
             ToolsFactory = toolFactory;
 
+            var hidden = applicationSettingsService.CurrentSettings.HiddenPanels;
+            Panels = panelRegistry.Panels
+                .Select(x => new PluginPanelViewModel(x, localizationManager.Get(x.LanguageKey), hidden.Contains(x.Id) == false, serviceProvider, OnPanelVisibilityChanged))
+                .ToList();
+            UpdateVisiblePanels();
+
             ApplicationTitle = $"AssetEditor v{ApplicationVersion.GetCurrent()}";
             CurrentGame = $"Current game: {GameInformationDatabase.GetGameById(applicationSettingsService.CurrentSettings.CurrentGame).DisplayName}";
         }
@@ -75,6 +96,34 @@ namespace AssetEditor.ViewModels
         {
             IsPackFileExplorerVisible = !IsPackFileExplorerVisible;
             FileTreeColumnWidth = IsPackFileExplorerVisible ? new GridLength(0.28, GridUnitType.Star) : new GridLength(0, GridUnitType.Pixel);
+        }
+
+        void OnPanelVisibilityChanged(PluginPanelViewModel panel)
+        {
+            var hidden = _settingsService.CurrentSettings.HiddenPanels;
+            hidden.Remove(panel.Id);
+            if (panel.IsVisible == false)
+                hidden.Add(panel.Id);
+            _settingsService.Save();
+
+            UpdateVisiblePanels();
+            if (panel.IsVisible)
+                SelectedPanel = panel;
+        }
+
+        void UpdateVisiblePanels()
+        {
+            var selected = SelectedPanel;
+            VisiblePanels.Clear();
+            foreach (var panel in Panels.Where(x => x.IsVisible))
+                VisiblePanels.Add(panel);
+            SelectedPanel = selected != null && VisiblePanels.Contains(selected) ? selected : VisiblePanels.FirstOrDefault();
+
+            var hadPanels = HasVisiblePanels;
+            HasVisiblePanels = VisiblePanels.Count != 0;
+            if (hadPanels && HasVisiblePanels == false && PanelAreaHeight.Value > 0)
+                _shownPanelAreaHeight = PanelAreaHeight;
+            PanelAreaHeight = HasVisiblePanels ? (hadPanels ? PanelAreaHeight : _shownPanelAreaHeight) : new GridLength(0, GridUnitType.Pixel);
         }
 
         void OpenFile(PackFile file)

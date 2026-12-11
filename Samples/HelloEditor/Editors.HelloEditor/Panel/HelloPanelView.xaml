@@ -1,0 +1,11 @@
+<UserControl x:Class="Editors.HelloEditor.Panel.HelloPanelView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui">
+    <!-- The host sets the DataContext to the HelloPanelViewModel singleton -->
+    <StackPanel Margin="5">
+        <TextBlock Text="{loc:Loc Hello.Panel.Greeting}" FontWeight="Bold"/>
+        <TextBlock Text="{Binding Greeting}" TextWrapping="Wrap" Margin="0,2,0,5"/>
+        <Button HorizontalAlignment="Left" MinWidth="80" Content="{loc:Loc MenuBar.Hello.Greet}" Command="{Binding SayHelloCommand}"/>
+    </StackPanel>
+</UserControl>

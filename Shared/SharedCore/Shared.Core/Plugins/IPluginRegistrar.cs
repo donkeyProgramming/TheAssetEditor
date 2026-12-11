@@ -32,16 +32,29 @@ namespace Shared.Core.Plugins
         /// the plugin's registration. If core or an earlier item already has the key, the item keeps working without
         /// it, and Settings &gt; Plugins says so.</param>
         void AddMenuItem<TCommand>(string menu, string languageKey, Action<TCommand>? execute = null, string group = "", string? shortcut = null) where TCommand : class, IAeCommand;
+
+        /// <summary>Adds a side panel below the pack tree, and an item in the View menu that shows or hides it. Panels
+        /// start shown; AssetEditor remembers the user hiding one. <typeparamref name="TViewModel"/> is registered as
+        /// scoped, unless it's already registered, and resolved in the main window's scope, as the menu bar is: one for
+        /// the whole app, not one per editor tab, that can use the services the menu bar's commands use.
+        /// <typeparamref name="TView"/> is
+        /// created with its parameterless constructor, with the view model as its DataContext.</summary>
+        /// <param name="id">Unique across all plugins; a plugin reusing one fails to load. Stored in the user's
+        /// settings, so don't change it.</param>
+        /// <param name="languageKey">The panel's title, on its tab and in the View menu.</param>
+        void AddPanel<TViewModel, TView>(string id, string languageKey) where TViewModel : class where TView : System.Windows.FrameworkElement, new();
     }
 
     public sealed class PluginRegistrar(IServiceCollection services, string pluginId) : IPluginRegistrar
     {
         private readonly List<EditorInfo> _editors = [];
         private readonly List<MainMenuItemRegistration> _menuItems = [];
+        private readonly List<PanelRegistration> _panels = [];
         private Type? _settingsType;
 
         public IReadOnlyList<EditorInfo> Editors => _editors;
         public IReadOnlyList<MainMenuItemRegistration> MenuItems => _menuItems;
+        public IReadOnlyList<PanelRegistration> Panels => _panels;
 
         public EditorInfoBuilder AddEditor<TViewModel, TView>(EditorId id, string displayName) where TViewModel : class, IEditorInterface
         {
@@ -93,6 +106,23 @@ namespace Shared.Core.Plugins
             };
             services.AddSingleton(item);
             _menuItems.Add(item);
+        }
+
+        public void AddPanel<TViewModel, TView>(string id, string languageKey) where TViewModel : class where TView : System.Windows.FrameworkElement, new()
+        {
+            if (string.IsNullOrWhiteSpace(id))
+                throw new ArgumentException($"The panel {typeof(TView).Name} was added without an id", nameof(id));
+            if (string.IsNullOrWhiteSpace(languageKey))
+                throw new ArgumentException($"The panel '{id}' was added without a language key", nameof(languageKey));
+            if (_panels.Any(x => x.Id == id))
+                throw new InvalidOperationException($"The panel id '{id}' is already used by another panel");
+
+            if (services.Any(x => x.ServiceType == typeof(TViewModel) && !x.IsKeyedService) == false)
+                services.AddScoped<TViewModel>();
+
+            var panel = new PanelRegistration { Id = id, LanguageKey = languageKey, ViewModelType = typeof(TViewModel), ViewType = typeof(TView) };
+            services.AddSingleton(panel);
+            _panels.Add(panel);
         }
     }
 }

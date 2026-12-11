@@ -27,6 +27,7 @@ namespace AssetEditor.Hosting.Plugins
 
         readonly List<PluginRecord> _records = [];
         readonly List<EditorInfo> _editors = [];
+        readonly List<PanelRegistration> _panels = [];
 
         /// <param name="services">Holds the registrations of core and the program, and nothing of any plugin's yet.</param>
         /// <param name="assetEditorVersion">The running version, which built-in plugins have and folder plugins are
@@ -220,6 +221,10 @@ namespace AssetEditor.Hosting.Plugins
                         throw new InvalidOperationException($"The editor id '{editor.Id.Value}' is already used by another editor");
                 }
 
+                var takenPanel = registrar.Panels.FirstOrDefault(x => _panels.Any(p => p.Id == x.Id));
+                if (takenPanel != null)
+                    throw new InvalidOperationException($"The panel id '{takenPanel.Id}' is already used by another panel");
+
                 _services.AddSingleton(new LanguageResources(record.Id, plugin.GetType().Assembly));
 
                 var warnings = record.Warnings.Concat(CoreServiceWarnings(snapshot)).Concat(ShortcutWarnings(registrar.MenuItems)).ToList();
@@ -227,8 +232,9 @@ namespace AssetEditor.Hosting.Plugins
                     _logger.Here().Warning($"Plugin '{record.Id}': {warning}");
 
                 _editors.AddRange(registrar.Editors);
+                _panels.AddRange(registrar.Panels);
                 _logger.Here().Information($"Plugin '{record.Id}' {record.Version} ({record.Source}) registered");
-                return Add(record with { Status = PluginStatus.Loaded, Warnings = warnings, Editors = [.. registrar.Editors], MenuItems = [.. registrar.MenuItems] });
+                return Add(record with { Status = PluginStatus.Loaded, Warnings = warnings, Editors = [.. registrar.Editors], MenuItems = [.. registrar.MenuItems], Panels = [.. registrar.Panels] });
             }
             catch (Exception e)
             {

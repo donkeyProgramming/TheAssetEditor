@@ -153,6 +153,25 @@ namespace E2EVerification
             Assert.That(services, Has.Count.EqualTo(countAfterFirst), "EditorB's view model registration is rolled back");
         }
 
+        class PanelA { }
+        class PanelB { }
+
+        [Test]
+        public void A_plugin_reusing_a_panel_id_fails_and_the_first_keeps_it()
+        {
+            var services = CoreServices();
+            var loader = Loader(services);
+
+            var first = loader.RegisterBuiltIn(new TestPlugin("first", register: r => r.AddPanel<PanelA, System.Windows.Controls.UserControl>("shared-panel", "Key.A")));
+            var countAfterFirst = services.Count;
+            var second = loader.RegisterBuiltIn(new TestPlugin("second", register: r => r.AddPanel<PanelB, System.Windows.Controls.UserControl>("shared-panel", "Key.B")));
+
+            Assert.That(first.Panels.Select(x => x.ViewModelType), Is.EqualTo(new[] { typeof(PanelA) }));
+            Assert.That(second.Status, Is.EqualTo(PluginStatus.Failed));
+            Assert.That(second.Message, Does.Contain("shared-panel"));
+            Assert.That(services, Has.Count.EqualTo(countAfterFirst), "PanelB and its registration are rolled back");
+        }
+
         [Test]
         public void A_shortcut_wpf_cant_bind_fails_the_plugin()
         {

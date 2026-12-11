@@ -56,6 +56,8 @@ namespace Shared.Core.Plugins
         public IReadOnlyList<EditorInfo> Editors { get; init; } = [];
         /// <summary>The menu bar items it registered. Empty unless it loaded.</summary>
         public IReadOnlyList<MainMenuItemRegistration> MenuItems { get; init; } = [];
+        /// <summary>The side panels it registered. Empty unless it loaded.</summary>
+        public IReadOnlyList<PanelRegistration> Panels { get; init; } = [];
     }
 
     /// <summary>Every plugin the host found at startup, in load order, and what became of it. The host registers it as a

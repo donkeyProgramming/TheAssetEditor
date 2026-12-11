@@ -1,3 +1,4 @@
+using Editors.HelloEditor.Panel;
 using Editors.HelloEditor.SceneEditor;
 using Editors.HelloEditor.TextEditor;
 using Editors.Shared.Core.Common.BaseControl;
@@ -20,6 +21,9 @@ namespace Editors.HelloEditor
         // A new Tools menu section, titled by MenuBar.Tools.Section.Hello, and a new menu, titled by MenuBar.Hello
         public const string ToolsSection = "Hello";
         public const string Menu = "Hello";
+
+        // A side panel's id is stored in the user's settings when they hide it, so like a plugin id it never changes
+        public const string Panel = "hello-panel";
 
         public override PluginInfo Info => new("hello", "Hello Editor");
 
@@ -46,6 +50,9 @@ namespace Editors.HelloEditor
 
             // Ctrl+Shift+H runs it from anywhere in the main window, unless the focused control uses the key itself
             registrar.AddMenuItem<HelloGreetingCommand>(Menu, "MenuBar.Hello.Greet", shortcut: "Ctrl+Shift+H");
+            // A side panel below the pack tree, with a checkbox in the View menu. AddPanel registers the view model as
+            // scoped; the host resolves it in the main window's scope, so there's one.
+            registrar.AddPanel<HelloPanelViewModel, HelloPanelView>(Panel, "Hello.Panel.Title");
             registrar.AddSettings<HelloSettings>();
             registrar.AddStartupTask<HelloStartupTask>();
         }

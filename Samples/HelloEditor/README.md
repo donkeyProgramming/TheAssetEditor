@@ -5,6 +5,7 @@ A sample plugin to copy when starting a new editor. It has:
 - `HelloPlugin.cs`: the plugin class, with every registration point used once.
 - `TextEditor/`: a file editor for `.hello` files, which opens from the pack tree and from the Tools menu.
 - `SceneEditor/`: a 3D editor built on `EditorHostBase`, with its own 3D component (`HelloCubeComponent`).
+- `Panel/`: a side panel below the pack tree, which the View menu shows and hides.
 - `Language_{En,Cn,Fr}.json`: the plugin's strings.
 - `Test.HelloEditor/`: tests that boot core plus this plugin only.
 

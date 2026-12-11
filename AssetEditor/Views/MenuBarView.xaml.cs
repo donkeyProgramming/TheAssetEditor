@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Shell;
 using AssetEditor.ViewModels;
 using Shared.Core.ToolCreation;
@@ -29,6 +30,15 @@ namespace AssetEditor.Views
 
             InsertGroup(FileMenu, FileMenu.Items.IndexOf(FileMenuPluginItems) + 1, menuBar.GetPluginMenuItems(MainMenu.File), ruleAfter: true);
             InsertGroup(ReportsMenu, 0, menuBar.GetPluginMenuItems(MainMenu.Reports), ruleAfter: true);
+            // A checkbox per plugin side panel, after the pack tree's own item
+            var panelIndex = ViewMenu.Items.IndexOf(TogglePackFileExplorerItem) + 1;
+            foreach (var panel in ((MainViewModel)e.NewValue).Panels)
+            {
+                var item = new MenuItem { Header = panel.Title, IsCheckable = true, DataContext = panel };
+                item.SetBinding(MenuItem.IsCheckedProperty, new Binding(nameof(PluginPanelViewModel.IsVisible)) { Mode = BindingMode.TwoWay });
+                ViewMenu.Items.Insert(panelIndex++, item);
+            }
+
             InsertGroup(ViewMenu, ViewMenu.Items.Count, menuBar.GetPluginMenuItems(MainMenu.View), ruleBefore: true);
             InsertGroup(HelpMenu, HelpMenu.Items.Count, menuBar.GetPluginMenuItems(MainMenu.Help), ruleBefore: true);
 

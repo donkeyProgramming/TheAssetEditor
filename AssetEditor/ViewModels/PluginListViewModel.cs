@@ -183,6 +183,10 @@ namespace AssetEditor.ViewModels
                 var location = $"{Title(MainMenu.LanguageKey(item.Menu), item.Menu)} > {Title(item.LanguageKey, item.LanguageKey)}";
                 yield return shortcutOf(item) is { } shortcut ? $"{location} ({MainMenuShortcuts.Text(shortcut)})" : location;
             }
+
+            // The View menu's checkbox that shows the panel
+            foreach (var panel in plugin.Panels)
+                yield return $"{Title(MainMenu.LanguageKey(MainMenu.View), MainMenu.View)} > {Title(panel.LanguageKey, panel.LanguageKey)}";
         }
 
         public static string? NullIfEmpty(string value) => string.IsNullOrEmpty(value) ? null : value;

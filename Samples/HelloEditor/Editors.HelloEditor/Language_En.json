@@ -8,5 +8,7 @@
   "Hello.Text.Save": "Save",
   "Hello.Text.Words": "Words:",
   "Hello.Scene.CubeSize": "Cube size",
+  "Hello.Panel.Title": "Hello",
+  "Hello.Panel.Greeting": "Greeting:",
   "Hello.Scene.ResetCamera": "Reset camera"
 }
