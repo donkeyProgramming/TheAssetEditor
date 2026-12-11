@@ -61,6 +61,7 @@ namespace Editors.VfxEditor.ViewModels
             _eventHub = eventHub;
             eventHub.Register<PackFileContainerFilesAddedEvent>(this, x => OnPackFilesChanged(x.AddedFiles));
             eventHub.Register<PackFileContainerFilesUpdatedEvent>(this, x => OnPackFilesChanged(x.ChangedFiles));
+            eventHub.Register<PackFileContainerReloadedEvent>(this, x => OnPathsChanged(x.Container.GetAllFiles().Keys));
             _grid = grid;
             _packFileService = packFileService;
             _commands = commands;
@@ -807,10 +808,12 @@ namespace Editors.VfxEditor.ViewModels
 
         // A texture, model or animation the effect may draw, or an effect it references, changed in a pack (replaced, exported
         // over, saved): let go of what the rows and the preview decoded and show the new one, without the tab being reopened.
-        void OnPackFilesChanged(List<PackFile> files)
+        // Looked up in any pack: SaveFile names the pack being edited even for a file that lives in another.
+        void OnPackFilesChanged(List<PackFile> files) => OnPathsChanged(files.Select(x => _packFileService.GetFullPath(x)));
+
+        void OnPathsChanged(IEnumerable<string> changed)
         {
-            // Any pack: SaveFile names the pack being edited even for a file that lives in another.
-            var paths = files.Select(x => _packFileService.GetFullPath(x))
+            var paths = changed
                 .Where(x => x.StartsWith("vfx", StringComparison.OrdinalIgnoreCase) || s_reloaded.Any(e => x.EndsWith(e, StringComparison.OrdinalIgnoreCase)))
                 .ToList();
             if (paths.Count == 0)

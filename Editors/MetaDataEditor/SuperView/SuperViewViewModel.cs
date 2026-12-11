@@ -147,15 +147,18 @@ namespace Editors.SuperView
             eventHub.Register<SelecteMetaDataAttributeChangedEvent>(this, OnSelectedMetaDataAttributeChanged);
             eventHub.Register<PackFileContainerFilesAddedEvent>(this, x => OnPackFilesChanged(x.Container, x.AddedFiles));
             eventHub.Register<PackFileContainerFilesUpdatedEvent>(this, x => OnPackFilesChanged(x.Container, x.ChangedFiles));
+            eventHub.Register<PackFileContainerReloadedEvent>(this, x => OnPathsChanged(x.Container.GetAllFiles().Keys));
         }
 
         // A vfx file, or a texture, model, material or animation a particle may draw, changed in a pack: forget what was
         // loaded from it and rebuild, so the scene shows it without the tab being reopened.
         static readonly string[] s_reloaded = [".dds", ".rigid_model_v2", ".wsmodel", ".material", ".anim"];
 
-        void OnPackFilesChanged(IPackFileContainer container, List<PackFile> files)
+        void OnPackFilesChanged(IPackFileContainer container, List<PackFile> files) => OnPathsChanged(files.Select(x => _packFileService.GetFullPath(x, container)));
+
+        void OnPathsChanged(IEnumerable<string> changed)
         {
-            var paths = files.Select(x => _packFileService.GetFullPath(x, container))
+            var paths = changed
                 .Where(x => x.StartsWith("vfx", StringComparison.OrdinalIgnoreCase) || s_reloaded.Any(e => x.EndsWith(e, StringComparison.OrdinalIgnoreCase)))
                 .ToList();
             if (paths.Count == 0)

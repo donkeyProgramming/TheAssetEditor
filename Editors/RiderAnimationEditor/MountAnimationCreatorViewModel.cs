@@ -128,6 +128,8 @@ namespace AnimationEditor.MountAnimationCreator
 
             _eventHub.Register<PackFileContainerFilesAddedEvent>(this, x => OnPackFilesChanged(x.AddedFiles));
             _eventHub.Register<PackFileContainerFilesUpdatedEvent>(this, x => OnPackFilesChanged(x.ChangedFiles));
+            // Any set may have come, changed or gone
+            _eventHub.Register<PackFileContainerReloadedEvent>(this, _ => Sets.Reload());
             _eventHub.Register<PackFileContainerFilesRemovedEvent>(this, x => _animPackRemoved |= x.Reason != FileRemovalReason.Moved && x.RemovedFiles.Any(IsAnimPack));
             _eventHub.Register<PackFileContainerFolderRemovedEvent>(this, _ => _animPackRemoved = true);
             _eventHub.Register<PackFileContainerRemovalDoneEvent>(this, _ => OnRemovalDone());
