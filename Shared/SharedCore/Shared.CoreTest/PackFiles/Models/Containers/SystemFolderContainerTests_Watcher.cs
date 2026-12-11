@@ -114,6 +114,82 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             Assert.That(isThereWhenTold, Is.False);
         }
 
+        // Windows drops changes when too many come at once
+        [Test]
+        public void WatcherError_ReadsTheFolderAgain()
+        {
+            var existing = Path.Combine(_tempDir, "existing.txt");
+            var other = Path.Combine(_tempDir, "other.txt");
+            var added = Path.Combine(_tempDir, "folder", "added.txt");
+            File.WriteAllText(other, "seed");
+            _fileSystemAccess.Setup(x => x.DirectoryGetFiles(_tempDir, "*.*", SearchOption.AllDirectories)).Returns(() => Directory.GetFiles(_tempDir, "*.*", SearchOption.AllDirectories));
+            _container.Dispose();
+            _container = CreateContainer();
+            Assert.That(_container.GetFileCount(), Is.EqualTo(2));
+
+            File.WriteAllText(existing, "longer than before");
+            File.Delete(other);
+            Directory.CreateDirectory(Path.GetDirectoryName(added)!);
+            File.WriteAllText(added, "new");
+            _mockWatcher.Raise(w => w.Error += null, new ErrorEventArgs(new InternalBufferOverflowException()));
+            _container.ProcessPendingEvents(null);
+
+            _mockEventHub.Verify(x => x.PublishGlobalEvent(It.Is<PackFileContainerFilesAddedEvent>(e => e.AddedFiles.Single().Name == "added.txt")), Times.Once);
+            _mockEventHub.Verify(x => x.PublishGlobalEvent(It.Is<PackFileContainerFilesRemovedEvent>(e => e.RemovedPaths.Single() == "other.txt")), Times.Once);
+            _mockEventHub.Verify(x => x.PublishGlobalEvent(It.Is<PackFileContainerFilesChangedOnDiskEvent>(e => e.ChangedFiles.Single().Name == "existing.txt")), Times.Once);
+            Assert.That(_container.GetAllFiles().Keys, Is.EquivalentTo(new[] { "existing.txt", @"folder\added.txt" }));
+        }
+
+        // A drive that was disconnected
+        [Test]
+        public void WatcherError_WithTheFolderOutOfReach_KeepsTheFiles()
+        {
+            _fileSystemAccess.Setup(x => x.DirectoryExists(_tempDir)).Returns(false);
+
+            _mockWatcher.Raise(w => w.Error += null, new ErrorEventArgs(new IOException()));
+            _container.ProcessPendingEvents(null);
+
+            Assert.That(_container.ContainsFile("existing.txt"), Is.True);
+        }
+
+        [Test]
+        public void AnotherProgramsChange_WhileAEWrites_IsNotMissed_AndAEsOwnIsNotReported()
+        {
+            File.WriteAllText(Path.Combine(_tempDir, "theirs.txt"), "theirs");
+            _fileSystemAccess.Setup(x => x.FileWriteAllBytes(It.IsAny<string>(), It.IsAny<byte[]>())).Callback((string p, byte[] d) =>
+            {
+                File.WriteAllBytes(p, d);
+                _mockWatcher.Raise(w => w.Changed += null, new FileSystemEventArgs(WatcherChangeTypes.Changed, _tempDir, "existing.txt"));
+                _mockWatcher.Raise(w => w.Created += null, new FileSystemEventArgs(WatcherChangeTypes.Created, _tempDir, "theirs.txt"));
+            });
+
+            _container.SaveFileData(_container.FindFile("existing.txt")!, [1, 2, 3]);
+            _container.ProcessPendingEvents(null);
+
+            Assert.That(_container.ContainsFile("theirs.txt"), Is.True);
+            _mockEventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFilesChangedOnDiskEvent>()), Times.Never);
+        }
+
+        // Windows reports these after AE made them
+        [Test]
+        public void AEsOwnRenameAndDelete_AreNotReported()
+        {
+            _fileSystemAccess.Setup(x => x.FileMove(It.IsAny<string>(), It.IsAny<string>())).Callback((string from, string to) => File.Move(from, to));
+            var file = _container.FindFile("existing.txt")!;
+
+            _container.RenameFile(file, "renamed.txt");
+            _mockWatcher.Raise(w => w.Renamed += null, new RenamedEventArgs(WatcherChangeTypes.Renamed, _tempDir, "renamed.txt", "existing.txt"));
+            _container.ProcessPendingEvents(null);
+            Assert.That(_container.FindFile("renamed.txt"), Is.SameAs(file));
+
+            _container.DeleteFile(file);
+            _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(WatcherChangeTypes.Deleted, _tempDir, "renamed.txt"));
+            _container.ProcessPendingEvents(null);
+
+            Assert.That(_container.GetFileCount(), Is.Zero);
+            _mockEventHub.VerifyNoOtherCalls();
+        }
+
         [Test]
         public void ExternalFileRenamed_PublishesRemovedAndAddedEvents()
         {

@@ -205,7 +205,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
         // ──────────────────────────────────────────────────────────────────────
         // B2 — Saving the pack INTO the watched folder must not ingest the produced
-        // .pack into the container itself (watcher must be suppressed during save).
+        // .pack into the container itself.
         // ──────────────────────────────────────────────────────────────────────
 
         [Test]
@@ -214,8 +214,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var mockWatcher = new Mock<IFileSystemWatcher>();
             var outputPath = Path.Combine(_tempDir, "selfsave.pack");
 
-            // Simulate the OS watcher firing a Created event for the new pack while the
-            // save is still in progress (i.e. while suppression should be active).
+            // As Windows reports the new pack
             _fileSystemAccess.Setup(x => x.FileMove(It.IsAny<string>(), It.IsAny<string>()))
                 .Callback((string s, string d) =>
                 {

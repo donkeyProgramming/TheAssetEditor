@@ -10,6 +10,8 @@
         event FileSystemEventHandler? Deleted;
         event RenamedEventHandler? Renamed;
         event FileSystemEventHandler? Changed;
+        /// <summary>Changes were missed, so what is on disk has to be looked at again.</summary>
+        event ErrorEventHandler? Error;
     }
 
     public class FileSystemWatcherWrapper : IFileSystemWatcher
@@ -27,6 +29,7 @@
             _watcher.Deleted += (s, e) => Deleted?.Invoke(s, e);
             _watcher.Renamed += (s, e) => Renamed?.Invoke(s, e);
             _watcher.Changed += (s, e) => Changed?.Invoke(s, e);
+            _watcher.Error += (s, e) => Error?.Invoke(s, e);
         }
 
         public string Path { get => _watcher.Path; set => _watcher.Path = value; }
@@ -37,6 +40,7 @@
         public event FileSystemEventHandler? Deleted;
         public event RenamedEventHandler? Renamed;
         public event FileSystemEventHandler? Changed;
+        public event ErrorEventHandler? Error;
 
         public void Dispose() => _watcher.Dispose();
     }
