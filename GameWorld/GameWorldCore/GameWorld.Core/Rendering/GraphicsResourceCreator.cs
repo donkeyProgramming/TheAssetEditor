@@ -1,6 +1,5 @@
 ﻿using System.IO;
 using System.Runtime.CompilerServices;
-using System.Text;
 using Microsoft.Xna.Framework.Graphics;
 using Shared.Core.ErrorHandling;
 using Shared.Core.ToolCreation;
@@ -249,9 +248,10 @@ namespace GameWorld.Core.Rendering
                 return;
             _isDisposed = true;
 
-#if DEBUG
-            var leakedResources = _trackedResources.Select(x => x.Record).ToList();
-#endif
+            // Some resources are meant to live until here, such as the meshes of a scene, which undo can bring back. What
+            // should have been disposed by its creator shows up as one too many in this report.
+            if (_trackedResources.Count > 0)
+                _logger.Here().Information(BuildRemainingResourceMessage());
 
             var trackedDisposables = new List<IDisposable>();
             var uniqueDisposables = new HashSet<IDisposable>(ReferenceEqualityComparer.Instance);
@@ -267,29 +267,16 @@ namespace GameWorld.Core.Rendering
                 DisposeTracked(trackedDisposables[i]);
 
             _trackedResources.Clear();
-
-#if DEBUG
-           //if (leakedResources.Count > 0)
-           //{
-           //    var leakedResourceMessage = BuildLeakedResourceMessage(leakedResources);
-           //    _logger.Here().Error(leakedResourceMessage);
-           //    throw new InvalidOperationException(leakedResourceMessage);
-           //}
-#endif
         }
 
-#if DEBUG
-        private string BuildLeakedResourceMessage(IReadOnlyList<GraphicsResourceRecord> leakedResources)
+        private string BuildRemainingResourceMessage()
         {
-            var builder = new StringBuilder();
-            builder.AppendLine($"Graphics resources were still alive when scope '{ScopeOwner}' was destroyed.");
-            builder.AppendLine($"Tracked resources still alive: {leakedResources.Count}");
+            var sources = _trackedResources
+                .GroupBy(x => (x.Record.ResourceType, x.Record.SourceFile, x.Record.SourceLine, x.Record.SourceMember))
+                .OrderByDescending(x => x.Count())
+                .Select(x => $"{x.Count()} {x.Key.ResourceType} from {x.Key.SourceFile}:{x.Key.SourceLine}::{x.Key.SourceMember}");
 
-            foreach (var record in leakedResources)
-                builder.AppendLine($"- id={record.ResourceId} | {record.ResourceType} | source={record.SourceFile}:{record.SourceLine}::{record.SourceMember}");
-
-            return builder.ToString().TrimEnd();
+            return $"Disposed {_trackedResources.Count} graphics resources that were left in the scope of {ScopeOwner}: {string.Join(", ", sources)}";
         }
-#endif
     }
 }

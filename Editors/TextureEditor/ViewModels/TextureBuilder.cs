@@ -37,6 +37,8 @@ namespace Editors.TextureEditor.ViewModels
             viewModel.SetImageInformation(imageInformation);
             viewModel.PreviewImage = DoSomething(texture);
             viewModel.FormatRgbaCheckbox = true;
+
+            _graphicsResourceCreator.DisposeTracked(texture);
         }
 
         ImageSource[] DoSomething(Texture2D texture)
@@ -52,7 +54,7 @@ namespace Editors.TextureEditor.ViewModels
 
             for (var i = 0; i < imageGenerationSettings.Count(); i++)
             {
-                using var renderedTexture = _textureRenderer.RenderToTexture(texture, texture.Width, texture.Height, imageGenerationSettings[i]);
+                var renderedTexture = _textureRenderer.RenderToTexture(texture, texture.Width, texture.Height, imageGenerationSettings[i]);
                 using var sourceBitmap = new Bitmap(texture.Width, texture.Height);
                 using var g = Graphics.FromImage(sourceBitmap);
 
@@ -61,6 +63,8 @@ namespace Editors.TextureEditor.ViewModels
                 var bitmap = ConvertTextureToImage(renderedTexture);
                 g.DrawImage(bitmap, 0, 0);
                 previewImages[i] = BitmapToImageSource(sourceBitmap);
+
+                _graphicsResourceCreator.DisposeTracked(renderedTexture);
             }
 
             return previewImages;
