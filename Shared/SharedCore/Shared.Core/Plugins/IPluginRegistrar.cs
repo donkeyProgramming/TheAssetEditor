@@ -49,13 +49,34 @@ namespace Shared.Core.Plugins
         /// settings, so don't change it.</param>
         /// <param name="languageKey">The panel's title, on its tab and in the View menu.</param>
         void AddPanel<TViewModel, TView>(string id, string languageKey) where TViewModel : class where TView : System.Windows.FrameworkElement, new();
+
+        /// <summary>Shows <paramref name="icon"/> in the pack tree for files whose name ends with
+        /// <paramref name="extension"/>. The longest matching extension wins; for the same extension, the first plugin
+        /// to register one.</summary>
+        /// <param name="extension">Starts with a dot, and may have several parts (".anm.meta.xml").</param>
+        /// <param name="icon">The path of an image built into the plugin's DLL as a Resource, such as
+        /// <c>"Icons/my.png"</c>, or an absolute URI such as <c>pack://...</c> or <c>file:///...</c>. A small image (12
+        /// pixels shown) works best.</param>
+        void AddFileIcon(string extension, string icon);
+
+        /// <summary>Adds an item to the pack tree's Create menu, on folders and packs that can be edited, that makes a
+        /// new file of this kind in that folder.</summary>
+        /// <param name="languageKey">The menu item's text.</param>
+        /// <param name="extension">Starts with a dot. Added to the name the user types when it's missing.</param>
+        /// <param name="createContent">The new file's bytes, called once for each file made.</param>
+        /// <param name="defaultName">The name the dialog suggests, without the extension.</param>
+        void AddNewFileTemplate(string languageKey, string extension, Func<byte[]> createContent, string defaultName = "new");
     }
 
-    public sealed class PluginRegistrar(IServiceCollection services, string pluginId) : IPluginRegistrar
+    /// <param name="assemblyName">The plugin's assembly, which <see cref="AddFileIcon"/> finds a relative icon path in.
+    /// The host passes it; a test that adds icons by path passes its own.</param>
+    public sealed class PluginRegistrar(IServiceCollection services, string pluginId, string? assemblyName = null) : IPluginRegistrar
     {
         private readonly List<EditorInfo> _editors = [];
         private readonly List<MainMenuItemRegistration> _menuItems = [];
         private readonly List<PanelRegistration> _panels = [];
+        private readonly List<FileIconRegistration> _fileIcons = [];
+        private readonly List<NewFileTemplate> _newFileTemplates = [];
         private Type? _settingsType;
         private PluginSettingsPageRegistration? _settingsPage;
 
@@ -64,6 +85,8 @@ namespace Shared.Core.Plugins
         /// <summary>The page it added to Settings > Plugin settings, if any.</summary>
         public PluginSettingsPageRegistration? SettingsPage => _settingsPage;
         public IReadOnlyList<PanelRegistration> Panels => _panels;
+        public IReadOnlyList<FileIconRegistration> FileIcons => _fileIcons;
+        public IReadOnlyList<NewFileTemplate> NewFileTemplates => _newFileTemplates;
 
         public EditorInfoBuilder AddEditor<TViewModel, TView>(EditorId id, string displayName) where TViewModel : class, IEditorInterface
         {
@@ -139,6 +162,39 @@ namespace Shared.Core.Plugins
             var panel = new PanelRegistration { Id = id, LanguageKey = languageKey, ViewModelType = typeof(TViewModel), ViewType = typeof(TView) };
             services.AddSingleton(panel);
             _panels.Add(panel);
+        }
+
+        public void AddFileIcon(string extension, string icon)
+        {
+            var normalised = FileExtensionRules.Normalise(extension, nameof(extension));
+            if (string.IsNullOrWhiteSpace(icon))
+                throw new ArgumentException($"The icon for '{normalised}' is empty", nameof(icon));
+
+            var uri = icon.Trim();
+            if (uri.Contains("://") == false)
+            {
+                if (assemblyName == null)
+                    throw new ArgumentException($"The icon '{icon}' for '{normalised}' is a path, but the plugin's assembly isn't known; pass an absolute URI", nameof(icon));
+                uri = $"pack://application:,,,/{assemblyName};component/{uri.Replace('\\', '/').TrimStart('/')}";
+            }
+
+            var registration = new FileIconRegistration(pluginId, normalised, uri);
+            services.AddSingleton(registration);
+            _fileIcons.Add(registration);
+        }
+
+        public void AddNewFileTemplate(string languageKey, string extension, Func<byte[]> createContent, string defaultName = "new")
+        {
+            ArgumentNullException.ThrowIfNull(createContent);
+            if (string.IsNullOrWhiteSpace(languageKey))
+                throw new ArgumentException("A new file template needs a language key for its name", nameof(languageKey));
+            var normalised = FileExtensionRules.Normalise(extension, nameof(extension));
+            if (string.IsNullOrWhiteSpace(defaultName))
+                defaultName = "new";
+
+            var template = new NewFileTemplate(pluginId, languageKey, normalised, defaultName.Trim(), createContent);
+            services.AddSingleton(template);
+            _newFileTemplates.Add(template);
         }
     }
 }

@@ -13,6 +13,8 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
+using Shared.Ui.BaseDialogs.PackFileTree;
+using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 using Test.TestingUtility.Shared;
 
 namespace Test.HelloEditor
@@ -37,6 +39,54 @@ namespace Test.HelloEditor
             var sharedOnly = sharedOnlyRunner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos();
             Assert.That(editors.Select(x => x.Id).Except([HelloPlugin.HelloTextEditor, HelloPlugin.HelloSceneEditor]),
                 Is.EquivalentTo(sharedOnly.Select(x => x.Id)));
+        }
+
+        [Test]
+        public void The_pack_tree_shows_its_icon_for_hello_files()
+        {
+            using var runner = Boot();
+            var icons = runner.ServiceProvider.GetRequiredService<PackFileIconLookup>();
+
+            // Loads Icons\hello.png from the plugin's DLL, so this also checks the pack:// URI
+            var icon = icons.Find("greeting.hello");
+            Assert.That(icon, Is.Not.Null);
+            Assert.That(icon!.Width, Is.EqualTo(16));
+            Assert.That(icons.Find("greeting.txt"), Is.Null);
+        }
+
+        [Test]
+        public void The_pack_tree_shows_the_first_line_of_a_hello_file_as_its_tooltip()
+        {
+            using var runner = Boot();
+            using var scope = runner.ServiceProvider.CreateScope();
+            var tooltips = scope.ServiceProvider.GetRequiredService<PackFileTooltipService>();
+            var file = PackFile.CreateFromBytes("greeting.hello", Encoding.UTF8.GetBytes("hi there\nsecond line"));
+
+            Assert.That(tooltips.GetTooltip(@"hello\greeting.hello", () => file), Is.EqualTo("hi there"));
+            Assert.That(tooltips.GetTooltip(@"hello\greeting.txt", () => file), Is.Null);
+        }
+
+        [Test]
+        public void The_pack_trees_create_menu_makes_a_hello_file()
+        {
+            using var runner = Boot();
+            var pack = runner.CreateOutputPack();
+            runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("hello", PackFile.CreateFromBytes("old.hello", Encoding.UTF8.GetBytes("old")))]);
+            runner.Dialogs.Setup(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>())).Returns(new TextInputDialogResult(true, "greeting"));
+            runner.ServiceProvider.GetRequiredService<LocalizationManager>().LoadLanguage("en");
+
+            using var scope = runner.ServiceProvider.CreateScope();
+            using var tree = scope.ServiceProvider.GetRequiredService<PackFileTreeViewFactory>().Create(ContextMenuType.MainApplication, showCaFiles: false, showFoldersOnly: false);
+            var folder = tree.Files.Single(x => x.Owner == pack).Children.Single(x => x.Name == "hello");
+            tree.SelectedItem = folder;
+
+            var create = tree.ContextMenu.Single(x => x?.Name == "Create")!;
+            var item = create.ContextMenu.Single(x => x?.Name == "Hello file")!;
+            item.Command!.Execute(null);
+
+            var made = runner.PackFileService.FindFile(@"hello\greeting.hello", pack);
+            Assert.That(made, Is.Not.Null);
+            Assert.That(Encoding.UTF8.GetString(made!.DataSource.ReadData()), Is.EqualTo("Hello!"));
         }
 
         [Test]

@@ -35,6 +35,10 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu
         public required ContextMenuCluster Cluster { get; init; }
         public required string Path { get; init; }
         public required int Priority { get; init; }
+
+        /// <summary>Makes the command, for an item whose command needs more than the container gives it, such as
+        /// the template of a new-file item. Null to resolve <see cref="CommandType"/>.</summary>
+        public Func<IServiceProvider, IContextMenuCommand>? Factory { get; init; }
     }
 
     public class PackFileContextMenuRegistry
@@ -59,6 +63,22 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu
                 Cluster = cluster,
                 Path = path ?? string.Empty,
                 Priority = priority
+            });
+        }
+
+        /// <summary>Adds an item whose command <paramref name="factory"/> makes, each time the menu is built.</summary>
+        public void RegisterPackFileContextMenuItem<TCommand>(Func<IServiceProvider, TCommand> factory, ContextMenuType contextMenuType, string path, int priority, ContextMenuCluster cluster)
+            where TCommand : IContextMenuCommand
+        {
+            ArgumentNullException.ThrowIfNull(factory);
+            _items.Add(new PackFileContextMenuItemRegistration
+            {
+                CommandType = typeof(TCommand),
+                ContextMenuType = contextMenuType,
+                Cluster = cluster,
+                Path = path ?? string.Empty,
+                Priority = priority,
+                Factory = sp => factory(sp),
             });
         }
 

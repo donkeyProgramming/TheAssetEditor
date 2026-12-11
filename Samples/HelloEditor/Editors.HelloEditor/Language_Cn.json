@@ -3,6 +3,7 @@
   "MenuBar.Tools.Hello_Scene_Editor": "Hello 3D 编辑器",
   "MenuBar.Tools.Section.Hello": "Hello",
   "MenuBar.Hello": "Hello",
+  "Hello.NewFile": "Hello 文件",
   "MenuBar.Hello.Greet": "打个招呼",
   "MenuBar.Hello.CountFiles": "统计文件",
   "Hello.CountFiles.Title": "统计文件",
