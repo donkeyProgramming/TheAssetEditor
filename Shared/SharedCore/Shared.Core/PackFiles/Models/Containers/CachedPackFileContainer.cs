@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using System.Collections.Concurrent;
+using System.Diagnostics;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -24,6 +25,10 @@ namespace Shared.Core.PackFiles.Models.Containers
         private readonly DbContextOptions<CacheDbContext> _dbOptions;
         private readonly object _dbLock = new();
         private SqliteConnection? _keepAliveConnection;
+
+        // The files handed out and still in use, by path. Editors, tabs and lookups compare files by reference, so a file
+        // has to be the same object each time, as it is in the other containers.
+        private readonly ConcurrentDictionary<string, WeakReference<PackFile>> _filesInUse = new();
 
         public CacheStorageMode StorageMode { get; }
         public string? DbFilePath { get; }
@@ -486,7 +491,8 @@ namespace Shared.Core.PackFiles.Models.Containers
                     entry.IsEncrypted, entry.IsCompressed,
                     (CompressionFormat)entry.CompressionFormat, entry.UncompressedSize);
 
-                result[entry.RelativePath] = new PackFile(entry.FileName, source);
+                // Not remembered: this is every file of the game, and callers only read them
+                result[entry.RelativePath] = FindInUse(entry.RelativePath) ?? new PackFile(entry.FileName, source);
             }
 
             _logger.Here().Information("Getting all files and processing from cached container took {ElapsedMilliseconds} ms", time.ElapsedMilliseconds);
@@ -496,7 +502,22 @@ namespace Shared.Core.PackFiles.Models.Containers
 
 
 
-        private static PackFile ToPackFile(CachedFileEntity entry)
+        private PackFile? FindInUse(string path) => _filesInUse.TryGetValue(path, out var reference) && reference.TryGetTarget(out var file) ? file : null;
+
+        private PackFile ToPackFile(CachedFileEntity entry)
+        {
+            lock (_filesInUse)
+            {
+                if (FindInUse(entry.RelativePath) is { } inUse)
+                    return inUse;
+
+                var file = CreatePackFile(entry);
+                _filesInUse[entry.RelativePath] = new WeakReference<PackFile>(file);
+                return file;
+            }
+        }
+
+        private static PackFile CreatePackFile(CachedFileEntity entry)
         {
             var parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath };
             var source = new PackedFileSource(
