@@ -1,5 +1,4 @@
 ﻿using Shared.Ui.BaseDialogs.PackFileTree;
-using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.UiTest.BaseDialogs.PackFileTree.Utility
 {
@@ -17,7 +16,10 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.Utility
         /// <returns>The found node or null if not found.</returns>
         public static TreeNode? GetFromPath(TreeNode parent, string path)
         {
-            return TreeNodeHelper.FindInTree(parent, path);
+            TreeNode? node = parent;
+            foreach (var name in path.Split('\\', StringSplitOptions.RemoveEmptyEntries))
+                node = node?.Children.FirstOrDefault(x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            return node;
         }
     }
 }

@@ -28,6 +28,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
         private readonly DoubleClickCommand _doubleClickCommand;
         private readonly IMessageDialogs? _messageDialogs;
         private readonly LocalizationManager? _localization;
+        private readonly bool _showCaFiles;
 
         public event FileSelectedDelegate FileOpen;
         public event NodeSelectedDelegate NodeSelected;
@@ -53,6 +54,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
         {
             _messageDialogs = messageDialogs;
             _localization = localization;
+            _showCaFiles = showCaFiles;
             _packFileService = packFileService;
             _eventHub = eventHub;
             _applicationSettingsService = applicationSettingsService;
@@ -81,11 +83,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
 
             foreach (var item in _packFileService.GetAllPackfileContainers())
             {
-                var loadFile = true;
-                if (!showCaFiles)
-                    loadFile = !item.IsCaPackFile;
-
-                if (loadFile)
+                if (IsShown(item))
                     ReloadTree(item);
             }
         }
@@ -102,11 +100,20 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             NodeSelected?.Invoke(_selectedItem);
         }
 
-        private void OnPackFileContainerAddedEvent(PackFileContainerAddedEvent e) => ReloadTree(e.Container);
+        private bool IsShown(IPackFileContainer container) => _showCaFiles || container.IsCaPackFile == false;
+
+        private void OnPackFileContainerAddedEvent(PackFileContainerAddedEvent e)
+        {
+            if (IsShown(e.Container))
+                ReloadTree(e.Container);
+        }
 
         private void OnPackFileContainerFolderRemovedEvent(IPackFileContainer container, string folder)
         {
-            var root = GetRootNode(container);
+            var root = FindRootNode(container);
+            if (root == null)
+                return;
+
             var nodeToDelete = GetNodeFromPath(root, folder, false);
             if (nodeToDelete == null)
                 return;
@@ -120,7 +127,10 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
 
         private void OnPackFileContainerFolderRenamedEvent(IPackFileContainer container, string oldPath, string newPath)
         {
-            var root = GetRootNode(container);
+            var root = FindRootNode(container);
+            if (root == null)
+                return;
+
             var node = GetNodeFromPath(root, oldPath, false);
             if (node == null)
                 return;
@@ -137,7 +147,9 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
 
         private void OnPackFileContainerSavedEvent(PackFileContainerSavedEvent e)
         {
-            var root = GetRootNode(e.Container);
+            var root = FindRootNode(e.Container);
+            if (root == null)
+                return;
 
             root.UnsavedChanges.ClearAll();
             Filter.Reapply();
@@ -147,12 +159,12 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
         // Only the AE edits kept on top of the new version are marked.
         private void OnPackFileContainerReloadedEvent(PackFileContainerReloadedEvent e)
         {
-            if (Files.Any(x => x.Owner == e.Container) == false)
+            if (FindRootNode(e.Container) == null)
                 return;
 
             ReloadTree(e.Container);
 
-            var root = GetRootNode(e.Container);
+            var root = FindRootNode(e.Container)!;
             foreach (var file in e.UnsavedFiles)
             {
                 var node = GetFileNode(root, file);
@@ -163,7 +175,10 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
 
         private void OnPackFileContainerFilesRemovedEvent(IPackFileContainer container, List<string> paths)
         {
-            var root = GetRootNode(container);
+            var root = FindRootNode(container);
+            if (root == null)
+                return;
+
             root.UnsavedChanges.MarkChanged(root);
 
             foreach (var path in paths)
@@ -182,16 +197,20 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
         // Only the name; the FilesUpdated event that follows marks the file as changed
         private void OnPackFileContainerFileRenamedEvent(PackFileContainerFileRenamedEvent e)
         {
-            var node = GetFileNode(GetRootNode(e.Container), e.OldPath);
+            var root = FindRootNode(e.Container);
+            var node = root == null ? null : GetFileNode(root, e.OldPath);
             if (node != null)
                 node.Name = e.File.Name;
         }
 
         private void OnPackFileContainerFilesUpdatedEvent(PackFileContainerFilesUpdatedEvent e)
         {
+            var root = FindRootNode(e.Container);
+            if (root == null)
+                return;
+
             foreach (var file in e.ChangedFiles)
             {
-                var root = GetRootNode(e.Container);
                 var node = GetFileNode(root, file);
                 if (node == null)
                     continue;
@@ -223,7 +242,9 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
 
         private void OnPackFileContainerFilesAddedEvent(IPackFileContainer container, List<PackFile> files)
         {
-            var root = GetRootNode(container);
+            var root = FindRootNode(container);
+            if (root == null)
+                return;
 
             foreach (var item in files)
             {
@@ -273,7 +294,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
 
             foreach (var child in parent.Children)
             {
-                if (child.Name == nodeName && child.NodeType == NodeType.Directory)
+                if (child.Name.Equals(nodeName, StringComparison.OrdinalIgnoreCase) && child.NodeType == NodeType.Directory)
                     return GetNodeFromPath(child, remainingStr, createIfMissing);
             }
 
@@ -338,18 +359,8 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
         public bool Drop(TreeNode node, TreeNode? targeNode) => DropHandler.Drop(node, targeNode, _packFileService,
             (container, path) => _messageDialogs != null && _localization != null && ReplaceFilesQuestion.MayReplace(container, [path], _messageDialogs, _localization));
 
-        private RootTreeNode GetRootNode(IPackFileContainer container)
-        {
-            foreach (var node in Files)
-            {
-                if (node.Owner == container)
-                {
-                    return node;
-                }
-            }
-
-            throw new Exception("Unable to find root node from Container where name = " + container.Name);
-        }
+        // Null for a pack this tree doesn't show, as the game's packs in the save dialog. Its events come here too.
+        private RootTreeNode? FindRootNode(IPackFileContainer container) => Files.FirstOrDefault(x => x.Owner == container);
 
         public IPackFileContainer? FindFileOwner(TreeNode? node)
         {
