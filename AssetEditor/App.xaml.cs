@@ -200,9 +200,17 @@ namespace AssetEditor
 
         private static async Task CheckVersion(IUiCommandFactory uiCommandFactory)
         {
-            var newerReleases = await VersionChecker.GetNewerReleases();
-            if (newerReleases != null)
-                uiCommandFactory.Create<OpenUpdaterWindowCommand>(x => x.Configure(newerReleases)).Execute();
+            // Nothing awaits this, so an error that got out would go unseen
+            try
+            {
+                var newerReleases = await VersionChecker.GetNewerReleases();
+                if (newerReleases != null)
+                    uiCommandFactory.Create<OpenUpdaterWindowCommand>(x => x.Configure(newerReleases)).Execute();
+            }
+            catch (Exception exception)
+            {
+                Logging.Create<App>().Here().Error(exception, "Checking for a newer version failed");
+            }
         }
 
         void DispatcherUnhandledExceptionHandler(object sender, DispatcherUnhandledExceptionEventArgs args)
