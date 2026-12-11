@@ -20,9 +20,9 @@ namespace Editors.Shared.Core.Common.BaseControl
         protected FocusSelectableObjectService FocusService => _focusSelectableObjectService;
         protected SceneObjectEditor SceneObjectEditor => _sceneObjectEditor;
 
-        public string DisplayName { get; set; } = "Not set";
         public abstract Type EditorViewModelType { get; }
 
+        [ObservableProperty] string _displayName = "Not set";
         [ObservableProperty] IWpfGame? _gameWorld;
         [ObservableProperty] ObservableCollection<SceneObjectViewModel> _sceneObjects = new();
         [ObservableProperty] AnimationPlayerViewModel _player;
