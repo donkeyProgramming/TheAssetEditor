@@ -22,7 +22,7 @@ namespace Shared.Core.Games
         FruitOfTheDragon
     }
 
-    public enum GameBnkVersion : uint
+    public enum BankGeneratorVersion : uint
     {
         Unsupported = 0,
         Attila = 112,
@@ -70,7 +70,7 @@ namespace Shared.Core.Games
         // Only compress tables in WH3 (and newer games?) as compressed tables are bugged in older games
         public CompressionFormat TablesCompressionFormat { get; init; } = CompressionFormat.None;
         public EncryptionKeystream EncryptionKeystream { get; init; } = EncryptionKeystream.None;
-        public GameBnkVersion BankGeneratorVersion { get; init; } = GameBnkVersion.Unsupported;
+        public BankGeneratorVersion BankGeneratorVersion { get; init; } = BankGeneratorVersion.Unsupported;
         public WwiseProjectId WwiseProjectId { get; init; } = WwiseProjectId.Unsupported;
 
         public PackFileVersion GetPackFileVersion(PackFileCAType type)
@@ -111,7 +111,7 @@ namespace Shared.Core.Games
                 DisplayName = "Attila",
                 PackFileVersion = PackFileVersion.PFH4,
                 EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement,
-                BankGeneratorVersion = GameBnkVersion.Attila
+                BankGeneratorVersion = BankGeneratorVersion.Attila
             };
 
             var warhammer = new GameInformation
@@ -205,7 +205,7 @@ namespace Shared.Core.Games
                 },
                 TablesCompressionFormat = CompressionFormat.Zstd,
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
-                BankGeneratorVersion = GameBnkVersion.Warhammer3,
+                BankGeneratorVersion = BankGeneratorVersion.Warhammer3,
                 WwiseProjectId = WwiseProjectId.Warhammer3
             };
 
@@ -233,7 +233,7 @@ namespace Shared.Core.Games
                 PackFileVersion = PackFileVersion.PFH8,
                 DefaultCompressionFormat = CompressionFormat.Lz4,
                 EncryptionKeystream = EncryptionKeystream.None,
-                BankGeneratorVersion = GameBnkVersion.FruitOfTheDragon,
+                BankGeneratorVersion = BankGeneratorVersion.FruitOfTheDragon,
                 WwiseProjectId = WwiseProjectId.FruitOfTheDragon
             };
 

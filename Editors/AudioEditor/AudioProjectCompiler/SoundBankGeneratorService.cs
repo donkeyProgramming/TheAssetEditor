@@ -59,7 +59,7 @@ namespace Editors.Audio.AudioProjectCompiler
                     return _hircGeneratorServiceFactoryInstance;
 
                 var gameInformation = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.CurrentGame);
-                if (gameInformation.BankGeneratorVersion == GameBnkVersion.Unsupported)
+                if (gameInformation.BankGeneratorVersion == BankGeneratorVersion.Unsupported)
                     throw new Exception($"Generating sound banks is not supported for {gameInformation.DisplayName}. Select a supported game (e.g. Warhammer III) in the settings.");
 
                 _hircGeneratorServiceFactoryInstance = HircGeneratorServiceFactory.CreateFactory((uint)gameInformation.BankGeneratorVersion);

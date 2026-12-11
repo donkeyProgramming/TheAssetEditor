@@ -102,7 +102,7 @@ namespace Editors.Audio.Shared.Storage
         {
             // Load never reads a cache for these games, so building one would only cost minutes of disk and CPU
             var gameInformation = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.CurrentGame);
-            if (gameInformation.BankGeneratorVersion == GameBnkVersion.Unsupported)
+            if (gameInformation.BankGeneratorVersion == BankGeneratorVersion.Unsupported)
                 return;
 
             var source = CreateGameFilesCacheSource();
@@ -120,7 +120,7 @@ namespace Editors.Audio.Shared.Storage
                 .ToList();
 
             var gameInformation = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.CurrentGame);
-            if (gameInformation.BankGeneratorVersion == GameBnkVersion.Unsupported)
+            if (gameInformation.BankGeneratorVersion == BankGeneratorVersion.Unsupported)
                 return;
 
             var cacheSources = CreateCacheSources();
