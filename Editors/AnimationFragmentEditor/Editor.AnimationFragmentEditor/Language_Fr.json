@@ -23,7 +23,6 @@
   "MenuBar.File.NewAnimPack3K":  "New AnimPack (Three Kingdoms)",
   "MenuBar.Reports.MetaJsons":  "Meta Jsons",
 
-  "AnimPackEditor.OpenAndLoseChanges": "{0} has changes that are not saved. Open another file and lose them?",
   "AnimPackEditor.LoseTypedText": "The selected file has text that is not applied, and it will be lost. Continue?",
   "AnimPackEditor.SaveWithoutTypedText": "The selected file has text that is not applied, so it won't be saved. Save the AnimPack without it?",
   "AnimPackEditor.NoFileOpen": "Open an AnimPack first; there is nothing to save to.",

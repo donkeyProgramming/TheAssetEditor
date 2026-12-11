@@ -25,7 +25,6 @@
   "MenuBar.File.NewAnimPack3K": "新建 AnimPack (三国)",
   "MenuBar.Reports.MetaJsons": "元数据 Json",
 
-  "AnimPackEditor.OpenAndLoseChanges": "{0} 有未保存的更改。要打开另一个文件并放弃这些更改吗？",
   "AnimPackEditor.LoseTypedText": "所选文件中有尚未应用的文本，继续将丢失这些文本。要继续吗？",
   "AnimPackEditor.SaveWithoutTypedText": "所选文件中有尚未应用的文本，这些文本不会被保存。仍要保存 AnimPack 吗？",
   "AnimPackEditor.NoFileOpen": "请先打开一个 AnimPack；当前没有可保存的文件。",

@@ -34,6 +34,7 @@ namespace Editors.CscEditor.ViewModels
         readonly IPackFileService _packFileService;
         readonly IFileSaveService _fileSaveService;
         readonly IStandardDialogs _dialogs;
+        readonly UnsavedChangesGuard _unsavedChanges;
         readonly IPackFileDialogs _packFileDialogs;
         readonly IEventHub _eventHub;
         readonly CscSceneGraphBuilder _sceneBuilder;
@@ -221,6 +222,7 @@ namespace Editors.CscEditor.ViewModels
             IPackFileService packFileService,
             IFileSaveService fileSaveService,
             IStandardDialogs dialogs,
+            UnsavedChangesGuard unsavedChanges,
             IPackFileDialogs packFileDialogs,
             IEventHub eventHub,
             IWpfGame gameWorld,
@@ -235,6 +237,7 @@ namespace Editors.CscEditor.ViewModels
             _packFileService = packFileService;
             _fileSaveService = fileSaveService;
             _dialogs = dialogs;
+            _unsavedChanges = unsavedChanges;
             _packFileDialogs = packFileDialogs;
             _eventHub = eventHub;
             _sceneBuilder = sceneBuilder;
@@ -350,7 +353,7 @@ namespace Editors.CscEditor.ViewModels
         // An empty scene with no file yet; the first Save asks where to put it
         void New()
         {
-            if (HasUnsavedChanges && _dialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Start a new scene and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
+            if (!_unsavedChanges.MayReplace(this))
                 return;
             LoadScene(CscScene.CreateEmpty(), null, "New scene.csc");
             _editHistory.MarkUnsaved();
@@ -383,7 +386,7 @@ namespace Editors.CscEditor.ViewModels
         // A .csc picked from the loaded packs, the way a tab opened from the Tools menu gets one
         void Open()
         {
-            if (HasUnsavedChanges && _dialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Open another file and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
+            if (!_unsavedChanges.MayReplace(this))
                 return;
             var picked = _packFileDialogs.DisplayBrowseDialog([".csc"]);
             if (!picked.Result || picked.File == null)

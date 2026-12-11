@@ -21,6 +21,7 @@ namespace AssetEditor.Hosting
         private readonly IGlobalEventHub _globalEventHub;
         private readonly LocalizationManager _localizationManager;
         private readonly IMessageDialogs _messageDialogs;
+        private readonly UnsavedChangesGuard _unsavedChanges;
         private readonly ChangedFileReloader _changedFileReloader;
 
         // The pack each open file came from. A file that was deleted or replaced no longer resolves to one, but its editor
@@ -34,13 +35,14 @@ namespace AssetEditor.Hosting
         public ObservableCollection<IEditorInterface> CurrentEditorsList { get; set; } = [];
         [ObservableProperty] private int _selectedEditorIndex = -1;
 
-        public EditorManager(IGlobalEventHub eventHub, IPackFileService packFileService, IEditorDatabase editorDatabase, LocalizationManager localizationManager, IMessageDialogs messageDialogs)
+        public EditorManager(IGlobalEventHub eventHub, IPackFileService packFileService, IEditorDatabase editorDatabase, LocalizationManager localizationManager, IMessageDialogs messageDialogs, UnsavedChangesGuard unsavedChanges)
         {
             _packFileService = packFileService;
             _editorDatabase = editorDatabase;
             _globalEventHub = eventHub;
             _localizationManager = localizationManager;
             _messageDialogs = messageDialogs;
+            _unsavedChanges = unsavedChanges;
             _changedFileReloader = new ChangedFileReloader(this, eventHub, packFileService, editorDatabase, localizationManager, messageDialogs);
 
             eventHub.Register<BeforePackFileContainerRemovedEvent>(this, AskToCloseOpenFiles);
@@ -185,7 +187,7 @@ namespace AssetEditor.Hosting
             // The window's editor is looked up, as a reload puts another one in it
             newWindow.Closing += (s, args) =>
             {
-                if (EditorIn(newWindow) is { } editor && !ConfirmLosingUnsavedChanges(editor))
+                if (EditorIn(newWindow) is { } editor && !_unsavedChanges.MayClose(editor))
                     args.Cancel = true;
             };
             newWindow.Closed += (s, args) =>
@@ -395,17 +397,8 @@ namespace AssetEditor.Hosting
                 return;
             }
 
-            if (ConfirmLosingUnsavedChanges(tool))
+            if (_unsavedChanges.MayClose(tool))
                 CloseWithoutAsking(tool);
-        }
-
-        private bool ConfirmLosingUnsavedChanges(IEditorInterface editor)
-        {
-            if (editor is not ISaveableEditor { HasUnsavedChanges: true })
-                return true;
-
-            var message = string.Format(_localizationManager.Get("EditorManager.UnsavedChanges"), editor.DisplayName);
-            return _messageDialogs.ShowYesNoBox(message, _localizationManager.Get("EditorManager.UnsavedChangesTitle")) == ShowMessageBoxResult.OK;
         }
 
         public void CloseOtherTools(IEditorInterface tool)

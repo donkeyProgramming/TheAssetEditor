@@ -31,6 +31,7 @@ namespace Editors.BmdEditor.ViewModels
         private readonly IPackFileService _packFileService;
         private readonly IEditorManager _editorCreator;
         private readonly IStandardDialogs _standardDialogs;
+        private readonly UnsavedChangesGuard _unsavedChanges;
         private readonly IPackFileDialogs _packFileDialogs;
         private readonly IFileSystemAccess _fileSystemAccess;
         private readonly IFileSaveService _fileSaveService;
@@ -143,6 +144,7 @@ namespace Editors.BmdEditor.ViewModels
             IPackFileService packFileService,
             IEditorManager editorCreator,
             IStandardDialogs standardDialogs,
+            UnsavedChangesGuard unsavedChanges,
             IPackFileDialogs packFileDialogs,
             IFileSystemAccess fileSystemAccess,
             IFileSaveService fileSaveService,
@@ -157,6 +159,7 @@ namespace Editors.BmdEditor.ViewModels
             _packFileService = packFileService;
             _editorCreator = editorCreator;
             _standardDialogs = standardDialogs;
+            _unsavedChanges = unsavedChanges;
             _packFileDialogs = packFileDialogs;
             _fileSystemAccess = fileSystemAccess;
             _fileSaveService = fileSaveService;
@@ -220,7 +223,7 @@ namespace Editors.BmdEditor.ViewModels
         // An empty WH3 prefab with no file yet; the first Save asks where to put it
         private void New()
         {
-            if (HasUnsavedChanges && _standardDialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Start a new BMD and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
+            if (!_unsavedChanges.MayReplace(this))
                 return;
             ShowFile(BmdElementFactory.CreateEmptyPrefab(), null, "New prefab.bmd");
             _history.MarkUnsaved();
@@ -463,7 +466,7 @@ namespace Editors.BmdEditor.ViewModels
         // A BMD picked from the loaded packs, the way a tab opened from the Tools menu gets one
         private void Open()
         {
-            if (HasUnsavedChanges && _standardDialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Open another file and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
+            if (!_unsavedChanges.MayReplace(this))
                 return;
             var picked = _packFileDialogs.DisplayBrowseDialog([BmdFileNames.BmdExtension, BmdFileNames.BinExtension], BmdFileNames.IsBmd);
             if (!picked.Result || picked.File == null)

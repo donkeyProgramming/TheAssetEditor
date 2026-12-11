@@ -58,6 +58,7 @@ namespace Editors.KeyframeEditor
         private readonly IEventHub _eventHub;
         private readonly LocalizationManager _localizationManager;
         private readonly IStandardDialogs _dialogs;
+        private readonly UnsavedChangesGuard _unsavedChanges;
 
         public SceneObject Mount { get => _mount; private set { _mount = value; } }
         private SceneObject _mount;
@@ -178,7 +179,8 @@ namespace Editors.KeyframeEditor
             IFileSaveService packFileSaveService,
             IEventHub eventHub,
             LocalizationManager localizationManager,
-            IStandardDialogs dialogs) : base(editorHostParameters)
+            IStandardDialogs dialogs,
+            UnsavedChangesGuard unsavedChanges) : base(editorHostParameters)
         {
             DisplayName = "Keyframe Editor";
             _animationPlayerViewModel = animationPlayerViewModel;
@@ -192,6 +194,7 @@ namespace Editors.KeyframeEditor
             _eventHub = eventHub;
             _localizationManager = localizationManager;
             _dialogs = dialogs;
+            _unsavedChanges = unsavedChanges;
 
             SelectedRiderBone = new FilterCollection<SkeletonBoneNode>(null, (x) => UpdateCanSaveAndPreviewStates());
 
@@ -304,7 +307,7 @@ namespace Editors.KeyframeEditor
             _rider.SkeletonChanged += RiderSkeletonChanges;
             _rider.AnimationChanged += TryReGenerateAnimation;
             // Loading another animation replaces the edited clip, so the edits would be lost
-            _rider.ConfirmAnimationReplace = ConfirmDiscardEdits;
+            _rider.ConfirmAnimationReplace = () => _unsavedChanges.MayReplace(this);
 
             RiderSkeletonChanges(_rider.Skeleton);
             _rider.Player.OnFrameChanged += RiderOnFrameChanged;
@@ -397,9 +400,6 @@ namespace Editors.KeyframeEditor
             ShowMessage("AnimationKeyframeEditor.Dialog.NoBonesSelected");
             return false;
         }
-
-        private bool ConfirmDiscardEdits() =>
-            !IsDirty.Value || Confirm("AnimationKeyframeEditor.DiscardEdits");
 
         private void TryReGenerateAnimation(AnimationClip newValue = null)
         {

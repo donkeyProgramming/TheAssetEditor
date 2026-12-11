@@ -39,6 +39,7 @@ namespace Editors.MusicProjectEditor.ViewModels
         readonly ILogger _logger = Logging.Create<MusicProjectEditorViewModel>();
         readonly IPackFileService _packFileService;
         readonly IStandardDialogs _dialogs;
+        readonly UnsavedChangesGuard _unsavedChanges;
         readonly IPackFileDialogs _packFileDialogs;
         readonly IAudioProjectFileService _audioProjectFileService;
         readonly IMusicAudioProjectService _musicAudioProjectService;
@@ -170,6 +171,7 @@ namespace Editors.MusicProjectEditor.ViewModels
         public MusicProjectEditorViewModel(
             IPackFileService packFileService,
             IStandardDialogs dialogs,
+            UnsavedChangesGuard unsavedChanges,
             IPackFileDialogs packFileDialogs,
             IAudioProjectFileService audioProjectFileService,
             IMusicAudioProjectService musicAudioProjectService,
@@ -181,6 +183,7 @@ namespace Editors.MusicProjectEditor.ViewModels
         {
             _packFileService = packFileService;
             _dialogs = dialogs;
+            _unsavedChanges = unsavedChanges;
             _packFileDialogs = packFileDialogs;
             _audioProjectFileService = audioProjectFileService;
             _musicAudioProjectService = musicAudioProjectService;
@@ -257,17 +260,13 @@ namespace Editors.MusicProjectEditor.ViewModels
         [RelayCommand]
         void Open()
         {
-            if (!ConfirmDiscard())
+            if (!_unsavedChanges.MayReplace(this))
                 return;
 
             var result = _packFileDialogs.DisplayBrowseDialog([MusicAudioProjectService.FileExtension]);
             if (result.Result)
                 LoadFileOrShowError(result.File);
         }
-
-        bool ConfirmDiscard() =>
-            !HasUnsavedChanges ||
-            _dialogs.ShowYesNoBox("The music project has unsaved changes. Discard them?", "Music Project") == ShowMessageBoxResult.OK;
 
         [RelayCommand]
         void SaveProject() => Save();

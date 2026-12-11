@@ -24,6 +24,7 @@
   "EditorManager.CloseOpenFiles": "The pack '{0}' has files open in editors ({1}). Close them and the pack?",
   "EditorManager.UnsavedChangesTitle": "Unsaved changes",
   "EditorManager.UnsavedChanges": "'{0}' has unsaved changes. Close it without saving?",
+  "EditorManager.ReplaceUnsavedChanges": "'{0}' has unsaved changes. Continue and lose them?",
   "EditorManager.ReloadChangedFile": "'{0}' was changed on disk by another program.\n\nReload it? The changes you haven't saved in AssetEditor will be lost.\n\nIf you keep them, saving in AssetEditor writes over the other program's version.",
 
   "UpdaterWindow.Title": "Updater",

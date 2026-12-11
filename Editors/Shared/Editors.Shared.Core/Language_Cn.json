@@ -77,7 +77,6 @@
   "ExportWindow.ExportButton": "导出",
 
   "TextEditor.SaveWithError": "{0}\n\n该文件可能无法正常使用。仍要保存吗？",
-  "TextEditor.OpenAndLoseText": "{0} 有未保存的输入内容。要打开另一个文件并放弃这些内容吗？",
   "AnimationSets.WrongSkeleton": "动画集 {0} 属于骨架 {1}，但模型使用的是 {2}。",
   "ExportWindow.InvalidPath": "导出路径为空或无效。"
 }

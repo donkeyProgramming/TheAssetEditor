@@ -28,6 +28,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
         readonly IPackFileService _packFileService;
         readonly IFileSaveService _fileSaveService;
         readonly IStandardDialogs _dialogs;
+        readonly UnsavedChangesGuard _unsavedChanges;
         readonly IPackFileDialogs _packFileDialogs;
         readonly CampaignAnimationSetGeneratorService _generatorService;
 
@@ -66,12 +67,14 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             IPackFileService packFileService,
             IFileSaveService fileSaveService,
             IStandardDialogs dialogs,
+            UnsavedChangesGuard unsavedChanges,
             IPackFileDialogs packFileDialogs,
             CampaignAnimationSetGeneratorService generatorService)
         {
             _packFileService = packFileService;
             _fileSaveService = fileSaveService;
             _dialogs = dialogs;
+            _unsavedChanges = unsavedChanges;
             _packFileDialogs = packFileDialogs;
             _generatorService = generatorService;
 
@@ -246,11 +249,8 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
         [RelayCommand]
         void Open()
         {
-            if (HasUnsavedChanges)
-            {
-                if (_dialogs.ShowYesNoBox("You have unsaved changes that will be lost. Open a different file anyway?", "Open") != ShowMessageBoxResult.OK)
-                    return;
-            }
+            if (!_unsavedChanges.MayReplace(this))
+                return;
 
             // The app's generic pack-browse dialog has no folder scoping and would list every .bin
             // in the game, so this uses its own picker pre-filtered to CampaignBinFolder.

@@ -24,6 +24,7 @@
   "EditorManager.CloseOpenFiles": "pack“{0}”中有文件正在编辑器中打开（{1}）。要关闭这些文件和该 pack 吗？",
   "EditorManager.UnsavedChangesTitle": "未保存的更改",
   "EditorManager.UnsavedChanges": "“{0}”有未保存的更改。不保存直接关闭吗？",
+  "EditorManager.ReplaceUnsavedChanges": "“{0}”有未保存的更改。要继续并放弃这些更改吗？",
   "EditorManager.ReloadChangedFile": "“{0}”已在磁盘上被其他程序修改。\n\n要重新加载吗？你在 AssetEditor 中未保存的更改将会丢失。\n\n如果保留这些更改，在 AssetEditor 中保存时会覆盖其他程序的版本。",
 
   "UpdaterWindow.Title": "更新器",

@@ -41,6 +41,7 @@ namespace Editors.VfxEditor.ViewModels
         readonly IPackFileService _packFileService;
         readonly IUiCommandFactory _commands;
         readonly IStandardDialogs _dialogs;
+        readonly UnsavedChangesGuard _unsavedChanges;
         readonly IPackFileDialogs _packFileDialogs;
         readonly IEventHub _eventHub;
         readonly Dictionary<string, ImageSource?> _thumbnails = new(StringComparer.OrdinalIgnoreCase);
@@ -52,7 +53,7 @@ namespace Editors.VfxEditor.ViewModels
         readonly DispatcherTimer _previewTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
         int _shownLines;
 
-        public VfxEditorViewModel(IPackFileService packFileService, IFileSaveService fileSaveService, IStandardDialogs dialogs, IPackFileDialogs packFileDialogs, IUiCommandFactory commands,
+        public VfxEditorViewModel(IPackFileService packFileService, IFileSaveService fileSaveService, IStandardDialogs dialogs, UnsavedChangesGuard unsavedChanges, IPackFileDialogs packFileDialogs, IUiCommandFactory commands,
             IWpfGame gameWorld, IComponentInserter componentInserter, VfxVocabularyService vocabularyService, VfxPreviewComponent preview, GridComponent grid,
             IEventHub eventHub, RenderEngineComponent renderEngine, SceneRenderParametersStore sceneParameters)
         {
@@ -67,6 +68,7 @@ namespace Editors.VfxEditor.ViewModels
             _commands = commands;
             _session = new VfxFileSession(packFileService, fileSaveService);
             _dialogs = dialogs;
+            _unsavedChanges = unsavedChanges;
             _packFileDialogs = packFileDialogs;
             Scene = gameWorld;
             componentInserter.Execute();
@@ -634,7 +636,7 @@ namespace Editors.VfxEditor.ViewModels
         void NewFile()
         {
             FlushPendingEdits?.Invoke();
-            if (HasUnsavedChanges && _dialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Start a new effect and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
+            if (!_unsavedChanges.MayReplace(this))
                 return;
             if (_session.Document != null)
                 _session.Document.Changed -= OnDocumentChanged;
@@ -858,7 +860,7 @@ namespace Editors.VfxEditor.ViewModels
         void OpenFile()
         {
             FlushPendingEdits?.Invoke();
-            if (HasUnsavedChanges && _dialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Open another file and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
+            if (!_unsavedChanges.MayReplace(this))
                 return;
             var picked = _packFileDialogs.DisplayBrowseDialog([".xml"]);
             if (picked.Result && picked.File != null)

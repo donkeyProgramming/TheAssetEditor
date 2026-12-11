@@ -60,6 +60,7 @@ namespace Shared.Core
 
 
             services.AddSingleton<LocalizationManager>();
+            services.AddSingleton<UnsavedChangesGuard>();
             services.AddScoped<IPackFileContainerCacheHelper, PackFileContainerCacheHelper>();
             services.AddTransient<IPackFileContainerLoader, PackFileContainerLoader>();
             services.AddTransient<PackReloader>();

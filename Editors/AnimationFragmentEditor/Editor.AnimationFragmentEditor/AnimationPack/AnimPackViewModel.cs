@@ -35,6 +35,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
         private readonly MetaDataFileParser _metaDataFileParser;
         private readonly IPackFileDialogs _packFileDialogs;
         private readonly IStandardDialogs _standardDialogs;
+        private readonly UnsavedChangesGuard _unsavedChanges;
         private readonly LocalizationManager _localizationManager;
 
         string _displayName = "Animation Pack Editor";
@@ -55,9 +56,11 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
             MetaDataFileParser metaDataFileParser,
             IPackFileDialogs packFileDialogs,
             IStandardDialogs standardDialogs,
+            UnsavedChangesGuard unsavedChanges,
             LocalizationManager localizationManager)
         {
             _standardDialogs = standardDialogs;
+            _unsavedChanges = unsavedChanges;
             _localizationManager = localizationManager;
             _packFileDialogs = packFileDialogs;
             _uiCommandFactory = uiCommandFactory;
@@ -93,7 +96,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
         [RelayCommand]
         private void OpenAction()
         {
-            if (HasUnsavedChanges && _standardDialogs.ShowYesNoBox(string.Format(_localizationManager.Get("AnimPackEditor.OpenAndLoseChanges"), DisplayName), _localizationManager.Get("EditorManager.UnsavedChangesTitle")) != ShowMessageBoxResult.OK)
+            if (!_unsavedChanges.MayReplace(this))
                 return;
             var result = _packFileDialogs.DisplayBrowseDialog([".animpack"]);
             if (result.Result && result.File != null)

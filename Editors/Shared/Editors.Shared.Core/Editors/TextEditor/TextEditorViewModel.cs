@@ -51,7 +51,7 @@ namespace Editors.Shared.Core.Editors.TextEditor
         ITextEditor _textEditor;
         TextConverter _converter;
 
-        public TextEditorViewModel(IFileSaveService packFileSaveService, IPackFileService pf, TextConverter converter, IStandardDialogs dialogs, IPackFileDialogs packFileDialogs, LocalizationManager localizationManager)
+        public TextEditorViewModel(IFileSaveService packFileSaveService, IPackFileService pf, TextConverter converter, IStandardDialogs dialogs, UnsavedChangesGuard unsavedChanges, IPackFileDialogs packFileDialogs, LocalizationManager localizationManager)
         {
             _localizationManager = localizationManager;
             _converter = converter;
@@ -59,18 +59,20 @@ namespace Editors.Shared.Core.Editors.TextEditor
             _packFileSaveService = packFileSaveService;
             _pf = pf;
             _dialogs = dialogs;
+            _unsavedChanges = unsavedChanges;
             _packFileDialogs = packFileDialogs;
             SaveCommand = new RelayCommand(() => Save());
             OpenCommand = new RelayCommand(Open);
         }
 
         readonly IStandardDialogs _dialogs;
+        readonly UnsavedChangesGuard _unsavedChanges;
         readonly IPackFileDialogs _packFileDialogs;
 
         // A file picked from the loaded packs, the way a tab opened from the Tools menu gets one
         void Open()
         {
-            if (HasUnsavedChanges && _dialogs.ShowYesNoBox(string.Format(_localizationManager.Get("TextEditor.OpenAndLoseText"), DisplayName), _localizationManager.Get("EditorManager.UnsavedChangesTitle")) != ShowMessageBoxResult.OK)
+            if (!_unsavedChanges.MayReplace(this))
                 return;
             var extensions = _converter is DefaultTextConverter || _packFile == null ? DefaultTextConverter.Extensions.ToList() : [System.IO.Path.GetExtension(_packFile.Name)];
             var result = _packFileDialogs.DisplayBrowseDialog(extensions);
