@@ -13,7 +13,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 
-namespace GameWorld.Core.Utility.UserInterface
+namespace Editors.KitbasherEditor.ViewModels.SceneNodeEditor.Nodes.MeshNode.Mesh.WsMaterial.ShaderTexture
 {
     /// <summary>
     /// Interaction logic for ShaderTextureView.xaml

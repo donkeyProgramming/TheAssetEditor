@@ -4,7 +4,6 @@ using GameWorld.Core.Commands;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Utility;
-using Shared.Ui.Common;
 using Shared.Core.Events;
 
 namespace GameWorld.Core.Commands.Object
@@ -37,30 +36,26 @@ namespace GameWorld.Core.Commands.Object
         {
             _originalSelectionState = _selectionManager.GetStateCopy();
 
-            using (new WaitCursor())
-            {
-                var combinedMeshes = new List<IEditableGeometry>();
+            var combinedMeshes = new List<IEditableGeometry>();
 
-                var geometriesToCombine = _objectsToCombine
-                    .Where(x => x is Rmv2MeshNode)
-                    .Cast<Rmv2MeshNode>()
-                    .ToList();
-                _combinedMeshes = ModelCombiner.CombineMeshes(geometriesToCombine);
+            var geometriesToCombine = _objectsToCombine
+                .Where(x => x is Rmv2MeshNode)
+                .Cast<Rmv2MeshNode>()
+                .ToList();
+            _combinedMeshes = ModelCombiner.CombineMeshes(geometriesToCombine);
 
-                // Remove all
-                foreach (var item in _objectsToCombine)
-                    item.Parent.RemoveObject(item);
+            // Remove all
+            foreach (var item in _objectsToCombine)
+                item.Parent.RemoveObject(item);
 
-                // Add all
-                foreach (var item in _combinedMeshes)
-                    item.Parent.AddObject(item);
+            // Add all
+            foreach (var item in _combinedMeshes)
+                item.Parent.AddObject(item);
 
-                // Select all new 
-                var currentState = _selectionManager.GetState() as ObjectSelectionState;
-                currentState.Clear();
-                currentState.ModifySelection(_combinedMeshes.Cast<ISelectable>(), false);
-
-            }
+            // Select all new 
+            var currentState = _selectionManager.GetState() as ObjectSelectionState;
+            currentState.Clear();
+            currentState.ModifySelection(_combinedMeshes.Cast<ISelectable>(), false);
         }
 
         public void Undo()
