@@ -8,6 +8,7 @@
              xmlns:behaviors="clr-namespace:Shared.Ui.Common.Behaviors;assembly=Shared.Ui"
              xmlns:mathviews="clr-namespace:Shared.Ui.BaseDialogs.MathViews;assembly=Shared.Ui"
                xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"
+             xmlns:resources="clr-namespace:Shared.EmbeddedResources;assembly=Shared.EmbeddedResources"
              mc:Ignorable="d" 
              d:DesignHeight="850" d:DesignWidth="800">
     <UserControl.InputBindings>
@@ -96,6 +97,7 @@
                     <RowDefinition/>
                     <RowDefinition/>
                     <RowDefinition/>
+                    <RowDefinition/>
                 </Grid.RowDefinitions>
 
                 <Label      Grid.Row="0" Grid.Column="0" Content="{loc:Loc SkeletonEditor.Settings.SourceSkeleton}"/>
@@ -121,6 +123,10 @@
                 <Label      Grid.Row="4" Grid.Column="0" Content="{loc:Loc SkeletonEditor.Settings.IsTechSkeleton}"/>
                 <Label      Grid.Row="4" Grid.Column="1" Content=":"/>
                 <CheckBox   Grid.Row="4" Grid.Column="2" IsChecked="{Binding IsTechSkeleton, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"/>
+
+                <Label      Grid.Row="5" Grid.Column="0" Content="{loc:Loc SkeletonEditor.Settings.ShowBoneAxes}" ToolTip="{loc:Loc SkeletonEditor.Settings.ShowBoneAxesTooltip}"/>
+                <Label      Grid.Row="5" Grid.Column="1" Content=":"/>
+                <CheckBox   Grid.Row="5" Grid.Column="2" IsChecked="{Binding ShowSelectedBoneAxes, UpdateSourceTrigger=PropertyChanged}" ToolTip="{loc:Loc SkeletonEditor.Settings.ShowBoneAxesTooltip}" VerticalContentAlignment="Center"/>
             </Grid>
         </GroupBox>
 
@@ -133,6 +139,7 @@
                 </Grid.ColumnDefinitions>
 
                 <Grid.RowDefinitions>
+                    <RowDefinition Height="auto"/>
                     <RowDefinition Height="auto"/>
                     <RowDefinition Height="auto"/>
                     <RowDefinition Height="auto"/>
@@ -158,6 +165,21 @@
                     <Button Content="{loc:Loc SkeletonEditor.Buttons.Bake}" DockPanel.Dock="Right" Width="60"  Click="{s:MethodBinding BakeSkeletonAction}" Margin="2"/>
                     <TextBox Text="{Binding BoneScale, UpdateSourceTrigger=LostFocus, Mode=TwoWay}" VerticalContentAlignment="Center" Margin="2" DockPanel.Dock="Left"/>
                 </DockPanel>
+
+                <!-- Moving and turning the selected bone in the 3D view -->
+                <Label      Grid.Row="5" Grid.Column="0" Content="{loc:Loc SkeletonEditor.Edit3D.Label}"/>
+                <Label      Grid.Row="5" Grid.Column="1" Content=":"/>
+                <StackPanel Grid.Row="5" Grid.Column="2" Orientation="Horizontal" Margin="2">
+                    <RadioButton GroupName="BoneEditTool" Style="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsSelectTool, Mode=TwoWay}" Padding="6,3" ToolTip="{loc:Loc SkeletonEditor.Edit3D.Select}">
+                        <Image Width="20" Height="20" Source="{Binding Source={x:Static resources:IconLibrary.Gizmo_CursorIcon}}"/>
+                    </RadioButton>
+                    <RadioButton GroupName="BoneEditTool" Style="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsMoveTool, Mode=TwoWay}" Padding="6,3" ToolTip="{loc:Loc SkeletonEditor.Edit3D.Move}">
+                        <Image Width="20" Height="20" Source="{Binding Source={x:Static resources:IconLibrary.Gizmo_MoveIcon}}"/>
+                    </RadioButton>
+                    <RadioButton GroupName="BoneEditTool" Style="{StaticResource {x:Type ToggleButton}}" IsChecked="{Binding IsRotateTool, Mode=TwoWay}" Padding="6,3" ToolTip="{loc:Loc SkeletonEditor.Edit3D.Rotate}">
+                        <Image Width="20" Height="20" Source="{Binding Source={x:Static resources:IconLibrary.Gizmo_RotateIcon}}"/>
+                    </RadioButton>
+                </StackPanel>
            
             </Grid>
         </GroupBox>

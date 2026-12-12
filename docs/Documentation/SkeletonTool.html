@@ -50,6 +50,12 @@
         transforms</b> ticked, they are in model space; unticked, they are relative to the parent bone.</li>
         <li><b>Length Scale</b> - scales the bone. A scaled skeleton can't be saved until the scale is baked: select
         <b>Bake</b> to apply it to the bone positions.</li>
+        <li><b>Edit in view</b> - with <b>Move</b> or <b>Rotate</b> picked, the selected bone gets handles in the 3D view
+        (hold Alt to move the camera instead). The move handles lie along the axes Translation is shown in: the model's,
+        or the parent bone's with <b>World transforms</b> unticked. The rotate handles lie along the bone's own axes.
+        Child bones move and turn with the bone. Each drag is one undo step, and Esc during a drag puts the bone back.
+        <b>Select</b> hides the handles. On a tech skeleton, which is drawn mirrored, the Z handle points the other way
+        from the bone's drawn Z axis.</li>
     </ul>
     <p><b>Undo</b> and <b>Redo</b> above <b>Save</b> (Ctrl+Z and Ctrl+Y while the panel has focus) undo and redo any change
     to the skeleton: renames, moves, scale, bake, and new, duplicated, pasted or deleted bones.</p>
@@ -63,6 +69,8 @@
         <li><b>World transforms</b> - see above.</li>
         <li><b>Is Tech skeleton</b> - draws the skeleton mirrored along Z. It is ticked by itself when the skeleton's path
         contains <code>tech</code>. This only changes the view.</li>
+        <li><b>Show bone axes</b> - draws the selected bone's own axes, X red, Y green and Z blue, so you can see which
+        way it faces. Useful for attachment bones such as a rider's.</li>
     </ul>
 
     <h2>Saving</h2>
