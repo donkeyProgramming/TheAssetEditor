@@ -90,6 +90,36 @@ namespace E2EVerification
             Assert.That(PluginLoader.ResolveHelpPage(helpPage, @"c:\plugins\a"), Is.Null);
         }
 
+        [Test]
+        public void A_withdrawn_plugin_isnt_loaded_and_the_plugins_that_need_it_are_turned_off()
+        {
+            var loaded = new List<string>();
+            var loader = Loader(CoreServices(), loaded: loaded);
+
+            loader.RegisterFolderPlugins([Candidate("bad"), Candidate("needs-bad", "bad"), Candidate("fine")], new HashSet<string> { "bad" },
+                revokedReason: x => x.Id == "bad" ? "Sends your tokens somewhere" : null);
+
+            Assert.That(loaded, Is.EqualTo(new[] { "fine" }));
+            var bad = loader.Records.Single(x => x.Id == "bad");
+            Assert.That(bad.Status, Is.EqualTo(PluginStatus.Revoked), "withdrawn wins over turned off");
+            Assert.That(bad.Message, Does.Contain("Sends your tokens somewhere"));
+            var needsBad = loader.Records.Single(x => x.Id == "needs-bad");
+            Assert.That(needsBad.Status, Is.EqualTo(PluginStatus.Disabled));
+            Assert.That(needsBad.Message, Does.Contain("withdrawn"));
+        }
+
+        [Test]
+        public void Started_without_plugins_none_of_them_loads_and_each_says_why()
+        {
+            var loaded = new List<string>();
+            var loader = Loader(CoreServices(), loaded: loaded);
+
+            loader.RegisterFolderPlugins([Candidate("a"), Candidate("b", "a")], new HashSet<string>(), notLoadedReason: "Started without plugins");
+
+            Assert.That(loaded, Is.Empty);
+            Assert.That(loader.Records.Select(x => (x.Status, x.Message)), Is.EqualTo(new[] { (PluginStatus.Disabled, "Started without plugins"), (PluginStatus.Disabled, "Started without plugins") }));
+        }
+
         class DescribedCommand : IAeCommand { public void Execute() { } }
 
         static PluginCandidate Candidate(string id, params string[] dependsOn) =>

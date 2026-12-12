@@ -94,7 +94,12 @@ namespace AssetEditor.Hosting.Plugins
         /// <param name="disabled">Ids turned off in Settings > Plugins. Their code isn't loaded.</param>
         /// <param name="source"><see cref="PluginSource.BuiltIn"/> for the plugins in AssetEditor's own Plugins folder,
         /// which have its version, and which the user's plugins may depend on.</param>
-        public void RegisterFolderPlugins(IReadOnlyList<PluginCandidate> candidates, IReadOnlySet<string> disabled, PluginSource source = PluginSource.Folder)
+        /// <param name="revokedReason">Why a plugin was withdrawn from the online list, or null if it wasn't. A withdrawn
+        /// plugin's code isn't loaded.</param>
+        /// <param name="notLoadedReason">Set when AssetEditor was started without these plugins: none of them is loaded,
+        /// and each says this.</param>
+        public void RegisterFolderPlugins(IReadOnlyList<PluginCandidate> candidates, IReadOnlySet<string> disabled, PluginSource source = PluginSource.Folder,
+            Func<PluginCandidate, string?>? revokedReason = null, string? notLoadedReason = null)
         {
             PluginRecord FolderRecord(PluginCandidate candidate) => CreateFolderRecord(candidate, source);
 
@@ -141,6 +146,10 @@ namespace AssetEditor.Hosting.Plugins
                 }
 
                 var manifest = candidate.Manifest!;
+                if (revokedReason?.Invoke(candidate) is { } reason)
+                    return results[candidate] = Add(FolderRecord(candidate) with { Status = PluginStatus.Revoked, Message = $"Withdrawn from the plugin list, so it isn't loaded: {reason}" });
+                if (notLoadedReason != null)
+                    return results[candidate] = Add(FolderRecord(candidate) with { Status = PluginStatus.Disabled, Message = notLoadedReason });
                 if (disabled.Contains(manifest.Id))
                     return results[candidate] = Add(FolderRecord(candidate) with { Status = PluginStatus.Disabled, Message = "Turned off in Settings > Plugins" });
 
@@ -160,6 +169,8 @@ namespace AssetEditor.Hosting.Plugins
 
                         if (dependency.Status == PluginStatus.Disabled)
                             return results[candidate] = Add(FolderRecord(candidate) with { Status = PluginStatus.Disabled, Message = $"It needs the plugin '{dependency.Name}', which is turned off" });
+                        if (dependency.Status == PluginStatus.Revoked)
+                            return results[candidate] = Add(FolderRecord(candidate) with { Status = PluginStatus.Disabled, Message = $"It needs the plugin '{dependency.Name}', which was withdrawn from the plugin list" });
                         if (dependency.Status == PluginStatus.Failed)
                             return results[candidate] = Fail(FolderRecord(candidate), $"It needs the plugin '{dependency.Name}', which failed to load");
                     }
@@ -375,6 +386,8 @@ namespace AssetEditor.Hosting.Plugins
             _records.Add(record);
             if (record.Status == PluginStatus.Disabled)
                 _logger.Here().Information($"Plugin '{record.Id}' not loaded: {record.Message}");
+            else if (record.Status == PluginStatus.Revoked)
+                _logger.Here().Warning($"Plugin '{record.Id}' {record.Version} not loaded: {record.Message}");
             return record;
         }
 

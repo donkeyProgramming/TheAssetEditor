@@ -77,10 +77,19 @@
             <b>Copy to Clipboard</b> and send the report to its author.
         </li>
         <li>
-            If AssetEditor no longer starts, close it and delete the plugin's folder in
-            <code>C:\Users\YourUserName\AssetEditor\Plugins</code>.
+            If AssetEditor no longer starts, hold <b>Shift</b> while you start it, until its window opens. It then loads
+            none of the plugins you installed, so you can turn the plugin off or remove it in <b>Installed</b>. Starting it
+            with <code>--no-plugins</code> does the same.
         </li>
     </ul>
+
+    <h2>Withdrawn plugins</h2>
+    <p>
+        A plugin that breaks the list's <a href="https://github.com/TheAssetEditorGroup/TheAssetEditor-Plugins#rules">rules</a>,
+        for example by doing something harmful, is withdrawn from the list. AssetEditor then doesn't offer it or install it.
+        If you already have it, AssetEditor tells you, and doesn't load it from the next start. <b>Installed</b> shows it as
+        <b>Withdrawn</b>, with the reason. Remove it there.
+    </p>
 
     <h2>Make a plugin</h2>
     <p>

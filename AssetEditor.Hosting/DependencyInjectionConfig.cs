@@ -19,6 +19,8 @@ namespace AssetEditor.Hosting
         private readonly IReadOnlyList<string> _pluginSearchPaths;
         private readonly IReadOnlySet<string> _disabledPlugins;
         private readonly string? _builtInPluginsFolder;
+        private readonly Func<PluginCandidate, string?>? _revokedReason;
+        private readonly string? _pluginsNotLoadedReason;
         private PluginLoader? _loader;
 
         /// <param name="host">What the program adds. Null boots core and <paramref name="plugins"/> only.</param>
@@ -32,8 +34,13 @@ namespace AssetEditor.Hosting
         /// <param name="builtInPluginsFolder">Where the built-in plugins that aren't inside the exe are, when
         /// <paramref name="plugins"/> is null; the app passes <see cref="PluginDiscovery.BuiltInPluginsFolder"/>. Null
         /// loads them by assembly name instead, which works where they're beside the caller, as in tests.</param>
+        /// <param name="revokedReason">Why a plugin in <paramref name="pluginSearchPaths"/> was withdrawn from the online
+        /// list, or null if it wasn't. A withdrawn one isn't loaded.</param>
+        /// <param name="pluginsNotLoadedReason">Set to load none of the plugins in <paramref name="pluginSearchPaths"/>,
+        /// which each say this. The built-in ones still load.</param>
         public DependencyInjectionConfig(HostSetup? host, bool loadResources = true, IReadOnlyList<AssetEditorPlugin>? plugins = null,
-            IReadOnlyList<string>? pluginSearchPaths = null, IReadOnlySet<string>? disabledPlugins = null, string? builtInPluginsFolder = null)
+            IReadOnlyList<string>? pluginSearchPaths = null, IReadOnlySet<string>? disabledPlugins = null, string? builtInPluginsFolder = null,
+            Func<PluginCandidate, string?>? revokedReason = null, string? pluginsNotLoadedReason = null)
         {
             if (host == null && plugins == null)
                 throw new ArgumentException($"Without a host there are no built-in plugins to default to, so choose the {nameof(plugins)}.", nameof(plugins));
@@ -44,6 +51,8 @@ namespace AssetEditor.Hosting
             _pluginSearchPaths = pluginSearchPaths ?? [];
             _disabledPlugins = disabledPlugins ?? new HashSet<string>();
             _builtInPluginsFolder = builtInPluginsFolder;
+            _revokedReason = revokedReason;
+            _pluginsNotLoadedReason = pluginsNotLoadedReason;
             _coreContainers =
             [
                 new Shared.Core.DependencyInjectionContainer(),
@@ -141,7 +150,7 @@ namespace AssetEditor.Hosting
             }
 
             if (_pluginSearchPaths.Count != 0)
-                loader.RegisterFolderPlugins(PluginDiscovery.Find(_pluginSearchPaths), _disabledPlugins);
+                loader.RegisterFolderPlugins(PluginDiscovery.Find(_pluginSearchPaths), _disabledPlugins, revokedReason: _revokedReason, notLoadedReason: _pluginsNotLoadedReason);
 
             services.AddSingleton(loader.CreateCatalog());
 

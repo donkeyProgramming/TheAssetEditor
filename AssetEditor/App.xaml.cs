@@ -73,7 +73,15 @@ namespace AssetEditor
             // read from the settings file directly
             var pluginSearchPaths = PluginDiscovery.DefaultSearchPaths();
             var disabledPlugins = PluginDiscovery.ReadDisabledPlugins(ApplicationSettingsService.SettingsFile);
-            _serviceProvider = new DependencyInjectionConfig(AssetEditorHost.CreateSetup(), pluginSearchPaths: pluginSearchPaths, disabledPlugins: disabledPlugins, builtInPluginsFolder: PluginDiscovery.BuiltInPluginsFolder)
+            // Plugins the online list withdrew aren't loaded, if the user installed them. Startup can't wait for the list,
+            // so this is the one saved last time; CheckForRevokedPlugins downloads it again once the window is up.
+            var revocations = PluginRevocations.ReadSaved(PluginListService.DefaultCacheFile);
+            string? RevokedReason(PluginCandidate candidate) =>
+                candidate.Manifest is { } manifest && pluginInstaller.Manages(candidate.Folder) ? revocations.ReasonFor(manifest.Id, manifest.Version) : null;
+            // So that one which stops AssetEditor from starting can be removed
+            var pluginsNotLoadedReason = SafeStart.IsRequested(e.Args) ? SafeStart.NotLoadedReason : null;
+            _serviceProvider = new DependencyInjectionConfig(AssetEditorHost.CreateSetup(), pluginSearchPaths: pluginSearchPaths, disabledPlugins: disabledPlugins, builtInPluginsFolder: PluginDiscovery.BuiltInPluginsFolder,
+                    revokedReason: RevokedReason, pluginsNotLoadedReason: pluginsNotLoadedReason)
                 .Build(forceValidateServiceScopes, services => services.AddSingleton(pluginInstaller));
 
             // Building the services set up the log
@@ -120,6 +128,7 @@ namespace AssetEditor
             StartupTasks.RunAll(_serviceProvider);
 
             _ = CheckVersion(uiCommandFactory);
+            _ = CheckForRevokedPlugins();
         }
 
         private static void HandleFirstTimeSettings(IUiCommandFactory uiCommandFactory, ApplicationSettingsService settingsService)
@@ -226,6 +235,42 @@ namespace AssetEditor
             catch (Exception exception)
             {
                 Logging.Create<App>().Here().Error(exception, "Checking for a newer version failed");
+            }
+        }
+
+        // A plugin withdrawn since the list was last downloaded is loaded now. It isn't loaded from the next start, and the
+        // user is told why. Only asks for the list when the user has installed plugins.
+        private async Task CheckForRevokedPlugins()
+        {
+            try
+            {
+                var installer = _serviceProvider!.GetRequiredService<PluginInstaller>();
+                var installed = _serviceProvider!.GetRequiredService<PluginCatalog>().Plugins
+                    .Where(x => x.Status == PluginStatus.Loaded && x.Source == PluginSource.Folder && installer.Manages(x.Folder))
+                    .ToList();
+                if (installed.Count == 0)
+                    return;
+
+                var result = await _serviceProvider!.GetRequiredService<PluginListService>().GetListAsync();
+                if (result.Error != null)
+                    return;
+
+                var revocations = new PluginRevocations(result.Plugins);
+                var revoked = installed
+                    .Select(x => (Plugin: x, Reason: revocations.ReasonFor(x.Id, x.Version)))
+                    .Where(x => x.Reason != null)
+                    .ToList();
+                if (revoked.Count == 0)
+                    return;
+
+                var localization = _serviceProvider!.GetRequiredService<LocalizationManager>();
+                var lines = string.Join(Environment.NewLine, revoked.Select(x => $"{x.Plugin.Name} {x.Plugin.Version}: {x.Reason}"));
+                _serviceProvider!.GetRequiredService<IStandardDialogs>()
+                    .ShowDialogBox(string.Format(localization.Get("PluginRevoked.Message"), lines), localization.Get("PluginRevoked.Title"));
+            }
+            catch (Exception exception)
+            {
+                Logging.Create<App>().Here().Error(exception, "Checking for withdrawn plugins failed");
             }
         }
 

@@ -95,6 +95,50 @@ namespace E2EVerification
             Assert.That(list.Select(x => x.Id), Is.EqualTo(new[] { "hello" }));
         }
 
+        object Revoked(string id, string reason) =>
+            new { id, name = id + " name", repo = "https://example.com/" + id, releases = new[] { _web.AddRelease(id) }, revoked = reason };
+
+        [Test]
+        public async Task A_withdrawn_plugin_is_listed_without_releases_and_says_why()
+        {
+            var list = await GetList(
+                Revoked("bad", "  Sends   your tokens\nsomewhere "),
+                new { id = "partly", name = "Partly", repo = "https://example.com/partly", releases = new[] { _web.AddRelease("partly", "1.0.0"), _web.AddRelease("partly", "1.1.0") },
+                    revokedVersions = new Dictionary<string, string> { ["1.1"] = "Breaks saves", ["not a version"] = "x" } });
+
+            var bad = list.Single(x => x.Id == "bad");
+            Assert.That(bad.Releases, Is.Empty);
+            Assert.That(bad.RevokedReason("1.0.0"), Is.EqualTo("Sends your tokens somewhere"));
+            Assert.That(bad.RevokedReason(null), Is.EqualTo("Sends your tokens somewhere"));
+
+            var partly = list.Single(x => x.Id == "partly");
+            Assert.That(partly.Revoked, Is.Null);
+            Assert.That(partly.Releases.Select(x => x.Version.ToString()), Is.EqualTo(new[] { "1.0.0" }));
+            Assert.That(partly.RevokedReason("1.1.0"), Is.EqualTo("Breaks saves"));
+            Assert.That(partly.RevokedReason("1.0"), Is.Null);
+            Assert.That(partly.RevokedReason("?"), Is.Null);
+        }
+
+        [Test]
+        public async Task A_plugin_that_needs_a_withdrawn_one_isnt_installed()
+        {
+            var list = await GetList(Revoked("bad", "Malware"), FakeWeb.Plugin("needs-bad", _web.AddRelease("needs-bad", "1.0.0", "0.80.0", "bad")));
+
+            Assert.That(() => PluginListService.FindDownloads(list.Single(x => x.Id == "needs-bad"), list, _ => false, s_current),
+                Throws.TypeOf<PluginInstallException>().With.Message.Contains("withdrawn").And.Message.Contains("Malware"));
+        }
+
+        [Test]
+        public async Task Startup_reads_the_withdrawn_plugins_from_the_list_saved_last_time()
+        {
+            await GetList(Revoked("bad", "Malware"), FakeWeb.Plugin("hello", _web.AddRelease("hello")));
+
+            var saved = PluginRevocations.ReadSaved(Path.Combine(_root, "Cache", "plugins.json"));
+            Assert.That(saved.ReasonFor("BAD", "1.0.0"), Is.EqualTo("Malware"));
+            Assert.That(saved.ReasonFor("hello", "1.0.0"), Is.Null);
+            Assert.That(PluginRevocations.ReadSaved(Path.Combine(_root, "missing.json")).ReasonFor("bad", "1.0.0"), Is.Null);
+        }
+
         [TestCase("<html>", "isn't valid")]
         [TestCase("{}", "has no plugins")]
         [TestCase("""{ "schemaVersion": 2, "plugins": [] }""", "needs a newer AssetEditor")]

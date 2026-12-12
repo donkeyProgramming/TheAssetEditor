@@ -19,6 +19,9 @@ namespace Shared.Core.Plugins
         /// <summary>Loading or registering it threw, or it conflicts with another plugin. Anything it had registered was
         /// rolled back.</summary>
         Failed,
+        /// <summary>The user installed it, and the online plugin list's maintainers withdrew it, or this version of it,
+        /// for example because it's malicious. Its code wasn't loaded.</summary>
+        Revoked,
     }
 
     /// <summary>One plugin the host found, whether or not it loaded.</summary>

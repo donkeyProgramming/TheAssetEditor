@@ -19,7 +19,10 @@ namespace AssetEditor.ViewModels
         private readonly IStandardDialogs _dialogs;
         private readonly LocalizationManager _localization;
         private readonly Version _assetEditorVersion;
+        // The plugins on offer: not withdrawn, and with a release
         private IReadOnlyList<ListedPlugin> _list = [];
+        // The whole list, the withdrawn plugins included
+        private IReadOnlyList<ListedPlugin> _all = [];
         private bool _wasOpened;
 
         /// <summary>The plugins that match <see cref="SearchText"/>.</summary>
@@ -80,7 +83,7 @@ namespace AssetEditor.ViewModels
             (plugin.ChooseRelease(_assetEditorVersion) ?? plugin.Releases[0]).DependsOn.Select(NameOf)));
 
         string NameOf(string id) =>
-            _list.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase))?.Name
+            _all.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase))?.Name
             ?? (_changes.FindUnmanaged(id) ?? _changes.FindInstalled(id))?.Name
             ?? id;
 
@@ -92,7 +95,8 @@ namespace AssetEditor.ViewModels
             try
             {
                 var result = await _listService.GetListAsync();
-                _list = result.Plugins.OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+                _all = result.Plugins;
+                _list = result.Plugins.Where(x => x.Revoked == null && x.Releases.Count != 0).OrderBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
                 ShowPlugins();
                 Message = result switch
                 {
@@ -111,7 +115,7 @@ namespace AssetEditor.ViewModels
         [RelayCommand(CanExecute = nameof(IsIdle))]
         private Task Install(PluginBrowserItem item) => InstallAsync(item.Plugin.Name, async () =>
         {
-            var downloads = PluginListService.FindDownloads(item.Plugin, _list, _changes.WillBePresent, _assetEditorVersion);
+            var downloads = PluginListService.FindDownloads(item.Plugin, _all, _changes.WillBePresent, _assetEditorVersion);
             await _listService.InstallAsync(downloads);
             return null;
         });
@@ -130,6 +134,12 @@ namespace AssetEditor.ViewModels
                 {
                     _installer.Discard(plugin);
                     throw new PluginInstallException(Text("BuiltInId", builtIn.Name, builtIn.Id));
+                }
+                // The list was downloaded when the tab opened, or it's the one saved last time
+                if (new PluginRevocations(_all).ReasonFor(plugin.Manifest.Id, plugin.Manifest.Version) is { } reason)
+                {
+                    _installer.Discard(plugin);
+                    throw new PluginInstallException(Text("Revoked", reason));
                 }
 
                 _installer.Stage(plugin);

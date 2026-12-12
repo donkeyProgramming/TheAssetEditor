@@ -237,6 +237,21 @@ namespace E2EVerification
         }
 
         [Test]
+        public async Task A_withdrawn_plugin_isnt_offered_or_installed_from_a_file()
+        {
+            _web.SetList(
+                new { id = "hello", name = "Hello", repo = "https://example.com/hello", releases = new[] { _web.AddRelease("hello") }, revoked = "Sends your tokens somewhere" },
+                FakeWeb.Plugin("other", _web.AddRelease("other")));
+            Create();
+            await Open();
+            Assert.That(_browser.Plugins.Select(x => x.Plugin.Id), Is.EqualTo(new[] { "other" }));
+
+            await InstallFromFile(PluginInstallerTests.PluginZip("hello").ToArray());
+            Assert.That(_browser.Message, Does.Contain("withdrawn from the plugin list: Sends your tokens somewhere"));
+            Assert.That(Changes(), Is.Empty);
+        }
+
+        [Test]
         public void What_the_last_start_couldnt_do_is_shown()
         {
             _installer.Stage(_installer.Unpack(PluginInstallerTests.PluginZip("hello")));
