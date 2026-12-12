@@ -9,10 +9,16 @@ namespace Shared.Core.Events
     public record CommandReplayFailedEvent(string Operation, string HintText, string Reason);
 
     /// <summary>A command whose committed result can be applied again after Undo.</summary>
+    /// <remarks>An Undo or Redo that throws must leave everything as it was. Its entry stays for a retry. Throw
+    /// <see cref="CommandHistoryMismatchException"/> when a retry can never work.</remarks>
     public interface IRedoableCommand : IAeUndoCommandCommand
     {
         void Redo();
     }
+
+    /// <summary>The document no longer has what the command changed. The entry is dropped, so that it doesn't block
+    /// the history before it.</summary>
+    public class CommandHistoryMismatchException(string message) : Exception(message);
 
     public class CommandManager
     {
@@ -136,6 +142,13 @@ namespace Shared.Core.Events
             catch (Exception e)
             {
                 _logger.Here().Error(e, "{Operation} failed for {Command}", operation, command.HintText);
+                if (e is CommandHistoryMismatchException)
+                {
+                    // The commands left to redo came after this one, so they go with it.
+                    if (_commands.TryPeek(out var latest) && ReferenceEquals(latest, command))
+                        _commands.Pop();
+                    _redo.Clear();
+                }
                 ShowError(e);
                 _eventHub.Publish(new CommandReplayFailedEvent(operation, command.HintText, e.Message));
                 return false;

@@ -3,9 +3,11 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using Editors.KitbasherEditor;
+using Editors.KitbasherEditor.Commands;
 using Editors.KitbasherEditor.Core.MenuBarViews;
 using Editors.KitbasherEditor.Interactions;
 using GameWorld.Core.Components;
+using GameWorld.Core.Components.Gizmo;
 using GameWorld.Core.Components.Input;
 using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.Components.Selection;
@@ -20,6 +22,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Moq;
 using Shared.Core.Commands;
+using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Test.TestingUtility.Shared;
@@ -206,51 +209,97 @@ namespace Test.KitbashEditor.Interactions
             Assert.That(_uploadedVertices, Is.EqualTo(preserved));
         }
 
-        [TestCase("field", true)]
-        [TestCase("field", false)]
-        [TestCase("indices", true)]
-        [TestCase("indices", false)]
-        [TestCase("geometry", true)]
-        [TestCase("geometry", false)]
-        public void ReplayValidatesEveryMeshBeforeWritingAndCanRetry(string conflict, bool undo)
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ReplayThatNoLongerFitsAMeshWritesNothingAndIsDropped(bool undo)
         {
             var other = AddMesh(_scene.RootNode, [Vertex(1, 0), Vertex(2, 0), Vertex(1, 1)], [0, 1, 2]);
-            SelectObjects(_mesh, other);
+            Select(GeometrySelectionMode.Vertex);
             var original = _mesh.Geometry.VertexArray.ToArray();
-            Commit(KitbashTransformDelta.Identity with { Translation = 2 * Vector3.UnitX });
+            Commit(KitbashTransformDelta.Identity with { Translation = 2 * Vector3.UnitZ });
             var first = _mesh.Geometry.VertexArray.ToArray();
-            Commit(KitbashTransformDelta.Identity with { Translation = 2 * Vector3.UnitY });
-            var second = _mesh.Geometry.VertexArray.ToArray();
-            Assert.That(_context.TryUndo(), Is.True);
+            SelectObjects(_mesh, other);
+            Commit(KitbashTransformDelta.Identity with { Translation = 2 * Vector3.UnitX });
+            if (!undo)
+                Assert.That(_context.TryUndo(), Is.True);
+            var current = _mesh.Geometry.VertexArray.ToArray();
 
-            var originalGeometry = other.Geometry;
-            var previousVertex = originalGeometry.VertexArray[0];
-            if (conflict == "field")
-                originalGeometry.VertexArray[0].Position.X += 7;
-            else if (conflict == "indices")
-                originalGeometry.IndexArray[0] = 2;
-            else
-                other.Geometry = new MeshObject(_graphics.Object, "")
-                {
-                    VertexArray = originalGeometry.VertexArray.ToArray(), IndexArray = originalGeometry.IndexArray.ToArray(),
-                };
-
-            var conflictingVertices = other.Geometry.VertexArray.ToArray();
-            var conflictingIndices = other.Geometry.IndexArray.ToArray();
+            other.Geometry.IndexArray[0] = 2;
+            var otherVertices = other.Geometry.VertexArray.ToArray();
             _graphics.Invocations.Clear();
             Assert.That(undo ? _context.TryUndo() : _context.TryRedo(), Is.False);
             Assert.That(_graphics.Invocations, Is.Empty);
-            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(first));
-            Assert.That(other.Geometry.VertexArray, Is.EqualTo(conflictingVertices));
-            Assert.That(other.Geometry.IndexArray, Is.EqualTo(conflictingIndices));
-            Assert.That(_commands.CanUndo(), Is.True);
-            Assert.That(_commands.CanRedo, Is.True);
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(current));
+            Assert.That(other.Geometry.VertexArray, Is.EqualTo(otherVertices));
+            Assert.That(_commands.CanRedo, Is.False);
 
-            other.Geometry = originalGeometry;
-            originalGeometry.VertexArray[0] = previousVertex;
-            originalGeometry.IndexArray[0] = 0;
-            Assert.That(undo ? _context.TryUndo() : _context.TryRedo(), Is.True);
-            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(undo ? original : second));
+            // The transform before it can still be undone.
+            Assert.That(_context.TryUndo(), Is.True);
+            Assert.That(_mesh.Geometry.VertexArray[0].Position3(), Is.EqualTo(original[0].Position3()));
+            Assert.That(_commands.CanUndo(), Is.False);
+        }
+
+        [TestCase(GeometrySelectionMode.Object, false)]
+        [TestCase(GeometrySelectionMode.Object, true)]
+        [TestCase(GeometrySelectionMode.Vertex, false)]
+        [TestCase(GeometrySelectionMode.Vertex, true)]
+        public void TransformsCanBeUndoneAfterUndoingANativeGizmoDrag(GeometrySelectionMode mode, bool rotate)
+        {
+            for (var i = 0; i < 4; i++)
+                _mesh.Geometry.VertexArray[i] = Vertex(0.37f + 0.13f * i, 0.71f - 0.19f * i, 0.23f * i);
+            if (mode == GeometrySelectionMode.Object)
+                SelectObjects(_mesh);
+            else
+            {
+                var vertices = new VertexSelectionState(_mesh, 0);
+                vertices.ModifySelection([0, 1, 2], onlyRemove: false);
+                _selection.SetState(vertices);
+            }
+
+            var original = Positions();
+            Commit(KitbashTransformDelta.Identity with { Translation = new Vector3(0.1f, 0.2f, 0.3f) });
+            Commit(KitbashTransformDelta.Identity with { Translation = new Vector3(0.7f, 0.1f, 0.4f) });
+            var committed = Positions();
+
+            var gizmo = TransformGizmoWrapper.CreateFromSelectionState(_selection.GetState(), Get<IUiCommandFactory>(), Get<IScopedLogger>());
+            gizmo.Start(_commands);
+            for (var i = 0; i < 25; i++)
+            {
+                if (rotate)
+                    gizmo.GizmoRotateEvent(Matrix.CreateRotationZ(0.02f), PivotType.ObjectCenter);
+                else
+                    gizmo.GizmoTranslateEvent(new Vector3(0.0137f, 0.0071f, 0.0033f), PivotType.ObjectCenter);
+            }
+            gizmo.Stop(_commands);
+
+            Assert.That(_commands.TryUndo(), Is.True);
+            Assert.That(Positions(), Is.Not.EqualTo(committed), "The native undo is expected to leave rounding errors.");
+            Assert.That(_commands.TryUndo(), Is.True);
+            Assert.That(_commands.TryUndo(), Is.True);
+            Assert.That(Positions(), Is.EqualTo(original));
+            Assert.That(_commands.CanUndo(), Is.False);
+
+            Vector3[] Positions() => _mesh.Geometry.VertexArray.Select(vertex => vertex.Position3()).ToArray();
+        }
+
+        [Test]
+        public void TransformsCanBeUndoneAfterUndoingDeleteFaces()
+        {
+            _graphics.Setup(context => context.Clone()).Returns(_graphics.Object);
+            Select(GeometrySelectionMode.Face);
+            var original = _mesh.Geometry.VertexArray.ToArray();
+            Commit(KitbashTransformDelta.Identity with { Translation = 2 * Vector3.UnitX });
+            var geometry = _mesh.Geometry;
+
+            var delete = new DeleteFaceCommand(_selection);
+            delete.Configure(geometry, [0]);
+            _commands.ExecuteCommand(delete);
+            Assert.That(_commands.TryUndo(), Is.True);
+            Assert.That(_mesh.Geometry, Is.Not.SameAs(geometry));
+
+            Assert.That(_commands.TryUndo(), Is.True);
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(original));
+            Assert.That(_uploadedVertices, Is.EqualTo(original));
         }
 
         [TestCase(true)]
@@ -334,15 +383,37 @@ namespace Test.KitbashEditor.Interactions
             events.Register<CommandReplayFailedEvent>(this, failures.Add);
             try
             {
-                _mesh.Geometry.VertexArray[0].Position.X += 7;
+                _mesh.Geometry.IndexArray[0] = 2;
                 var modifiers = undo ? ViewportModifiers.Control : ViewportModifiers.Control | ViewportModifiers.Shift;
                 Assert.That(_host.OnKey(new ViewportKeyTransition(Keys.Z, true, modifiers), Vector2.Zero), Is.True);
                 Assert.That(failures, Has.Count.EqualTo(1));
                 Assert.That(failures[0].Operation, Is.EqualTo(undo ? "Undo" : "Redo"));
                 Assert.That(failures[0].Reason, Does.Contain("no longer matches"));
-                Assert.That(undo ? _commands.CanUndo() : _commands.CanRedo, Is.True);
+                Assert.That(undo ? _commands.CanUndo() : _commands.CanRedo, Is.False);
             }
             finally { events.UnRegister(this); }
+        }
+
+        [TestCase(ViewportModifiers.Control)]
+        [TestCase(ViewportModifiers.Control | ViewportModifiers.Shift)]
+        public void HistoryShortcutsDoNothingDuringAGesture(ViewportModifiers modifiers)
+        {
+            Select(GeometrySelectionMode.Vertex);
+            Commit(KitbashTransformDelta.Identity with { Translation = Vector3.UnitX });
+            using var session = Begin();
+            Assert.That(session.TryReplacePreview(KitbashTransformDelta.Identity with { Translation = Vector3.UnitY }), Is.True);
+            var preview = _mesh.Geometry.VertexArray.ToArray();
+
+            // The mocked mouse can't be captured, so the lease is put in place by hand.
+            var lease = typeof(KitbashInteractionHost).GetField("_lease", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            lease.SetValue(_host, Activator.CreateInstance(lease.FieldType, _host));
+
+            Assert.That(_host.OnKey(new ViewportKeyTransition(Keys.Z, true, modifiers), Vector2.Zero), Is.True);
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(preview));
+            Assert.That(session.TryCommit(), Is.True);
+            Assert.That(_context.TryUndo(), Is.True);
+            Assert.That(_context.TryUndo(), Is.True);
+            Assert.That(_commands.CanUndo(), Is.False);
         }
 
         [Test]
