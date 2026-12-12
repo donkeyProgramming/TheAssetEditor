@@ -7,10 +7,21 @@
     <script src="DocumentationShared.js" defer></script>
 </head>
 <body>
+<!-- When you add something plugins can use (a registrar call, an interface, a service), mark it "New in 0.NN" where
+     it's described, with the first AE release that has it. See "Which AE this describes". -->
 <h1>Plugin Developer Guide</h1>
 <p>This guide is for developers, people or coding agents, who are adding an editor or tool to AssetEditor (AE). It
 assumes you know C# and WPF, but not how AE works inside. Plugins are built against AE's source: either in a clone of
 <a href="https://github.com/donkeyProgramming/TheAssetEditor">AE's repo</a>, or in a repo of their own that has AE's as a submodule. There's no SDK or NuGet package.</p>
+<h2 id="which-ae-this-describes">Which AE this describes</h2>
+<p>This guide describes AE's master branch, which can be ahead of the latest release. Your plugin is built against the
+AE in its <code>TheAssetEditor</code> submodule, so it can only use what that version has.</p>
+<ul>
+<li>From 0.80, the first release with plugins, anything added for plugins after a release is marked <strong>New in
+  0.NN</strong> where it's described. If your submodule is older than that, move it first: in your repo, run
+  <strong>Actions &gt; Update AssetEditor</strong>.</li>
+<li>Everything without a marker is in 0.80.</li>
+</ul>
 <h2 id="what-a-plugin-is">What a plugin is</h2>
 <p>A plugin is a .NET assembly that contains one plugin class. That class registers everything the plugin adds to AE:
 editors, file types and their icons, menu items and shortcuts, side panels, pack-tree tooltips and new-file templates,
