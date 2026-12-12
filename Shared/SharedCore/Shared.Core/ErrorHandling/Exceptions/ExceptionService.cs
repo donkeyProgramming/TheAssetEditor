@@ -22,6 +22,7 @@
             var extendedException = new ExceptionInformation
             {
                 ExceptionInfo = exceptionList.ToArray(),
+                Exception = e,
             };
 
             foreach (var provider in _informationProviders)

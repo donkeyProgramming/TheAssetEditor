@@ -1,5 +1,6 @@
 using System.Text;
 using Editors.HelloEditor;
+using Editors.HelloEditor.Panel;
 using Editors.HelloEditor.SceneEditor;
 using Editors.HelloEditor.TextEditor;
 using Editors.Shared.Core;
@@ -12,6 +13,8 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
+using Shared.Ui.BaseDialogs.PackFileTree;
+using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 using Test.TestingUtility.Shared;
 
 namespace Test.HelloEditor
@@ -36,6 +39,54 @@ namespace Test.HelloEditor
             var sharedOnly = sharedOnlyRunner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos();
             Assert.That(editors.Select(x => x.Id).Except([HelloPlugin.HelloTextEditor, HelloPlugin.HelloSceneEditor]),
                 Is.EquivalentTo(sharedOnly.Select(x => x.Id)));
+        }
+
+        [Test]
+        public void The_pack_tree_shows_its_icon_for_hello_files()
+        {
+            using var runner = Boot();
+            var icons = runner.ServiceProvider.GetRequiredService<PackFileIconLookup>();
+
+            // Loads Icons\hello.png from the plugin's DLL, so this also checks the pack:// URI
+            var icon = icons.Find("greeting.hello");
+            Assert.That(icon, Is.Not.Null);
+            Assert.That(icon!.Width, Is.EqualTo(16));
+            Assert.That(icons.Find("greeting.txt"), Is.Null);
+        }
+
+        [Test]
+        public void The_pack_tree_shows_the_first_line_of_a_hello_file_as_its_tooltip()
+        {
+            using var runner = Boot();
+            using var scope = runner.ServiceProvider.CreateScope();
+            var tooltips = scope.ServiceProvider.GetRequiredService<PackFileTooltipService>();
+            var file = PackFile.CreateFromBytes("greeting.hello", Encoding.UTF8.GetBytes("hi there\nsecond line"));
+
+            Assert.That(tooltips.GetTooltip(@"hello\greeting.hello", () => file), Is.EqualTo("hi there"));
+            Assert.That(tooltips.GetTooltip(@"hello\greeting.txt", () => file), Is.Null);
+        }
+
+        [Test]
+        public void The_pack_trees_create_menu_makes_a_hello_file()
+        {
+            using var runner = Boot();
+            var pack = runner.CreateOutputPack();
+            runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("hello", PackFile.CreateFromBytes("old.hello", Encoding.UTF8.GetBytes("old")))]);
+            runner.Dialogs.Setup(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>())).Returns(new TextInputDialogResult(true, "greeting"));
+            runner.ServiceProvider.GetRequiredService<LocalizationManager>().LoadLanguage("en");
+
+            using var scope = runner.ServiceProvider.CreateScope();
+            using var tree = scope.ServiceProvider.GetRequiredService<PackFileTreeViewFactory>().Create(ContextMenuType.MainApplication, showCaFiles: false, showFoldersOnly: false);
+            var folder = tree.Files.Single(x => x.Owner == pack).Children.Single(x => x.Name == "hello");
+            tree.SelectedItem = folder;
+
+            var create = tree.ContextMenu.Single(x => x?.Name == "Create")!;
+            var item = create.ContextMenu.Single(x => x?.Name == "Hello file")!;
+            item.Command!.Execute(null);
+
+            var made = runner.PackFileService.FindFile(@"hello\greeting.hello", pack);
+            Assert.That(made, Is.Not.Null);
+            Assert.That(Encoding.UTF8.GetString(made!.DataSource.ReadData()), Is.EqualTo("Hello!"));
         }
 
         [Test]
@@ -111,10 +162,77 @@ namespace Test.HelloEditor
             using var runner = Boot();
             runner.ServiceProvider.GetRequiredService<HelloSettings>().Greeting = "Hi from the test";
 
-            var item = runner.ServiceProvider.GetRequiredService<MainMenuRegistry>().Get(HelloPlugin.Menu).Single();
+            var item = runner.ServiceProvider.GetRequiredService<MainMenuRegistry>().Get(HelloPlugin.Menu).Single(x => x.CommandType == typeof(HelloGreetingCommand));
             item.Execute(runner.CommandFactory);
 
             runner.Dialogs.Verify(x => x.ShowDialogBox("Hi from the test", It.IsAny<string>()), Times.Once);
+        }
+
+        [Test]
+        public async Task Count_files_counts_every_loaded_pack_behind_the_progress_window()
+        {
+            using var runner = Boot();
+            var pack = runner.CreateOutputPack();
+            runner.PackFileService.AddFilesToPack(pack, [
+                new NewPackFileEntry("hello", PackFile.CreateFromBytes("a.hello", [1])),
+                new NewPackFileEntry("hello", PackFile.CreateFromBytes("b.hello", [1])),
+                new NewPackFileEntry("hello", PackFile.CreateFromBytes("c.txt", [1])),
+            ]);
+
+            await runner.ServiceProvider.GetRequiredService<HelloCountFilesCommand>().ExecuteAsync();
+
+            var run = runner.TaskRunner.Runs.Single();
+            Assert.That(run.Result!.Status, Is.EqualTo(TaskRunStatus.Completed));
+            Assert.That(run.Reports, Is.Not.Empty);
+            runner.Dialogs.Verify(x => x.ShowDialogBox(It.Is<string>(text => text.Contains(".hello: 2") && text.Contains(".txt: 1")), It.IsAny<string>()), Times.Once);
+        }
+
+        [Test]
+        public async Task Count_files_shows_nothing_when_cancelled()
+        {
+            using var runner = Boot();
+            runner.CreateOutputPack();
+            runner.TaskRunner.CancelAfterReports = 0;
+
+            await runner.ServiceProvider.GetRequiredService<HelloCountFilesCommand>().ExecuteAsync();
+
+            Assert.That(runner.TaskRunner.Runs.Single().Result!.Status, Is.EqualTo(TaskRunStatus.Cancelled));
+            runner.Dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        }
+
+        [Test]
+        public void Registers_its_panel()
+        {
+            using var runner = Boot();
+            var panel = runner.ServiceProvider.GetRequiredService<PanelRegistry>().Panels.Single();
+
+            Assert.That(panel.Id, Is.EqualTo(HelloPlugin.Panel));
+            Assert.That(panel.ViewType, Is.EqualTo(typeof(HelloPanelView)));
+            Assert.That(panel.ViewModelType, Is.EqualTo(typeof(HelloPanelViewModel)));
+        }
+
+        [Test]
+        public void The_panel_shows_the_greeting_and_says_hello()
+        {
+            using var runner = Boot();
+            runner.ServiceProvider.GetRequiredService<HelloSettings>().Greeting = "Hi from the panel";
+            using var scope = runner.ServiceProvider.CreateScope();
+            var panel = scope.ServiceProvider.GetRequiredService<HelloPanelViewModel>();
+
+            Assert.That(panel.Greeting, Is.EqualTo("Hi from the panel"));
+            panel.SayHelloCommand.Execute(null);
+            runner.Dialogs.Verify(x => x.ShowDialogBox("Hi from the panel", It.IsAny<string>()), Times.Once);
+        }
+
+        [Test]
+        public void The_menu_item_has_its_shortcut()
+        {
+            using var runner = Boot();
+            var registry = runner.ServiceProvider.GetRequiredService<MainMenuRegistry>();
+
+            var shortcut = registry.GetShortcut(registry.Get(HelloPlugin.Menu).Single(x => x.CommandType == typeof(HelloGreetingCommand)));
+            Assert.That(shortcut, Is.Not.Null);
+            Assert.That(MainMenuShortcuts.Text(shortcut!), Is.EqualTo("Ctrl+Shift+H"));
         }
 
         // The host builds the views itself, so this is the only place a broken XAML file shows up before the app runs
@@ -126,6 +244,9 @@ namespace Test.HelloEditor
 
             Assert.DoesNotThrow(() => _ = new HelloTextView { DataContext = open.Execute(HelloPlugin.HelloTextEditor) });
             Assert.DoesNotThrow(() => _ = new HelloSceneView { DataContext = open.Execute(HelloPlugin.HelloSceneEditor) });
+            Assert.DoesNotThrow(() => _ = new HelloSettingsView { DataContext = new HelloSettings() });
+            using var scope = runner.ServiceProvider.CreateScope();
+            Assert.DoesNotThrow(() => _ = new HelloPanelView { DataContext = scope.ServiceProvider.GetRequiredService<HelloPanelViewModel>() });
         }
 
         [Test]

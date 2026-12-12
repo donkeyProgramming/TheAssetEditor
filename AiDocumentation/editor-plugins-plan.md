@@ -289,7 +289,7 @@ Each phase gets its own branch, started from the previous phase's branch. Commit
       plugin, or core alone. Nothing broke, so no editor needed a service from a plugin it doesn't reference. One VFX
       test also boots the shared editors plugin, because it opens a `.xml.material` in the Text Editor.
 - [x] Write a developer guide in AiDocumentation, covering the contract, registration points, theme keys, testing
-      and versioning: [plugin-developer-guide.md](plugin-developer-guide.md). Writing it found two items in this
+      and versioning: [the plugin developer guide](../docs/Documentation/PluginDeveloperGuide.html). Writing it found two items in this
       plan that aren't built: the help page URL, and the plugin's name and version in the exception report
       (`PluginInfo` has only `Id` and `Name`). The guide lists both as not built.
 

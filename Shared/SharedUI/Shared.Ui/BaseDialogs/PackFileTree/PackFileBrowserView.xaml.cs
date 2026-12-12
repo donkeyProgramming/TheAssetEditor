@@ -26,6 +26,24 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             set { SetValue(CustomContextMenuProperty, value); }
         }
 
+        // Asked each time, so the tooltip follows the file's content. No content cancels the tooltip, and the
+        // empty placeholder goes back so the next hover asks again.
+        private void Node_ToolTipOpening(object sender, ToolTipEventArgs e)
+        {
+            if (sender is not FrameworkElement element)
+                return;
+
+            var content = (DataContext as PackFileBrowserViewModel)?.GetTooltip(element.DataContext as TreeNode);
+            if (content == null)
+            {
+                element.ToolTip = string.Empty;
+                e.Handled = true;
+                return;
+            }
+
+            element.ToolTip = content;
+        }
+
         private void TreeView_MouseDown(object sender, MouseButtonEventArgs e)
         {
             if (e.ChangedButton == MouseButton.Left)

@@ -36,6 +36,8 @@ namespace Test.TestingUtility.Shared
         public Mock<IStandardDialogs> Dialogs { get; private set; }
         public Mock<IPackFileDialogs> PackFileDialogs { get; private set; }
         public TestKeyboard Keyboard { get; private set; }
+        /// <summary>Runs long work inline instead of behind the progress window, and records each run.</summary>
+        public TestLongRunningTaskRunner TaskRunner { get; } = new();
 
 
         /// <summary>Boots core, <paramref name="plugins"/> and the plugins their assemblies reference, such as
@@ -187,6 +189,7 @@ namespace Test.TestingUtility.Shared
             Replace<IStandardDialogs>(services, _ => Dialogs.Object);
             Replace<IPackFileDialogs>(services, _ => PackFileDialogs.Object);
             Replace<IMessageDialogs>(services, _ => Dialogs.Object);
+            Replace<ILongRunningTaskRunner>(services, _ => TaskRunner);
         }
 
         // Takes every registration of T out, so nothing resolves the real one, and adds the test's in its place with

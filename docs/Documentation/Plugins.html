@@ -56,6 +56,12 @@
         works for most of AssetEditor's own editors too.
     </p>
 
+    <h2>Change a plugin's settings</h2>
+    <p>
+        Plugins that have settings list them in the settings window, under <b>Plugin settings</b>. Select the plugin,
+        change its settings, and click <b>Save</b>. The details in <b>Installed</b> say where else a plugin shows up.
+    </p>
+
     <h2>If a plugin doesn't work</h2>
     <ul>
         <li>
@@ -67,18 +73,29 @@
         </li>
         <li>
             Report problems to the plugin's author, not to AssetEditor. <b>Source and help</b> in <b>Browse</b> takes you to
-            their page.
+            their page. When an error window starts with <b>In plugin:</b>, the error came from that plugin: click
+            <b>Copy to Clipboard</b> and send the report to its author.
         </li>
         <li>
-            If AssetEditor no longer starts, close it and delete the plugin's folder in
-            <code>C:\Users\YourUserName\AssetEditor\Plugins</code>.
+            If AssetEditor no longer starts, hold <b>Shift</b> while you start it, until its window opens. It then loads
+            none of the plugins you installed, so you can turn the plugin off or remove it in <b>Installed</b>. Starting it
+            with <code>--no-plugins</code> does the same.
         </li>
     </ul>
+
+    <h2>Withdrawn plugins</h2>
+    <p>
+        A plugin that breaks the list's <a href="https://github.com/TheAssetEditorGroup/TheAssetEditor-Plugins#rules">rules</a>,
+        for example by doing something harmful, is withdrawn from the list. AssetEditor then doesn't offer it or install it.
+        If you already have it, AssetEditor tells you, and doesn't load it from the next start. <b>Installed</b> shows it as
+        <b>Withdrawn</b>, with the reason. Remove it there.
+    </p>
 
     <h2>Make a plugin</h2>
     <p>
         Start from the <a href="https://github.com/TheAssetEditorGroup/TheAssetEditor-PluginTemplate">plugin template</a>,
-        which explains how to build a plugin, publish it and add it to the list.
+        which explains how to build a plugin, publish it and add it to the list. The
+        <a href="PluginDeveloperGuide.html">Plugin Developer Guide</a> covers what a plugin can add to AssetEditor and how.
     </p>
 </body>
 </html>

@@ -4,7 +4,7 @@ Let anyone publish an Asset Editor (AE) plugin from their own GitHub repo, list 
 them from Settings > Plugins.
 
 How plugins are built and loaded is already done: see [editor-plugins-plan.md](editor-plugins-plan.md) and
-[plugin-developer-guide.md](plugin-developer-guide.md).
+[the plugin developer guide](../docs/Documentation/PluginDeveloperGuide.html).
 
 ## How it fits together
 
@@ -185,9 +185,9 @@ the list can be removed on the Installed tab.
 ## Step 5: launch
 
 - [x] A plugin on the list: the sample.
-- [x] Update `plugin-developer-guide.md`: start from the template, how to publish, and how to get listed.
+- [x] Update the plugin developer guide: start from the template, how to publish, and how to get listed.
 - [x] Add a help page for installing plugins: `docs/Documentation/Plugins.html`.
-- [x] Write down what to do for plugins after each AE release: "After each AE release" in `plugin-developer-guide.md`.
+- [x] Write down what to do for plugins after each AE release: "After each AE release" in the plugin developer guide.
 - [ ] Release an AE with the plugin system, do those steps for the first time, and announce it.
 
 ## Order

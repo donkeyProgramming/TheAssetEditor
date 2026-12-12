@@ -5,6 +5,7 @@ using Editors.Shared.Core.ImportExport.Importing;
 using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
+using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.TestUtility;
 using SharpGLTF.Schema2;
@@ -280,7 +281,7 @@ public class GltfToRmvImporterViewModelTests
             string outputPath,
             IPackFileContainer packFileContainer,
             Game game,
-            IProgress<ImportProgress>? progress,
+            IProgress<TaskProgress>? progress,
             CancellationToken cancellationToken) => result;
 
         public ImportSupportEnum CanImportFile(PackFile file) =>
@@ -300,7 +301,7 @@ public class GltfToRmvImporterViewModelTests
             string outputPath,
             IPackFileContainer packFileContainer,
             Game game,
-            IProgress<ImportProgress>? progress,
+            IProgress<TaskProgress>? progress,
             CancellationToken cancellationToken)
         {
             Started.Set();

@@ -34,7 +34,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu
 
                 foreach (var item in items.Where(x => x.Cluster == cluster))
                 {
-                    var command = (IContextMenuCommand)_serviceProvider.GetRequiredService(item.CommandType);
+                    var command = item.Factory?.Invoke(_serviceProvider) ?? (IContextMenuCommand)_serviceProvider.GetRequiredService(item.CommandType);
                     if (!command.ShouldAdd(node) || !command.IsEnabled(node))
                         continue;
 

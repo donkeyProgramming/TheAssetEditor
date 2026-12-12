@@ -15,7 +15,7 @@
 
 
     <StackPanel>
-        <StackPanel x:Name="OptionsPanel">
+        <StackPanel>
             <DockPanel >
                 <Label Content="{loc:Loc AnimationReTarget.Save.SavePrefix}" Width ="{StaticResource labelWidth}" DockPanel.Dock="Left"/>
                 <Label Content=":" DockPanel.Dock="Left"/>
@@ -60,16 +60,8 @@
             </GroupBox>
         </StackPanel>
 
-        <StackPanel x:Name="ProgressPanel" Visibility="Collapsed" Margin="2,8,2,2">
-            <TextBlock x:Name="ProgressText" TextTrimming="CharacterEllipsis" Margin="0,0,0,2"/>
-            <DockPanel>
-                <Button x:Name="CancelBatchButton" DockPanel.Dock="Right" Width="80" Margin="4,0,0,0" Click="CancelBatchButtonClick" Content="{loc:Loc AnimationReTarget.Batch.Cancel}"/>
-                <ProgressBar x:Name="BatchProgressBar" Height="18" Minimum="0"/>
-            </DockPanel>
-        </StackPanel>
-
         <DockPanel>
-            <Button x:Name="CloseButton" Click="CloseButtonClick" Content="{loc:Loc AnimationReTarget.Save.Close}"/>
+            <Button Click="CloseButtonClick" Content="{loc:Loc AnimationReTarget.Save.Close}"/>
         </DockPanel>
     </StackPanel>
 

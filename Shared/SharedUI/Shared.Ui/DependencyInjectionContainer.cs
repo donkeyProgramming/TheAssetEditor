@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
 using Shared.Core.PackFiles;
+using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Shared.Ui.BaseDialogs.PackFileTree;
@@ -10,6 +11,7 @@ using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 using Shared.Ui.BaseDialogs.StandardDialog;
+using Shared.Ui.BaseDialogs.StandardDialog.LongRunningTask;
 using Shared.Ui.BaseDialogs.ToolSelector;
 using Shared.Ui.Common;
 
@@ -21,7 +23,7 @@ namespace Shared.Ui
         {
         }
 
-        public override IReadOnlyList<Type> ExtensionPoints => [typeof(IPackFileContextMenuRegistration)];
+        public override IReadOnlyList<Type> ExtensionPoints => [typeof(IPackFileContextMenuRegistration), typeof(IPackFileTooltipProvider)];
 
         public override void ConfigureServices(IServiceCollection services)
         {
@@ -30,14 +32,19 @@ namespace Shared.Ui
             services.AddSingleton<IMessageDialogs, MessageDialogs>();
             services.AddScoped<IStandardDialogs, StandardDialogs>();
             services.AddScoped<IPackFileDialogs, PackFileDialogs>();
+            services.AddSingleton<ILongRunningTaskRunner, LongRunningTaskRunner>();
             services.AddTransient<IToolSelectorUiProvider, ToolSelectorUiProvider>();
             services.AddScoped<PackFileTreeViewFactory>();
+            services.AddSingleton<PackFileIconLookup>();
+            // Scoped, so a plugin's provider may be any lifetime
+            services.AddScoped<PackFileTooltipService>();
 
             // Context menu
             services.AddSingleton(provider =>
             {
                 var registry = new PackFileContextMenuRegistry();
                 RegisterPackFileContextMenuItems(registry);
+                RegisterNewFileTemplates(registry, provider.GetServices<NewFileTemplate>());
 
                 foreach (var registration in provider.GetServices<IPackFileContextMenuRegistration>())
                     registration.Register(registry);
@@ -68,6 +75,17 @@ namespace Shared.Ui
             services.AddTransient<SavePackFileContainerCommand>();
             services.AddTransient<SetAsEditablePackCommand>();
             services.AddTransient<ToggleIgnoredForSerializationCommand>();
+        }
+
+        // Each plugin template is an item under Create, after Create Folder, in registration order
+        private static void RegisterNewFileTemplates(PackFileContextMenuRegistry registry, IEnumerable<NewFileTemplate> templates)
+        {
+            var priority = 100;
+            foreach (var template in templates)
+            {
+                registry.RegisterPackFileContextMenuItem(sp => ActivatorUtilities.CreateInstance<NewFileFromTemplateCommand>(sp, template),
+                    ContextMenuType.MainApplication, path: "Create", priority: priority++, ContextMenuCluster.FolderOperation);
+            }
         }
 
         private static void RegisterPackFileContextMenuItems(PackFileContextMenuRegistry registry)

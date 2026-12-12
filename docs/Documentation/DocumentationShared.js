@@ -48,6 +48,12 @@ const documentationPages = [
             { title: 'glTF/GLB Import', fileName: 'GltfImport.html' },
             { title: 'Texture Viewer', fileName: 'TextureViewer.html' }
         ]
+    },
+    {
+        title: 'Making plugins',
+        children: [
+            { title: 'Plugin Developer Guide', fileName: 'PluginDeveloperGuide.html' }
+        ]
     }
 ];
 

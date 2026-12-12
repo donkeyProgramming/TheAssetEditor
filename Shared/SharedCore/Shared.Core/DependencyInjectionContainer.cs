@@ -30,6 +30,8 @@ namespace Shared.Core
             typeof(MainMenuItemRegistration),
             typeof(StartupTaskRegistration),
             typeof(LanguageResources),
+            typeof(FileIconRegistration),
+            typeof(NewFileTemplate),
         ];
 
         public override void ConfigureServices(IServiceCollection services)
@@ -37,6 +39,7 @@ namespace Shared.Core
             services.AddSingleton<ApplicationSettingsService>();
             services.AddSingleton<IEditorDatabase, EditorDatabase>();
             services.AddSingleton<MainMenuRegistry>();
+            services.AddSingleton<PanelRegistry>();
             services.AddSingleton<CopyPasteManager>();
             services.AddSingleton<IPackFileService, PackFileService>();
             services.AddScoped<IFileSaveService, FileSaveService>();

@@ -45,6 +45,9 @@ namespace Shared.Core.Settings
         // drops into the Plugins folder is on. PluginDiscovery.ReadDisabledPlugins reads it before the services are built.
         public List<string> DisabledPlugins { get; set; } = [];
 
+        // Ids of the plugin side panels the user hid with the View menu. A panel that isn't listed shows.
+        public List<string> HiddenPanels { get; set; } = [];
+
         // Fields this version doesn't have, such as ones a newer version added. Written back unchanged.
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? OtherFields { get; set; }
@@ -105,39 +108,73 @@ namespace Shared.Core.Settings
         /// <summary>The plugin's section of the settings, read the first time it's asked for and the same object
         /// after that, until the settings are loaded again. A section that doesn't exist yet starts from
         /// <c>new T()</c>.</summary>
-        public T GetPluginSettings<T>(string pluginId) where T : class, new()
+        public T GetPluginSettings<T>(string pluginId) where T : class, new() => (T)GetPluginSettings(pluginId, typeof(T));
+
+        /// <summary>As <see cref="GetPluginSettings{T}"/>, for a type known only at run time. It needs a public
+        /// parameterless constructor.</summary>
+        public object GetPluginSettings(string pluginId, Type settingsType)
         {
             lock (_pluginSettings)
             {
                 if (_pluginSettings.TryGetValue(pluginId, out var existing))
                 {
-                    if (existing is T typed)
-                        return typed;
-                    throw new InvalidOperationException($"Plugin settings '{pluginId}' were asked for as {typeof(T).Name}, but are {existing.GetType().Name}");
+                    if (settingsType.IsInstanceOfType(existing))
+                        return existing;
+                    throw new InvalidOperationException($"Plugin settings '{pluginId}' were asked for as {settingsType.Name}, but are {existing.GetType().Name}");
                 }
 
-                var settings = ReadPluginSettings<T>(pluginId);
+                var settings = ReadPluginSettings(pluginId, settingsType);
                 _pluginSettings[pluginId] = settings;
                 return settings;
             }
         }
 
-        T ReadPluginSettings<T>(string pluginId) where T : class, new()
+        object ReadPluginSettings(string pluginId, Type settingsType)
         {
             if (CurrentSettings.Plugins.TryGetValue(pluginId, out var json) == false)
-                return new T();
+                return Activator.CreateInstance(settingsType)!;
 
             try
             {
-                return json.Deserialize<T>(s_jsonOptions) ?? new T();
+                return json.Deserialize(settingsType, s_jsonOptions) ?? Activator.CreateInstance(settingsType)!;
             }
             catch (JsonException ex)
             {
                 // Keep what's on disk rather than overwrite it with the defaults on the next save
                 _logger.Here().Error($"Failed to read the settings of plugin '{pluginId}', using the defaults and leaving the saved ones as they are: {ex.Message}");
                 _unreadablePluginSections.Add(pluginId);
-                return new T();
+                return Activator.CreateInstance(settingsType)!;
             }
+        }
+
+        /// <summary>A copy of the plugin's settings, for a page to change without touching the live ones until
+        /// <see cref="ApplyPluginSettings"/>.</summary>
+        public object CreatePluginSettingsCopy(string pluginId, Type settingsType)
+        {
+            var live = GetPluginSettings(pluginId, settingsType);
+            return JsonSerializer.Deserialize(JsonSerializer.Serialize(live, settingsType), settingsType) ?? Activator.CreateInstance(settingsType)!;
+        }
+
+        /// <summary>Copies the values of <paramref name="edited"/>, from <see cref="CreatePluginSettingsCopy"/>, into
+        /// the live settings, which stay the same object for the services that hold them. Does nothing when nothing
+        /// changed, so a section that couldn't be read isn't overwritten with the defaults just because the window was
+        /// saved. Returns whether anything changed. Call <see cref="Save"/> to write them to disk.</summary>
+        public bool ApplyPluginSettings(string pluginId, object edited)
+        {
+            var settingsType = edited.GetType();
+            var live = GetPluginSettings(pluginId, settingsType);
+            if (JsonSerializer.Serialize(live, settingsType) == JsonSerializer.Serialize(edited, settingsType))
+                return false;
+
+            // The properties JSON reads and writes: public, with a getter and a setter
+            var properties = settingsType.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance)
+                .Where(x => x.CanRead && x.CanWrite && x.GetIndexParameters().Length == 0 && x.SetMethod!.IsPublic);
+            foreach (var property in properties)
+                property.SetValue(live, property.GetValue(edited));
+
+            lock (_pluginSettings)
+                _unreadablePluginSections.Remove(pluginId);
+            return true;
         }
 
         public string? GetGamePathForCurrentGame()

@@ -135,7 +135,8 @@
 
             <TreeView.ItemTemplate >
                 <HierarchicalDataTemplate ItemsSource="{Binding Children}">
-                    <Grid>
+                    <!-- The empty ToolTip only makes WPF raise ToolTipOpening, where the plugins' tooltip is asked for -->
+                    <Grid ToolTip="" ToolTipOpening="Node_ToolTipOpening">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="auto"/>
                             <ColumnDefinition Width="auto"/>
