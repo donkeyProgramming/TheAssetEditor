@@ -12,7 +12,7 @@ import os
 import re
 import sys
 
-REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 DOC = os.path.join(REPO, "AiDocumentation", "structure-analysis-2.md")
 sys.stdout.reconfigure(encoding="utf-8")
 SKIP_DIRS ={"bin", "obj", ".git", ".vs", ".claude", "_scratch", "node_modules", "DevPlugins", "packages"}

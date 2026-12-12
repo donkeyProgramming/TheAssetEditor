@@ -1,6 +1,6 @@
 """Writes the generated diagrams and tables of structure-analysis-3.md from extract.cs's JSON.
 
-Usage: python -X utf8 graphs.py <extracted.json> [../structure-analysis-3.md]
+Usage: python -X utf8 graphs.py <extracted.json> [../../structure-analysis-3.md]
 
 Each block between <!-- generated:NAME --> and <!-- /generated:NAME --> in the document is replaced; everything else
 is left alone. Arrows read "depends on". A red arrow is part of a cycle.
@@ -11,7 +11,7 @@ import re
 import sys
 
 data = json.load(open(sys.argv[1], encoding="utf-8"))
-doc_path = sys.argv[2] if len(sys.argv) > 2 else "../structure-analysis-3.md"
+doc_path = sys.argv[2] if len(sys.argv) > 2 else "../../structure-analysis-3.md"
 MAX_NODES = 40
 
 

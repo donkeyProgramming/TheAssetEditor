@@ -935,7 +935,7 @@ Closing works in the right order, and an error in `Close` doesn't stop the rest.
 ```
 dotnet build AssetEditor.sln
 cd AiDocumentation/structure-analysis-tools/run-3
-dotnet run extract.cs -- ../../AssetEditor.sln extracted.json
+dotnet run extract.cs -- ../../../AssetEditor.sln extracted.json
 python -X utf8 graphs.py extracted.json
 ```
 
