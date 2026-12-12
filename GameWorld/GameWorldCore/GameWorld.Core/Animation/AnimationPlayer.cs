@@ -77,13 +77,23 @@ namespace GameWorld.Core.Animation
 
         private int TimeUsToFrame(long timeUs)
         {
+            var frameCount = FrameCount();
+            if (frameCount <= 0 || _animationClip.MicrosecondsPerFrame <= 0)
+                return 0;
+
             var frame = (int)(timeUs / _animationClip.MicrosecondsPerFrame);
-            return MathUtil.EnsureRange(frame, 0, FrameCount() - 1);
+            return MathUtil.EnsureRange(frame, 0, frameCount - 1);
         }
 
         private long FrameToStartTimeUs(int frame)
         {
-            return _animationClip.MicrosecondsPerFrame <= 0 ? 0 : MathUtil.EnsureRange(_animationClip.MicrosecondsPerFrame * frame, 0L, GetAnimationLengthUs() - _animationClip.MicrosecondsPerFrame);
+            var frameCount = FrameCount();
+            if (frameCount <= 0 || _animationClip.MicrosecondsPerFrame <= 0)
+                return 0;
+
+            var lengthUs = GetAnimationLengthUs();
+            var lastFrameUs = Math.Max(0L, lengthUs - _animationClip.MicrosecondsPerFrame);
+            return MathUtil.EnsureRange(_animationClip.MicrosecondsPerFrame * frame, 0L, lastFrameUs);
         }
 
         public int CurrentFrame

@@ -100,7 +100,18 @@ namespace GameWorld.Core.Animation
                 DynamicFrames.AddRange(frames);
             }
 
-            PlayTimeInSec = file.Header.AnimationTotalPlayTimeInSec;
+            if (file.Header.AnimationTotalPlayTimeInSec > 0)
+            {
+                PlayTimeInSec = file.Header.AnimationTotalPlayTimeInSec;
+            }
+            else if (DynamicFrames.Count > 0 && file.Header.FrameRate > 0)
+            {
+                PlayTimeInSec = DynamicFrames.Count / file.Header.FrameRate;
+            }
+            else
+            {
+                PlayTimeInSec = 0;
+            }
         }
 
         // For each file bone, the skeleton bone of the same name ignoring case (-1 if none), so tracks land on their own

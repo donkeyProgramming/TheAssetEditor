@@ -4,8 +4,13 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
 using Shared.GameFormats.RigidModel;
+using Shared.GameFormats.Animation;
 
 const string PackFilePath = @"C:\Program Files (x86)\Steam\steamapps\common\ION - Preview\data\units_asm_post.pack";
+const string AnimPackPath = @"C:\Program Files (x86)\Steam\steamapps\common\ION - Preview\data\anim.pack";
+const string AnimPath = @"animations\characters\terminator_calgar\shoot_stand\terminator_calgar_dual_gauntlets_shoot_stand_to_shoot_aim_01.anim";
+const string GhazAnimPath = @"animations\characters\ghazghkull_base\cannon_and_claw\attacks\ghazghkull_base_cannon_and_claw_attack_fwd_01.anim";
+const string GhazSkeletonPath = @"animations\skeletons\ghazghkull_base.anim";
 string[] rmv2Paths =
 {
     @"library\art\units\asm\equipment\asm_inf_kasrkin_weapons\asm_eqp__weapon__kasrkin_lasgun_01_rigid.rigid_model_v2",
@@ -41,9 +46,6 @@ try
         }
 
         var bytes = rmv2File.DataSource.ReadData();
-        var dumpPath = Path.Combine(Path.GetTempPath(), "AssetEditor_RmvValidation", Path.GetFileName(rmv2Path));
-        Directory.CreateDirectory(Path.GetDirectoryName(dumpPath)!);
-        File.WriteAllBytes(dumpPath, bytes);
 
         var rmv2 = ModelFactory.Create().Load(bytes);
         Validate(rmv2, bytes);
@@ -112,6 +114,102 @@ try
         }
 
         Console.WriteLine($"Re-save/reload passed: {bytes.Length} bytes, byte-exact size.");
+    }
+
+    if (File.Exists(AnimPackPath))
+    {
+        using var animStream = File.OpenRead(AnimPackPath);
+        using var animReader = new BinaryReader(animStream, Encoding.ASCII);
+        var animPack = PackFileSerializerLoader.Load(AnimPackPath, animStream.Length, animReader, new CaPackDuplicateFileResolver(), Game.FruitOfTheDragon);
+        var animFile = animPack.FindFile(AnimPath);
+        if (animFile != null)
+        {
+            var bytes = animFile.DataSource.ReadData();
+            Console.WriteLine($"ION ANIM: {AnimPath}");
+            Console.WriteLine($"Size={bytes.Length} Prefix={Convert.ToHexString(bytes.AsSpan(0, Math.Min(64, bytes.Length)))}");
+            Console.WriteLine($"U32[0]={BitConverter.ToUInt32(bytes,0)} U32[4]={BitConverter.ToUInt32(bytes,4)} F[8]={BitConverter.ToSingle(bytes,8)}");
+            for (var offset = 31; offset + 4 <= bytes.Length && offset <= 120; offset += 1)
+            {
+                var u32 = BitConverter.ToUInt32(bytes, offset);
+                if (u32 is < 1000)
+                    Console.WriteLine($"ANIM U32 off={offset}: {u32}");
+            }
+            try
+            {
+                var parsed = AnimationFile.Create(animFile);
+                Console.WriteLine($"Parsed ANIM: Version={parsed.Header.Version}, Bones={parsed.Bones.Length}, Parts={parsed.AnimationParts.Count}, Frames={parsed.AnimationParts.Sum(x => x.DynamicFrames.Count)}, Static={parsed.AnimationParts[0].StaticFrame != null}");
+
+                var reSaved = AnimationFile.ConvertToBytes(parsed);
+                var reloaded = AnimationFile.Create(new Shared.ByteParsing.ByteChunk(reSaved));
+                if (reSaved.Length != bytes.Length)
+                    throw new InvalidDataException($"ION ANIM reload/save size changed: loaded {bytes.Length}, re-saved {reSaved.Length}");
+                if (reloaded.Bones.Length != parsed.Bones.Length || reloaded.AnimationParts.Count != parsed.AnimationParts.Count)
+                    throw new InvalidDataException("ION ANIM re-load lost bones or animation parts");
+                Console.WriteLine($"ION ANIM re-save/reload passed: {bytes.Length} bytes, byte-exact size.");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"ANIM parse failure: {ex.Message}");
+            }
+        }
+
+        foreach (var (label, path) in new[]
+        {
+            ("Ghaz attack", GhazAnimPath),
+            ("Ghaz skeleton", GhazSkeletonPath),
+        })
+        {
+            var file = animPack.FindFile(path);
+            Console.WriteLine($"{label}: {(file == null ? "not found" : "found")}");
+            if (file == null)
+                continue;
+
+            var data = file.DataSource.ReadData();
+            Console.WriteLine($"{label} size={data.Length} prefix={Convert.ToHexString(data.AsSpan(0, Math.Min(96, data.Length)))}");
+            try
+            {
+                var parsed = AnimationFile.Create(file);
+                Console.WriteLine($"{label} parsed: Version={parsed.Header.Version}, Bones={parsed.Bones.Length}, Parts={parsed.AnimationParts.Count}, Frames={parsed.AnimationParts.Sum(x => x.DynamicFrames.Count)}, Static={parsed.AnimationParts.Any(x => x.StaticFrame != null)}, Ion={parsed.Header.IsIonLegacyLayout}, UnknownV8={parsed.Header.UnknownValue_v8}");
+
+                var saved = AnimationFile.ConvertToBytes(parsed);
+                Console.WriteLine($"{label} re-save: {saved.Length} bytes, original: {data.Length}");
+
+                var transMappings = parsed.AnimationParts[0].TranslationMappings;
+                var rotMappings = parsed.AnimationParts[0].RotationMappings;
+                Console.WriteLine($"{label} tracks: transStatic={transMappings.Count(x => x.IsStatic)}, transDynamic={transMappings.Count(x => x.IsDynamic)}, transNone={transMappings.Count(x => x.MappingType == Shared.GameFormats.Animation.AnimationFile.AnimationBoneMappingType.None)}; rotStatic={rotMappings.Count(x => x.IsStatic)}, rotDynamic={rotMappings.Count(x => x.IsDynamic)}, rotNone={rotMappings.Count(x => x.MappingType == Shared.GameFormats.Animation.AnimationFile.AnimationBoneMappingType.None)}");
+                if (parsed.AnimationParts[0].StaticFrame is { } staticFrame)
+                    Console.WriteLine($"{label} static frame: translations={staticFrame.Transforms.Count}, quaternions={staticFrame.Quaternion.Count}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"{label} parse failure: {ex.Message}");
+            }
+        }
+
+        foreach (var ghazPath in animPack.GetAllFiles().Keys.Where(path => path.Contains("ghazghkull", StringComparison.OrdinalIgnoreCase)).OrderBy(path => path))
+        {
+            var ghazFile = animPack.FindFile(ghazPath);
+            if (ghazFile == null)
+                continue;
+            var ghazBytes = ghazFile.DataSource.ReadData();
+            if (ghazBytes.Length >= 12)
+            {
+                Console.WriteLine($"Ghaz file: {ghazPath}; bytes={ghazBytes.Length}; version={BitConverter.ToUInt32(ghazBytes,0)}; headerWord={BitConverter.ToUInt32(ghazBytes,4)}; frameRate={BitConverter.ToSingle(ghazBytes,8)}");
+            }
+            else
+            {
+                Console.WriteLine($"Ghaz file: {ghazPath}; bytes={ghazBytes.Length}; not a full ANIM header");
+            }
+            try
+            {
+                var parsedGhaz = AnimationFile.Create(ghazFile);
+                Console.WriteLine($"Ghaz parsed: bones={parsedGhaz.Bones.Length}; parts={parsedGhaz.AnimationParts.Count}; frames={parsedGhaz.AnimationParts.Sum(x => x.DynamicFrames.Count)}; static={parsedGhaz.AnimationParts.Any(x => x.StaticFrame != null)}; ion={parsedGhaz.Header.IsIonLegacyLayout}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Ghaz parse failure: {ex.Message}");
+            }
+        }
     }
 
     return exitCode;
