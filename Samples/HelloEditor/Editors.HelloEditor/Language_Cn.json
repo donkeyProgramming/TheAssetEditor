@@ -3,10 +3,17 @@
   "MenuBar.Tools.Hello_Scene_Editor": "Hello 3D 编辑器",
   "MenuBar.Tools.Section.Hello": "Hello",
   "MenuBar.Hello": "Hello",
+  "Hello.NewFile": "Hello 文件",
   "MenuBar.Hello.Greet": "打个招呼",
+  "MenuBar.Hello.CountFiles": "统计文件",
+  "Hello.CountFiles.Title": "统计文件",
+  "Hello.CountFiles.Status": "正在读取",
   "Hello.Greeting.Title": "你好",
+  "Hello.Settings.Greeting": "问候语",
   "Hello.Text.Save": "保存",
   "Hello.Text.Words": "字数：",
   "Hello.Scene.CubeSize": "立方体大小",
+  "Hello.Panel.Title": "你好",
+  "Hello.Panel.Greeting": "问候语：",
   "Hello.Scene.ResetCamera": "重置相机"
 }

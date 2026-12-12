@@ -7,6 +7,10 @@ namespace Shared.CoreTest.Settings
 {
     public class PluginSettingsTests
     {
+        public class OtherSettings
+        {
+        }
+
         public class HelloSettings
         {
             public int Count { get; set; } = 1;
@@ -104,6 +108,59 @@ namespace Shared.CoreTest.Settings
             registrar.AddSettings<HelloSettings>();
 
             Assert.Throws<InvalidOperationException>(() => registrar.AddSettings<HelloSettings>());
+        }
+
+        [Test]
+        public void AddSettings_with_a_view_registers_a_settings_page()
+        {
+            var services = new ServiceCollection();
+            var registrar = new PluginRegistrar(services, "hello");
+            registrar.AddSettings<HelloSettings, object>();
+
+            Assert.That(registrar.SettingsPage, Is.EqualTo(new PluginSettingsPageRegistration("hello", typeof(HelloSettings), typeof(object))));
+            Assert.That(services.Count(x => x.ServiceType == typeof(PluginSettingsPageRegistration)), Is.EqualTo(1));
+            Assert.Throws<InvalidOperationException>(() => registrar.AddSettings<OtherSettings, object>());
+        }
+
+        [Test]
+        public void A_settings_copy_changes_the_live_settings_only_when_applied()
+        {
+            var service = Load("""{ "Plugins": { "hello": { "Count": 5, "Name": "kept" } } }""");
+            var live = service.GetPluginSettings<HelloSettings>("hello");
+
+            var copy = (HelloSettings)service.CreatePluginSettingsCopy("hello", typeof(HelloSettings));
+            copy.Count = 8;
+            Assert.That(copy, Is.Not.SameAs(live));
+            Assert.That(live.Count, Is.EqualTo(5));
+
+            Assert.That(service.ApplyPluginSettings("hello", copy), Is.True);
+            Assert.That(live.Count, Is.EqualTo(8));
+            Assert.That(live.Name, Is.EqualTo("kept"));
+            Assert.That(service.GetPluginSettings<HelloSettings>("hello"), Is.SameAs(live));
+            Assert.That(Saved(service)["Plugins"]!["hello"]!["Count"]!.GetValue<int>(), Is.EqualTo(8));
+        }
+
+        [Test]
+        public void Applying_an_unchanged_copy_leaves_an_unreadable_section_as_it_is()
+        {
+            var service = Load("""{ "Plugins": { "hello": { "Count": "not a number" } } }""");
+
+            var copy = service.CreatePluginSettingsCopy("hello", typeof(HelloSettings));
+
+            Assert.That(service.ApplyPluginSettings("hello", copy), Is.False);
+            Assert.That(Saved(service)["Plugins"]!["hello"]!["Count"]!.GetValue<string>(), Is.EqualTo("not a number"));
+        }
+
+        [Test]
+        public void Applying_a_changed_copy_replaces_an_unreadable_section()
+        {
+            var service = Load("""{ "Plugins": { "hello": { "Count": "not a number" } } }""");
+
+            var copy = (HelloSettings)service.CreatePluginSettingsCopy("hello", typeof(HelloSettings));
+            copy.Count = 3;
+
+            Assert.That(service.ApplyPluginSettings("hello", copy), Is.True);
+            Assert.That(Saved(service)["Plugins"]!["hello"]!["Count"]!.GetValue<int>(), Is.EqualTo(3));
         }
     }
 }

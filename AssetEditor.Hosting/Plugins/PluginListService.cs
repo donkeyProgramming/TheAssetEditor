@@ -25,11 +25,14 @@ namespace AssetEditor.Hosting.Plugins
 
         readonly ILogger _logger = Logging.Create<PluginListService>();
 
+        /// <summary>Where the last downloaded list is kept. Startup reads it for the plugins that were withdrawn.</summary>
+        public static string DefaultCacheFile => Path.Combine(DirectoryHelper.CacheDirectory, "plugins.json");
+
         public static PluginListService CreateDefault(PluginInstaller installer)
         {
             var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
             client.DefaultRequestHeaders.UserAgent.ParseAdd("AssetEditor");
-            return new PluginListService(installer, client, Path.Combine(DirectoryHelper.CacheDirectory, "plugins.json"));
+            return new PluginListService(installer, client, DefaultCacheFile);
         }
 
         public async Task<PluginListResult> GetListAsync()
@@ -87,6 +90,8 @@ namespace AssetEditor.Hosting.Plugins
             {
                 if (downloads.Any(x => x.Plugin == next))
                     return;
+                if (next.Revoked != null)
+                    throw new PluginInstallException($"{next.Name} was withdrawn from the plugin list: {next.Revoked}");
 
                 var release = next.ChooseRelease(assetEditorVersion)
                     ?? throw new PluginInstallException($"{next.Name} has no version for AssetEditor {assetEditorVersion}");

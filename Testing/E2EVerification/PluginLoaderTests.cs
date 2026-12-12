@@ -70,9 +70,54 @@ namespace E2EVerification
         [Test]
         public void A_help_page_is_a_web_address_or_a_path_in_the_plugins_folder()
         {
-            Assert.That(PluginLoader.ResolveHelpPage("https://example.com/help", @"c:\plugins"), Is.EqualTo("https://example.com/help"));
-            Assert.That(PluginLoader.ResolveHelpPage(@"..\..\docs\a.html", @"c:\app\Plugins\a"), Is.EqualTo(@"c:\app\docs\a.html"));
-            Assert.That(PluginLoader.ResolveHelpPage(" ", @"c:\plugins"), Is.Null);
+            Assert.That(PluginLoader.ResolveHelpPage("https://example.com/help", @"c:\plugins\a"), Is.EqualTo("https://example.com/help"));
+            Assert.That(PluginLoader.ResolveHelpPage(@"docs\help.md", @"c:\plugins\a"), Is.EqualTo(@"c:\plugins\a\docs\help.md"));
+            Assert.That(PluginLoader.ResolveHelpPage(@"..\..\docs\a.html", @"c:\app\Plugins\a", allowedRoot: @"c:\app"), Is.EqualTo(@"c:\app\docs\a.html"));
+            Assert.That(PluginLoader.ResolveHelpPage(" ", @"c:\plugins\a"), Is.Null);
+        }
+
+        // Settings > Plugins opens it with the shell, and a plugin that's turned off would otherwise get to run a program
+        [TestCase(@"help.exe")]
+        [TestCase(@"help.html.lnk")]
+        [TestCase(@"..\other\help.html")]
+        [TestCase(@"c:\windows\help.html")]
+        [TestCase(@"\\server\share\help.html")]
+        [TestCase(@"file:///c:/windows/system32/calc.exe")]
+        [TestCase(@"ms-settings:privacy")]
+        [TestCase(@"search-ms:query=x")]
+        public void A_help_page_that_isnt_a_document_in_the_plugins_folder_is_dropped(string helpPage)
+        {
+            Assert.That(PluginLoader.ResolveHelpPage(helpPage, @"c:\plugins\a"), Is.Null);
+        }
+
+        [Test]
+        public void A_withdrawn_plugin_isnt_loaded_and_the_plugins_that_need_it_are_turned_off()
+        {
+            var loaded = new List<string>();
+            var loader = Loader(CoreServices(), loaded: loaded);
+
+            loader.RegisterFolderPlugins([Candidate("bad"), Candidate("needs-bad", "bad"), Candidate("fine")], new HashSet<string> { "bad" },
+                revokedReason: x => x.Id == "bad" ? "Sends your tokens somewhere" : null);
+
+            Assert.That(loaded, Is.EqualTo(new[] { "fine" }));
+            var bad = loader.Records.Single(x => x.Id == "bad");
+            Assert.That(bad.Status, Is.EqualTo(PluginStatus.Revoked), "withdrawn wins over turned off");
+            Assert.That(bad.Message, Does.Contain("Sends your tokens somewhere"));
+            var needsBad = loader.Records.Single(x => x.Id == "needs-bad");
+            Assert.That(needsBad.Status, Is.EqualTo(PluginStatus.Disabled));
+            Assert.That(needsBad.Message, Does.Contain("withdrawn"));
+        }
+
+        [Test]
+        public void Started_without_plugins_none_of_them_loads_and_each_says_why()
+        {
+            var loaded = new List<string>();
+            var loader = Loader(CoreServices(), loaded: loaded);
+
+            loader.RegisterFolderPlugins([Candidate("a"), Candidate("b", "a")], new HashSet<string>(), notLoadedReason: "Started without plugins");
+
+            Assert.That(loaded, Is.Empty);
+            Assert.That(loader.Records.Select(x => (x.Status, x.Message)), Is.EqualTo(new[] { (PluginStatus.Disabled, "Started without plugins"), (PluginStatus.Disabled, "Started without plugins") }));
         }
 
         class DescribedCommand : IAeCommand { public void Execute() { } }
@@ -151,6 +196,58 @@ namespace E2EVerification
             Assert.That(second.Message, Does.Contain("Shared_Id"));
             Assert.That(loader.Editors.Select(x => x.ViewModel), Is.EqualTo(new[] { typeof(EditorA) }));
             Assert.That(services, Has.Count.EqualTo(countAfterFirst), "EditorB's view model registration is rolled back");
+        }
+
+        class PanelA { }
+        class PanelB { }
+
+        [Test]
+        public void A_plugin_reusing_a_panel_id_fails_and_the_first_keeps_it()
+        {
+            var services = CoreServices();
+            var loader = Loader(services);
+
+            var first = loader.RegisterBuiltIn(new TestPlugin("first", register: r => r.AddPanel<PanelA, System.Windows.Controls.UserControl>("shared-panel", "Key.A")));
+            var countAfterFirst = services.Count;
+            var second = loader.RegisterBuiltIn(new TestPlugin("second", register: r => r.AddPanel<PanelB, System.Windows.Controls.UserControl>("shared-panel", "Key.B")));
+
+            Assert.That(first.Panels.Select(x => x.ViewModelType), Is.EqualTo(new[] { typeof(PanelA) }));
+            Assert.That(second.Status, Is.EqualTo(PluginStatus.Failed));
+            Assert.That(second.Message, Does.Contain("shared-panel"));
+            Assert.That(services, Has.Count.EqualTo(countAfterFirst), "PanelB and its registration are rolled back");
+        }
+
+        [Test]
+        public void A_shortcut_wpf_cant_bind_fails_the_plugin()
+        {
+            var services = CoreServices();
+            var loader = Loader(services);
+
+            var record = loader.RegisterBuiltIn(new TestPlugin("bad-key", register: r => r.AddMenuItem<DescribedCommand>(MainMenu.Reports, "MenuBar.Reports.Bad", shortcut: "Ctrl+Nonsense")));
+
+            Assert.That(record.Status, Is.EqualTo(PluginStatus.Failed));
+            Assert.That(record.Message, Does.Contain("Ctrl+Nonsense"));
+        }
+
+        [Test]
+        public void A_shortcut_core_or_an_earlier_plugin_has_loads_with_a_warning()
+        {
+            var services = CoreServices();
+            var loader = Loader(services);
+
+            var first = loader.RegisterBuiltIn(new TestPlugin("first", register: r => r.AddMenuItem<DescribedCommand>(MainMenu.Reports, "MenuBar.First", shortcut: "Ctrl+Shift+H")));
+            var second = loader.RegisterBuiltIn(new TestPlugin("second", register: r =>
+            {
+                r.AddMenuItem<DescribedCommand>(MainMenu.Reports, "MenuBar.Second", shortcut: "Ctrl+Shift+H");
+                r.AddMenuItem<DescribedCommand>(MainMenu.Reports, "MenuBar.Search", shortcut: "Ctrl+Shift+F");
+                r.AddMenuItem<DescribedCommand>(MainMenu.Reports, "MenuBar.Free", shortcut: "Ctrl+Shift+J");
+            }));
+
+            Assert.That(first.Warnings, Is.Empty);
+            Assert.That(second.Status, Is.EqualTo(PluginStatus.Loaded), "the items still work, without the keys");
+            Assert.That(second.Warnings, Has.Count.EqualTo(2));
+            Assert.That(second.Warnings[0], Does.Contain("MenuBar.Second").And.Contain("MenuBar.First"));
+            Assert.That(second.Warnings[1], Does.Contain("MenuBar.Search").And.Contain("AssetEditor uses itself"));
         }
 
         [Test]

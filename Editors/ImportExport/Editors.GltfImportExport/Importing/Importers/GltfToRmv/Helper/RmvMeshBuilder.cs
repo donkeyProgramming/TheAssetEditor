@@ -1,4 +1,5 @@
-﻿using System.Numerics;
+﻿using Shared.Core.Services;
+using System.Numerics;
 using System.IO;
 using System.Text;
 using Editors.GltfImportExport.Common;
@@ -43,7 +44,7 @@ public class RmvMeshBuilder
         AnimationFile? animSkeletonFile,
         string skeletonName,
         float scaleFactor = 1,
-        IProgress<ImportProgress>? progress = null)
+        IProgress<TaskProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(modelRoot);
 
@@ -201,7 +202,7 @@ public class RmvMeshBuilder
         GltfSourceForwardDirection sourceForwardDirection,
         int sourceIndex,
         int sourceCount,
-        IProgress<ImportProgress>? progress)
+        IProgress<TaskProgress>? progress)
     {
         var vertexBufferColumns = source.Primitive.GetVertexColumns();
         if (vertexBufferColumns.Positions == null || !vertexBufferColumns.Positions.Any())
@@ -237,7 +238,7 @@ public class RmvMeshBuilder
         }
 
         var status = string.Format("Converting meshes {0:N0}/{1:N0}...", sourceIndex + 1, sourceCount);
-        progress?.Report(new ImportProgress(
+        progress?.Report(new TaskProgress(
             status,
             string.Format("Mesh \"{0}\" · analysing triangles and parts",
                 source.ModelName)));
@@ -286,7 +287,7 @@ public class RmvMeshBuilder
                     useSourceTangents: !rebuildTangents);
                 rmv2Mesh.VertexList[outputVertexIndex] = converted.Vertex;
                 completedVertices++;
-                if (ImportProgress.IsReportStep(completedVertices, totalOutputVertices))
+                if (TaskProgress.IsReportStep(completedVertices, totalOutputVertices))
                     ReportVertexProgress();
                 if (converted.DiscardedWeight > 0)
                 {
@@ -299,7 +300,7 @@ public class RmvMeshBuilder
                 }
             }
 
-            progress?.Report(new ImportProgress(
+            progress?.Report(new TaskProgress(
                 status,
                 string.Format("Mesh \"{0}\" · computing normals, tangents and parts",
                     source.ModelName)));
@@ -326,7 +327,7 @@ public class RmvMeshBuilder
             positionsCount > MaxVerticesPerSegment);
 
         void ReportVertexProgress() => progress?.Report(
-            new ImportProgress(
+            new TaskProgress(
                 status,
                 string.Format("Mesh \"{0}\" · vertex {1:N0}/{2:N0}",
                     source.ModelName,

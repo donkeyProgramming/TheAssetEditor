@@ -476,5 +476,22 @@
                 </StackPanel>
             </Grid>
         </TabItem>
+
+        <!-- Each plugin's own page, from IPluginRegistrar.AddSettings<TSettings, TView>. The page edits a copy, which Save applies -->
+        <TabItem Header="{loc:Loc SettingsWindow.PluginSettings}" Visibility="{Binding HasPluginSettingsPages, Converter={StaticResource BoolToCollapsedConverter}}">
+            <Grid Margin="5,10,5,5">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="180"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <ListBox Grid.Column="0" ItemsSource="{Binding PluginSettingsPages}" SelectedItem="{Binding SelectedPluginSettingsPage}"
+                         DisplayMemberPath="Name" Margin="0, 0, 5, 0"/>
+
+                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ContentControl Content="{Binding SelectedPluginSettingsPage.View}" Margin="5, 0, 0, 0"/>
+                </ScrollViewer>
+            </Grid>
+        </TabItem>
     </TabControl>
 </UserControl>

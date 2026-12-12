@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Windows.Data;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
@@ -9,7 +10,7 @@ using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ValueConverters
 {
-    [ValueConversion(typeof(TreeNode), typeof(BitmapImage))]
+    [ValueConversion(typeof(TreeNode), typeof(ImageSource))]
     public class PackFileToImageValueConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)
@@ -25,7 +26,9 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ValueConverters
                     if (IsIgnoredInSystemFolderContainer(node))
                         return IconLibrary.IgnoredFileIcon;
 
-                    return IconLibrary.FileIcon;
+                    // An icon a plugin registered for the file's extension
+                    var pluginIcon = TreeNodeHelper.GetRootNode(node)?.FileIcons?.Find(node.Name);
+                    return pluginIcon ?? IconLibrary.FileIcon;
                 }
             }
 

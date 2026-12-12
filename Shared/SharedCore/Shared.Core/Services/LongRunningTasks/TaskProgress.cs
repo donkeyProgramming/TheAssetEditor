@@ -1,9 +1,10 @@
-namespace Editors.Shared.Core.ImportExport
+namespace Shared.Core.Services
 {
     /// <summary>
-    /// One progress report from an importer. Total &lt;= 0 means the step has no known length.
+    /// One progress report from long work: an importer, or a job run through <see cref="ILongRunningTaskRunner"/>.
+    /// Total &lt;= 0 means the step has no known length.
     /// </summary>
-    public sealed record ImportProgress(
+    public sealed record TaskProgress(
         string Status,
         string? Detail = null,
         long Completed = 0,

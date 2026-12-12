@@ -1,3 +1,4 @@
+using Shared.Core.Services;
 using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Editors.TextureImportExport.Importing.Importers.PngToDds;
@@ -60,7 +61,7 @@ namespace Editors.TextureImportExport.Importing.Presentation.PngToDds
             return TextureType.BaseColour;
         }
 
-        public ImportResult Execute(PackFile importSource, string outputPath, IPackFileContainer packFileContainer, Game game, IProgress<ImportProgress>? progress, CancellationToken cancellationToken)
+        public ImportResult Execute(PackFile importSource, string outputPath, IPackFileContainer packFileContainer, Game game, IProgress<TaskProgress>? progress, CancellationToken cancellationToken)
         {
             try
             {

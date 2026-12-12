@@ -18,7 +18,7 @@
   "AnimationReTarget.Batch.Browse": "浏览",
   "AnimationReTarget.Batch.OverwriteExisting": "覆盖已存在的文件",
   "AnimationReTarget.Batch.Start": "批量动画重定向...",
-  "AnimationReTarget.Batch.Cancel": "取消",
+  "AnimationReTarget.Batch.Progress": "正在重定向",
   "AnimationReTarget.Batch.SelectAnimations": "选择要批量重定向的动画",
   "AnimationReTarget.Batch.Error.SkeletonsRequired": "请先选择源骨架和目标骨架。",
   "AnimationReTarget.Batch.Error.InvalidSpeed": "动画速度倍率必须大于 0。",

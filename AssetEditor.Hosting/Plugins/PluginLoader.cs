@@ -27,6 +27,7 @@ namespace AssetEditor.Hosting.Plugins
 
         readonly List<PluginRecord> _records = [];
         readonly List<EditorInfo> _editors = [];
+        readonly List<PanelRegistration> _panels = [];
 
         /// <param name="services">Holds the registrations of core and the program, and nothing of any plugin's yet.</param>
         /// <param name="assetEditorVersion">The running version, which built-in plugins have and folder plugins are
@@ -93,7 +94,12 @@ namespace AssetEditor.Hosting.Plugins
         /// <param name="disabled">Ids turned off in Settings > Plugins. Their code isn't loaded.</param>
         /// <param name="source"><see cref="PluginSource.BuiltIn"/> for the plugins in AssetEditor's own Plugins folder,
         /// which have its version, and which the user's plugins may depend on.</param>
-        public void RegisterFolderPlugins(IReadOnlyList<PluginCandidate> candidates, IReadOnlySet<string> disabled, PluginSource source = PluginSource.Folder)
+        /// <param name="revokedReason">Why a plugin was withdrawn from the online list, or null if it wasn't. A withdrawn
+        /// plugin's code isn't loaded.</param>
+        /// <param name="notLoadedReason">Set when AssetEditor was started without these plugins: none of them is loaded,
+        /// and each says this.</param>
+        public void RegisterFolderPlugins(IReadOnlyList<PluginCandidate> candidates, IReadOnlySet<string> disabled, PluginSource source = PluginSource.Folder,
+            Func<PluginCandidate, string?>? revokedReason = null, string? notLoadedReason = null)
         {
             PluginRecord FolderRecord(PluginCandidate candidate) => CreateFolderRecord(candidate, source);
 
@@ -140,6 +146,10 @@ namespace AssetEditor.Hosting.Plugins
                 }
 
                 var manifest = candidate.Manifest!;
+                if (revokedReason?.Invoke(candidate) is { } reason)
+                    return results[candidate] = Add(FolderRecord(candidate) with { Status = PluginStatus.Revoked, Message = $"Withdrawn from the plugin list, so it isn't loaded: {reason}" });
+                if (notLoadedReason != null)
+                    return results[candidate] = Add(FolderRecord(candidate) with { Status = PluginStatus.Disabled, Message = notLoadedReason });
                 if (disabled.Contains(manifest.Id))
                     return results[candidate] = Add(FolderRecord(candidate) with { Status = PluginStatus.Disabled, Message = "Turned off in Settings > Plugins" });
 
@@ -159,6 +169,8 @@ namespace AssetEditor.Hosting.Plugins
 
                         if (dependency.Status == PluginStatus.Disabled)
                             return results[candidate] = Add(FolderRecord(candidate) with { Status = PluginStatus.Disabled, Message = $"It needs the plugin '{dependency.Name}', which is turned off" });
+                        if (dependency.Status == PluginStatus.Revoked)
+                            return results[candidate] = Add(FolderRecord(candidate) with { Status = PluginStatus.Disabled, Message = $"It needs the plugin '{dependency.Name}', which was withdrawn from the plugin list" });
                         if (dependency.Status == PluginStatus.Failed)
                             return results[candidate] = Fail(FolderRecord(candidate), $"It needs the plugin '{dependency.Name}', which failed to load");
                     }
@@ -211,7 +223,7 @@ namespace AssetEditor.Hosting.Plugins
             {
                 plugin.ConfigureServices(_services);
 
-                var registrar = new PluginRegistrar(_services, record.Id);
+                var registrar = new PluginRegistrar(_services, record.Id, plugin.GetType().Assembly.GetName().Name);
                 plugin.Register(registrar);
 
                 foreach (var editor in registrar.Editors)
@@ -220,21 +232,38 @@ namespace AssetEditor.Hosting.Plugins
                         throw new InvalidOperationException($"The editor id '{editor.Id.Value}' is already used by another editor");
                 }
 
+                var takenPanel = registrar.Panels.FirstOrDefault(x => _panels.Any(p => p.Id == x.Id));
+                if (takenPanel != null)
+                    throw new InvalidOperationException($"The panel id '{takenPanel.Id}' is already used by another panel");
+
                 _services.AddSingleton(new LanguageResources(record.Id, plugin.GetType().Assembly));
 
-                var warnings = record.Warnings.Concat(CoreServiceWarnings(snapshot)).ToList();
+                var warnings = record.Warnings.Concat(CoreServiceWarnings(snapshot)).Concat(ShortcutWarnings(registrar.MenuItems)).ToList();
                 foreach (var warning in warnings)
                     _logger.Here().Warning($"Plugin '{record.Id}': {warning}");
 
                 _editors.AddRange(registrar.Editors);
+                _panels.AddRange(registrar.Panels);
                 _logger.Here().Information($"Plugin '{record.Id}' {record.Version} ({record.Source}) registered");
-                return Add(record with { Status = PluginStatus.Loaded, Warnings = warnings, Editors = [.. registrar.Editors], MenuItems = [.. registrar.MenuItems] });
+                return Add(record with { Status = PluginStatus.Loaded, Warnings = warnings, Editors = [.. registrar.Editors], MenuItems = [.. registrar.MenuItems], HasSettingsPage = registrar.SettingsPage != null, Assembly = plugin.GetType().Assembly, Panels = [.. registrar.Panels] });
             }
             catch (Exception e)
             {
                 Restore(snapshot);
                 return Fail(record, e.Message, e);
             }
+        }
+
+        // The plugin's menu items that don't get the shortcut they asked for, because core or an item registered before
+        // has it. MainMenuRegistry makes the same choice over all the items.
+        IEnumerable<string> ShortcutWarnings(IReadOnlyList<MainMenuItemRegistration> items)
+        {
+            if (items.All(x => x.Shortcut == null))
+                return [];
+
+            var earlier = _records.Where(x => x.Status == PluginStatus.Loaded).SelectMany(x => x.MenuItems);
+            var resolved = MainMenuShortcuts.Resolve(earlier.Concat(items));
+            return items.Select(x => resolved.TryGetValue(x, out var reason) ? reason : null).OfType<string>();
         }
 
         void Restore(ServiceDescriptor[] snapshot)
@@ -288,7 +317,7 @@ namespace AssetEditor.Hosting.Plugins
             {
                 Description = NullIfBlank(manifest?.Description),
                 Author = NullIfBlank(manifest?.Author),
-                HelpPage = ResolveHelpPage(manifest?.HelpPage, candidate.Folder),
+                HelpPage = ResolveHelpPage(manifest?.HelpPage, candidate.Folder, source == PluginSource.BuiltIn ? AppContext.BaseDirectory : null),
                 DependsOn = manifest?.DependsOn ?? [],
             };
         }
@@ -308,20 +337,32 @@ namespace AssetEditor.Hosting.Plugins
                 Description = Get(PluginMetadataKeys.Description),
                 Author = Get(PluginMetadataKeys.Author),
                 // Relative to the plugin's own folder, as in plugin.json. One inside the single-file exe has no Location.
-                HelpPage = ResolveHelpPage(Get(PluginMetadataKeys.HelpPage), string.IsNullOrEmpty(assembly.Location) ? AppContext.BaseDirectory : System.IO.Path.GetDirectoryName(assembly.Location)!),
+                HelpPage = ResolveHelpPage(Get(PluginMetadataKeys.HelpPage), string.IsNullOrEmpty(assembly.Location) ? AppContext.BaseDirectory : System.IO.Path.GetDirectoryName(assembly.Location)!, AppContext.BaseDirectory),
             };
         }
 
-        /// <summary>A web address stays as it is; anything else is a path relative to <paramref name="folder"/>.</summary>
-        public static string? ResolveHelpPage(string? helpPage, string folder)
+        // Settings > Plugins opens the help page with the shell, which would run a program, so only documents get through
+        static readonly string[] s_helpPageExtensions = [".html", ".htm", ".md", ".txt", ".pdf"];
+
+        /// <summary>A web address stays as it is; anything else is a path relative to <paramref name="folder"/>, which
+        /// must be a document in <paramref name="allowedRoot"/>. Null if it's neither.</summary>
+        /// <param name="allowedRoot">Where the page may be: the plugin's own folder, unless it's built in, when it's
+        /// AssetEditor's folder, whose docs the built-in plugins point at.</param>
+        public static string? ResolveHelpPage(string? helpPage, string folder, string? allowedRoot = null)
         {
             if (string.IsNullOrWhiteSpace(helpPage))
                 return null;
-            if (Uri.TryCreate(helpPage, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
-                return helpPage;
+            if (Uri.TryCreate(helpPage, UriKind.Absolute, out var uri) && uri.IsFile == false)
+                return uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps ? helpPage : null;
             try
             {
-                return System.IO.Path.GetFullPath(System.IO.Path.Combine(folder, helpPage));
+                var path = System.IO.Path.GetFullPath(System.IO.Path.Combine(folder, helpPage));
+                var root = System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(allowedRoot ?? folder)) + System.IO.Path.DirectorySeparatorChar;
+                if (path.StartsWith(root, StringComparison.OrdinalIgnoreCase) == false)
+                    return null;
+                if (s_helpPageExtensions.Contains(System.IO.Path.GetExtension(path), StringComparer.OrdinalIgnoreCase) == false)
+                    return null;
+                return path;
             }
             catch (Exception)
             {
@@ -345,6 +386,8 @@ namespace AssetEditor.Hosting.Plugins
             _records.Add(record);
             if (record.Status == PluginStatus.Disabled)
                 _logger.Here().Information($"Plugin '{record.Id}' not loaded: {record.Message}");
+            else if (record.Status == PluginStatus.Revoked)
+                _logger.Here().Warning($"Plugin '{record.Id}' {record.Version} not loaded: {record.Message}");
             return record;
         }
 

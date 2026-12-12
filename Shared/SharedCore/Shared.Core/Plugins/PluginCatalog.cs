@@ -19,6 +19,9 @@ namespace Shared.Core.Plugins
         /// <summary>Loading or registering it threw, or it conflicts with another plugin. Anything it had registered was
         /// rolled back.</summary>
         Failed,
+        /// <summary>The user installed it, and the online plugin list's maintainers withdrew it, or this version of it,
+        /// for example because it's malicious. Its code wasn't loaded.</summary>
+        Revoked,
     }
 
     /// <summary>One plugin the host found, whether or not it loaded.</summary>
@@ -56,6 +59,12 @@ namespace Shared.Core.Plugins
         public IReadOnlyList<EditorInfo> Editors { get; init; } = [];
         /// <summary>The menu bar items it registered. Empty unless it loaded.</summary>
         public IReadOnlyList<MainMenuItemRegistration> MenuItems { get; init; } = [];
+        /// <summary>Whether it added a page to Settings > Plugin settings. False unless it loaded.</summary>
+        public bool HasSettingsPage { get; init; }
+        /// <summary>The assembly of its plugin class. Null unless it loaded.</summary>
+        public System.Reflection.Assembly? Assembly { get; init; }
+        /// <summary>The side panels it registered. Empty unless it loaded.</summary>
+        public IReadOnlyList<PanelRegistration> Panels { get; init; } = [];
     }
 
     /// <summary>Every plugin the host found at startup, in load order, and what became of it. The host registers it as a

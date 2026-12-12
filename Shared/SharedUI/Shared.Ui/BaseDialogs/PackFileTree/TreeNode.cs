@@ -16,6 +16,9 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
         public IPackFileContainer Owner { get; }
         public UnsavedChangesTracker UnsavedChanges { get; } = new();
 
+        /// <summary>The plugins' file icons, for the files under this root. Null in a tree without them.</summary>
+        public PackFileIconLookup? FileIcons { get; init; }
+
         [ObservableProperty] public partial bool IsMainEditabelPack { get; set; }
 
         public RootTreeNode(string name, IPackFileContainer owner) : 
@@ -45,6 +48,9 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
 
         public void NotifyUnsavedChangedChanged() => OnPropertyChanged(nameof(UnsavedChanged));
         public void NotifyNodeVisualChanged() => OnPropertyChanged(nameof(IconNode));
+
+        // A renamed file may have another extension, so another icon
+        partial void OnNameChanged(string value) => OnPropertyChanged(nameof(IconNode));
 
         public TreeNode(string name, NodeType type, TreeNode? parent)
         {

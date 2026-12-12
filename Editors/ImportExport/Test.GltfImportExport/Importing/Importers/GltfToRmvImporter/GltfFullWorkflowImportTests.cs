@@ -9,6 +9,7 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
+using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.RigidModel;
@@ -63,8 +64,8 @@ public class GltfFullWorkflowImportTests
         });
 
         var destination = PackFileServiceTestHelper.CreatePackFile("test");
-        var progressUpdates = new List<ImportProgress>();
-        ImportProgress? progressAtPackWrite = null;
+        var progressUpdates = new List<TaskProgress>();
+        TaskProgress? progressAtPackWrite = null;
         var importer = CreateImporter(
             destination,
             () => progressAtPackWrite = progressUpdates.LastOrDefault());
@@ -81,7 +82,7 @@ public class GltfFullWorkflowImportTests
             AnimationKeysPerSecond: 24,
             AutoDetectAnimationKeysPerSecond: true,
             AutoScaleHumanoid: true),
-            new InlineProgress<ImportProgress>(progressUpdates.Add));
+            new InlineProgress<TaskProgress>(progressUpdates.Add));
 
         Assert.That(
             result.Succeeded,
@@ -208,7 +209,7 @@ public class GltfFullWorkflowImportTests
             Assert.That(progressUpdates[0].Total, Is.Zero);
             Assert.That(
                 progressUpdates,
-                Has.Some.Matches<ImportProgress>(update =>
+                Has.Some.Matches<TaskProgress>(update =>
                     update.Status.StartsWith(
                         "Converting meshes",
                         StringComparison.Ordinal) &&
@@ -217,7 +218,7 @@ public class GltfFullWorkflowImportTests
                     !string.IsNullOrWhiteSpace(update.Detail)));
             Assert.That(
                 progressUpdates,
-                Has.Some.Matches<ImportProgress>(update =>
+                Has.Some.Matches<TaskProgress>(update =>
                     update.Status.StartsWith(
                         "Converting animation",
                         StringComparison.Ordinal) &&

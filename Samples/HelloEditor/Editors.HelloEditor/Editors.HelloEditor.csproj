@@ -13,6 +13,11 @@
     </PropertyGroup>
     <Import Project="..\..\..\Editors\Plugin.props" />
 
+    <!-- Built into the DLL, so the pack tree can load it with a pack:// URI (HelloPlugin's AddFileIcon) -->
+    <ItemGroup>
+        <Resource Include="Icons\hello.png" />
+    </ItemGroup>
+
     <ItemGroup>
         <ProjectReference Include="..\..\..\Shared\SharedCore\Shared.Core\Shared.Core.csproj" />
         <ProjectReference Include="..\..\..\Shared\SharedUI\Shared.Ui\Shared.Ui.csproj" />

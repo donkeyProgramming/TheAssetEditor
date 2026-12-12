@@ -12,9 +12,25 @@ namespace AssetEditor.Hosting.Plugins
 
     /// <summary>A plugin in the online list.</summary>
     /// <param name="Repo">Its author's repository, where its source and help are.</param>
-    /// <param name="Releases">Newest version first. There's always at least one.</param>
-    public sealed record ListedPlugin(string Id, string Name, string Author, string Description, Uri Repo, IReadOnlyList<ListedRelease> Releases)
+    /// <param name="Releases">Newest version first. There's always at least one, unless the plugin is
+    /// <see cref="Revoked"/>.</param>
+    /// <param name="Revoked">Why the list's maintainers withdrew the whole plugin; null if they didn't. AssetEditor
+    /// doesn't offer it, and doesn't load a copy the user installed.</param>
+    /// <param name="RevokedVersions">Versions that were withdrawn, and why. They're not in <see cref="Releases"/>.</param>
+    public sealed record ListedPlugin(string Id, string Name, string Author, string Description, Uri Repo, IReadOnlyList<ListedRelease> Releases,
+        string? Revoked = null, IReadOnlyDictionary<Version, string>? RevokedVersions = null)
     {
+        public IReadOnlyDictionary<Version, string> RevokedVersions { get; init; } = RevokedVersions ?? new Dictionary<Version, string>();
+
+        /// <summary>Why this version of the plugin was withdrawn, whole or just this version; null if it wasn't. A
+        /// version that can't be read only counts if the whole plugin was withdrawn.</summary>
+        public string? RevokedReason(string? version)
+        {
+            if (Revoked != null)
+                return Revoked;
+            return PluginList.ParseVersion(version) is { } parsed && RevokedVersions.TryGetValue(parsed, out var reason) ? reason : null;
+        }
+
         /// <summary>The release to offer to this AssetEditor: the newest built for it, otherwise the newest built for an
         /// older one. Never one built for a newer AssetEditor, so null if those are all there are.</summary>
         public ListedRelease? ChooseRelease(Version assetEditorVersion) =>
@@ -27,11 +43,13 @@ namespace AssetEditor.Hosting.Plugins
     {
         const int SchemaVersion = 1;
         const long MaxZipBytes = 200 * 1024 * 1024;
+        const int MaxReasonLength = 500;
 
         static readonly JsonSerializerOptions s_options = new(JsonSerializerDefaults.Web);
 
         sealed record Document(int SchemaVersion, List<JsonElement>? Plugins);
-        sealed record PluginJson(string? Id, string? Name, string? Author, string? Description, string? Repo, List<ReleaseJson>? Releases);
+        sealed record PluginJson(string? Id, string? Name, string? Author, string? Description, string? Repo, List<ReleaseJson>? Releases,
+        string? Revoked, Dictionary<string, string>? RevokedVersions);
         sealed record ReleaseJson(string? Version, string? AssetEditorVersion, List<string>? DependsOn, string? Published, string? DownloadUrl, long Size, string? Sha256);
 
         /// <summary>Plugins and releases with something missing or unusable are left out, so one bad entry doesn't hide the
@@ -76,12 +94,24 @@ namespace AssetEditor.Hosting.Plugins
             if (plugin?.Id == null || PluginInstaller.IsValidId(plugin.Id) == false || string.IsNullOrWhiteSpace(plugin.Name) || ReadUrl(plugin.Repo) is not { } repo)
                 return null;
 
-            var releases = (plugin.Releases ?? [])
+            // The list leaves withdrawn versions out of the releases anyway
+            var revokedVersions = new Dictionary<Version, string>();
+            foreach (var (text, reason) in plugin.RevokedVersions ?? [])
+            {
+                if (ParseVersion(text) is { } version)
+                    revokedVersions[version] = ReadReason(reason);
+            }
+            var revoked = plugin.Revoked == null ? null : ReadReason(plugin.Revoked);
+
+            var releases = revoked != null ? [] : (plugin.Releases ?? [])
                 .Select(ReadRelease)
                 .OfType<ListedRelease>()
+                .Where(x => revokedVersions.ContainsKey(x.Version) == false)
                 .OrderByDescending(x => x.Version)
                 .ToList();
-            return releases.Count == 0 ? null : new ListedPlugin(plugin.Id, plugin.Name, plugin.Author ?? "", plugin.Description ?? "", repo, releases);
+            if (releases.Count == 0 && revoked == null && revokedVersions.Count == 0)
+                return null;
+            return new ListedPlugin(plugin.Id, plugin.Name, plugin.Author ?? "", plugin.Description ?? "", repo, releases, revoked, revokedVersions);
         }
 
         static ListedRelease? ReadRelease(ReleaseJson? release)
@@ -91,6 +121,15 @@ namespace AssetEditor.Hosting.Plugins
             if (ReadUrl(release.DownloadUrl) is not { } url || release.Size is <= 0 or > MaxZipBytes || release.Sha256 is not { Length: 64 })
                 return null;
             return new ListedRelease(version, assetEditorVersion, release.DependsOn ?? [], release.Published ?? "", url, release.Size, release.Sha256);
+        }
+
+        // Shown to the user, so it's kept short. One that's blank still withdraws the plugin.
+        static string ReadReason(string? reason)
+        {
+            var text = string.Join(' ', (reason ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+            if (text.Length == 0)
+                return "No reason was given.";
+            return text.Length <= MaxReasonLength ? text : text[..MaxReasonLength] + "…";
         }
 
         // Only https, since the repo's address is opened in the browser and the zip's is downloaded

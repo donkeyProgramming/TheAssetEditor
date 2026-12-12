@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Plugin Developer Guide</title>
+    <link rel="stylesheet" href="DocumentationShared.css">
+    <script src="DocumentationShared.js" defer></script>
+</head>
+<body>
+<!-- When you add something plugins can use (a registrar call, an interface, a service), mark it "New in 0.NN" where
+     it's described, with the first AE release that has it. See "Which AE this describes". -->
+<h1>Plugin Developer Guide</h1>
+<p>This guide is for developers, people or coding agents, who are adding an editor or tool to AssetEditor (AE). It
+assumes you know C# and WPF, but not how AE works inside. Plugins are built against AE's source: either in a clone of
+<a href="https://github.com/donkeyProgramming/TheAssetEditor">AE's repo</a>, or in a repo of their own that has AE's as a submodule. There's no SDK or NuGet package.</p>
+<h2 id="which-ae-this-describes">Which AE this describes</h2>
+<p>This guide describes AE's master branch, which can be ahead of the latest release. Your plugin is built against the
+AE in its <code>TheAssetEditor</code> submodule, so it can only use what that version has.</p>
+<ul>
+<li>From 0.80, the first release with plugins, anything added for plugins after a release is marked <strong>New in
+  0.NN</strong> where it's described. If your submodule is older than that, move it first: in your repo, run
+  <strong>Actions &gt; Update AssetEditor</strong>.</li>
+<li>Everything without a marker is in 0.80.</li>
+</ul>
+<h2 id="what-a-plugin-is">What a plugin is</h2>
+<p>A plugin is a .NET assembly that contains one plugin class. That class registers everything the plugin adds to AE:
+editors, file types and their icons, menu items and shortcuts, side panels, pack-tree tooltips and new-file templates,
+settings and their page, strings, 3D components and work to do at startup. The host's code doesn't mention your
+plugin, so you add an editor without editing the host's code, its language files or Shared.Core.</p>
+<p>AE ships its own editors as plugins. Each one is built into its own folder under <code>Plugins\</code> beside the exe, and AE
+loads it from there at startup. Settings &gt; Plugins lists every plugin, with its version and status, and lets the
+user turn plugins off.</p>
+<p>There are two kinds of plugin:</p>
+<ul>
+<li><strong>Built-in plugins</strong> live in AE's repo, under <code>Editors/</code>, and ship with every release. Most new editors should be
+  built-in plugins: open a pull request for yours.</li>
+<li><strong>Folder plugins</strong> are built the same way, but AE doesn't ship them. Their authors publish them from their own repos,
+  and users install them in Settings &gt; Plugins &gt; Browse. Use this for something too niche to merge, or that you want to
+  release on your own schedule.</li>
+</ul>
+<h2 id="quick-start-a-plugin-in-your-own-repo">Quick start: a plugin in your own repo</h2>
+<p>Make a repo from the <a href="https://github.com/TheAssetEditorGroup/TheAssetEditor-PluginTemplate">plugin template</a>, which is the
+HelloEditor sample with AE as a submodule. Its README covers setting it up, trying it, making it yours, publishing a
+release, getting it listed, and moving it to a new AE. The rest of this guide applies to it too, except that paths such as
+<code>Editors/Plugin.props</code> are in the <code>TheAssetEditor</code> submodule. Before you get it listed, read
+<a href="#what-a-listed-plugin-must-not-do">What a listed plugin must not do</a>.</p>
+<h2 id="quick-start-a-plugin-in-aes-repo">Quick start: a plugin in AE's repo</h2>
+<ol>
+<li>Copy <code>Samples/HelloEditor</code> to <code>Editors/&lt;Name&gt;/</code> and rename it: the folders, the projects (<code>Editors.&lt;Name&gt;</code> and
+    <code>Test.&lt;Name&gt;</code>), the namespaces, the plugin class and <code>PluginId</code>. The sample registers a text editor for <code>.hello</code>
+    files, a 3D editor, a menu item, settings and a startup task. Delete the parts you don't need.</li>
+<li>Add both projects to <code>AssetEditor.sln</code> (<code>dotnet sln add</code>).</li>
+<li>
+<p>To make it a built-in plugin, add a line at the end of the <code>PluginReference</code> list in <code>AssetEditor/AssetEditor.csproj</code>:</p>
+<pre><code class="language-xml">&lt;PluginReference Include="..\Editors\&lt;Name&gt;\Editors.&lt;Name&gt;\Editors.&lt;Name&gt;.csproj" /&gt;
+</code></pre>
+<p>To keep it as a folder plugin for now, skip this step and start AE with the <code>AssetEditor (dev plugins)</code> launch
+profile instead (see <a href="#folder-plugins">Folder plugins</a>).</p>
+</li>
+<li>Build and start AE. Your editor is in the Tools menu, and in Settings &gt; Plugins.</li>
+<li>Run the tests: your own test project, and <code>Testing/E2EVerification</code>, which checks every built-in plugin.</li>
+</ol>
+<p>These existing plugins are good examples:</p>
+<table>
+<thead>
+<tr>
+<th>Plugin class</th>
+<th>Shows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Editors/CscEditor/Editors.CscEditor/CscEditorPlugin.cs</code></td>
+<td>A file editor with its own 3D components</td>
+</tr>
+<tr>
+<td><code>Editors/SkeletonEditor/Editor.VisualSkeletonEditor/SkeletonEditorPlugin.cs</code></td>
+<td>A 3D editor on <code>EditorHostBase</code>, folder rules, dev configs</td>
+</tr>
+<tr>
+<td><code>Editors/Kitbashing/KitbasherEditor/KitbasherPlugin.cs</code></td>
+<td>Settings with a migration, extra windows, many services</td>
+</tr>
+<tr>
+<td><code>Editors/Reports/ReportsPlugin.cs</code></td>
+<td>Menu items only, plus a pack-tree context-menu item</td>
+</tr>
+<tr>
+<td><code>Editors/Ipc/IpcEditor/IpcPlugin.cs</code></td>
+<td>A startup task and no editor</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-project">The project</h2>
+<p>A plugin's csproj targets <code>net10.0-windows</code> with <code>UseWPF</code>, sets <code>PluginId</code>, and imports <code>Editors/Plugin.props</code>:</p>
+<pre><code class="language-xml">&lt;PropertyGroup&gt;
+    &lt;TargetFramework&gt;net10.0-windows&lt;/TargetFramework&gt;
+    &lt;UseWPF&gt;true&lt;/UseWPF&gt;
+    &lt;PluginId&gt;hello&lt;/PluginId&gt;                   &lt;!-- required, and the same as PluginInfo.Id --&gt;
+    &lt;PluginName&gt;Hello Editor&lt;/PluginName&gt;        &lt;!-- optional; defaults to the assembly name --&gt;
+    &lt;Version&gt;1.0.0&lt;/Version&gt;                     &lt;!-- optional; the plugin's own version, 1.0.0 by default --&gt;
+    &lt;PluginDescription&gt;Says hello.&lt;/PluginDescription&gt;  &lt;!-- what it's for, in English --&gt;
+    &lt;PluginAuthor&gt;Your name&lt;/PluginAuthor&gt;       &lt;!-- optional --&gt;
+    &lt;PluginHelpPage&gt;https://example.com/hello&lt;/PluginHelpPage&gt;  &lt;!-- optional; a web address, or a path relative to the plugin's folder --&gt;
+&lt;/PropertyGroup&gt;
+&lt;Import Project=&quot;..\..\..\Editors\Plugin.props&quot; /&gt;
+</code></pre>
+<p>Settings &gt; Plugins shows the description, author and help page beside the list when the user selects the plugin,
+along with where to find what it adds, which AE works out from what it registers. Every built-in plugin needs a
+description. A built-in plugin's help page is its page in AE's own help, <code>..\..\docs\Documentation\&lt;Page&gt;.html</code>,
+because the plugin's folder is <code>Plugins\&lt;PluginId&gt;\</code> beside the exe.</p>
+<p>Reference the core projects you use: <code>Shared.Core</code>, <code>Shared.Ui</code>, <code>Shared.GameFormats</code>, <code>Shared.EmbeddedResources</code>,
+<code>GameWorld.Core</code>, and <code>Editors.Shared.Core</code> for a 3D editor or the shared editor services.</p>
+<p>Naming rules:
+- Name the project <code>Editors.&lt;Name&gt;</code> and don't set a different <code>AssemblyName</code>. AE finds built-in plugins by project
+  file name, and two plugins can't load assemblies with the same name.
+- Name the test project <code>Test.&lt;Name&gt;</code>. <code>Directory.Build.props</code> embeds the <code>Language_*.json</code> files of every project
+  except the host and those named <code>Test.*</code>.</p>
+<h2 id="the-plugin-class">The plugin class</h2>
+<pre><code class="language-csharp">[assembly: AssetEditorPlugin(typeof(Editors.Hello.HelloPlugin))]
+
+namespace Editors.Hello
+{
+    public class HelloPlugin : AssetEditorPlugin
+    {
+        public static readonly EditorId HelloEditor = new(&quot;Hello_Editor&quot;);
+
+        public override PluginInfo Info =&gt; new(&quot;hello&quot;, &quot;Hello Editor&quot;);
+
+        public override void ConfigureServices(IServiceCollection services)
+        {
+            services.AddScoped&lt;HelloDocument&gt;();
+        }
+
+        public override void Register(IPluginRegistrar registrar)
+        {
+            registrar.AddEditor&lt;HelloViewModel, HelloView&gt;(HelloEditor, &quot;Hello Editor&quot;)
+                .AddExtension(&quot;.hello&quot;, EditorPriority.Default)
+                .AddToToolsMenu(&quot;Hello&quot;);
+        }
+    }
+}
+</code></pre>
+<ul>
+<li>The <code>[assembly: AssetEditorPlugin(...)]</code> attribute names the plugin class. Without it AE ignores the assembly.</li>
+<li>The class needs a public parameterless constructor that does no work.</li>
+<li><code>PluginInfo(id, name)</code>: the id is a short kebab-case name such as <code>"csc-editor"</code>. It must be unique, and it must
+  never change, because the user's settings are stored under it. The name is in English.</li>
+<li><code>ConfigureServices</code> adds your services to AE's single service collection. <code>Register</code> adds editors, menu items,
+  settings and startup tasks. AE calls both before it builds the service provider, so neither can resolve a
+  service.</li>
+<li><code>AssetEditorPlugin</code> has three registration helpers:<ul>
+<li><code>RegisterAllAsInterface&lt;T&gt;(services, lifetime)</code> registers every concrete <code>T</code> in your assembly as <code>T</code>.</li>
+<li><code>RegisterAllAsOriginalType&lt;T&gt;(services, lifetime)</code> registers each one as its own type.</li>
+<li><code>RegisterWindow&lt;TWindow&gt;(services)</code> registers a window with a factory.</li>
+</ul>
+</li>
+<li>Registration can depend on conditions. <code>TwuiPlugin</code> adds its editor only when a debugger is attached.</li>
+</ul>
+<p><strong>Lifetimes.</strong> Every open editor tab is its own DI scope, so a scoped service exists once per tab, and a singleton
+once for the whole app. Don't register a service that core already registers, unless you mean to replace it for
+every editor. A plugin that does so still loads, but Settings &gt; Plugins shows a warning for it.</p>
+<h2 id="registering-editors">Registering editors</h2>
+<p><code>registrar.AddEditor&lt;TViewModel, TView&gt;(id, englishName)</code> registers an editor. It also registers <code>TViewModel</code> as
+scoped, unless something has already registered it. Chain these calls on the result:</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.AddExtension(ext, priority)</code></td>
+<td>Opens files with this extension. AE takes the extension as everything from the first <code>.</code> in the file's path, so <code>foo.anm.meta.xml</code> has <code>.anm.meta.xml</code>: register the whole multi-part extension. When several editors can open a file, the one with the highest priority is listed first (<code>EditorPriority.Low</code>, <code>Default</code> or <code>High</code>) and AE asks the user which to use.</td>
+</tr>
+<tr>
+<td><code>.ValidForFoldersContaining(text)</code></td>
+<td>Only opens files whose path contains <code>text</code> (lower case).</td>
+</tr>
+<tr>
+<td><code>.AddToToolsMenu(section)</code></td>
+<td>Lists the editor in the Tools menu, where it opens with no file. Use <code>ToolsMenuSection.Top</code>, <code>Audio</code>, <code>Animation</code> or <code>Misc</code>, or any other name for a new section. A new section goes after the standard ones and is titled by the language key <code>MenuBar.Tools.Section.&lt;name&gt;</code>.</td>
+</tr>
+<tr>
+<td><code>.AddGameComponent&lt;T&gt;()</code></td>
+<td>Adds a 3D component to this editor only. See <a href="#3d-editors">3D editors</a>.</td>
+</tr>
+</tbody>
+</table>
+<p>The view model implements <code>IEditorInterface</code> (<code>DisplayName</code> and <code>Close()</code>), plus any of these that apply, all in
+<code>Shared.Core.ToolCreation</code>:</p>
+<ul>
+<li><code>IFileEditor</code> (<code>CurrentFile</code>, <code>LoadFile</code>): AE calls <code>LoadFile</code> when the user opens a file. If the file is already
+  open, AE switches to that tab instead of opening it again. AE also closes the editor when the file is deleted or its
+  pack is closed, and opens the file again in a new editor when something else changes it. It asks first if there are
+  unsaved changes or the pack is being closed.</li>
+<li><code>IMultiFileEditor</code> (<code>OpenFiles</code>, <code>ReloadFile</code>): for an editor that opens files itself, has several open, or shows more
+  than its file, as Super View does. It closes with the pack of any of its files, after asking, and stays open when one
+  is deleted. AE calls <code>ReloadFile</code> when one changes. Publish the global <code>EditorFilesOpenedEvent</code> after opening files.</li>
+<li><code>ISaveableEditor</code> (<code>HasUnsavedChanges</code>): AE asks the user before closing a tab with unsaved changes. AE never saves
+  for the editor, so give it its own save button or command. Before the editor itself opens another file or starts a new
+  one, ask with <code>UnsavedChangesGuard.MayReplace(this)</code> (inject it): true when there is nothing to lose or the user agrees.</li>
+<li><code>IAcceptsImportedFile</code> (<code>CanImport</code>, <code>Import</code>): other code, such as IPC, can send a file into an open editor.</li>
+</ul>
+<p>WPF creates the view with its parameterless constructor, not through DI, and sets the view model as its
+<code>DataContext</code>. Each view model type can belong to only one editor, because AE finds the view from the view model
+type.</p>
+<p><strong>Editor ids.</strong> An <code>EditorId</code> wraps a string that must be unique across all plugins. Declare your ids as
+<code>public static readonly</code> fields on the plugin class, as the example does. The Tools menu and the "which editor?"
+dialog show the editor's name from the language key <code>MenuBar.Tools.&lt;id&gt;</code>; the English name you pass to <code>AddEditor</code>
+is used only when that key is missing.</p>
+<p><strong>Opening an editor from code.</strong> Create <code>OpenEditorCommand</code> through <code>IUiCommandFactory</code>. <code>Execute(id)</code> opens the
+editor with no file, and <code>Execute(file, preferredEditor)</code> opens a file in that editor without asking the user.</p>
+<p><code>EditorEnums</code> is obsolete and will be removed. Use the <code>EditorId</code> fields on the plugin classes instead.</p>
+<h3 id="3d-editors">3D editors</h3>
+<p>For an editor with a 3D view, derive the view model from <code>EditorHostBase</code> (in Editors.Shared.Core), take
+<code>IEditorHostParameters</code> in its constructor, and register <code>EditorHostView</code> as the view:</p>
+<pre><code class="language-csharp">registrar.AddEditor&lt;SkeletonEditorViewModel, EditorHostView&gt;(SkeletonEditor, &quot;Skeleton Tool&quot;)
+</code></pre>
+<p><code>EditorHostView</code> shows the 3D scene. Your own panel beside it is the type that your view model's
+<code>EditorViewModelType</code> property returns. Despite the property's name, that type is a view.</p>
+<p>Register your editor's 3D components with <code>.AddGameComponent&lt;T&gt;()</code>, never as <code>IGameComponent</code> in
+<code>ConfigureServices</code>: that would put the component into every 3D editor.</p>
+<h3 id="viewport-navigation-providers">Viewport navigation providers</h3>
+<p>A plugin can supply camera controls for an existing 3D editor. Implement <code>IViewportNavigationProvider</code> from
+<code>GameWorld.Core.Components.Navigation</code> and register it in the plugin's <code>ConfigureServices</code> method.</p>
+<pre><code class="language-csharp">services.AddScoped&lt;IViewportNavigationProvider, MyNavigationProvider&gt;();
+</code></pre>
+<p>Give the provider a stable, unique <code>Id</code>. Use <code>Supports(EditorId)</code> to identify the editors it supports and expose
+the current user setting through <code>IsEnabled</code>. AE reevaluates both checks while the viewport is open, so the
+setting can switch controls live. Keep the checks inexpensive and free of side effects.</p>
+<p><code>Create(ViewportNavigationContext)</code> returns a new <code>IViewportNavigation</code> for that viewport. Keep gesture and
+transition state in the strategy. AE calls <code>ApplyInitialCameraState</code> when the viewport opens with that strategy
+active. Live switches preserve the visible camera. Implement <code>RequestView</code>, <code>FrameBounds</code>, and <code>Reset</code> for
+the corresponding editor actions. <code>CancelTransition</code> stops pending motion without changing the camera, and
+<code>Dispose</code> releases the strategy's resources when it is detached.</p>
+<p><code>Update(in ViewportNavigationFrame)</code> runs before the model tools. Pointer coordinates and deltas are in WPF
+logical units. Use the modifier snapshot on a button or key transition when handling that event. Check
+<code>IsPointerAvailable</code> before using pointer input and clear gesture state when <code>InputGeneration</code> changes.
+Request capture through <code>context.TryCapturePointer</code> during <code>Update</code> on the initiating button press.
+<code>UntilRelease</code> keeps the gesture captured and <code>ContinuousWrap</code> also wraps the pointer for continuous motion.
+AE releases capture on button release, input interruption, or strategy detach.</p>
+<p>AE uses native navigation when no provider matches or when multiple enabled providers match the same editor.
+It logs the conflicting IDs once per viewport. AE logs exceptions from navigation callbacks, restores the
+camera, and excludes the faulting provider for the lifetime of that viewport. A newly opened viewport can
+try the provider again.</p>
+<h3 id="kitbash-interaction-providers">Kitbash interaction providers</h3>
+<p>A modeling plugin declares <code>&lt;PluginDependsOn&gt;kitbash&lt;/PluginDependsOn&gt;</code> in its project and uses the
+<code>Editors.KitbasherEditor.Interactions</code> namespace from <code>Editors.KitbasherEditor</code>. Register the provider in
+<code>ConfigureServices</code> with <code>services.AddKitbashInteractionProvider&lt;MyProvider&gt;()</code>. The overload taking a
+diagnostic ID and <code>Func&lt;IServiceProvider, IKitbashInteractionProvider&gt;</code> calls the factory inside the host's
+exception boundary and passes the viewport's service scope. Give each provider a stable, unique <code>Id</code> and
+return the current modeling setting from <code>IsEnabled</code>. AE calls <code>Create</code> for each Kitbash viewport, so store
+gesture state in the returned interaction. Call context methods on the viewport's UI thread.
+The input types shared with navigation (including <code>MouseButton</code>, <code>ViewportModifiers</code> and
+<code>ViewportPointerCaptureMode</code>) are in <code>GameWorld.Core.WpfWindow.Input</code>. Rebuild plugins against this host.</p>
+<p>Keyboard events run in WPF preview routing when the 3D control itself holds keyboard focus. Return <code>true</code>
+on a key's initial down event to own the key until release. While the modeling provider is active, AE
+suppresses native window-level <code>Q</code>, <code>W</code>, <code>E</code>, and <code>R</code> tool hotkeys throughout the tab. Text controls and
+editable combo boxes keep their own WPF input. Use the event's logical position and modifier snapshot,
+including modifiers already held when the viewport acquired focus. <code>Text</code> reports a WPF text commit.
+During a model pointer lease, <code>Ctrl+V</code> reads Unicode clipboard text once and delivers a <code>Paste</code> event.
+An unclaimed <code>Ctrl+Z</code> tries the tab's undo history. Kitbash has no native Redo button or global redo shortcut.
+With an interaction plugin active and keyboard focus on the 3D viewport, <code>Ctrl+Shift+Z</code> tries Kitbash redo
+when the plugin leaves the key unclaimed. Plugins can also call <code>context.TryRedo()</code> directly.</p>
+<p>Call <code>context.FocusViewport()</code> after a toolbar action or after a dropdown closes to return keyboard focus
+to the active Kitbash viewport. It returns whether keyboard focus was acquired. <code>Update</code> also supplies
+the latest <code>LogicalPosition</code> for passive hover while a toolbar or another control has focus. Use
+<code>IsPointerOverViewport</code> to show hover feedback such as a circle brush. <code>IsPointerAvailable</code> continues to
+indicate whether a modeling gesture can use the pointer.</p>
+<p>Use <code>context.TryAcquirePointer</code> to start a model gesture from either a hotkey or a button press. Pass
+<code>ContinuousWrap</code> for relative motion across viewport edges or <code>UntilRelease</code> for ordinary screen
+coordinates. For both modes, dispose the returned lease when the gesture finishes. An ongoing navigation
+drag owns the pointer until it finishes. The model lease blocks camera scrolling and presets and
+isolates the confirmation click, including its release. <code>TryBeginHandleDrag</code> offers a hit on an AE
+transform handle before native dragging starts. Return <code>false</code> to let AE use its normal drag.
+Use <code>context.SetNativeGizmoSuppressed(true)</code> while a tool such as circle selection is active. This hides
+native handles and pauses native gizmo updates and hit tests. <code>context.IsNativeGizmoSuppressed</code> reads
+the current state. The sidebar Move, Rotate and Scale commands restore native handles and send
+<code>OnInterrupted(KitbashInterruption.NativeToolSelected)</code>. Clear the plugin's circle mode in that callback.</p>
+<p>Use <code>GetSelection</code>, <code>GetSelectableMeshes</code> and <code>TryGetMeshPose</code> to read the selected meshes, posed
+world-space vertices and topology. <code>MeshEdge</code> uses sorted endpoint indices. Face indices are offsets
+into the triangle index buffer, in multiples of three. <code>TryPickSelection</code> produces a replacement draft
+for the current selection mode from a point, box, circle or lasso in logical coordinates. Set <code>XRay</code>
+to include occluded and back-facing geometry. A provider can merge that draft with the current selection
+before passing it to a selection session. Edge selection supports point and box gestures when the
+provider leaves those gestures unclaimed.</p>
+<p>Use <code>TryBeginSelection</code> or <code>TryBeginTransform</code> to start a single preview transaction. A selection draft
+replaces the full selection. A transform delta gives absolute translation, rotation and scale in world
+space around the request's starting pivot. <code>TryCommit</code> records one undo/redo entry if the result changed.
+<code>Cancel</code> or <code>Dispose</code> restores the baseline. <code>TrySetSelectionMode</code> records a mode change in the same
+history. If an interaction undo or redo fails, AE reports the error and keeps the entry for retry.
+Undoing across a legacy command clears the redo branch because that command cannot be replayed.
+When the host returns to native tools, any valid edge selection becomes the corresponding unique vertex
+selection on the same mesh.</p>
+<p>Use <code>BuildOverlay</code> to add world lines or logical screen lines, circles and text. It also runs for passive
+hover. In edge mode, AE draws the editing mesh's base edges and highlights the selected and active edges.
+Calling <code>HighlightSelectionThroughGeometry</code> places the highlights, and the base edges in edge mode, on
+the through-geometry overlay.</p>
+<p><code>CreateViewportWidget</code> can return a new WPF control for the right side of the top tool row. The host
+removes it on detach. Call <code>context.SetViewportStatus(string? text)</code> to show plain WPF text above the
+viewport, for example an expression being entered. This status does not receive clicks. Pass <code>null</code> or
+an empty string to collapse it. The host clears it when it interrupts a gesture or detaches the provider.</p>
+<p>When multiple providers are enabled, the viewport uses native input and logs the editor ID and every
+conflicting provider ID once per combination. The host discards an overlay batch if its callback fails.
+A provider exception logs an error, cancels the uncommitted preview and releases the model pointer lease.
+The host excludes the failing provider for that viewport's lifetime. Focus loss, capture loss and tab
+switching interrupt any active gesture. Use <code>OnInterrupted</code> to clear the interaction's own gesture
+state and <code>Dispose</code> to release its resources. Other tabs and the viewport navigation provider keep their
+own lifetimes.</p>
+<p>This example binds <code>B</code> to edge mode when the current selection identifies an editable mesh.</p>
+<pre><code class="language-csharp">using Editors.KitbasherEditor.Interactions;
+using GameWorld.Core.Components.Selection;
+using Microsoft.Xna.Framework.Input;
+
+// In the plugin's ConfigureServices method:
+// services.AddKitbashInteractionProvider&lt;EdgeModeProvider&gt;();
+
+public sealed class EdgeModeProvider : IKitbashInteractionProvider
+{
+    public string Id =&gt; &quot;example.edge-mode&quot;;
+    public bool IsEnabled =&gt; true;
+    public IKitbashInteraction Create(KitbashInteractionContext context) =&gt; new EdgeMode(context);
+
+    private sealed class EdgeMode(KitbashInteractionContext context) : IKitbashInteraction
+    {
+        public bool TryHandleInput(in KitbashInputEvent input) =&gt;
+            input.Kind == KitbashInputKind.KeyDown &amp;&amp; input.Key == Keys.B &amp;&amp;
+            context.TrySetSelectionMode(GeometrySelectionMode.Edge);
+
+        public bool TryBeginHandleDrag(in KitbashHandleHit hit) =&gt; false;
+        public void Update(in KitbashViewportFrame frame) { }
+        public void BuildOverlay(KitbashOverlayBuilder overlay) { }
+        public void OnInterrupted(KitbashInterruption reason) { }
+        public void Dispose() { }
+    }
+}
+</code></pre>
+<h2 id="registering-other-things">Registering other things</h2>
+<h3 id="menu-items">Menu items</h3>
+<pre><code class="language-csharp">registrar.AddMenuItem&lt;Rmv2ReportCommand&gt;(MainMenu.Reports, &quot;MenuBar.Reports.Rmv2&quot;);
+registrar.AddMenuItem&lt;DeepSearchCommand&gt;(MainMenu.Reports, &quot;MenuBar.Reports.Search&quot;, group: &quot;Search&quot;);
+</code></pre>
+<p>The command is an <code>IAeCommand</code>. AE creates it each time the item is clicked and calls <code>Execute()</code>, or the <code>execute</code>
+action you pass. The second argument is the language key for the item's text. Items appear in registration order,
+with a separator between groups. Where they go depends on the menu:</p>
+<table>
+<thead>
+<tr>
+<th>Menu</th>
+<th>Items go</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MainMenu.File</code></td>
+<td>After Save, before Settings</td>
+</tr>
+<tr>
+<td><code>MainMenu.View</code></td>
+<td>At the end</td>
+</tr>
+<tr>
+<td><code>MainMenu.Reports</code></td>
+<td>At the top, above Touched Files</td>
+</tr>
+<tr>
+<td><code>MainMenu.Help</code></td>
+<td>At the end</td>
+</tr>
+<tr>
+<td>Any other name</td>
+<td>A new menu before Debug, titled by the key <code>MenuBar.&lt;name&gt;</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Shortcuts.</strong> Pass <code>shortcut: "Ctrl+Shift+H"</code> (any text WPF's <code>KeyGestureConverter</code> reads, such as <code>"F6"</code>) to run
+the item with a key anywhere in the main window. The menu shows the key beside the item. A focused control that
+handles the key itself, such as a text box or an editor's own key binding, gets it first.</p>
+<ul>
+<li>Text WPF can't read, or a letter without Ctrl or Alt, fails the plugin's registration with the text in the message.</li>
+<li>When two items ask for the same key, the one registered first gets it. Keys AE uses itself
+  (<code>MainMenuShortcuts.Reserved</code>, now Ctrl+Shift+F) are never given out. An item that doesn't get its key still works
+  from the menu, and Settings &gt; Plugins shows a warning for its plugin.</li>
+</ul>
+<h3 id="side-panels">Side panels</h3>
+<pre><code class="language-csharp">registrar.AddPanel&lt;HelloPanelViewModel, HelloPanelView&gt;(&quot;hello-panel&quot;, &quot;Hello.Panel.Title&quot;);
+</code></pre>
+<p>A panel is a tab below the pack tree, with a splitter between them, for a tool that isn't an editor tab: a list,
+a preview, a set of quick actions. Each panel has a checkbox in the View menu, after Toggle pack file explorer.
+Panels start shown, and AE remembers which ones the user hid.</p>
+<ul>
+<li>The id must be unique across plugins and must never change, because AE stores it in the user's settings. A
+  plugin that reuses another plugin's panel id fails to load, as with editor ids.</li>
+<li>The language key is the tab's title and the View menu item's text.</li>
+<li>AE registers the view model as scoped, unless you already registered it, and creates it in the main window's scope,
+  so there is one for the whole app. It can use the main scope's services, such as <code>IUiCommandFactory</code>.</li>
+<li>The view needs a parameterless constructor. AE creates it the first time the panel is shown, with the view model as
+  its <code>DataContext</code>. If either can't be created, the panel shows why, and the log has the exception.</li>
+<li>With no panel shown, the pack tree has the whole column, as before. Hiding the pack tree hides the panels too.</li>
+</ul>
+<h3 id="settings">Settings</h3>
+<pre><code class="language-csharp">registrar.AddSettings&lt;HelloSettings&gt;();                      // then inject HelloSettings where you need it
+registrar.AddSettings&lt;HelloSettings, HelloSettingsView&gt;();   // the same, with a page in Settings &gt; Plugin settings
+</code></pre>
+<ul>
+<li>One settings class per plugin, with a parameterless constructor. AE stores it as JSON in the user's
+  <code>ApplicationSettings.json</code>, under <code>Plugins.&lt;plugin id&gt;</code>. Public properties with a getter and a setter are stored.</li>
+<li>Inject the class to read or change it, and call <code>ApplicationSettingsService.Save()</code> to write it to disk. Every
+  service gets the same object.</li>
+<li>If the stored settings can't be read, you get the defaults, and the stored copy is left as it is.</li>
+</ul>
+<p><strong>A settings page.</strong> With a view type, the Settings window gets a Plugin settings tab, which lists every plugin that
+has a page, by name. The view is a WPF control with a parameterless constructor; AE creates it the first time the
+user selects the page. Its <code>DataContext</code> is a copy of the settings, so bind to the settings class's properties.
+Save in the Settings window copies the values into the live settings object and writes them to disk; closing the
+window without saving drops the copy. A copy the user didn't change isn't applied, so settings that couldn't be read
+stay on disk as they are. If the view's constructor throws, the page shows the error instead. Settings &gt; Plugins
+lists the page under where to find the plugin. <code>HelloSettingsView</code> in the sample is a minimal page.</p>
+<h3 id="startup-tasks">Startup tasks</h3>
+<p><code>registrar.AddStartupTask&lt;T&gt;()</code> registers an <code>IStartupTask</code>. AE calls its <code>Run()</code> once, on the UI thread, after the
+main window opens, so start anything slow on a background task. If a task throws, AE logs the exception and runs the
+others. To stop work when AE closes, make the service that does it <code>IDisposable</code>. Examples:
+<code>IpcServerStartupTask</code>, <code>GameFilesAudioCacheStartupTask</code>.</p>
+<h3 id="pack-tree-context-menu">Pack-tree context menu</h3>
+<p>Register an <code>IPackFileContextMenuRegistration</code> singleton, and its commands (<code>IContextMenuCommand</code>), in
+<code>ConfigureServices</code>:</p>
+<pre><code class="language-csharp">services.AddTransient&lt;RmvToTextCommand&gt;();
+services.AddSingleton&lt;IPackFileContextMenuRegistration, ReportsPackFileContextMenuRegistration&gt;();
+
+// In ReportsPackFileContextMenuRegistration:
+public void Register(PackFileContextMenuRegistry registry) =&gt;
+    registry.RegisterPackFileContextMenuItem&lt;RmvToTextCommand&gt;(ContextMenuType.MainApplication, path: &quot;Reports&quot;, priority: 50, ContextMenuCluster.Reports);
+</code></pre>
+<h3 id="pack-tree-file-icons-tooltips-and-new-files">Pack tree: file icons, tooltips and new files</h3>
+<pre><code class="language-csharp">// In Register
+registrar.AddFileIcon(&quot;.hello&quot;, &quot;Icons/hello.png&quot;);
+registrar.AddNewFileTemplate(&quot;Hello.NewFile&quot;, &quot;.hello&quot;, () =&gt; Encoding.UTF8.GetBytes(&quot;Hello!&quot;), defaultName: &quot;greeting&quot;);
+
+// In ConfigureServices
+services.AddTransient&lt;IPackFileTooltipProvider, HelloTooltipProvider&gt;();
+</code></pre>
+<p><strong>File icons.</strong> The icon is a path to an image built into your DLL as a Resource (<code>&lt;Resource Include="Icons\hello.png" /&gt;</code>
+in the csproj), or an absolute URI (<code>pack://</code>, <code>file:///</code>). It's shown 12 pixels wide. The extension starts with a dot
+and may have several parts. The longest matching extension wins; if two plugins register the same one, the first wins
+and AE logs a warning. An image that fails to load is logged once, and the file keeps the plain icon.</p>
+<p><strong>Tooltips.</strong> An <code>IPackFileTooltipProvider</code> (in <code>Shared.Ui.BaseDialogs.PackFileTree</code>) describes a file when the mouse
+rests on it in the pack tree:</p>
+<ul>
+<li><code>CanDescribe(fullPath)</code> is a cheap check on the path in the pack, with backslashes. AE looks the file up only when a
+  provider says yes.</li>
+<li><code>GetTooltip(file, fullPath)</code> returns a string, an <code>ImageSource</code> (shown at most 256×256), other WPF content, or null.</li>
+<li>AE asks on the UI thread each time the tooltip opens, never while it builds the tree, so keep it quick: read only
+  what you need, as <code>DataSource.PeekData</code> does.</li>
+<li>Providers are asked in registration order, and the first that returns content wins. One that throws is logged and
+  skipped. Folders get no tooltip.</li>
+</ul>
+<p><strong>New-file templates.</strong> Each template is an item in the pack tree's Create menu, after Create Folder, on folders and
+pack roots of packs that can be edited. AE asks for a name, suggesting <code>defaultName</code> plus the extension, and adds the
+extension if the user leaves it out. It refuses names that aren't valid or are already taken in that folder, then calls
+<code>createContent</code> and adds the file. The language key is the item's text.</p>
+<h3 id="importers-and-exporters">Importers and exporters</h3>
+<p>The Import and Export windows, opened from the pack tree's context menu, list every <code>IImporterViewModel</code> and
+<code>IExporterViewModel</code> registered in DI, from any plugin. Both interfaces are in <code>Editors.Shared.Core.ImportExport</code>, so
+reference Editors.Shared.Core. Register them in <code>ConfigureServices</code>:</p>
+<pre><code class="language-csharp">services.AddTransient&lt;IExporterViewModel, DdsToPngExporterViewModel&gt;();
+services.AddTransient&lt;IImporterViewModel, PngToDdsImporterViewModel&gt;();
+</code></pre>
+<ul>
+<li>An exporter turns a pack file into a file on disk. <code>CanExportFile</code> returns <code>NotSupported</code> to stay out of the list
+  for a file, and <code>HighPriority</code> to be the one selected when the window opens. <code>Initialize</code> gets the file before the window shows the exporter's settings, and <code>Execute</code> writes the
+  output. An exporter that also implements <code>IViewProvider&lt;TView&gt;</code> (Shared.Ui) shows that view as its settings.</li>
+<li>An importer turns a file on disk into pack files. <code>InputExtensions</code> fill the file picker's filter, and the
+  window lists the importers whose <code>CanImportFile</code> isn't <code>NotSupported</code> for the picked file (<code>HighPriority</code> selects
+  it when the window opens). <code>Execute</code> runs on a background thread and returns an <code>ImportResult</code>. Report progress through the
+  <code>IProgress&lt;TaskProgress&gt;</code> it's given, and set <code>SupportsCancellation</code> if it watches the token.</li>
+<li>The Texture and glTF import and export plugins are the examples.</li>
+</ul>
+<h3 id="dev-configs">Dev configs</h3>
+<p>An <code>IDeveloperConfiguration</code> opens files and changes settings at startup, to speed up debugging. Register yours with
+<code>RegisterAllAsInterface&lt;IDeveloperConfiguration&gt;(services, ServiceLifetime.Transient)</code> and start AE with
+<code>-devcfg &lt;ClassName&gt;</code>. While a dev config is active, AE doesn't save settings changes.</p>
+<h2 id="using-aes-services">Using AE's services</h2>
+<p>Inject these into your view models, commands and services. All are in Shared.Core unless noted.</p>
+<table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Use it to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IPackFileService</code></td>
+<td>Find files (<code>FindFile</code>, <code>FindAllWithExtention</code>), read the loaded packs, and add, save, move, rename or delete files in them</td>
+</tr>
+<tr>
+<td><code>IFileSaveService</code></td>
+<td>Save bytes to the editable pack, asking where when needed (<code>Save</code>, <code>SaveAs</code>, <code>SaveOpenFile</code>)</td>
+</tr>
+<tr>
+<td><code>IStandardDialogs</code></td>
+<td>Show message boxes, the system file and folder dialogs, a text-input dialog and the exception window</td>
+</tr>
+<tr>
+<td><code>IUiCommandFactory</code></td>
+<td>Create commands, such as <code>OpenEditorCommand</code></td>
+</tr>
+<tr>
+<td><code>ILongRunningTaskRunner</code></td>
+<td>Run long work behind a progress window. See <a href="#long-work">Long work</a></td>
+</tr>
+<tr>
+<td><code>IEventHub</code>, <code>IGlobalEventHub</code></td>
+<td>Hear about changes. See <a href="#events">Events</a></td>
+</tr>
+<tr>
+<td><code>LocalizationManager</code></td>
+<td>Get text by language key (<code>Get</code>)</td>
+</tr>
+<tr>
+<td><code>ApplicationSettingsService</code></td>
+<td>Read core settings, such as the game's folder, and save settings</td>
+</tr>
+</tbody>
+</table>
+<p>For logging, create a logger with <code>Logging.Create&lt;T&gt;()</code> and write with <code>_logger.Here().Information(...)</code>. AE's log
+and the exception report include it.</p>
+<h3 id="events">Events</h3>
+<p>AE publishes an event when something changes, so editors don't need to poll. Subscribe with
+<code>Register&lt;TEvent&gt;(this, handler)</code> and stop with <code>UnRegister(this)</code>.</p>
+<ul>
+<li><strong><code>IEventHub</code></strong> is scoped: each editor tab has its own, and AE drops its subscribers when the tab closes. Use it in
+  anything that belongs to an editor. <code>Publish</code> reaches only that tab; <code>PublishGlobalEvent</code> reaches every hub.</li>
+<li><strong><code>IGlobalEventHub</code></strong> is for singletons. A subscriber stays registered, and stays alive, until it calls
+  <code>UnRegister</code>.</li>
+<li>The pack events are in <code>Shared.Core.PackFiles.Events</code>: a pack added, removed or reloaded, the editable pack
+  changed, files added, updated, removed or renamed, folders removed or renamed, a pack saved, and files changed on
+  disk. <code>EditorFilesOpenedEvent</code> (in <code>Shared.Core.ToolCreation</code>) says an editor opened files.</li>
+<li>If a handler throws, AE logs the exception and goes on to the next handler. The publisher never sees it. The
+  exception is an <code>IQuestionEvent</code> such as <code>BeforePackFileContainerRemovedEvent</code>, which asks subscribers before
+  something happens: a handler that throws stops it.</li>
+<li>Your own events are plain records. To talk to another plugin through events, put the record in Shared.Core, as
+  <a href="#using-another-plugins-code">Using another plugin's code</a> describes for interfaces.</li>
+</ul>
+<h3 id="long-work">Long work</h3>
+<p><code>ILongRunningTaskRunner</code> runs work on a background thread behind a modal progress window, with a progress bar
+and a Cancel button. Call it from the UI thread:</p>
+<pre><code class="language-csharp">var containers = _packFileService.GetAllPackfileContainers();   // read on the UI thread
+
+var result = await _taskRunner.RunAsync(_localization.Get(&quot;Hello.CountFiles.Title&quot;), (progress, token) =&gt;
+{
+    // On a thread-pool thread
+    var count = 0;
+    for (var i = 0; i &lt; containers.Count; i++)
+    {
+        token.ThrowIfCancellationRequested();
+        progress.Report(new TaskProgress(_localization.Get(&quot;Hello.CountFiles.Status&quot;), containers[i].Name, i, containers.Count));
+        count += containers[i].GetAllFiles().Count;
+    }
+    return Task.FromResult(count);
+});
+
+if (result.Status == TaskRunStatus.Failed)
+    _standardDialogs.ShowExceptionWindow(result.Exception!);
+</code></pre>
+<ul>
+<li><code>TaskProgress(Status, Detail, Completed, Total)</code>: a <code>Total</code> of 0 or less shows a bar with no known length.
+  Report as often as you like, from any thread; the window shows the latest report every 100 ms.
+  <code>TaskProgress.IsReportStep</code> limits a loop to about a hundred reports.</li>
+<li>The work runs on a thread-pool thread, so it mustn't touch WPF objects. <code>Dispatcher.Invoke</code> from the work is
+  fine. Work that isn't asynchronous returns <code>Task.FromResult(value)</code>.</li>
+<li>The result's <code>Status</code> is <code>Completed</code>, <code>Cancelled</code> or <code>Failed</code>. <code>Value</code> is set only when the work completed.</li>
+<li>Cancel, Escape and closing the window only signal the token. The result is <code>Cancelled</code> only if the work then
+  throws <code>OperationCanceledException</code>; work that returns normally is <code>Completed</code>, so it can report what it did
+  before the user cancelled. Pass <code>canCancel: false</code> to hide the Cancel button.</li>
+<li>The runner never throws the work's exception and never shows it. A failure comes back as <code>Failed</code> with its
+  <code>Exception</code>; decide what the user sees.</li>
+<li><code>IAeCommand.Execute</code> isn't asynchronous. The sample's <code>HelloCountFilesCommand</code> has an <code>ExecuteAsync</code> for tests
+  and an <code>async void Execute</code> that awaits it.</li>
+<li>In tests, <code>runner.TaskRunner</code> runs the work inline and records each run's title, progress reports and result.
+  Set <code>CancelAfterReports</code> to press Cancel after that many reports.</li>
+</ul>
+<h2 id="strings">Strings</h2>
+<p>Every piece of text the user sees comes from a language file. Each plugin has its own.</p>
+<ul>
+<li>Put <code>Language_En.json</code>, <code>Language_Cn.json</code> and <code>Language_Fr.json</code> beside the plugin's csproj. Each is a flat JSON
+  object of key and text. Put every key in all three. Translate the Chinese if you can; the French file holds
+  English text for now.</li>
+<li>Start keys with your editor's name (<code>CscEditor.Save</code>). Also add <code>MenuBar.Tools.&lt;id&gt;</code> for each editor, and
+  <code>MenuBar.Tools.Section.&lt;name&gt;</code> for a new Tools section.</li>
+<li>In XAML, add <code>xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"</code> and write
+  <code>Content="{loc:Loc Key}"</code>. It only works as an attribute. In C#, inject <code>LocalizationManager</code> and call
+  <code>Get("Key")</code>.</li>
+<li>If two plugins define the same key, the first one loaded wins and AE logs a warning.</li>
+<li>If your branch adds keys to the host's <code>AssetEditor/Language_*.json</code>, run <code>python Tools/split_language_files.py</code>
+  to move them into the plugin that uses them. With <code>--check</code> it only reports what would move.</li>
+</ul>
+<h2 id="theme">Theme</h2>
+<p>Your views are shown in AE's window, so a resource your view doesn't define comes from AE's theme. Use only the
+keys listed in <a href="https://github.com/donkeyProgramming/TheAssetEditor/blob/master/AiDocumentation/plugin-theme-keys.md">plugin-theme-keys.md</a>: the others can change without notice. Standard controls
+get AE's look on their own. Use <code>DynamicResource</code> for brushes, so your view follows the theme when the user changes
+it. For a key that isn't listed, copy it into your own resources, or add it to the list in a pull request.</p>
+<h2 id="using-another-plugins-code">Using another plugin's code</h2>
+<p>Avoid depending on another editor if you can. To call into another editor, add a small interface to
+<code>Shared.Core</code> (usually <code>Shared.Core.ToolCreation</code>) and have that editor implement it. For example, IPC sends files
+to Kitbash through <code>IAcceptsImportedFile</code>, without referencing Kitbash.</p>
+<p>If you need another plugin's code, add a <code>ProjectReference</code> to its project. <code>Plugin.props</code> then records that your
+plugin depends on it, and leaves its DLL and packages out of your plugin's folder. AE loads that plugin before
+yours, and turning it off turns yours off too. Kitbash uses Import and Export this way. For a built-in plugin, list
+your <code>PluginReference</code> after the plugins you use. A test checks the order.</p>
+<h2 id="testing">Testing</h2>
+<p>Boot core plus your plugin with <code>AssetEditorTestRunner</code> from <code>Testing/Shared/Test.TestingUtility.csproj</code>:</p>
+<pre><code class="language-csharp">var runner = new AssetEditorTestRunner([new CscEditorPlugin()]);
+runner.CreateCaContainer();
+var editor = runner.CommandFactory.Create&lt;OpenEditorCommand&gt;().Execute(CscEditorPlugin.CscEditor);
+</code></pre>
+<ul>
+<li>The runner loads core and the plugins you pass, plus any plugin they reference, such as the shared editors.</li>
+<li>It replaces the 3D device with a test one, mocks the keyboard, mouse and dialogs (<code>runner.Dialogs</code>), and has
+  helpers to load packs (<code>LoadPackFile</code>, <code>LoadFolderPackFile</code>, <code>CreateOutputPack</code>). To reach an editor's scoped
+  services, use <code>GetRequiredServiceInCurrentEditorScope&lt;T&gt;()</code>.</li>
+<li>Tests that need the game's files read the .packs from the folder in the <code>WH3_DATA</code> environment variable, and skip
+  when it isn't set.</li>
+<li>Nothing runs your XAML until AE shows it. Copy the sample's <code>The_views_load</code> test, which creates each view with
+  its view model and catches broken XAML or a missing resource. It doesn't catch binding errors.</li>
+</ul>
+<p>Once your plugin is built-in, the tests in <code>Testing/E2EVerification</code> check it too:</p>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BuiltInPluginsTests</code></td>
+<td>It loads, its id is unique, its attribute names its plugin class, it's listed after the plugins it uses, its declared editor ids are the ones it registers, and the host doesn't reference its assembly</td>
+</tr>
+<tr>
+<td><code>BuiltInPluginFolderTests</code></td>
+<td>Its folder under the host's <code>Plugins</code>, its <code>plugin.json</code> (with a description, and a help page that exists), and no DLL that another folder or the exe already has</td>
+</tr>
+<tr>
+<td><code>ServiceScopeValidation</code></td>
+<td>The whole DI graph builds with scope validation on</td>
+</tr>
+<tr>
+<td><code>ToolsMenuEditorsTests</code></td>
+<td>Every Tools menu editor opens with no file, and every editor has a name in every language</td>
+</tr>
+<tr>
+<td><code>EditorGameComponentsTests</code></td>
+<td>No editor gets another editor's 3D components</td>
+</tr>
+<tr>
+<td><code>LanguageFilesTests</code>, <code>MainMenuItemsTests</code></td>
+<td>Every key is in all three languages, defined once, and every key the code uses exists</td>
+</tr>
+</tbody>
+</table>
+<h2 id="folder-plugins">Folder plugins</h2>
+<p>Every plugin, built-in or not, is built into a folder of its own. The build writes the DLL, its <code>.pdb</code> and
+<code>.deps.json</code>, any NuGet packages that AE doesn't already have, and <code>plugin.json</code>. That file holds the plugin's id,
+name, version, the AE version it was built against, its DLL's name, and the ids of the plugins it depends on. AE
+reads it before loading any of the plugin's code.</p>
+<ul>
+<li><strong>Trying a plugin during development.</strong> Each build of a plugin that isn't built-in also copies its folder to
+  <code>DevPlugins/&lt;PluginId&gt;/</code> at the repo root (gitignored). Start AE with the <code>AssetEditor (dev plugins)</code> launch
+  profile to load the plugins there. AE keeps a loaded plugin's DLL open, so rebuild with AE closed.</li>
+<li><strong>Giving a plugin to someone.</strong> Zip its folder. They choose the zip with <strong>Install from file</strong> in Settings &gt; Plugins &gt;
+  Browse, and restart AE. To share it with everyone, publish it from its own repo and
+  <a href="https://github.com/TheAssetEditorGroup/TheAssetEditor-Plugins#add-your-plugin">add it to the list</a>.</li>
+<li><strong>Installing, updating and removing.</strong> A loaded plugin can't be unloaded, so AE prepares these changes in
+  <code>%USERPROFILE%\AssetEditor\PluginChanges</code> and makes them at the next start (<code>PluginInstaller</code>). It only changes plugins
+  in <code>%USERPROFILE%\AssetEditor\Plugins</code>, not built-in ones or dev builds.</li>
+<li><strong>Where AE looks.</strong> First the built-in plugins in <code>Plugins\</code> beside the exe, then each folder in the
+  <code>ASSETEDITOR_PLUGIN_PATHS</code> environment variable (separated by <code>;</code>), then <code>%USERPROFILE%\AssetEditor\Plugins</code>. A
+  folder with a <code>plugin.json</code> is a plugin; otherwise AE looks for plugins in its subfolders.</li>
+<li><strong>A native DLL.</strong> A package that looks for its native DLL beside the exe won't find it in your plugin's folder.
+  DirectXTexNet is one; see <code>DirectXTex.Helper</code> in Import and Export for the workaround.</li>
+</ul>
+<h2 id="what-a-listed-plugin-must-not-do">What a listed plugin must not do</h2>
+<p>Users install plugins from the list because they trust it, and a plugin runs with the same access to their files and
+computer as AE. A listed plugin must not:</p>
+<ul>
+<li>Hide what it does, or ship a release that differs from the source in its repo.</li>
+<li>Collect or send anything about the user, their files or their computer without asking first. Telemetry is opt-in
+  only.</li>
+<li>Download and run code that isn't in its release, such as a self-updater or a script fetched at runtime.</li>
+<li>Read or send credentials, tokens or browser data, or files the user didn't open with it.</li>
+<li>Change files outside the user's packs and projects, AE's folder, or what the user chose.</li>
+<li>Show ads, mine cryptocurrency, or do anything else that harms the user.</li>
+</ul>
+<p>Using the network is fine, as long as the plugin's description says what for.</p>
+<p>Also:</p>
+<ul>
+<li>Keep secrets, such as API keys, out of the repo and out of the plugin. Anything in the plugin's DLL can be read by
+  anyone who has it.</li>
+<li>Store settings with <a href="#settings"><code>AddSettings</code></a>, and files of your own under AE's folder,
+  <code>%USERPROFILE%\AssetEditor</code> (<code>DirectoryHelper.ApplicationDirectory</code>), in a folder named after your
+  plugin id.</li>
+<li>Publish releases only with the template's Build workflow, by pushing a version tag. The list checks each zip's build
+  provenance, so a zip that the workflow didn't build from your repo isn't listed.</li>
+</ul>
+<p>A plugin that breaks these rules is withdrawn from the list. AE then won't load it, and tells the users who have it
+why. The full rules for the list are in its
+<a href="https://github.com/TheAssetEditorGroup/TheAssetEditor-Plugins#rules">README</a>.</p>
+<h2 id="when-a-plugin-fails">When a plugin fails</h2>
+<ul>
+<li>If a plugin throws while it registers, or reuses a plugin id or editor id, AE removes everything it registered
+  and starts without it. Settings &gt; Plugins shows it as failed, with the reason, and the log has the exception.</li>
+<li>A plugin that depends on one that failed, is missing or is turned off isn't loaded.</li>
+<li>Exceptions from viewport navigation callbacks are logged and isolated to that viewport, which falls back to
+  native navigation. Other exceptions during plugin use can appear in AE's exception window.</li>
+<li>The exception window and its copied report name the plugins whose code is in the stack trace, the current
+  editor's plugin, and every loaded plugin that doesn't come with AE, with their versions and folders. A plugin
+  owns its plugin class's assembly and every assembly loaded from its folder. When a folder plugin is in the stack
+  trace, the error text starts with "In plugin: &lt;name&gt; &lt;version&gt;", so users know to report it to you.</li>
+<li>Turning a plugin on or off takes effect the next time AE starts.</li>
+</ul>
+<h2 id="versions-and-compatibility">Versions and compatibility</h2>
+<ul>
+<li>AE has no stable API for plugins. A plugin can use any of about 1,500 public types in Shared.*, GameWorld.Core and
+  Editors.Shared.Core, and any of them can change in a release. Built-in plugins are fixed along with the change. A
+  folder plugin will usually need a rebuild against each new release.</li>
+<li>AE loads a plugin built for another version, with a warning in Settings &gt; Plugins. If it uses something that has
+  since changed, it fails when that code first runs (a <code>MissingMethodException</code>), not when it loads.</li>
+<li>A plugin must not become a second asset in an AE release, or a release of its own in AE's repo: the updater requires
+  exactly one asset per release.</li>
+</ul>
+<h3 id="after-each-ae-release">After each AE release</h3>
+<p>For AE's maintainers:</p>
+<ol>
+<li>Update <code>built-in.json</code> in the <a href="https://github.com/TheAssetEditorGroup/TheAssetEditor-Plugins#for-maintainers">list repo</a>,
+   so that no listed plugin can take the id or DLL name of a new built-in one.</li>
+<li>Run <strong>Actions &gt; Update AssetEditor</strong> in the template repo, merge the result, and publish a new version of the sample.
+   This also shows whether the workflows that plugin authors use still work.</li>
+<li>Tell plugin authors that the release is out, and which changes to Shared.*, GameWorld.Core and Editors.Shared.Core are
+   likely to break plugins. The same workflow in their own repos shows whether their plugin still builds.</li>
+</ol>
+<h2 id="how-built-in-plugins-are-built">How built-in plugins are built</h2>
+<p>You don't need this to write a plugin, but it explains the build and the tests.</p>
+<ul>
+<li>A <code>PluginReference</code> in <code>AssetEditor.csproj</code> becomes a <code>ProjectReference</code> with <code>ReferenceOutputAssembly="false"</code>.
+  Building AE builds the plugin, but none of its code goes into the exe. <code>Plugin.props</code> copies the plugin's build to
+  <code>Plugins/&lt;PluginId&gt;/</code> in the host's output folder, and publishing AE copies those folders beside the exe.</li>
+<li>The host's code must not use a plugin's types. A test fails if <code>AssetEditor.dll</code> references an editor assembly.</li>
+<li>The order of the <code>PluginReference</code> lines is the order in which AE registers the plugins. The build writes it into
+  <code>BuiltInPlugins.PluginAssemblyNames</code>. The order decides which plugin wins when two register the same service (the
+  last), the order of editors in a Tools section and of items in a menu, and which language file wins for a
+  duplicate key (the first).</li>
+<li><code>Editors.Shared.Core</code> is the one editor project built into the exe. Every editor builds on it, so it registers
+  first and can't be turned off.</li>
+<li>Tests load plugins by assembly name from the test's own output folder, not from a <code>Plugins</code> folder, so a test
+  project references the plugin projects it tests.</li>
+</ul>
+</body>
+</html>
