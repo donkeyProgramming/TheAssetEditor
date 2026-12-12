@@ -153,6 +153,8 @@
   "SettingsWindow.Plugins.Browse.Revoked": "It was withdrawn from the plugin list: {0}",
   "PluginRevoked.Title": "Plugin withdrawn",
   "PluginRevoked.Message": "These plugins were withdrawn from the plugin list, so they won't load from the next start:\n\n{0}\n\nYou can remove them in Settings > Plugins.",
+  "MainWindow.SafeMode": "Safe mode: your plugins aren't loaded",
+  "MainWindow.SafeMode.ToolTip": "AssetEditor was started with Shift held, or with --no-plugins, so it loaded none of the plugins you installed. Close it and start it normally to load them.",
   "SettingsWindow.Plugins.Browse.AlsoNeeds": "{0} also needs these plugins, so install them too: {1}",
   "SettingsWindow.Plugins.Changes.Title": "Restart AssetEditor to finish:",
   "SettingsWindow.Plugins.Changes.Install": "Install {0} {1}",

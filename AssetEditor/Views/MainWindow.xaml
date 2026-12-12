@@ -286,6 +286,7 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                     </Grid>
                 </ItemsPanelTemplate>
@@ -295,11 +296,15 @@
                 <TextBlock Text="{Binding ApplicationTitle}" Margin="8, 0, 5, 5"/>
             </StatusBarItem>
 
-            <StatusBarItem Grid.Column="1">
-                <TextBlock Text="{Binding CurrentGame}" Margin="5, 0, 5, 5"/>
+            <StatusBarItem Grid.Column="1" Visibility="{Binding IsSafeMode, Converter={StaticResource BoolToVisibilityConverter}}">
+                <TextBlock Text="{Binding SafeModeText}" ToolTip="{Binding SafeModeToolTip}" FontWeight="Bold" Margin="5, 0, 5, 5"/>
             </StatusBarItem>
 
             <StatusBarItem Grid.Column="2">
+                <TextBlock Text="{Binding CurrentGame}" Margin="5, 0, 5, 5"/>
+            </StatusBarItem>
+
+            <StatusBarItem Grid.Column="3">
                 <TextBlock Text="{Binding EditablePackFile}" Margin="5, 0, 5, 5"/>
             </StatusBarItem>
         </StatusBar>

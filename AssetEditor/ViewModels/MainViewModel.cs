@@ -5,12 +5,14 @@ using System.Windows;
 using AssetEditor.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Commands;
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.Core.ToolCreation;
@@ -36,6 +38,11 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] public partial bool IsClosingWithoutPrompt { get; set; }
         [ObservableProperty] public partial string ApplicationTitle { get; set; }
         [ObservableProperty] public partial string CurrentGame { get; set; }
+        /// <summary>Says that AssetEditor was started without the user's plugins (Shift held, or --no-plugins), so that
+        /// it doesn't look broken. Null when it wasn't, or there were none to leave out.</summary>
+        public string? SafeModeText { get; }
+        public string? SafeModeToolTip { get; }
+        public bool IsSafeMode => SafeModeText != null;
         [ObservableProperty] public partial string EditablePackFile { get; set; }
         [ObservableProperty] public partial bool IsPackFileExplorerVisible { get; set; } = true;
         [ObservableProperty] public partial GridLength FileTreeColumnWidth { get; set; } = new GridLength(0.28, GridUnitType.Star);
@@ -89,6 +96,11 @@ namespace AssetEditor.ViewModels
             UpdateVisiblePanels();
 
             ApplicationTitle = $"AssetEditor v{ApplicationVersion.GetCurrent()}";
+            if (serviceProvider.GetService<PluginCatalog>()?.Plugins.Any(x => x.Message == SafeStart.NotLoadedReason) == true)
+            {
+                SafeModeText = localizationManager.Get("MainWindow.SafeMode");
+                SafeModeToolTip = localizationManager.Get("MainWindow.SafeMode.ToolTip");
+            }
             CurrentGame = $"Current game: {GameInformationDatabase.GetGameById(applicationSettingsService.CurrentSettings.CurrentGame).DisplayName}";
         }
 
