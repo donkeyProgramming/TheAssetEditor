@@ -143,6 +143,7 @@ namespace Editors.KitbasherEditor
 
             // Save dialog
             serviceCollection.AddTransient<SaveDialogViewModel>();
+            serviceCollection.AddTransient<LodSettingsFileService>();
             RegisterWindow<SaveDialogWindow>(serviceCollection);
 
             // Menubar 

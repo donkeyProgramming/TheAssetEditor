@@ -22,6 +22,7 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
         private readonly IPackFileDialogs _packFileDialogs;
         private readonly KitbashSettings _kitbashSettings;
         private readonly ApplicationSettingsService _applicationSettingsService;
+        private readonly LodSettingsFileService _lodSettingsFileService;
         private GeometrySaveSettings? _saveSettings;
 
         [ObservableProperty] ObservableCollection<LodGroupNodeViewModel> _lodNodes = [];
@@ -40,8 +41,9 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
         [ObservableProperty] int _numberOfLodsToGenerate;
 
         public SaveDialogViewModel(SceneManager sceneManager, SaveService saveService, IPackFileService pfs, IPackFileDialogs packFileDialogs,
-            KitbashSettings kitbashSettings, ApplicationSettingsService applicationSettingsService)
+            KitbashSettings kitbashSettings, ApplicationSettingsService applicationSettingsService, LodSettingsFileService lodSettingsFileService)
         {
+            _lodSettingsFileService = lodSettingsFileService;
             _kitbashSettings = kitbashSettings;
             _applicationSettingsService = applicationSettingsService;
             _sceneManager = sceneManager;
@@ -75,8 +77,12 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
             BuildLodOverview(_saveSettings);
         }
 
+        bool _isLoadingLodSettings;
+
         partial void OnNumberOfLodsToGenerateChanged(int value) 
         {
+            if (_isLoadingLodSettings)
+                return;
             Guard.IsNotNull(_saveSettings);
             _saveSettings.NumberOfLodsToGenerate = value;
             _saveSettings.RefreshLodSettings();
@@ -114,6 +120,29 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
             // The defaults for the next model saved for this game
             _kitbashSettings.RememberDefaults(_saveSettings, _applicationSettingsService.CurrentSettings.CurrentGame);
             _applicationSettingsService.Save();
+        }
+
+        [RelayCommand]
+        void SaveLodSettings()
+        {
+            Guard.IsNotNull(_saveSettings);
+            _saveSettings.LodGenerationMethod = SelectedLodStrategy.Value;
+            _lodSettingsFileService.Save(_saveSettings);
+        }
+
+        [RelayCommand]
+        void LoadLodSettings()
+        {
+            Guard.IsNotNull(_saveSettings);
+            if (_lodSettingsFileService.Load(_saveSettings) == false)
+                return;
+
+            // The file's values are in the settings already; don't let the count change regenerate the defaults
+            _isLoadingLodSettings = true;
+            NumberOfLodsToGenerate = _saveSettings.NumberOfLodsToGenerate;
+            _isLoadingLodSettings = false;
+            SelectedLodStrategy = LodStrategies.FirstOrDefault(x => x.Value == _saveSettings.LodGenerationMethod) ?? SelectedLodStrategy;
+            BuildLodOverview(_saveSettings);
         }
 
         [RelayCommand]
