@@ -161,9 +161,52 @@ namespace Editors.KitbasherEditor.Core.SceneExplorer
             if (notification.NewState is not ObjectSelectionState objectSelection)
                 return;
 
+            var previouslySelected = GetSelectedNodes(_nodes);
             ForEachNode(_nodes, objectSelection.CurrentSelection());
 
             SendNodeSelectionEvent();
+            RevealSelection(objectSelection.CurrentSelection(), previouslySelected);
+        }
+
+        // A pick made in the viewport opens the tree down to that mesh and scrolls to it, without taking focus (#402)
+        void RevealSelection(List<ISelectable> selection, List<ISceneNode> previouslySelected)
+        {
+            var target = SceneExplorerReveal.PickNodeToReveal(selection, previouslySelected);
+            if (target == null)
+                return;
+
+            var path = SceneExplorerReveal.FindPath(_nodes, target);
+            if (path == null)
+                return;
+
+            SceneExplorerReveal.ExpandAncestors(path);
+
+            // The expanded rows' containers are made in the next layout pass
+            Dispatcher.BeginInvoke(() => BringPathIntoView(path), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
+        void BringPathIntoView(List<SceneExplorerNode> path)
+        {
+            ItemsControl parent = this;
+            TreeViewItem? container = null;
+            foreach (var node in path)
+            {
+                container = parent.ItemContainerGenerator.ContainerFromItem(node) as TreeViewItem;
+                if (container == null)
+                {
+                    parent.UpdateLayout();
+                    container = parent.ItemContainerGenerator.ContainerFromItem(node) as TreeViewItem;
+                }
+                if (container == null)
+                    return;     // The tree was rebuilt or the row went away meanwhile
+                parent = container;
+            }
+
+            // Just the row, not the row plus an expanded group's children below it
+            if (container?.Template?.FindName("PART_Header", container) is FrameworkElement header)
+                header.BringIntoView();
+            else
+                container?.BringIntoView();
         }
 
         void ForEachNode(IEnumerable<SceneExplorerNode> nodes, List<ISelectable> selectedWorldNodes)
