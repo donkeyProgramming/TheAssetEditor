@@ -43,5 +43,45 @@ namespace Test.KitbashEditor.Settings
 
             Assert.That(wh2.MaterialOutputType, Is.EqualTo(MaterialStrategy.WsModel_Warhammer2));
         }
+
+        [Test]
+        public void The_remembered_LOD_setup_survives_saving_and_loading_the_settings_file()
+        {
+            var service = new ApplicationSettingsService(Game.Warhammer3);
+            var settings = service.GetPluginSettings<KitbashSettings>("kitbash");
+            var saveSettings = new GeometrySaveSettings(service) { NumberOfLodsToGenerate = 2 };
+            saveSettings.RefreshLodSettings();
+            saveSettings.LodSettingsPerLod[1].CameraDistance = 77;
+            saveSettings.LodSettingsPerLod[1].QualityLvl = 3;
+            saveSettings.LodSettingsPerLod[1].LodRectionFactor = 0.25f;
+            saveSettings.LodSettingsPerLod[1].OptimizeAlpha = true;
+            settings.RememberLodSetup(saveSettings, Game.Warhammer3);
+
+            var reloaded = new ApplicationSettingsService(Game.Warhammer3);
+            reloaded.LoadFromJson(service.ToJson());
+            var setup = reloaded.GetPluginSettings<KitbashSettings>("kitbash").GetLodSetup(Game.Warhammer3);
+
+            Assert.That(setup, Is.Not.Null);
+            Assert.That(setup!.Lods, Has.Count.EqualTo(2));
+            Assert.That(setup.Lods[1].CameraDistance, Is.EqualTo(77));
+            Assert.That(setup.Lods[1].QualityLevel, Is.EqualTo(3));
+            Assert.That(setup.Lods[1].ReductionFactor, Is.EqualTo(0.25f));
+            Assert.That(setup.Lods[1].MergeAlpha, Is.True);
+        }
+
+        [Test]
+        public void Forgetting_the_LOD_setup_leaves_other_games_alone()
+        {
+            var settings = new KitbashSettings();
+            var saveSettings = new GeometrySaveSettings(new ApplicationSettingsService(Game.Warhammer3));
+            saveSettings.RefreshLodSettings();
+            settings.RememberLodSetup(saveSettings, Game.Warhammer3);
+            settings.RememberLodSetup(saveSettings, Game.Warhammer2);
+
+            settings.ForgetLodSetup(Game.Warhammer3);
+
+            Assert.That(settings.GetLodSetup(Game.Warhammer3), Is.Null);
+            Assert.That(settings.GetLodSetup(Game.Warhammer2), Is.Not.Null);
+        }
     }
 }

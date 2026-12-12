@@ -28,6 +28,7 @@ namespace Editors.KitbasherEditor.Services
         private readonly IModelAssetResolver _modelAssetResolver;
         private readonly GeometrySaveSettings _saveSettings;
         private readonly IStandardDialogs _standardDialogs;
+        private readonly KitbashSettings _kitbashSettings;
 
         public KitbashSceneCreator(
             ApplicationSettingsService settingsService,
@@ -51,8 +52,10 @@ namespace Editors.KitbasherEditor.Services
             _sceneManager = sceneManager;
             _rmv2ModelNodeLoader = rmv2ModelNodeLoader;
             _saveSettings = saveSettings;
-            // A new model starts from the save choices last made for this game
+            _kitbashSettings = kitbashSettings;
+            // A new model starts from the save choices and LOD setup last saved with for this game
             kitbashSettings.ApplyDefaults(saveSettings, settingsService.CurrentSettings.CurrentGame);
+            kitbashSettings.GetLodSetup(settingsService.CurrentSettings.CurrentGame)?.ApplyTo(saveSettings);
             _modelAssetResolver = modelAssetResolver ?? new ModelAssetResolver(packFileService);
         }
 
@@ -118,7 +121,7 @@ namespace Editors.KitbasherEditor.Services
             if (string.IsNullOrEmpty(dirPath) == false)
                 _saveSettings.OutputName = dirPath + "\\";
             _saveSettings.OutputName+= Path.GetFileNameWithoutExtension(fullPath) + ".rigid_model_v2";
-            _saveSettings.InitializeLodSettings(rmv.LodHeaders);
+            _saveSettings.InitializeLodSettings(rmv.LodHeaders, _kitbashSettings.GetLodSetup(_settingsService.CurrentSettings.CurrentGame));
         }
 
         // Saving rebuilds the file from the scene as plain weighted meshes, dropping what the scene skipped and any physics data

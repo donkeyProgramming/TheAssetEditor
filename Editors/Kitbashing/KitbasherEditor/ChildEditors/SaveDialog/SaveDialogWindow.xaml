@@ -86,6 +86,7 @@
                             <common:DataGridNumericColumn Header="{loc:Loc KitbashTool.SaveDialog.Columns.NumTextures}" Binding="{Binding TextureCount.Value}" IsReadOnly="True" ElementStyle="{DynamicResource {x:Type TextBlock}}" />
                         </DataGrid.Columns>
                     </DataGrid>
+                    <Button DockPanel.Dock="Top" HorizontalAlignment="Right" Margin="0,3,0,0" Padding="6,0" Command="{Binding RevertLodSettingsToDefaultsCommand}" Content="{loc:Loc KitbashTool.SaveDialog.RevertLodSettings}" ToolTip="{loc:Loc KitbashTool.SaveDialog.Tooltips.RevertLodSettings}"/>
                 </DockPanel>
             </DockPanel>
 
