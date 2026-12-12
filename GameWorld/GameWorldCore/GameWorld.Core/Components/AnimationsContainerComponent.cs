@@ -2,6 +2,8 @@
 using Microsoft.Xna.Framework;
 using System.Collections.Generic;
 using System.Linq;
+using System.Windows.Threading;
+using Shared.Core.Services;
 
 namespace GameWorld.Core.Components
 {
@@ -9,8 +11,13 @@ namespace GameWorld.Core.Components
     {
         readonly Dictionary<string, AnimationPlayer> _playerMap = new Dictionary<string, AnimationPlayer>();
 
-        public AnimationsContainerComponent()
+        readonly IStandardDialogs _standardDialogs;
+        readonly LocalizationManager _localizationManager;
+
+        public AnimationsContainerComponent(IStandardDialogs standardDialogs, LocalizationManager localizationManager)
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             UpdateOrder = (int)ComponentUpdateOrderEnum.Animation;
         }
 
@@ -44,7 +51,13 @@ namespace GameWorld.Core.Components
                 _playerMap.Remove(item.Key);
 
             foreach (var item in _playerMap)
+            {
                 item.Value.Update(gameTime);
+
+                // After the frame: a dialog inside it would let WPF start drawing another one
+                if (item.Value.TakePlaybackError() is { } error)
+                    Dispatcher.CurrentDispatcher.BeginInvoke(() => _standardDialogs.ShowExceptionWindow(error, _localizationManager.Get("Viewport.AnimationFailed")));
+            }
             base.Update(gameTime);
         }
     }

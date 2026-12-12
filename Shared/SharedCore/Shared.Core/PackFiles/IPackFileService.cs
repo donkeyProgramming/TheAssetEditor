@@ -1,32 +1,39 @@
-﻿using Shared.Core.PackFiles.Models;
-using Shared.Core.Settings;
+using Shared.Core.Games;
+using Shared.Core.PackFiles.Models;
 
 namespace Shared.Core.PackFiles
 {
     public interface IPackFileService
     {
         bool EnableFileLookUpEvents { get; set; }
-        bool EnforceGameFilesMustBeLoaded { get; set; }
 
         IPackFileContainer? AddContainer(IPackFileContainer container, bool setToMainPackIfFirst = false);
         void AddFilesToPack(IPackFileContainer container, List<NewPackFileEntry> newFiles);
         void CopyFileFromOtherPackFile(IPackFileContainer source, string path, IPackFileContainer target);
-        IPackFileContainer CreateNewPackFileContainer(string name, PackFileVersion packFileVersion, PackFileCAType type, bool setEditablePack = false);
+        IPackFileContainer CreateNewPackFileContainer(string name, PackFileCAType type, bool setEditablePack = false);
+        /// <summary>Whether the pack has a file or a folder at the path. Renaming and moving to such a path throws
+        /// <see cref="ErrorHandling.PackPathTakenException"/>; adding a file there replaces the one it has.</summary>
+        bool IsPathTaken(IPackFileContainer pf, string path);
         void DeleteFile(IPackFileContainer pf, PackFile file);
         void DeleteFolder(IPackFileContainer pf, string folder);
         PackFile? FindFile(string path, IPackFileContainer? container = null);
+        List<IPackFileContainer> GetActiveGamePackFileContainers();
         List<IPackFileContainer> GetAllPackfileContainers();
         bool IsPackFileLoaded(string packFilePath);
         IPackFileContainer? GetEditablePack();
+        // Throws when no loaded pack holds the file, e.g. one that was deleted while an editor had it open
         string GetFullPath(PackFile file, IPackFileContainer? container = null);
+        // Null when no loaded pack holds the file
+        string? TryGetFullPath(PackFile file);
         IPackFileContainer? GetPackFileContainer(PackFile file);
-        void MoveFile(IPackFileContainer pf, PackFile file, string newFolderPath);
+        // Throws when the path is taken, unless replaceFile and what is there is a file: that one is then replaced
+        void MoveFile(IPackFileContainer pf, PackFile file, string newFolderPath, bool replaceFile = false);
         void RenameDirectory(IPackFileContainer pf, string currentNodeName, string newName);
         void RenameFile(IPackFileContainer pf, PackFile file, string newName);
         void SaveFile(PackFile file, byte[] data);
         // createBackup: a .pack edited directly keeps the version it replaces as <name>.pack1 on its first save
         // after opening or reloading, and throws PackBackupFailedException, with nothing written, if it can't
-        void SavePackContainer(IPackFileContainer pf, string path, bool createBackup, GameInformation gameInformation);
+        void SavePackContainer(IPackFileContainer pf, string path, bool createBackup);
         void SetEditablePack(IPackFileContainer? pf);
         void UnloadPackContainer(IPackFileContainer pf);
 

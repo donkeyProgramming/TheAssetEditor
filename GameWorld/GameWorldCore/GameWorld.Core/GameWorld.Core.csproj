@@ -8,10 +8,13 @@
 	</PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\Shared\SharedUI\Shared.Ui\Shared.Ui.csproj" />
+    <PackageReference Include="Pfim" Version="0.11.4" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\..\Shared\GameFiles\Shared.GameFormats.csproj" />
+    <ProjectReference Include="..\..\..\Shared\EmbeddedResources\Shared.EmbeddedResources.csproj" />
     <ProjectReference Include="..\..\ContentProject\ContentProject.csproj" />
-    <ProjectReference Include="..\..\MeshDecimator\MeshDecimator.csproj" />
   </ItemGroup>
 
 </Project>

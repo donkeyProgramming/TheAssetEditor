@@ -1,7 +1,7 @@
 ﻿using System.Windows;
 using System.Windows.Input;
 
-namespace CommonControls.BaseDialogs
+namespace Shared.Ui.BaseDialogs
 {
     /// <summary>
     /// Interaction logic for TextInputWindow.xaml

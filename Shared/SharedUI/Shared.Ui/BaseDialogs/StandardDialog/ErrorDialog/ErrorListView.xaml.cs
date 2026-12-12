@@ -1,6 +1,6 @@
 ﻿using System.Windows.Controls;
 
-namespace CommonControls.BaseDialogs.ErrorListDialog
+namespace Shared.Ui.BaseDialogs.ErrorListDialog
 {
     /// <summary>
     /// Interaction logic for ErrorListView.xaml

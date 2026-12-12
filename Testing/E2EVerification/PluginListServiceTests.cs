@@ -1,7 +1,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
-using AssetEditor.Services.Plugins;
+using AssetEditor.Hosting.Plugins;
 
 namespace E2EVerification
 {

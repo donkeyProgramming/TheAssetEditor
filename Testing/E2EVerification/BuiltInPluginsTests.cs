@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
+using AssetEditor.Hosting.Plugins;
 using AssetEditor.Services;
 using Editors.Twui;
 using Microsoft.Extensions.DependencyInjection;
@@ -30,8 +31,8 @@ namespace E2EVerification
         [Test]
         public void Each_plugin_reference_is_a_plugin_and_the_exe_holds_only_the_shared_editors()
         {
-            var inExe = BuiltInPlugins.LoadEach(BuiltInPlugins.AssemblyNames);
-            var inFolder = BuiltInPlugins.LoadEach(BuiltInPlugins.PluginAssemblyNames);
+            var inExe = PluginActivator.LoadEach(BuiltInPlugins.AssemblyNames);
+            var inFolder = PluginActivator.LoadEach(BuiltInPlugins.PluginAssemblyNames);
 
             Assert.That(inExe.Select(x => x.AssemblyName), Is.EqualTo(new[] { "Editors.Shared.Core" }));
             Assert.That(inFolder.Select(x => x.AssemblyName), Is.EqualTo(BuiltInPlugins.PluginAssemblyNames));
@@ -98,7 +99,7 @@ namespace E2EVerification
             if (Debugger.IsAttached == false)
                 declared.Remove(TwuiPlugin.TwuiEditor);
 
-            using var runner = new AssetEditorTestRunner();
+            using var runner = new AppTestRunner();
             var registered = runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos().Select(x => x.Id);
 
             Assert.That(registered, Is.EquivalentTo(declared));
@@ -124,27 +125,27 @@ namespace E2EVerification
         [Test]
         public void An_assembly_without_the_attribute_has_no_plugin()
         {
-            Assert.That(BuiltInPlugins.CreatePlugin(typeof(BuiltInPluginsTests).Assembly), Is.Null);
+            Assert.That(PluginActivator.CreatePlugin(typeof(BuiltInPluginsTests).Assembly), Is.Null);
         }
 
         [Test]
         public void An_attribute_naming_a_type_that_is_not_a_plugin_fails_and_names_the_assembly()
         {
-            var error = Assert.Throws<InvalidOperationException>(() => BuiltInPlugins.CreatePlugin(typeof(string), "Some.Plugin"));
+            var error = Assert.Throws<InvalidOperationException>(() => PluginActivator.CreatePlugin(typeof(string), "Some.Plugin"));
             Assert.That(error!.Message, Does.Contain("Some.Plugin").And.Contain(typeof(string).FullName));
         }
 
         [Test]
         public void A_plugin_class_without_a_parameterless_constructor_fails_and_names_the_assembly()
         {
-            var error = Assert.Throws<InvalidOperationException>(() => BuiltInPlugins.CreatePlugin(typeof(PluginWithArgument), "Some.Plugin"));
+            var error = Assert.Throws<InvalidOperationException>(() => PluginActivator.CreatePlugin(typeof(PluginWithArgument), "Some.Plugin"));
             Assert.That(error!.Message, Does.Contain("Some.Plugin").And.Contain(nameof(PluginWithArgument)));
         }
 
         [Test]
         public void A_plugin_constructor_that_throws_fails_and_names_the_assembly()
         {
-            var error = Assert.Throws<InvalidOperationException>(() => BuiltInPlugins.CreatePlugin(typeof(PluginThatThrows), "Some.Plugin"));
+            var error = Assert.Throws<InvalidOperationException>(() => PluginActivator.CreatePlugin(typeof(PluginThatThrows), "Some.Plugin"));
             Assert.That(error!.Message, Does.Contain("Some.Plugin").And.Contain(nameof(PluginThatThrows)));
             Assert.That(error.InnerException, Is.TypeOf<NotSupportedException>());
         }

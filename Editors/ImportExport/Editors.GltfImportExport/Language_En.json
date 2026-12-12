@@ -38,5 +38,7 @@
   "RmvToGltfStaticExporter.DisplacementSharpness": "Displacement Sharpness",
   "RmvToGltfStaticExporter.SixteenBitExport": "16-bit Export",
   "RmvToGltfStaticExporter.MultiScaleProcessing": "Multi-Scale Processing",
-  "RmvToGltfStaticExporter.PoissonReconstruction": "Poisson Reconstruction"
+  "RmvToGltfStaticExporter.PoissonReconstruction": "Poisson Reconstruction",
+
+  "GltfExport.SkeletonNotFound": "The skeleton {0} was not found. Are the game packs loaded, and is the right game set?\n\nExport without the skeleton and animations?"
 }

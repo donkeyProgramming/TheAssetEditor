@@ -1,13 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Windows;
 using GameWorld.Core.Components.Gizmo;
-using GameWorld.Core.Components.Input;
 using GameWorld.Core.Components.Navigation;
-using GameWorld.Core.Components.Rendering;
-using GameWorld.Core.Services;
-using GameWorld.Core.Utility;
 using GameWorld.Core.WpfWindow.Input;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 
@@ -54,10 +49,10 @@ namespace Editors.KitbasherEditor.Interactions
         }
 
         internal bool DiscardOwnedKeyRelease(System.Windows.Input.Key key, System.Windows.Input.Key systemKey) =>
-            _keyboard?.ForgetConsumedKey(ToViewportKey(key, systemKey)) == true;
+            ForgetConsumedKey(ToViewportKey(key, systemKey));
 
         internal void ObserveNativeKeyDown(System.Windows.Input.Key key, System.Windows.Input.Key systemKey) =>
-            _keyboard?.ForgetConsumedKey(ToViewportKey(key, systemKey));
+            ForgetConsumedKey(ToViewportKey(key, systemKey));
 
         private static Keys ToViewportKey(System.Windows.Input.Key key, System.Windows.Input.Key systemKey) =>
             (Keys)System.Windows.Input.KeyInterop.VirtualKeyFromKey(key == System.Windows.Input.Key.System ? systemKey : key);
@@ -65,7 +60,7 @@ namespace Editors.KitbasherEditor.Interactions
         private bool OnText(string text, Vector2 position)
         {
             RefreshProvider();
-            return HandleInput(new KitbashInputEvent(KitbashInputKind.Text, position, WpfKeyboard.Modifiers, Text: text));
+            return HandleInput(new KitbashInputEvent(KitbashInputKind.Text, position, Modifiers, Text: text));
         }
 
         internal bool HandleInput(KitbashInputEvent input)
@@ -128,9 +123,9 @@ namespace Editors.KitbasherEditor.Interactions
                 return;
             }
 
-            if (CanUsePointer && _mouse != null)
+            if (CanUsePointer)
             {
-                foreach (var edge in _mouse.ModelingTransitions)
+                foreach (var edge in PointerTransitions)
                 {
                     if (_interaction == null || !CanUsePointer)
                         break;
@@ -139,9 +134,9 @@ namespace Editors.KitbasherEditor.Interactions
             }
 
             var frame = new KitbashViewportFrame(gameTime.ElapsedGameTime, Metrics, Camera,
-                _lease == null && hoverPosition is { } position ? position : _pointer.Position(),
-                CanUsePointer ? _mouse?.NavigationDelta ?? Vector2.Zero : Vector2.Zero,
-                HasFocus ? WpfKeyboard.Modifiers : ViewportModifiers.None, HasFocus, CanUsePointer)
+                _lease == null && hoverPosition is { } position ? position : Pointer.Position(),
+                CanUsePointer ? PointerDelta : Vector2.Zero,
+                HasFocus ? Modifiers : ViewportModifiers.None, HasFocus, CanUsePointer)
             {
                 IsPointerOverViewport = hoverPosition.HasValue,
             };
@@ -164,12 +159,12 @@ namespace Editors.KitbasherEditor.Interactions
             var modal = _lease != null;
             if (!modal && edge.Button == MouseButton.Left && edge.IsPressed)
             {
-                if (_services.GetRequiredService<ViewportGizmo>().HitTestAxis(edge.LogicalPosition) != NavigationAxis.None)
+                if (_viewportGizmo.HitTestAxis(edge.LogicalPosition) != NavigationAxis.None)
                     return;
-                if (_nativeGizmo?.HitTestHandle(edge.LogicalPosition) is { } hit && hit.Axis != GizmoAxis.None)
+                if (HitTestHandle(edge.LogicalPosition) is { Axis: not GizmoAxis.None } hit)
                 {
                     if (HandleDrag(new KitbashHandleHit(hit.Axis, hit.Mode, hit.Pivot, edge.LogicalPosition, edge.Modifiers)) || _lease != null)
-                        _mouse!.ConsumeModelButton(edge.Button);
+                        ConsumeButton(edge.Button);
                     return;
                 }
             }
@@ -181,22 +176,21 @@ namespace Editors.KitbasherEditor.Interactions
             else if (edge.Button == MouseButton.Left)
                 _edgeStart = null;
             if (modal || handled || _lease != null)
-                _mouse!.ConsumeModelButton(edge.Button);
+                ConsumeButton(edge.Button);
         }
 
         public override void Draw(GameTime gameTime)
         {
             if (_overlay is not { HasForeground: true } overlay || !Metrics.IsValid)
                 return;
-            _renderer ??= new KitbashOverlayRenderer(_renderEngine!,
-                _services.GetRequiredService<IGraphicsResourceCreator>(), _services.GetRequiredService<IDeviceResolver>());
+            _renderer ??= new KitbashOverlayRenderer(Sprites, _resources, _device);
             _renderer.Draw(overlay, Metrics, Camera);
         }
 
         internal bool TryAcquirePointer(KitbashInteractionContext context, ViewportPointerCaptureMode mode, out IDisposable? lease)
         {
             lease = null;
-            if (!IsCurrent(context) || !CanUsePointer || _lease != null || _mouse?.TryCaptureModel(this, mode) != true)
+            if (!IsCurrent(context) || !CanUsePointer || _lease != null || !TryCapturePointer(mode))
                 return false;
             _lease = new PointerLease(this);
             lease = _lease;
@@ -208,7 +202,7 @@ namespace Editors.KitbasherEditor.Interactions
             if (ReferenceEquals(_lease, lease))
             {
                 _lease = null;
-                _mouse!.ReleaseModelCapture(retainLeftCapture: _interaction != null && !_notifyingInterruption);
+                ReleasePointerCapture(retainLeftCapture: _interaction != null && !_notifyingInterruption);
             }
         }
 

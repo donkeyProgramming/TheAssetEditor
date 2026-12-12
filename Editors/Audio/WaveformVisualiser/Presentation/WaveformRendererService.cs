@@ -8,7 +8,7 @@ using NAudio.Vorbis;
 using NAudio.Wave;
 using NAudio.WaveFormRenderer;
 using Shared.Core.PackFiles;
-using Shared.GameFormats.Audio.Containers.Ogg;
+using Shared.GameFormats.Wwise.Wem.V132;
 using Color = System.Drawing.Color;
 using DrawingImage = System.Drawing.Image;
 
@@ -53,7 +53,7 @@ namespace Editors.Audio.WaveformVisualiser.Presentation
 
             return await Task.Run(() =>
             {
-                var oggBytes = OggFile.CreateFromWemBytes(wemBytes).WriteData();
+                var oggBytes = WemConverter.ToOgg(wemBytes).WriteData();
                 return RenderWaveformFromOggBytes(oggBytes, baseSettings, overlaySettings);
             }, cancellationToken).ConfigureAwait(false);
         }

@@ -14,7 +14,7 @@ using Editors.Audio.AudioEditor.Events.Settings.Shortcuts;
 using Editors.Audio.WaveformVisualiser.Events;
 using Editors.Audio.AudioEditor.Presentation.Shared.Models;
 using Editors.Audio.AudioEditor.Presentation.Shared.Table;
-using Editors.Audio.Shared.AudioProject.Compiler;
+using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.Storage;
 using Editors.Audio.Shared.Wwise;

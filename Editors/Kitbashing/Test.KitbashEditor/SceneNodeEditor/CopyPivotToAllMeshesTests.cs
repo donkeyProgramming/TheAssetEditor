@@ -1,5 +1,5 @@
-using Editors.KitbasherEditor.ViewModels;
-using Editors.KitbasherEditor.ViewModels.SceneExplorer.Nodes.Rmv2;
+using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Geometry;
+using Editors.KitbasherEditor.Core;
 using GameWorld.Core.Components;
 using GameWorld.Core.SceneNodes;
 using Microsoft.Xna.Framework;

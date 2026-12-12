@@ -1,8 +1,7 @@
-using Editors.KitbasherEditor.Core.MenuBarViews;
 using Shared.Core.Events;
+using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.Services;
-using Shared.Ui.Common.MenuSystem;
+using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.UiCommands
 {
@@ -11,22 +10,22 @@ namespace Editors.KitbasherEditor.UiCommands
 
     public class OpenModelCommand : ITransientKitbasherUiCommand
     {
-        private readonly IStandardDialogs _dialogs;
+        private readonly IPackFileDialogs _packFileDialogs;
         private readonly IEventHub _eventHub;
 
         public string ToolTip { get; set; } = "Open a model to edit";
         public ActionEnabledRule EnabledRule => ActionEnabledRule.Always;
         public Hotkey? HotKey { get; } = null;
 
-        public OpenModelCommand(IStandardDialogs dialogs, IEventHub eventHub)
+        public OpenModelCommand(IPackFileDialogs packFileDialogs, IEventHub eventHub)
         {
-            _dialogs = dialogs;
+            _packFileDialogs = packFileDialogs;
             _eventHub = eventHub;
         }
 
         public void Execute()
         {
-            var result = _dialogs.DisplayBrowseDialog([".rigid_model_v2", ".wsmodel", ".variantmeshdefinition"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".rigid_model_v2", ".wsmodel", ".variantmeshdefinition"]);
             if (result.Result && result.File != null)
                 _eventHub.Publish(new KitbashOpenModelRequestedEvent(result.File));
         }

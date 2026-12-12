@@ -1,10 +1,10 @@
 ﻿using CommunityToolkit.Diagnostics;
 using Editors.AnimationMeta.Presentation;
 using Shared.Core.Events;
-using Shared.Core.Events.Scoped;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
+using Shared.Core.ToolCreation;
 using Shared.GameFormats.AnimationMeta.Parsing;
 
 namespace Editors.AnimationMeta.MetaEditor.Commands
@@ -46,24 +46,23 @@ namespace Editors.AnimationMeta.MetaEditor.Commands
             }
 
             // Save the file
-            var path = _packFileService.GetFullPath(controller.CurrentFile);
-            _logger.Here().Information("Creating metadata file. TagCount=" + controller.Tags.Count + " " + path);
+            _logger.Here().Information("Creating metadata file. TagCount=" + controller.Tags.Count + " " + controller.CurrentFile.Name);
 
             var bytes = _metaDataFileParser.GenerateBytes(controller.MetaDataFileVersion, controller.ParsedFile);
             _logger.Here().Information("Saving");
-            var res = _packFileSaveService.Save(path, bytes, false);
-            if (res != null)
-            {
-                controller.CurrentFile = res;
-                controller.DisplayName = res.Name;
-                controller.HasUnsavedChanges = false;
-            }
+            var res = _packFileSaveService.SaveOpenFile(controller.CurrentFile, System.IO.Path.GetExtension(controller.CurrentFile.Name), bytes);
+            if (res == null)
+                return false;
+
+            controller.CurrentFile = res;
+            controller.DisplayName = res.Name;
+            controller.HasUnsavedChanges = false;
 
             _logger.Here().Information("Creating metadata file complete");
             var saveEvent = new ScopedFileSavedEvent()
             {
                 FileOwner = controller,
-                NewPath = path,
+                NewPath = _packFileService.GetFullPath(res),
             };
             _eventHub.Publish(saveEvent);
             

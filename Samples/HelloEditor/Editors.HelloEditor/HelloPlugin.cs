@@ -1,6 +1,6 @@
-using AnimationEditor.Common.BaseControl;
 using Editors.HelloEditor.SceneEditor;
 using Editors.HelloEditor.TextEditor;
+using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;

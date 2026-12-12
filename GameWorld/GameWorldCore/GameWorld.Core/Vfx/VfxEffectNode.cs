@@ -1,4 +1,4 @@
-﻿using GameWorld.Core.Components.Rendering;
+﻿using GameWorld.Core.Rendering;
 using GameWorld.Core.SceneNodes;
 using Microsoft.Xna.Framework;
 
@@ -12,7 +12,7 @@ namespace GameWorld.Core.Vfx
 
         public VfxEffectNode(string name, ParticleRenderItem renderItem) : base(name) => RenderItem = renderItem;
 
-        public void Render(RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(IRenderQueue renderEngine, Matrix parentWorld)
         {
             RenderItem.World = ModelMatrix * parentWorld;
             renderEngine.AddRenderItem(RenderBuckedId.Transparent, RenderItem);

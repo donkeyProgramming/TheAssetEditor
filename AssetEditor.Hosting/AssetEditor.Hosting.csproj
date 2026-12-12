@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What turns core and a set of plugins into a running application: the composition root, plugin loading and the
+       editor tabs. AssetEditor.exe adds its windows on top; the tests boot it without them. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <LangVersion>preview</LangVersion>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GameWorld\GameWorldCore\GameWorld.Core\GameWorld.Core.csproj" />
+    <ProjectReference Include="..\Shared\EmbeddedResources\Shared.EmbeddedResources.csproj" />
+    <ProjectReference Include="..\Shared\SharedUI\Shared.Ui\Shared.Ui.csproj" />
+  </ItemGroup>
+
+</Project>

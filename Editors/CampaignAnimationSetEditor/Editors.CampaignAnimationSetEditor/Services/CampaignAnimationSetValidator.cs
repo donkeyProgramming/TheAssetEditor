@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using System.IO;
-using CommonControls.BaseDialogs.ErrorListDialog;
 using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles;
 using Shared.GameFormats.AnimationPack;
+using Shared.Ui.BaseDialogs.ErrorListDialog;
 
 namespace Editors.CampaignAnimationSetEditor.Services
 {

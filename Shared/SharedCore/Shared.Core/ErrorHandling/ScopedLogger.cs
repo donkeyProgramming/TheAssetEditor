@@ -1,4 +1,4 @@
-﻿using Shared.Core.ToolCreation;
+﻿using Shared.Core.DependencyInjection;
 
 namespace Shared.Core.ErrorHandling
 {

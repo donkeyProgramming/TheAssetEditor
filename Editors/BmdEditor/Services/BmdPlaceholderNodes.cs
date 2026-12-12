@@ -14,7 +14,7 @@ namespace Editors.BmdEditor.Services
         public Color SelectedNodeColour { get; set; } = Color.Magenta;
         public float Scale { get; set; } = 0.5f;
 
-        public void Render(GameWorld.Core.Components.Rendering.RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(GameWorld.Core.Rendering.IRenderQueue renderEngine, Matrix parentWorld)
         {
             if (IsVisible)
             {
@@ -45,7 +45,7 @@ namespace Editors.BmdEditor.Services
         public Color SelectedNodeColour { get; set; } = Color.DarkOrange;
         public float Scale { get; set; } = 0.4f;
 
-        public void Render(GameWorld.Core.Components.Rendering.RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(GameWorld.Core.Rendering.IRenderQueue renderEngine, Matrix parentWorld)
         {
             if (IsVisible)
             {
@@ -77,7 +77,7 @@ namespace Editors.BmdEditor.Services
         public float OuterRadius { get; set; } = 1.0f;
         public float InnerRadius { get; set; } = 0.5f;
 
-        public void Render(GameWorld.Core.Components.Rendering.RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(GameWorld.Core.Rendering.IRenderQueue renderEngine, Matrix parentWorld)
         {
             if (IsVisible)
             {
@@ -112,7 +112,7 @@ namespace Editors.BmdEditor.Services
         public Color SelectedNodeColour { get; set; } = Color.DarkRed;
         public float Scale { get; set; } = 0.35f;
 
-        public void Render(GameWorld.Core.Components.Rendering.RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(GameWorld.Core.Rendering.IRenderQueue renderEngine, Matrix parentWorld)
         {
             if (IsVisible)
             {
@@ -143,7 +143,7 @@ namespace Editors.BmdEditor.Services
         public Color SelectedNodeColour { get; set; } = Color.SaddleBrown;
         public float Scale { get; set; } = 0.6f;
 
-        public void Render(GameWorld.Core.Components.Rendering.RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(GameWorld.Core.Rendering.IRenderQueue renderEngine, Matrix parentWorld)
         {
             if (IsVisible)
             {
@@ -174,7 +174,7 @@ namespace Editors.BmdEditor.Services
         public Color SelectedNodeColour { get; set; } = Color.Gold;
         public List<RmvVector2> VertexList { get; set; } = [];
 
-        public void Render(GameWorld.Core.Components.Rendering.RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(GameWorld.Core.Rendering.IRenderQueue renderEngine, Matrix parentWorld)
         {
             if (IsVisible && VertexList.Count >= 2)
             {
@@ -225,7 +225,7 @@ namespace Editors.BmdEditor.Services
         public Color SelectedNodeColour { get; set; } = Color.DarkCyan;
         public List<RmvVector2> VertexList { get; set; } = [];
 
-        public void Render(GameWorld.Core.Components.Rendering.RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(GameWorld.Core.Rendering.IRenderQueue renderEngine, Matrix parentWorld)
         {
             if (IsVisible && VertexList.Count >= 2)
             {
@@ -276,7 +276,7 @@ namespace Editors.BmdEditor.Services
         public Color SelectedNodeColour { get; set; } = Color.Purple;
         public List<RmvVector2> PointList { get; set; } = [];
 
-        public void Render(GameWorld.Core.Components.Rendering.RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(GameWorld.Core.Rendering.IRenderQueue renderEngine, Matrix parentWorld)
         {
             if (IsVisible && PointList.Count >= 2)
             {
@@ -327,7 +327,7 @@ namespace Editors.BmdEditor.Services
         public Color SelectedNodeColour { get; set; } = Color.Orange;
         public float Radius { get; set; } = 1.0f;
 
-        public void Render(GameWorld.Core.Components.Rendering.RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(GameWorld.Core.Rendering.IRenderQueue renderEngine, Matrix parentWorld)
         {
             if (IsVisible)
             {
@@ -434,7 +434,7 @@ namespace Editors.BmdEditor.Services
         public RmvVector3 Position { get; set; } = new();
         public Quaternion Quaternion { get; set; } = Quaternion.Identity;
 
-        public void Render(GameWorld.Core.Components.Rendering.RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(GameWorld.Core.Rendering.IRenderQueue renderEngine, Matrix parentWorld)
         {
             if (IsVisible)
             {
@@ -515,7 +515,7 @@ namespace Editors.BmdEditor.Services
         public RmvVector3 SecondVert { get; set; } = new();
         public RmvVector3 ThirdVert { get; set; } = new();
 
-        public void Render(GameWorld.Core.Components.Rendering.RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(GameWorld.Core.Rendering.IRenderQueue renderEngine, Matrix parentWorld)
         {
             if (IsVisible)
             {
@@ -566,7 +566,7 @@ namespace Editors.BmdEditor.Services
         public ushort[] Triangles { get; set; } = [];
         public string MaterialString { get; set; } = string.Empty;
 
-        public void Render(GameWorld.Core.Components.Rendering.RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(GameWorld.Core.Rendering.IRenderQueue renderEngine, Matrix parentWorld)
         {
             if (IsVisible && Vertices.Length > 0 && Triangles.Length >= 3)
             {
@@ -633,7 +633,7 @@ namespace Editors.BmdEditor.Services
         public float Scale { get; set; } = 0.8f;
         public string ReferencedBmdPath { get; set; } = string.Empty;
 
-        public void Render(GameWorld.Core.Components.Rendering.RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(GameWorld.Core.Rendering.IRenderQueue renderEngine, Matrix parentWorld)
         {
             if (IsVisible)
             {
@@ -666,7 +666,7 @@ namespace Editors.BmdEditor.Services
         public float Scale { get; set; } = 0.5f;
         public string FailedModelPath { get; set; } = string.Empty;
 
-        public void Render(GameWorld.Core.Components.Rendering.RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(GameWorld.Core.Rendering.IRenderQueue renderEngine, Matrix parentWorld)
         {
             if (IsVisible)
             {
@@ -700,7 +700,7 @@ namespace Editors.BmdEditor.Services
         public string SoundType { get; set; } = string.Empty;
         public RmvVector3[] CoordList { get; set; } = [];
 
-        public void Render(GameWorld.Core.Components.Rendering.RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(GameWorld.Core.Rendering.IRenderQueue renderEngine, Matrix parentWorld)
         {
             if (IsVisible && CoordList.Length > 0)
             {

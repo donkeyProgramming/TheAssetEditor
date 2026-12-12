@@ -1,5 +1,4 @@
-﻿using GameWorld.Core.Services;
-using Microsoft.Xna.Framework.Graphics;
+﻿using Microsoft.Xna.Framework.Graphics;
 using Shared.GameFormats.RigidModel.Types;
 
 namespace GameWorld.Core.Rendering.Materials.Capabilities.Utility

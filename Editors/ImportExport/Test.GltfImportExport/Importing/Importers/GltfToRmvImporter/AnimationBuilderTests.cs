@@ -1,16 +1,14 @@
-using Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers;
+﻿using Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper;
 using GameWorld.Core.Animation;
-using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Models.Containers;
-using Shared.Core.Services;
 using Shared.GameFormats.Animation;
+using Shared.TestUtility;
 using SharpGLTF.Geometry;
 using SharpGLTF.Geometry.VertexTypes;
 using SharpGLTF.Materials;
 using SharpGLTF.Schema2;
-using Xna = Microsoft.Xna.Framework;
 using Numerics = System.Numerics;
+using Xna = Microsoft.Xna.Framework;
 
 namespace Test.GltfImportExport.Importing.Importers.GltfImporterTest;
 
@@ -60,7 +58,7 @@ public class AnimationBuilderTests
                 modelRoot,
                 "test",
                 1.0f,
-                PackFileContainer.CreatePackFile("test"),
+                PackFileServiceTestHelper.CreatePackFile("test"),
                 "animations",
                 false),
             skeleton,
@@ -133,7 +131,7 @@ public class AnimationBuilderTests
                 modelRoot,
                 "test",
                 1.0f,
-                PackFileContainer.CreatePackFile("test"),
+                PackFileServiceTestHelper.CreatePackFile("test"),
                 "animations",
                 false),
             CreateSingleBoneSkeleton(),
@@ -164,7 +162,7 @@ public class AnimationBuilderTests
                 modelRoot,
                 "test",
                 20.0f,
-                PackFileContainer.CreatePackFile("test"),
+                PackFileServiceTestHelper.CreatePackFile("test"),
                 "animations"),
             CreateSingleBoneSkeleton(),
             animation);
@@ -197,7 +195,7 @@ public class AnimationBuilderTests
                 modelRoot,
                 "test",
                 20.0f,
-                PackFileContainer.CreatePackFile("test"),
+                PackFileServiceTestHelper.CreatePackFile("test"),
                 "animations"),
             CreateSingleBoneSkeleton(),
             animation);
@@ -225,7 +223,7 @@ public class AnimationBuilderTests
                 modelRoot,
                 "test",
                 30.0f,
-                PackFileContainer.CreatePackFile("test"),
+                PackFileServiceTestHelper.CreatePackFile("test"),
                 "animations",
                 false),
             CreateSingleBoneSkeleton(),
@@ -276,7 +274,7 @@ public class AnimationBuilderTests
                     modelRoot,
                     "test",
                     1.0f,
-                    PackFileContainer.CreatePackFile("test"),
+                    PackFileServiceTestHelper.CreatePackFile("test"),
                     "animations",
                     false),
                 skeleton,
@@ -342,7 +340,7 @@ public class AnimationBuilderTests
                 modelRoot,
                 "test",
                 1.0f,
-                PackFileContainer.CreatePackFile("test"),
+                PackFileServiceTestHelper.CreatePackFile("test"),
                 "animations",
                 false),
             skeleton,
@@ -405,7 +403,7 @@ public class AnimationBuilderTests
             modelRoot,
             "test",
             keysPerSecond,
-            PackFileContainer.CreatePackFile("test"),
+            PackFileServiceTestHelper.CreatePackFile("test"),
             "animations");
 
         Assert.Throws<ArgumentOutOfRangeException>(() =>
@@ -421,7 +419,7 @@ public class AnimationBuilderTests
             modelRoot,
             "test",
             20,
-            PackFileContainer.CreatePackFile("test"),
+            PackFileServiceTestHelper.CreatePackFile("test"),
             "animations",
             false);
 
@@ -449,7 +447,7 @@ public class AnimationBuilderTests
             modelRoot,
             "test",
             1,
-            PackFileContainer.CreatePackFile("test"),
+            PackFileServiceTestHelper.CreatePackFile("test"),
             "animations",
             false);
 
@@ -477,7 +475,7 @@ public class AnimationBuilderTests
             modelRoot,
             "test",
             20,
-            PackFileContainer.CreatePackFile("test"),
+            PackFileServiceTestHelper.CreatePackFile("test"),
             "animations",
             false);
         using var cancellation = new CancellationTokenSource();

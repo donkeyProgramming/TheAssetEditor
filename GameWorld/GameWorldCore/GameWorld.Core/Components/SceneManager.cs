@@ -27,7 +27,7 @@ namespace GameWorld.Core.Components
         public ISceneNode ToRemove { get; init; }
     }
 
-    public class SceneManager : BaseComponent, IDisposable
+    public class SceneManager : BaseComponent, IScene, IDisposable
     {
         private readonly ILogger _logger;
         public ISceneNode RootNode { get; private set; }
@@ -106,14 +106,6 @@ namespace GameWorld.Core.Components
             var output = new List<ISelectable>();
             SelectObjectsHirarchy(RootNode, frustrum, output);
             return output;
-        }
-
-        public ISelectable? GetByIndex(int index)
-        {
-            var allNodes = SceneNodeHelper.GetChildrenOfType<ISelectable>(RootNode);
-            if(allNodes.Count == 0 || allNodes.Count < index)
-                return null;
-            return allNodes[index];
         }
 
         void SelectObjectsHirarchy(ISceneNode root, BoundingFrustum frustrum, List<ISelectable> output_selectedNodes)

@@ -2,12 +2,13 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using System.Windows;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
+using Shared.Core.Services;
 using Shared.Core.Settings;
 
 namespace Editors.Reports.Files
@@ -34,18 +35,16 @@ namespace Editors.Reports.Files
         private readonly IPackFileService _pfs;
         private readonly ApplicationSettingsService _settingsService;
         private readonly HashAlgorithm _md5Instance;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
 
-        public FileListReportGenerator(IPackFileService pfs, ApplicationSettingsService settingsService )
+        public FileListReportGenerator(IPackFileService pfs, ApplicationSettingsService settingsService, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             _pfs = pfs;
             _settingsService = settingsService;
             _md5Instance = MD5.Create();
-        }
-
-        public static void Generate(IPackFileService pfs, ApplicationSettingsService settingsService)
-        {
-            var instance = new FileListReportGenerator(pfs, settingsService);
-            instance.Create();
         }
 
         public string Create()
@@ -56,7 +55,7 @@ namespace Editors.Reports.Files
             var outputFileName = $"{gameName} {DateTime.Now.ToString("yyyyMMddHHmmssfff")}.csv";
             var outputFilePath = $"{outputFolder}\\{outputFileName}";
 
-            var containers = _pfs.GetAllPackfileContainers();
+            var containers = _pfs.GetActiveGamePackFileContainers();
             var fileCount = containers.Sum(x => x.GetFileCount());
             _logger.Here().Information($"Creating file list report for {fileCount} files. Result will be saved at {outputFilePath}.);");
 
@@ -79,7 +78,7 @@ namespace Editors.Reports.Files
                 }
             }
 
-            MessageBox.Show($"Done - Created at {outputFilePath}");
+            _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("Report.Done"), outputFilePath), _localizationManager.Get("Report.DoneTitle"));
             Process.Start("explorer.exe", outputFilePath);
             return outputFilePath;
         }

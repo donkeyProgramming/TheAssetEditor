@@ -8,6 +8,10 @@ namespace Shared.Core.DependencyInjection
     {
         public virtual void ConfigureServices(IServiceCollection serviceCollection) { }
 
+        /// <summary>The service types this layer asks for as a list, so plugins are expected to add their own. A plugin
+        /// that registers any other service the program provides gets a warning that it replaces it.</summary>
+        public virtual IReadOnlyList<Type> ExtensionPoints => [];
+
         // Registers every concrete T in this container's assembly as itself
         protected void RegisterAllAsOriginalType<T>(IServiceCollection serviceCollection, ServiceLifetime lifetime)
         {

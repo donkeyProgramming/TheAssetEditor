@@ -4,7 +4,6 @@ using System.Data;
 using System.Linq;
 using Editors.Audio.AudioEditor.Core;
 using Editors.Audio.AudioEditor.Events.AudioProjectViewer.Table;
-using Editors.Audio.AudioEditor.Presentation.Shared.Models;
 using Editors.Audio.AudioEditor.Presentation.Shared.Table;
 using Editors.Audio.Shared.Storage;
 using Shared.Core.Events;

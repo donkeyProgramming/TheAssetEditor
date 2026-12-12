@@ -1,7 +1,4 @@
-﻿using GameWorld.Core.Components.Selection;
-using GameWorld.Core.Rendering.Geometry;
-using GameWorld.Core.Services;
-using GameWorld.Core.Utility;
+﻿using GameWorld.Core.Rendering.Geometry;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using System;
@@ -96,7 +93,7 @@ namespace GameWorld.Core.Rendering
         }
 
         public void Update(MeshObject geo, Matrix modelMatrix, Vector3 cameraPos,
-            float cameraFov, float viewportHeight, VertexSelectionState selectedVertexes)
+            float cameraFov, float viewportHeight, IReadOnlyList<float> vertexWeights)
         {
             _currentInstanceCount = Math.Min(geo.VertexCount(), _maxInstanceCount);
 
@@ -107,7 +104,7 @@ namespace GameWorld.Core.Rendering
                 var vertPos = Vector3.Transform(geo.GetVertexById(i), modelMatrix);
                 var distance = (cameraPos - vertPos).Length();
 
-                var weight = selectedVertexes.VertexWeights[i];
+                var weight = vertexWeights[i];
                 var color = Vector3.Lerp(_deselectedColour, SelectionColour, weight);
 
                 var effectivePixelSize = VertexPixelSize + weight * SelectedSizeBoost;

@@ -176,6 +176,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Editors.AudioExplorer", "Ed
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Test.MusicProjectEditor", "Editors\MusicProjectEditor\Test.MusicProjectEditor\Test.MusicProjectEditor.csproj", "{E7B4E277-2B37-44F0-A840-3C1C72724F33}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AssetEditor.Hosting", "AssetEditor.Hosting\AssetEditor.Hosting.csproj", "{B2CE3AF3-71AE-496A-8E7D-DF4E95C4B807}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -906,6 +908,18 @@ Global
 		{E7B4E277-2B37-44F0-A840-3C1C72724F33}.Release|x64.Build.0 = Release|Any CPU
 		{E7B4E277-2B37-44F0-A840-3C1C72724F33}.Release|x86.ActiveCfg = Release|Any CPU
 		{E7B4E277-2B37-44F0-A840-3C1C72724F33}.Release|x86.Build.0 = Release|Any CPU
+		{B2CE3AF3-71AE-496A-8E7D-DF4E95C4B807}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B2CE3AF3-71AE-496A-8E7D-DF4E95C4B807}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B2CE3AF3-71AE-496A-8E7D-DF4E95C4B807}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{B2CE3AF3-71AE-496A-8E7D-DF4E95C4B807}.Debug|x64.Build.0 = Debug|Any CPU
+		{B2CE3AF3-71AE-496A-8E7D-DF4E95C4B807}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{B2CE3AF3-71AE-496A-8E7D-DF4E95C4B807}.Debug|x86.Build.0 = Debug|Any CPU
+		{B2CE3AF3-71AE-496A-8E7D-DF4E95C4B807}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B2CE3AF3-71AE-496A-8E7D-DF4E95C4B807}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B2CE3AF3-71AE-496A-8E7D-DF4E95C4B807}.Release|x64.ActiveCfg = Release|Any CPU
+		{B2CE3AF3-71AE-496A-8E7D-DF4E95C4B807}.Release|x64.Build.0 = Release|Any CPU
+		{B2CE3AF3-71AE-496A-8E7D-DF4E95C4B807}.Release|x86.ActiveCfg = Release|Any CPU
+		{B2CE3AF3-71AE-496A-8E7D-DF4E95C4B807}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

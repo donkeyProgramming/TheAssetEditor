@@ -1,5 +1,5 @@
 using System.Collections.ObjectModel;
-using AssetEditor.Services.Plugins;
+using AssetEditor.Hosting.Plugins;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Shared.Core.Plugins;

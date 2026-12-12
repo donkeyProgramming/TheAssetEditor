@@ -1,8 +1,9 @@
 ﻿using System.Windows.Input;
-using Editors.KitbasherEditor.Core.MenuBarViews;
+using Editors.KitbasherEditor.Commands;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Services;
-using Shared.Ui.Common.MenuSystem;
+using Shared.Ui.Common;
+using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.UiCommands
 {
@@ -28,7 +29,10 @@ namespace Editors.KitbasherEditor.UiCommands
         public void Execute()
         {
             if (_selectionManager.GetState() is ObjectSelectionState objectSelectionState)
-                _objectEditor.DivideIntoSubmeshes(objectSelectionState, !_keyboard.IsKeyDown(Key.LeftAlt));
+            {
+                using (new WaitCursor())
+                    _objectEditor.DivideIntoSubmeshes(objectSelectionState, !_keyboard.IsKeyDown(Key.LeftAlt));
+            }
             if (_selectionManager.GetState() is FaceSelectionState faceSelectionState)
                 _faceEditor.DuplicatedSelectedFacesToNewMesh(faceSelectionState, true);
         }

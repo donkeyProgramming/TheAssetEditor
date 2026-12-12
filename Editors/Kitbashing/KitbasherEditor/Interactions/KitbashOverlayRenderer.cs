@@ -1,7 +1,5 @@
 using GameWorld.Core.Components.Rendering;
-using GameWorld.Core.Rendering.RenderItems;
-using GameWorld.Core.Services;
-using GameWorld.Core.Utility;
+using GameWorld.Core.Rendering;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -9,14 +7,14 @@ namespace Editors.KitbasherEditor.Interactions
 {
     internal sealed class KitbashOverlayRenderer : IDisposable
     {
-        private readonly RenderEngineComponent _render;
+        private readonly ISpriteResources _render;
         private readonly IGraphicsResourceCreator _resources;
         private readonly GraphicsDevice _device;
         private readonly Texture2D _pixel;
         private readonly BasicEffect _effect;
         private readonly RasterizerState _scissor;
 
-        internal KitbashOverlayRenderer(RenderEngineComponent render, IGraphicsResourceCreator resources, IDeviceResolver device)
+        internal KitbashOverlayRenderer(ISpriteResources render, IGraphicsResourceCreator resources, IDeviceResolver device)
         {
             _render = render;
             _resources = resources;
@@ -112,7 +110,7 @@ namespace Editors.KitbasherEditor.Interactions
                 var font = _render.DefaultFont;
                 foreach (var (position, text, color) in overlay.ScreenText)
                 {
-                    var supported = FontRenderItem.GetSupportedText(font, text);
+                    var supported = font.GetSupportedText(text);
                     sprite.DrawString(font, supported, ToPixels(position), color, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
                 }
             }

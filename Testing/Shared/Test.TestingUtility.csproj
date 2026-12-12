@@ -25,12 +25,17 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\AssetEditor\AssetEditor.csproj" />
+    <ProjectReference Include="..\..\AssetEditor.Hosting\AssetEditor.Hosting.csproj" />
     <ProjectReference Include="..\..\Shared\SharedCore\Shared.Core\Shared.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <Using Include="NUnit.Framework" />
+  </ItemGroup>
+
+  <!-- LocalizationManager reads the main app's strings beside the exe, and loads no language without them -->
+  <ItemGroup>
+    <None Include="..\..\AssetEditor\Language_En.json" Link="Language_En.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

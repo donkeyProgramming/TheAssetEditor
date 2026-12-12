@@ -1,10 +1,10 @@
 ﻿using System.Windows.Data;
 using System.Windows.Media.Imaging;
+using Editors.KitbasherEditor.Core.SceneExplorer;
 using GameWorld.Core.SceneNodes;
-using KitbasherEditor.Views;
 using Shared.EmbeddedResources;
 
-namespace KitbasherEditor.ValueConverters
+namespace Editors.KitbasherEditor.Core.SceneNodeEditor.ValueConverters
 {
     [ValueConversion(typeof(SceneNode), typeof(BitmapImage))]
     public class SceneNodeToImageConverter : IValueConverter

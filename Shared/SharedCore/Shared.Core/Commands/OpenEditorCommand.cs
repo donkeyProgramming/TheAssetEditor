@@ -51,6 +51,8 @@ namespace Shared.Core.Commands
             var file = _packFileService.FindFile(fileName);
             Guard.IsNotNull(file, "File not found: " + fileName);
             var window = _editorCreator.CreateWindow(file);
+            if (window == null)
+                return;
 
             window.Width = width;
             window.Height = heigh;

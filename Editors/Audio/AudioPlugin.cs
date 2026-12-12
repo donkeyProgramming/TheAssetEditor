@@ -1,7 +1,6 @@
 ﻿using Editors.Audio.ContextMenu;
 using Editors.Audio.Reports;
 using Editors.Audio.Shared.AudioProject;
-using Editors.Audio.Shared.AudioProject.Compiler;
 using Editors.Audio.Shared.AudioProject.Factories;
 using Editors.Audio.Shared.Dat;
 using Editors.Audio.Shared.Storage;
@@ -36,15 +35,11 @@ namespace Editors.Audio
 
             // Audio Project
             serviceCollection.AddScoped<IAudioProjectFileService, AudioProjectFileService>();
-            serviceCollection.AddScoped<IAudioEditorIntegrityService, AudioEditorIntegrityService>();
             serviceCollection.AddSingleton<ISoundFactory, SoundFactory>();
             serviceCollection.AddSingleton<IRandomSequenceContainerFactory, RandomSequenceContainerFactory>();
             serviceCollection.AddSingleton<IActionEventFactory, ActionEventFactory>();
-            serviceCollection.AddSingleton<IStatePathFactory, StatePathFactory>();
 
-            // Audio Project Compiler
-            serviceCollection.AddScoped<IAudioProjectCompilerService, AudioProjectCompilerService>();
-            serviceCollection.AddScoped<ISoundBankGeneratorService, SoundBankGeneratorService>();
+            // Audio Project compiling
             serviceCollection.AddScoped<IWemGeneratorService, WemGeneratorService>();
             serviceCollection.AddScoped<IDatGeneratorService, DatGeneratorService>();
 

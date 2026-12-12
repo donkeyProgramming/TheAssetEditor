@@ -1,6 +1,4 @@
-﻿using CommonControls.SelectionListDialog;
-using Editors.KitbasherEditor.Commands;
-using Editors.KitbasherEditor.Core.MenuBarViews;
+﻿using Editors.KitbasherEditor.Commands;
 using GameWorld.Core.Commands;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;
@@ -9,7 +7,7 @@ using GameWorld.Core.SceneNodes;
 using Shared.Core.Events;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.SelectionListDialog;
-using Shared.Ui.Common.MenuSystem;
+using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.UiCommands
 {

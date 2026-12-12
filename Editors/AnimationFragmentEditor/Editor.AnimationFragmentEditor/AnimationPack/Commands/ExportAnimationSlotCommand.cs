@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using System.Text;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.GameFormats.AnimationPack;
 
 namespace Editors.AnimationFragmentEditor.AnimationPack.Commands
@@ -11,13 +12,13 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Commands
 
         public void Warhammer3()
         {
-            var slots = AnimationSlotTypeHelperWh3.Values.Select(x => x.Id + "\t\t" + x.Value).ToList();
+            var slots = AnimationSlots.For(Game.Warhammer3).Values.Select(x => x.Id + "\t\t" + x.Value).ToList();
             SaveAnimationSlotsToFile(slots);
         }
 
         public void Warhammer2()
         {
-            var slots = DefaultAnimationSlotTypeHelper.Values.Select(x => x.Id + "\t\t" + x.Value).ToList();
+            var slots = AnimationSlots.For(Game.Warhammer2).Values.Select(x => x.Id + "\t\t" + x.Value).ToList();
             SaveAnimationSlotsToFile(slots);
         }
 

@@ -6,7 +6,6 @@ using GameWorld.Core.Animation;
 using GameWorld.Core.Components;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
-using GameWorld.Core.Utility;
 using Microsoft.Xna.Framework;
 using Serilog;
 using Shared.Core.ErrorHandling;
@@ -38,7 +37,7 @@ namespace Editors.CscEditor.Services
     /// skeleton resolved from the model itself (bind pose) or from the currently active binding's
     /// .anim (which takes over when one exists). Implements <see cref="ISkeletonProvider"/> so
     /// attach_point meshes can resolve their bone through the standard
-    /// <see cref="GameWorld.Core.Utility.SkeletonBoneAnimationResolver"/> mechanism.</summary>
+    /// <see cref="GameWorld.Core.SceneNodes.SkeletonBoneAnimationResolver"/> mechanism.</summary>
     public class CscModelContent : ISkeletonProvider
     {
         public required AnimationPlayer Player { get; init; }

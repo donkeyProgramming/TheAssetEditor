@@ -5,9 +5,9 @@ using GameWorld.Core.Services;
 using GameWorld.Core.Test.TestUtility;
 using GameWorld.Core.Test.Vfx;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
@@ -21,8 +21,8 @@ namespace GameWorld.Core.Test.Services
     {
         static IPackFileService CreatePack(params string[] fileNames)
         {
-            var pfs = TestPackFileService.Create(enforceGameFilesMustBeLoaded: false);
-            var container = pfs.CreateNewPackFileContainer("textures", PackFileVersion.PFH5, PackFileCAType.MOD, true)!;
+            var pfs = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
+            var container = pfs.CreateNewPackFileContainer("textures", PackFileCAType.MOD, true)!;
             pfs.AddFilesToPack(container, fileNames.Select(x => new NewPackFileEntry("tex", PackFile.CreateFromBytes(x, [1]))).ToList());
             return pfs;
         }
@@ -38,7 +38,7 @@ namespace GameWorld.Core.Test.Services
 
         static MetalRoughCapability CreateWh3Capability(IPackFileService pfs, IRmvMaterial rmvMaterial, WsModelMaterialFile? wsMaterial = null)
         {
-            var factory = new CapabilityMaterialFactory(new ApplicationSettingsService(GameTypeEnum.Warhammer3), null!, pfs);
+            var factory = new CapabilityMaterialFactory(new ApplicationSettingsService(Game.Warhammer3), null!, pfs);
             return factory.Create(rmvMaterial, wsMaterial).GetCapability<MetalRoughCapability>();
         }
 

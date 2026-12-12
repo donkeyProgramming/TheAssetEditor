@@ -2,7 +2,7 @@
 using ICSharpCode.AvalonEdit.Document;
 using ICSharpCode.AvalonEdit.Folding;
 
-namespace Shared.Ui.Editors.TextEditor
+namespace Editors.Shared.Core.Editors.TextEditor
 {
     public class BraceFoldingStrategy
     {

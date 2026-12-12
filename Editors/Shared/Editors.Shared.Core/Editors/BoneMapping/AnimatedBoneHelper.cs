@@ -1,9 +1,10 @@
 ﻿using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Text.RegularExpressions;
+using GameWorld.Core.Rendering.Geometry;
 using Shared.GameFormats.Animation;
 
-namespace Shared.Ui.Editors.BoneMapping
+namespace Editors.Shared.Core.Editors.BoneMapping
 {
     public class AnimatedBoneHelper
     {

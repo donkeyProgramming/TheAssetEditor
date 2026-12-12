@@ -1,14 +1,15 @@
 ﻿using Shared.Core.ErrorHandling;
+using Shared.Core.Services;
 using Shared.Core.PackFiles;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class SetAsEditablePackCommand(IPackFileService packFileService, IScopedLogger scopedLogger) : IContextMenuCommand
+    public class SetAsEditablePackCommand(IPackFileService packFileService, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<SetAsEditablePackCommand>();
 
-        public string GetDisplayName(TreeNode node) => "Set as active project";
+        public string GetDisplayName(TreeNode node) => localization.Get("PackFileTree.ContextMenu.SetAsActiveProject");
         public bool ShouldAdd(TreeNode node)
         {
             var container = TreeNodeHelper.GetPackFileContainer(node);

@@ -3,6 +3,7 @@ using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Rendering.Materials.Serialization;
 using GameWorld.Core.Test.TestUtility.Material;
 using Microsoft.Xna.Framework;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
@@ -10,8 +11,9 @@ using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.Types;
 using Shared.GameFormats.WsModel;
-using Test.TestingUtility.TestUtility;
 using Shared.TestUtility;
+using Test.TestingUtility.TestUtility;
+using Game = Shared.Core.Games.Game;
 
 namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
 {
@@ -24,12 +26,11 @@ namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
         [SetUp]
         public void Setup()
         {
-            var selectedGame = GameTypeEnum.Warhammer3;
+            var selectedGame = Game.Warhammer3;
             var appSettings = new ApplicationSettingsService(selectedGame);
-            _pfs = TestPackFileService.Create();
-            _pfs.EnforceGameFilesMustBeLoaded = false;
+            _pfs = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
             // The editable pack the generated materials are saved into
-            _pfs.CreateNewPackFileContainer("output", PackFileVersion.PFH5, PackFileCAType.MOD, true);
+            _pfs.CreateNewPackFileContainer("output", PackFileCAType.MOD, true);
 
             _abstractMaterialFactory = new CapabilityMaterialFactory(appSettings, null);
 

@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Windows.Data;
+using Editors.KitbasherEditor.Core.SceneExplorer;
 using GameWorld.Core.SceneNodes;
-using KitbasherEditor.Views;
 
-namespace KitbasherEditor.ValueConverters
+namespace Editors.KitbasherEditor.Core.SceneNodeEditor.ValueConverters
 {
 
     [ValueConversion(typeof(SceneNode), typeof(string))]

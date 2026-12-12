@@ -62,6 +62,8 @@ namespace Shared.Core.ToolCreation
         public string ToolsMenuSection { get; set; } = ToolCreation.ToolsMenuSection.Misc;
     }
 
+    /// <summary>When several editors can open a file, the user picks one. The priority orders that list, highest first,
+    /// and the first is selected when it opens; it never picks an editor by itself.</summary>
     public static class EditorPriority
     {
         public static int Low => 0;
@@ -98,6 +100,9 @@ namespace Shared.Core.ToolCreation
             return this;
         }
 
+        /// <summary>Only offers the editor for files whose path, with "\" between folders and the file's name included,
+        /// contains this text. Write a whole folder name as "\name\", or it also matches part of a longer one. With
+        /// several rules, one has to match.</summary>
         public EditorInfoBuilder ValidForFoldersContaining(string filter)
         {
             _instance.FolderRules.Add(filter.Trim().ToLower());

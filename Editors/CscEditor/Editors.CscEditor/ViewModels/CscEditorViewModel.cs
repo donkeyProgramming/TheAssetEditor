@@ -32,8 +32,9 @@ namespace Editors.CscEditor.ViewModels
     {
         readonly ILogger _logger = Logging.Create<CscEditorViewModel>();
         readonly IPackFileService _packFileService;
-        readonly IFileSaveService _fileSaveService;
         readonly IStandardDialogs _dialogs;
+        readonly UnsavedChangesGuard _unsavedChanges;
+        readonly IPackFileDialogs _packFileDialogs;
         readonly IEventHub _eventHub;
         readonly CscSceneGraphBuilder _sceneBuilder;
         readonly CscAnimationComponent _animation;
@@ -41,31 +42,30 @@ namespace Editors.CscEditor.ViewModels
         readonly CscPlaybackContext _context;
         readonly ArcBallCamera _camera;
         readonly SelectionManager _selectionManager;
-        readonly CscEditHistory _editHistory;
-        bool _applyingSnapshot;
+
+        // The open file, its scene and its undo history; this view model shows it
+        readonly CscDocument _document;
 
         public IWpfGame Scene { get; }
-        public CscScene? SceneData { get; private set; }
+        public CscScene? SceneData => _document.Data;
 
         string _displayName = "CSC Editor";
         public string DisplayName { get => _displayName; set => SetAndNotify(ref _displayName, value); }
-        public PackFile CurrentFile { get; private set; } = null!;
+        public PackFile CurrentFile => _document.File!;
 
+        // Set to false only by a save made outside the editor
         public bool HasUnsavedChanges
         {
-            get => SceneData != null && _editHistory.HasUnsavedChanges;
+            get => _document.HasUnsavedChanges;
             set
             {
-                if (!value && SceneData != null)
-                {
-                    _editHistory.MarkSaved();
-                    NotifyHistoryState();
-                }
+                if (!value)
+                    _document.MarkSaved();
             }
         }
 
-        public bool CanUndo => _editHistory.CanUndo;
-        public bool CanRedo => _editHistory.CanRedo;
+        public bool CanUndo => _document.CanUndo;
+        public bool CanRedo => _document.CanRedo;
 
         public ObservableCollection<CscElementViewModel> RootElements { get; } = [];
 
@@ -220,6 +220,8 @@ namespace Editors.CscEditor.ViewModels
             IPackFileService packFileService,
             IFileSaveService fileSaveService,
             IStandardDialogs dialogs,
+            UnsavedChangesGuard unsavedChanges,
+            IPackFileDialogs packFileDialogs,
             IEventHub eventHub,
             IWpfGame gameWorld,
             IComponentInserter componentInserter,
@@ -231,8 +233,9 @@ namespace Editors.CscEditor.ViewModels
             SelectionManager selectionManager)
         {
             _packFileService = packFileService;
-            _fileSaveService = fileSaveService;
             _dialogs = dialogs;
+            _unsavedChanges = unsavedChanges;
+            _packFileDialogs = packFileDialogs;
             _eventHub = eventHub;
             _sceneBuilder = sceneBuilder;
             _animation = animationComponent;
@@ -240,7 +243,10 @@ namespace Editors.CscEditor.ViewModels
             _context = playbackContext;
             _camera = camera;
             _selectionManager = selectionManager;
-            _editHistory = new CscEditHistory(CaptureSceneSnapshot, CaptureSelection, ApplySceneSnapshot);
+            _document = new CscDocument(fileSaveService, CaptureSelection);
+            _document.HistoryChanged += NotifyHistoryState;
+            _document.Replaced += ShowSnapshot;
+            _document.RecordFailed += OnRecordFailed;
             Scene = gameWorld;
             SceneRootItems = [new CscSceneRootViewModel(RootElements, "Root", OnSceneRootModified)];
 
@@ -344,36 +350,24 @@ namespace Editors.CscEditor.ViewModels
 
         public void LoadFile(PackFile file)
         {
-            try
-            {
-                LoadScene(file.DataSource.ReadData(), file, file.Name);
-            }
-            catch (Exception e)
-            {
-                _logger.Error(e, "Failed to load CSC file {Name}", file.Name);
-                _dialogs.ShowExceptionWindow(e, $"Failed to load '{file.Name}' as a CSC scene.");
-            }
+            _document.Load(file);
+            ShowDocument();
         }
 
-        // An empty scene with no file yet; the first Save asks where to put it
         void New()
         {
-            if (HasUnsavedChanges && _dialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Start a new scene and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
+            if (!_unsavedChanges.MayReplace(this))
                 return;
-            LoadScene(CscScene.CreateEmpty(), null, "New scene.csc");
-            _editHistory.MarkUnsaved();
-            NotifyHistoryState();
+            _document.New();
+            ShowDocument();
         }
 
-        void LoadScene(byte[] bytes, PackFile? file, string name)
+        // After a load or New: everything shown is from the new scene
+        void ShowDocument()
         {
-            // Parse first: a file that fails to load must not take over the open scene's
-            // save destination.
-            var scene = CscScene.Load(bytes);
-            CurrentFile = file!;
-            DisplayName = name;
-            SceneData = scene;
-            _context.Duration = SceneData.Duration;
+            DisplayName = _document.Name;
+            NotifyPropertyChanged(nameof(SceneData));
+            _context.Duration = SceneData!.Duration;
             _context.CurrentTime = 0;
             _context.IsPlaying = false;
             SceneRootItems[0].SetScene(SceneData);
@@ -384,18 +378,26 @@ namespace Editors.CscEditor.ViewModels
             RebuildElementTree();
             _animation.SetScene(SceneData);
             RefreshSceneState();
-            _editHistory.InitializeLoadedDocument(bytes);
-            NotifyHistoryState();
         }
 
         // A .csc picked from the loaded packs, the way a tab opened from the Tools menu gets one
         void Open()
         {
-            if (HasUnsavedChanges && _dialogs.ShowYesNoBox($"{DisplayName} has edits that are not saved. Open another file and lose them?", "Unsaved edits") != ShowMessageBoxResult.OK)
+            if (!_unsavedChanges.MayReplace(this))
                 return;
-            var picked = _dialogs.DisplayBrowseDialog([".csc"]);
-            if (picked.Result && picked.File != null)
+            var picked = _packFileDialogs.DisplayBrowseDialog([".csc"]);
+            if (!picked.Result || picked.File == null)
+                return;
+
+            try
+            {
                 LoadFile(picked.File);
+            }
+            catch (Exception e)
+            {
+                _logger.Error(e, "Failed to load CSC file {Name}", picked.File.Name);
+                _dialogs.ShowExceptionWindow(e, $"Failed to load '{picked.File.Name}' as a CSC scene.");
+            }
         }
 
         public bool Save()
@@ -405,20 +407,13 @@ namespace Editors.CscEditor.ViewModels
 
             try
             {
-                var bytes = CscSceneWriter.Write(SceneData);
-                var result = CurrentFile == null
-                    ? _fileSaveService.SaveAs(".csc", bytes)
-                    : _fileSaveService.Save(_packFileService.GetFullPath(CurrentFile), bytes, prompOnConflict: false);
-                if (result != null)
-                {
-                    CurrentFile = result;
-                    DisplayName = result.Name;
-                    _editHistory.MarkSaved();
-                    NotifyHistoryState();
-                    StatusText = $"Saved {result.Name}";
-                    return true;
-                }
-                return false;
+                var result = _document.Save();
+                if (result == null)
+                    return false;
+
+                DisplayName = result.Name;
+                StatusText = $"Saved {result.Name}";
+                return true;
             }
             catch (Exception e)
             {
@@ -432,9 +427,9 @@ namespace Editors.CscEditor.ViewModels
         // Undo / redo
         // ---------------------------------------------------------------------
 
-        public bool Undo() => RunHistoryAction(_editHistory.Undo, "undo");
+        public bool Undo() => RunHistoryAction(_document.Undo, "undo");
 
-        public bool Redo() => RunHistoryAction(_editHistory.Redo, "redo");
+        public bool Redo() => RunHistoryAction(_document.Redo, "redo");
 
         bool RunHistoryAction(Func<bool> action, string name)
         {
@@ -454,8 +449,6 @@ namespace Editors.CscEditor.ViewModels
             }
         }
 
-        byte[] CaptureSceneSnapshot() => SceneData == null ? [] : CscSceneWriter.Write(SceneData);
-
         CscSelectionSnapshot CaptureSelection()
         {
             if (SelectedSceneRoot != null)
@@ -465,30 +458,17 @@ namespace Editors.CscEditor.ViewModels
             return CscSelectionSnapshot.None;
         }
 
-        /// <summary>Replaces the open scene with an undo/redo snapshot and rebuilds the tree and
-        /// 3D scene from it, keeping the playback time and restoring the snapshot's selection.</summary>
-        void ApplySceneSnapshot(byte[] snapshot, CscSelectionSnapshot selection)
-        {
-            _applyingSnapshot = true;
-            try
-            {
-                ApplySceneSnapshotCore(snapshot, selection);
-            }
-            finally
-            {
-                _applyingSnapshot = false;
-            }
-        }
-
-        void ApplySceneSnapshotCore(byte[] snapshot, CscSelectionSnapshot selection)
+        /// <summary>Undo or redo replaced the scene: rebuilds the tree and 3D scene from it, keeping the
+        /// playback time and restoring the snapshot's selection.</summary>
+        void ShowSnapshot(CscSelectionSnapshot selection)
         {
             var currentTime = _context.CurrentTime;
             SelectedElement = null;
             SelectedSceneRoot = null;
             SceneRootItems[0].IsSelected = false;
 
-            SceneData = CscScene.Load(snapshot);
-            _context.Duration = SceneData.Duration;
+            NotifyPropertyChanged(nameof(SceneData));
+            _context.Duration = SceneData!.Duration;
             _context.CurrentTime = Math.Clamp(currentTime, 0, Math.Max(0, _context.Duration));
             SceneRootItems[0].SetScene(SceneData);
 
@@ -526,61 +506,29 @@ namespace Editors.CscEditor.ViewModels
         /// gesture). A scene that can't be written is still marked changed, without a step.</summary>
         void RecordEdit()
         {
-            if (_applyingSnapshot)
+            // Undo/redo rebuilding the view from a snapshot; its field writes are not edits
+            if (_document.IsApplyingSnapshot)
                 return;
-            try
-            {
-                _editHistory.RecordChange();
-            }
-            catch (Exception e)
-            {
-                OnRecordFailed(e);
-            }
-            NotifyHistoryState();
+            _document.RecordChange();
             RefreshElementTimeline();
-        }
-
-        void BeginEditGesture()
-        {
-            _editHistory.BeginGesture();
-            NotifyHistoryState();
         }
 
         void EndEditGesture()
         {
-            try
-            {
-                _editHistory.EndGesture();
-            }
-            catch (Exception e)
-            {
-                OnRecordFailed(e);
-            }
-            NotifyHistoryState();
+            _document.EndGesture();
             RefreshElementTimeline();
         }
 
         /// <summary>Runs a multi-part edit (e.g. a structural change) as one undo step.</summary>
         void RunAsOneStep(Action change)
         {
-            var ownsGesture = !_editHistory.IsGestureActive;
-            if (ownsGesture)
-                BeginEditGesture();
-            try
-            {
-                change();
-            }
-            finally
-            {
-                if (ownsGesture)
-                    EndEditGesture();
-            }
+            _document.RunAsOneStep(change);
+            RefreshElementTimeline();
         }
 
         void OnRecordFailed(Exception e)
         {
             _logger.Warning(e, "CSC editor: could not snapshot the scene for undo");
-            _editHistory.MarkUnrecordedChange();
             StatusText = $"This change can't be undone: the scene could not be written ({e.Message})";
         }
 
@@ -782,7 +730,7 @@ namespace Editors.CscEditor.ViewModels
         public void OnAuxFieldModified() => RecordEdit();
 
         /// <summary>A curve or gizmo drag started/ended: everything in between is one undo step.</summary>
-        public void OnEditGestureStarted() => BeginEditGesture();
+        public void OnEditGestureStarted() => _document.BeginGesture();
         public void OnEditGestureCompleted() => EndEditGesture();
 
         /// <summary>Hook the view uses to repaint the curve control after out-of-band data changes.</summary>
@@ -845,7 +793,7 @@ namespace Editors.CscEditor.ViewModels
 
         void AddModel()
         {
-            var result = _dialogs.DisplayBrowseDialog([".rigid_model_v2", ".wsmodel"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".rigid_model_v2", ".wsmodel"]);
             if (result.Result == false || result.File == null)
                 return;
 
@@ -854,7 +802,7 @@ namespace Editors.CscEditor.ViewModels
 
         void AddVariantModel()
         {
-            var result = _dialogs.DisplayBrowseDialog([".variantmeshdefinition"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".variantmeshdefinition"]);
             if (result.Result == false || result.File == null)
                 return;
 
@@ -863,7 +811,7 @@ namespace Editors.CscEditor.ViewModels
 
         void AddCompositeScene()
         {
-            var result = _dialogs.DisplayBrowseDialog([".csc"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".csc"]);
             if (result.Result == false || result.File == null)
                 return;
 
@@ -872,7 +820,7 @@ namespace Editors.CscEditor.ViewModels
 
         void AddPrefab()
         {
-            var result = _dialogs.DisplayBrowseDialog([".bmd"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".bmd"]);
             if (result.Result == false || result.File == null)
                 return;
 
@@ -881,7 +829,7 @@ namespace Editors.CscEditor.ViewModels
 
         void AddAnimation()
         {
-            var result = _dialogs.DisplayBrowseDialog([".anim"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".anim"]);
             if (result.Result == false || result.File == null)
                 return;
 

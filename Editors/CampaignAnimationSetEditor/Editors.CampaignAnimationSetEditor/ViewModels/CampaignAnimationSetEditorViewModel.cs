@@ -28,6 +28,8 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
         readonly IPackFileService _packFileService;
         readonly IFileSaveService _fileSaveService;
         readonly IStandardDialogs _dialogs;
+        readonly UnsavedChangesGuard _unsavedChanges;
+        readonly IPackFileDialogs _packFileDialogs;
         readonly CampaignAnimationSetGeneratorService _generatorService;
 
         [ObservableProperty] string _displayName = "Campaign Animation Set Editor";
@@ -65,11 +67,15 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             IPackFileService packFileService,
             IFileSaveService fileSaveService,
             IStandardDialogs dialogs,
+            UnsavedChangesGuard unsavedChanges,
+            IPackFileDialogs packFileDialogs,
             CampaignAnimationSetGeneratorService generatorService)
         {
             _packFileService = packFileService;
             _fileSaveService = fileSaveService;
             _dialogs = dialogs;
+            _unsavedChanges = unsavedChanges;
+            _packFileDialogs = packFileDialogs;
             _generatorService = generatorService;
 
             _history = new SnapshotEditHistory<int>(CaptureSnapshot, () => SelectedStatus == null ? -1 : Statuses.IndexOf(SelectedStatus), ApplySnapshot);
@@ -160,11 +166,10 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
                 return false;
 
             // Launched blank from the Tools menu or generated fresh from a battle set, so there's no
-            // path yet - fall back to the same pick-a-destination flow Save As uses.
-            if (CurrentFile == null)
-                return SaveAsInternal();
-
-            return SaveToPath(_packFileService.GetFullPath(CurrentFile));
+            // path yet - fall back to the same pick-a-destination flow Save As uses. So does a file
+            // that was deleted while it was open.
+            var path = CurrentFile == null ? null : _packFileService.TryGetFullPath(CurrentFile);
+            return path == null ? SaveAsInternal() : SaveToPath(path);
         }
 
         /// <summary>The destination folder is fixed (see <see cref="CampaignBinFolder"/>), so this
@@ -244,11 +249,8 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
         [RelayCommand]
         void Open()
         {
-            if (HasUnsavedChanges)
-            {
-                if (_dialogs.ShowYesNoBox("You have unsaved changes that will be lost. Open a different file anyway?", "Open") != ShowMessageBoxResult.OK)
-                    return;
-            }
+            if (!_unsavedChanges.MayReplace(this))
+                return;
 
             // The app's generic pack-browse dialog has no folder scoping and would list every .bin
             // in the game, so this uses its own picker pre-filtered to CampaignBinFolder.
@@ -360,7 +362,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
                 return;
             }
 
-            var browseResult = _dialogs.DisplayBrowseDialog([".anim"]);
+            var browseResult = _packFileDialogs.DisplayBrowseDialog([".anim"]);
             if (browseResult.Result == false || browseResult.File == null)
                 return;
 

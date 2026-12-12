@@ -1,4 +1,5 @@
-﻿using Shared.Core.Settings;
+﻿using Shared.Core.Games;
+using Shared.Core.Settings;
 
 namespace Shared.Core.ErrorHandling.Exceptions
 {
@@ -12,7 +13,7 @@ namespace Shared.Core.ErrorHandling.Exceptions
         public List<ExceptionPackFileContainerInfo> ActivePackFiles { get; set; } = [];
 
         // General info
-        public GameTypeEnum CurrentGame { get; set; }
+        public Game CurrentGame { get; set; }
 
         public ApplicationSettings? Settings { get; set; }
         public uint NumberOfOpenEditors { get; set; }

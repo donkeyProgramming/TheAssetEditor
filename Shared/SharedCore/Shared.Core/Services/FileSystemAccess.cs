@@ -32,8 +32,14 @@ namespace Shared.Core.Services
 
         public void FileMove(string sourceFileName, string destFileName)
         {
-            File.Move(sourceFileName, destFileName, overwrite: true);
+            File.Move(sourceFileName, destFileName);
             _logger.Here().Information($"Moved file '{sourceFileName}' to '{destFileName}'");
+        }
+
+        public void FileMoveReplacing(string sourceFileName, string destFileName)
+        {
+            File.Move(sourceFileName, destFileName, overwrite: true);
+            _logger.Here().Information($"Moved file '{sourceFileName}' over '{destFileName}'");
         }
 
         public bool DirectoryExists(string path) => Directory.Exists(path);

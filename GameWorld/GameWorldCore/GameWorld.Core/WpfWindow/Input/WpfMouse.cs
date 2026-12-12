@@ -3,10 +3,9 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using GameWorld.Core.Components.Navigation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
-using MouseButton = GameWorld.Core.Components.Input.MouseButton;
+using MouseButton = GameWorld.Core.WpfWindow.Input.MouseButton;
 using Point = System.Windows.Point;
 using Mouse = System.Windows.Input.Mouse;
 

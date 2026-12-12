@@ -1,12 +1,14 @@
-using System.Text;
+﻿using System.Text;
 using Shared.ByteParsing;
+using Shared.Core.Games;
+using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
@@ -14,7 +16,66 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
     [TestFixture]
     internal class PackFileContainerTests_SaveSafety
     {
-        private static readonly GameInformation s_wh3 = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+        private static readonly GameInformation s_wh3 = GameInformationDatabase.GetGameById(Game.Warhammer3);
+
+        [Test]
+        public void SaveToDisk_UsesTheRegisteredGameConfiguration()
+        {
+            var service = PackFileServiceTestHelper.Create(settingsService: new ApplicationSettingsService(Game.Warhammer3));
+            var pack = (PackFileContainer)service.CreateNewPackFileContainer("test", PackFileCAType.MOD);
+            var content = new string('A', 5000);
+            service.AddFilesToPack(pack, [new NewPackFileEntry("", PackFile.CreateFromASCII("file.txt", content))]);
+            var supplied = new GameInformation
+            {
+                Game = Game.Warhammer3,
+                DisplayName = "Caller override",
+                PackFileVersion = PackFileVersion.PFH8,
+                DefaultCompressionFormat = CompressionFormat.Zstd
+            };
+            var output = Path.Combine(_dir, "registered-game.pack");
+
+            pack.SaveToDisk(output, false, supplied);
+
+            Assert.That(pack.Header.Version, Is.EqualTo(s_wh3.PackFileVersion));
+            Assert.That(Encoding.ASCII.GetString(pack.FindFile("file.txt")!.DataSource.ReadData()), Is.EqualTo(content));
+        }
+
+        [Test]
+        public void SavePack_IgnoredInvalidSource_IsNotProcessed()
+        {
+            var service = PackFileServiceTestHelper.Create(settingsService: PackFileServiceTestHelper.CreateSettings());
+            var pack = service.CreateNewPackFileContainer("test", PackFileCAType.MOD);
+            var parent = new PackedFileSourceParent { FilePath = "missing.pack", Game = Game.Unknown };
+            service.AddFilesToPack(pack,
+            [
+                new NewPackFileEntry("", PackFile.CreateFromASCII("keep.txt", "KEEP")),
+                new NewPackFileEntry("", new PackFile("skip.txt", new PackedFileSource(parent, 0, 1, false, false, CompressionFormat.None, 0)))
+            ]);
+            pack.PackFileSettings.IgnoredFilesWhenSerializing.Add("skip.txt");
+            var output = Path.Combine(_dir, "ignored-source.pack");
+
+            service.SavePackContainer(pack, output, false);
+
+            var loaded = LoadFromDisk(output);
+            Assert.That(loaded.FindFile("skip.txt"), Is.Null);
+            Assert.That(ReadText(loaded, "keep.txt"), Is.EqualTo("KEEP"));
+        }
+
+        [Test]
+        public void SaveFile_MismatchedProject_DoesNotWrite()
+        {
+            var folder = Path.Combine(_dir, "project");
+            Directory.CreateDirectory(folder);
+            var path = Path.Combine(folder, "file.txt");
+            File.WriteAllText(path, "BEFORE");
+            using var project = new SystemFolderContainer(folder, Game.Warhammer3, new Shared.Core.Services.FileSystemAccess());
+            var service = PackFileServiceTestHelper.Create(settingsService: new ApplicationSettingsService(Game.Warhammer3));
+            service.SetEditablePack(project);
+            project.PackFileSettings.Game = Game.Warhammer2;
+
+            Assert.Throws<InvalidOperationException>(() => service.SaveFile(project.FindFile("file.txt")!, Encoding.ASCII.GetBytes("AFTER")));
+            Assert.That(File.ReadAllText(path), Is.EqualTo("BEFORE"));
+        }
 
         private static readonly (string Path, string Content)[] s_files =
         [
@@ -34,7 +95,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             Directory.CreateDirectory(_dir);
             _packPath = Path.Combine(_dir, "mymod.pack");
 
-            var seed = PackFileContainer.CreatePackFile("mymod", _packPath, PackFileVersion.PFH5);
+            var seed = PackFileServiceTestHelper.CreatePackFile("mymod", _packPath);
             foreach (var (path, content) in s_files)
                 seed.AddOrUpdateFile(path, PackFile.CreateFromASCII(Path.GetFileName(path), content));
             seed.SaveToDisk(_packPath, false, s_wh3);
@@ -109,27 +170,26 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         }
 
         [Test]
-        public void SaveToDisk_UntouchedFiles_StoredBytesUnchanged_EditedFilesFollowCompressionRules()
+        public void SaveToDisk_AllFilesFollowSelectedGamesCompressionRules()
         {
             var pack = LoadFromDisk(_packPath);
-            var storedBefore = s_files.ToDictionary(x => x.Path, x => StoredBytes(pack, x.Path));
 
-            // An uncompressed entry, as RPFM stores most files; AE's rules would compress a .lua
+            // An untouched uncompressed entry must also follow the selected game's compression rules.
             var blobPath = Path.Combine(_dir, "blob.bin");
             var luaContent = new string('S', 600);
             File.WriteAllText(blobPath, luaContent);
-            var blobParent = new PackedFileSourceParent { FilePath = blobPath };
+            var blobParent = new PackedFileSourceParent { FilePath = blobPath, Game = Game.Warhammer3 };
             pack.AddOrUpdateFile(@"script\mymod.lua", new PackFile("mymod.lua", new PackedFileSource(blobParent, 0, luaContent.Length, false, false, CompressionFormat.None, 0)));
 
             pack.AddOrUpdateFile(@"script\edited.lua", PackFile.CreateFromASCII("edited.lua", new string('E', 600)));
             pack.SaveToDisk(_packPath, false, s_wh3);
 
             var reloaded = LoadFromDisk(_packPath);
-            foreach (var (path, _) in s_files)
-                Assert.That(StoredBytes(reloaded, path), Is.EqualTo(storedBefore[path]), path);
+            foreach (var (path, content) in s_files)
+                Assert.That(ReadText(reloaded, path), Is.EqualTo(content), path);
 
             var lua = (PackedFileSource)reloaded.FindFile(@"script\mymod.lua")!.DataSource;
-            Assert.That(lua.IsCompressed, Is.False);
+            Assert.That(lua.CompressionFormat, Is.EqualTo(CompressionFormat.Zstd));
             Assert.That(ReadText(reloaded, @"script\mymod.lua"), Is.EqualTo(luaContent));
 
             var edited = (PackedFileSource)reloaded.FindFile(@"script\edited.lua")!.DataSource;
@@ -137,43 +197,44 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         }
 
         [Test]
-        public void SaveToDisk_ForGameWithoutTheStoredFormat_ConvertsCompression()
+        public void SaveToDisk_ForDifferentGame_ThrowsWithoutWriting()
         {
             var pack = LoadFromDisk(_packPath);
-            var wh3Formats = s_files
-                .Select(x => ((PackedFileSource)pack.FindFile(x.Path)!.DataSource).CompressionFormat)
-                .ToList();
-            Assert.That(wh3Formats, Has.Some.EqualTo(CompressionFormat.Zstd).Or.Some.EqualTo(CompressionFormat.Lz4));
+            var original = File.ReadAllBytes(_packPath);
+            var outputPath = Path.Combine(_dir, "mismatched.pack");
 
-            var wh2PackPath = Path.Combine(_dir, "mymod_wh2.pack");
-            pack.SaveToDisk(wh2PackPath, false, GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer2));
+            Assert.Throws<InvalidOperationException>(() => pack.SaveToDisk(outputPath, false,
+                GameInformationDatabase.GetGameById(Game.Warhammer2)));
 
-            var reloaded = LoadFromDisk(wh2PackPath);
-            foreach (var (path, content) in s_files)
-            {
-                var format = ((PackedFileSource)reloaded.FindFile(path)!.DataSource).CompressionFormat;
-                Assert.That(format, Is.AnyOf(CompressionFormat.None, CompressionFormat.Lzma1), path);
-                Assert.That(ReadText(reloaded, path), Is.EqualTo(content), path);
-            }
+            Assert.That(File.Exists(outputPath), Is.False);
+            Assert.That(File.Exists(outputPath + "_temp"), Is.False);
+            Assert.That(File.ReadAllBytes(_packPath), Is.EqualTo(original));
+            Assert.That(pack.PackFileSettings.Game, Is.EqualTo(Game.Warhammer3));
         }
 
-        private static byte[] StoredBytes(PackFileContainer pack, string path)
+        [TestCase(CompressionFormat.Lzma1)]
+        [TestCase(CompressionFormat.Lz4)]
+        [TestCase(CompressionFormat.Zstd)]
+        public void ReadData_UsesSelectedGamesPayloadLayoutWithoutDetectingAnAlternative(CompressionFormat format)
         {
-            return ((PackedFileSource)pack.FindFile(path)!.DataSource).ReadDataWithoutDecompressing();
+            var content = Encoding.ASCII.GetBytes(new string('A', 5000));
+            var path = Path.Combine(_dir, "compressed.bin");
+            var prefixed = FileCompression.Compress(content, format, true);
+            File.WriteAllBytes(path, prefixed);
+            var parent = new PackedFileSourceParent { FilePath = path, Game = Game.Warhammer3 };
+            var source = new PackedFileSource(parent, 0, prefixed.Length, false, true, format, (uint)content.Length);
+
+            Assert.That(source.ReadData(), Is.EqualTo(content));
+
+            var prefixless = FileCompression.Compress(content, format, false);
+            File.WriteAllBytes(path, prefixless);
+            source = new PackedFileSource(parent, 0, prefixless.Length, false, true, format, (uint)content.Length);
+
+            Assert.That(() => source.ReadData(), Throws.Exception);
         }
 
-        // Mirrors PackFileContainerLoader.CreateFromPackFile
-        internal static PackFileContainer LoadFromDisk(string packPath, bool trackChanges = true)
-        {
-            PackFileContainer pack;
-            using (var stream = File.OpenRead(packPath))
-            using (var reader = new BinaryReader(stream, Encoding.ASCII))
-                pack = PackFileSerializerLoader.Load(packPath, stream.Length, reader, new CaPackDuplicateFileResolver());
-
-            if (trackChanges)
-                pack.TrackChangesOnDisk();
-            return pack;
-        }
+        internal static PackFileContainer LoadFromDisk(string packPath, bool trackChanges = true) =>
+            PackFileServiceTestHelper.LoadPack(packPath, trackChanges);
 
         internal static string ReadText(PackFileContainer pack, string path)
         {

@@ -1,10 +1,8 @@
 ﻿using System.Windows;
 using System.Windows.Input;
-using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Services;
-using Shared.Ui.Common;
 
-namespace CommonControls.BaseDialogs
+namespace Shared.Ui.BaseDialogs
 {
     public partial class NewPackFileWindow : Window
     {
@@ -15,8 +13,11 @@ namespace CommonControls.BaseDialogs
         public string? SelectedOutputFolderPath { get; private set; }
         public bool EnablePackFileCorruptionDetection => EnablePackFileCorruptionDetectionCheckBox.IsChecked == true;
 
-        public NewPackFileWindow()
+        private readonly LocalizationManager _localizationManager;
+
+        public NewPackFileWindow(LocalizationManager localizationManager)
         {
+            _localizationManager = localizationManager;
             InitializeComponent();
             Owner = Application.Current.MainWindow;
         }
@@ -25,7 +26,7 @@ namespace CommonControls.BaseDialogs
         {
             using var dialog = new System.Windows.Forms.FolderBrowserDialog
             {
-                Description = GetLocalizedString("NewPackFileWindow.SelectProjectFolderDescription"),
+                Description = _localizationManager.Get("NewPackFileWindow.SelectProjectFolderDescription"),
                 UseDescriptionForTitle = true
             };
 
@@ -33,7 +34,7 @@ namespace CommonControls.BaseDialogs
             {
                 if (System.IO.File.Exists(System.IO.Path.Combine(dialog.SelectedPath, ProjectSettingsFileName)))
                 {
-                    MessageBox.Show(GetLocalizedString("NewPackFileWindow.ProjectAlreadyExists"), GetLocalizedString("NewPackFileWindow.ErrorTitle"));
+                    MessageBox.Show(_localizationManager.Get("NewPackFileWindow.ProjectAlreadyExists"), _localizationManager.Get("NewPackFileWindow.ErrorTitle"));
                     return;
                 }
 
@@ -49,7 +50,7 @@ namespace CommonControls.BaseDialogs
         {
             using var dialog = new System.Windows.Forms.FolderBrowserDialog
             {
-                Description = GetLocalizedString("NewPackFileWindow.SelectOutputFolderDescription"),
+                Description = _localizationManager.Get("NewPackFileWindow.SelectOutputFolderDescription"),
                 UseDescriptionForTitle = true,
                 SelectedPath = SelectedOutputFolderPath ?? SelectedFolderPath ?? string.Empty
             };
@@ -60,7 +61,7 @@ namespace CommonControls.BaseDialogs
                 OutputFolderTextBox.Text = SelectedOutputFolderPath;
 
                 if (IsSameFolder(SelectedFolderPath, SelectedOutputFolderPath))
-                    MessageBox.Show(GetLocalizedString("NewPackFileWindow.OutputFolderSameAsProjectWarning"), GetLocalizedString("NewPackFileWindow.WarningTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(_localizationManager.Get("NewPackFileWindow.OutputFolderSameAsProjectWarning"), _localizationManager.Get("NewPackFileWindow.WarningTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -68,13 +69,13 @@ namespace CommonControls.BaseDialogs
         {
             if (string.IsNullOrWhiteSpace(SelectedFolderPath))
             {
-                MessageBox.Show(GetLocalizedString("NewPackFileWindow.NoProjectFolderSelected"), GetLocalizedString("NewPackFileWindow.ErrorTitle"));
+                MessageBox.Show(_localizationManager.Get("NewPackFileWindow.NoProjectFolderSelected"), _localizationManager.Get("NewPackFileWindow.ErrorTitle"));
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(SelectedOutputFolderPath))
             {
-                MessageBox.Show(GetLocalizedString("NewPackFileWindow.NoOutputFolderSelected"), GetLocalizedString("NewPackFileWindow.ErrorTitle"));
+                MessageBox.Show(_localizationManager.Get("NewPackFileWindow.NoOutputFolderSelected"), _localizationManager.Get("NewPackFileWindow.ErrorTitle"));
                 return;
             }
 
@@ -95,14 +96,6 @@ namespace CommonControls.BaseDialogs
                 DialogResult = true;
                 Close();
             }
-        }
-
-        private static string GetLocalizedString(string key)
-        {
-            if (Application.Current is IAssetEditorMain appMain)
-                return appMain.ServiceProvider.GetRequiredService<LocalizationManager>().Get(key);
-
-            return key;
         }
 
         private static bool IsSameFolder(string? firstFolderPath, string? secondFolderPath)

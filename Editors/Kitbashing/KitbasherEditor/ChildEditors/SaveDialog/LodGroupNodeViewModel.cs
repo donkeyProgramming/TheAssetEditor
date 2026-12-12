@@ -1,8 +1,8 @@
-﻿using GameWorld.Core.SceneNodes;
-using GameWorld.Core.Services.SceneSaving;
+﻿using Editors.KitbasherEditor.Services.SceneSaving;
+using GameWorld.Core.SceneNodes;
 using Shared.Core.Misc;
 
-namespace KitbasherEditor.ViewModels.SaveDialog
+namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
 {
     public class LodGroupNodeViewModel : NotifyPropertyChangedImpl
     {

@@ -1,10 +1,10 @@
-﻿<UserControl x:Class="KitbasherEditor.Views.EditorViews.AnimationPlayerView"
+﻿<UserControl x:Class="Editors.KitbasherEditor.Core.Animation.AnimationPlayerView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:local="clr-namespace:KitbasherEditor.Views.EditorViews"
-                     xmlns:filterdialog="clr-namespace:CommonControls.FilterDialog;assembly=Shared.Ui" 
+             xmlns:local="clr-namespace:Editors.KitbasherEditor.Core.Animation"
+                     xmlns:filterdialog="clr-namespace:Shared.Ui.BaseDialogs.FilterDialog;assembly=Shared.Ui" 
                  xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"
              mc:Ignorable="d" >
     <Grid>

@@ -2,13 +2,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Editors.Audio.Shared.AudioProject.Models;
-using Shared.Core.Misc;
+using Editors.MusicProjectEditor.MusicProject.Models;
+using Editors.MusicProjectEditor.MusicProject.Script;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.GameFormats.MusicDat;
-using Editors.MusicProjectEditor.MusicProject.Models;
-using Editors.Audio.Shared.AudioProject.Compiler;
 
 namespace Editors.MusicProjectEditor.MusicProject.Compiler
 {
@@ -110,7 +108,7 @@ namespace Editors.MusicProjectEditor.MusicProject.Compiler
         /// the same as for any other file.</summary>
         private MusicDatFile ReadVanillaScript(string path, List<string> problems)
         {
-            var file = _packFileService.GetAllPackfileContainers()
+            var file = _packFileService.GetActiveGamePackFileContainers()
                 .Where(container => container.IsCaPackFile)
                 .Reverse()
                 .Select(container => _packFileService.FindFile(path, container))

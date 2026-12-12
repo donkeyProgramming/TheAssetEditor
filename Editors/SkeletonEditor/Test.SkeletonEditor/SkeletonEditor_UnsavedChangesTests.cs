@@ -1,17 +1,17 @@
-using Moq;
-using System.IO;
+﻿using AssetEditor.Hosting;
 using Editor.VisualSkeletonEditor;
-using AssetEditor.Services;
 using Editor.VisualSkeletonEditor.SkeletonEditor;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Shared.ByteParsing;
 using Shared.Core.Commands;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
@@ -43,7 +43,7 @@ namespace Test.SkeletonEditor
             _runner.CreateCaContainer();
             _editors = (EditorManager)_runner.ServiceProvider.GetRequiredService<IEditorManager>();
             _asked = 0;
-            _editors.AskToReloadChangedFile = (_, _) => { _asked++; return _answer; };
+            _runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(() => { _asked++; return _answer ? ShowMessageBoxResult.OK : ShowMessageBoxResult.Cancel; });
 
             var karlPack = _runner.LoadPackFile(PathHelper.GetDataFile("Karl_and_celestialgeneral.pack"), false)!;
             _skeletonBytes = _runner.PackFileService.FindFile(SkeletonPath, karlPack)!.DataSource.ReadData();
@@ -140,13 +140,39 @@ namespace Test.SkeletonEditor
             }
         }
 
-        // A skeleton that can't be read is reported through IStandardDialogs, so a test gets the mock, not a window
         [Test]
-        public void A_skeleton_that_cant_be_read_is_reported_through_the_dialogs_service()
+        public void A_skeleton_that_cant_be_read_opens_no_tab()
         {
             ProjectSkeleton.DataSource = new UnreadableSource();
 
-            Open();
+            Assert.That(() => Open(), Throws.Exception.With.InnerException.InstanceOf<IOException>());
+
+            Assert.That(_editors.CurrentEditorsList, Is.Empty);
+        }
+
+        [Test]
+        public void ChangedOnDisk_ToSomethingThatCantBeRead_KeepsTheOpenEditor()
+        {
+            var editor = Open();
+            var file = ProjectSkeleton;
+            file.DataSource = new UnreadableSource();
+
+            _runner.ServiceProvider.GetRequiredService<IGlobalEventHub>().PublishGlobalEvent(new PackFileContainerFilesChangedOnDiskEvent(_project, [file]));
+
+            Assert.That(_editors.CurrentEditorsList, Is.EqualTo(new[] { editor }));
+            Assert.That(SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones), Is.Not.Null);
+        }
+
+        // A skeleton picked inside the editor is reported through IStandardDialogs, so a test gets the mock, not a window
+        [Test]
+        public void A_picked_skeleton_that_cant_be_read_is_reported_through_the_dialogs_service()
+        {
+            var editor = Open();
+            var broken = new PackFile("broken.anim", new UnreadableSource());
+            _runner.PackFileService.AddFilesToPack(_project, [new NewPackFileEntry("animations", broken)]);
+            _runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, broken));
+
+            editor.LoadSkeletonAction();
 
             _runner.Dialogs.Verify(x => x.ShowDialogBox(It.Is<string>(m => m.StartsWith("Unable to load skeleton")), It.IsAny<string>()), Times.Once);
         }

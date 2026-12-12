@@ -1,6 +1,5 @@
-﻿using System.Windows;
-using System.Windows.Input;
-using CommonControls.Editors.TextEditor;
+﻿using System.Windows.Input;
+using Editors.Shared.Core.Editors.TextEditor;
 using CommunityToolkit.Mvvm.Input;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
@@ -9,7 +8,7 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.ToolCreation;
 
-namespace Shared.Ui.Editors.TextEditor
+namespace Editors.Shared.Core.Editors.TextEditor
 {
     public interface ITextEditorViewModel
     {
@@ -19,14 +18,13 @@ namespace Shared.Ui.Editors.TextEditor
     public class TextEditorViewModel<TextConverter> : NotifyPropertyChangedImpl, ITextEditorViewModel, IEditorInterface, IFileEditor, ISaveableEditor
         where TextConverter : ITextConverter
     {
+        private readonly ILogger _logger = Logging.Create<TextEditorViewModel<TextConverter>>();
+
         public ICommand SaveCommand { get; set; }
         public ICommand OpenCommand { get; }
 
         string _displayName = "Text Editor";
         public string DisplayName { get => _displayName; set => SetAndNotify(ref _displayName, value); }
-
-        // The text files the Text Editor opens; an editor for one kind of file (.anim, .bone_inv_trans_mats) opens that kind
-        static readonly List<string> TextExtensions = [".xml", ".json", ".txt", ".csv", ".wsmodel", ".xml.material", ".anm.meta.xml", ".bmd.xml", ".bnk.xml", ".aproj", ".twui.xml"];
 
         string _text;
         public string Text
@@ -48,30 +46,36 @@ namespace Shared.Ui.Editors.TextEditor
         PackFile _packFile;
         private readonly IFileSaveService _packFileSaveService;
         private readonly IPackFileService _pf;
+        private readonly LocalizationManager _localizationManager;
 
         ITextEditor _textEditor;
         TextConverter _converter;
 
-        public TextEditorViewModel(IFileSaveService packFileSaveService, IPackFileService pf, TextConverter converter, IStandardDialogs dialogs)
+        public TextEditorViewModel(IFileSaveService packFileSaveService, IPackFileService pf, TextConverter converter, IStandardDialogs dialogs, UnsavedChangesGuard unsavedChanges, IPackFileDialogs packFileDialogs, LocalizationManager localizationManager)
         {
+            _localizationManager = localizationManager;
             _converter = converter;
 
             _packFileSaveService = packFileSaveService;
             _pf = pf;
             _dialogs = dialogs;
+            _unsavedChanges = unsavedChanges;
+            _packFileDialogs = packFileDialogs;
             SaveCommand = new RelayCommand(() => Save());
             OpenCommand = new RelayCommand(Open);
         }
 
         readonly IStandardDialogs _dialogs;
+        readonly UnsavedChangesGuard _unsavedChanges;
+        readonly IPackFileDialogs _packFileDialogs;
 
         // A file picked from the loaded packs, the way a tab opened from the Tools menu gets one
         void Open()
         {
-            if (HasUnsavedChanges && _dialogs.ShowYesNoBox($"{DisplayName} has typing that is not saved. Open another file and lose it?", "Unsaved changes") != ShowMessageBoxResult.OK)
+            if (!_unsavedChanges.MayReplace(this))
                 return;
-            var extensions = _converter is DefaultTextConverter || _packFile == null ? TextExtensions : [System.IO.Path.GetExtension(_packFile.Name)];
-            var result = _dialogs.DisplayBrowseDialog(extensions);
+            var extensions = _converter is DefaultTextConverter || _packFile == null ? DefaultTextConverter.Extensions.ToList() : [System.IO.Path.GetExtension(_packFile.Name)];
+            var result = _packFileDialogs.DisplayBrowseDialog(extensions);
             if (result.Result && result.File != null)
             {
                 LoadFile(result.File);
@@ -111,7 +115,16 @@ namespace Shared.Ui.Editors.TextEditor
             DisplayName = file.Name;
 
             var data = file.DataSource.ReadData();
-            _savedText = _converter.GetText(data);
+            try
+            {
+                _savedText = _converter.GetText(data);
+            }
+            catch (Exception e)
+            {
+                _logger.Here().Error(e, $"Unable to show {file.Name} as text");
+                _dialogs.ShowDialogBox(string.Format(_localizationManager.Get("Dialog.UnableToOpenFile"), e.Message), _localizationManager.Get("Dialog.ErrorTitle"));
+                _savedText = "";
+            }
             Text = _savedText;
         }
 
@@ -119,7 +132,7 @@ namespace Shared.Ui.Editors.TextEditor
         {
             if (MainFile == null)
                 return false; // nothing opened yet
-            var path = _pf.GetFullPath(MainFile);
+            var path = _pf.TryGetFullPath(MainFile) ?? MainFile.Name;
 
             var bytes = _converter.ToBytes(Text, path, _pf, out var error);
             if (bytes == null || error != null)
@@ -128,17 +141,17 @@ namespace Shared.Ui.Editors.TextEditor
 
                 if (_converter.CanSaveOnError())
                 {
-                    if (MessageBox.Show(error.Text + "\n\nThis means that the file might not work!\nSave anyway?", "Error", MessageBoxButton.YesNo) == MessageBoxResult.No)
+                    if (_dialogs.ShowYesNoBox(string.Format(_localizationManager.Get("TextEditor.SaveWithError"), error.Text), _localizationManager.Get("Dialog.ErrorTitle")) != ShowMessageBoxResult.OK)
                         return false;
                 }
                 else
                 {
-                    MessageBox.Show(error.Text, "Error");
+                    _dialogs.ShowDialogBox(error.Text, _localizationManager.Get("Dialog.ErrorTitle"));
                     return false;
                 }
             }
 
-            var res = _packFileSaveService.Save(path, bytes, false);
+            var res = _packFileSaveService.SaveOpenFile(MainFile, System.IO.Path.GetExtension(MainFile.Name), bytes);
             if (res != null)
                 MainFile = res;
             return res != null;

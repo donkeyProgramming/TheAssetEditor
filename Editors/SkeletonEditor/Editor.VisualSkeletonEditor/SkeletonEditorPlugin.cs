@@ -1,5 +1,5 @@
-﻿using AnimationEditor.Common.BaseControl;
-using Editor.VisualSkeletonEditor.SkeletonEditor;
+﻿using Editor.VisualSkeletonEditor.SkeletonEditor;
+using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.Plugins;
@@ -18,6 +18,7 @@ namespace Editor.VisualSkeletonEditor
         public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             serviceCollection.AddScoped<SkeletonEditorViewModel>();
+            serviceCollection.AddScoped<BoneGizmoComponent>();
 
             RegisterAllAsInterface<IDeveloperConfiguration>(serviceCollection, ServiceLifetime.Transient);
         }
@@ -28,7 +29,7 @@ namespace Editor.VisualSkeletonEditor
                 .AddEditor<SkeletonEditorViewModel, EditorHostView>(SkeletonEditor, "Skeleton Tool")
                 .AddExtension(".anim", EditorPriority.High)
                 .ValidForFoldersContaining(@"animations\skeletons")
-                .ValidForFoldersContaining("tech")
+                .ValidForFoldersContaining(@"\tech\")
                 .AddToToolsMenu(ToolsMenuSection.Animation);
         }
     }

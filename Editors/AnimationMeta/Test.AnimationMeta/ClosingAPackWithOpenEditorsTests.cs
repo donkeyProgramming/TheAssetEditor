@@ -1,8 +1,10 @@
-using AssetEditor.Services;
+using AssetEditor.Hosting;
 using Editors.AnimationMeta;
 using Editors.AnimationMeta.Presentation;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Shared.Core.Commands;
+using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
@@ -25,11 +27,11 @@ namespace Test.AnimationMeta
 
             var editors = (EditorManager)runner.ServiceProvider.GetRequiredService<IEditorManager>();
             var asked = 0;
-            editors.AskToCloseOpenFiles = _ => { asked++; return answer; };
+            runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(() => { asked++; return answer ? ShowMessageBoxResult.OK : ShowMessageBoxResult.Cancel; });
             runner.PackFileService.UnloadPackContainer(pack);
 
             Assert.That(asked, Is.EqualTo(1));
-            Assert.That(runner.PackFileService.GetAllPackfileContainers().Contains(pack), Is.EqualTo(!answer));
+            Assert.That(runner.PackFileService.GetActiveGamePackFileContainers().Contains(pack), Is.EqualTo(!answer));
             Assert.That(editors.CurrentEditorsList.Contains(editor), Is.EqualTo(!answer));
         }
     }

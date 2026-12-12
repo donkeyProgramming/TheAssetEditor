@@ -1,11 +1,11 @@
-using Shared.TestUtility;
 using Moq;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
-using Shared.Core.Settings;
+using Shared.TestUtility;
 using static Shared.CoreTest.PackFiles.Models.Containers.PackFileContainerTests_SaveSafety;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
@@ -14,8 +14,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
     [TestFixture]
     internal class PackFileContainerTests_ReloadFromDisk
     {
-        private static readonly GameInformation s_wh3 = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
-
         private string _dir = null!;
         private string _packPath = null!;
         private int _saves;
@@ -39,10 +37,10 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         // Stands in for RPFM saving the pack: a whole new file at the same path
         private void WritePack(params (string Name, string Content)[] files)
         {
-            var writer = PackFileContainer.CreatePackFile("mymod", _packPath, PackFileVersion.PFH5);
+            var writer = PackFileServiceTestHelper.CreatePackFile("mymod", _packPath);
             foreach (var (name, content) in files)
                 writer.AddOrUpdateFile(@"folder\" + name, PackFile.CreateFromASCII(name, content));
-            writer.SaveToDisk(_packPath, false, s_wh3);
+            PackFileServiceTestHelper.SavePack(writer, _packPath);
             // Each save gets a distinct write time, however fast the test runs
             File.SetLastWriteTimeUtc(_packPath, DateTime.UtcNow.AddMinutes(++_saves));
         }
@@ -50,7 +48,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void ReloadFromDisk_TakesTheNewVersion_KeepsUnsavedAeEditsOnTop()
         {
-            var pack = LoadFromDisk(_packPath);
+            var pack = PackFileServiceTestHelper.LoadPack(_packPath);
             var fileB = pack.FindFile(@"folder\b.txt")!;
             pack.SaveFileData(pack.FindFile(@"folder\a.txt")!, System.Text.Encoding.ASCII.GetBytes("AE EDIT"));
             pack.AddFiles([new NewPackFileEntry("folder", PackFile.CreateFromASCII("new.txt", "AE NEW"))]);
@@ -58,7 +56,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             WritePack(("a.txt", "A2"), ("b.txt", "B2"), ("d.txt", "D"));
             Assert.That(pack.HasChangedOnDisk(), Is.True);
 
-            var kept = pack.ReloadFromDisk();
+            var kept = pack.ReloadFromDisk(pack.PackFileSettings.Game);
 
             Assert.That(pack.HasChangedOnDisk(), Is.False);
             Assert.That(ReadText(pack, @"folder\a.txt"), Is.EqualTo("AE EDIT"));
@@ -73,14 +71,14 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void ReloadFromDisk_ThenSave_WritesTheNewVersionWithAeEdits()
         {
-            var pack = LoadFromDisk(_packPath);
+            var pack = PackFileServiceTestHelper.LoadPack(_packPath);
             pack.SaveFileData(pack.FindFile(@"folder\a.txt")!, System.Text.Encoding.ASCII.GetBytes("AE EDIT"));
             WritePack(("a.txt", "A2"), ("b.txt", "B2"), ("d.txt", "D"));
 
-            pack.ReloadFromDisk();
-            pack.SaveToDisk(_packPath, false, s_wh3);
+            pack.ReloadFromDisk(pack.PackFileSettings.Game);
+            PackFileServiceTestHelper.SavePack(pack, _packPath);
 
-            var saved = LoadFromDisk(_packPath);
+            var saved = PackFileServiceTestHelper.LoadPack(_packPath);
             Assert.That(saved.GetAllFiles().Keys, Is.EquivalentTo(new[] { @"folder\a.txt", @"folder\b.txt", @"folder\d.txt" }));
             Assert.That(ReadText(saved, @"folder\a.txt"), Is.EqualTo("AE EDIT"));
             Assert.That(ReadText(saved, @"folder\b.txt"), Is.EqualTo("B2"));
@@ -90,8 +88,8 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         public void PackFileService_Reload_PublishesReloadedWithTheKeptEdits()
         {
             var eventHub = new Mock<IGlobalEventHub>();
-            var pfs = TestPackFileService.Create(eventHub.Object, enforceGameFilesMustBeLoaded: false);
-            var pack = LoadFromDisk(_packPath);
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object, enforceGameFilesMustBeLoaded: false);
+            var pack = PackFileServiceTestHelper.LoadPack(_packPath);
             pfs.AddContainer(pack);
             var edited = pack.FindFile(@"folder\a.txt")!;
             pack.SaveFileData(edited, System.Text.Encoding.ASCII.GetBytes("AE EDIT"));
@@ -109,32 +107,32 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void HasUnsavedChanges_AfterDeleteOrRename_IsTrueUntilSaved()
         {
-            var pfs = TestPackFileService.Create(null, enforceGameFilesMustBeLoaded: false);
-            var pack = LoadFromDisk(_packPath);
+            var pfs = PackFileServiceTestHelper.Create(null, enforceGameFilesMustBeLoaded: false);
+            var pack = PackFileServiceTestHelper.LoadPack(_packPath);
             pfs.AddContainer(pack);
             Assert.That(pfs.HasUnsavedChanges(pack), Is.False);
 
             pack.DeleteFile(pack.FindFile(@"folder\a.txt")!);
             Assert.That(pfs.HasUnsavedChanges(pack), Is.True);
-            pack.SaveToDisk(_packPath, false, s_wh3);
+            PackFileServiceTestHelper.SavePack(pack, _packPath);
             Assert.That(pfs.HasUnsavedChanges(pack), Is.False);
 
             pack.RenameFile(pack.FindFile(@"folder\b.txt")!, "renamed.txt");
             Assert.That(pfs.HasUnsavedChanges(pack), Is.True);
             File.SetLastWriteTimeUtc(_packPath, DateTime.UtcNow.AddMinutes(++_saves));
-            pack.ReloadFromDisk();
+            pack.ReloadFromDisk(pack.PackFileSettings.Game);
             Assert.That(pfs.HasUnsavedChanges(pack), Is.False);
         }
 
         [Test]
         public void HasUnsavedChanges_AfterSave_IsFalse()
         {
-            var pfs = TestPackFileService.Create(null, enforceGameFilesMustBeLoaded: false);
-            var pack = LoadFromDisk(_packPath);
+            var pfs = PackFileServiceTestHelper.Create(null, enforceGameFilesMustBeLoaded: false);
+            var pack = PackFileServiceTestHelper.LoadPack(_packPath);
             pfs.AddContainer(pack);
             pack.SaveFileData(pack.FindFile(@"folder\a.txt")!, System.Text.Encoding.ASCII.GetBytes("AE EDIT"));
 
-            pack.SaveToDisk(_packPath, false, s_wh3);
+            PackFileServiceTestHelper.SavePack(pack, _packPath);
 
             Assert.That(pfs.HasUnsavedChanges(pack), Is.False);
         }

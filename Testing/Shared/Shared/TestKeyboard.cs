@@ -1,5 +1,5 @@
 ﻿using System.Windows.Input;
-using Shared.Ui.Common.MenuSystem;
+using Shared.Ui.Common;
 
 namespace Test.TestingUtility.Shared
 {

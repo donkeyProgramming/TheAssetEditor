@@ -1,7 +1,8 @@
 using Editors.AnimationMeta;
-using Editors.SuperView;
 using Editors.Shared.Core.Common.BaseControl;
+using Editors.SuperView;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.ToolCreation;
 using Shared.GameFormats.AnimationPack;
@@ -24,7 +25,7 @@ namespace Test.SuperView
             {
                 Mesh = runner.PackFileService.FindFile(@"variantmeshes\variantmeshdefinitions\skv_throt.variantmeshdefinition")!,
                 FragmentName = @"animations/database/battle/bin/hu17_dlc16_throt.bin",
-                AnimationSlot = DefaultAnimationSlotTypeHelper.GetfromValue("ATTACK_5"),
+                AnimationSlot = AnimationSlots.For(Game.Warhammer2).GetfromValue("ATTACK_5"),
             });
             return (runner, output, superView);
         }

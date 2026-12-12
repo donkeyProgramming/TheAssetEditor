@@ -4,8 +4,8 @@ using CommunityToolkit.Mvvm.Input;
 using Editors.Audio.AudioEditor.Core;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
-using Shared.Core.Services;
 using Shared.Core.Settings;
 
 namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
@@ -13,10 +13,9 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
     public partial class NewAudioProjectViewModel : ObservableObject
     {
         private readonly IPackFileService _packFileService;
-        private readonly IAudioEditorStateService _audioEditorStateService;
         private readonly IAudioEditorFileService _audioEditorFileService;
         private readonly ApplicationSettingsService _applicationSettingsService;
-        private readonly IStandardDialogs _standardDialogs;
+        private readonly IPackFileDialogs _packFileDialogs;
 
         readonly ILogger _logger = Logging.Create<NewAudioProjectViewModel>();
         private System.Action _closeAction;
@@ -33,16 +32,14 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
 
         public NewAudioProjectViewModel(
             IPackFileService packFileService,
-            IAudioEditorStateService audioEditorStateService,
             IAudioEditorFileService audioEditorFileService,
             ApplicationSettingsService applicationSettingsService,
-            IStandardDialogs standardDialogs)
+            IPackFileDialogs packFileDialogs)
         {
             _packFileService = packFileService;
-            _audioEditorStateService = audioEditorStateService;
             _audioEditorFileService = audioEditorFileService;
             _applicationSettingsService = applicationSettingsService;
-            _standardDialogs = standardDialogs;
+            _packFileDialogs = packFileDialogs;
 
             AudioProjectDirectory = "audio\\audio_projects";
             SelectedLanguage = Wh3Language.EnglishUK;
@@ -75,7 +72,7 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
 
         [RelayCommand] public void SetNewFileLocation()
         {
-            var result = _standardDialogs.DisplayBrowseFolderDialog();
+            var result = _packFileDialogs.DisplayBrowseFolderDialog();
             if (result.Result)
             {
                 var filePath = result.Folder;
@@ -93,7 +90,7 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
             }
 
             var currentGame = _applicationSettingsService.CurrentSettings.CurrentGame;
-            if (currentGame != GameTypeEnum.Warhammer3)
+            if (currentGame != Game.Warhammer3)
                 throw new NotImplementedException($"The Audio Editor does not support the selected game.");
 
             var audioProjectFileNameWithoutSpaces = AudioProjectFileName.Replace(" ", "_");
@@ -101,13 +98,14 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
             var filePath = $"{AudioProjectDirectory}\\{fileName}";
             var language = Wh3LanguageInformation.GetLanguageAsString(SelectedLanguage);
 
+            if (!_audioEditorFileService.MayCreateAt(filePath))
+                return;
+
             var audioProject = AudioProjectFile.CreateNew(language, audioProjectFileNameWithoutSpaces);
 
-            _audioEditorStateService.StoreAudioProject(audioProject);
-            _audioEditorStateService.StoreAudioProjectFileName(fileName);
-            _audioEditorStateService.StoreAudioProjectFilePath(filePath);
-
-            _audioEditorFileService.Save(audioProject, fileName, filePath);
+            // The open project stays open until the new one is written
+            if (!_audioEditorFileService.Save(audioProject, fileName, filePath))
+                return;
             _audioEditorFileService.Load(audioProject, fileName, filePath);
 
             CloseWindowAction();

@@ -1,5 +1,8 @@
-﻿using System.Windows;
-using GameWorld.Core.Services;
+﻿using System.Globalization;
+using System.Windows;
+using System.Windows.Input;
+using System.Windows.Media;
+using GameWorld.Core.Rendering;
 using GameWorld.Core.WpfWindow.Events;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
@@ -15,13 +18,14 @@ namespace GameWorld.Core.WpfWindow
     /// </summary>
     public class WpfGame : D3D11Host, IWpfGame
     {
-        WpfGraphicsDeviceService _deviceServiceHandle;
         private readonly ResourceLibrary _resourceLibrary;
         private readonly IStandardDialogs _exceptionService;
         private readonly IEventHub _eventHub;
+        private readonly LocalizationManager _localizationManager;
         private readonly string _contentDir;
 
         private ContentManager _content;
+        private bool _hasFailed;
         private readonly List<IUpdateable> _sortedUpdateable;
         private readonly List<IDrawable> _sortedDrawable;
 
@@ -31,13 +35,14 @@ namespace GameWorld.Core.WpfWindow
         /// <summary>
         /// Creates a new instance of a game host panel.
         /// </summary>
-        public WpfGame(ResourceLibrary resourceLibrary, IStandardDialogs exceptionService, IEventHub eventHub, IGraphicsResourceCreator graphicsResourceCreator, string contentDir = "Content") : base(graphicsResourceCreator)
+        public WpfGame(ResourceLibrary resourceLibrary, IStandardDialogs exceptionService, IEventHub eventHub, IGraphicsResourceCreator graphicsResourceCreator, LocalizationManager localizationManager, string contentDir = "Content") : base(graphicsResourceCreator)
         {
             if (string.IsNullOrEmpty(contentDir))
                 throw new ArgumentNullException(nameof(contentDir));
             _resourceLibrary = resourceLibrary;
             _exceptionService = exceptionService;
             _eventHub = eventHub;
+            _localizationManager = localizationManager;
             _contentDir = contentDir;
 
             Focusable = true;
@@ -77,24 +82,17 @@ namespace GameWorld.Core.WpfWindow
         /// <param name="disposing"></param>
         protected override void Dispose(bool disposing)
         {
-            _deviceServiceHandle = null;
-
             _sortedUpdateable.Clear();
             _sortedDrawable.Clear();
 
-            // Should we ever need to dispose of the components?
-            // They should always be created though DI, so DI should dispose them
-            foreach (var c in Components)
-            {
-                var disposable = c as IDisposable;
-                disposable?.Dispose();
-            }
+            // The components come from the editor's scope, which disposes them
             Components.ComponentAdded -= ComponentAdded;
             Components.ComponentRemoved -= ComponentRemoved;
             Components.Clear();
 
             Services.RemoveService(typeof(IGraphicsDeviceService));
             Services.RemoveService(typeof(IGraphicsDeviceManager));
+            Content?.Dispose(); // and what it loaded, such as the font
         }
 
         /// <summary>
@@ -110,18 +108,12 @@ namespace GameWorld.Core.WpfWindow
             }
         }
 
-        protected override void OnGraphicDeviceDisposed()
-        {
-            _eventHub.PublishGlobalEvent(new GraphicDeviceDisposedEvent());
-            _resourceLibrary.Reset();
-        }
-
         /// <summary>
         /// Initialize is called once when the control is created.
         /// </summary>
         protected override void Initialize()
         {
-            _deviceServiceHandle = new WpfGraphicsDeviceService(this);
+            new WpfGraphicsDeviceService(this); // adds itself to Services
             base.Initialize();
 
             Content = new ContentManager(Services, _contentDir);
@@ -151,10 +143,40 @@ namespace GameWorld.Core.WpfWindow
 
             catch(Exception ex) 
             {
-                StopRendering();
+                // The next frame would likely fail too, and its error window would be in the way of closing the tab
+                SuspendRendering();
+                _hasFailed = true;
+                InvalidateVisual();
                 _exceptionService.ShowExceptionWindow(ex);
-                StartRendering();
             }
+        }
+
+        protected override void OnRender(DrawingContext drawingContext)
+        {
+            base.OnRender(drawingContext);
+            if (!_hasFailed)
+                return;
+
+            var text = new FormattedText(_localizationManager.Get("Viewport.RenderingStopped"), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+                new Typeface("Segoe UI"), 16, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip)
+            {
+                MaxTextWidth = Math.Max(RenderSize.Width, 1),
+                TextAlignment = TextAlignment.Center
+            };
+            drawingContext.DrawRectangle(new SolidColorBrush(System.Windows.Media.Color.FromArgb(200, 0, 0, 0)), null, new Rect(RenderSize));
+            drawingContext.DrawText(text, new System.Windows.Point(0, Math.Max((RenderSize.Height - text.Height) / 2, 0)));
+        }
+
+        protected override void OnPreviewMouseDown(MouseButtonEventArgs e)
+        {
+            base.OnPreviewMouseDown(e);
+            if (!_hasFailed)
+                return;
+
+            e.Handled = true;
+            _hasFailed = false;
+            InvalidateVisual();
+            ResumeRendering();
         }
 
 

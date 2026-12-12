@@ -19,7 +19,7 @@ namespace Editors.TextureEditor.ViewModels
 
         void Open()
         {
-            var result = _dialogs.DisplayBrowseDialog([".dds", ".png", ".jpeg"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".dds", ".png", ".jpeg"]);
             if (result.Result && result.File != null)
                 LoadFile(result.File);
         }
@@ -36,13 +36,13 @@ namespace Editors.TextureEditor.ViewModels
 
 
 
-        private readonly Shared.Core.Services.IStandardDialogs _dialogs;
+        private readonly IPackFileDialogs _packFileDialogs;
 
-        public TextureEditorViewModel(IPackFileService pfs, TextureBuilder textureBuilder, Shared.Core.Services.IStandardDialogs dialogs)
+        public TextureEditorViewModel(IPackFileService pfs, TextureBuilder textureBuilder, IPackFileDialogs packFileDialogs)
         {
             _pfs = pfs;
             _textureBuilder = textureBuilder;
-            _dialogs = dialogs;
+            _packFileDialogs = packFileDialogs;
             OpenCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(Open);
         }
 
@@ -55,13 +55,14 @@ namespace Editors.TextureEditor.ViewModels
             var viewModel = new TexturePreviewViewModel();
             viewModel.ImagePath.Value = _pfs.GetFullPath(_packFile);
 
-            _textureBuilder.Build(viewModel, _pfs.GetFullPath(_packFile));
+            _textureBuilder.Build(viewModel, _packFile);
             ViewModel = viewModel;
         }
 
         public void ShowTextureDetailsInfo() => ViewModel.ShowTextureDetailsInfo();
 
-        public void Close() => Dispose();
+        // The scope disposes this editor straight after
+        public void Close() { }
 
         public void Dispose()
         {

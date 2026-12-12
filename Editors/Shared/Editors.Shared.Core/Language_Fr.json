@@ -44,8 +44,12 @@
   "ReferenceModel.SceneObject.OpenFragment.ToolTip":  "Ouvrir le bin d'animation sélectionné dans son éditeur",
   "ReferenceModel.SceneObject.Slot.ToolTip":  "Les slots du bin sélectionné. En choisir un charge son animation et ses fichiers meta. Tapez pour filtrer",
   "ReferenceModel.SceneObject.BrowseAnimation.ToolTip":  "Choisir n'importe quelle animation de ce squelette, même hors d'un bin",
-  "ReferenceModel.SceneObject.MetaFile.ToolTip":  "Le fichier meta du slot",
-  "ReferenceModel.SceneObject.PersistMetaFile.ToolTip":  "Le fichier meta persistant du bin, utilisé par tous ses slots",
+  "ReferenceModel.SceneObject.MetaFile.ToolTip":  "Le fichier meta de l'animation : celui du slot, ou celui choisi",
+  "ReferenceModel.SceneObject.PersistMetaFile.ToolTip":  "Le fichier meta persistant : celui du bin, ou celui choisi. Utilisé avec tous les slots",
+  "ReferenceModel.SceneObject.BrowseMetaFile.ToolTip":  "Choisir n'importe quel fichier .anm.meta pour cette animation",
+  "ReferenceModel.SceneObject.ClearMetaFile.ToolTip":  "N'utiliser aucun fichier meta pour cette animation",
+  "ReferenceModel.SceneObject.BrowsePersistMetaFile.ToolTip":  "Choisir n'importe quel fichier .anm.meta comme meta persistant",
+  "ReferenceModel.SceneObject.ClearPersistMetaFile.ToolTip":  "N'utiliser aucun fichier meta persistant",
   "EditorHost.Menu.Camera":  "Camera",
   "EditorHost.Menu.FocusSelection":  "Focus Selection",
   "EditorHost.Menu.Reset":  "Reset",
@@ -70,5 +74,9 @@
   "ExportWindow.SystemPath":  "System Path",
   "ExportWindow.Browse":  "Browse",
   "ExportWindow.AvailableExporters":  "Available Exporters",
-  "ExportWindow.ExportButton":  "Export"
+  "ExportWindow.ExportButton":  "Export",
+
+  "TextEditor.SaveWithError": "{0}\n\nThe file might not work. Save anyway?",
+  "AnimationSets.WrongSkeleton": "The animation set {0} is for the skeleton {1}, but the model uses {2}.",
+  "ExportWindow.InvalidPath": "The path to export to is empty or not valid."
 }

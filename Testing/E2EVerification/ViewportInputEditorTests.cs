@@ -34,7 +34,7 @@ using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Test.TestingUtility.Shared;
 using CommandManager = Shared.Core.Events.CommandManager;
 using Keyboard = System.Windows.Input.Keyboard;
-using MouseButton = GameWorld.Core.Components.Input.MouseButton;
+using MouseButton = GameWorld.Core.WpfWindow.Input.MouseButton;
 
 namespace E2EVerification
 {

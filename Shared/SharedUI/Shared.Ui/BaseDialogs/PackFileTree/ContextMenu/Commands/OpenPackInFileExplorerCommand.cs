@@ -1,17 +1,17 @@
 ﻿using System.Diagnostics;
 using Shared.Core.ErrorHandling;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class OpenPackInFileExplorerCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, IFileSystemAccess fileSystemAccess, IScopedLogger scopedLogger) : IContextMenuCommand
+    public class OpenPackInFileExplorerCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, IFileSystemAccess fileSystemAccess, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<OpenPackInFileExplorerCommand>();
 
-        public string GetDisplayName(TreeNode node) => "Open In File Explorer";
+        public string GetDisplayName(TreeNode node) => localization.Get("PackFileTree.ContextMenu.OpenInFileExplorer");
         public bool ShouldAdd(TreeNode node)
         {
             var container = TreeNodeHelper.GetPackFileContainer(node);
@@ -35,19 +35,15 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 
         public void Execute()
         {
-            var container = TreeNodeHelper.GetPackFileContainer(_node);
+            var container = NodePack.Find(_node, standardDialogs, localization, _logger);
             if (container == null)
-            {
-                _logger.Here().Warning($"Open in File Explorer blocked because no container was resolved for '{CommandLoggingHelper.DescribeNode(_node)}'");
-                standardDialogs.ShowDialogBox("Unable to resolve selected packfile");
                 return;
-            }
 
             var systemFilePath = container.SystemFilePath;
             if (string.IsNullOrEmpty(systemFilePath))
             {
                 _logger.Here().Warning($"Open in File Explorer blocked because pack '{CommandLoggingHelper.DescribePack(container)}' has not been saved to disk");
-                standardDialogs.ShowDialogBox("Pack file has not been saved to disk yet.");
+                standardDialogs.ShowDialogBox(localization.Get("PackFileTree.PackNotSaved"), localization.Get("Dialog.ErrorTitle"));
                 return;
             }
 
@@ -57,7 +53,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             if (systemFilePath == null)
             {
                 _logger.Here().Warning($"Unable to determine folder for pack '{CommandLoggingHelper.DescribePack(container)}'");
-                standardDialogs.ShowDialogBox("Unable to determine folder for pack file.");
+                standardDialogs.ShowDialogBox(localization.Get("PackFileTree.PackFolderNotFound"), localization.Get("Dialog.ErrorTitle"));
                 return;
             }
 

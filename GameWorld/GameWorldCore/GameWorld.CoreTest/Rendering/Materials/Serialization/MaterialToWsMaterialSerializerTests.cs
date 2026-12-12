@@ -2,6 +2,7 @@
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Rendering.Materials.Serialization;
 using GameWorld.Core.Rendering.Materials.Shaders;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
@@ -25,13 +26,13 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         [SetUp]
         public void Setup()
         {
-            var selectedGame = GameTypeEnum.Warhammer3;
+            var selectedGame = Game.Warhammer3;
             var appSettings = new ApplicationSettingsService(selectedGame);
-            _pfs = PackFileSerivceTestHelper.CreateFromFolder(selectedGame, "Data\\Karl_and_celestialgeneral_Pack");
+            _pfs = PackFileServiceTestHelper.CreateFromDataFolder("Data\\Karl_and_celestialgeneral_Pack", selectedGame);
 
             var saveHelper = new FileSaveService(_pfs, null, MockScopedLogger.Create());
             var materialRepo = new WsMaterialRepository(_pfs);
-            _outputPack = _pfs.CreateNewPackFileContainer("output", PackFileVersion.PFH5, PackFileCAType.MOD, true);
+            _outputPack = _pfs.CreateNewPackFileContainer("output", PackFileCAType.MOD, true);
             var materialFactory = new CapabilityMaterialFactory(appSettings, null);
             _wsMaterialSerializer = new MaterialToWsMaterialSerializer(saveHelper, materialRepo, selectedGame);
 

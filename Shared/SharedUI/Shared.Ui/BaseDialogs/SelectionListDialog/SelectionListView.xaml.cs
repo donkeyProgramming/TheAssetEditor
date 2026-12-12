@@ -1,7 +1,6 @@
 ﻿using System.Windows.Controls;
-using Shared.Ui.BaseDialogs.SelectionListDialog;
 
-namespace CommonControls.SelectionListDialog
+namespace Shared.Ui.BaseDialogs.SelectionListDialog
 {
     /// <summary>
     /// Interaction logic for SelectionListView.xaml

@@ -1,15 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Windows.Forms;
 using AnimationEditor.AnimationKeyframeEditor;
+using Editors.KeyframeEditor.Commands;
 using Editors.Shared.Core.Common;
 using Editors.Shared.Core.Common.AnimationPlayer;
 using Editors.Shared.Core.Common.BaseControl;
 using Editors.Shared.Core.Common.ReferenceModel;
 using GameWorld.Core.Animation;
-using GameWorld.Core.Commands;
-using GameWorld.Core.Commands.Bone;
 using GameWorld.Core.Components.Gizmo;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Services;
@@ -59,6 +57,8 @@ namespace Editors.KeyframeEditor
         private readonly IFileSaveService _packFileSaveService;
         private readonly IEventHub _eventHub;
         private readonly LocalizationManager _localizationManager;
+        private readonly IStandardDialogs _dialogs;
+        private readonly UnsavedChangesGuard _unsavedChanges;
 
         public SceneObject Mount { get => _mount; private set { _mount = value; } }
         private SceneObject _mount;
@@ -178,7 +178,9 @@ namespace Editors.KeyframeEditor
             CommandManager commandExecutor,
             IFileSaveService packFileSaveService,
             IEventHub eventHub,
-            LocalizationManager localizationManager) : base(editorHostParameters)
+            LocalizationManager localizationManager,
+            IStandardDialogs dialogs,
+            UnsavedChangesGuard unsavedChanges) : base(editorHostParameters)
         {
             DisplayName = "Keyframe Editor";
             _animationPlayerViewModel = animationPlayerViewModel;
@@ -191,6 +193,8 @@ namespace Editors.KeyframeEditor
             _packFileSaveService = packFileSaveService;
             _eventHub = eventHub;
             _localizationManager = localizationManager;
+            _dialogs = dialogs;
+            _unsavedChanges = unsavedChanges;
 
             SelectedRiderBone = new FilterCollection<SkeletonBoneNode>(null, (x) => UpdateCanSaveAndPreviewStates());
 
@@ -303,7 +307,7 @@ namespace Editors.KeyframeEditor
             _rider.SkeletonChanged += RiderSkeletonChanges;
             _rider.AnimationChanged += TryReGenerateAnimation;
             // Loading another animation replaces the edited clip, so the edits would be lost
-            _rider.ConfirmAnimationReplace = ConfirmDiscardEdits;
+            _rider.ConfirmAnimationReplace = (_, _) => _unsavedChanges.MayReplace(this);
 
             RiderSkeletonChanges(_rider.Skeleton);
             _rider.Player.OnFrameChanged += RiderOnFrameChanged;
@@ -373,8 +377,29 @@ namespace Editors.KeyframeEditor
             state.Clear();
         }
 
-        private bool ConfirmDiscardEdits() =>
-            !IsDirty.Value || MessageBox.Show(_localizationManager.Get("AnimationKeyframeEditor.DiscardEdits"), "Unsaved changes", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes;
+        internal void ShowMessage(string key, params object[] args) =>
+            _dialogs.ShowDialogBox(string.Format(_localizationManager.Get(key), args), _localizationManager.Get("AnimationKeyframeEditor.Title"));
+
+        internal bool Confirm(string key, params object[] args) =>
+            _dialogs.ShowYesNoBox(string.Format(_localizationManager.Get(key), args), _localizationManager.Get("AnimationKeyframeEditor.Title")) == ShowMessageBoxResult.OK;
+
+        // False if there's no animation to edit, after telling the user
+        internal bool CheckAnimationLoaded()
+        {
+            if (_rider.AnimationClip != null)
+                return true;
+            ShowMessage("AnimationKeyframeEditor.Dialog.NoAnimation");
+            return false;
+        }
+
+        // False if no bone is selected, after telling the user
+        internal bool CheckBonesSelected()
+        {
+            if (GetSelectedBones() is { Count: > 0 })
+                return true;
+            ShowMessage("AnimationKeyframeEditor.Dialog.NoBonesSelected");
+            return false;
+        }
 
         private void TryReGenerateAnimation(AnimationClip newValue = null)
         {
@@ -433,11 +458,8 @@ namespace Editors.KeyframeEditor
 
         public void DuplicateFrame()
         {
-            if (_rider.AnimationClip == null)
-            {
-                MessageBox.Show("animation not loaded!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!CheckAnimationLoaded())
                 return;
-            }
 
             Pause();
             var currentFrame = _rider.Player.CurrentFrame;
@@ -448,17 +470,14 @@ namespace Editors.KeyframeEditor
 
         public void RemoveFrame()
         {
-            if (_rider.AnimationClip == null)
-            {
-                MessageBox.Show("animation not loaded!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!CheckAnimationLoaded())
                 return;
-            }
 
             Pause();
             var currentFrame = _rider.Player.CurrentFrame;
 
-            var result = MessageBox.Show($"remove this frame at {currentFrame}? it is NOT recommended to remove a frame as this is a destructive operation", "warn", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-            if (result == DialogResult.No) return;
+            if (!Confirm("AnimationKeyframeEditor.Dialog.RemoveFrame", currentFrame))
+                return;
 
             _commandFactory.CreateWithBuilder<DeleteFrameBoneCommand>().Configure(x => x.Configure(_rider.AnimationClip, currentFrame)).BuildAndExecute();
             _selectionComponent.SetBoneSelectionMode();
@@ -505,14 +524,14 @@ namespace Editors.KeyframeEditor
             var currentFrame = _rider.Player.CurrentFrame;
             if (_rider.AnimationClip == null || _originalClip == null)
             {
-                MessageBox.Show("animation not loaded!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowMessage("AnimationKeyframeEditor.Dialog.NoAnimation");
                 return;
             }
             var maximumFramesOriginal = _originalClip.DynamicFrames.Count;
 
             if (currentFrame > maximumFramesOriginal - 1)
             {
-                MessageBox.Show("cannot reset the frame as this is a new frame!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowMessage("AnimationKeyframeEditor.Dialog.CannotResetNewFrame");
                 return;
             }
 
@@ -639,7 +658,7 @@ namespace Editors.KeyframeEditor
             var validSeconds = float.TryParse(FramesDurationInSeconds, out var seconds);
             if (!validSeconds)
             {
-                MessageBox.Show("please input proper decimal number in the textbox", "err", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                ShowMessage("AnimationKeyframeEditor.Dialog.InvalidDuration");
                 FramesDurationInSeconds = _rider.AnimationClip.PlayTimeInSec.ToString();
                 return;
             }
@@ -657,11 +676,8 @@ namespace Editors.KeyframeEditor
 
         public void SetFrameLengthMax()
         {
-            if (_rider.AnimationClip == null)
-            {
-                MessageBox.Show("animation not loaded!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!CheckAnimationLoaded())
                 return;
-            }
 
             FrameNrLength = (_rider.AnimationClip.DynamicFrames.Count - 1).ToString();
         }
@@ -673,11 +689,8 @@ namespace Editors.KeyframeEditor
 
         public void SelectFrameAInterpolation()
         {
-            if (_rider.AnimationClip == null)
-            {
-                MessageBox.Show("animation not loaded!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!CheckAnimationLoaded())
                 return;
-            }
 
             var frameNr = _rider.Player.CurrentFrame;
             SelectedFrameAInterpolation.Value = frameNr.ToString();
@@ -686,11 +699,8 @@ namespace Editors.KeyframeEditor
 
         public void SelectFrameBInterpolation()
         {
-            if (_rider.AnimationClip == null)
-            {
-                MessageBox.Show("animation not loaded!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!CheckAnimationLoaded())
                 return;
-            }
             var frameNr = _rider.Player.CurrentFrame;
             SelectedFrameBInterpolation.Value = frameNr.ToString();
             _interpolateBetweenPose.SelectFrameB(frameNr);
@@ -724,47 +734,34 @@ namespace Editors.KeyframeEditor
 
         public void Save()
         {
-            if (_rider.AnimationClip == null)
-            {
-                MessageBox.Show("animation not loaded!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!CheckAnimationLoaded())
                 return;
-            }
 
             if (!IsDirty.Value)
             {
-                MessageBox.Show("there is nothing to save!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ShowMessage("AnimationKeyframeEditor.Dialog.NothingToSave");
                 return;
             }
 
             var animFile = _rider.AnimationClip.ConvertToFileFormat(_rider.Skeleton);
             var path = _rider.AnimationName.Value;
-            MessageBox.Show($"this will save with anim version {animFile.Header.Version}\n" +
-                            $"on this path {path}\n", "warn", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            ShowMessage("AnimationKeyframeEditor.Dialog.SaveInfo", animFile.Header.Version, path);
             // Null when the overwrite prompt is cancelled; the edits are still unsaved
             if (_packFileSaveService.Save(path, AnimationFile.ConvertToBytes(animFile), true) != null)
                 IsDirty.Value = false;
         }
         public void SaveAs()
         {
-            if (_rider.AnimationClip == null)
-            {
-                MessageBox.Show("animation not loaded!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!CheckAnimationLoaded())
                 return;
-            }
 
             var animFile = _rider.AnimationClip.ConvertToFileFormat(_rider.Skeleton);
 
-            MessageBox.Show($"this will save with anim version {animFile.Header.Version}", "info", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            ShowMessage("AnimationKeyframeEditor.Dialog.SaveAsInfo", animFile.Header.Version);
             var bytes = AnimationFile.ConvertToBytes(animFile);
             // Null when the dialog is cancelled; the edits are still unsaved
             if (_packFileSaveService.SaveAs(".anim", bytes) != null)
                 IsDirty.Value = false;
-        }
-
-        bool ISaveableEditor.Save()
-        {
-            Save();
-            return !IsDirty.Value;
         }
 
         // Every bone selection change, undo included, comes through SelectionChangedEvent

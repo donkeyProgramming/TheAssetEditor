@@ -1,9 +1,9 @@
 ﻿using System.Text;
-using System.Windows;
 using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.GameFormats.WsModel;
 
 namespace Editors.Reports.Geometry
@@ -16,9 +16,13 @@ namespace Editors.Reports.Geometry
     public class MaterialReportGenerator
     {
         private readonly IPackFileService _pfs;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
 
-        public MaterialReportGenerator(IPackFileService pfs)
+        public MaterialReportGenerator(IPackFileService pfs, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             _pfs = pfs;
         }
 
@@ -30,7 +34,7 @@ namespace Editors.Reports.Geometry
             var shaderMap = new Dictionary<string, List<WsModelMaterialFile>>();
 
             // Collect all files and sort them
-            var fileList = PackFileServiceUtility.FindAllWithExtention(_pfs, ".wsmodel");
+            var fileList = _pfs.FindAllWithExtention(".wsmodel").Select(x => x.Pack).ToList();
             var notFoundFiles = new List<string>();
             var errorFiles = new List<(string, Exception)>();
             foreach (var file in fileList)
@@ -139,7 +143,7 @@ namespace Editors.Reports.Geometry
             }
 
             File.WriteAllText(dirPath + "\\Summary.csv", summarySb.ToString());
-            MessageBox.Show("Report completed");
+            _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("Report.Done"), dirPath), _localizationManager.Get("Report.DoneTitle"));
 
         }
     }

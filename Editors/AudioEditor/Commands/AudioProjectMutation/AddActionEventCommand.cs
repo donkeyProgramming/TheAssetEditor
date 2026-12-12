@@ -1,7 +1,6 @@
 using System.Data;
 using Editors.Audio.AudioEditor.Core;
 using Editors.Audio.AudioEditor.Core.AudioProjectMutation;
-using Editors.Audio.AudioEditor.Presentation.Shared.Models;
 using Editors.Audio.AudioEditor.Presentation.Shared.Table;
 
 namespace Editors.Audio.AudioEditor.Commands.AudioProjectMutation

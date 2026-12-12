@@ -1,10 +1,14 @@
 #nullable disable
-using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
-using Editors.Audio.Shared.Wwise.Generators.Hirc;
+using Editors.Audio.Shared.Wwise.Generators;
 using Editors.Audio.Shared.Wwise.Generators.Hirc.V136;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.MusicProjectEditor.MusicProject;
+using Editors.MusicProjectEditor.MusicProject.Models;
+using Editors.MusicProjectEditor.Wwise.Generators.Hirc.V136;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
@@ -12,11 +16,6 @@ using Shared.GameFormats.Wwise;
 using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
 using Shared.GameFormats.Wwise.Hirc.V136;
-using Editors.MusicProjectEditor.GameInformation;
-using Editors.MusicProjectEditor.MusicProject;
-using Editors.MusicProjectEditor.MusicProject.Models;
-using Editors.MusicProjectEditor.Wwise.Generators.Hirc.V136;
-using Editors.Audio.Shared.Wwise.Generators;
 
 namespace Editors.MusicProjectEditor.Wwise.Generators
 {
@@ -292,7 +291,7 @@ namespace Editors.MusicProjectEditor.Wwise.Generators
         /// </summary>
         private byte[] ReadVanillaSoundBank(string bnkFilePath)
         {
-            var gameContainers = _packFileService.GetAllPackfileContainers()
+            var gameContainers = _packFileService.GetActiveGamePackFileContainers()
                 .Where(container => container.IsCaPackFile)
                 .Reverse();
 

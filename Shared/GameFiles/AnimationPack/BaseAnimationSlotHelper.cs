@@ -1,8 +1,4 @@
-﻿using System.Text;
-using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
-using Shared.EmbeddedResources;
+﻿using Shared.Core.Games;
 
 namespace Shared.GameFormats.AnimationPack
 {
@@ -10,31 +6,33 @@ namespace Shared.GameFormats.AnimationPack
     {
         public List<AnimationSlotType> Values { get; private set; }
 
-        public BaseAnimationSlotHelper(GameTypeEnum game)
+        public BaseAnimationSlotHelper(Game game)
         {
             switch (game)
             {
-                case GameTypeEnum.Warhammer2:
-                    Load("Resources.AnimationSlots.Warhammer2AnimationSlots.txt");
+                case Game.Warhammer2:
+                    Load("AnimationSlots.Warhammer2AnimationSlots.txt");
                     break;
 
-                case GameTypeEnum.Warhammer3:
-                    Load("Resources.AnimationSlots.Warhammer3AnimationSlots_patch9.txt");
+                case Game.Warhammer3:
+                    Load("AnimationSlots.Warhammer3AnimationSlots_patch9.txt");
                     break;
 
-                case GameTypeEnum.Troy:
-                    Load("Resources.AnimationSlots.TroyAnimationSlots.txt");
+                case Game.Troy:
+                    Load("AnimationSlots.TroyAnimationSlots.txt");
                     break;
 
-                case GameTypeEnum.ThreeKingdoms:
-                    Load("Resources.AnimationSlots.3kAnimationSlots.txt");
+                case Game.ThreeKingdoms:
+                    Load("AnimationSlots.3kAnimationSlots.txt");
                     break;
 
                 default:
-                    Load("Resources.AnimationSlots.Warhammer2AnimationSlots.txt");
+                    Load("AnimationSlots.Warhammer2AnimationSlots.txt");
                     break;
             }
         }
+
+        public AnimationSlotType GetFromId(int id) => Values[id];
 
         public AnimationSlotType TryGetFromId(int id)
         {
@@ -59,194 +57,27 @@ namespace Shared.GameFormats.AnimationPack
         void Load(string resourcePath)
         {
             Values = new();
-            var strings = ResourceLoader.LoadStringArray(resourcePath);
+            var strings = FormatData.LoadLines(resourcePath);
             for (var i = 0; i < strings.Length; i++)
                 Values.Add(new AnimationSlotType(i, strings[i].Trim()));
         }
-
-        public void ExportAnimationDebugList(IPackFileService pfs, string outputName)
-        {
-            var data = new Dictionary<string, List<string>>();
-            var indexList = new Dictionary<string, int>();
-            foreach (var slot in Values)
-                data[slot.Value] = new List<string>();
-
-            var animPacks = PackFileServiceUtility.GetAllAnimPacks(pfs);
-            foreach (var animPack in animPacks)
-            {
-                var animPackFile = AnimationPackSerializer.Load(animPack, pfs);
-                var fragments = animPackFile.GetGenericAnimationSets();
-
-                foreach (var fragment in fragments)
-                {
-                    foreach (var entry in fragment.Entries)
-                    {
-                        if (data.ContainsKey(entry.SlotName) == false)
-                            data[entry.SlotName] = new List<string>();
-
-                        var fileName = Path.GetFileNameWithoutExtension(entry.AnimationFile);
-                        data[entry.SlotName].Add(fileName);
-                        indexList[entry.SlotName] = entry.SlotIndex;
-                    }
-                }
-            }
-
-            var sb = new StringBuilder();
-            sb.AppendLine($"sep=|");
-            sb.AppendLine($"SlotName|SlotIndex|Files");
-            foreach (var row in data)
-            {
-                var files = string.Join(", ", row.Value.Distinct());
-                var slotId = indexList.ContainsKey(row.Key) ? indexList[row.Key].ToString() : "";
-                sb.AppendLine($"{row.Key.PadRight(45, ' ')}\t|{slotId.PadRight(5)}| {files}");
-            }
-            File.WriteAllText($"C:\\temp\\{outputName}.csv", sb.ToString());
-        }
     }
 
-    public static class AnimationSlotTypeHelperWh3
+    /// <summary>The animation slot table of each game. Each is read once, on first use.</summary>
+    public static class AnimationSlots
     {
-        static BaseAnimationSlotHelper Instance;
-        public static List<AnimationSlotType> Values { get { Create(); return Instance.Values; } }
+        private static readonly Lazy<BaseAnimationSlotHelper> s_warhammer2 = new(() => new BaseAnimationSlotHelper(Game.Warhammer2));
+        private static readonly Lazy<BaseAnimationSlotHelper> s_warhammer3 = new(() => new BaseAnimationSlotHelper(Game.Warhammer3));
+        private static readonly Lazy<BaseAnimationSlotHelper> s_threeKingdoms = new(() => new BaseAnimationSlotHelper(Game.ThreeKingdoms));
+        private static readonly Lazy<BaseAnimationSlotHelper> s_troy = new(() => new BaseAnimationSlotHelper(Game.Troy));
 
-        static public AnimationSlotType GetFromId(int id)
+        /// <summary>A game without its own table gets Warhammer 2's</summary>
+        public static BaseAnimationSlotHelper For(Game game) => game switch
         {
-            Create();
-            return Values[id];
-        }
-
-        static public AnimationSlotType GetfromValue(string value)
-        {
-            Create();
-            var upperStr = value.ToUpper();
-            return Values.FirstOrDefault(x => x.Value == upperStr);
-        }
-
-        static public AnimationSlotType GetMatchingRiderAnimation(string value)
-        {
-            var riderAnim = "RIDER_" + value;
-            return Values.FirstOrDefault(x => x.Value == riderAnim);
-        }
-
-        static void Create()
-        {
-            if (Instance == null)
-                Instance = new BaseAnimationSlotHelper(GameTypeEnum.Warhammer3);
-        }
-
-        public static BaseAnimationSlotHelper GetInstance()
-        {
-            Create();
-            return Instance;
-        }
-    }
-    public static class AnimationSlotTypeHelper3k
-    {
-        public static BaseAnimationSlotHelper Instance;
-        public static List<AnimationSlotType> Values { get { Create(); return Instance.Values; } }
-
-        static public AnimationSlotType GetFromId(int id)
-        {
-            Create();
-            return Values[id];
-        }
-
-        static public AnimationSlotType GetfromValue(string value)
-        {
-            Create();
-            var upperStr = value.ToUpper();
-            return Values.FirstOrDefault(x => x.Value == upperStr);
-        }
-
-        static public AnimationSlotType GetMatchingRiderAnimation(string value)
-        {
-            var riderAnim = "RIDER_" + value;
-            return Values.FirstOrDefault(x => x.Value == riderAnim);
-        }
-
-        static void Create()
-        {
-            if (Instance == null)
-                Instance = new BaseAnimationSlotHelper(GameTypeEnum.ThreeKingdoms);
-        }
-
-        public static BaseAnimationSlotHelper GetInstance()
-        {
-            Create();
-            return Instance;
-        }
-    }
-    public static class AnimationSlotTypeHelperTroy
-    {
-        public static BaseAnimationSlotHelper Instance;
-        public static List<AnimationSlotType> Values { get { Create(); return Instance.Values; } }
-
-        static public AnimationSlotType GetFromId(int id)
-        {
-            Create();
-            return Values[id];
-        }
-
-        static public AnimationSlotType GetfromValue(string value)
-        {
-            Create();
-            var upperStr = value.ToUpper();
-            return Values.FirstOrDefault(x => x.Value == upperStr);
-        }
-
-        static public AnimationSlotType GetMatchingRiderAnimation(string value)
-        {
-            var riderAnim = "RIDER_" + value;
-            return Values.FirstOrDefault(x => x.Value == riderAnim);
-        }
-
-        static void Create()
-        {
-            if (Instance == null)
-                Instance = new BaseAnimationSlotHelper(GameTypeEnum.Troy);
-        }
-
-        public static BaseAnimationSlotHelper GetInstance()
-        {
-            Create();
-            return Instance;
-        }
-    }
-    public static class DefaultAnimationSlotTypeHelper
-    {
-        static BaseAnimationSlotHelper Instance;
-        public static List<AnimationSlotType> Values { get { Create(); return Instance.Values; } }
-
-        static public AnimationSlotType GetFromId(int id)
-        {
-            Create();
-            return Values[id];
-        }
-
-        static public AnimationSlotType GetfromValue(string value)
-        {
-            Create();
-            var upperStr = value.ToUpper();
-            return Values.FirstOrDefault(x => x.Value == upperStr);
-        }
-
-        static public AnimationSlotType GetMatchingRiderAnimation(string value)
-        {
-            var riderAnim = "RIDER_" + value;
-            return Values.FirstOrDefault(x => x.Value == riderAnim);
-        }
-
-        static void Create()
-        {
-            if (Instance == null)
-                Instance = new BaseAnimationSlotHelper(GameTypeEnum.Warhammer2);
-        }
-
-        public static BaseAnimationSlotHelper GetInstance()
-        {
-            Create();
-            return Instance;
-        }
+            Game.Warhammer3 => s_warhammer3.Value,
+            Game.ThreeKingdoms => s_threeKingdoms.Value,
+            Game.Troy => s_troy.Value,
+            _ => s_warhammer2.Value,
+        };
     }
 }
-

@@ -1,10 +1,9 @@
 ﻿using System.IO;
-using System.Windows;
 using System.Xml;
 using System.Xml.Serialization;
+using Editors.Shared.Core.Editors.TextEditor;
 using Shared.Core.ErrorHandling.Exceptions;
 using Shared.Core.PackFiles;
-using Shared.Ui.Editors.TextEditor;
 
 namespace Editors.Shared.Core.Editors.TextEditor
 {
@@ -23,25 +22,17 @@ namespace Editors.Shared.Core.Editors.TextEditor
 
         public string GetText(byte[] bytes)
         {
-            try
-            {
-                var xmlFrg = ConvertBinaryToXml(bytes);
+            var xmlFrg = ConvertBinaryToXml(bytes);
 
-                var xmlserializer = new XmlSerializer(typeof(XmlType));
-                using var stringWriter = new StringWriter();
-                var ns = new XmlSerializerNamespaces();
-                ns.Add("", "");
-                using var writer = XmlWriter.Create(stringWriter, new XmlWriterSettings() { Indent = true, OmitXmlDeclaration = true });
-                xmlserializer.Serialize(writer, xmlFrg, ns);
-                var str = stringWriter.ToString();
-                str = CleanUpXml(str);
-                return str;
-            }
-            catch (Exception e)
-            {
-                MessageBox.Show("Unable to open file\n" + e.Message);
-                return "";
-            }
+            var xmlserializer = new XmlSerializer(typeof(XmlType));
+            using var stringWriter = new StringWriter();
+            var ns = new XmlSerializerNamespaces();
+            ns.Add("", "");
+            using var writer = XmlWriter.Create(stringWriter, new XmlWriterSettings() { Indent = true, OmitXmlDeclaration = true });
+            xmlserializer.Serialize(writer, xmlFrg, ns);
+            var str = stringWriter.ToString();
+            str = CleanUpXml(str);
+            return str;
         }
 
         public byte[] ToBytes(string text, string filePath, IPackFileService pfs, out ITextConverter.SaveError error)

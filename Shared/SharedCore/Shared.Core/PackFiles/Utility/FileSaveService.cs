@@ -1,27 +1,40 @@
 ﻿using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.Services;
 
 namespace Shared.Core.PackFiles.Utility
 {
     public interface IFileSaveService
     {
         PackFile? Save(string fullPathWithExtention, byte[] content, bool prompOnConflict);
-        PackFile? SaveAs(string fullPathWithExtention, byte[] content);
+        PackFile? SaveAs(string extention, byte[] content);
+        /// <summary>Saves the file an editor has open to its own path in the editable pack. Asks where to save when
+        /// there is no such path: nothing has been saved yet (null), or the file was deleted since it was opened.</summary>
+        PackFile? SaveOpenFile(PackFile? file, string extention, byte[] content);
     }
 
     public class FileSaveService : IFileSaveService
     {
         private readonly ILogger _logger;
         private readonly IPackFileService _packFileService;
-        private readonly IStandardDialogs _packFileUiProvider;
+        private readonly IPackFileDialogs _packFileDialogs;
 
-        public FileSaveService(IPackFileService packFileService, IStandardDialogs packFileUiProvider, IScopedLogger scopedLogger)
+        public FileSaveService(IPackFileService packFileService, IPackFileDialogs packFileDialogs, IScopedLogger scopedLogger)
         {
             _logger = scopedLogger.ForContext<FileSaveService>();
             _packFileService = packFileService;
-            _packFileUiProvider = packFileUiProvider;
+            _packFileDialogs = packFileDialogs;
+        }
+
+        public PackFile? SaveOpenFile(PackFile? file, string extention, byte[] content)
+        {
+            var path = file == null ? null : _packFileService.TryGetFullPath(file);
+            if (path != null)
+                return Save(path, content, prompOnConflict: false);
+
+            if (file != null)
+                _logger.Here().Information($"'{file.Name}' is no longer in a pack; asking where to save it");
+            return SaveAs(extention, content);
         }
 
         public PackFile? SaveAs(string extention, byte[] content)
@@ -35,7 +48,7 @@ namespace Shared.Core.PackFiles.Utility
 
             _logger.Here().Information($"SaveAs requested for extension '{extention}' in '{DescribePack(editablePack)}' ({content.Length} bytes)");
 
-            var saveDialogResult = _packFileUiProvider.DisplaySaveDialog(_packFileService, [extention]);
+            var saveDialogResult = _packFileDialogs.DisplaySaveDialog(_packFileService, [extention]);
             if (saveDialogResult.Result == false)
             {
                 _logger.Here().Information($"SaveAs cancelled for extension '{extention}' in '{DescribePack(editablePack)}'");
@@ -52,19 +65,14 @@ namespace Shared.Core.PackFiles.Utility
             if (!string.Equals(selectedFilePath, saveDialogResult.SelectedFilePath, StringComparison.Ordinal))
                 _logger.Here().Information($"Normalized SaveAs path from '{saveDialogResult.SelectedFilePath}' to '{selectedFilePath}'");
 
-            var fileName = Path.GetFileName(selectedFilePath);
-            if (string.IsNullOrWhiteSpace(fileName))
+            if (string.IsNullOrWhiteSpace(Path.GetFileName(selectedFilePath)))
             {
                 _logger.Here().Warning($"SaveAs returned an empty file name for path '{selectedFilePath}'");
                 return null;
             }
 
-            if (Path.GetExtension(fileName)?.ToLower() != extention.ToLower())
-            {
-                var adjustedFileName = Path.ChangeExtension(fileName, extention);
-                _logger.Here().Information($"Adjusted SaveAs file extension from '{fileName}' to '{adjustedFileName}'");
-                fileName = adjustedFileName;
-            }
+            selectedFilePath = PathNormalization.WithExtension(selectedFilePath, extention);
+            var fileName = Path.GetFileName(selectedFilePath);
 
             var isExistingFile = _packFileService.FindFile(selectedFilePath, editablePack);
             if (isExistingFile == null)
@@ -102,7 +110,7 @@ namespace Shared.Core.PackFiles.Utility
             {
                 var extention = Path.GetExtension(fullPathWithExtention);
                 _logger.Here().Information($"Existing file detected for '{fullPathWithExtention}'. Prompting user for an alternative save path");
-                var saveDialogResult = _packFileUiProvider.DisplaySaveDialog(_packFileService, [extention]);
+                var saveDialogResult = _packFileDialogs.DisplaySaveDialog(_packFileService, [extention]);
                 if (saveDialogResult.Result == false)
                 {
                     _logger.Here().Information($"Save cancelled after conflict prompt for '{fullPathWithExtention}'");
@@ -115,7 +123,7 @@ namespace Shared.Core.PackFiles.Utility
                     return null;
                 }
 
-                fullPathWithExtention = NormalizeRelativePackPath(saveDialogResult.SelectedFilePath);
+                fullPathWithExtention = PathNormalization.WithExtension(NormalizeRelativePackPath(saveDialogResult.SelectedFilePath), extention);
                 _logger.Here().Information($"Conflict save redirected to '{fullPathWithExtention}'");
                 isExistingFile = _packFileService.FindFile(fullPathWithExtention, editablePack);
             }

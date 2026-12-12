@@ -1,7 +1,5 @@
 using System;
 using System.Runtime.InteropServices;
-using GameWorld.Core.Services;
-using GameWorld.Core.Utility;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 

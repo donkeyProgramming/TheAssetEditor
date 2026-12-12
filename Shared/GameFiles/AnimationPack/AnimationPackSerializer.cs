@@ -1,7 +1,5 @@
 ﻿using Shared.ByteParsing;
-using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
-using Shared.Core.Settings;
+using Shared.Core.Games;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
 
 namespace Shared.GameFormats.AnimationPack
@@ -67,10 +65,7 @@ namespace Shared.GameFormats.AnimationPack
             return new UnknownAnimFileSerializer();
         }
 
-        public static AnimationPackFileDatabase Load(PackFile pf, IPackFileService pfs, GameTypeEnum preferedGame = GameTypeEnum.Unknown)
-            => Load(pf.DataSource.ReadDataAsChunk(), pfs.GetFullPath(pf), preferedGame);
-
-        public static AnimationPackFileDatabase Load(ByteChunk dataChunk, string fullPath, GameTypeEnum preferedGame = GameTypeEnum.Unknown)
+        public static AnimationPackFileDatabase Load(ByteChunk dataChunk, string fullPath, Game preferedGame = Game.Unknown)
         {
             var output = new AnimationPackFileDatabase(fullPath);
 
@@ -108,7 +103,7 @@ namespace Shared.GameFormats.AnimationPack
             return memStream.ToArray();
         }
 
-        static IAnimationPackFile LoadFile(IAnimFileSerializer serializer, AnimationEntryMetaData animationInfoDataFile, ByteChunk data, GameTypeEnum preferedGame)
+        static IAnimationPackFile LoadFile(IAnimFileSerializer serializer, AnimationEntryMetaData animationInfoDataFile, ByteChunk data, Game preferedGame)
         {
             try
             {
@@ -138,38 +133,31 @@ namespace Shared.GameFormats.AnimationPack
 
     public interface IAnimFileSerializer
     {
-        public IAnimationPackFile Load(AnimationEntryMetaData animFileInfo, ByteChunk data, GameTypeEnum preferedGame);
+        public IAnimationPackFile Load(AnimationEntryMetaData animFileInfo, ByteChunk data, Game preferedGame);
     }
 
     public class UnknownAnimFileSerializer : IAnimFileSerializer
     {
-        public IAnimationPackFile Load(AnimationEntryMetaData info, ByteChunk data, GameTypeEnum preferedGam) => new UnknownAnimFile(info.Name, data.GetBytesFromBuffer(info.StartOffset, info.Size));
+        public IAnimationPackFile Load(AnimationEntryMetaData info, ByteChunk data, Game preferedGam) => new UnknownAnimFile(info.Name, data.GetBytesFromBuffer(info.StartOffset, info.Size));
     }
 
     public class AnimationSetFileSerializer : IAnimFileSerializer
     {
-        public IAnimationPackFile Load(AnimationEntryMetaData info, ByteChunk data, GameTypeEnum preferedGame) => new AnimationFragmentFile(info.Name, data.GetBytesFromBuffer(info.StartOffset, info.Size), preferedGame);
+        public IAnimationPackFile Load(AnimationEntryMetaData info, ByteChunk data, Game preferedGame) => new AnimationFragmentFile(info.Name, data.GetBytesFromBuffer(info.StartOffset, info.Size), preferedGame);
     }
 
     public class AnimationDbFileSerializer : IAnimFileSerializer
     {
-        public IAnimationPackFile Load(AnimationEntryMetaData info, ByteChunk data, GameTypeEnum preferedGame) => new AnimationBin(info.Name, data.GetBytesFromBuffer(info.StartOffset, info.Size));
+        public IAnimationPackFile Load(AnimationEntryMetaData info, ByteChunk data, Game preferedGame) => new AnimationBin(info.Name, data.GetBytesFromBuffer(info.StartOffset, info.Size));
     }
 
     public class MatchedAnimFileSerializer : IAnimFileSerializer
     {
-        public IAnimationPackFile Load(AnimationEntryMetaData info, ByteChunk data, GameTypeEnum preferedGame) => new MatchedAnimFile(info.Name, data.GetBytesFromBuffer(info.StartOffset, info.Size));
+        public IAnimationPackFile Load(AnimationEntryMetaData info, ByteChunk data, Game preferedGame) => new MatchedAnimFile(info.Name, data.GetBytesFromBuffer(info.StartOffset, info.Size));
     }
 
     public class AnimationSetSerializer_Wh3 : IAnimFileSerializer
     {
-        public IAnimationPackFile Load(AnimationEntryMetaData info, ByteChunk data, GameTypeEnum preferedGame) => new AnimPackFileTypes.Wh3.AnimationBinWh3(info.Name, data.GetBytesFromBuffer(info.StartOffset, info.Size));
+        public IAnimationPackFile Load(AnimationEntryMetaData info, ByteChunk data, Game preferedGame) => new AnimPackFileTypes.Wh3.AnimationBinWh3(info.Name, data.GetBytesFromBuffer(info.StartOffset, info.Size));
     }
-
-    public interface IMatchedCombatBin : IAnimationPackFile
-    { }
-
-
-
-
 }

@@ -87,7 +87,7 @@ namespace Editors.AnimatioReTarget.Editor.Saving
             if (Settings.AnimationFormat != 7)
             {
                 var skeletonFile = _skeletonAnimationLookUpHelper.GetSkeletonFileFromName(animFile.Header.SkeletonName);
-                animFile.ConvertToVersion(Settings.AnimationFormat, skeletonFile, _pfs);
+                animFile.ConvertToVersion(Settings.AnimationFormat, skeletonFile);
             }
             return animFile;
         }

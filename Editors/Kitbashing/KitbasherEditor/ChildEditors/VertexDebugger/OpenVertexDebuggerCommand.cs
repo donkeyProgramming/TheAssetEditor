@@ -1,6 +1,5 @@
-﻿using Editors.KitbasherEditor.Core.MenuBarViews;
-using Shared.Core.Misc;
-using Shared.Ui.Common.MenuSystem;
+﻿using Shared.Core.Misc;
+using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.ChildEditors.VertexDebugger
 {

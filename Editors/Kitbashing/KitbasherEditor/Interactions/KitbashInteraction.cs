@@ -1,10 +1,9 @@
 using System.Windows;
 using GameWorld.Core.Components.Gizmo;
-using GameWorld.Core.Components.Input;
-using GameWorld.Core.Components.Navigation;
 using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
+using GameWorld.Core.WpfWindow.Input;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;

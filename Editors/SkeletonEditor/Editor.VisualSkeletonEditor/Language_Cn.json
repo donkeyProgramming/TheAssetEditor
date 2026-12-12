@@ -27,5 +27,15 @@
   "SkeletonEditor.SelectedBone.Name": "名称",
   "SkeletonEditor.SelectedBone.Translation": "位移",
   "SkeletonEditor.SelectedBone.Rotation": "旋转",
-  "SkeletonEditor.SelectedBone.LengthScale": "长度缩放"
+  "SkeletonEditor.SelectedBone.LengthScale": "长度缩放",
+
+  "SkeletonEditor.NoBoneSelected": "未选择骨骼。",
+  "SkeletonEditor.NothingToPaste": "请先复制一个骨骼；当前没有可粘贴的内容。",
+
+  "SkeletonEditor.Edit3D.Label": "视图中编辑",
+  "SkeletonEditor.Edit3D.Select": "仅选择：视图中不显示手柄",
+  "SkeletonEditor.Edit3D.Move": "在视图中移动所选骨骼，沿其位移显示所用的轴（世界轴；关闭“世界变换”时为父骨骼的轴）。子骨骼随之移动。拖动时按 Esc 可还原",
+  "SkeletonEditor.Edit3D.Rotate": "在视图中绕所选骨骼自身的轴旋转它。子骨骼随之旋转。拖动时按 Esc 可还原",
+  "SkeletonEditor.Settings.ShowBoneAxes": "显示骨骼轴",
+  "SkeletonEditor.Settings.ShowBoneAxesTooltip": "绘制所选骨骼自身的轴：X 红色，Y 绿色，Z 蓝色"
 }

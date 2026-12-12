@@ -62,7 +62,7 @@ namespace Test.RiderAnimationEditor
         static AnimationBinWh3 SavedSet(Tool tool, string name)
         {
             var file = tool.Output.SearchFiles(null, null).Single(x => string.Equals(x.Path, RiderSetBatchService.AnimPackPath(name), StringComparison.OrdinalIgnoreCase)).File;
-            var animPack = AnimationPackSerializer.Load(file, tool.Runner.PackFileService);
+            var animPack = AnimationPackSerializer.Load(file.DataSource.ReadDataAsChunk(), tool.Runner.PackFileService.GetFullPath(file));
             return (AnimationBinWh3)animPack.GetGenericAnimationSets().Single();
         }
 

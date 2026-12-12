@@ -1,13 +1,14 @@
 ﻿using System.Text;
 using System.Text.Json;
 using System.Windows;
+using Shared.Core.DependencyInjection;
 using Shared.Core.ErrorHandling.Exceptions;
 using Shared.Core.Events;
-using Shared.Core.Events.Global;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
+using Shared.Ui.Common;
 
-namespace Shared.Ui.Common.Exceptions
+namespace Shared.Ui.BaseDialogs.StandardDialog.ExceptionHandling
 {
     public partial class CustomExceptionWindow : Window
     {
@@ -20,6 +21,11 @@ namespace Shared.Ui.Common.Exceptions
         public CustomExceptionWindow(ExceptionInformation extendedExceptionInformation, IStandardDialogs standardDialogs, IEventHub eventHub, ScopeToken scopeToken, IScopeRepository scopeRepository)
         {
             InitializeComponent();
+
+            // An error outside the editors, such as in the main window, has no editor to close
+            if (scopeRepository.GetEditorFromToken(scopeToken) == null)
+                ForceCloseButton.Visibility = Visibility.Collapsed;
+
             _extendedExceptionInformation = extendedExceptionInformation;
             _standardDialogs = standardDialogs;
             _eventHub = eventHub;
@@ -86,7 +92,7 @@ namespace Shared.Ui.Common.Exceptions
             };
             var text = JsonSerializer.Serialize(_extendedExceptionInformation, options);
             Clipboard.SetText(text);
-            MessageBox.Show("Error message copied to clipboard!");
+            MessageBox.Show(LocExtension.GetText("Dialog.Exception.Copied"), LocExtension.GetText("Dialog.Exception.Title"));
         }
 
         private void CloseButtonPressed(object sender, RoutedEventArgs e) => Close();

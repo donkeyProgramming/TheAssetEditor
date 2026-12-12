@@ -8,11 +8,11 @@ using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class DuplicateFileCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, IScopedLogger scopedLogger) : IContextMenuCommand
+    public class DuplicateFileCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<DuplicateFileCommand>();
 
-        public string GetDisplayName(TreeNode node) => "Duplicate";
+        public string GetDisplayName(TreeNode node) => localization.Get("PackFileTree.ContextMenu.Duplicate");
         public bool ShouldAdd(TreeNode node)
         {
             var container = TreeNodeHelper.GetPackFileContainer(node);
@@ -49,25 +49,31 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
                 fileName = item.Name.Substring(0, index);
                 extension = item.Name.Substring(index);
             }
-            var newName = fileName + "_copy" + extension;
-            ReadAndSave(newName, item);
+            ReadAndSave(fileName + "_copy", extension, item);
         }
 
-        private void ReadAndSave(string newName, PackFile item)
+        private void ReadAndSave(string newNameStart, string extension, PackFile item)
         {
             var editablePack = packFileService.GetEditablePack();
             if (editablePack == null)
             {
                 _logger.Here().Warning($"Duplicate requested for '{item.Name}' but no editable pack is selected");
-                standardDialogs.ShowDialogBox("No editable pack selected.");
+                standardDialogs.ShowDialogBox(localization.Get("PackFileTree.NoActiveProject"), localization.Get("Dialog.ErrorTitle"));
                 return;
             }
 
             var bytes = item.DataSource.ReadData();
-            var packFile = new PackFile(newName, new MemorySource(bytes));
             var parentPath = packFileService.GetFullPath(item);
             var path = Path.GetDirectoryName(parentPath);
-            var duplicatePath = string.IsNullOrWhiteSpace(path) ? newName : $"{path}\\{newName}";
+
+            // The first free name: _copy, _copy2, _copy3 ...
+            var newName = newNameStart + extension;
+            for (var i = 2; packFileService.IsPathTaken(editablePack, PathOf(newName)); i++)
+                newName = newNameStart + i + extension;
+            string PathOf(string name) => string.IsNullOrWhiteSpace(path) ? name : $"{path}\\{name}";
+
+            var duplicatePath = PathOf(newName);
+            var packFile = new PackFile(newName, new MemorySource(bytes));
 
             var fileEntry = new NewPackFileEntry(path, packFile);
             packFileService.AddFilesToPack(editablePack, [fileEntry]);

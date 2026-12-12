@@ -1,19 +1,19 @@
-﻿using System;
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
-using System.Windows.Forms;
 using System.Windows.Input;
+using AssetEditor.Hosting.Plugins;
 using AssetEditor.Services;
-using AssetEditor.Services.Plugins;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Xna.Framework;
+using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.Ui.BaseDialogs.ColourPickerButton;
+using Game = Shared.Core.Games.Game;
 
 namespace AssetEditor.ViewModels
 {
@@ -21,11 +21,12 @@ namespace AssetEditor.ViewModels
     {
         private readonly ApplicationSettingsService _settingsService;
         private readonly LocalizationManager _localizationManager;
+        private readonly IStandardDialogs _standardDialogs;
 
         public ObservableCollection<string> AvailableLangauges { get; set; } = [];
         public ObservableCollection<ThemeType> AvailableThemes { get; set; } = [];
         public ObservableCollection<BackgroundColour> RenderEngineBackgroundColours { get; set; } = [];
-        public ObservableCollection<GameTypeEnum> Games { get; set; } = [];
+        public ObservableCollection<Game> Games { get; set; } = [];
         public ObservableCollection<GamePathItem> GameDirectores { get; set; } = [];
 
         [ObservableProperty] private string _selectedLanguage;
@@ -34,7 +35,7 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] private int _visualEditorsGridSize;
         [ObservableProperty] private ColourPickerViewModel _vertexSelectionColour;
         [ObservableProperty] private bool _startMaximised;
-        [ObservableProperty] private GameTypeEnum _currentGame;
+        [ObservableProperty] private Game _currentGame;
         [ObservableProperty] private bool _loadCaPacksByDefault;
         [ObservableProperty] private bool _showCAWemFiles;
         [ObservableProperty] private bool _onlyLoadLod0ForReferenceMeshes;
@@ -50,9 +51,10 @@ namespace AssetEditor.ViewModels
         {
             _settingsService = settingsService;
             _localizationManager = localizationManager;
+            _standardDialogs = standardDialogs;
             PluginChanges = new PluginChangesViewModel(pluginInstaller, pluginCatalog, settingsService, standardDialogs, localizationManager);
             PluginList = new PluginListViewModel(pluginCatalog, settingsService.CurrentSettings, localizationManager, PluginChanges);
-            PluginBrowser = new PluginBrowserViewModel(pluginListService, pluginInstaller, PluginChanges, standardDialogs, localizationManager, new Version(DependencyInjectionConfig.AssetEditorVersion));
+            PluginBrowser = new PluginBrowserViewModel(pluginListService, pluginInstaller, PluginChanges, standardDialogs, localizationManager, new Version(AssetEditorHost.Version));
 
             AvailableLangauges = new ObservableCollection<string>(_localizationManager.GetPossibleLanguages());
             SelectedLanguage = _localizationManager.SelectedLangauge;
@@ -65,7 +67,7 @@ namespace AssetEditor.ViewModels
             VertexSelectionColour = new ColourPickerViewModel(_settingsService.CurrentSettings.VertexSelectionColour);
 
             StartMaximised = _settingsService.CurrentSettings.StartMaximised;
-            Games = new ObservableCollection<GameTypeEnum>(GameInformationDatabase.Games.Values.OrderBy(game => game.DisplayName).Select(game => game.Type));
+            Games = new ObservableCollection<Game>(GameInformationDatabase.Games.Values.OrderBy(game => game.DisplayName).Select(game => game.Game));
             CurrentGame = _settingsService.CurrentSettings.CurrentGame;
             LoadCaPacksByDefault = _settingsService.CurrentSettings.LoadCaPacksByDefault;
             ShowCAWemFiles = _settingsService.CurrentSettings.ShowCAWemFiles;
@@ -73,14 +75,14 @@ namespace AssetEditor.ViewModels
             EnableDirectPackEditing = _settingsService.CurrentSettings.EnableDirectPackEditing;
             BackupPacksOnFirstSave = _settingsService.CurrentSettings.BackupPacksOnFirstSave;
 
-            foreach (var game in GameInformationDatabase.Games.Values.OrderBy(game => game.DisplayName))
+            foreach (var gameInformation in GameInformationDatabase.Games.Values.OrderBy(gameInformation => gameInformation.DisplayName))
             {
                 GameDirectores.Add(
-                    new GamePathItem()
+                    new GamePathItem(standardDialogs, localizationManager)
                     {
-                        GameName = $"{game.DisplayName}",
-                        GameType = game.Type,
-                        Path = _settingsService.CurrentSettings.GameDirectories.FirstOrDefault(x => x.Game == game.Type)?.Path
+                        GameName = $"{gameInformation.DisplayName}",
+                        Game = gameInformation.Game,
+                        Path = _settingsService.CurrentSettings.GameDirectories.FirstOrDefault(x => x.Game == gameInformation.Game)?.Path
                     });
             }
 
@@ -106,17 +108,17 @@ namespace AssetEditor.ViewModels
             PluginList.ApplyTo(_settingsService.CurrentSettings);
 
             foreach (var item in GameDirectores)
-                _settingsService.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(item.GameType, item.Path));
+                _settingsService.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(item.Game, item.Path));
            
             _localizationManager.LoadLanguage(SelectedLanguage);
             _settingsService.Save();
-            MessageBox.Show("Please restart the tool after updating settings!");
+            _standardDialogs.ShowDialogBox(_localizationManager.Get("SettingsWindow.RestartNeeded"), _localizationManager.Get("SettingsWindow.SavedTitle"));
         }
     }
 
     class GamePathItem : NotifyPropertyChangedImpl
     {
-        public GameTypeEnum GameType { get; set; }
+        public Game Game { get; set; }
 
         string _gameName;
         public string GameName { get => _gameName; set => SetAndNotify(ref _gameName, value); }
@@ -126,23 +128,28 @@ namespace AssetEditor.ViewModels
 
         public ICommand BrowseCommand { get; set; }
 
-        public GamePathItem()
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
+
+        public GamePathItem(IStandardDialogs standardDialogs, LocalizationManager localizationManager)
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             BrowseCommand = new RelayCommand(OnBrowse);
         }
 
         void OnBrowse()
         {
-            var dialog = new FolderBrowserDialog();
-            if (dialog.ShowDialog() == DialogResult.OK)
+            var dialog = _standardDialogs.ShowSystemFolderBrowserDialog();
+            if (dialog.Result)
             {
-                Path = dialog.SelectedPath;
+                Path = dialog.FolderPath;
                 var files = Directory.GetFiles(Path);
                 var packFiles = files.Count(x => System.IO.Path.GetExtension(x) == ".pack");
                 var manifest = files.Count(x => x.Contains("manifest.txt"));
 
                 if (packFiles == 0 && manifest == 0)
-                    System.Windows.MessageBox.Show($"The selected directory contains {packFiles} packfiles and {manifest} manifest files. It is probably not a game directory");
+                    _standardDialogs.ShowDialogBox(_localizationManager.Get("SettingsWindow.NotAGameFolder"), _localizationManager.Get("SettingsWindow.NotAGameFolderTitle"));
             }
         }
     }

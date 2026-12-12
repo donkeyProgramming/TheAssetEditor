@@ -4,7 +4,7 @@ using Shared.Core.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Ui.BaseDialogs.PackFileTree;
 
-namespace Editors.KitbasherEditor.ViewModels
+namespace Editors.KitbasherEditor.Core
 {
     public class KitbashViewDropHandler
     {

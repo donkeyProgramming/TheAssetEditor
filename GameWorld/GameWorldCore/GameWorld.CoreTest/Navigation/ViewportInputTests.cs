@@ -13,7 +13,7 @@ using Microsoft.Xna.Framework.Input;
 using Moq;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
-using MouseButton = GameWorld.Core.Components.Input.MouseButton;
+using MouseButton = GameWorld.Core.WpfWindow.Input.MouseButton;
 using Keyboard = System.Windows.Input.Keyboard;
 
 namespace GameWorld.Core.Test.Navigation
@@ -171,7 +171,7 @@ namespace GameWorld.Core.Test.Navigation
         {
             using var mouse = new MouseComponent(Game(new Border()), Mock.Of<IScopedLogger>());
             using var camera = new ArcBallCamera(null!, mouse);
-            var controller = new CameraController(camera, mouse, Mock.Of<IKeyboardComponent>());
+            var controller = new CameraController(camera, mouse, Mock.Of<IKeyboardComponent>(), new ViewportNavigationState());
             var position = new Vector2(20, 40);
             var owner = new BaseComponent();
             var leftDown = new MouseState(20, 40, 120, ButtonState.Pressed, ButtonState.Released,
@@ -211,7 +211,8 @@ namespace GameWorld.Core.Test.Navigation
             using var camera = new ArcBallCamera(null!, mouse);
             var keyboard = new Mock<IKeyboardComponent>();
             keyboard.Setup(input => input.IsKeyDown(Keys.LeftAlt)).Returns(true);
-            var controller = new CameraController(camera, mouse, keyboard.Object);
+            var navigation = new ViewportNavigationState();
+            var controller = new CameraController(camera, mouse, keyboard.Object, navigation);
             controller.Update(new GameTime());
             Assert.That(mouse.MouseOwner, Is.Null);
 
@@ -219,7 +220,7 @@ namespace GameWorld.Core.Test.Navigation
             Action<ChangeViewportEvent>? request = null;
             events.Setup(hub => hub.Register(It.IsAny<object>(), It.IsAny<Action<ChangeViewportEvent>>()))
                 .Callback<object, Action<ChangeViewportEvent>>((_, callback) => request = callback);
-            var selector = new ViewportSelector(camera, keyboard.Object, mouse, null!, null!, events.Object);
+            var selector = new ViewportSelector(camera, keyboard.Object, mouse, null!, null!, events.Object, navigation);
             Assert.That(mouse.TryCaptureModel(new BaseComponent(), ViewportPointerCaptureMode.UntilRelease, _ => true), Is.True);
             var frame = new GameTime(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(0.5));
             request!(new ChangeViewportEvent(ViewPresetType.Top));

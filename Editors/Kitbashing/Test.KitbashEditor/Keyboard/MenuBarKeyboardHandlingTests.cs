@@ -1,9 +1,8 @@
 ﻿using System.Windows.Input;
 using Editors.KitbasherEditor;
 using Editors.KitbasherEditor.Core.MenuBarViews;
-using KitbasherEditor.ViewModels.MenuBarViews;
 using Shared.Core.Commands;
-using Shared.Ui.Common.MenuSystem;
+using Editors.KitbasherEditor.Core.MenuSystem;
 using Test.KitbashEditor.LoadAndSave;
 using Test.TestingUtility.Shared;
 

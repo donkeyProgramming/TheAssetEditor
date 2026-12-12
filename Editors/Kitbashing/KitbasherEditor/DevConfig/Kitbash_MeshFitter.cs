@@ -1,9 +1,10 @@
-﻿using Editors.KitbasherEditor.UiCommands;
+﻿using Editors.KitbasherEditor.Core;
+using Editors.KitbasherEditor.UiCommands;
 using Shared.Core.Commands;
 using Shared.Core.DevConfig;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
 using Shared.Core.ToolCreation;
@@ -33,7 +34,7 @@ namespace Editors.KitbasherEditor.DevConfig
             var editor = _uiCommandFactory.Create<OpenEditorCommand>().Execute(inputFile, KitbasherPlugin.KitbashEditor);
            
             // Import the second mesh so its ready for running the meshFitter tool
-            var typedEditor = editor as KitbasherEditor.ViewModels.KitbasherViewModel;
+            var typedEditor = editor as KitbasherViewModel;
             var editorHandle = _scopeRepository.GetEditorHandles().First();
             var uiCommandFactory = _scopeRepository.GetRequiredService<IUiCommandFactory>(editorHandle);
 
@@ -42,7 +43,7 @@ namespace Editors.KitbasherEditor.DevConfig
 
         public void OverrideSettings(ApplicationSettings currentSettings)
         {
-            currentSettings.CurrentGame = GameTypeEnum.Warhammer3;
+            currentSettings.CurrentGame = Game.Warhammer3;
             currentSettings.LoadCaPacksByDefault = false;
             var packFile = ResourceLoader.GetDevelopmentDataFolder() + "\\AnimationTransfer_bear.pack";
 

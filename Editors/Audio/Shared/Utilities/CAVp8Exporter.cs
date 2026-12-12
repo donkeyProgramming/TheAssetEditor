@@ -2,6 +2,7 @@
 using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.Audio.Codecs.Vorbis;
 using Shared.GameFormats.Video;
+using Shared.GameFormats.Wwise.Wem.V132;
 
 namespace Editors.Audio.Shared.Utilities
 {
@@ -9,7 +10,7 @@ namespace Editors.Audio.Shared.Utilities
     {
         public static byte[] ExportToWebM(PackFile caVp8PackFile, PackFile wemPackFile)
         {
-            var vorbisAudio = VorbisAudio.CreateFromWemBytes(wemPackFile.DataSource.ReadData());
+            var vorbisAudio = WemConverter.ToVorbis(wemPackFile.DataSource.ReadData());
             var caVp8File = new CAVp8File(caVp8PackFile.DataSource.ReadData());
             var webMFile = new WebMFile
             {

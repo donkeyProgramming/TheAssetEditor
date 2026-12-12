@@ -1,6 +1,6 @@
 ﻿using System.Windows.Controls;
 
-namespace AnimationEditor.Common.AnimationPlayer
+namespace Editors.Shared.Core.Common.AnimationPlayer
 {
     /// <summary>
     /// Interaction logic for AnimationPlayerView.xaml

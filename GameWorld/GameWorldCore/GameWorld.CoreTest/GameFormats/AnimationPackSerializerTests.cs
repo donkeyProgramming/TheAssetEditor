@@ -21,7 +21,7 @@ namespace GameWorld.Core.Test.GameFormats
             var packFileService = new Mock<IPackFileService>();
             packFileService.Setup(x => x.GetFullPath(packFile, It.IsAny<IPackFileContainer?>())).Returns("test.animpack");
 
-            var loaded = AnimationPackSerializer.Load(packFile, packFileService.Object);
+            var loaded = AnimationPackSerializer.Load(packFile.DataSource.ReadDataAsChunk(), packFileService.Object.GetFullPath(packFile));
 
             var files = loaded.Files.ToArray();
             Assert.That(files, Has.Length.EqualTo(2));

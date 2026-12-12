@@ -4,27 +4,26 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Editors.KitbasherEditor;
+using Editors.KitbasherEditor.Core;
 using Editors.KitbasherEditor.Core.MenuBarViews;
 using Editors.KitbasherEditor.Interactions;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Gizmo;
+using GameWorld.Core.Components.Input;
 using GameWorld.Core.Components.Navigation;
-using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Components.Rendering;
+using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Rendering;
 using GameWorld.Core.Rendering.Geometry;
 using GameWorld.Core.Rendering.RenderItems;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.WpfWindow;
 using GameWorld.Core.WpfWindow.Input;
-using KitbasherEditor.ViewModels.MenuBarViews;
-using KitbasherEditor.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Input;
 using Microsoft.Xna.Framework.Graphics;
-using Keyboard = System.Windows.Input.Keyboard;
+using Microsoft.Xna.Framework.Input;
 using Moq;
 using Serilog;
 using Serilog.Core;
@@ -35,6 +34,7 @@ using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Test.TestingUtility.Shared;
+using Keyboard = System.Windows.Input.Keyboard;
 
 namespace E2EVerification
 {
@@ -61,6 +61,10 @@ namespace E2EVerification
                 {
                     services.RemoveAll<IScopedLogger>();
                     services.AddSingleton<IScopedLogger>(new TestLogger(_logger));
+                    services.RemoveAll<IKeyboardComponent>();
+                    services.AddScoped<IKeyboardComponent, KeyboardComponent>();
+                    services.RemoveAll<IMouseComponent>();
+                    services.AddScoped<IMouseComponent, MouseComponent>();
                     services.RemoveAll<IWpfGame>();
                     services.AddScoped<IWpfGame>(_ => new WpfGameMock(new Border { Focusable = true, Height = 60 }));
                 });
@@ -77,8 +81,12 @@ namespace E2EVerification
         [Test]
         public void ConflictLogsEveryProviderOnceForEachCombinationAndTab()
         {
-            var first = Get<KitbashInteractionHost>(Open());
+            var editor = (KitbasherViewModel)Open();
+            var first = Get<KitbashInteractionHost>(editor);
+            var mouse = (MouseComponent)Get<IMouseComponent>(editor);
+            Assert.That(mouse.HasModelInput, Is.True);
             Assert.That(first.ViewportWidget, Is.TypeOf<Border>());
+            Assert.That(editor.ViewportWidget, Is.SameAs(first.ViewportWidget));
             _second.Enabled = true;
             _third.Enabled = true;
             first.Update(new GameTime());
@@ -89,6 +97,8 @@ namespace E2EVerification
             {
                 Assert.That(first.IsInteractionActive, Is.False);
                 Assert.That(first.ViewportWidget, Is.Null);
+                Assert.That(editor.ViewportWidget, Is.Null);
+                Assert.That(mouse.HasModelInput, Is.False);
                 Assert.That(second.IsInteractionActive, Is.False);
                 Assert.That(_log.Events, Has.Count.EqualTo(2));
                 Assert.That(_log.Events.Select(entry => entry.Level), Is.All.EqualTo(LogEventLevel.Warning));
@@ -410,20 +420,34 @@ namespace E2EVerification
             var panel = new StackPanel();
             panel.Children.Add(text);
             panel.Children.Add(viewport);
-            var window = new Window { Content = panel, Width = 280, Height = 160, ShowInTaskbar = false };
+            var window = new Window { Content = panel, Width = 280, Height = 160, ShowInTaskbar = false, ShowActivated = false };
             try
             {
                 window.Show();
                 window.Dispatcher.Invoke(() => { }, DispatcherPriority.Loaded);
-                if (!window.Activate() || !ReferenceEquals(Keyboard.Focus(text), text))
+                // Only the test window needs focus. Requesting foreground activation can fail on a private desktop.
+                if (!ReferenceEquals(Keyboard.Focus(text), text) || !window.IsActive)
                     Assert.Ignore("This runner cannot acquire WPF keyboard focus.");
 
                 Assert.That(context.FocusViewport(), Is.True);
                 Assert.That(viewport.IsKeyboardFocused, Is.True);
 
+                var source = PresentationSource.FromVisual(viewport);
+                var down = new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.R) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                viewport.RaiseEvent(down);
+                Assert.That(down.Handled, Is.True);
+                Assert.That(_main.Inputs.Single().Key, Is.EqualTo(Keys.R));
+
                 _main.Enabled = false;
                 Get<KitbashInteractionHost>(editor).Update(new GameTime());
                 Assert.That(context.FocusViewport(), Is.False);
+                var up = new KeyEventArgs(Keyboard.PrimaryDevice, source, 1, Key.R) { RoutedEvent = Keyboard.PreviewKeyUpEvent };
+                viewport.RaiseEvent(up);
+                Assert.That(up.Handled, Is.True, "the claimed press still owns this release");
+                var native = new KeyEventArgs(Keyboard.PrimaryDevice, source, 2, Key.R) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                viewport.RaiseEvent(native);
+                Assert.That(native.Handled, Is.False);
+                Assert.That(_main.Inputs, Has.Count.EqualTo(1));
             }
             finally
             {
@@ -439,6 +463,7 @@ namespace E2EVerification
             var context = _main.Contexts.Single();
             context.SetViewportStatus("输入 =2*3");
             Assert.That(host.ViewportStatusText, Is.EqualTo("输入 =2*3"));
+            Assert.That(((KitbasherViewModel)editor).ViewportStatusText, Is.EqualTo("输入 =2*3"));
             host.Interrupt(KitbashInterruption.FocusLost);
             Assert.That(host.ViewportStatusText, Is.Null);
             context.SetViewportStatus("1.5");
@@ -454,7 +479,7 @@ namespace E2EVerification
             var render = Get<RenderEngineComponent>(editor);
             var device = Get<IWpfGame>(editor).GraphicsDevice;
             const string input = "A中文🚀\nB";
-            var safeText = FontRenderItem.GetSupportedText(render.DefaultFont, input);
+            var safeText = render.DefaultFont.GetSupportedText(input);
             Assert.That(safeText, Is.Not.EqualTo(input));
             Assert.That(safeText, Does.StartWith("A").And.EndWith("\nB"));
 
@@ -476,12 +501,12 @@ namespace E2EVerification
             var defaultFont = CreateFont(['A', 'B'], 'B');
             const string input = "A!\r\n\U0001F4CC";
 
-            Assert.That(FontRenderItem.GetSupportedText(questionFont, input), Is.EqualTo("A?\r\n?"));
-            Assert.That(FontRenderItem.GetSupportedText(spaceFont, input), Is.EqualTo("A!\r\n "));
-            Assert.That(FontRenderItem.GetSupportedText(defaultFont, input), Is.EqualTo("AB\r\nB"));
+            Assert.That(questionFont.GetSupportedText(input), Is.EqualTo("A?\r\n?"));
+            Assert.That(spaceFont.GetSupportedText(input), Is.EqualTo("A!\r\n "));
+            Assert.That(defaultFont.GetSupportedText(input), Is.EqualTo("AB\r\nB"));
             defaultFont.DefaultCharacter = null;
-            Assert.That(FontRenderItem.GetSupportedText(defaultFont, input), Is.EqualTo("A\r\n"));
-            Assert.That(FontRenderItem.GetSupportedText(questionFont, input), Is.EqualTo("A?\r\n?"));
+            Assert.That(defaultFont.GetSupportedText(input), Is.EqualTo("A\r\n"));
+            Assert.That(questionFont.GetSupportedText(input), Is.EqualTo("A?\r\n?"));
 
             SpriteFont CreateFont(List<char> characters, char? fallback)
             {

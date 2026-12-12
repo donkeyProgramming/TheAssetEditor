@@ -1,6 +1,5 @@
 ﻿using NVorbis;
 using Shared.ByteParsing;
-using Shared.GameFormats.Audio.Containers.Ogg;
 
 namespace Shared.GameFormats.Audio.Formats.Pcm
 {
@@ -16,12 +15,6 @@ namespace Shared.GameFormats.Audio.Formats.Pcm
         public byte[] Data { get; set; } = [];
         public uint SampleRate { get; set; }
         public int SampleCount => Data.Length / (BitsPerSample / BitHelper.BitsPerByte) / Channels;
-
-        public static PcmAudio CreateFromWemBytes(byte[] wemBytes)
-        {
-            var oggBytes = OggFile.CreateFromWemBytes(wemBytes).WriteData();
-            return CreateFromOggBytes(oggBytes);
-        }
 
         public static PcmAudio CreateFromOggBytes(byte[] oggData)
         {

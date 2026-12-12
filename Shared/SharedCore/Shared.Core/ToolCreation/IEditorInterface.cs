@@ -6,19 +6,50 @@ namespace Shared.Core.ToolCreation
     public interface IEditorInterface
     {
         string DisplayName { get; set; }
-        
+
+        /// <summary>Called when the tab or window closes, while the editor's DI scope is still alive, so it can use
+        /// its scoped services. The scope is disposed straight after, which disposes the editor too if it is
+        /// <see cref="IDisposable"/>: put cleanup of what the editor owns in Dispose, and use Close for what needs
+        /// the scope or for unhooking from longer-lived objects.</summary>
         void Close();
     }
 
+    /// <summary>An editor that can have unsaved changes. AE asks before closing or reloading it while it has any; saving
+    /// is up to the editor itself.</summary>
     public interface ISaveableEditor
     {
-        bool Save();
         bool HasUnsavedChanges { get; set; }
     }
 
-    public interface IFileEditor
+    /// <summary>An editor with files from the packs open. AE closes it with their pack, after asking, and gives it their
+    /// new version when they are changed by something else. Implement <see cref="IFileEditor"/> for an editor of one file,
+    /// and <see cref="IMultiFileEditor"/> for one that has several open, or whose file is only a part of what it shows.</summary>
+    public interface IHasOpenFiles
+    {
+        IEnumerable<PackFile> OpenFiles { get; }
+    }
+
+    /// <summary>An editor that opens files itself, as the Super View does with its two META files. It stays open when one
+    /// of them is deleted. Publish <see cref="EditorFilesOpenedEvent"/> after opening one.</summary>
+    public interface IMultiFileEditor : IHasOpenFiles
+    {
+        /// <summary>Shows the new version of a file it has open, dropping any edits to the old one; AE has asked about
+        /// those. newFile is the same object when the file was changed on disk, and another one when a file was added
+        /// over it. Throws, keeping what it shows, when the file can't be loaded.</summary>
+        void ReloadFile(PackFile file, PackFile newFile);
+    }
+
+    /// <summary>Global. The editor opened other files than it had when it was created, so AE can follow them.</summary>
+    public record EditorFilesOpenedEvent(IEditorInterface Editor);
+
+    public interface IFileEditor : IHasOpenFiles
     {
         PackFile CurrentFile { get; }
+        IEnumerable<PackFile> IHasOpenFiles.OpenFiles => CurrentFile == null ? [] : [CurrentFile];
+
+        /// <summary>Throws when the file can't be loaded. The editor manager then destroys the editor and passes the
+        /// error on, and a reload after another program changed the file keeps the editor that was open. An editor that
+        /// shows the error itself gets an empty tab, and a reload replaces a working editor with it.</summary>
         public void LoadFile(PackFile file);
     }
 
@@ -34,14 +65,20 @@ namespace Shared.Core.ToolCreation
     {
         IEditorInterface CreateFromFile(PackFile file, EditorId? preferredEditor = null);
         IEditorInterface Create(EditorId editor, Action<IEditorInterface>? onInitializeCallback = null);
-        Window CreateWindow(PackFile packFile, EditorId? preferredEditor = null);
+
+        /// <summary>The editor in a window of its own, to show as a modal dialog. It isn't in <see cref="GetAllEditors"/>,
+        /// which lists the tabs, but it is reloaded and closed with its file like they are, and closing the window asks
+        /// about unsaved changes and destroys it. Null when no editor opens the file or the user picks none.</summary>
+        Window? CreateWindow(PackFile packFile, EditorId? preferredEditor = null);
 
         IList<IEditorInterface> GetAllEditors();
         int GetCurrentEditor();
         void SetEditorAsCurrent(IEditorInterface editor);
 
         public void CloseTool(IEditorInterface tool);
-        public bool ShouldBlockCloseCommand(IEditorInterface editor, bool hasUnsavedFiles);
+
+        /// <summary>True when any open editor, in a tab or a window of its own, has unsaved changes.</summary>
+        public bool HasUnsavedChanges();
 
         public void CloseOtherTools(IEditorInterface tool);
         public void CloseAllTools(IEditorInterface tool);

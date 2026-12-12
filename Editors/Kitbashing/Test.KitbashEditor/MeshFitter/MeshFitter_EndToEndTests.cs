@@ -1,5 +1,5 @@
 ﻿using Editors.KitbasherEditor.ChildEditors.MeshFitter;
-using Editors.KitbasherEditor.ViewModels;
+using Editors.KitbasherEditor.Core;
 using Editors.KitbasherEditor.UiCommands;
 using GameWorld.Core.Animation;
 using GameWorld.Core.Components;
@@ -9,7 +9,7 @@ using GameWorld.Core.Services;
 using Microsoft.Xna.Framework;
 using Shared.Core.Events;
 using Shared.GameFormats.Animation;
-using Shared.Ui.Editors.BoneMapping;
+using Editors.Shared.Core.Editors.BoneMapping;
 using Test.KitbashEditor.LoadAndSave;
 using Test.TestingUtility.Shared;
 using Shared.Core.Commands;

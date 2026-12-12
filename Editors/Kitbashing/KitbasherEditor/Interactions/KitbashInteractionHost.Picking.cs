@@ -1,7 +1,6 @@
-using GameWorld.Core.Components.Input;
-using GameWorld.Core.Components.Navigation;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
+using GameWorld.Core.WpfWindow.Input;
 using Microsoft.Xna.Framework;
 using static Editors.KitbasherEditor.Interactions.KitbashScreenRegion;
 
@@ -13,7 +12,7 @@ namespace Editors.KitbasherEditor.Interactions
 
         private bool TryDefaultEdgeGesture(ViewportButtonTransition edge)
         {
-            if (edge.Button != MouseButton.Left || _selection.GetState() is not EdgeSelectionState current)
+            if (edge.Button != MouseButton.Left || Selection.GetState() is not EdgeSelectionState current)
                 return false;
 
             if (edge.IsPressed)
@@ -58,7 +57,7 @@ namespace Editors.KitbasherEditor.Interactions
             draft = default;
             var metrics = Metrics;
             var region = new KitbashScreenRegion(query);
-            var state = _selection.GetState();
+            var state = Selection.GetState();
             var mode = state.Mode;
             if (!metrics.IsValid || !region.IsValid || mode is not (GeometrySelectionMode.Object or GeometrySelectionMode.Vertex
                 or GeometrySelectionMode.Edge or GeometrySelectionMode.Face))

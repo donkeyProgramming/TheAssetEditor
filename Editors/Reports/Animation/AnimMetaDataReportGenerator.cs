@@ -1,11 +1,12 @@
 ﻿using System.Diagnostics;
 using System.Globalization;
-using System.Windows;
 using CsvHelper;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.GameFormats.AnimationMeta.Parsing;
 
@@ -31,18 +32,16 @@ namespace Editors.Reports.Animation
         private readonly IPackFileService _pfs;
         private readonly ApplicationSettingsService _settingsService;
         private readonly MetaDataFileParser _metaDataFileParser;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
 
-        public AnimMetaDataReportGenerator(IPackFileService pfs, ApplicationSettingsService settingsService, MetaDataFileParser metaDataFileParser)
+        public AnimMetaDataReportGenerator(IPackFileService pfs, ApplicationSettingsService settingsService, MetaDataFileParser metaDataFileParser, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             _pfs = pfs;
             _settingsService = settingsService;
             _metaDataFileParser = metaDataFileParser;
-        }
-
-        public static void Generate(IPackFileService pfs, ApplicationSettingsService settingsService, MetaDataFileParser metaDataFileParser)
-        {
-            var instance = new AnimMetaDataReportGenerator(pfs, settingsService, metaDataFileParser);
-            instance.Create();
         }
 
         public void Create()
@@ -58,7 +57,7 @@ namespace Editors.Reports.Animation
 
             var output = new Dictionary<string, FileReport>();
 
-            var fileList = PackFileServiceUtility.FindAllWithExtentionIncludePaths(_pfs, ".meta");
+            var fileList = _pfs.FindAllWithExtention(".meta");
             var failedFiles = new List<string>();
 
             var metaTable = new List<(string Path, ParsedMetadataFile File)>();
@@ -184,7 +183,7 @@ namespace Editors.Reports.Animation
             var commonHeaderFile = gameOutputDir + "CommonHeader.csv";
             File.WriteAllText(commonHeaderFile, commonHeaderContent.ToString());
 
-            MessageBox.Show($"Done - Created at {gameOutputDir}");
+            _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("Report.Done"), gameOutputDir), _localizationManager.Get("Report.DoneTitle"));
             Process.Start("explorer.exe", gameOutputDir);
         }
 

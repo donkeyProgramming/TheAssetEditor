@@ -1,4 +1,5 @@
 using System.Windows.Controls;
+using Editors.BmdEditor.Elements;
 using Editors.BmdEditor.ViewModels;
 using System.Windows;
 using System.ComponentModel;

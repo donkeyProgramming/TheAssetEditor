@@ -2,19 +2,18 @@
 using Editors.Audio.AudioEditor.Events.AudioProjectEditor.Enablement;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
-using Shared.Core.Services;
 
 namespace Editors.Audio.AudioEditor.Commands.Dialogs
 {
-    public class OpenMovieFileSelectionWindowCommand(IStandardDialogs standardDialogs, IEventHub eventHub, IPackFileService packFileService) : IAeCommand
+    public class OpenMovieFileSelectionWindowCommand(IPackFileDialogs packFileDialogs, IEventHub eventHub, IPackFileService packFileService) : IAeCommand
     {
-        private readonly IStandardDialogs _standardDialogs = standardDialogs;
+        private readonly IPackFileDialogs _packFileDialogs = packFileDialogs;
         private readonly IEventHub _eventHub = eventHub;
         private readonly IPackFileService _packFileService = packFileService;
 
         public void Execute()
         {
-            var result = _standardDialogs.DisplayBrowseDialog([".ca_vp8"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".ca_vp8"]);
             if (result.Result)
             {
                 var movieFilePath = _packFileService.GetFullPath(result.File);

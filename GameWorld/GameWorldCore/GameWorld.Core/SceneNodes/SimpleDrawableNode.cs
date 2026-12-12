@@ -1,4 +1,4 @@
-﻿using GameWorld.Core.Components.Rendering;
+﻿using GameWorld.Core.Rendering;
 using GameWorld.Core.Rendering.RenderItems;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -27,7 +27,7 @@ namespace GameWorld.Core.SceneNodes
             _lineVertexList.AddRange(lineArray);
         }
 
-        public void Render(RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(IRenderQueue renderEngine, Matrix parentWorld)
         {
             var m = ModelMatrix * parentWorld;
             foreach (var item in _renderList)

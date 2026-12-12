@@ -44,7 +44,7 @@ namespace GameWorld.Core.Components.Selection
                         SelectedBones.Add(newSelectionItem);
                 }
             }
-            SelectionChanged?.Invoke(this, true);
+            SelectionChanged?.Invoke(this);
         }
 
 
@@ -56,7 +56,7 @@ namespace GameWorld.Core.Components.Selection
         public void Clear()
         {
             SelectedBones.Clear();
-            SelectionChanged?.Invoke(this, true);
+            SelectionChanged?.Invoke(this);
         }
 
 

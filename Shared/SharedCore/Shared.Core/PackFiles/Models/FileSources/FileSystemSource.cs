@@ -1,10 +1,14 @@
 ﻿using Shared.ByteParsing;
-using Shared.Core.PackFiles.Utility;
+using Shared.Core.Games;
+using Shared.Core.PackFiles.ErrorHandling;
 
 namespace Shared.Core.PackFiles.Models.FileSources
 {
     public class FileSystemSource : IDataSource
     {
+        // ReadData returns the whole file as one array, so this is as large as a file can be (just under 2 GB)
+        public static long MaxFileSize => Array.MaxLength;
+
         public long Size { get; private set; } = 0;
 
         protected string _filepath;
@@ -18,10 +22,10 @@ namespace Shared.Core.PackFiles.Models.FileSources
         {
             var info = new FileInfo(filepath);
             var size = info.Length;
-            if (size > uint.MaxValue)
-                throw new InvalidOperationException($"This file's size ({size:N0}) is too large. The maximum file size {uint.MaxValue:N0}.");
+            if (size > MaxFileSize)
+                throw new FileTooLargeException(filepath, size, MaxFileSize);
 
-            Size = (uint)size;
+            Size = size;
             LastWriteTimeUtc = info.LastWriteTimeUtc;
             _filepath = filepath;
         }

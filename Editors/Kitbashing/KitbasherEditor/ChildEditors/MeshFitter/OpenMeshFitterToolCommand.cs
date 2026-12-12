@@ -1,14 +1,13 @@
 using System;
 using System.Linq;
-using Editors.KitbasherEditor.Core.MenuBarViews;
+using Editors.Shared.Core.Editors.BoneMapping;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
 using Shared.Core.Misc;
 using Shared.Core.Services;
-using Shared.Ui.Common.MenuSystem;
-using Shared.Ui.Editors.BoneMapping;
+using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.ChildEditors.MeshFitter
 {

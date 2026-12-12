@@ -1,12 +1,14 @@
 using System.Text;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Serialization
 {
     internal class PackFileSerializerLoaderPfh6Tests
     {
-        // As in Pharaoh Dynasties' data\_.pack: 24-byte header, u32 timestamp, 280-byte subheader,
+        // PFH6 has a 24-byte header and u32 timestamp,
         // then per file: u32 size, u8 is_compressed, zero-terminated path
         internal static byte[] CreatePfh6Pack(params (string Path, byte[] Data)[] files)
         {
@@ -31,11 +33,6 @@ namespace Shared.CoreTest.PackFiles.Serialization
             writer.Write((uint)files.Length);
             writer.Write((uint)index.Length);
             writer.Write(0u);                               // timestamp
-            var subheader = new byte[280];
-            BitConverter.GetBytes(0x12345678u).CopyTo(subheader, 0);
-            BitConverter.GetBytes(1u).CopyTo(subheader, 4);
-            Encoding.ASCII.GetBytes("CA-TOOL").CopyTo(subheader, 16);
-            writer.Write(subheader);
             writer.Write(index.ToArray());
             foreach (var (_, data) in files)
                 writer.Write(data);
@@ -55,7 +52,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
             try
             {
                 using var stream = File.OpenRead(path);
-                var pack = PackFileSerializerLoader.Load(path, stream.Length, new BinaryReader(stream), new CustomPackDuplicateFileResolver());
+                var pack = PackFileSerializerLoader.Load(path, stream.Length, new BinaryReader(stream), new CustomPackDuplicateFileResolver(new FailingMessageDialogs()), Game.Pharaoh);
 
                 Assert.That(pack.FileList.Keys, Is.EquivalentTo(new[] { @"terrain\battles\map_info.xml", @"variantmeshes\test\model.rigid_model_v2" }));
                 Assert.That(pack.FileList[@"terrain\battles\map_info.xml"].DataSource.ReadData(), Is.EqualTo(first));

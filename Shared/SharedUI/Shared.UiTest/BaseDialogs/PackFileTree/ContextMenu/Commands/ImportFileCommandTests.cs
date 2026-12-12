@@ -18,7 +18,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var root = viewModel.Files.First();
             var dirNode = root.Children.First(x => x.NodeType == NodeType.Directory);
 
-            var command = new ImportFileCommand(_packFileService, new Mock<IStandardDialogs>().Object, new Mock<IFileSystemAccess>().Object, MockScopedLogger.Create());
+            var command = new ImportFileCommand(_packFileService, new Mock<IStandardDialogs>().Object, new Mock<IFileSystemAccess>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.ShouldAdd(dirNode), Is.True);
         }
@@ -30,7 +30,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var root = viewModel.Files.First();
 
-            var command = new ImportFileCommand(_packFileService, new Mock<IStandardDialogs>().Object, new Mock<IFileSystemAccess>().Object, MockScopedLogger.Create());
+            var command = new ImportFileCommand(_packFileService, new Mock<IStandardDialogs>().Object, new Mock<IFileSystemAccess>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.IsEnabled(root), Is.True);
         }
@@ -49,7 +49,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var fileSystem = new Mock<IFileSystemAccess>();
 
             // Act
-            var command = new ImportFileCommand(_packFileService, dialogs.Object, fileSystem.Object, MockScopedLogger.Create());
+            var command = new ImportFileCommand(_packFileService, dialogs.Object, fileSystem.Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(root);
 
             command.Execute();
@@ -76,7 +76,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             fileSystem.Setup(x => x.FileReadAllBytes(filePath)).Returns(fileBytes);
 
             // Act
-            var command = new ImportFileCommand(_packFileService, dialogs.Object, fileSystem.Object, MockScopedLogger.Create());
+            var command = new ImportFileCommand(_packFileService, dialogs.Object, fileSystem.Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(root);
 
             command.Execute();
@@ -85,6 +85,25 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             fileSystem.Verify(x => x.FileReadAllBytes(filePath), Times.Once);
             var importedFile = container.FindFile("file.txt");
             Assert.That(importedFile, Is.Not.Null);
+        }
+
+        [TestCase(ShowMessageBoxResult.Cancel, "content")]
+        [TestCase(ShowMessageBoxResult.OK, "new")]
+        public void AFileThePackAlreadyHas_IsReplacedOnlyWhenTheUserAgrees(ShowMessageBoxResult answer, string expected)
+        {
+            var container = AddPackFiles(false, "modfile", "c:\\mymod.pack", ["folder\\file.txt"]);
+            var node = TreeNodeHelper.FindNode(PackFileBrowser(), container, "folder");
+            var dialogs = new Mock<IStandardDialogs>();
+            dialogs.Setup(x => x.ShowSystemOpenFileDialog(It.IsAny<bool>(), It.IsAny<string>())).Returns(new SystemOpenFileDialogResult(true, ["c:\\temp\\file.txt"]));
+            dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(answer);
+            var fileSystem = new Mock<IFileSystemAccess>();
+            fileSystem.Setup(x => x.FileReadAllBytes(It.IsAny<string>())).Returns("new"u8.ToArray());
+
+            var command = new ImportFileCommand(_packFileService, dialogs.Object, fileSystem.Object, new LocalizationManager(), MockScopedLogger.Create());
+            command.Configure(node);
+            command.Execute();
+
+            Assert.That(System.Text.Encoding.UTF8.GetString(container.FindFile("folder\\file.txt")!.DataSource.ReadData()), Is.EqualTo(expected));
         }
     }
 }

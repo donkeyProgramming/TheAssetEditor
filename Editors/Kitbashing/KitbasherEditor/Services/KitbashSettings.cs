@@ -1,26 +1,30 @@
 using System.Text.Json.Serialization;
-using GameWorld.Core.Services.SceneSaving;
-using GameWorld.Core.Services.SceneSaving.Geometry;
-using GameWorld.Core.Services.SceneSaving.Lod;
-using GameWorld.Core.Services.SceneSaving.Material;
+using Editors.KitbasherEditor.Services.SceneSaving;
+using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
+using Editors.KitbasherEditor.Services.SceneSaving.Lod;
+using Editors.KitbasherEditor.Services.SceneSaving.Material;
+using Shared.Core.Games;
 using Shared.Core.Settings;
 
 namespace Editors.KitbasherEditor.Services
 {
     /// <summary>Kitbash's section of ApplicationSettings.json.</summary>
-    public class KitbashSettings : IMigratesRetiredSettings
+    public class KitbashSettings
     {
         /// <summary>The save dialog's choices, per game, used as the defaults for the next model saved.</summary>
         public List<ModelSaveDefaults> ModelSaveDefaultsPerGame { get; set; } = [];
 
+        /// <summary>The LOD grid last saved with, per game, used for the next model in place of the generated defaults.</summary>
+        public List<RememberedLodSetup> LodSetupPerGame { get; set; } = [];
+
         public record ModelSaveDefaults(
-            [property: JsonConverter(typeof(JsonStringEnumConverter<GameTypeEnum>))] GameTypeEnum Game,
+            [property: JsonConverter(typeof(JsonStringEnumConverter<Game>))] Game Game,
             [property: JsonConverter(typeof(JsonStringEnumConverter<GeometryStrategy>))] GeometryStrategy GeometryStrategy,
             [property: JsonConverter(typeof(JsonStringEnumConverter<MaterialStrategy>))] MaterialStrategy MaterialStrategy,
             [property: JsonConverter(typeof(JsonStringEnumConverter<LodStrategy>))] LodStrategy LodStrategy,
             bool OnlySaveVisible);
 
-        public void ApplyDefaults(GeometrySaveSettings saveSettings, GameTypeEnum game)
+        public void ApplyDefaults(GeometrySaveSettings saveSettings, Game game)
         {
             var defaults = ModelSaveDefaultsPerGame.FirstOrDefault(x => x.Game == game);
             if (defaults == null)
@@ -32,7 +36,7 @@ namespace Editors.KitbasherEditor.Services
             saveSettings.OnlySaveVisible = defaults.OnlySaveVisible;
         }
 
-        public void RememberDefaults(GeometrySaveSettings saveSettings, GameTypeEnum game)
+        public void RememberDefaults(GeometrySaveSettings saveSettings, Game game)
         {
             ModelSaveDefaultsPerGame.RemoveAll(x => x.Game == game);
             ModelSaveDefaultsPerGame.Add(new ModelSaveDefaults(
@@ -43,25 +47,19 @@ namespace Editors.KitbasherEditor.Services
                 saveSettings.OnlySaveVisible));
         }
 
-        // The old field in core ApplicationSettings, which stored the strategies by name
-        record RetiredModelSaveDefaults(GameTypeEnum Game, string GeometryStrategy, string MaterialStrategy, string LodStrategy, bool OnlySaveVisible);
-
-        public void Migrate(RetiredSettingsFields retired)
+        /// <summary>The game's remembered LOD setup, or null when there is none or it can't be used.</summary>
+        public RememberedLodSetup? GetLodSetup(Game game)
         {
-            if (retired.TryTake<List<RetiredModelSaveDefaults>>("ModelSaveDefaultsPerGame", out var old) == false || old == null)
-                return;
-
-            foreach (var entry in old)
-            {
-                // An entry naming a strategy that no longer exists is dropped; the save dialog's own defaults apply
-                if (Enum.TryParse<GeometryStrategy>(entry.GeometryStrategy, out var geometry)
-                    && Enum.TryParse<MaterialStrategy>(entry.MaterialStrategy, out var material)
-                    && Enum.TryParse<LodStrategy>(entry.LodStrategy, out var lod))
-                {
-                    ModelSaveDefaultsPerGame.RemoveAll(x => x.Game == entry.Game);
-                    ModelSaveDefaultsPerGame.Add(new ModelSaveDefaults(entry.Game, geometry, material, lod, entry.OnlySaveVisible));
-                }
-            }
+            var setup = LodSetupPerGame.FirstOrDefault(x => x.Game == game);
+            return setup?.IsUsable() == true ? setup : null;
         }
+
+        public void RememberLodSetup(GeometrySaveSettings saveSettings, Game game)
+        {
+            ForgetLodSetup(game);
+            LodSetupPerGame.Add(RememberedLodSetup.FromSettings(saveSettings, game));
+        }
+
+        public void ForgetLodSetup(Game game) => LodSetupPerGame.RemoveAll(x => x.Game == game);
     }
 }

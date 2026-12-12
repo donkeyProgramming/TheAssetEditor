@@ -73,7 +73,7 @@ namespace E2EVerification
         // The runner stays open until the test ends, so the caller can inspect the editor and its components
         (IEditorInterface Editor, List<IGameComponent> Components) Open(EditorId editor)
         {
-            var runner = _runner = new AssetEditorTestRunner();
+            var runner = _runner = new AppTestRunner();
             runner.CreateCaContainer();
             var opened = runner.CommandFactory.Create<OpenEditorCommand>().Execute(editor);
             var game = (WpfGameMock)runner.ScopeRepository.GetRequiredService<IWpfGame>(opened);

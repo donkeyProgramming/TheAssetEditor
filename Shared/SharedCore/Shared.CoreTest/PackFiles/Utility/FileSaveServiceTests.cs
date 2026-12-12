@@ -1,15 +1,14 @@
-﻿using Shared.TestUtility;
 using Moq;
 using Serilog;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.Settings;
+using Shared.TestUtility;
 using Test.TestingUtility.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Utility
@@ -18,7 +17,7 @@ namespace Shared.CoreTest.PackFiles.Utility
     {
         IPackFileService _pfs;
         IPackFileContainer _container;
-        Mock<IStandardDialogs> _uiProvider = null!;
+        Mock<IPackFileDialogs> _uiProvider = null!;
         Mock<IGlobalEventHub> _eventHub = null!;
         IScopedLogger _scopedLogger;
         PackFile _fileHandle;
@@ -31,11 +30,11 @@ namespace Shared.CoreTest.PackFiles.Utility
             _uiProvider = new();
             _eventHub = new();
 
-            _pfs = TestPackFileService.Create(_eventHub.Object);
-            var container = PackFileContainer.CreateCaPackFile("MyTest", "SystemPath");
+            _pfs = PackFileServiceTestHelper.Create(_eventHub.Object);
+            var container = PackFileServiceTestHelper.CreateGamePack("MyTest", "SystemPath");
   
             _pfs.AddContainer(container);
-            _container = _pfs.CreateNewPackFileContainer("Output", PackFileVersion.PFH5, PackFileCAType.MOD, true);
+            _container = _pfs.CreateNewPackFileContainer("Output", PackFileCAType.MOD, true);
 
             List<NewPackFileEntry> files = [
                 new NewPackFileEntry("folder\\subfolder", PackFile.CreateFromBytes("File0.test", [0])),
@@ -83,6 +82,33 @@ namespace Shared.CoreTest.PackFiles.Utility
             _eventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFilesUpdatedEvent>()), Times.Once);
             _eventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileSavedEvent>()), Times.Once);
             _uiProvider.Verify(x => x.DisplaySaveDialog(_pfs, It.IsAny<List<string>>()), Times.Never);
+        }
+
+        [Test]
+        public void SaveOpenFile_SavesToItsOwnPath()
+        {
+            var saveService = new FileSaveService(_pfs, _uiProvider.Object, _scopedLogger);
+
+            var result = saveService.SaveOpenFile(_fileHandle, ".test", [3]);
+
+            Assert.That(result, Is.SameAs(_fileHandle));
+            Assert.That(_fileHandle.DataSource.ReadData(), Is.EqualTo(new byte[] { 3 }));
+            _uiProvider.Verify(x => x.DisplaySaveDialog(_pfs, It.IsAny<List<string>>()), Times.Never);
+        }
+
+        // An editor with unsaved changes stays open when its file is deleted
+        [Test]
+        public void SaveOpenFile_DeletedFile_AsksWhereAndLeavesTheOtherOneWithItsNameAlone()
+        {
+            _pfs.AddFilesToPack(_container, [new NewPackFileEntry("other", PackFile.CreateFromBytes("File1.test", [7]))]);
+            _pfs.DeleteFile(_container, _fileHandle);
+            _uiProvider.Setup(x => x.DisplaySaveDialog(_pfs, It.IsAny<List<string>>())).Returns(new SaveDialogResult(true, null, "picked\\new.test"));
+            var saveService = new FileSaveService(_pfs, _uiProvider.Object, _scopedLogger);
+
+            var result = saveService.SaveOpenFile(_fileHandle, ".test", [3]);
+
+            Assert.That(_pfs.GetFullPath(result!), Is.EqualTo("picked\\new.test"));
+            Assert.That(_pfs.FindFile("other\\File1.test")!.DataSource.ReadData(), Is.EqualTo(new byte[] { 7 }));
         }
 
         [Test]
@@ -163,6 +189,29 @@ namespace Shared.CoreTest.PackFiles.Utility
         }
 
         // SaveAs
+
+        [Test]
+        public void SaveAs_NameWithoutExtension_ReplacesTheFileItEndsUpAs()
+        {
+            var saveService = new FileSaveService(_pfs, _uiProvider.Object, _scopedLogger);
+            _uiProvider.Setup(x => x.DisplaySaveDialog(_pfs, It.IsAny<List<string>>())).Returns(new SaveDialogResult(true, null, "folder\\subfolder\\File1"));
+            var existing = _pfs.FindFile("folder\\subfolder\\File1.test", _container);
+
+            var result = saveService.SaveAs(".test", [9]);
+
+            Assert.That(result, Is.SameAs(existing));
+            Assert.That(_container.GetFileCount(), Is.EqualTo(2));
+            _eventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileSavedEvent>()), Times.Once);
+        }
+
+        [Test]
+        public void SaveAs_ExtensionWithTwoParts_IsNotDoubled()
+        {
+            var saveService = new FileSaveService(_pfs, _uiProvider.Object, _scopedLogger);
+            _uiProvider.Setup(x => x.DisplaySaveDialog(_pfs, It.IsAny<List<string>>())).Returns(new SaveDialogResult(true, null, "folder\\walk.anm.meta"));
+
+            Assert.That(saveService.SaveAs(".anm.meta", [9])!.Name, Is.EqualTo("walk.anm.meta"));
+        }
 
         [Test]
         public void Save_RootPathWithLeadingSlash_CreatesRootLevelFile()

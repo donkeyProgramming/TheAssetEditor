@@ -5,10 +5,9 @@ using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using Shared.Ui.BaseDialogs.SelectionListDialog;
 using Shared.Ui.Common;
 
-namespace CommonControls.SelectionListDialog
+namespace Shared.Ui.BaseDialogs.SelectionListDialog
 {
     public partial class SelectionListWindow : Window
     {

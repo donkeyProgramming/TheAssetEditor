@@ -1,5 +1,4 @@
-﻿using CommonControls.Editors.AnimationPack;
-using Shared.Core.Events;
+﻿using Shared.Core.Events;
 
 namespace Editors.AnimationFragmentEditor.AnimationPack.Commands
 {

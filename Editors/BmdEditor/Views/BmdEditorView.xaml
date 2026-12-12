@@ -5,6 +5,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:vm="clr-namespace:Editors.BmdEditor.ViewModels"
+             xmlns:elements="clr-namespace:Editors.BmdEditor.Elements"
              xmlns:views="clr-namespace:Editors.BmdEditor.Views"
              xmlns:resources="clr-namespace:Shared.EmbeddedResources;assembly=Shared.EmbeddedResources"
              mc:Ignorable="d"
@@ -105,37 +106,37 @@
                         <HierarchicalDataTemplate DataType="{x:Type vm:BmdCategoryGroupViewModel}" ItemsSource="{Binding Items}">
                             <TextBlock Text="{Binding Header}" FontWeight="Bold"/>
                         </HierarchicalDataTemplate>
-                        <HierarchicalDataTemplate DataType="{x:Type vm:BmdInfoViewModel}" ItemsSource="{Binding Children}">
+                        <HierarchicalDataTemplate DataType="{x:Type elements:BmdInfoViewModel}" ItemsSource="{Binding Children}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="{Binding ElementType}" FontWeight="Bold" Margin="0,0,5,0"/>
                                 <TextBlock Text="{Binding DisplayName}"/>
                             </StackPanel>
                         </HierarchicalDataTemplate>
-                        <HierarchicalDataTemplate DataType="{x:Type vm:DeploymentViewModel}" ItemsSource="{Binding Children}">
+                        <HierarchicalDataTemplate DataType="{x:Type elements:DeploymentViewModel}" ItemsSource="{Binding Children}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="{Binding ElementType}" FontWeight="Bold" Margin="0,0,5,0"/>
                                 <TextBlock Text="{Binding DisplayName}"/>
                             </StackPanel>
                         </HierarchicalDataTemplate>
-                        <HierarchicalDataTemplate DataType="{x:Type vm:DeploymentZoneViewModel}" ItemsSource="{Binding Children}">
+                        <HierarchicalDataTemplate DataType="{x:Type elements:DeploymentZoneViewModel}" ItemsSource="{Binding Children}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="{Binding ElementType}" FontWeight="Bold" Margin="0,0,5,0"/>
                                 <TextBlock Text="{Binding DisplayName}"/>
                             </StackPanel>
                         </HierarchicalDataTemplate>
-                        <HierarchicalDataTemplate DataType="{x:Type vm:DeploymentZoneRegionViewModel}" ItemsSource="{Binding Children}">
+                        <HierarchicalDataTemplate DataType="{x:Type elements:DeploymentZoneRegionViewModel}" ItemsSource="{Binding Children}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="{Binding ElementType}" FontWeight="Bold" Margin="0,0,5,0"/>
                                 <TextBlock Text="{Binding DisplayName}"/>
                             </StackPanel>
                         </HierarchicalDataTemplate>
-                        <DataTemplate DataType="{x:Type vm:BoundaryViewModel}">
+                        <DataTemplate DataType="{x:Type elements:BoundaryViewModel}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="{Binding ElementType}" FontWeight="Bold" Margin="0,0,5,0"/>
                                 <TextBlock Text="{Binding DisplayName}"/>
                             </StackPanel>
                         </DataTemplate>
-                        <DataTemplate DataType="{x:Type vm:BmdElementViewModel}">
+                        <DataTemplate DataType="{x:Type elements:BmdElementViewModel}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="{Binding ElementType}" FontWeight="Bold" Margin="0,0,5,0"/>
                                 <TextBlock Text="{Binding DisplayName}"/>
@@ -166,11 +167,11 @@
                         <ContentControl.Resources>
 
                             <!-- Fallback: the original text dump, for every category outside the 10 editable ones -->
-                            <DataTemplate DataType="{x:Type vm:BmdElementViewModel}">
+                            <DataTemplate DataType="{x:Type elements:BmdElementViewModel}">
                                 <TextBlock Text="{Binding DataContext.ComponentDetails, RelativeSource={RelativeSource AncestorType=UserControl}}" FontFamily="Consolas"/>
                             </DataTemplate>
 
-                            <DataTemplate DataType="{x:Type vm:PropInfoViewModel}">
+                            <DataTemplate DataType="{x:Type elements:PropInfoViewModel}">
                                 <StackPanel>
                                     <TextBlock Text="{loc:Loc BmdEditor.ModelPath}" FontWeight="Bold"/>
                                     <TextBox Text="{Binding Prop.Rmv2Path}" TextWrapping="Wrap" LostFocus="AuxField_LostFocus" Margin="0,0,0,5"/>
@@ -216,7 +217,7 @@
                                 </StackPanel>
                             </DataTemplate>
 
-                            <DataTemplate DataType="{x:Type vm:VfxInfoViewModel}">
+                            <DataTemplate DataType="{x:Type elements:VfxInfoViewModel}">
                                 <StackPanel>
                                     <TextBlock Text="{loc:Loc BmdEditor.VFXPath}" FontWeight="Bold"/>
                                     <TextBox Text="{Binding Vfx.VfxString}" TextWrapping="Wrap" LostFocus="AuxField_LostFocus" Margin="0,0,0,5"/>
@@ -267,7 +268,7 @@
                                 </StackPanel>
                             </DataTemplate>
 
-                            <DataTemplate DataType="{x:Type vm:PointLightInfoViewModel}">
+                            <DataTemplate DataType="{x:Type elements:PointLightInfoViewModel}">
                                 <StackPanel>
                                     <TextBlock Text="{loc:Loc BmdEditor.Transform}" FontWeight="Bold"/>
                                     <UniformGrid Columns="6">
@@ -320,7 +321,7 @@
                                 </StackPanel>
                             </DataTemplate>
 
-                            <DataTemplate DataType="{x:Type vm:SpotLightInfoViewModel}">
+                            <DataTemplate DataType="{x:Type elements:SpotLightInfoViewModel}">
                                 <StackPanel>
                                     <TextBlock Text="{loc:Loc BmdEditor.Transform}" FontWeight="Bold"/>
                                     <UniformGrid Columns="6">
@@ -369,7 +370,7 @@
                                 </StackPanel>
                             </DataTemplate>
 
-                            <DataTemplate DataType="{x:Type vm:SoundInfoViewModel}">
+                            <DataTemplate DataType="{x:Type elements:SoundInfoViewModel}">
                                 <StackPanel>
                                     <TextBlock Text="{loc:Loc BmdEditor.SoundEvent}" FontWeight="Bold"/>
                                     <TextBox Text="{Binding Sound.SoundString}" TextWrapping="Wrap" LostFocus="AuxField_LostFocus" Margin="0,0,0,5"/>
@@ -408,7 +409,7 @@
                                 </StackPanel>
                             </DataTemplate>
 
-                            <DataTemplate DataType="{x:Type vm:PolyMeshInfoViewModel}">
+                            <DataTemplate DataType="{x:Type elements:PolyMeshInfoViewModel}">
                                 <StackPanel>
                                     <TextBlock Text="{loc:Loc BmdEditor.Material}" FontWeight="Bold"/>
                                     <TextBox Text="{Binding Mesh.MaterialString}" TextWrapping="Wrap" LostFocus="AuxField_LostFocus" Margin="0,0,0,5"/>
@@ -440,7 +441,7 @@
                                 </StackPanel>
                             </DataTemplate>
 
-                            <DataTemplate DataType="{x:Type vm:LightProbeInfoViewModel}">
+                            <DataTemplate DataType="{x:Type elements:LightProbeInfoViewModel}">
                                 <StackPanel>
                                     <TextBlock Text="{loc:Loc BmdEditor.Transform}" FontWeight="Bold"/>
                                     <UniformGrid Columns="6">
@@ -469,7 +470,7 @@
                                 </StackPanel>
                             </DataTemplate>
 
-                            <DataTemplate DataType="{x:Type vm:TerrainHoleInfoViewModel}">
+                            <DataTemplate DataType="{x:Type elements:TerrainHoleInfoViewModel}">
                                 <StackPanel>
                                     <TextBlock Text="{loc:Loc BmdEditor.VerticesEachIndependentlyDraggable}" FontWeight="Bold" TextWrapping="Wrap"/>
                                     <UniformGrid Columns="6">
@@ -493,7 +494,7 @@
                                 </StackPanel>
                             </DataTemplate>
 
-                            <DataTemplate DataType="{x:Type vm:CscInfoViewModel}">
+                            <DataTemplate DataType="{x:Type elements:CscInfoViewModel}">
                                 <StackPanel>
                                     <TextBlock Text="{loc:Loc BmdEditor.SceneFile}" FontWeight="Bold"/>
                                     <TextBox Text="{Binding Csc.SceneFile}" TextWrapping="Wrap" LostFocus="AuxField_LostFocus" Margin="0,0,0,5"/>

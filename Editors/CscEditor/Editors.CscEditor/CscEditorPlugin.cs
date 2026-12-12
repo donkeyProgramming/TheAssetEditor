@@ -22,7 +22,6 @@ namespace Editors.CscEditor
 
             // ViewModels
             serviceCollection.AddScoped<CscEditorViewModel>();
-            serviceCollection.AddScoped<IEditorInterface, CscEditorViewModel>();
 
             // Services
             serviceCollection.AddScoped<CscPlaybackContext>();

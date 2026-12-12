@@ -4,8 +4,10 @@ using System.ComponentModel;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Editors.Audio.Shared.Explorer;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Editors.Audio.Shared.Wwise.HircExploration;
@@ -14,10 +16,10 @@ using NAudio.Vorbis;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 using Shared.Core.ToolCreation;
-using Shared.GameFormats.Audio.Containers.Ogg;
 using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
 using Shared.GameFormats.Wwise.Hirc.V112;
+using Shared.GameFormats.Wwise.Wem.V132;
 using Shared.Ui.Common;
 
 namespace Editors.Audio.AudioExplorer
@@ -28,7 +30,7 @@ namespace Editors.Audio.AudioExplorer
         [ObservableProperty] private bool _isChecked = isChecked;
     }
 
-    public partial class AudioExplorerViewModel : ObservableObject, IEditorInterface
+    public partial class AudioExplorerViewModel : ObservableObject, IEditorInterface, IShowsAudioEvent
     {
         private readonly ILogger _logger = Logging.Create<AudioExplorerViewModel>();
         private readonly IAudioRepository _audioRepository;
@@ -211,7 +213,7 @@ namespace Editors.Audio.AudioExplorer
         /// <summary>Decodes a Vorbis WEM to a 16-bit PCM WAV.</summary>
         public static byte[] ConvertWemToWav(byte[] wemBytes)
         {
-            var oggBytes = OggFile.CreateFromWemBytes(wemBytes).WriteData();
+            var oggBytes = WemConverter.ToOgg(wemBytes).WriteData();
             using var oggStream = new MemoryStream(oggBytes, writable: false);
             using var reader = new VorbisWaveReader(oggStream);
             using var wavStream = new MemoryStream();
@@ -531,6 +533,16 @@ namespace Editors.Audio.AudioExplorer
             }
 
             return anyMatches;
+        }
+
+        public void ShowEvent(string eventName)
+        {
+            SearchByActionEvent = true; // resets and reloads the filtered list for Wwise Events
+            ExplorerFilter.ExplorerList.Filter = Regex.Escape(eventName);
+
+            var match = ExplorerFilter.ExplorerList.Values.FirstOrDefault();
+            if (match != null)
+                ExplorerFilter.ExplorerList.SelectedItem = match;
         }
 
         private void Reset()

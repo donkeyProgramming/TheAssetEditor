@@ -22,7 +22,6 @@ namespace Editors.CampaignAnimationSetEditor
 
             // ViewModels
             serviceCollection.AddScoped<CampaignAnimationSetEditorViewModel>();
-            serviceCollection.AddScoped<IEditorInterface, CampaignAnimationSetEditorViewModel>();
 
             // Services
             serviceCollection.AddTransient<FreezeRootBoneCommand>();

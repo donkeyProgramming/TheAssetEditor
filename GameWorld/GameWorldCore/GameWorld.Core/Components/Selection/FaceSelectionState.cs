@@ -30,7 +30,7 @@ namespace GameWorld.Core.Components.Selection
                         SelectedFaces.Add(newSelectionItem);
                 }
             }
-            SelectionChanged?.Invoke(this, true);
+            SelectionChanged?.Invoke(this);
         }
 
 
@@ -42,7 +42,7 @@ namespace GameWorld.Core.Components.Selection
         public void Clear()
         {
             SelectedFaces.Clear();
-            SelectionChanged?.Invoke(this, true);
+            SelectionChanged?.Invoke(this);
         }
 
 

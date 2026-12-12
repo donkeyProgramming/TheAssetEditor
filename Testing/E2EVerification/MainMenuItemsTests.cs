@@ -1,5 +1,6 @@
 using AssetEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Games;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
@@ -13,7 +14,7 @@ namespace E2EVerification
         [Test]
         public void Reports_and_file_menus_keep_their_items_and_order()
         {
-            using var runner = new AssetEditorTestRunner();
+            using var runner = new AppTestRunner();
             var localization = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
             localization.LoadLanguage("en");
             using var scope = runner.ServiceProvider.CreateScope();
@@ -24,7 +25,7 @@ namespace E2EVerification
             {
                 "Meta Jsons", "-",
                 "Dialogue Events with State Groups", "Dialogue Event and Event Names", "-",
-                "Rmv2", "Bmd Report", "Meta Data", "File List", "Materials", "Dat Dump", "-", "Search",
+                "Rmv2", "Bmd Report", "Meta Data", "File List", "Materials", "Dat Dump", "Game Packs", "-", "Search",
             }));
 
             var file = menuBar.GetPluginMenuItems(MainMenu.File).Select(x => x.Header);
@@ -35,9 +36,32 @@ namespace E2EVerification
         [TestCase("en")]
         [TestCase("cn")]
         [TestCase("fr")]
+        public void Open_game_packs_lists_registered_games_with_localised_labels(string language)
+        {
+            using var runner = new AppTestRunner();
+            var localisation = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
+            localisation.LoadLanguage(language);
+            using var scope = runner.ServiceProvider.CreateScope();
+            var menu = scope.ServiceProvider.GetRequiredService<MenuBarViewModel>();
+            var items = menu.SupportedGames;
+
+            Assert.That(items.Select(item => item.Game), Is.EqualTo(GameInformationDatabase.Games.Keys));
+            foreach (var item in items)
+            {
+                var labelKey = $"MenuBar.File.Game{item.Game}";
+                var label = localisation.Get(labelKey);
+                Assert.That(label, Is.Not.EqualTo(labelKey));
+                Assert.That(item.Header, Is.EqualTo(label));
+                Assert.That(item.Command.CanExecute(item.Game), Is.True);
+            }
+        }
+
+        [TestCase("en")]
+        [TestCase("cn")]
+        [TestCase("fr")]
         public void Every_menu_item_has_text_in_the_language_files(string language)
         {
-            using var runner = new AssetEditorTestRunner();
+            using var runner = new AppTestRunner();
             var localization = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
             localization.LoadLanguage(language);
             var items = runner.ServiceProvider.GetRequiredService<MainMenuRegistry>().Menus

@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Windows;
 
-namespace CommonControls.BaseDialogs
+namespace Shared.Ui.BaseDialogs
 {
     /// <summary>
     /// Interaction logic for ControllerHostWindow.xaml

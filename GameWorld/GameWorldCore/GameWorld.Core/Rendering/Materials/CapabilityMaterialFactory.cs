@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
 using GameWorld.Core.Rendering.Materials.Shaders;
-using GameWorld.Core.Services;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
@@ -11,50 +11,6 @@ using Shared.GameFormats.WsModel;
 
 namespace GameWorld.Core.Rendering.Materials
 {
-
-    public enum MaterialVersion
-    {
-        SpecGloss,
-
-        MetalRough,
-    }
-
-    //  RegisterShader(PreferedShaderGroup.Wh3)
-    //      .Shader("path", shaderEnum)
-    //      .AddCapability<TCap, TWsModelSerializer, TRmvSerializer>();
-
-    public class CapabilityMaterialDatabase
-    {
-        public CapabilityMaterialDatabase()
-        {
-
-        }
-
-
-
-        public void Create()
-        {
-            //RegisterShader(MaterialVersion.MetalRough)
-            //  .Shader("Path", Pbr_MetalRough)
-            //  .AddCapability<MetalRoughCapability, MetalRoughCapabilityWsModelSerializer, MetalRoughCapabilityMaterialSerizer>();
-            //  .AddCapability<AnimationCapability...>();
-            //  .AddCapability<BloodCapability...>();
-            //  .AddCapability<EmissiveCapability...>();
-            //  .AddCapability<TintCapability...>();
-            //  .AddToDb(this);
-        }
-
-    }
-
-    public interface ICapabilityMaterialFactory
-    {
-        public CapabilityMaterial Create(IRmvMaterial rmvMaterial, WsModelMaterialFile? wsModelMaterial = null);
-        // GetPossiblematerials
-        //IsmaterialSupportedFromWsModelName
-        public CapabilityMaterial GetDefault();
-    }
-
-
     public class CapabilityMaterialFactory
     {
         private readonly ApplicationSettingsService _applicationSettingsService;
@@ -114,9 +70,9 @@ namespace GameWorld.Core.Rendering.Materials
             }
         }
 
-        void UpdatedPreferedMaterialBasedOnWsMaterial(GameTypeEnum currentGame, WsModelMaterialFile wsModelMaterial, ref CapabilityMaterialsEnum preferredMaterial)
+        void UpdatedPreferedMaterialBasedOnWsMaterial(Game currentGame, WsModelMaterialFile wsModelMaterial, ref CapabilityMaterialsEnum preferredMaterial)
         {
-            if ((currentGame == GameTypeEnum.Warhammer3 || currentGame == GameTypeEnum.ThreeKingdoms) == false)
+            if ((currentGame == Game.Warhammer3 || currentGame == Game.ThreeKingdoms) == false)
                 return;
 
             var isEmissive = wsModelMaterial.ShaderPath.Contains("emissive", StringComparison.InvariantCultureIgnoreCase);
@@ -125,7 +81,7 @@ namespace GameWorld.Core.Rendering.Materials
                 preferredMaterial = CapabilityMaterialsEnum.MetalRoughPbr_Emissive;
         }
 
-        void UpdatedPreferedMaterialBasedOnRmv(GameTypeEnum currentGame, IRmvMaterial material, ref CapabilityMaterialsEnum preferredMaterial)
+        void UpdatedPreferedMaterialBasedOnRmv(Game currentGame, IRmvMaterial material, ref CapabilityMaterialsEnum preferredMaterial)
         {
             if (material is WeightedMaterial weighterMaterial)
             {
@@ -138,9 +94,9 @@ namespace GameWorld.Core.Rendering.Materials
             }
         }
 
-        CapabilityMaterialsEnum GetDefaultMaterial(GameTypeEnum currentGame)
+        CapabilityMaterialsEnum GetDefaultMaterial(Game currentGame)
         {
-            if (currentGame == GameTypeEnum.Warhammer3 || currentGame == GameTypeEnum.ThreeKingdoms)
+            if (currentGame == Game.Warhammer3 || currentGame == Game.ThreeKingdoms)
                 return CapabilityMaterialsEnum.MetalRoughPbr_Default;
             return CapabilityMaterialsEnum.SpecGlossPbr_Default;
         }
@@ -163,23 +119,23 @@ namespace GameWorld.Core.Rendering.Materials
             var currentGame = _applicationSettingsService.CurrentSettings.CurrentGame;
             switch (currentGame)
             {
-                case GameTypeEnum.Unknown:
-                case GameTypeEnum.Arena:
-                case GameTypeEnum.Attila:
-                case GameTypeEnum.Empire:
-                case GameTypeEnum.Napoleon:
-                case GameTypeEnum.RomeRemastered:
-                case GameTypeEnum.Rome2:
-                case GameTypeEnum.Shogun2:
-                case GameTypeEnum.Troy:
-                case GameTypeEnum.Pharaoh:
-                case GameTypeEnum.ThronesOfBritannia:
-                case GameTypeEnum.Warhammer:
-                case GameTypeEnum.Warhammer2:
+                case Game.Unknown:
+                case Game.Attila:
+                case Game.Empire:
+                case Game.Napoleon:
+                case Game.RomeRemastered:
+                case Game.Rome2:
+                case Game.Shogun2:
+                case Game.Troy:
+                case Game.Pharaoh:
+                case Game.PharaohDynasties:
+                case Game.ThronesOfBritannia:
+                case Game.Warhammer:
+                case Game.Warhammer2:
                     return [CapabilityMaterialsEnum.SpecGlossPbr_Default, CapabilityMaterialsEnum.SpecGlossPbr_Advanced];
 
-                case GameTypeEnum.Warhammer3:
-                case GameTypeEnum.ThreeKingdoms:
+                case Game.Warhammer3:
+                case Game.ThreeKingdoms:
                     return [CapabilityMaterialsEnum.MetalRoughPbr_Default, CapabilityMaterialsEnum.MetalRoughPbr_Emissive];
                 default:
                     throw new Exception($"Unkown game {currentGame} in {nameof(GetPossibleMaterials)}");

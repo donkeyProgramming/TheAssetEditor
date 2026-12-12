@@ -47,7 +47,7 @@ namespace GameWorld.Core.Components.Selection
                 return;
             SelectedEdges = Array.Empty<MeshEdge>();
             ActiveEdge = null;
-            SelectionChanged?.Invoke(this, true);
+            SelectionChanged?.Invoke(this);
         }
 
         public ISelectionState Clone() => ReferenceEquals(_geometry, RenderObject.Geometry)
@@ -57,7 +57,7 @@ namespace GameWorld.Core.Components.Selection
         public ISelectable GetSingleSelectedObject() => RenderObject;
         public List<ISelectable> SelectedObjects() => [RenderObject];
 
-        internal VertexSelectionState ToVertexSelection(float falloff)
+        public VertexSelectionState ToVertexSelection(float falloff)
         {
             var current = (EdgeSelectionState)Clone();
             var vertices = current.SelectedEdges.SelectMany(edge => new[] { edge.MinVertexIndex, edge.MaxVertexIndex })
@@ -67,7 +67,7 @@ namespace GameWorld.Core.Components.Selection
             return result;
         }
 
-        internal static IEnumerable<MeshEdge> GetTopology(MeshObject geometry)
+        public static IEnumerable<MeshEdge> GetTopology(MeshObject geometry)
         {
             for (var i = 0; i + 2 < geometry.IndexArray.Length; i += 3)
             {

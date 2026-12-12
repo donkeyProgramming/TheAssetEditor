@@ -68,7 +68,7 @@ namespace Test.SkeletonEditor
         {
             var meshName = @"variantmeshes\wh_variantmodels\hu1e\cth\cth_celestial_general\cth_celestial_general_body_02.rigid_model_v2";
             var meshRmv = runner.PackFileService.FindFile(meshName);
-            runner.Dialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, meshRmv));
+            runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, meshRmv));
             skeletonEditor.LoadRefMeshAction();
 
             Assert.That(skeletonEditor.SkeletonName.Contains("humanoid01.anim"));   // Skeleton not changed

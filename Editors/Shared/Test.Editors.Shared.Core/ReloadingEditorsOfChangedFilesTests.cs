@@ -1,7 +1,8 @@
 using System.Text;
-using AssetEditor.Services;
+using AssetEditor.Hosting;
 using Editors.Shared.Core;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Shared.Core.Commands;
 using Shared.Core.Events;
 using Shared.Core.PackFiles.Events;
@@ -10,7 +11,7 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
-using Shared.Ui.Editors.TextEditor;
+using Editors.Shared.Core.Editors.TextEditor;
 using Test.TestingUtility.Shared;
 
 namespace Test.Editors.Shared.Core
@@ -38,7 +39,7 @@ namespace Test.Editors.Shared.Core
             _runner.CreateCaContainer(); // packs and projects are refused, with a message box, until game packs are loaded
             _editors = (EditorManager)_runner.ServiceProvider.GetRequiredService<IEditorManager>();
             _asked = 0;
-            _editors.AskToReloadChangedFile = (_, _) => { _asked++; return _answer; };
+            _runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(() => { _asked++; return _answer ? ShowMessageBoxResult.OK : ShowMessageBoxResult.Cancel; });
         }
 
         // systemFilePath: a pack opened from a file, which is reloaded as a whole; null: a container whose files are

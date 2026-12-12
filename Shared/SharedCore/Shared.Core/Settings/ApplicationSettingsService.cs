@@ -2,8 +2,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Xna.Framework;
+using Shared.Core.Games;
 using Shared.Core.Misc;
-using Shared.Core.PackFiles.Models;
+using Game = Shared.Core.Games.Game;
 
 namespace Shared.Core.Settings
 {
@@ -11,14 +12,15 @@ namespace Shared.Core.Settings
 
     public class ApplicationSettings
     {
-        public record GamePathPair(GameTypeEnum Game, string Path);
+        public record GamePathPair(Game Game, string Path);
 
         public ObservableCollection<RecentPackFileInfo> RecentPackFiles { get; set; } = [];
         public ThemeType Theme { get; set; } = ThemeType.DarkTheme;
         public BackgroundColour RenderEngineBackgroundColour { get; set; } = BackgroundColour.DarkGrey;
         public bool StartMaximised { get; set; } = false;
         public List<GamePathPair> GameDirectories { get; set; } = [];
-        public GameTypeEnum CurrentGame { get; set; } = GameTypeEnum.Warhammer3;
+        // The game specified determines pack file read and write and how tools handle some files.
+        public Game CurrentGame { get; set; } = Game.Warhammer3;
         public bool LoadCaPacksByDefault { get; set; } = true;
         public bool ShowCAWemFiles { get; set; } = false;
         public bool IsFirstTimeStartingApplication { get; set; } = true;
@@ -43,8 +45,7 @@ namespace Shared.Core.Settings
         // drops into the Plugins folder is on. PluginDiscovery.ReadDisabledPlugins reads it before the services are built.
         public List<string> DisabledPlugins { get; set; } = [];
 
-        // Fields this version doesn't have: retired ones a plugin can migrate (IMigratesRetiredSettings), or ones
-        // a newer version added. Written back unchanged.
+        // Fields this version doesn't have, such as ones a newer version added. Written back unchanged.
         [JsonExtensionData]
         public Dictionary<string, JsonElement>? OtherFields { get; set; }
     }
@@ -52,6 +53,16 @@ namespace Shared.Core.Settings
     public class ApplicationSettingsService
     {
         private readonly ILogger _logger = Logging.Create<ApplicationSettingsService>();
+
+        // Enums are saved and read only by name, so adding or reordering enum members can't change what a saved setting means.
+        // A number, as older versions saved, fails to load and the settings are reset
+        private static readonly JsonSerializerOptions s_jsonOptions = new()
+        {
+            WriteIndented = true,
+            Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
+        };
+
+        public bool HasResetUnreadableSettings { get; private set; }
 
         public bool AllowSettingsUpdate { get; set; } = false;
 
@@ -82,15 +93,18 @@ namespace Shared.Core.Settings
         private readonly Dictionary<string, object> _pluginSettings = [];
         private readonly HashSet<string> _unreadablePluginSections = [];
 
-        public ApplicationSettingsService(GameTypeEnum currentGame = GameTypeEnum.Unknown)
+        public GameInformation GameInformation => GameInformationDatabase.GetGameById(CurrentSettings.CurrentGame);
+
+        public ApplicationSettingsService(Game? currentGame = null)
         {
-            CurrentSettings = new ApplicationSettings() { CurrentGame = currentGame };
+            CurrentSettings = new ApplicationSettings();
+            if (currentGame.HasValue)
+                CurrentSettings.CurrentGame = currentGame.Value;
         }
 
         /// <summary>The plugin's section of the settings, read the first time it's asked for and the same object
         /// after that, until the settings are loaded again. A section that doesn't exist yet starts from
-        /// <c>new T()</c>, migrated from retired fields if <typeparamref name="T"/> implements
-        /// <see cref="IMigratesRetiredSettings"/>.</summary>
+        /// <c>new T()</c>.</summary>
         public T GetPluginSettings<T>(string pluginId) where T : class, new()
         {
             lock (_pluginSettings)
@@ -111,16 +125,11 @@ namespace Shared.Core.Settings
         T ReadPluginSettings<T>(string pluginId) where T : class, new()
         {
             if (CurrentSettings.Plugins.TryGetValue(pluginId, out var json) == false)
-            {
-                var created = new T();
-                if (created is IMigratesRetiredSettings migrating)
-                    migrating.Migrate(new RetiredSettingsFields(CurrentSettings.OtherFields));
-                return created;
-            }
+                return new T();
 
             try
             {
-                return json.Deserialize<T>() ?? new T();
+                return json.Deserialize<T>(s_jsonOptions) ?? new T();
             }
             catch (JsonException ex)
             {
@@ -134,8 +143,6 @@ namespace Shared.Core.Settings
         public string? GetGamePathForCurrentGame()
         {
             var game = CurrentSettings.CurrentGame;
-            if (game == GameTypeEnum.Unknown)
-                return null;
             return GetGamePathForGame(game);
         }
 
@@ -157,8 +164,9 @@ namespace Shared.Core.Settings
                 recentPackFiles.RemoveAt(0);
         }
 
-        public string? GetGamePathForGame(GameTypeEnum game)
+        public string? GetGamePathForGame(Game game)
         {
+            GameInformationDatabase.GetGameById(game);
             var gameDirInfo = CurrentSettings.GameDirectories.FirstOrDefault(x => x.Game == game);
             return gameDirInfo?.Path;
         }
@@ -180,46 +188,52 @@ namespace Shared.Core.Settings
                 foreach (var (pluginId, settings) in _pluginSettings)
                 {
                     if (_unreadablePluginSections.Contains(pluginId) == false)
-                        CurrentSettings.Plugins[pluginId] = JsonSerializer.SerializeToElement(settings, settings.GetType());
+                        CurrentSettings.Plugins[pluginId] = JsonSerializer.SerializeToElement(settings, settings.GetType(), s_jsonOptions);
                 }
             }
 
-            return JsonSerializer.Serialize(CurrentSettings, new JsonSerializerOptions() { WriteIndented = true });
+            return JsonSerializer.Serialize(CurrentSettings, s_jsonOptions);
         }
 
-        /// <summary>Replaces the settings with the given JSON, as <see cref="Load"/> does with the file's.</summary>
+        /// <summary>Replaces the settings with the given JSON. Throws if the JSON isn't valid settings.</summary>
         public void LoadFromJson(string json)
         {
-            var settings = JsonSerializer.Deserialize<ApplicationSettings>(json);
+            var settings = JsonSerializer.Deserialize<ApplicationSettings>(json, s_jsonOptions);
             if (settings == null)
-                _logger.Here().Information($"Failed to load settings - json parsing error.");
-            else
-                CurrentSettings = settings;
+                throw new InvalidDataException("The application settings file must contain a settings object.");
+            ValidateSettings(settings);
+            CurrentSettings = settings;
 
             _logger.Here().Information($"Settings loaded.");
             ValidateRecentPackFilePaths();
-            ValidateSettings();
         }
 
         public void Load()
         {
             if (File.Exists(SettingsFile))
             {
-                try
-                {
-                    LoadFromJson(File.ReadAllText(SettingsFile));
-                }
-                catch (Exception ex)
-                {
-                    _logger.Here().Error($"Failed to load settings at {SettingsFile} due to {ex.Message}. Creating default settings");
-                    CurrentSettings = new ApplicationSettings();
-                    Save();
-                }
+                LoadFromJsonOrReset(File.ReadAllText(SettingsFile));
             }
             else
             {
                 _logger.Here().Warning("No settings found, saving default settings and using that");
                 CurrentSettings = new ApplicationSettings();
+                Save();
+            }
+        }
+
+        // Settings that can't be read are replaced with the defaults, which overwrites the saved file
+        internal void LoadFromJsonOrReset(string json)
+        {
+            try
+            {
+                LoadFromJson(json);
+            }
+            catch (Exception exception) when (exception is JsonException or InvalidDataException)
+            {
+                _logger.Here().Error($"Unable to read the settings, resetting them to the defaults: {exception.Message}");
+                CurrentSettings = new ApplicationSettings();
+                HasResetUnreadableSettings = true;
                 Save();
             }
         }
@@ -234,48 +248,27 @@ namespace Shared.Core.Settings
         }
 
 
-        void ValidateSettings()
+        static void ValidateSettings(ApplicationSettings settings)
         {
-            var areSettingsValid = true;
-            List<string> settingsError = [];
+            List<string> settingsErrors = [];
 
-            if (Enum.IsDefined(CurrentSettings.Theme) == false)
+            if (GameInformationDatabase.Games.ContainsKey(settings.CurrentGame) == false)
+                settingsErrors.Add($"Unsupported CurrentGame setting - {settings.CurrentGame}");
+
+            if (Enum.IsDefined(settings.Theme) == false)
+                settingsErrors.Add($"Unknown theme setting - {settings.Theme}");
+
+            if (Enum.IsDefined(settings.RenderEngineBackgroundColour) == false)
+                settingsErrors.Add($"Unknown RenderEngineBackgroundColour setting - {settings.RenderEngineBackgroundColour}");
+
+            foreach (var gameDirectory in settings.GameDirectories)
             {
-                settingsError.Add($"Unkown theme setting - {CurrentSettings.Theme}");
-                areSettingsValid = false;
+                if (GameInformationDatabase.Games.ContainsKey(gameDirectory.Game) == false)
+                    settingsErrors.Add($"Unsupported GameDirectories game - {gameDirectory.Game}");
             }
 
-            if (Enum.IsDefined(CurrentSettings.RenderEngineBackgroundColour) == false)
-            {
-                settingsError.Add($"Unkown RenderEngineBackgroundColour setting - {CurrentSettings.RenderEngineBackgroundColour}");
-                areSettingsValid = false;
-            }
-
-            if (Enum.IsDefined(CurrentSettings.CurrentGame) == false)
-            {
-                settingsError.Add($"Unkown CurrentGame setting - {CurrentSettings.CurrentGame}");
-                areSettingsValid = false;
-            }
-
-            foreach (var currentGameDir in CurrentSettings.GameDirectories)
-            {
-                if (Enum.IsDefined(currentGameDir.Game) == false)
-                {
-                    settingsError.Add($"Unkown GameDir setting - {currentGameDir.Game}");
-                    areSettingsValid = false;
-                }
-            }
-
-            if (areSettingsValid)
-            {
-                _logger.Here().Information("Settings validated - no errors found");
-                return;
-            }
-
-            _logger.Here().Error($"Settings contained errors:\n{string.Join("\n", settingsError)}");
-            _logger.Here().Error($"Creating new settings file");
-            CurrentSettings = new ApplicationSettings();
-            Save();
+            if (settingsErrors.Count != 0)
+                throw new InvalidDataException($"Settings contained errors:\n{string.Join("\n", settingsErrors)}");
         }
     }
 }

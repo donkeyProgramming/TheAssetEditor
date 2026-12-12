@@ -43,7 +43,7 @@ namespace GameWorld.Core.Components.Selection
             }
 
             UpdateWeights(_selectionDistanceFallof);
-            SelectionChanged?.Invoke(this, true);
+            SelectionChanged?.Invoke(this);
         }
 
         public void UpdateWeights(float distanceOffset)
@@ -112,7 +112,7 @@ namespace GameWorld.Core.Components.Selection
         public void Clear()
         {
             SelectedVertices.Clear();
-            SelectionChanged?.Invoke(this, true);
+            SelectionChanged?.Invoke(this);
         }
 
         public void EnsureSorted()

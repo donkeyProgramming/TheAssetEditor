@@ -1,5 +1,4 @@
-﻿using GameWorld.Core.Components.Rendering;
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 
 namespace GameWorld.Core.Rendering.Materials.Shaders
 {

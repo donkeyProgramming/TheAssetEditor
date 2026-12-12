@@ -1,12 +1,11 @@
-﻿using GameWorld.Core.Components.Rendering;
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace GameWorld.Core.Rendering.RenderItems
 {
     internal class TextureRenderItem : IRenderItem
     {
-        private readonly RenderEngineComponent _renderEngineComponent;
+        private readonly ISpriteResources _sprites;
 
         private readonly Texture2D _texture;
         private readonly Vector2 _position;
@@ -15,7 +14,7 @@ namespace GameWorld.Core.Rendering.RenderItems
         private readonly Vector2 _origin;
         private readonly Vector2 _scale;
 
-        public TextureRenderItem(RenderEngineComponent renderEngineComponent, 
+        public TextureRenderItem(ISpriteResources sprites, 
             Texture2D texture,
             Vector2 position,
             Color color,
@@ -23,7 +22,7 @@ namespace GameWorld.Core.Rendering.RenderItems
             Vector2 origin,
             Vector2 scale)
         {
-            _renderEngineComponent = renderEngineComponent;
+            _sprites = sprites;
             _texture = texture;
             _position = position;
             _color = color;
@@ -34,7 +33,7 @@ namespace GameWorld.Core.Rendering.RenderItems
 
         public void Draw(GraphicsDevice device, CommonShaderParameters parameters, RenderingTechnique renderingTechnique)
         {
-            _renderEngineComponent.CommonSpriteBatch.Draw(
+            _sprites.CommonSpriteBatch.Draw(
                 _texture,
                 _position,
                 null,

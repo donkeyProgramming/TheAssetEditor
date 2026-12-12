@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Shared.Ui.Editors.BoneMapping
+namespace Editors.Shared.Core.Editors.BoneMapping
 {
     public static class BoneMappingHelper
     {

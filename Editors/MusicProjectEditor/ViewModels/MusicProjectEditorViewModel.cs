@@ -7,11 +7,11 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Editors.Audio.Shared.AudioProject;
-using Editors.Audio.Shared.AudioProject.Compiler;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Editors.Audio.WaveformVisualiser.Presentation;
+using Editors.MusicProjectEditor.MusicProject.Script;
 using Editors.MusicProjectEditor.Views;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
@@ -39,6 +39,8 @@ namespace Editors.MusicProjectEditor.ViewModels
         readonly ILogger _logger = Logging.Create<MusicProjectEditorViewModel>();
         readonly IPackFileService _packFileService;
         readonly IStandardDialogs _dialogs;
+        readonly UnsavedChangesGuard _unsavedChanges;
+        readonly IPackFileDialogs _packFileDialogs;
         readonly IAudioProjectFileService _audioProjectFileService;
         readonly IMusicAudioProjectService _musicAudioProjectService;
         readonly IMusicScriptBuildService _musicScriptBuildService;
@@ -169,6 +171,8 @@ namespace Editors.MusicProjectEditor.ViewModels
         public MusicProjectEditorViewModel(
             IPackFileService packFileService,
             IStandardDialogs dialogs,
+            UnsavedChangesGuard unsavedChanges,
+            IPackFileDialogs packFileDialogs,
             IAudioProjectFileService audioProjectFileService,
             IMusicAudioProjectService musicAudioProjectService,
             IMusicScriptBuildService musicScriptBuildService,
@@ -179,6 +183,8 @@ namespace Editors.MusicProjectEditor.ViewModels
         {
             _packFileService = packFileService;
             _dialogs = dialogs;
+            _unsavedChanges = unsavedChanges;
+            _packFileDialogs = packFileDialogs;
             _audioProjectFileService = audioProjectFileService;
             _musicAudioProjectService = musicAudioProjectService;
             _musicScriptBuildService = musicScriptBuildService;
@@ -197,17 +203,23 @@ namespace Editors.MusicProjectEditor.ViewModels
 
             var existing = _packFileService.FindFile(MusicAudioProjectService.ProjectFilePath);
             if (existing != null)
-                LoadFile(existing);
+                LoadFileOrShowError(existing);
         }
 
         public void LoadFile(PackFile file)
         {
+            var audioProject = _audioProjectFileService.DeserialiseAudioProject<MusicProjectFile>(file);
+            CurrentFile = file;
+            Show(audioProject, _packFileService.GetFullPath(file));
+            StatusText = $"{(audioProject.Music?.Cultures.Count ?? 0)} culture(s)";
+        }
+
+        // For a project this editor opens itself, rather than one it was created for
+        void LoadFileOrShowError(PackFile file)
+        {
             try
             {
-                var audioProject = _audioProjectFileService.DeserialiseAudioProject<MusicProjectFile>(file);
-                CurrentFile = file;
-                Show(audioProject, _packFileService.GetFullPath(file));
-                StatusText = $"{(audioProject.Music?.Cultures.Count ?? 0)} culture(s)";
+                LoadFile(file);
             }
             catch (Exception e)
             {
@@ -248,17 +260,13 @@ namespace Editors.MusicProjectEditor.ViewModels
         [RelayCommand]
         void Open()
         {
-            if (!ConfirmDiscard())
+            if (!_unsavedChanges.MayReplace(this))
                 return;
 
-            var result = _dialogs.DisplayBrowseDialog([MusicAudioProjectService.FileExtension]);
+            var result = _packFileDialogs.DisplayBrowseDialog([MusicAudioProjectService.FileExtension]);
             if (result.Result)
-                LoadFile(result.File);
+                LoadFileOrShowError(result.File);
         }
-
-        bool ConfirmDiscard() =>
-            !HasUnsavedChanges ||
-            _dialogs.ShowYesNoBox("The music project has unsaved changes. Discard them?", "Music Project") == ShowMessageBoxResult.OK;
 
         [RelayCommand]
         void SaveProject() => Save();
@@ -381,7 +389,7 @@ namespace Editors.MusicProjectEditor.ViewModels
             if (!CanEditSelectedEventAudio)
                 return;
 
-            var result = _dialogs.DisplayBrowseDialog([".wav"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".wav"]);
             if (!result.Result)
                 return;
 

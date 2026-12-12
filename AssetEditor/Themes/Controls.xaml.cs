@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using Shared.Ui.Common;
 using WindowHandling;
 
 namespace AssetEditor.Themes
@@ -37,7 +38,7 @@ namespace AssetEditor.Themes
 
             if (string.IsNullOrWhiteSpace(window.HelpDocumentPath))
             {
-                MessageBox.Show("No documentation is currently available for this tool", "Documentation Not Available", MessageBoxButton.OK, MessageBoxImage.Information);
+                ShowNoDocumentation();
                 return;
             }
 
@@ -82,7 +83,7 @@ namespace AssetEditor.Themes
             if (!File.Exists(helpPath))
             {
                 _logger.Here().Warning("Help file not found: '{HelpPath}'", helpPath);
-                MessageBox.Show("No documentation is currently available for this tool", "Documentation Not Available", MessageBoxButton.OK, MessageBoxImage.Information);
+                ShowNoDocumentation();
                 return;
             }
 
@@ -95,6 +96,9 @@ namespace AssetEditor.Themes
                 UseShellExecute = true
             });
         }
+
+        private static void ShowNoDocumentation() =>
+            MessageBox.Show(LocExtension.GetText("HelpButton.NoDocumentation"), LocExtension.GetText("HelpButton.NoDocumentationTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
 
         public void CloseWind(Window window) => window?.Close();
 

@@ -81,7 +81,7 @@ namespace E2EVerification
         [TestCase("fr")]
         public void Every_key_resolves_once_merged(string language)
         {
-            using var runner = new AssetEditorTestRunner();
+            using var runner = new AppTestRunner();
             var localization = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
             localization.LoadLanguage(language);
 

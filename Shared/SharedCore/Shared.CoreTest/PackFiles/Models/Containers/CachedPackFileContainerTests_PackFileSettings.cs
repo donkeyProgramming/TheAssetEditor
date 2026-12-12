@@ -1,12 +1,16 @@
+using Shared.Core.Games;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
+using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Settings;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
     internal class CachedPackFileContainerTests_PackFileSettings
     {
         [Test]
-        public void CreateFromFileList_FileBackedCache_UsesDbPathAsSaveLocationAndPreservesGameVersion()
+        public void CreateFromFileList_FileBackedCache_UsesDbPathAsSaveLocationAndPreservesGame()
         {
             var dbFilePath = Path.Combine(Path.GetTempPath(), "CachedPackFileContainerTests_" + Guid.NewGuid().ToString("N") + ".db");
 
@@ -19,16 +23,33 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                     dbFilePath: dbFilePath,
                     systemFilePath: @"c:\game\data",
                     sourcePackFilePath: @"c:\game\data\pack1.pack",
-                    gameVersion: GameTypeEnum.Warhammer3);
+                    game: PackFileServiceTestHelper.PackGame.Game);
 
                 Assert.That(container.PackFileSettings.SaveLocationPath, Is.EqualTo(dbFilePath));
-                Assert.That(container.PackFileSettings.GameVersion, Is.EqualTo(GameTypeEnum.Warhammer3));
+                Assert.That(container.PackFileSettings.Game, Is.EqualTo(PackFileServiceTestHelper.PackGame.Game));
             }
             finally
             {
                 if (File.Exists(dbFilePath))
                     File.Delete(dbFilePath);
             }
+        }
+
+        [Test]
+        public void GetAllFiles_ReturnsSourcesWhoseParentCarriesTheContainersGame()
+        {
+            using var container = CachedPackFileContainer.CreateFromFileList(
+                "TestCache",
+                PackFileContainerTests_TestBase.TestFiles,
+                useInMemoryDb: true,
+                sourcePackFilePath: @"c:\game\data\pack1.pack",
+                game: Game.Warhammer);
+
+            var files = container.GetAllFiles();
+
+            Assert.That(files, Is.Not.Empty);
+            Assert.That(files.Values, Has.All.Matches<PackFile>(
+                file => file.DataSource is PackedFileSource source && source.Parent.Game == Game.Warhammer));
         }
     }
 }

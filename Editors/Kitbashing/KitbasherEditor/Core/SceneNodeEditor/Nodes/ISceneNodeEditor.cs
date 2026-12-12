@@ -1,6 +1,6 @@
 ﻿using GameWorld.Core.SceneNodes;
 
-namespace Editors.KitbasherEditor.ViewModels.SceneExplorer.Nodes
+namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes
 {
     public interface ISceneNodeEditor : IDisposable
     {

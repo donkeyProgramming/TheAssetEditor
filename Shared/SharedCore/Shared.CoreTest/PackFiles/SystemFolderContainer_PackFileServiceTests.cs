@@ -1,6 +1,7 @@
-﻿using Shared.TestUtility;
 using Moq;
+using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
@@ -8,7 +9,7 @@ using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.Settings;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles
 {
@@ -17,6 +18,7 @@ namespace Shared.CoreTest.PackFiles
     {
         private string _tempDir = null!;
         private Mock<IGlobalEventHub> _eventHub = null!;
+        private Mock<IMessageDialogs> _messageDialogs = null!;
         private Mock<IFileSystemAccess> _fileSystemAccess = null!;
         private Mock<IFileSystemWatcher> _mockWatcher = null!;
         private PackFileService _pfs = null!;
@@ -33,6 +35,7 @@ namespace Shared.CoreTest.PackFiles
             File.WriteAllText(seedPath, "hello");
 
             _fileSystemAccess = new Mock<IFileSystemAccess>();
+            _fileSystemAccess.Setup(x => x.FileReadAllBytes(It.IsAny<string>())).Returns((string path) => File.ReadAllBytes(path));
             _fileSystemAccess.Setup(x => x.DirectoryExists(It.IsAny<string>()))
                 .Returns((string p) => Directory.Exists(p));
             _fileSystemAccess.Setup(x => x.DirectoryGetFiles(_tempDir, "*.*", SearchOption.AllDirectories))
@@ -47,6 +50,8 @@ namespace Shared.CoreTest.PackFiles
                 .Callback((string p) => File.Delete(p));
             _fileSystemAccess.Setup(x => x.FileMove(It.IsAny<string>(), It.IsAny<string>()))
                 .Callback((string s, string d) => { Directory.CreateDirectory(Path.GetDirectoryName(d)!); File.Move(s, d); });
+            _fileSystemAccess.Setup(x => x.FileMoveReplacing(It.IsAny<string>(), It.IsAny<string>()))
+                .Callback((string s, string d) => File.Move(s, d, overwrite: true));
             _fileSystemAccess.Setup(x => x.DirectoryMove(It.IsAny<string>(), It.IsAny<string>()))
                 .Callback((string s, string d) => Directory.Move(s, d));
             _fileSystemAccess.Setup(x => x.DirectoryDelete(It.IsAny<string>(), It.IsAny<bool>()))
@@ -55,8 +60,8 @@ namespace Shared.CoreTest.PackFiles
             _mockWatcher = new Mock<IFileSystemWatcher>();
             _eventHub = new Mock<IGlobalEventHub>();
 
-            _pfs = TestPackFileService.Create(_eventHub.Object);
-            _pfs.EnforceGameFilesMustBeLoaded = false;
+            _messageDialogs = new Mock<IMessageDialogs>();
+            _pfs = PackFileServiceTestHelper.Create(_eventHub.Object, enforceGameFilesMustBeLoaded: false, messageDialogs: _messageDialogs.Object);
         }
 
         [TearDown]
@@ -68,7 +73,7 @@ namespace Shared.CoreTest.PackFiles
 
         private SystemFolderContainer CreateContainer()
         {
-            return new SystemFolderContainer(_tempDir, _fileSystemAccess.Object, _mockWatcher.Object);
+            return PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess.Object, _mockWatcher.Object);
         }
 
         [Test]
@@ -86,8 +91,6 @@ namespace Shared.CoreTest.PackFiles
         [Test]
         public void AddContainer_DuplicateFolderPath_Rejected()
         {
-            var messageBox = new Mock<ISimpleMessageBox>();
-            _pfs.MessageBoxProvider = messageBox.Object;
             var container1 = CreateContainer();
             _pfs.AddContainer(container1);
 
@@ -96,7 +99,7 @@ namespace Shared.CoreTest.PackFiles
 
             Assert.That(result, Is.Null);
             Assert.That(_pfs.GetAllPackfileContainers().Count, Is.EqualTo(1));
-            messageBox.Verify(x => x.ShowDialogBox(It.Is<string>(m => m.Contains("already loaded")), It.IsAny<string>()), Times.Once);
+            _messageDialogs.Verify(x => x.ShowDialogBox(It.Is<string>(m => m.Contains("already loaded")), It.IsAny<string>()), Times.Once);
         }
 
         [Test]
@@ -159,9 +162,8 @@ namespace Shared.CoreTest.PackFiles
             _pfs.AddContainer(container);
 
             var outputPath = Path.Combine(_tempDir, "output.pack");
-            var gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
 
-            _pfs.SavePackContainer(container, outputPath, false, gameInfo);
+            _pfs.SavePackContainer(container, outputPath, false);
 
             Assert.That(File.Exists(outputPath), Is.True);
             // Container should remain active
@@ -178,6 +180,85 @@ namespace Shared.CoreTest.PackFiles
 
             Assert.That(result, Is.Not.Null);
             Assert.That(result!.Name, Is.EqualTo("file.txt"));
+        }
+
+        [Test]
+        public void AFileThatCantBeDeleted_StaysInTheProject_AndIsNotReportedGone()
+        {
+            var container = CreateContainer();
+            _pfs.AddContainer(container);
+            _fileSystemAccess.Setup(x => x.FileDelete(It.IsAny<string>())).Throws(new IOException("locked"));
+            _fileSystemAccess.Setup(x => x.DirectoryDelete(It.IsAny<string>(), It.IsAny<bool>())).Throws(new IOException("locked"));
+            _fileSystemAccess.Setup(x => x.FileMove(It.IsAny<string>(), It.IsAny<string>())).Throws(new IOException("locked"));
+            var file = container.FindFile(@"data\file.txt")!;
+
+            Assert.Throws<IOException>(() => _pfs.DeleteFile(container, file));
+            Assert.Throws<IOException>(() => _pfs.DeleteFolder(container, "data"));
+            Assert.Throws<IOException>(() => _pfs.MoveFile(container, file, "other"));
+
+            Assert.That(container.FindFile(@"data\file.txt"), Is.SameAs(file));
+            _eventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFilesRemovedEvent>()), Times.Never);
+            _eventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFolderRemovedEvent>()), Times.Never);
+        }
+
+        // A project with data\file.txt and other\file.txt
+        private SystemFolderContainer CreateContainerWithTwoFilesOfTheSameName()
+        {
+            var otherPath = Path.Combine(_tempDir, "other", "file.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(otherPath)!);
+            File.WriteAllText(otherPath, "other");
+            _fileSystemAccess.Setup(x => x.DirectoryGetFiles(_tempDir, "*.*", SearchOption.AllDirectories))
+                .Returns([Path.Combine(_tempDir, "data", "file.txt"), otherPath]);
+            var container = CreateContainer();
+            _pfs.AddContainer(container);
+            return container;
+        }
+
+        [Test]
+        public void MovingOverAFile_WhenToldTo_ReplacesIt()
+        {
+            var container = CreateContainerWithTwoFilesOfTheSameName();
+            var file = container.FindFile(@"data\file.txt")!;
+            var replaced = container.FindFile(@"other\file.txt")!;
+
+            _pfs.MoveFile(container, file, "other", replaceFile: true);
+
+            Assert.That(container.FindFile(@"other\file.txt"), Is.SameAs(file));
+            Assert.That(container.FindFile(@"data\file.txt"), Is.Null);
+            Assert.That(File.ReadAllText(Path.Combine(_tempDir, "other", "file.txt")), Is.EqualTo("hello"));
+            _eventHub.Verify(x => x.PublishGlobalEvent(It.Is<PackFileContainerFilesAddedEvent>(e => e.ReplacedFiles[replaced] == file)), Times.Once);
+        }
+
+        [Test]
+        public void MovingOverAFile_WhenTheMoveFails_KeepsBoth()
+        {
+            var container = CreateContainerWithTwoFilesOfTheSameName();
+            _fileSystemAccess.Setup(x => x.FileMoveReplacing(It.IsAny<string>(), It.IsAny<string>())).Throws(new IOException("locked"));
+            var file = container.FindFile(@"data\file.txt")!;
+            var target = container.FindFile(@"other\file.txt")!;
+
+            Assert.Throws<IOException>(() => _pfs.MoveFile(container, file, "other", replaceFile: true));
+
+            Assert.That(container.FindFile(@"data\file.txt"), Is.SameAs(file));
+            Assert.That(container.FindFile(@"other\file.txt"), Is.SameAs(target));
+            Assert.That(File.ReadAllText(Path.Combine(_tempDir, "other", "file.txt")), Is.EqualTo("other"));
+            _eventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFilesRemovedEvent>()), Times.Never);
+        }
+
+        [Test]
+        public void MovingOntoAFolderOfTheSameName_IsRefusedEvenWhenToldToReplace()
+        {
+            var inFolderPath = Path.Combine(_tempDir, "other", "file.txt", "inner.txt");
+            Directory.CreateDirectory(Path.GetDirectoryName(inFolderPath)!);
+            File.WriteAllText(inFolderPath, "inner");
+            _fileSystemAccess.Setup(x => x.DirectoryGetFiles(_tempDir, "*.*", SearchOption.AllDirectories))
+                .Returns([Path.Combine(_tempDir, "data", "file.txt"), inFolderPath]);
+            var container = CreateContainer();
+            _pfs.AddContainer(container);
+            var file = container.FindFile(@"data\file.txt")!;
+
+            Assert.Throws<PackPathTakenException>(() => _pfs.MoveFile(container, file, "other", replaceFile: true));
+            Assert.That(container.FindFile(@"data\file.txt"), Is.SameAs(file));
         }
     }
 }

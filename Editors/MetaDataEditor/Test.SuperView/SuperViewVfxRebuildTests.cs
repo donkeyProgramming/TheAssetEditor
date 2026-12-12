@@ -3,7 +3,9 @@ using Editors.SuperView;
 using Editors.SuperView.Visualisation;
 using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Events;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.ToolCreation;
@@ -59,6 +61,20 @@ namespace Test.SuperView
             Assert.That(before, Is.Not.Empty);
             _runner.PackFileService.AddFilesToPack(_runner.CreateOutputPack(), [new NewPackFileEntry("vfx", PackFile.CreateFromBytes("test_smoke.xml", [1]))]);
             Assert.That(data.MetaDataItems.Intersect(before), Is.Empty);
+        }
+
+        // A pack another program saved is read again as a whole, which says nothing about its separate files.
+        [TestCase("vfx", true)]
+        [TestCase("text", false)]
+        public void AReloadedPack_RebuildsTheScene(string folder, bool rebuilds)
+        {
+            var data = _superView.SceneObjects[0].Data;
+            var pack = _runner.CreateOutputPack();
+            _runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry(folder, PackFile.CreateFromBytes("test_smoke.xml", [1]))]);
+
+            var before = data.MetaDataItems;
+            _runner.ServiceProvider.GetRequiredService<IGlobalEventHub>().PublishGlobalEvent(new PackFileContainerReloadedEvent(pack, []));
+            Assert.That(data.MetaDataItems, rebuilds ? Is.Not.SameAs(before) : Is.SameAs(before));
         }
 
         [Test]

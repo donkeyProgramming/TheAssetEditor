@@ -1,15 +1,17 @@
-﻿<UserControl x:Class="KitbasherEditor.Views.KitbasherView"
+﻿<UserControl x:Class="Editors.KitbasherEditor.Core.KitbasherView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:local="clr-namespace:KitbasherEditor.Views"
-             xmlns:editorviews="clr-namespace:KitbasherEditor.Views.EditorViews" 
-             xmlns:mathviews="clr-namespace:CommonControls.MathViews;assembly=Shared.Ui"
+             xmlns:local="clr-namespace:Editors.KitbasherEditor.Core"
+             xmlns:menubar="clr-namespace:Editors.KitbasherEditor.Core.MenuBarViews"
+             xmlns:sceneexplorer="clr-namespace:Editors.KitbasherEditor.Core.SceneExplorer"
+             xmlns:nodeeditor="clr-namespace:Editors.KitbasherEditor.Core.SceneNodeEditor"
+             xmlns:editorviews="clr-namespace:Editors.KitbasherEditor.Core.Animation" 
+             xmlns:mathviews="clr-namespace:Shared.Ui.BaseDialogs.MathViews;assembly=Shared.Ui"
              xmlns:b="http://schemas.microsoft.com/xaml/behaviors"
              xmlns:behaviors="clr-namespace:Shared.Ui.Common.Behaviors;assembly=Shared.Ui"
              xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"
-             xmlns:menusystem="clr-namespace:Shared.Ui.Common.MenuSystem;assembly=Shared.Ui"
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="800"
              AllowDrop="True">
@@ -34,8 +36,8 @@
             <RowDefinition Height="0.75*"/>
         </Grid.RowDefinitions>
 
-        <local:MenuBarView Grid.Row="0" Grid.Column="0" DataContext="{Binding MenuBar, Mode=OneTime}"
-                           ViewportWidget="{Binding DataContext.ViewportWidget, RelativeSource={RelativeSource AncestorType={x:Type local:KitbasherView}}}"/>
+        <menubar:MenuBarView Grid.Row="0" Grid.Column="0" DataContext="{Binding MenuBar, Mode=OneTime}"
+                             ViewportWidget="{Binding DataContext.ViewportWidget, RelativeSource={RelativeSource AncestorType={x:Type local:KitbasherView}}}"/>
 
         <!-- Main editor window, contains the 3d view, animation panel and active tools window -->
         <Grid Grid.Row="1" Grid.Column="0" Grid.RowSpan="4" >
@@ -152,7 +154,7 @@
             </GridSplitter.Template>
         </GridSplitter>
 
-        <local:SceneExplorerView DataContext="{Binding SceneExplorer}"  Grid.Row="0" Grid.RowSpan="3" Grid.Column="2"/>
+        <sceneexplorer:SceneExplorerView DataContext="{Binding SceneExplorer}"  Grid.Row="0" Grid.RowSpan="3" Grid.Column="2"/>
 
         <GridSplitter Grid.Row="3"  Grid.Column="2" HorizontalAlignment="Stretch">
             <GridSplitter.Template>
@@ -165,6 +167,6 @@
             </GridSplitter.Template>
         </GridSplitter>
 
-        <local:SceneItemEditorView DataContext="{Binding SceneNodeEditor, Mode=OneTime}" Grid.Row="4" Grid.Column="2"/>
+        <nodeeditor:SceneItemEditorView DataContext="{Binding SceneNodeEditor, Mode=OneTime}" Grid.Row="4" Grid.Column="2"/>
     </Grid>
 </UserControl>

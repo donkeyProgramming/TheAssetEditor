@@ -21,5 +21,14 @@
   "AnimationPack.ContextMenu.CopyFullPath":  "Copy Full Path",
   "MenuBar.File.NewAnimPackWh3":  "New AnimPack (Warhammer III)",
   "MenuBar.File.NewAnimPack3K":  "New AnimPack (Three Kingdoms)",
-  "MenuBar.Reports.MetaJsons":  "Meta Jsons"
+  "MenuBar.Reports.MetaJsons":  "Meta Jsons",
+
+  "AnimPackEditor.LoseTypedText": "The selected file has text that is not applied, and it will be lost. Continue?",
+  "AnimPackEditor.SaveWithoutTypedText": "The selected file has text that is not applied, so it won't be saved. Save the AnimPack without it?",
+  "AnimPackEditor.NoFileOpen": "Open an AnimPack first; there is nothing to save to.",
+  "AnimPackEditor.FileExists": "There is already a file at {0}. Choose another name.",
+  "AnimationBatchExporter.ConfirmReplaceTitle": "Replace files",
+  "AnimationBatchExporter.ConfirmReplace": "Files in the editable pack with the same names as the converted ones will be replaced. Continue?",
+  "MetaJsonsReport.DoneTitle": "Report finished",
+  "MetaJsonsReport.Done": "The files were written to:\n{0}"
 }

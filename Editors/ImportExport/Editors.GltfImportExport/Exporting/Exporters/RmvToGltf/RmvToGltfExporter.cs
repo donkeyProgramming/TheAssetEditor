@@ -1,8 +1,8 @@
-﻿using System.Windows;
-using Editors.GltfImportExport.Common;
+﻿using Editors.GltfImportExport.Common;
 using Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers;
 using GameWorld.Core.Services;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.Services;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 using SharpGLTF.Geometry;
 using SharpGLTF.Materials;
@@ -27,6 +27,9 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
         private readonly ISkeletonAnimationLookUpHelper _skeletonLookUpHelper;
         private readonly IModelAssetResolver _modelAssetResolver;
         private readonly IVariantMeshCompositionResolver? _variantMeshResolver;
+        // Without these, an export whose skeleton is missing goes on without asking
+        private readonly IStandardDialogs? _standardDialogs;
+        private readonly LocalizationManager? _localizationManager;
 
         // Keep the pre-composition constructor signature intact. The
         // composition resolver is an additive dependency for VMD exports.
@@ -58,7 +61,9 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
             GltfAnimationBuilder gltfAnimationCreator,
             ISkeletonAnimationLookUpHelper skeletonLookUpHelper,
             IModelAssetResolver? modelAssetResolver,
-            IVariantMeshCompositionResolver? variantMeshResolver)
+            IVariantMeshCompositionResolver? variantMeshResolver,
+            IStandardDialogs? standardDialogs = null,
+            LocalizationManager? localizationManager = null)
         {
             _gltfSaver = gltfSaver;
             _gltfMeshBuilder = gltfMeshBuilder;
@@ -68,6 +73,8 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
             _skeletonLookUpHelper = skeletonLookUpHelper;
             _modelAssetResolver = modelAssetResolver ?? new ModelAssetResolver();
             _variantMeshResolver = variantMeshResolver;
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
         }
 
         internal ExportSupportEnum CanExportFile(PackFile file)
@@ -210,9 +217,10 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
                 var message = $"Skeleton '{skeletonName}' was not found; exporting without a glTF skeleton.";
                 _logger.Here().Warning(message);
                 if (warnWhenMissing && settings.ExportAnimations
-                    && MessageBox.Show(
-                        "Skeleton file not found, \n(Have you loaded all CA pakcs for the right game?)\n Do you want to continue exporting without skeleton/animations?",
-                        "Warning!", MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.No)
+                    && _standardDialogs != null && _localizationManager != null
+                    && _standardDialogs.ShowYesNoBox(
+                        string.Format(_localizationManager.Get("GltfExport.SkeletonNotFound"), skeletonName),
+                        _localizationManager.Get("Dialog.WarningTitle")) != ShowMessageBoxResult.OK)
                 {
                     exportCancelled = true;
                     return null;

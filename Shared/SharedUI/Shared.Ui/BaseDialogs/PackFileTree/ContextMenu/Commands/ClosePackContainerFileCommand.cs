@@ -5,11 +5,11 @@ using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class ClosePackContainerFileCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, IScopedLogger scopedLogger) : IContextMenuCommand
+    public class ClosePackContainerFileCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<ClosePackContainerFileCommand>();
 
-        public string GetDisplayName(TreeNode node) => "Close";
+        public string GetDisplayName(TreeNode node) => localization.Get("PackFileTree.ContextMenu.Close");
         public bool ShouldAdd(TreeNode node) => node.NodeType == NodeType.Root;
         public bool IsEnabled(TreeNode node) => true;
 
@@ -22,16 +22,12 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 
         public void Execute()
         {
-            var container = TreeNodeHelper.GetPackFileContainer(_node);
+            var container = NodePack.Find(_node, standardDialogs, localization, _logger);
             if (container == null)
-            {
-                _logger.Here().Warning($"Close blocked because no container was resolved for '{CommandLoggingHelper.DescribeNode(_node)}'");
-                standardDialogs.ShowDialogBox("Unable to resolve selected packfile");
                 return;
-            }
 
             var packDescription = CommandLoggingHelper.DescribePack(container);
-            if (standardDialogs.ShowYesNoBox("Are you sure you want to close the packfile?", "") == ShowMessageBoxResult.OK)
+            if (standardDialogs.ShowYesNoBox(localization.Get("PackFileTree.ConfirmClose"), localization.Get("PackFileTree.ContextMenu.Close")) == ShowMessageBoxResult.OK)
             {
                 _logger.Here().Information($"Closing pack file container '{packDescription}' from context menu");
                 packFileService.UnloadPackContainer(container);

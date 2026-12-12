@@ -1,6 +1,6 @@
 using Editors.CscEditor.Data;
 using Editors.CscEditor.ViewModels;
-using Shared.Core.PackFiles.Models;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Utility;
 using Test.TestingUtility.Shared;
 using Editors.CscEditor;

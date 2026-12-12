@@ -17,5 +17,7 @@
   "MetadataEditor.Entry.HeaderSuffix": ") 条目:",
   "MetadataEditor.Attribute.Description": "描述:",
 
-  "MetadataEditor.NewEntryWindow.Title": "创建元数据条目"
+  "MetadataEditor.NewEntryWindow.Title": "创建元数据条目",
+
+  "NewMetaDataEntryWindow.NothingSelected": "请先选择要添加的条目类型。"
 }

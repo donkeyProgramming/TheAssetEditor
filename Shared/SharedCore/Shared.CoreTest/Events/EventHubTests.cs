@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.DependencyInjection;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
 using Shared.Core.ToolCreation;
@@ -18,17 +19,14 @@ namespace Shared.CoreTest.Events
             var serviceCollection = new ServiceCollection();
             serviceCollection.AddSingleton<IScopeRepository, ScopeRepository>();
             serviceCollection.AddSingleton<IGlobalEventHub, GlobalEventHub>();
+            serviceCollection.AddSingleton<IScopedEventHubs, ScopedEventHubs>();
             serviceCollection.AddScoped<IEventHub, LocalScopeEventHub>();
             serviceCollection.AddScoped<ScopedClass>();
             serviceCollection.AddScoped<ScopeToken>();
             serviceCollection.AddScoped<IScopedLogger, ScopedLogger>();
 
-            // Build first provider
-            var initialServiceProvider = serviceCollection.BuildServiceProvider();
-
-            // Add self and build final provider
-            serviceCollection.AddSingleton<IServiceProvider>(initialServiceProvider);
-            var serviceProvider = serviceCollection.BuildServiceProvider();
+            // Validated, so a scoped hub resolved outside a scope throws
+            var serviceProvider = serviceCollection.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
 
             // Configure the scope repository
             _scopeRepository = serviceProvider.GetRequiredService<IScopeRepository>();
@@ -178,6 +176,53 @@ namespace Shared.CoreTest.Events
             Assert.That(isEventA_Triggered, Is.False);
             Assert.That(isEventB_Triggered, Is.False);
             Assert.That(isEventC_Triggered, Is.False);
+        }
+
+        [Test]
+        public void PublishGlobalEvent_ThrowingSubscriber_DoesNotStopDeliveryOrReachPublisher()
+        {
+            // Arrange
+            var globalHub = _scopeRepository.GetRequiredServiceRootScope<IGlobalEventHub>();
+            var editorA_local = _scopeRepository.GetRequiredService<IEventHub>(_editorA);
+
+            globalHub.Register<ExampleEvent>(this, x => throw new InvalidOperationException("subscriber failure"));
+            var isLaterGlobalTriggered = false;
+            globalHub.Register<ExampleEvent>(new object(), x => isLaterGlobalTriggered = true);
+            var isEditorTriggered = false;
+            editorA_local.Register<ExampleEvent>(this, x => isEditorTriggered = true);
+
+            // Act / Assert
+            Assert.DoesNotThrow(() => globalHub.PublishGlobalEvent(new ExampleEvent()));
+            Assert.That(isLaterGlobalTriggered, Is.True);
+            Assert.That(isEditorTriggered, Is.True);
+        }
+
+        record ExampleQuestion : IQuestionEvent;
+
+        [Test]
+        public void PublishGlobalEvent_ThrowingSubscriberToAQuestion_ReachesPublisher()
+        {
+            var globalHub = _scopeRepository.GetRequiredServiceRootScope<IGlobalEventHub>();
+            globalHub.Register<ExampleQuestion>(this, x => throw new InvalidOperationException("subscriber failure"));
+
+            Assert.Throws<InvalidOperationException>(() => globalHub.PublishGlobalEvent(new ExampleQuestion()));
+        }
+
+        [Test]
+        public void Publish_SubscriberRegistersNewEventType_DoesNotThrow()
+        {
+            // Arrange
+            var editorA_local = _scopeRepository.GetRequiredService<IEventHub>(_editorA);
+            var registeredDuringPublish = false;
+            editorA_local.Register<ExampleEvent>(this, x =>
+            {
+                editorA_local.Register<ExampleEventNoBase>(this, y => { });
+                registeredDuringPublish = true;
+            });
+
+            // Act / Assert
+            Assert.DoesNotThrow(() => editorA_local.Publish(new ExampleEvent()));
+            Assert.That(registeredDuringPublish, Is.True);
         }
 
         [Test]

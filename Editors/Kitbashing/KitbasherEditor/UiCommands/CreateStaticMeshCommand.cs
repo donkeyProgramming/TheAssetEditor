@@ -1,12 +1,12 @@
-﻿using Editors.KitbasherEditor.Core.MenuBarViews;
+﻿using Editors.KitbasherEditor.Commands;
 using GameWorld.Core.Commands;
 using GameWorld.Core.Commands.Object;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.Events;
-using Shared.Ui.Common.MenuSystem;
-using MessageBox = System.Windows.MessageBox;
+using Shared.Core.Services;
+using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.UiCommands
 {
@@ -20,9 +20,13 @@ namespace Editors.KitbasherEditor.UiCommands
         private readonly SelectionManager _selectionManager;
         private readonly IUiCommandFactory _commandFactory;
         private readonly SceneManager _sceneManager;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
 
-        public CreateStaticMeshCommand(AnimationsContainerComponent animationsContainerComponent, SelectionManager selectionManager, IUiCommandFactory commandFactory, SceneManager sceneManager)
+        public CreateStaticMeshCommand(AnimationsContainerComponent animationsContainerComponent, SelectionManager selectionManager, IUiCommandFactory commandFactory, SceneManager sceneManager, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             _animationsContainerComponent = animationsContainerComponent;
             _selectionManager = selectionManager;
             _commandFactory = commandFactory;
@@ -38,7 +42,7 @@ namespace Editors.KitbasherEditor.UiCommands
             var frame = mainPlayer.GetCurrentAnimationFrame();
             if (frame == null)
             {
-                MessageBox.Show("An animation must be playing for this tool to work");
+                _standardDialogs.ShowDialogBox(_localizationManager.Get("KitbasherTool.AnimationNeeded"), _localizationManager.Get("Dialog.ErrorTitle"));
                 return;
             }
 

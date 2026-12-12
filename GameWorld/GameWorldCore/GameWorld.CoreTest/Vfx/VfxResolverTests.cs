@@ -1,10 +1,10 @@
 ﻿using GameWorld.Core.Vfx;
 using Microsoft.Xna.Framework;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.ByteParsing;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.PackFiles.Utility;
 using static GameWorld.Core.Test.Vfx.VfxTestFiles;
 
 namespace GameWorld.Core.Test.Vfx

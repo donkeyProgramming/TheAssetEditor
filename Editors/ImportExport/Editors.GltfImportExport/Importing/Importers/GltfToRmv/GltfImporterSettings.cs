@@ -1,5 +1,5 @@
-﻿using Shared.Core.PackFiles.Models;
-using Shared.Core.Settings;
+﻿using Shared.Core.Games;
+using Shared.Core.PackFiles.Models;
 
 namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv
 {
@@ -16,7 +16,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv
         string InputGltfFile,
         string DestinationPackPath,
         IPackFileContainer DestinationPackFileContainer,
-        GameTypeEnum SelectedGame,
+        Game SelectedGame,
         bool ImportMeshes,        
         bool ImportMaterials,
         bool ConvertMaterialFromBlenderType,

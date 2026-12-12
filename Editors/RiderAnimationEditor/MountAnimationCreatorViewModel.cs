@@ -49,11 +49,12 @@ namespace AnimationEditor.MountAnimationCreator
         public override Type EditorViewModelType => typeof(EditorView);
         private readonly IFileSaveService _fileSaveService;
         private readonly IStandardDialogs _standardDialogs;
+        private readonly IPackFileDialogs _packFileDialogs;
         private readonly AnimationPlayerViewModel _animationPlayerViewModel;
         private readonly IPackFileService _pfs;
         private readonly SelectionManager _selectionManager;
         private readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
-        private readonly IGlobalEventHub _globalEventHub;
+        private readonly IEventHub _eventHub;
         private readonly IEditorManager _editorManager;
         private readonly LocalizationManager _loc;
 
@@ -97,18 +98,20 @@ namespace AnimationEditor.MountAnimationCreator
             AnimationPlayerViewModel animationPlayerViewModel,
             IFileSaveService fileSaveService,
             IStandardDialogs standardDialogs,
-            IGlobalEventHub globalEventHub,
+            IPackFileDialogs packFileDialogs,
+            IEventHub eventHub,
             IEditorManager editorManager,
             LocalizationManager localizationManager) : base(editorHostParameters)
         {
             _standardDialogs = standardDialogs;
+            _packFileDialogs = packFileDialogs;
             DisplayName = "Rider Animation Editor";
             _animationPlayerViewModel = animationPlayerViewModel;
             _fileSaveService = fileSaveService;
             _pfs = pfs;
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
             _selectionManager = selectionManager;
-            _globalEventHub = globalEventHub;
+            _eventHub = eventHub;
             _editorManager = editorManager;
             _loc = localizationManager;
 
@@ -123,9 +126,16 @@ namespace AnimationEditor.MountAnimationCreator
 
             Initialize();
 
-            _globalEventHub.Register<PackFileContainerFilesAddedEvent>(this, x => OnPackFilesChanged(x.AddedFiles));
-            _globalEventHub.Register<PackFileContainerFilesUpdatedEvent>(this, x => OnPackFilesChanged(x.ChangedFiles));
-            _globalEventHub.Register<PackFileContainerFilesRemovedEvent>(this, x => OnPackFilesChanged(x.RemovedFiles));
+            _eventHub.Register<PackFileContainerFilesAddedEvent>(this, x => OnPackFilesChanged(x.AddedFiles));
+            _eventHub.Register<PackFileContainerFilesUpdatedEvent>(this, x => OnPackFilesChanged(x.ChangedFiles));
+            // Any set may have come, changed or gone
+            _eventHub.Register<PackFileContainerReloadedEvent>(this, _ => Sets.Reload());
+            _eventHub.Register<PackFileContainerFilesRemovedEvent>(this, x =>
+            {
+                if (x.Reason != FileRemovalReason.Moved)
+                    OnPackFilesChanged(x.RemovedFiles);
+            });
+            _eventHub.Register<PackFileContainerFolderRemovedEvent>(this, x => OnPackFilesChanged(x.RemovedFiles));
         }
 
         public void SetDebugInputParameters(AnimationToolInput rider, AnimationToolInput mount)
@@ -163,7 +173,7 @@ namespace AnimationEditor.MountAnimationCreator
             _rider.SkeletonChanged += RiderSkeletonChanges;
             _rider.AnimationChanged += TryReGenerateAnimation;
 
-            AttachPoint = new AttachPointViewModel(_standardDialogs, _pfs, _loc);
+            AttachPoint = new AttachPointViewModel(_standardDialogs, _packFileDialogs, _pfs, _loc);
             AttachedMountChange = new AttachedMountChangeViewModel(rider, mount, newAnimation, _sceneObjectEditor, _standardDialogs, _pfs, _fileSaveService, _skeletonAnimationLookUpHelper, Output, Sets, AttachPoint, _loc);
             AttachedRiders = new AttachedRiderConversionViewModel(rider, mount, newAnimation, _sceneObjectEditor, _standardDialogs, _pfs, _fileSaveService, _skeletonAnimationLookUpHelper, Output, Sets, AttachPoint, _loc);
 
@@ -229,9 +239,11 @@ namespace AnimationEditor.MountAnimationCreator
         // New or changed animation sets show up in the set lists
         void OnPackFilesChanged(List<PackFile> files)
         {
-            if (files.Any(x => x.Name.EndsWith(".animpack", StringComparison.OrdinalIgnoreCase)))
+            if (files.Any(IsAnimPack))
                 Sets.Reload();
         }
+
+        static bool IsAnimPack(PackFile file) => file.Name.EndsWith(".animpack", StringComparison.OrdinalIgnoreCase);
 
         void UpdateCanSaveAndPreviewStates()
         {
@@ -353,7 +365,7 @@ namespace AnimationEditor.MountAnimationCreator
 
         public void Dispose()
         {
-            _globalEventHub.UnRegister(this);
+            _eventHub.UnRegister(this);
 
             if (_mount != null)
             {

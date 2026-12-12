@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Editors.CscEditor.Data;
-using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.Rendering;
 using GameWorld.Core.SceneNodes;
 using Microsoft.Xna.Framework;
@@ -35,7 +34,7 @@ namespace Editors.CscEditor.Services
 
         public bool IsSelected => _context.SelectedElementId == Element.Id;
 
-        public void Render(RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(IRenderQueue renderEngine, Matrix parentWorld)
         {
             renderEngine.AddRenderLines(LineHelper.AddRgbLocator(WorldMatrix.Translation, 0.4f));
 
@@ -67,7 +66,7 @@ namespace Editors.CscEditor.Services
             IsEditable = false;
         }
 
-        public void Render(RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(IRenderQueue renderEngine, Matrix parentWorld)
         {
             var world = Matrix.CreateScale(Scale) * ModelMatrix * parentWorld;
             renderEngine.AddRenderLines(LineHelper.CreateCube(world, Colour));
@@ -89,7 +88,7 @@ namespace Editors.CscEditor.Services
             IsEditable = false;
         }
 
-        public void Render(RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(IRenderQueue renderEngine, Matrix parentWorld)
         {
             var t = _context.CurrentTime;
             var colour = ToColour(_element.LightColour(t));
@@ -121,7 +120,7 @@ namespace Editors.CscEditor.Services
             IsEditable = false;
         }
 
-        public void Render(RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(IRenderQueue renderEngine, Matrix parentWorld)
         {
             var t = _context.CurrentTime;
             var colour = CscPointLightNode.ToColour(_element.LightColour(t));
@@ -159,7 +158,7 @@ namespace Editors.CscEditor.Services
             return fov <= 0.5f ? 45f : Math.Clamp(fov, 1f, 175f);
         }
 
-        public void Render(RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(IRenderQueue renderEngine, Matrix parentWorld)
         {
             // While the viewport is looking through this camera, its own frustum lines would
             // just clutter the view from inside.
@@ -193,7 +192,7 @@ namespace Editors.CscEditor.Services
             IsEditable = false;
         }
 
-        public void Render(RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(IRenderQueue renderEngine, Matrix parentWorld)
         {
             var world = ModelMatrix * parentWorld;
             renderEngine.AddRenderLines(CscShapeHelper.WireframeSphere(Matrix.CreateScale(Math.Max(0.1f, InnerRadius)) * world, Color.Lime, 12));

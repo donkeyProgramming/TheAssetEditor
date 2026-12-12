@@ -1,9 +1,10 @@
-using Moq;
+﻿using Moq;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
@@ -48,7 +49,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             _fileSystemAccess.Setup(x => x.DirectoryDelete(It.IsAny<string>(), It.IsAny<bool>()))
                 .Callback((string p, bool r) => Directory.Delete(p, r));
 
-            _container = new SystemFolderContainer(_tempDir, _fileSystemAccess.Object);
+            _container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess.Object);
         }
 
         [TearDown]
@@ -192,6 +193,31 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             Assert.That(_container.ContainsFile(@"olddir\sub\b.txt"), Is.False);
             Assert.That(_container.ContainsFile(@"newdir\a.txt"), Is.True);
             Assert.That(_container.ContainsFile(@"newdir\sub\b.txt"), Is.True);
+        }
+
+        // An editor holds the PackFile it opened
+        [Test]
+        public void RenameDirectory_KeepsThePackFileInstances()
+        {
+            var file = _container.FindFile(@"existing\seed.txt")!;
+
+            _container.RenameDirectory("existing", "renamed");
+
+            Assert.That(_container.FindFile(@"renamed\seed.txt"), Is.SameAs(file));
+            Assert.That(file.DataSource.ReadData(), Is.EqualTo(File.ReadAllBytes(Path.Combine(_tempDir, "renamed", "seed.txt"))));
+        }
+
+        [Test]
+        public void AddedFile_IsTheInstanceItWasGiven()
+        {
+            var added = new PackFile("added.txt", new MemorySource("x"u8.ToArray()));
+            var copied = new PackFile("copied.txt", new MemorySource("y"u8.ToArray()));
+
+            _container.AddFiles([new NewPackFileEntry("folder", added)]);
+            _container.AddOrUpdateFile(@"folder\copied.txt", copied);
+
+            Assert.That(_container.FindFile(@"folder\added.txt"), Is.SameAs(added));
+            Assert.That(_container.FindFile(@"folder\copied.txt"), Is.SameAs(copied));
         }
 
         [Test]

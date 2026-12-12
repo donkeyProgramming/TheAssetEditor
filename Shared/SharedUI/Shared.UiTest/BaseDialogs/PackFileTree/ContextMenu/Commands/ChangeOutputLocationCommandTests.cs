@@ -1,3 +1,4 @@
+using Shared.Core.Games;
 using Test.TestingUtility.TestUtility;
 using Moq;
 using Shared.Core.PackFiles.Models;

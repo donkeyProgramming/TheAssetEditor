@@ -1,5 +1,5 @@
-﻿using Shared.Core.PackFiles.Models;
-using Shared.Core.Settings;
+﻿using Shared.Core.Games;
+using Shared.Core.PackFiles.Models;
 
 namespace Editors.Shared.Core.ImportExport
 {
@@ -23,7 +23,7 @@ namespace Editors.Shared.Core.ImportExport
         /// <summary>
         /// Runs on a background thread. Progress and cancellation are optional for importers that don't support them.
         /// </summary>
-        ImportResult Execute(PackFile importSource, string outputPath, IPackFileContainer packFileContainer, GameTypeEnum gameType, IProgress<ImportProgress>? progress, CancellationToken cancellationToken);
+        ImportResult Execute(PackFile importSource, string outputPath, IPackFileContainer packFileContainer, Game game, IProgress<ImportProgress>? progress, CancellationToken cancellationToken);
 
         public ImportSupportEnum CanImportFile(PackFile file);
     }

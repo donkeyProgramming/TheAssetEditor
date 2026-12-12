@@ -1,7 +1,6 @@
 using GameWorld.Core.Components.Input;
 using GameWorld.Core.Components.Rendering;
-using GameWorld.Core.Services;
-using Microsoft.Extensions.DependencyInjection;
+using GameWorld.Core.WpfWindow.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Shared.Core.ErrorHandling;
@@ -9,24 +8,23 @@ using Shared.Core.ToolCreation;
 
 namespace GameWorld.Core.Components.Navigation
 {
-    internal sealed class ViewportNavigationHost : BaseComponent, IScopeOwnerAware, IDisposable
+    internal sealed class ViewportNavigationHost : BaseComponent, IExternalNavigation, IDisposable
     {
-        private readonly IServiceProvider _services;
         private readonly IEditorDatabase _editors;
+        private readonly ViewportNavigationState _state;
         private readonly ILogger _logger;
         private readonly HashSet<IViewportNavigationProvider> _faultedProviders = new(ReferenceEqualityComparer.Instance);
         private readonly HashSet<Keys> _keysAwaitingRepress = [];
         private readonly HashSet<Keys> _nativeKeysBlockedThisFrame = [];
-        private Type? _ownerType;
-        private IViewportNavigationProvider[] _providers = [];
+        private readonly IViewportNavigationProvider[] _providers;
+        private readonly ArcBallCamera _camera;
+        private readonly IMouseComponent _mouse;
+        private readonly IKeyboardComponent _keyboard;
+        private readonly ViewportSelector _selector;
+        private readonly ViewportGizmo _gizmo;
+        private readonly FocusSelectableObjectService _focus;
+        private readonly CameraController _nativeController;
         private EditorId? _editorId;
-        private ArcBallCamera? _camera;
-        private IMouseComponent? _mouse;
-        private IKeyboardComponent? _keyboard;
-        private ViewportSelector? _selector;
-        private ViewportGizmo? _gizmo;
-        private FocusSelectableObjectService? _focus;
-        private CameraController? _nativeController;
         private IViewportNavigationProvider? _provider;
         private IViewportNavigation? _navigation;
         private bool _allowCapture;
@@ -38,35 +36,33 @@ namespace GameWorld.Core.Components.Navigation
         private long _inputGeneration;
         private bool _disposed;
 
-        public ViewportNavigationHost(IServiceProvider services, IEditorDatabase editors, IScopedLogger scopedLogger)
+        public ViewportNavigationHost(ViewportNavigationState state, IEditorDatabase editors, IEnumerable<IViewportNavigationProvider> providers,
+            ArcBallCamera camera, IMouseComponent mouse, IKeyboardComponent keyboard, ViewportSelector selector, ViewportGizmo gizmo,
+            FocusSelectableObjectService focus, CameraController nativeController, IScopedLogger scopedLogger)
         {
-            _services = services;
+            _state = state;
             _editors = editors;
+            _providers = providers.ToArray();
+            _camera = camera;
+            _mouse = mouse;
+            _keyboard = keyboard;
+            _selector = selector;
+            _gizmo = gizmo;
+            _focus = focus;
+            _nativeController = nativeController;
             _logger = scopedLogger.ForContext<ViewportNavigationHost>();
             UpdateOrder = (int)ComponentUpdateOrderEnum.Navigation;
         }
 
         public bool IsExternalActive => _navigation != null;
 
-        public void SetScopeOwner(Type ownerType) => _ownerType = ownerType;
-
         public override void Initialize()
         {
             if (Isinitialized)
                 return;
 
-            _editorId = _editors.GetEditorInfos().Find(info => info.ViewModel == _ownerType)?.Id;
-            _providers = _services.GetServices<IViewportNavigationProvider>().ToArray();
-            _camera = _services.GetRequiredService<ArcBallCamera>();
-            _mouse = _services.GetRequiredService<IMouseComponent>();
-            _keyboard = _services.GetRequiredService<IKeyboardComponent>();
-            _selector = _services.GetRequiredService<ViewportSelector>();
-            _gizmo = _services.GetRequiredService<ViewportGizmo>();
-            _focus = _services.GetRequiredService<FocusSelectableObjectService>();
-            _nativeController = _services.GetRequiredService<CameraController>();
-            _selector.NavigationHost = this;
-            _focus.NavigationHost = this;
-            _nativeController.NavigationHost = this;
+            _editorId = _editors.GetEditorInfos().Find(info => info.ViewModel == _state.OwnerType)?.Id;
+            _state.Host = this;
 
             base.Initialize();
             RefreshProvider(initializing: true);
@@ -74,7 +70,7 @@ namespace GameWorld.Core.Components.Navigation
 
         public override void Update(GameTime gameTime)
         {
-            if (_disposed || _camera == null)
+            if (_disposed || !Isinitialized)
                 return;
 
             RefreshProvider();
@@ -92,16 +88,16 @@ namespace GameWorld.Core.Components.Navigation
             var buttons = mouse?.AvailableNavigationButtons ?? ViewportButtons.None;
             var edges = mouse?.AvailableNavigationTransitions ?? [];
             var primaryPress = Array.FindIndex(edges, edge => edge.Button == MouseButton.Left && edge.IsPressed);
-            var axisPress = primaryPress >= 0 && _gizmo!.HitTestAxis(edges[primaryPress].LogicalPosition) != NavigationAxis.None;
+            var axisPress = primaryPress >= 0 && _gizmo.HitTestAxis(edges[primaryPress].LogicalPosition) != NavigationAxis.None;
             var primaryPressOnly = primaryPress >= 0 && !axisPress && mouse?.IsNavigationCaptured != true;
-            var pointerAvailable = metrics.IsValid && _mouse!.MouseOwner == null;
+            var pointerAvailable = metrics.IsValid && _mouse.MouseOwner == null;
             if (primaryPressOnly)
             {
                 // Let the primary press start a model gesture without also starting a wheel or middle gesture.
                 edges = edges.Where(edge => edge.Button == MouseButton.Left).ToArray();
                 buttons &= ViewportButtons.Left;
             }
-            var position = _mouse!.Position();
+            var position = _mouse.Position();
             var frame = new ViewportNavigationFrame(gameTime.ElapsedGameTime, metrics, position,
                 pointerAvailable && !switched ? mouse?.NavigationDelta ?? Vector2.Zero : Vector2.Zero,
                 pointerAvailable && !switched && !primaryPressOnly ? mouse?.NavigationWheel ?? 0 : 0,
@@ -177,11 +173,11 @@ namespace GameWorld.Core.Components.Navigation
             return accepted.ToArray();
         }
 
-        internal bool AllowsNativeKey(Keys key) => !_keysAwaitingRepress.Contains(key) && !_nativeKeysBlockedThisFrame.Contains(key);
+        public bool AllowsNativeKey(Keys key) => !_keysAwaitingRepress.Contains(key) && !_nativeKeysBlockedThisFrame.Contains(key);
 
         private void RefreshProvider(bool initializing = false)
         {
-            if (_camera == null || _disposed)
+            if (_disposed || !Isinitialized)
                 return;
 
             IViewportNavigationProvider? eligible = null;
@@ -216,8 +212,8 @@ namespace GameWorld.Core.Components.Navigation
             var visibleState = CaptureCamera();
             Detach();
             _axisPressClaimed = false;
-            _selector!.CancelTransition();
-            if (_mouse!.MouseOwner == _selector || _mouse.MouseOwner == _nativeController)
+            _selector.CancelTransition();
+            if (_mouse.MouseOwner == _selector || _mouse.MouseOwner == _nativeController)
             {
                 _mouse.MouseOwner = null;
                 _mouse.ClearStates();
@@ -230,10 +226,10 @@ namespace GameWorld.Core.Components.Navigation
                 return;
 
             var enabledProvider = eligible;
-            var context = new ViewportNavigationContext(camera, Metrics, _gizmo!.HitTestAxis,
+            var context = new ViewportNavigationContext(camera, Metrics, _gizmo.HitTestAxis,
                 (button, mode) => ReferenceEquals(_provider, enabledProvider) && _allowCapture &&
                     (!_primaryPressOnly || button == MouseButton.Left) &&
-                    (_mouse as MouseComponent)?.TryCaptureNavigation(button, mode) == true, _focus!.TryGetSelectionBounds);
+                    (_mouse as MouseComponent)?.TryCaptureNavigation(button, mode) == true, _focus.TryGetSelectionBounds);
             var operation = nameof(IViewportNavigationProvider.Create);
             try
             {
@@ -258,7 +254,7 @@ namespace GameWorld.Core.Components.Navigation
             _inputGeneration = (_mouse as MouseComponent)?.InputGeneration ?? 0;
         }
 
-        private ViewportMetrics Metrics() => _camera!.GetViewportMetrics(_mouse!.GetScreenSize());
+        private ViewportMetrics Metrics() => _camera.GetViewportMetrics(_mouse.GetScreenSize());
 
         private bool MatchesEditor(IViewportNavigationProvider provider, EditorId editor)
         {
@@ -280,7 +276,7 @@ namespace GameWorld.Core.Components.Navigation
         private bool ObserveExternalChanges()
         {
             var generation = (_mouse as MouseComponent)?.InputGeneration ?? 0;
-            if ((_cameraRevision != _camera!.Revision || _inputGeneration != generation) &&
+            if ((_cameraRevision != _camera.Revision || _inputGeneration != generation) &&
                 !TryInvoke(nameof(IViewportNavigation.CancelTransition), static strategy => strategy.CancelTransition()))
                 return false;
             _inputGeneration = generation;
@@ -310,20 +306,20 @@ namespace GameWorld.Core.Components.Navigation
                 return false;
             }
 
-            _cameraRevision = _camera!.Revision;
+            _cameraRevision = _camera.Revision;
             return true;
         }
 
-        internal bool TryRequestView(ViewPresetType view) =>
+        public bool TryRequestView(ViewPresetType view) =>
             Route(nameof(IViewportNavigation.RequestView), strategy => strategy.RequestView(view));
-        internal bool TryReset() =>
+        public bool TryReset() =>
             Route(nameof(IViewportNavigation.Reset), static strategy => strategy.Reset());
-        internal bool TryFrameBounds(BoundingBox bounds) =>
+        public bool TryFrameBounds(BoundingBox bounds) =>
             Route(nameof(IViewportNavigation.FrameBounds), strategy => strategy.FrameBounds(bounds));
 
-        internal void CancelTransition()
+        public void CancelTransition()
         {
-            _selector?.CancelTransition();
+            _selector.CancelTransition();
             TryInvoke(nameof(IViewportNavigation.CancelTransition), static strategy => strategy.CancelTransition());
         }
 
@@ -342,7 +338,7 @@ namespace GameWorld.Core.Components.Navigation
             Detach(operation == nameof(IViewportNavigation.CancelTransition));
             RestoreCamera(camera);
             _axisPressClaimed = false;
-            _selector?.CancelTransition();
+            _selector.CancelTransition();
             RebaseInput();
         }
 
@@ -389,11 +385,11 @@ namespace GameWorld.Core.Components.Navigation
         private readonly record struct CameraSnapshot(ViewportCameraState Navigation, Matrix? View, Matrix? Projection);
 
         private CameraSnapshot CaptureCamera() =>
-            new(_camera!.CaptureNavigationState(), _camera.ViewMatrixOverride, _camera.ProjectionMatrixOverride);
+            new(_camera.CaptureNavigationState(), _camera.ViewMatrixOverride, _camera.ProjectionMatrixOverride);
 
         private void RestoreCamera(CameraSnapshot state)
         {
-            var camera = _camera!;
+            var camera = _camera;
             if (camera.ViewMatrixOverride != state.View)
                 camera.ViewMatrixOverride = state.View;
             if (camera.ProjectionMatrixOverride != state.Projection)

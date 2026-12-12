@@ -1,14 +1,15 @@
 ﻿using System.Text;
-using CommonControls.BaseDialogs;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
+using Shared.Ui.BaseDialogs;
 
 namespace Editors.Reports.DeepSearch
 {
-    public class DeepSearchCommand(DeepSearchReport deepSearchReport) : IAeCommand
+    public class DeepSearchCommand(DeepSearchReport deepSearchReport, IStandardDialogs standardDialogs, LocalizationManager localizationManager) : IAeCommand
     {
         public void Execute()
         {
@@ -17,7 +18,7 @@ namespace Editors.Reports.DeepSearch
             {
                 if (string.IsNullOrWhiteSpace(window.TextValue))
                 {
-                    System.Windows.MessageBox.Show("Invalid input");
+                    standardDialogs.ShowDialogBox(localizationManager.Get("DeepSearch.NoText"), localizationManager.Get("Dialog.ErrorTitle"));
                     return;
                 }
                 deepSearchReport.DeepSearch(window.TextValue, false);
@@ -40,7 +41,7 @@ namespace Editors.Reports.DeepSearch
         public List<string> DeepSearch(string searchStr, bool caseSensetive)
         {
             _logger.Here().Information($"Searching for : '{searchStr}'");
-            var packFiles = _packFileService.GetAllPackfileContainers();
+            var packFiles = _packFileService.GetActiveGamePackFileContainers();
 
             var filesWithResult = new List<KeyValuePair<string, string>>();
             var files = packFiles.SelectMany(x => x.GetAllFiles().Select(x => (x.Value.DataSource as PackedFileSource).Parent.FilePath)).Distinct().ToList();

@@ -1,5 +1,4 @@
 ﻿using System;
-using Editors.Audio.Shared.Wwise;
 
 namespace Editors.Audio.Shared.AudioProject.Models
 {

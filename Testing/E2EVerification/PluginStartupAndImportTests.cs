@@ -1,7 +1,7 @@
 using Editors.Audio.Shared.Storage;
 using Editors.Ipc;
+using Editors.KitbasherEditor.Core;
 using Editors.KitbasherEditor;
-using Editors.KitbasherEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Events;
 using Shared.Core.PackFiles.Models;
@@ -19,7 +19,7 @@ namespace E2EVerification
         [Test]
         public void The_ipc_server_and_audio_cache_build_are_registered_startup_tasks()
         {
-            using var runner = new AssetEditorTestRunner();
+            using var runner = new AppTestRunner();
 
             var tasks = runner.ServiceProvider.GetServices<StartupTaskRegistration>().Select(x => x.TaskType);
 
@@ -37,7 +37,7 @@ namespace E2EVerification
         [TestCase("arb_base_elephant.variantmeshdefinition")]
         public void Ipc_opens_meshes_it_must_not_ask_about_in_kitbash(string fileName)
         {
-            using var runner = new AssetEditorTestRunner();
+            using var runner = new AppTestRunner();
             var executor = new ExternalFileOpenExecutor(
                 runner.ServiceProvider.GetRequiredService<IUiCommandFactory>(),
                 runner.ServiceProvider.GetRequiredService<IEditorManager>(),

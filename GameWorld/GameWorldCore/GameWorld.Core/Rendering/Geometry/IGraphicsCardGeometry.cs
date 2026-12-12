@@ -1,6 +1,4 @@
-﻿using GameWorld.Core.Utility;
-using GameWorld.Core.Services;
-using Microsoft.Xna.Framework.Graphics;
+﻿using Microsoft.Xna.Framework.Graphics;
 
 namespace GameWorld.Core.Rendering.Geometry
 {

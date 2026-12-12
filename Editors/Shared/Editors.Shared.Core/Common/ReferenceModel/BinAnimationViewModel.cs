@@ -1,5 +1,4 @@
 ﻿using System.IO;
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using GameWorld.Core.Animation;
 using GameWorld.Core.Services;
@@ -8,6 +7,7 @@ using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.GameFormats.AnimationPack;
 using Shared.Ui.Common;
 
@@ -20,6 +20,8 @@ namespace Editors.Shared.Core.Common.ReferenceModel
         private readonly IPackFileService _pfs;
         private readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
         private readonly IUiCommandFactory _uiCommandFactory;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
 
         [ObservableProperty] FilterCollection<IAnimationBinGenericFormat> _fragmentList;
         [ObservableProperty] FilterCollection<AnimationBinEntryGenericFormat> _fragmentSlotList;
@@ -31,19 +33,23 @@ namespace Editors.Shared.Core.Common.ReferenceModel
         // Selections AE makes itself (skeleton change, reload) don't ask the scene object first
         bool _isReselecting;
 
-        public BinAnimationViewModel(SceneObjectEditor sceneObjectEditor, IPackFileService pfs, ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, SceneObject sceneObject, IUiCommandFactory uiCommandFactory)
+        public BinAnimationViewModel(SceneObjectEditor sceneObjectEditor, IPackFileService pfs, ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, SceneObject sceneObject, IUiCommandFactory uiCommandFactory, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             _sceneObjectEditor = sceneObjectEditor;
             _pfs = pfs;
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
             _sceneObject = sceneObject;
             _uiCommandFactory = uiCommandFactory;
 
-            FragmentList = new FilterCollection<IAnimationBinGenericFormat>(null, (value) => OnFragmentSelected(value, FragmentSlotList, _sceneObject.SkeletonName.Value))
+            FragmentList = new FilterCollection<IAnimationBinGenericFormat>(null, (value) => OnFragmentSelected(value, FragmentSlotList, _sceneObject.SkeletonName.Value), CanSelectFragment)
             {
-                SearchFilter = (value, rx) => { return rx.Match(value.FullPath).Success; }
+                // Each box's text is the filter: typing to search shouldn't unload the animation
+                SearchFilter = (value, rx) => { return rx.Match(value.FullPath).Success; },
+                KeepSelectionWhileFiltering = true,
+                ItemText = x => x.FullPath,
             };
-            // The slot box's text is the filter: typing to search shouldn't unload the animation
             FragmentSlotList = new FilterCollection<AnimationBinEntryGenericFormat>(null, OnAnimationSlotSelected, CanSelectSlot)
             {
                 SearchFilter = (value, rx) => { return rx.Match(value.SlotName).Success; },
@@ -62,9 +68,17 @@ namespace Editors.Shared.Core.Common.ReferenceModel
         }
 
 
-        // Re-setting the same slot (UpdatePossibleValues does) isn't a new pick
-        bool CanSelectSlot(AnimationBinEntryGenericFormat value) =>
-            _isReselecting || _isSettingAnimationFile || ReferenceEquals(value, FragmentSlotList.SelectedItem) || _sceneObject.CanReplaceAnimation();
+        // Re-setting the same item (UpdatePossibleValues does) isn't a new pick
+        bool CanSelectFragment(IAnimationBinGenericFormat value) =>
+            _isReselecting || ReferenceEquals(value, FragmentList.SelectedItem) || _sceneObject.CanReplaceAnimation();
+
+        bool CanSelectSlot(AnimationBinEntryGenericFormat value)
+        {
+            if (_isReselecting || _isSettingAnimationFile || ReferenceEquals(value, FragmentSlotList.SelectedItem))
+                return true;
+            var (meta, persistMeta, _) = FindMetaFiles(value);
+            return _sceneObject.CanReplaceAnimation(meta, persistMeta);
+        }
 
         private void OnSkeletonChange(GameSkeleton newValue)
         {
@@ -92,13 +106,13 @@ namespace Editors.Shared.Core.Common.ReferenceModel
             if (_sceneObject.Skeleton == null)
                 return;
 
-            FragmentList.UpdatePossibleValues(LoadFragmentsForSkeleton(Path.GetFileNameWithoutExtension(_sceneObject.SkeletonName.Value)));
-            if (selectedBin == null)
-                return;
-
             _isReselecting = true;
             try
             {
+                FragmentList.UpdatePossibleValues(LoadFragmentsForSkeleton(Path.GetFileNameWithoutExtension(_sceneObject.SkeletonName.Value)));
+                if (selectedBin == null)
+                    return;
+
                 FragmentList.SelectedItem = FragmentList.PossibleValues.FirstOrDefault(x => x.FullPath == selectedBin);
                 if (FragmentList.SelectedItem != null && slot != null)
                     FragmentSlotList.SelectedItem = FragmentSlotList.PossibleValues.FirstOrDefault(x => x.SlotName == slot.SlotName && x.AnimationFile == slot.AnimationFile);
@@ -121,7 +135,7 @@ namespace Editors.Shared.Core.Common.ReferenceModel
                         continue;
                 }
 
-                var animPackFile = AnimationPackSerializer.Load(animPack, _pfs);
+                var animPackFile = AnimationPackSerializer.Load(animPack.DataSource.ReadDataAsChunk(), _pfs.GetFullPath(animPack));
                 var fragments = animPackFile.GetGenericAnimationSets(skeletonName);
                 foreach (var fragment in fragments)
                     outputFragments.Add(fragment);
@@ -141,17 +155,21 @@ namespace Editors.Shared.Core.Common.ReferenceModel
             var existingSkeletonName = Path.GetFileNameWithoutExtension(skeletonName);
             if (newSkeletonName != existingSkeletonName)
             {
-                MessageBox.Show("This fragment does not fit the current skeleton");
+                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("AnimationSets.WrongSkeleton"), value.Name, newSkeletonName, existingSkeletonName), _localizationManager.Get("Dialog.ErrorTitle"));
                 return;
             }
 
+            // The slot box drops its slot when its list changes, which picking the bin already asked about
+            var wasReselecting = _isReselecting;
+            _isReselecting = true;
             animationSlotsCollection.UpdatePossibleValues(value.Entries);
+            _isReselecting = wasReselecting;
         }
 
         // An animation picked from the packs, not a slot: clears the slot and its meta, keeps the fragment's persistent meta
         public void SetAnimationFile(PackFile file)
         {
-            if (_sceneObject.CanReplaceAnimation() == false)
+            if (_sceneObject.CanReplaceAnimation(null, _sceneObject.PersistMetaData) == false)
                 return;
 
             _isSettingAnimationFile = true;
@@ -166,16 +184,32 @@ namespace Editors.Shared.Core.Common.ReferenceModel
             AnimationFileName = "[" + _pfs.GetPackFileContainer(file)?.Name + "] " + fullPath;
         }
 
+        // A META picked from the packs, or none, in place of the one the slot names. The animation and slot stay.
+        public void SetMetaFile(PackFile? file)
+        {
+            if (_sceneObject.CanReplaceAnimation(file, _sceneObject.PersistMetaData) == false)
+                return;
+
+            _sceneObjectEditor.SetMetaFile(_sceneObject, file, _sceneObject.PersistMetaData);
+            MetaDataName = file == null ? null : _pfs.GetFullPath(file);
+        }
+
+        // A persistent META picked from the packs, or none, in place of the bin's
+        public void SetPersistMetaFile(PackFile? file)
+        {
+            if (_sceneObject.CanReplaceAnimation(_sceneObject.MetaData, file) == false)
+                return;
+
+            _sceneObjectEditor.SetMetaFile(_sceneObject, _sceneObject.MetaData, file);
+            MetaDataPersistName = file == null ? null : _pfs.GetFullPath(file);
+        }
+
         void OnAnimationSlotSelected(AnimationBinEntryGenericFormat value)
         {
             if (_isSettingAnimationFile)
                 return;
 
             AnimationReference? animationReference = null;
-            PackFile? meta = null;
-            PackFile? persistMeta = null;
-            string? persistFullpath = null;
-
             if (string.IsNullOrWhiteSpace(value?.AnimationFile) == false)
             {
                 // Some vanilla bin entries name animations that don't exist; they load as none
@@ -184,8 +218,28 @@ namespace Editors.Shared.Core.Common.ReferenceModel
                     animationReference = _skeletonAnimationLookUpHelper.FindAnimationRefFromPackFile(file);
             }
 
-            if (string.IsNullOrWhiteSpace(value?.MetaFile) == false)
-                meta = _pfs.FindFile(value.MetaFile);
+            var (meta, persistMeta, persistFullpath) = FindMetaFiles(value);
+
+            _sceneObjectEditor.SetAnimation(_sceneObject, animationReference?.AnimationFile);
+            _sceneObjectEditor.SetMetaFile(_sceneObject, meta, persistMeta);
+
+            MetaDataName = value?.MetaFile;
+            MetaDataPersistName = persistFullpath;
+            if (animationReference != null)
+                AnimationFileName = "[" + animationReference?.Container.Name + "] " + animationReference?.AnimationFile;
+            else
+                AnimationFileName = null;
+        }
+
+        // The META a slot names and the persistent one of its bin, with the path the bin gives for the latter
+        (PackFile? Meta, PackFile? PersistMeta, string? PersistPath) FindMetaFiles(AnimationBinEntryGenericFormat? slot)
+        {
+            PackFile? meta = null;
+            PackFile? persistMeta = null;
+            string? persistFullpath = null;
+
+            if (string.IsNullOrWhiteSpace(slot?.MetaFile) == false)
+                meta = _pfs.FindFile(slot.MetaFile);
 
             var persist = FragmentSlotList.PossibleValues.FirstOrDefault(x => x.SlotName == "PERSISTENT_METADATA_ALIVE");
             if (persist != null && string.IsNullOrWhiteSpace(persist.MetaFile) == false)
@@ -204,15 +258,7 @@ namespace Editors.Shared.Core.Common.ReferenceModel
                 }
             }
 
-            _sceneObjectEditor.SetAnimation(_sceneObject, animationReference?.AnimationFile);
-            _sceneObjectEditor.SetMetaFile(_sceneObject, meta, persistMeta);
-
-            MetaDataName = value?.MetaFile;
-            MetaDataPersistName = persistFullpath;
-            if (animationReference != null)
-                AnimationFileName = "[" + animationReference?.Container.Name + "] " + animationReference?.AnimationFile;
-            else
-                AnimationFileName = null;
+            return (meta, persistMeta, persistFullpath);
         }
     }
 }

@@ -1,9 +1,8 @@
 ﻿using System.Windows;
-using Editors.KitbasherEditor.ChildEditors.ReRiggingTool;
 using Shared.Ui.Common;
 using WindowHandling;
 
-namespace Editors.KitbasherEditor.ChildEditors.MeshFitter
+namespace Editors.KitbasherEditor.ChildEditors.ReRiggingTool
 {
     /// <summary>
     /// Interaction logic for ReRiggingWindow.xaml

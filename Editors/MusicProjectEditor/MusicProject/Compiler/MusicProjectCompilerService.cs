@@ -9,7 +9,7 @@ using Shared.Core.Misc;
 using Shared.GameFormats.Wwise.Wem.V132;
 using Editors.MusicProjectEditor.MusicProject.Models;
 using Editors.MusicProjectEditor.Wwise.Generators;
-using Editors.Audio.Shared.AudioProject.Compiler;
+using Editors.Audio.Shared.AudioProject;
 
 namespace Editors.MusicProjectEditor.MusicProject.Compiler
 {

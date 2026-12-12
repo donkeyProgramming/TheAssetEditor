@@ -14,5 +14,12 @@ namespace Shared.Core.PackFiles.Utility
 
             return directoryPath.Replace('/', '\\').Trim().Trim('\\');
         }
+
+        /// <summary>The path a file of that type is saved to: unchanged if it already ends with the extension, which
+        /// can have more than one part (".anm.meta"), and otherwise with its own extension replaced.</summary>
+        public static string WithExtension(string path, string extension)
+        {
+            return path.EndsWith(extension, StringComparison.OrdinalIgnoreCase) ? path : Path.ChangeExtension(path, extension);
+        }
     }
 }

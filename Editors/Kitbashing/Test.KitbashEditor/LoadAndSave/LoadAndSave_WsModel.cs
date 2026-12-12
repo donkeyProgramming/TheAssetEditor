@@ -1,9 +1,9 @@
 ﻿using System.Text;
 using System.Text.RegularExpressions;
 using Editors.KitbasherEditor.ChildEditors.SaveDialog;
-using Editors.KitbasherEditor.ViewModels;
+using Editors.KitbasherEditor.Core;
 using GameWorld.Core.Rendering.Materials.Capabilities;
-using GameWorld.Core.Services.SceneSaving;
+using Editors.KitbasherEditor.Services.SceneSaving;
 using Shared.Core.Commands;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;

@@ -4,17 +4,16 @@ using CommunityToolkit.Mvvm.Input;
 using Editors.Audio.AudioEditor.Core;
 using Editors.Audio.Shared.AudioProject;
 using Shared.Core.PackFiles;
-using Shared.Core.Services;
 
 namespace Editors.Audio.AudioProjectMerger
 {
     public partial class AudioProjectMergerViewModel(
-        IStandardDialogs standardDialogs,
+        IPackFileDialogs packFileDialogs,
         IPackFileService packFileService,
         IAudioProjectFileService audioProjectFileService,
         IAudioEditorFileService audioEditorFileService) : ObservableObject
     {
-        private readonly IStandardDialogs _standardDialogs = standardDialogs;
+        private readonly IPackFileDialogs _packFileDialogs = packFileDialogs;
         private readonly IPackFileService _packFileService = packFileService;
         private readonly IAudioProjectFileService _audioProjectFileService = audioProjectFileService;
         private readonly IAudioEditorFileService _audioEditorFileService = audioEditorFileService;
@@ -34,6 +33,11 @@ namespace Editors.Audio.AudioProjectMerger
 
         [RelayCommand] public void MergeAudioProjects()
         {
+            var mergedAudioProjectFileName = $"{MergedAudioProjectName}.aproj";
+            var mergedAudioProjectFilePath = $"{OutputDirectoryPath}\\{mergedAudioProjectFileName}";
+            if (!_audioEditorFileService.MayCreateAt(mergedAudioProjectFilePath))
+                return;
+
             var baseAudioProjectFileName = Path.GetFileNameWithoutExtension(BaseAudioProjectPath);
             var baseAudioProjectPackFile = _packFileService.FindFile(BaseAudioProjectPath);
             var baseAudioProject = _audioProjectFileService.DeserialiseAudioProject(baseAudioProjectPackFile);
@@ -44,8 +48,6 @@ namespace Editors.Audio.AudioProjectMerger
 
             AudioProjectFileMerger.Merge(baseAudioProject, mergingAudioProject, baseAudioProjectFileName, mergingAudioProjectFileName);
 
-            var mergedAudioProjectFileName = $"{MergedAudioProjectName}.aproj";
-            var mergedAudioProjectFilePath = $"{OutputDirectoryPath}\\{mergedAudioProjectFileName}";
             _audioEditorFileService.Save(baseAudioProject, mergedAudioProjectFileName, mergedAudioProjectFilePath);
 
             CloseWindowAction();
@@ -85,7 +87,7 @@ namespace Editors.Audio.AudioProjectMerger
 
         [RelayCommand] public void SetOutputDirectoryPath()
         {
-            var result = _standardDialogs.DisplayBrowseFolderDialog();
+            var result = _packFileDialogs.DisplayBrowseFolderDialog();
             if (result.Result)
             {
                 var filePath = result.Folder;
@@ -95,14 +97,14 @@ namespace Editors.Audio.AudioProjectMerger
 
         [RelayCommand] public void SetBaseAudioProjectPath()
         {
-            var result = _standardDialogs.DisplayBrowseDialog([".aproj"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".aproj"]);
             if (result.Result)
                 BaseAudioProjectPath = _packFileService.GetFullPath(result.File);
         }
 
         [RelayCommand] public void SetMergingAudioProjectPath()
         {
-            var result = _standardDialogs.DisplayBrowseDialog([".aproj"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".aproj"]);
             if (result.Result)
                 MergingAudioProjectPath = _packFileService.GetFullPath(result.File);
         }

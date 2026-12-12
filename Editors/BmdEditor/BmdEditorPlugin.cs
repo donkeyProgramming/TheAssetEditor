@@ -1,4 +1,5 @@
 ﻿using Editors.BmdEditor.ContextMenu;
+using Editors.BmdEditor.Elements;
 using Editors.BmdEditor.ViewModels;
 using Editors.BmdEditor.Views;
 using Editors.BmdEditor.Services;
@@ -31,7 +32,6 @@ namespace Editors.BmdEditor
             serviceCollection.AddTransient<BmdEditorView>();
 
             serviceCollection.AddScoped<BmdEditorViewModel>();
-            serviceCollection.AddScoped<IEditorInterface, BmdEditorViewModel>();
 
             serviceCollection.AddScoped<BmdSceneCreator>();
             serviceCollection.AddScoped<BmdPropMeshCache>();

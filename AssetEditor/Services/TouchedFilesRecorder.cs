@@ -1,8 +1,8 @@
 ﻿using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.Settings;
 
 namespace AssetEditor.Services
 {
@@ -12,14 +12,12 @@ namespace AssetEditor.Services
         readonly List<(string FilePath, IPackFileContainer Container)> _files = new();
         readonly IPackFileService _pfs;
         private readonly IGlobalEventHub _eventHub;
-        private readonly ApplicationSettingsService _applicationSettingsService;
         bool _isStarted = false;
 
-        public TouchedFilesRecorder(IPackFileService pfs, IGlobalEventHub eventHub, ApplicationSettingsService applicationSettingsService)
+        public TouchedFilesRecorder(IPackFileService pfs, IGlobalEventHub eventHub)
         {
             _pfs = pfs;
             _eventHub = eventHub;
-            _applicationSettingsService = applicationSettingsService;
         }
 
         public void Start()
@@ -45,13 +43,12 @@ namespace AssetEditor.Services
 
         public void ExtractFilesToPack(string path)
         {
-            var newPack = _pfs.CreateNewPackFileContainer("AutoExtracted", PackFileVersion.PFH5, PackFileCAType.MOD);
+            var newPack = _pfs.CreateNewPackFileContainer("AutoExtracted", PackFileCAType.MOD);
 
             foreach (var item in _files)
                 _pfs.CopyFileFromOtherPackFile(item.Container, item.FilePath, newPack);
 
-            var gameInformation = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.CurrentGame);
-            _pfs.SavePackContainer(newPack, path, false, gameInformation);
+            _pfs.SavePackContainer(newPack, path, false);
         }
 
         public void Stop()

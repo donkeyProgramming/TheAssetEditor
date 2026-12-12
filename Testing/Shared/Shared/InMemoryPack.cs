@@ -1,6 +1,6 @@
-using Shared.Core.PackFiles;
+﻿using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Models.Containers;
+using Shared.TestUtility;
 
 namespace Test.TestingUtility.Shared
 {
@@ -13,7 +13,7 @@ namespace Test.TestingUtility.Shared
         /// </summary>
         public static IPackFileContainer AddAsIfOpenedFrom(IPackFileService packFileService, string name, string systemFilePath)
         {
-            var container = PackFileContainer.CreatePackFile(name, systemFilePath);
+            var container = PackFileServiceTestHelper.CreatePackFile(name, systemFilePath);
             Assert.That(packFileService.AddContainer(container), Is.Not.Null, $"{name} was refused");
             return container;
         }

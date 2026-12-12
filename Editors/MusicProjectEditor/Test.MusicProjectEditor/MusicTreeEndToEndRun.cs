@@ -1,18 +1,17 @@
 using Editors.Audio.Shared.AudioProject;
-using Editors.Audio.Shared.AudioProject.Compiler;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
-using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
-using Shared.GameFormats.Wwise;
-using Shared.GameFormats.Wwise.Hirc.V136;
 using Editors.MusicProjectEditor.GameInformation;
 using Editors.MusicProjectEditor.MusicProject;
 using Editors.MusicProjectEditor.MusicProject.Compiler;
 using Editors.MusicProjectEditor.MusicProject.Models;
+using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Games;
+using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Utility;
+using Shared.GameFormats.Wwise;
+using Shared.GameFormats.Wwise.Hirc.V136;
 
 namespace Test.MusicProjectEditor
 {
@@ -44,7 +43,7 @@ namespace Test.MusicProjectEditor
             var packFileService = provider.GetRequiredService<IPackFileService>();
             foreach (var packName in new[] { "audio_base_bnk.pack", "audio_base.pack" })
                 VanillaBankReader.OpenPack(provider, VanillaBankReader.DataPack(packName));
-            packFileService.CreateNewPackFileContainer("araby_tree", PackFileVersion.PFH5, PackFileCAType.MOD, setEditablePack: true);
+            packFileService.CreateNewPackFileContainer("araby_tree", PackFileCAType.MOD, setEditablePack: true);
 
             var everywhereWav = ImportWav(packFileService, "araby_everywhere.wav");
             var specialWav = ImportWav(packFileService, "araby_special.wav");
@@ -114,7 +113,7 @@ namespace Test.MusicProjectEditor
             var packFileService = provider.GetRequiredService<IPackFileService>();
             foreach (var packName in new[] { "audio_base_bnk.pack", "audio_base.pack" })
                 VanillaBankReader.OpenPack(provider, VanillaBankReader.DataPack(packName));
-            packFileService.CreateNewPackFileContainer("araby_campaign_tree", PackFileVersion.PFH5, PackFileCAType.MOD, setEditablePack: true);
+            packFileService.CreateNewPackFileContainer("araby_campaign_tree", PackFileCAType.MOD, setEditablePack: true);
 
             var everywhereWav = ImportWav(packFileService, "araby_everywhere.wav");
             var specialWav = ImportWav(packFileService, "araby_special.wav");

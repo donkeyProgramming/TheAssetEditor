@@ -1,11 +1,12 @@
 using Shared.Core.ErrorHandling;
+using Shared.Core.Services;
 using Shared.Core.PackFiles.Utility;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 using System.Linq;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class ToggleIgnoredForSerializationCommand(IScopedLogger scopedLogger) : IContextMenuCommand
+    public class ToggleIgnoredForSerializationCommand(LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<ToggleIgnoredForSerializationCommand>();
         private TreeNode _node = null!;
@@ -13,13 +14,13 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
         public string GetDisplayName(TreeNode node)
         {
             var isIgnored = IsIgnored(node);
-            return isIgnored ? "Remove from Ignored Files" : "Add to Ignored Files";
+            return localization.Get(isIgnored ? "PackFileTree.ContextMenu.RemoveFromIgnored" : "PackFileTree.ContextMenu.AddToIgnored");
         }
 
         public bool ShouldAdd(TreeNode node)
         {
             var container = TreeNodeHelper.GetPackFileContainer(node);
-            return node.NodeType == NodeType.File && container?.ContainerType == Shared.Core.PackFiles.Models.PackFileContainerType.SystemFolder;
+            return node.NodeType == NodeType.File && container?.ContainerType == Shared.Core.Games.PackFileContainerType.SystemFolder;
         }
 
         public bool IsEnabled(TreeNode node) => true;

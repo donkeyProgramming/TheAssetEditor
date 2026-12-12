@@ -1,12 +1,7 @@
-﻿namespace Shared.Core.PackFiles.Models
-{
-    public enum PackFileContainerType
-    {
-        Database,
-        Normal,
-        SystemFolder
-    }
+﻿using Shared.Core.Games;
 
+namespace Shared.Core.PackFiles.Models
+{
     public interface IPackFileContainer
     {
         string Name { get; }
@@ -21,8 +16,9 @@
         int GetFileCount();
         PackFile? FindFile(string path);
         bool ContainsFile(string path);
+        // Null when this pack doesn't hold the file. Another file with the same name is not a match.
         string? GetFullPath(PackFile file);
-  
+
         Dictionary<string, PackFile> GetAllFiles();
         SortedDictionary<string, List<string>> GetAllFilesByFolder();
 

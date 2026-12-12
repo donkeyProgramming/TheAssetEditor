@@ -1,4 +1,6 @@
-﻿using Shared.Core.ErrorHandling;
+﻿using System.Windows;
+using Shared.Core.ErrorHandling;
+using Shared.Core.Services;
 
 namespace Shared.Core.Events
 {
@@ -18,23 +20,24 @@ namespace Shared.Core.Events
         private readonly Stack<IAeUndoCommandCommand> _commands = new Stack<IAeUndoCommandCommand>();
         private readonly Stack<IRedoableCommand> _redo = new();
         private readonly IEventHub _eventHub;
+        private readonly IStandardDialogs _standardDialogs;
         private bool _replaying;
 
-        public CommandManager(IEventHub eventHub, IScopedLogger scopedLogger)
+        public CommandManager(IEventHub eventHub, IScopedLogger scopedLogger, IStandardDialogs standardDialogs)
         {
+            _standardDialogs = standardDialogs;
             _logger = scopedLogger.ForContext<CommandManager>();
             _eventHub = eventHub;
         }
 
+        /// <summary>Runs the command and, unless told otherwise, keeps it for Undo. One that fails is shown to the user and
+        /// not kept.</summary>
         public void ExecuteCommand(IAeUndoCommandCommand command, bool isUndoable = true)
         {
             if (command == null)
                 throw new ArgumentNullException("Command is null");
             if (_replaying)
                 throw new InvalidOperationException("Cannot execute a new command while replaying history.");
-            _redo.Clear();
-            if (isUndoable)
-                _commands.Push(command);
 
             _logger.Here().Information($"Executing {command.GetType().Name}");
             try
@@ -44,10 +47,14 @@ namespace Shared.Core.Events
             catch (Exception e)
             {
                 _logger.Here().Error($"Failed to execute command : {e}");
+                ShowError(e);
+                return;
             }
 
+            _redo.Clear();
             if (isUndoable)
             {
+                _commands.Push(command);
                 _eventHub.Publish(new CommandStackChangedEvent(command.HintText, command.IsMutation));
             }
         }
@@ -84,20 +91,40 @@ namespace Shared.Core.Events
 
         public bool TryUndo()
         {
-            if (_replaying || !_commands.TryPeek(out var command) || !TryReplay(command, "Undo", command.Undo))
+            if (_replaying || !_commands.TryPeek(out var command))
                 return false;
 
-            _commands.Pop();
+            var succeeded = true;
             if (command is IRedoableCommand redoable)
+            {
+                if (!TryReplay(redoable, "Undo", redoable.Undo))
+                    return false;
+                _commands.Pop();
                 _redo.Push(redoable);
+            }
             else
+            {
+                // Legacy commands consume their entry even on failure. Redo cannot cross that boundary.
+                _commands.Pop();
                 _redo.Clear();
+                _logger.Here().Information($"Undoing {command.GetType().Name}");
+                try
+                {
+                    command.Undo();
+                }
+                catch (Exception e)
+                {
+                    _logger.Here().Error($"Failed to undo command : {e}");
+                    ShowError(e);
+                    succeeded = false;
+                }
+            }
 
             _eventHub.Publish(new CommandStackUndoEvent(GetUndoHint()));
-            return true;
+            return succeeded;
         }
 
-        private bool TryReplay(IAeUndoCommandCommand command, string operation, Action replay)
+        private bool TryReplay(IRedoableCommand command, string operation, Action replay)
         {
             _logger.Here().Information("{Operation} {Command}", operation, command.GetType().Name);
             _replaying = true;
@@ -109,6 +136,7 @@ namespace Shared.Core.Events
             catch (Exception e)
             {
                 _logger.Here().Error(e, "{Operation} failed for {Command}", operation, command.HintText);
+                ShowError(e);
                 _eventHub.Publish(new CommandReplayFailedEvent(operation, command.HintText, e.Message));
                 return false;
             }
@@ -116,6 +144,16 @@ namespace Shared.Core.Events
             {
                 _replaying = false;
             }
+        }
+
+        // Viewport input runs commands while a frame is drawn, and a dialog there would let WPF start drawing another one.
+        // Posted to the UI thread's dispatcher: a command run on another thread has one that never runs.
+        private void ShowError(Exception e)
+        {
+            if (Application.Current?.Dispatcher is { } dispatcher)
+                dispatcher.BeginInvoke(() => _standardDialogs.ShowExceptionWindow(e));
+            else
+                _standardDialogs.ShowExceptionWindow(e);
         }
 
         public string GetUndoHint()

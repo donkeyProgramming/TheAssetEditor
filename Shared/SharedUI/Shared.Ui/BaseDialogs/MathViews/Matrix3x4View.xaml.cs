@@ -2,9 +2,8 @@
 using System.Windows;
 using System.Windows.Controls;
 using Shared.Core.Misc;
-using Shared.Ui.BaseDialogs.MathViews;
 
-namespace CommonControls.MathViews
+namespace Shared.Ui.BaseDialogs.MathViews
 {
     /// <summary>
     /// Interaction logic for Matrix3x4View.xaml

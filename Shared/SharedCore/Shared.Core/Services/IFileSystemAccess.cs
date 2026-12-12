@@ -12,7 +12,10 @@ namespace Shared.Core.Services
         bool FileExists(string path);
 
         void FileDelete(string path);
+        // Throws when there is already a file there
         void FileMove(string sourceFileName, string destFileName);
+        // Replaces a file already there. Fails without touching it if the move can't be made.
+        void FileMoveReplacing(string sourceFileName, string destFileName);
 
         bool DirectoryExists(string path);
         void DirectoryCreateDirectory(string path);

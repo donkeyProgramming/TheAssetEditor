@@ -1,5 +1,5 @@
 using Microsoft.Xna.Framework;
-using Half = SharpDX.Half;
+using Shared.ByteParsing;
 
 namespace Shared.GameFormats.RigidModel.Vertex.Formats
 {
@@ -41,8 +41,8 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
         protected abstract void Read(BinaryReader reader, CommonVertex vertex);
         protected abstract void Write(BinaryWriter writer, CommonVertex vertex, RmvVersionEnum version);
 
-        protected static float ReadHalf(BinaryReader reader) => new Half { RawValue = reader.ReadUInt16() };
-        protected static void WriteHalf(BinaryWriter writer, float value) => writer.Write(new Half(value).RawValue);
+        protected static float ReadHalf(BinaryReader reader) => (float)reader.ReadHalf();
+        protected static void WriteHalf(BinaryWriter writer, float value) => writer.Write(HalfConversion.FromFloat(value));
         protected static float[] ReadHalfs(BinaryReader reader, int count) => Enumerable.Range(0, count).Select(_ => ReadHalf(reader)).ToArray();
 
         // A half4 position whose W is the precision scale every other half position uses
@@ -56,10 +56,10 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
         protected static void WriteScaledPosition(BinaryWriter writer, Vector4 position, RmvVersionEnum version)
         {
             var half = VertexLoadHelper.CreatePositionForVersion(position, version, isSkinned: false);
-            writer.Write(half.X.RawValue);
-            writer.Write(half.Y.RawValue);
-            writer.Write(half.Z.RawValue);
-            writer.Write(half.W.RawValue);
+            writer.Write(half.X);
+            writer.Write(half.Y);
+            writer.Write(half.Z);
+            writer.Write(half.W);
         }
 
         // A direction in a half4 whose fourth component is zero in every vanilla vertex

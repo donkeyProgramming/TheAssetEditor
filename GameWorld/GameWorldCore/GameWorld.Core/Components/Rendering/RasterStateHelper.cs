@@ -1,9 +1,16 @@
 ﻿using System.Collections.Generic;
-using GameWorld.Core.Services;
+using GameWorld.Core.Rendering;
 using Microsoft.Xna.Framework.Graphics;
 
 namespace GameWorld.Core.Components.Rendering
 {
+    enum RasterizerStateEnum
+    {
+        Normal,
+        Wireframe,
+        SelectedFaces,
+    }
+
     internal static class RasterStateHelper
     {
         static public void Rebuild(Dictionary<RasterizerStateEnum, RasterizerState> renderState, bool cullingEnabled, bool bigSceneDepthBias, IGraphicsResourceCreator graphicsResourceCreator)

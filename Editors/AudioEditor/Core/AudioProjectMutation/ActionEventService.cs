@@ -2,8 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Editors.Audio.AudioEditor.Presentation.Shared.Table;
-using Editors.Audio.Shared.AudioProject.Compiler;
+using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Factories;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
@@ -85,7 +84,7 @@ namespace Editors.Audio.AudioEditor.Core.AudioProjectMutation
             var soundBankName = $"{gameSoundBankName}_{audioProjectNameWithoutExtension}";
             var soundBank = _audioEditorStateService.AudioProject.GetSoundBank(soundBankName);
 
-            var actionEventSuffix = TableHelpers.RemoveActionEventPrefix(actionEventName);
+            var actionEventSuffix = ActionEventNames.RemovePrefix(actionEventName);
             var playActionEvent = soundBank.GetActionEvent($"Play_{actionEventSuffix}");
 
             if (actionEventName.StartsWith("Pause_"))
@@ -117,9 +116,9 @@ namespace Editors.Audio.AudioEditor.Core.AudioProjectMutation
 
             // We let the Play Action Event remove the target objects rather than Pause / Resume / Stop Action Events as otherwise they'd
             // be removing objects that the Play Action Event removal process has already removed.
-            if (TableHelpers.IsPauseResumeStopActionEvent(actionEventName))
+            if (ActionEventNames.IsPauseResumeStop(actionEventName))
             {
-                var actionEventSuffix = TableHelpers.RemoveActionEventPrefix(actionEventName);
+                var actionEventSuffix = ActionEventNames.RemovePrefix(actionEventName);
                 var playActionEventName = $"Play_{actionEventSuffix}";
                 var playActionEvent = soundBank.GetActionEvent(playActionEventName);
 

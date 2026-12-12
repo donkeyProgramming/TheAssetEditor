@@ -1,6 +1,6 @@
 ﻿using System.Windows.Controls;
 
-namespace CommonControls.Editors.BoneMapping.View
+namespace Editors.Shared.Core.Editors.BoneMapping.View
 {
     /// <summary>
     /// Interaction logic for BoneMappingView.xaml

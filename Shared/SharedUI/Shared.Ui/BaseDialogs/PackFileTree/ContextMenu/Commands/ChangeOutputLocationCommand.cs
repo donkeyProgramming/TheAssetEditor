@@ -1,5 +1,6 @@
 using System.IO;
 using Shared.Core.ErrorHandling;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
@@ -8,18 +9,14 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
     public class ChangeOutputLocationCommand(
         IStandardDialogs standardDialogs,
-        LocalizationManager localizationManager,
+        LocalizationManager localization,
         IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private const string DisplayNameKey = "PackFileTree.ContextMenu.ChangeOutputLocation";
         private readonly ILogger _logger = scopedLogger.ForContext<ChangeOutputLocationCommand>();
         private TreeNode _node = null!;
 
-        public string GetDisplayName(TreeNode node)
-        {
-            var localizedText = localizationManager.Get(DisplayNameKey);
-            return localizedText == DisplayNameKey ? "Change output location" : localizedText;
-        }
+        public string GetDisplayName(TreeNode node) => localization.Get(DisplayNameKey);
 
         public bool ShouldAdd(TreeNode node)
         {
@@ -36,13 +33,9 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 
         public void Execute()
         {
-            var container = TreeNodeHelper.GetPackFileContainer(_node);
+            var container = NodePack.Find(_node, standardDialogs, localization, _logger);
             if (container == null)
-            {
-                _logger.Here().Warning($"Change output location blocked because no container was resolved for '{CommandLoggingHelper.DescribeNode(_node)}'");
-                standardDialogs.ShowDialogBox("Unable to resolve selected packfile", "Error");
                 return;
-            }
 
             var initialFileName = string.IsNullOrWhiteSpace(container.PackFileSettings.SaveLocationPath)
                 ? container.Name

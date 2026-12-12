@@ -1,8 +1,9 @@
 ﻿using Shared.Core.ErrorHandling;
-using Shared.Core.ToolCreation;
 
 namespace Shared.Core.Events
 {
+    // Each editor's own hub. It also gets every global event, and drops its subscribers when the editor's scope is
+    // disposed, so anything that belongs to an editor subscribes here.
     public interface IEventHub
     {
         void PublishGlobalEvent<T>(T e);
@@ -13,6 +14,7 @@ namespace Shared.Core.Events
     }
 
 
+    // For services that live as long as the application. A subscriber stays here, and stays alive, until it unregisters.
     public interface IGlobalEventHub
     {
         void PublishGlobalEvent<T>(T e);
@@ -20,22 +22,51 @@ namespace Shared.Core.Events
         void UnRegister(object owner);
     }
 
+    /// <summary>An event that asks its subscribers something before the publisher acts, as whether a pack may close.
+    /// A subscriber that throws one of these stops the publish and the exception reaches the publisher: an answer that
+    /// failed must not count as a yes.</summary>
+    public interface IQuestionEvent;
+
+    /// <summary>The hubs a global event is passed on to. Whatever owns the scopes implements it.</summary>
+    interface IScopedEventHubs
+    {
+        /// <summary>The main scope's hub, such as the main window's pack tree listens to, then each open editor's.</summary>
+        IEnumerable<IEventHub> GetAll();
+    }
+
     class GlobalEventHub : EventHub, IGlobalEventHub
     {
-        public GlobalEventHub(IScopeRepository scopeRepository) 
-            : base(scopeRepository, nameof(IGlobalEventHub), true)
+        private readonly IScopedEventHubs _scopedEventHubs;
+
+        public GlobalEventHub(IScopedEventHubs scopedEventHubs)
+            : base(nameof(IGlobalEventHub))
         {
             _logger = Logging.Create<GlobalEventHub>();
+            _scopedEventHubs = scopedEventHubs;
+        }
+
+        public void PublishGlobalEvent<T>(T e)
+        {
+            _logger.Here().Information($"Publshing global event {e!.GetType().Name} on {_hubName}");
+
+            Publish(e);
+            foreach (var hub in _scopedEventHubs.GetAll())
+                hub.Publish(e);
         }
     }
 
     class LocalScopeEventHub : EventHub, IEventHub
     {
-        public LocalScopeEventHub(IScopeRepository scopeRepository, IScopedLogger scopedLogger) 
-            : base(scopeRepository, nameof(IEventHub), false)
+        private readonly IGlobalEventHub _globalEventHub;
+
+        public LocalScopeEventHub(IGlobalEventHub globalEventHub, IScopedLogger scopedLogger)
+            : base(nameof(IEventHub))
         {
             _logger = scopedLogger.ForContext<LocalScopeEventHub>();
+            _globalEventHub = globalEventHub;
         }
+
+        public void PublishGlobalEvent<T>(T e) => _globalEventHub.PublishGlobalEvent(e);
     }
 
     abstract class EventHub : IDisposable
@@ -44,67 +75,39 @@ namespace Shared.Core.Events
         bool _isDisposed = false;
         
         readonly Dictionary<Type, List<(Delegate Callback, object Owner)>> _callbackList = new();
-        private readonly IScopeRepository _scopeRepository;
-        private readonly string _hubName;
-        private readonly bool _isGlobal;
+        protected readonly string _hubName;
 
-        public EventHub(IScopeRepository scopeRepository, string hubName, bool isGlobal)
+        public EventHub(string hubName)
         {
-            _scopeRepository = scopeRepository;
             _hubName = hubName;
-            _isGlobal = isGlobal;
-        }
-
-
-        public void PublishGlobalEvent<T>(T e)
-        {
-            // If gloabl, send to self and all children
-            if (_isGlobal)
-            {
-                _logger.Here().Information($"Publshing global event {e!.GetType().Name} on {_hubName}");
-
-                // Send to global subscribers 
-                Publish(e);
-
-                // get the event hub that lives in the "main" scope
-                var mainScope = _scopeRepository.GetRequiredServiceRootScope<IEventHub>();
-                mainScope.Publish(e);
-
-                // Send to all editors
-                var handles = _scopeRepository.GetEditorHandles();
-                foreach (var editorHandle in handles)
-                {
-                    var scopedEventHub = _scopeRepository.GetRequiredService<IEventHub>(editorHandle);
-                    if (scopedEventHub != null)
-                        scopedEventHub.Publish(e);
-                }
-            }
-            // If local, send to global
-            else
-            {
-                var globalEventHub = _scopeRepository.GetRequiredServiceRootScope<IGlobalEventHub>();
-                if (globalEventHub != null)
-                    globalEventHub.PublishGlobalEvent(e);
-            }
         }
 
         public void Publish<T>(T instance)
         {
+            // Snapshot the matching subscribers first: a callback may register or unregister
+            // (for example EditorManager creating a replacement editor), which would otherwise
+            // change the collections while they are enumerated.
+            var subscribers = new List<(Delegate Callback, object Owner)>();
             foreach (var callbackItem in _callbackList)
             {
-                var subscribedType = callbackItem.Key;
-                var isSameType = subscribedType == typeof(T);
-                var isAssignableFrom = subscribedType.IsAssignableFrom(typeof(T));
+                if (callbackItem.Key.IsAssignableFrom(typeof(T)))
+                    subscribers.AddRange(callbackItem.Value);
+            }
 
-                if (isSameType || isAssignableFrom)
+            // Each subscriber is isolated: one that throws must not stop delivery to the rest,
+            // and must not surface from the publisher (PackFileService has already applied the change).
+            // A question is the exception: nothing has happened yet, and a failed answer must not let it go ahead.
+            foreach (var subscriber in subscribers)
+            {
+                try
                 {
-                    foreach (var subscriber in callbackItem.Value)
-                    {
-                        var action = (Action<T>)subscriber.Callback;
-                        action(instance);
-                    }
+                    var action = (Action<T>)subscriber.Callback;
+                    action(instance);
                 }
-
+                catch (Exception ex) when (instance is not IQuestionEvent)
+                {
+                    _logger.Here().Error(ex, $"Subscriber {subscriber.Owner.GetType().Name} failed to handle {typeof(T).Name} on {_hubName}");
+                }
             }
         }
 

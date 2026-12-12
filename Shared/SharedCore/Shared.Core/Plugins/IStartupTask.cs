@@ -3,7 +3,7 @@ using Shared.Core.ErrorHandling;
 
 namespace Shared.Core.Plugins
 {
-    /// <summary>Work a plugin starts once the main window is showing, added with
+    /// <summary>Work that starts once the main window is showing. A plugin adds its own with
     /// <see cref="IPluginRegistrar.AddStartupTask{TTask}"/>. <see cref="Run"/> is called on the UI thread, so anything
     /// slow belongs on a background task. To stop it on exit, make the service it starts <see cref="IDisposable"/>:
     /// the host disposes the service provider when it closes.</summary>

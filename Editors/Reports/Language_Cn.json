@@ -5,5 +5,11 @@
   "MenuBar.Reports.FileList": "文件列表",
   "MenuBar.Reports.Materials": "材质",
   "MenuBar.Reports.DatDump": "Dat 导出",
-  "MenuBar.Reports.Search": "搜索"
+  "MenuBar.Reports.GamePacks": "游戏包文件",
+  "MenuBar.Reports.Search": "搜索",
+
+  "Report.DoneTitle": "报告已完成",
+  "Report.Done": "报告已写入：\n{0}",
+  "Report.WriteFailed": "无法将报告写入 {0}：\n{1}",
+  "DeepSearch.NoText": "请输入要搜索的文本。"
 }

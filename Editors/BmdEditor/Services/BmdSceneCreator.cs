@@ -7,7 +7,7 @@ using Shared.GameFormats.Bmd;
 using Shared.GameFormats.RigidModel.Transforms;
 using GameWorld.Core.SceneNodes;
 using Serilog;
-using Editors.BmdEditor.ViewModels;
+using Editors.BmdEditor.Elements;
 
 namespace Editors.BmdEditor.Services
 {

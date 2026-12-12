@@ -1,6 +1,6 @@
 ﻿using Editors.KitbasherEditor.ChildEditors.SaveDialog;
-using GameWorld.Core.Services.SceneSaving;
-using GameWorld.Core.Services.SceneSaving.Lod;
+using Editors.KitbasherEditor.Services.SceneSaving;
+using Editors.KitbasherEditor.Services.SceneSaving.Lod;
 using Shared.Core.Commands;
 using Shared.Core.Events;
 using Shared.GameFormats.RigidModel;

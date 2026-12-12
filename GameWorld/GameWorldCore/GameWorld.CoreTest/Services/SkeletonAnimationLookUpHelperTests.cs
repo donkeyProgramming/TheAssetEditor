@@ -1,16 +1,18 @@
-using GameWorld.Core.Animation;
+﻿using GameWorld.Core.Animation;
 using GameWorld.Core.Services;
 using Microsoft.Xna.Framework;
 using Moq;
 using Shared.ByteParsing;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.PackFiles.Utility;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.RigidModel.Transforms;
+using Shared.TestUtility;
 
 namespace GameWorld.Core.Test.Services
 {
@@ -74,15 +76,45 @@ namespace GameWorld.Core.Test.Services
             }
         }
 
+        // Another game's packs, loaded for reference, mustn't supply the active game's animations
+        [TestCase(false, ExpectedResult = new string[0])]
+        [TestCase(true, ExpectedResult = new[] { LoadedAnimation })]
+        public async Task<string[]> AddedPack_IsIndexedOnlyForTheActiveGame(bool isActiveGame)
+        {
+            var added = PackFileServiceTestHelper.CreatePackFile("added");
+            added.AddOrUpdateFile(LoadedAnimation, new PackFile("idle.anim", new MemorySource(AnimBytes("human_skeleton"))));
+
+            var packFileService = new Mock<IPackFileService>(MockBehavior.Strict);
+            var activePacks = new List<IPackFileContainer>();
+            packFileService.Setup(x => x.GetActiveGamePackFileContainers()).Returns(activePacks);
+            packFileService.Setup(x => x.FindAllWithExtention(".anim", added))
+                .Returns(() => added.FindAllWithExtention(".anim"));
+            Action<PackFileContainerAddedEvent>? onAdded = null;
+            var eventHub = new Mock<IGlobalEventHub>();
+            eventHub.Setup(x => x.Register(It.IsAny<object>(), It.IsAny<Action<PackFileContainerAddedEvent>>()))
+                .Callback<object, Action<PackFileContainerAddedEvent>>((_, action) => onAdded = action);
+            using var helper = new SkeletonAnimationLookUpHelper(packFileService.Object, eventHub.Object);
+            await helper.WhenUpdatesDone().WaitAsync(CallLimit);
+
+            if (isActiveGame)
+                activePacks.Add(added);
+            onAdded!(new PackFileContainerAddedEvent(added));
+            await helper.WhenUpdatesDone().WaitAsync(CallLimit);
+
+            return helper.GetAnimationsForSkeleton("human_skeleton").Select(x => x.AnimationFile).ToArray();
+        }
+
         static SkeletonAnimationLookUpHelper Create(HeldSource held)
         {
-            var loaded = PackFileContainer.CreatePackFile("loaded");
+            var loaded = PackFileServiceTestHelper.CreatePackFile("loaded");
             loaded.AddOrUpdateFile(LoadedAnimation, new PackFile("idle.anim", new MemorySource(AnimBytes("human_skeleton"))));
-            var heldPack = PackFileContainer.CreatePackFile("held");
+            var heldPack = PackFileServiceTestHelper.CreatePackFile("held");
             heldPack.AddOrUpdateFile(HeldAnimation, new PackFile("idle.anim", held));
 
             var packFileService = new Mock<IPackFileService>(MockBehavior.Strict);
-            packFileService.Setup(x => x.GetAllPackfileContainers()).Returns([loaded, heldPack]);
+            packFileService.Setup(x => x.GetActiveGamePackFileContainers()).Returns([loaded, heldPack]);
+            packFileService.Setup(x => x.FindAllWithExtention(It.IsAny<string>(), It.IsAny<IPackFileContainer>()))
+                .Returns((string extension, IPackFileContainer pack) => ((PackFileContainer)pack).FindAllWithExtention(extension));
             return new SkeletonAnimationLookUpHelper(packFileService.Object, new Mock<IGlobalEventHub>().Object);
         }
 
@@ -107,13 +139,15 @@ namespace GameWorld.Core.Test.Services
         [Test]
         public async Task InitialLoad_IndexesTheNextPack_AfterShortAndEmptyAnimations()
         {
-            var broken = PackFileContainer.CreatePackFile("broken");
+            var broken = PackFileServiceTestHelper.CreatePackFile("broken");
             broken.AddOrUpdateFile(@"animations\battle\new\empty.anim", new PackFile("empty.anim", new MemorySource([])));
             broken.AddOrUpdateFile(@"animations\battle\new\stub.anim", new PackFile("stub.anim", new MemorySource([1, 2, 3])));
-            var good = PackFileContainer.CreatePackFile("good");
+            var good = PackFileServiceTestHelper.CreatePackFile("good");
             good.AddOrUpdateFile(LoadedAnimation, new PackFile("idle.anim", new MemorySource(AnimBytes("human_skeleton"))));
             var packFileService = new Mock<IPackFileService>(MockBehavior.Strict);
-            packFileService.Setup(x => x.GetAllPackfileContainers()).Returns([broken, good]);
+            packFileService.Setup(x => x.GetActiveGamePackFileContainers()).Returns([broken, good]);
+            packFileService.Setup(x => x.FindAllWithExtention(It.IsAny<string>(), It.IsAny<IPackFileContainer>()))
+                .Returns((string extension, IPackFileContainer pack) => ((PackFileContainer)pack).FindAllWithExtention(extension));
             using var helper = new SkeletonAnimationLookUpHelper(packFileService.Object, new Mock<IGlobalEventHub>().Object);
 
             await helper.WhenUpdatesDone().WaitAsync(CallLimit);
@@ -125,17 +159,175 @@ namespace GameWorld.Core.Test.Services
         [Test]
         public async Task InitialLoad_IndexesTheNextPack_AfterOneThatCantBeRead()
         {
-            var unreadable = PackFileContainer.CreatePackFile("unreadable");
+            var unreadable = PackFileServiceTestHelper.CreatePackFile("unreadable");
             unreadable.AddOrUpdateFile(@"animations\battle\gone\idle.anim", new PackFile("idle.anim", new UnreadableSource()));
-            var good = PackFileContainer.CreatePackFile("good");
+            var good = PackFileServiceTestHelper.CreatePackFile("good");
             good.AddOrUpdateFile(LoadedAnimation, new PackFile("idle.anim", new MemorySource(AnimBytes("human_skeleton"))));
             var packFileService = new Mock<IPackFileService>(MockBehavior.Strict);
-            packFileService.Setup(x => x.GetAllPackfileContainers()).Returns([unreadable, good]);
+            packFileService.Setup(x => x.GetActiveGamePackFileContainers()).Returns([unreadable, good]);
+            packFileService.Setup(x => x.FindAllWithExtention(It.IsAny<string>(), It.IsAny<IPackFileContainer>()))
+                .Returns((string extension, IPackFileContainer pack) => ((PackFileContainer)pack).FindAllWithExtention(extension));
             using var helper = new SkeletonAnimationLookUpHelper(packFileService.Object, new Mock<IGlobalEventHub>().Object);
 
             await helper.WhenUpdatesDone().WaitAsync(CallLimit);
 
             Assert.That(helper.GetAnimationsForSkeleton("human_skeleton").Select(x => x.AnimationFile), Is.EqualTo(new[] { LoadedAnimation }));
+        }
+
+        const string ModSkeleton = @"animations\skeletons\mod_skeleton.anim";
+        const string WalkAnimation = @"animations\battle\human\walk.anim";
+
+        // Deleting one file used to unload every animation and skeleton of its pack
+        [Test]
+        public async Task DeletingAFile_RemovesOnlyThatFile()
+        {
+            using var setup = await PackSetup.Create();
+
+            setup.PackFileService.DeleteFile(setup.Pack, setup.File(LoadedAnimation));
+            await setup.UpdatesDone();
+
+            Assert.That(setup.Animations("human_skeleton"), Is.EqualTo(new[] { WalkAnimation }));
+            Assert.That(setup.Helper.GetAllSkeletonFileNames(), Is.EqualTo(new[] { ModSkeleton }));
+        }
+
+        [Test]
+        public async Task DeletingAFolder_RemovesOnlyThatFolder()
+        {
+            using var setup = await PackSetup.Create();
+
+            setup.PackFileService.DeleteFolder(setup.Pack, @"animations\battle");
+            await setup.UpdatesDone();
+
+            Assert.That(setup.Animations("human_skeleton"), Is.Empty);
+            Assert.That(setup.Helper.GetAllSkeletonFileNames(), Is.EqualTo(new[] { ModSkeleton }));
+        }
+
+        [Test]
+        public async Task RenamingAFile_IndexesItsNewPath()
+        {
+            using var setup = await PackSetup.Create();
+
+            setup.PackFileService.RenameFile(setup.Pack, setup.File(LoadedAnimation), "idle_2.anim");
+            await setup.UpdatesDone();
+
+            Assert.That(setup.Animations("human_skeleton"), Is.EquivalentTo(new[] { WalkAnimation, @"animations\battle\human\idle_2.anim" }));
+        }
+
+        [Test]
+        public async Task RenamingAnAnimationToAnotherType_RemovesIt()
+        {
+            using var setup = await PackSetup.Create();
+
+            setup.PackFileService.RenameFile(setup.Pack, setup.File(LoadedAnimation), "idle.anim_backup");
+            await setup.UpdatesDone();
+
+            Assert.That(setup.Animations("human_skeleton"), Is.EqualTo(new[] { WalkAnimation }));
+        }
+
+        // MoveFile raises a removed and then an added event
+        [Test]
+        public async Task MovingAFile_IndexesItsNewPathAndKeepsTheRest()
+        {
+            using var setup = await PackSetup.Create();
+
+            setup.PackFileService.MoveFile(setup.Pack, setup.File(LoadedAnimation), @"animations\battle\moved");
+            await setup.UpdatesDone();
+
+            Assert.That(setup.Animations("human_skeleton"), Is.EquivalentTo(new[] { WalkAnimation, @"animations\battle\moved\idle.anim" }));
+            Assert.That(setup.Helper.GetAllSkeletonFileNames(), Is.EqualTo(new[] { ModSkeleton }));
+        }
+
+        // A list bound to the collection loses its selection when the selected item is removed, even if it's added back
+        [Test]
+        public async Task SavingAnAnimation_LeavesTheListsAlone()
+        {
+            using var setup = await PackSetup.Create();
+            var animations = setup.Helper.GetAnimationsForSkeleton("human_skeleton");
+            var skeletons = setup.Helper.GetAllSkeletonFileNames();
+            var before = animations.ToList();
+            var changes = 0;
+            animations.CollectionChanged += (_, _) => changes++;
+            skeletons.CollectionChanged += (_, _) => changes++;
+
+            setup.PackFileService.SaveFile(setup.File(LoadedAnimation), AnimBytes("human_skeleton"));
+            await setup.UpdatesDone();
+
+            Assert.That(changes, Is.Zero);
+            Assert.That(animations, Is.EqualTo(before));
+        }
+
+        [Test]
+        public async Task SavingAnAnimationForAnotherSkeleton_MovesItBetweenTheLists()
+        {
+            using var setup = await PackSetup.Create();
+            var human = setup.Helper.GetAnimationsForSkeleton("human_skeleton");
+            var dwarf = setup.Helper.GetAnimationsForSkeleton("dwarf_skeleton");
+
+            setup.PackFileService.SaveFile(setup.File(LoadedAnimation), AnimBytes("dwarf_skeleton"));
+            await setup.UpdatesDone();
+
+            Assert.That(human.Select(x => x.AnimationFile), Is.EqualTo(new[] { WalkAnimation }));
+            Assert.That(dwarf.Select(x => x.AnimationFile), Is.EqualTo(new[] { LoadedAnimation }));
+        }
+
+        // Two packs with the same path each keep their own entry: unloading one must not take the other's
+        [Test]
+        public async Task UnloadingAPack_KeepsAnotherPacksFileAtTheSamePath()
+        {
+            using var setup = await PackSetup.Create();
+            var other = PackFileServiceTestHelper.CreatePackFile("other");
+            other.AddOrUpdateFile(LoadedAnimation, new PackFile("idle.anim", new MemorySource(AnimBytes("human_skeleton"))));
+            setup.PackFileService.AddContainer(other);
+            await setup.UpdatesDone();
+            Assert.That(setup.Animations("human_skeleton"), Has.Exactly(2).EqualTo(LoadedAnimation), "both packs are indexed");
+
+            setup.PackFileService.UnloadPackContainer(other);
+            await setup.UpdatesDone();
+
+            Assert.That(setup.Animations("human_skeleton"), Is.EquivalentTo(new[] { LoadedAnimation, WalkAnimation }));
+            Assert.That(setup.Helper.GetAnimationsForSkeleton("human_skeleton").Select(x => x.Container), Is.All.SameAs(setup.Pack));
+            Assert.That(setup.Helper.FindAnimationRefFromPackFile(setup.File(LoadedAnimation))!.Container, Is.SameAs(setup.Pack));
+        }
+
+        // An editable pack with a skeleton and two animations, in a real PackFileService whose events reach the helper
+        sealed class PackSetup : IDisposable
+        {
+            public required PackFileService PackFileService { get; init; }
+            public required PackFileContainer Pack { get; init; }
+            public required SkeletonAnimationLookUpHelper Helper { get; init; }
+
+            public static async Task<PackSetup> Create()
+            {
+                var hub = new DirectEventHub();
+                var packFileService = PackFileServiceTestHelper.Create(hub, enforceGameFilesMustBeLoaded: false);
+                var pack = PackFileServiceTestHelper.CreatePackFile("mod");
+                foreach (var (path, skeleton) in new[] { (ModSkeleton, "mod_skeleton"), (LoadedAnimation, "human_skeleton"), (WalkAnimation, "human_skeleton") })
+                    pack.AddOrUpdateFile(path, new PackFile(Path.GetFileName(path), new MemorySource(AnimBytes(skeleton))));
+                packFileService.AddContainer(pack, true);
+
+                var setup = new PackSetup { PackFileService = packFileService, Pack = pack, Helper = new SkeletonAnimationLookUpHelper(packFileService, hub) };
+                await setup.UpdatesDone();
+                return setup;
+            }
+
+            public PackFile File(string path) => PackFileService.FindFile(path, Pack)!;
+            public List<string> Animations(string skeletonName) => Helper.GetAnimationsForSkeleton(skeletonName).Select(x => x.AnimationFile).ToList();
+            public Task UpdatesDone() => Helper.WhenUpdatesDone().WaitAsync(CallLimit);
+            public void Dispose() => Helper.Dispose();
+        }
+
+        sealed class DirectEventHub : IGlobalEventHub
+        {
+            readonly List<(object Owner, Delegate Callback)> _callbacks = [];
+
+            public void Register<T>(object owner, Action<T> action) => _callbacks.Add((owner, action));
+            public void UnRegister(object owner) => _callbacks.RemoveAll(x => x.Owner == owner);
+
+            public void PublishGlobalEvent<T>(T e)
+            {
+                foreach (var callback in _callbacks.Select(x => x.Callback).OfType<Action<T>>().ToList())
+                    callback(e);
+            }
         }
 
         sealed class UnreadableSource : IDataSource

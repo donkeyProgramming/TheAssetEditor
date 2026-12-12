@@ -1,12 +1,12 @@
-using System.Numerics;
+﻿using System.Numerics;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper;
 using GameWorld.Core.Services;
 using Moq;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Models.Containers;
+using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.GameFormats.Animation;
@@ -45,10 +45,10 @@ public class GltfExternalAnimationImportTests
 
         try
         {
-            var innerPackFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var innerPackFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var packWrites = 0;
-            var importer = CreateImporterWritingThrough(destination, innerPackFileService, innerPackFileService.GetAllPackfileContainers, () => packWrites++);
+            var importer = GltfTestHelpers.CreateImporterWritingThrough(destination, innerPackFileService, innerPackFileService.GetActiveGamePackFileContainers, () => packWrites++);
 
             var result = importer.Import(CreateSettings(glbPath, destination));
             Assert.That(result.Succeeded, Is.True, string.Join(Environment.NewLine, result.Errors));
@@ -108,7 +108,7 @@ public class GltfExternalAnimationImportTests
 
         try
         {
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var result = CreateImporter().Import(CreateSettings(glbPath, destination));
             var baseName = Path.GetFileNameWithoutExtension(glbPath).ToLowerInvariant();
 
@@ -178,13 +178,13 @@ public class GltfExternalAnimationImportTests
 
         try
         {
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var skeletonLookup = new Mock<ISkeletonAnimationLookUpHelper>();
             skeletonLookup
                 .Setup(lookup => lookup.GetSkeletonFileFromName("test_skeleton"))
                 .Returns(fixture.Skeleton);
             var importer = new GltfImporter(
-                PackFileSerivceTestHelper.Create(TestData.InputPack),
+                PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack),
                 skeletonLookup.Object,
                 new RmvMaterialBuilder());
 
@@ -321,7 +321,7 @@ public class GltfExternalAnimationImportTests
         glbPath,
         "animations",
         destination,
-        GameTypeEnum.Warhammer3,
+        Game.Warhammer3,
         true,
         false,
         false,

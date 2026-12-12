@@ -1,5 +1,6 @@
 ﻿using System;
 using GameWorld.Core.Components.Rendering;
+using GameWorld.Core.Rendering;
 using GameWorld.Core.Rendering.RenderItems;
 using Microsoft.Xna.Framework;
 

@@ -1,5 +1,6 @@
 using System;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
@@ -47,8 +48,7 @@ namespace AssetEditor.UiCommands
                 return;
             }
 
-            var game = GameInformationDatabase.GetGameById(_settingsService.CurrentSettings.CurrentGame);
-            _packFileService.CreateNewPackFileContainer(name, game.PackFileVersion, PackFileCAType.MOD, true);
+            _packFileService.CreateNewPackFileContainer(name, PackFileCAType.MOD, true);
         }
     }
 }

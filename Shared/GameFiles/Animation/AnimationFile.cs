@@ -1,7 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Text;
 using Shared.ByteParsing;
-using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.RigidModel.Transforms;
 
@@ -564,8 +563,7 @@ namespace Shared.GameFormats.Animation
             return frame;
         }
 
-        // Move this somewhere else - something like an animationManipulationService/AnimationEditor.
-        public void ConvertToVersion(uint newAnimFormat, AnimationFile skeleton, IPackFileService pfs)
+        public void ConvertToVersion(uint newAnimFormat, AnimationFile skeleton)
         {
             Header.Version = newAnimFormat;
             RemoveOptimizations(skeleton);

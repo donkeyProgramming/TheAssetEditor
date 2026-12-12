@@ -1,6 +1,6 @@
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
-using GameWorld.Core.Test.TestUtility;
+using Test.TestingUtility.TestUtility;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 
 namespace GameWorld.Core.Test.Selection

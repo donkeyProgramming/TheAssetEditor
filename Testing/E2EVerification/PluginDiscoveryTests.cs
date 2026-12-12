@@ -1,4 +1,4 @@
-using AssetEditor.Services.Plugins;
+using AssetEditor.Hosting.Plugins;
 using Shared.Core.Plugins;
 
 namespace E2EVerification

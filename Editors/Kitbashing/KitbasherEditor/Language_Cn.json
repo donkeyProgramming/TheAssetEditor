@@ -71,6 +71,8 @@
   "KitbashTool.SaveDialog.RegenerateMaterials": "重新生成所有材质",
   "KitbashTool.SaveDialog.Tooltips.RegenerateMaterials": "本次保存时按 Asset Editor 的模板写出所有材质，包括原本会按加载时原样保留的材质。若仅此模型使用，位于 Asset Editor 所给名称处的材质文件将被覆盖。",
   "KitbashTool.SaveDialog.Tooltips.NumberOfLods": "将生成的 LOD 数量。正常为 4，大型模型为 5，某些特殊模型为 1",
+  "KitbashTool.SaveDialog.RevertLodSettings": "恢复默认值",
+  "KitbashTool.SaveDialog.Tooltips.RevertLodSettings": "LOD设置会记住上次保存时的数值，并用于下一个模型。此按钮恢复模型自身的LOD数值（新模型则为默认值），并在你用修改后的数值保存之前不再记住它们",
   "KitbashTool.SaveDialog.Columns.Index": "索引",
   "KitbashTool.SaveDialog.Columns.Distance": "距离",
   "KitbashTool.SaveDialog.Columns.QualityLevel": "质量等级",
@@ -200,10 +202,6 @@
 
   "KitbashTool.MainView.Apply": "应用",
   "KitbashTool.MainView.VertexFalloff": "顶点衰减:",
-  "KitbashTool.Bmi.CheckAllChildren": "选中所有子级",
-  "KitbashTool.Bmi.UncheckAllChildren": "取消选中所有子级",
-  "KitbashTool.Bmi.ScaleFactor": "缩放因子:",
-  "KitbashTool.Bmi.Apply": "应用",
   "KitbashTool.ReRigging.Title": "重绑工具",
   "KitbashTool.ReRigging.Ok": "确定",
   "KitbashTool.ReRigging.Cancel": "取消",
@@ -228,5 +226,14 @@
   "KitbashTool.BloodView.BloodMapTexture": "纹理 - 血液贴图",
   "KitbashTool.VertexFalloffTooltip": "所选顶点的衰减距离",
   "KitbashTool.ModelMaterial.Title": "模型材质",
-  "KitbashTool.ModelMaterial.SelectedShader": "   所选着色器"
+  "KitbashTool.ModelMaterial.SelectedShader": "   所选着色器",
+
+  "KitbasherTool.AnimationNeeded": "请先播放动画：此工具使用动画当前显示的姿势。",
+  "KitbasherTool.NoMeshSelected": "未选择网格。",
+  "KitbasherTool.QuickExport.SaveFailed": "无法生成摆好姿势的网格，因此没有导出任何内容。",
+  "KitbasherTool.QuickExport.Failed": "导出失败：\n{0}",
+  "KitbasherTool.SaveFailed": "无法保存模型：\n{0}",
+  "KitbasherTool.WsModelFailed": "无法生成 wsmodel：\n{0}",
+  "KitbasherTool.InvalidBones": "此网格使用了其骨架中不存在的骨骼，可能是重新绑定有误。动画可能无法正常显示。",
+  "KitbasherTool.TextureLoadFailed": "无法加载贴图 {0}。"
 }

@@ -1,9 +1,9 @@
 ﻿using Shared.Core.DevConfig;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
 using Shared.Core.ToolCreation;
-using Shared.EmbeddedResources;
 
 namespace Editors.Twui.DevConfig
 {
@@ -22,7 +22,7 @@ namespace Editors.Twui.DevConfig
 
         public void OverrideSettings(ApplicationSettings currentSettings)
         {
-            currentSettings.CurrentGame = GameTypeEnum.Warhammer3;
+            currentSettings.CurrentGame = Game.Warhammer3;
             currentSettings.ShowCAWemFiles = false;
             currentSettings.LoadCaPacksByDefault = true;
 

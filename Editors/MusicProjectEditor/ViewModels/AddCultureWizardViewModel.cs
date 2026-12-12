@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Editors.Audio.Shared.AudioProject.Models;
+using Editors.MusicProjectEditor.MusicProject.Script;
 using Shared.GameFormats.MusicDat;
 using Editors.MusicProjectEditor.MusicProject.Models;
 

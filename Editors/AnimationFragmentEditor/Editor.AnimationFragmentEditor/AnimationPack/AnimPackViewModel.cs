@@ -4,12 +4,15 @@ using Editors.AnimationFragmentEditor.AnimationPack.Commands;
 using Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinConverter;
 using Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinWh3Converter;
 using Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFragmentConverter;
+using Editors.Shared.Core.Editors.TextEditor;
 using GameWorld.Core.Services;
+using Shared.ByteParsing;
 using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.Core.ToolCreation;
 using Shared.GameFormats.AnimationMeta.Parsing;
@@ -17,12 +20,12 @@ using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3;
 using Shared.Ui.Common;
-using Shared.Ui.Editors.TextEditor;
 
-namespace CommonControls.Editors.AnimationPack
+namespace Editors.AnimationFragmentEditor.AnimationPack
 {
     public partial class AnimPackViewModel : NotifyPropertyChangedImpl, IEditorInterface, ISaveableEditor, IFileEditor
     {
+        private readonly ILogger _logger = Logging.Create<AnimPackViewModel>();
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly IPackFileService _pfs;
         private readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
@@ -30,7 +33,10 @@ namespace CommonControls.Editors.AnimationPack
         private readonly ApplicationSettingsService _appSettings;
         private readonly IFileSaveService _packFileSaveService;
         private readonly MetaDataFileParser _metaDataFileParser;
-        private readonly Shared.Core.Services.IStandardDialogs _standardDialogs;
+        private readonly IPackFileDialogs _packFileDialogs;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly UnsavedChangesGuard _unsavedChanges;
+        private readonly LocalizationManager _localizationManager;
 
         string _displayName = "Animation Pack Editor";
         public string DisplayName { get => _displayName; set => SetAndNotify(ref _displayName, value); }
@@ -48,9 +54,15 @@ namespace CommonControls.Editors.AnimationPack
             ApplicationSettingsService appSettings, 
             IFileSaveService packFileSaveService,
             MetaDataFileParser metaDataFileParser,
-            Shared.Core.Services.IStandardDialogs standardDialogs)
+            IPackFileDialogs packFileDialogs,
+            IStandardDialogs standardDialogs,
+            UnsavedChangesGuard unsavedChanges,
+            LocalizationManager localizationManager)
         {
             _standardDialogs = standardDialogs;
+            _unsavedChanges = unsavedChanges;
+            _localizationManager = localizationManager;
+            _packFileDialogs = packFileDialogs;
             _uiCommandFactory = uiCommandFactory;
             _pfs = pfs;
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
@@ -84,9 +96,9 @@ namespace CommonControls.Editors.AnimationPack
         [RelayCommand]
         private void OpenAction()
         {
-            if (HasUnsavedChanges && MessageBox.Show($"{DisplayName} has changes that are not saved. Open another file and lose them?", "Unsaved changes", MessageBoxButton.YesNo) != MessageBoxResult.Yes)
+            if (!_unsavedChanges.MayReplace(this))
                 return;
-            var result = _standardDialogs.DisplayBrowseDialog([".animpack"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".animpack"]);
             if (result.Result && result.File != null)
                 LoadFile(result.File);
         }
@@ -99,9 +111,12 @@ namespace CommonControls.Editors.AnimationPack
         public bool CanUndo => _history.CanUndo;
         public bool CanRedo => _history.CanRedo;
 
+        // The file may have been deleted while it was open
+        string PackPath => _pfs.TryGetFullPath(_packFile) ?? _packFile.Name;
+
         AnimationPackFileDatabase BuildPack()
         {
-            var pack = new AnimationPackFileDatabase(_pfs.GetFullPath(_packFile));
+            var pack = new AnimationPackFileDatabase(PackPath);
             foreach (var file in AnimationPackItems.PossibleValues)
                 pack.AddFile(file);
             return pack;
@@ -112,7 +127,7 @@ namespace CommonControls.Editors.AnimationPack
         void ApplySnapshot(byte[] bytes, int selectedIndex)
         {
             SelectedItemViewModel?.ResetChangeLog();
-            var animPack = AnimationPackSerializer.Load(new Shared.ByteParsing.ByteChunk(bytes), _pfs.GetFullPath(_packFile));
+            var animPack = AnimationPackSerializer.Load(new ByteChunk(bytes), PackPath);
             var files = animPack.Files.ToList();
             foreach (var file in files)
                 file.IsChanged.Value = !_savedFiles.TryGetValue(file.FileName, out var saved) || !saved.AsSpan().SequenceEqual(file.ToByteArray());
@@ -132,7 +147,7 @@ namespace CommonControls.Editors.AnimationPack
 
         bool ConfirmDropTypedText() =>
             SelectedItemViewModel == null || !SelectedItemViewModel.HasUnsavedChanges() ||
-            MessageBox.Show("The selected file has text that is not applied, and it will be lost.\nContinue?", "", MessageBoxButton.YesNo) == MessageBoxResult.Yes;
+            _standardDialogs.ShowYesNoBox(_localizationManager.Get("AnimPackEditor.LoseTypedText"), _localizationManager.Get("EditorManager.UnsavedChangesTitle")) == ShowMessageBoxResult.OK;
 
         [RelayCommand]
         void Undo()
@@ -148,15 +163,20 @@ namespace CommonControls.Editors.AnimationPack
                 _history.Redo();
         }
 
-        bool BeforeItemSelected(IAnimationPackFile item)
-        {
-            if (SelectedItemViewModel != null && SelectedItemViewModel.HasUnsavedChanges())
-            {
-                if (MessageBox.Show("Editor has unsaved changes that will be lost.\nContinue?", "", MessageBoxButton.YesNo) == MessageBoxResult.No)
-                    return false;
-            }
+        bool BeforeItemSelected(IAnimationPackFile item) => ConfirmDropTypedText();
 
-            return true;
+        string GetText(ITextConverter converter, IAnimationPackFile file)
+        {
+            try
+            {
+                return converter.GetText(file.ToByteArray());
+            }
+            catch (Exception e)
+            {
+                _logger.Here().Error(e, $"Unable to show {file.FileName} as text");
+                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("Dialog.UnableToOpenFile"), e.Message), _localizationManager.Get("Dialog.ErrorTitle"));
+                return "";
+            }
         }
 
         void OnItemSelected(IAnimationPackFile seletedFile)
@@ -184,7 +204,7 @@ namespace CommonControls.Editors.AnimationPack
                 SelectedItemViewModel.SaveCommand = new RelayCommand(() => SaveActiveFile());
                 SelectedItemViewModel.TextEditor?.ShowLineNumbers(true);
                 SelectedItemViewModel.TextEditor?.SetSyntaxHighlighting(_activeConverter.GetSyntaxType());
-                SelectedItemViewModel.Text = _activeConverter.GetText(seletedFile.ToByteArray());
+                SelectedItemViewModel.Text = GetText(_activeConverter, seletedFile);
                 SelectedItemViewModel.ResetChangeLog();
             }
 
@@ -208,7 +228,7 @@ namespace CommonControls.Editors.AnimationPack
         {
             if (_packFile == null)
             {
-                MessageBox.Show("Can not save in this mode - Open the file normally");
+                _standardDialogs.ShowDialogBox(_localizationManager.Get("AnimPackEditor.NoFileOpen"), _localizationManager.Get("Dialog.ErrorTitle"));
                 return false;
             }
       
@@ -218,7 +238,7 @@ namespace CommonControls.Editors.AnimationPack
             if (bytes == null || error != null)
             {
                 SelectedItemViewModel.TextEditor.HightLightText(error.ErrorLineNumber, error.ErrorPosition, error.ErrorLength);
-                MessageBox.Show(error.Text, "Error");
+                _standardDialogs.ShowDialogBox(error.Text, _localizationManager.Get("Dialog.ErrorTitle"));
                 return false;
             }
 
@@ -237,28 +257,28 @@ namespace CommonControls.Editors.AnimationPack
         {
             if (_packFile == null)
             {
-                MessageBox.Show("Can not save in this mode - Open the file normally");
+                _standardDialogs.ShowDialogBox(_localizationManager.Get("AnimPackEditor.NoFileOpen"), _localizationManager.Get("Dialog.ErrorTitle"));
                 return false;
             }
 
             if (SelectedItemViewModel != null && SelectedItemViewModel.HasUnsavedChanges())
             {
-                if (MessageBox.Show("Editor has unsaved changes.\nSave anyway?", "", MessageBoxButton.YesNo) == MessageBoxResult.No)
+                if (_standardDialogs.ShowYesNoBox(_localizationManager.Get("AnimPackEditor.SaveWithoutTypedText"), _localizationManager.Get("EditorManager.UnsavedChangesTitle")) != ShowMessageBoxResult.OK)
                     return false;
             }
 
             var newAnimPack = BuildPack();
 
-            var savePath = _pfs.GetFullPath(_packFile);
+            var result = _packFileSaveService.SaveOpenFile(_packFile, ".animpack", AnimationPackSerializer.ConvertToBytes(newAnimPack));
+            if (result == null)
+                return false;
 
-            var result = _packFileSaveService.Save(savePath, AnimationPackSerializer.ConvertToBytes(newAnimPack), false);
-            if (result != null)
-            {
-                _history.MarkSaved();
-                RememberSavedFiles();
-                foreach (var file in AnimationPackItems.PossibleValues)
-                    file.IsChanged.Value = false;
-            }
+            _packFile = result;
+            DisplayName = PackPath;
+            _history.MarkSaved();
+            RememberSavedFiles();
+            foreach (var file in AnimationPackItems.PossibleValues)
+                file.IsChanged.Value = false;
 
             return true;
         }
@@ -269,7 +289,7 @@ namespace CommonControls.Editors.AnimationPack
             SelectedItemViewModel?.ResetChangeLog();
             AnimationPackItems.SelectedItem = null;
             _packFile = file;
-            var animPack = AnimationPackSerializer.Load(_packFile, _pfs);
+            var animPack = AnimationPackSerializer.Load(_packFile.DataSource.ReadDataAsChunk(), _pfs.GetFullPath(_packFile));
             var itemNames = animPack.Files.ToList();
             AnimationPackItems.UpdatePossibleValues(itemNames);
             DisplayName = animPack.FileName;

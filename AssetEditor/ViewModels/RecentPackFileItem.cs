@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
-using Shared.Core.PackFiles.Models;
+using Shared.Core.Games;
 
 namespace AssetEditor.ViewModels
 {

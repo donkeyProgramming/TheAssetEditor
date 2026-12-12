@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text;
 using CommunityToolkit.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.DependencyInjection;
 
 namespace Shared.Core.ToolCreation
 {
@@ -13,6 +14,11 @@ namespace Shared.Core.ToolCreation
         IEditorInterface CreateScope(Type owner);
         void RemoveScope(IEditorInterface owner);
 
+        /// <summary>The scope of everything that isn't part of an editor, such as the main window. It lives as long as
+        /// the application.</summary>
+        IServiceProvider MainScope { get; }
+
+        /// <summary>Resolves from <see cref="MainScope"/></summary>
         T GetRequiredServiceRootScope<T>() where T : notnull;
         T GetRequiredService<T>(IEditorInterface editorHandle) where T : notnull;
 
@@ -20,56 +26,90 @@ namespace Shared.Core.ToolCreation
         IEditorInterface? GetEditorFromToken(ScopeToken token);
     }
 
-    public class ScopeToken
-    { 
-        private static int _scopeCounter = 0;
-
-        public string MetaData { get; set; } = string.Empty;
-        public int ScopeId { get; private set; }
-
-        public ScopeToken()
-        {
-            ScopeId = _scopeCounter++;
-        }
-    }
-
-    public class ScopeRepository : IScopeRepository
+    public class ScopeRepository : IScopeRepository, IDisposable
     {
         private record ScopeInfo(IServiceScope Scope, ScopeToken token);
         private readonly ILogger _logger = Logging.Create<ScopeRepository>();
 
         private readonly Dictionary<IEditorInterface, ScopeInfo> _scopes = [];
         private readonly IServiceProvider _rootProvider;
+        private readonly IServiceScope _mainScope;
+
+        public IServiceProvider MainScope => _mainScope.ServiceProvider;
 
         public List<IEditorInterface> GetEditorHandles() => _scopes.Select(x=>x.Key).ToList();
 
         public ScopeRepository(IServiceProvider rootProvider)
         {
             _rootProvider = rootProvider;
+            _mainScope = rootProvider.CreateScope();
+        }
+
+        // Disposing the root provider doesn't dispose its scopes. The editors still open at exit go first, as the main
+        // scope outlives them while the application runs.
+        public void Dispose()
+        {
+            foreach (var editor in GetEditorHandles())
+            {
+                try
+                {
+                    RemoveScope(editor);
+                }
+                catch (Exception e)
+                {
+                    _logger.Here().Error(e, $"Disposing the scope of {editor.DisplayName} failed");
+                }
+            }
+
+            _mainScope.Dispose();
         }
 
         public IServiceScope CreateScope(IEditorInterface owner)
         { 
-            var scope = _rootProvider.CreateScope();
-            foreach (var ownerAware in scope.ServiceProvider.GetServices<IScopeOwnerAware>())
-                ownerAware.SetScopeOwner(owner.GetType());
-
-            Add(owner, scope);
-            return scope;
+            return CreateScope(owner.GetType(), scope =>
+            {
+                Add(owner, scope);
+                return scope;
+            });
         }
 
         public IEditorInterface CreateScope(Type editorType)
         {
-            var scope = _rootProvider.CreateScope();
-            foreach (var ownerAware in scope.ServiceProvider.GetServices<IScopeOwnerAware>())
-                ownerAware.SetScopeOwner(editorType);
+            return CreateScope(editorType, scope =>
+            {
+                var instance = scope.ServiceProvider.GetRequiredService(editorType) as IEditorInterface;
+                if (instance == null)
+                    throw new Exception($"Type '{editorType}' is not a IEditorViewModel");
 
-            var instance = scope.ServiceProvider.GetRequiredService(editorType) as IEditorInterface;
-            if (instance == null)
-                throw new Exception($"Type '{editorType}' is not a IEditorViewModel");
-            
-            Add(instance, scope);
-            return instance;
+                Add(instance, scope);
+                return instance;
+            });
+        }
+
+        // When an editor fails to construct, nothing owns its scope, so what was already resolved in it is disposed here
+        T CreateScope<T>(Type ownerType, Func<IServiceScope, T> fill)
+        {
+            var scope = _rootProvider.CreateScope();
+            try
+            {
+                foreach (var ownerAware in scope.ServiceProvider.GetServices<IScopeOwnerAware>())
+                    ownerAware.SetScopeOwner(ownerType);
+
+                return fill(scope);
+            }
+            catch
+            {
+                try
+                {
+                    scope.Dispose();
+                }
+                catch (Exception e)
+                {
+                    _logger.Here().Error(e, $"Disposing the scope of a {ownerType} that could not be created failed");
+                }
+
+                throw;
+            }
         }
 
         void Add(IEditorInterface owner, IServiceScope scope)
@@ -86,22 +126,10 @@ namespace Shared.Core.ToolCreation
 
         public void RemoveScope(IEditorInterface owner)
         {
-           // WeakReference weak;
-            {
-                _logger.Here().Information($"Removing scope for {owner.DisplayName} of type {owner.GetType()}");
-                var scope = _scopes[owner].Scope;
-
-                //weak = new WeakReference(owner);
-
-                _scopes.Remove(owner);
-                scope.Dispose();
-            }
-
-            GC.Collect();
-            GC.WaitForPendingFinalizers();
-            GC.Collect();
-
-            //Console.WriteLine(weak.IsAlive);
+            _logger.Here().Information($"Removing scope for {owner.DisplayName} of type {owner.GetType()}");
+            var scope = _scopes[owner].Scope;
+            _scopes.Remove(owner);
+            scope.Dispose();
         }
 
         public T GetRequiredService<T>(IEditorInterface editorHandle) where T : notnull
@@ -127,7 +155,7 @@ namespace Shared.Core.ToolCreation
 
         public T GetRequiredServiceRootScope<T>() where T : notnull
         {
-            var instance = _rootProvider.GetRequiredService<T>();
+            var instance = MainScope.GetRequiredService<T>();
             return instance;
         }
 
@@ -135,7 +163,7 @@ namespace Shared.Core.ToolCreation
         {
             var builder = new StringBuilder();
             builder.AppendLine($"ScopeTable info - Num Scopes:{_scopes.Count}");
-            GenerateDebugString(_rootProvider, "RootScope", builder);
+            GenerateDebugString(MainScope, "MainScope", builder);
             foreach (var scope in _scopes)
                 GenerateDebugString(scope.Value.Scope.ServiceProvider, $"{scope.Key.GetType()}-'{scope.Key.DisplayName}-[{scope.Value.token.ScopeId}]'", builder);
 

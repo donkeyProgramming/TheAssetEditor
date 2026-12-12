@@ -1,3 +1,4 @@
+using Editors.KitbasherEditor.Core;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.Commands;
 using Shared.Core.Events;
@@ -21,7 +22,7 @@ namespace Test.KitbashEditor.LoadAndSave
             var file = PackFile.CreateFromBytes("chd_coal_decal_01.rigid_model_v2", RmvTestFiles.BuildWarhammer3Decal("rigidmodels/decals/chd/chd_coal_decal_01"));
             runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("rigidmodels/decals/chd", file)]);
 
-            var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute(file) as Editors.KitbasherEditor.ViewModels.KitbasherViewModel;
+            var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute(file) as Editors.KitbasherEditor.Core.KitbasherViewModel;
 
             Assert.That(editor, Is.Not.Null);
             Assert.That(SceneNodeHelper.GetChildrenOfType<Rmv2MeshNode>(editor!.SceneExplorer.SceneManager.RootNode), Is.Empty);

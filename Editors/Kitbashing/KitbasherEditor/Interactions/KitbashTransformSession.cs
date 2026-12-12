@@ -4,7 +4,6 @@ using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Rendering;
 using GameWorld.Core.Rendering.Geometry;
 using GameWorld.Core.SceneNodes;
-using GameWorld.Core.Services;
 using Microsoft.Xna.Framework;
 using Shared.Core.Events;
 
@@ -53,7 +52,7 @@ namespace Editors.KitbasherEditor.Interactions
                 if (vertices.Length == 0 || vertices.Any(index => (uint)index >= (uint)geometry.VertexCount()))
                     return null;
 
-                var pose = new ViewportSelectionBounds.MeshPose(mesh, SceneManager.GetRenderWorldMatrix(mesh));
+                var pose = new RenderedMeshPose(mesh);
                 var transforms = new VertexTransform[vertices.Length];
                 for (var i = 0; i < vertices.Length; i++)
                 {

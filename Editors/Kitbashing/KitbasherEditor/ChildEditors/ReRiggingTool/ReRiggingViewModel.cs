@@ -1,8 +1,8 @@
-﻿using GameWorld.Core.Commands;
+﻿using Editors.Shared.Core.Editors.BoneMapping;
+using GameWorld.Core.Commands;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.Events;
 using Shared.Core.Services;
-using Shared.Ui.Editors.BoneMapping;
 
 namespace Editors.KitbasherEditor.ChildEditors.ReRiggingTool
 {
@@ -11,7 +11,7 @@ namespace Editors.KitbasherEditor.ChildEditors.ReRiggingTool
         private readonly IUiCommandFactory _commandFactory;
         private List<Rmv2MeshNode> _selectedMeshes;
 
-        public ReRiggingViewModel(IUiCommandFactory commandFactory, LocalizationManager localizationManager) : base(localizationManager)
+        public ReRiggingViewModel(IUiCommandFactory commandFactory, LocalizationManager localizationManager, IStandardDialogs standardDialogs) : base(localizationManager, standardDialogs)
         {
             _commandFactory = commandFactory;
         }

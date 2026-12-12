@@ -1,10 +1,10 @@
-﻿using System.Windows;
-using CommonControls.BaseDialogs;
-using Shared.Core.Events;
+﻿using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.GameFormats.AnimationPack;
+using Shared.Ui.BaseDialogs;
 
 
 namespace Editors.AnimationFragmentEditor.AnimationPack.Commands
@@ -13,11 +13,15 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Commands
     {
         private readonly IFileSaveService _saveHelper;
         private readonly IPackFileService _pfs;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
 
         void IAeCommand.Execute() => throw new NotSupportedException("Use specific methods instead.");
 
-        public CreateExampleAnimationDbCommand(IFileSaveService saveHelper, IPackFileService pfs)
+        public CreateExampleAnimationDbCommand(IFileSaveService saveHelper, IPackFileService pfs, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
         {
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
             _saveHelper = saveHelper;
             _pfs = pfs;
         }
@@ -43,7 +47,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Commands
 
             if (!SaveUtility.IsFilenameUnique(_pfs, filePath))
             {
-                MessageBox.Show("Filename is not unique");
+                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("AnimPackEditor.FileExists"), filePath), _localizationManager.Get("Dialog.ErrorTitle"));
                 return null;
             }
 
@@ -60,7 +64,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Commands
                 var filePath = @"animations/database/battle/bin/" + fileName;
                 if (!SaveUtility.IsFilenameUnique(_pfs, filePath))
                 {
-                    MessageBox.Show("Filename is not unique");
+                    _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("AnimPackEditor.FileExists"), filePath), _localizationManager.Get("Dialog.ErrorTitle"));
                     return;
                 }
 

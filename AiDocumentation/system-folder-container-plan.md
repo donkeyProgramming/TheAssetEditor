@@ -228,6 +228,9 @@ public void SaveFileData(PackFile file, byte[] data)
 }
 ```
 
+> Superseded: there is no suppression any more, as it also dropped what other programs changed meanwhile. AE's own
+> changes are recognised by comparing with the file list, and the folder is read again when the watcher reports an error.
+
 **Important:** Each mutation should temporarily suppress the file watcher (`EnableRaisingEvents = false`) around disk writes to avoid reacting to our own changes. Use a `_suppressWatcher` flag or a RAII guard.
 
 ### Unit Tests (`Shared.CoreTest/PackFiles/Models/Containers/SystemFolderContainerTests_Write.cs`)

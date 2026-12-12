@@ -1,12 +1,9 @@
 ﻿using GameWorld.Core.Animation;
-using GameWorld.Core.Components.Gizmo;
-using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.Rendering;
 using GameWorld.Core.Rendering.Geometry;
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Rendering.Materials.Shaders;
 using GameWorld.Core.Rendering.RenderItems;
-using GameWorld.Core.Utility;
 using Microsoft.Xna.Framework;
 using Shared.Core.Misc;
 using Shared.GameFormats.RigidModel;
@@ -71,7 +68,7 @@ namespace GameWorld.Core.SceneNodes
 
         private Rmv2MeshNode() { }
        
-        public void Render(RenderEngineComponent renderEngine, Matrix parentWorld)
+        public void Render(IRenderQueue renderEngine, Matrix parentWorld)
         {
             var frame = AnimationPlayer?.GetCurrentAnimationFrame();
 

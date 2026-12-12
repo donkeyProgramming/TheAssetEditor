@@ -1,13 +1,11 @@
-﻿using Editors.KitbasherEditor.Core.MenuBarViews;
-using KitbasherEditor.ViewModels.MenuBarViews;
-using Shared.Ui.Common.MenuSystem;
+﻿using Editors.KitbasherEditor.Core.MenuSystem;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Input;
 
-namespace KitbasherEditor.Views
+namespace Editors.KitbasherEditor.Core.MenuBarViews
 {
     /// <summary>
     /// Interaction logic for MenuBarView.xaml

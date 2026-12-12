@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
@@ -47,19 +48,19 @@ namespace Test.MusicProjectEditor
             var dialogs = new Mock<IStandardDialogs>();
             dialogs.Setup(x => x.ShowWaitCursor()).Returns(new Mock<IWaitCursor>().Object);
             services.AddSingleton(dialogs.Object);
-            services.AddSingleton<IFileSystemAccess, FileSystemAccess>();
+            services.AddSingleton<IMessageDialogs>(dialogs.Object);
+            services.AddSingleton(Mock.Of<IPackFileDialogs>());
 
             var provider = services.BuildServiceProvider();
 
             var settings = provider.GetRequiredService<ApplicationSettingsService>();
-            settings.CurrentSettings.CurrentGame = GameTypeEnum.Warhammer3;
+            settings.CurrentSettings.CurrentGame = Game.Warhammer3;
             settings.CurrentSettings.GameDirectories.Clear();
             if (dataDirectory != null)
-                settings.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(GameTypeEnum.Warhammer3, dataDirectory));
+                settings.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(Game.Warhammer3, dataDirectory));
 
-            // The tests often open a mod pack on its own. With this on, the service refuses it and puts
-            // up a modal message box from inside the test run, and the test sees an empty pack.
-            provider.GetRequiredService<IPackFileService>().EnforceGameFilesMustBeLoaded = false;
+            // The tests often open a mod pack on its own, which the service would refuse
+            ((PackFileService)provider.GetRequiredService<IPackFileService>()).EnforceGameFilesMustBeLoaded = false;
 
             return provider;
         }

@@ -1,5 +1,4 @@
 ﻿using Shared.ByteParsing.Parsers;
-using Half = SharpDX.Half;
 
 namespace Shared.ByteParsing
 {

@@ -1,4 +1,5 @@
 ﻿using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
@@ -41,7 +42,7 @@ namespace Editors.Reports.Audio
             var reportsFolderName = $"{DirectoryHelper.ReportsDirectory}\\";
             DirectoryHelper.EnsureCreated(reportsFolderName);
 
-            var datFiles = PackFileServiceUtility.FindAllWithExtention(packFileService, ".dat");
+            var datFiles = packFileService.FindAllWithExtention(".dat").Select(x => x.Pack).ToList();
 
             var failedDatParsing = new List<(string, string)>();
             var masterDat = new SoundDatFile();
@@ -70,7 +71,7 @@ namespace Editors.Reports.Audio
 
         private SoundDatFile LoadDatFile(PackFile datFile)
         {
-            if (_applicationSettingsService.CurrentSettings.CurrentGame == GameTypeEnum.Attila)
+            if (_applicationSettingsService.CurrentSettings.CurrentGame == Game.Attila)
                 return DatFileParser.Parse(datFile, true);
             else
                 return DatFileParser.Parse(datFile, false);

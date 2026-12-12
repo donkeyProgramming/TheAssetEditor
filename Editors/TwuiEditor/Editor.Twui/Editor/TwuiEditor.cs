@@ -40,7 +40,6 @@ namespace Editors.Twui.Editor
             wpfGame.AddComponent(renderComponent);
         }
 
-        public bool Save() { return true; }
         public void Close() { }
 
         public void LoadFile(PackFile file)

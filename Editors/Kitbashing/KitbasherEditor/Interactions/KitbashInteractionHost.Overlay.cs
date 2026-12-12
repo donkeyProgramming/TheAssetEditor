@@ -3,7 +3,6 @@ using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Rendering.Geometry;
 using GameWorld.Core.SceneNodes;
-using GameWorld.Core.Services;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 
@@ -14,19 +13,19 @@ namespace Editors.KitbasherEditor.Interactions
         private readonly ConditionalWeakTable<MeshObject, EdgeTopology> _edgeTopologies = new();
         internal int EdgeTopologyBuildCount { get; private set; }
 
-        private VertexPositionColor[]? GetDepthTestedLines() =>
+        protected override VertexPositionColor[]? GetDepthTestedLines() =>
             _overlay is { WorldLines.Count: > 0 } overlay && Metrics.IsValid ? overlay.WorldLines.ToArray() : null;
 
         private void AppendSelectionHighlight(KitbashOverlayBuilder overlay)
         {
-            var state = _selection.GetState();
+            var state = Selection.GetState();
             if ((state is not EdgeSelectionState && (state.SelectionCount() == 0 || overlay.ThroughSelectionColor == null)) ||
                 state.GetSingleSelectedObject() is not Rmv2MeshNode { Geometry: not null } mesh ||
                 !IsAttached(mesh) || !IsVisible(mesh))
                 return;
 
             var color = overlay.ThroughSelectionColor ?? Color.Orange;
-            var pose = new ViewportSelectionBounds.MeshPose(mesh, SceneManager.GetRenderWorldMatrix(mesh));
+            var pose = new RenderedMeshPose(mesh);
             var vertices = mesh.Geometry.VertexArray.Length;
             if (state is EdgeSelectionState edge)
             {
@@ -55,7 +54,7 @@ namespace Editors.KitbasherEditor.Interactions
         }
 
         private void AppendEdges(KitbashOverlayBuilder overlay, EdgeSelectionState selection,
-            in ViewportSelectionBounds.MeshPose pose, Color selectionColor)
+            in RenderedMeshPose pose, Color selectionColor)
         {
             var geometry = selection.RenderObject.Geometry;
             var topology = GetEdgeTopology(geometry);

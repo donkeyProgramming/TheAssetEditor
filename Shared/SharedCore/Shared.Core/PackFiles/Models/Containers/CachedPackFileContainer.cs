@@ -1,11 +1,12 @@
-﻿using System.Diagnostics;
+﻿using System.Collections.Concurrent;
+using System.Diagnostics;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Serialization.CacheDatabase;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
 
 namespace Shared.Core.PackFiles.Models.Containers
 {
@@ -18,12 +19,16 @@ namespace Shared.Core.PackFiles.Models.Containers
     internal class CachedPackFileContainer : IPackFileContainerInternal, IDisposable
     {
         private static readonly ILogger _logger = Logging.CreateStatic(typeof(CachedPackFileContainer));
-        private const int CurrentSchemaVersion = 4;
+        private const int CurrentSchemaVersion = 8;
 
         private CacheDbContext _db;
         private readonly DbContextOptions<CacheDbContext> _dbOptions;
         private readonly object _dbLock = new();
         private SqliteConnection? _keepAliveConnection;
+
+        // The files handed out and still in use, by path. Editors, tabs and lookups compare files by reference, so a file
+        // has to be the same object each time, as it is in the other containers.
+        private readonly ConcurrentDictionary<string, WeakReference<PackFile>> _filesInUse = new();
 
         public CacheStorageMode StorageMode { get; }
         public string? DbFilePath { get; }
@@ -77,6 +82,13 @@ namespace Shared.Core.PackFiles.Models.Containers
         /// </summary>
         public void Save(string fingerprint, PackFileContainer source)
         {
+            var game = source.PackFileSettings.Game;
+            GameInformationDatabase.GetGameById(game);
+            foreach (var file in source.GetAllFiles().Values)
+            {
+                if (file.DataSource is PackedFileSource packed)
+                    packed.Parent.EnsureGame(game);
+            }
             _logger.Here().Information($"Saving cache for '{source.Name}' with {source.GetFileCount()} files");
 
             // Use EF to create the schema
@@ -97,14 +109,14 @@ namespace Shared.Core.PackFiles.Models.Containers
                 using (var cmd = connection.CreateCommand())
                 {
                     cmd.Transaction = transaction;
-                    cmd.CommandText = @"INSERT INTO CacheInfo (SchemaVersion, Fingerprint, ContainerName, SystemFilePath, SourcePackFilePaths, GameVersion)
-                                    VALUES ($schemaVersion, $fingerprint, $containerName, $systemFilePath, $sourcePackFilePaths, $gameVersion)";
+                    cmd.CommandText = @"INSERT INTO CacheInfo (SchemaVersion, Fingerprint, ContainerName, SystemFilePath, SourcePackFilePaths, Game)
+                                    VALUES ($schemaVersion, $fingerprint, $containerName, $systemFilePath, $sourcePackFilePaths, $game)";
                     cmd.Parameters.AddWithValue("$schemaVersion", CurrentSchemaVersion);
                     cmd.Parameters.AddWithValue("$fingerprint", fingerprint);
                     cmd.Parameters.AddWithValue("$containerName", source.Name);
                     cmd.Parameters.AddWithValue("$systemFilePath", source.SystemFilePath);
                     cmd.Parameters.AddWithValue("$sourcePackFilePaths", string.Join("|", source.SourcePackFilePaths));
-                    cmd.Parameters.AddWithValue("$gameVersion", source.PackFileSettings.GameVersion is GameTypeEnum gameVersion ? (int)gameVersion : DBNull.Value);
+                    cmd.Parameters.AddWithValue("$game", source.PackFileSettings.Game.ToString());
                     cmd.ExecuteNonQuery();
                 }
 
@@ -165,7 +177,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             Name = source.Name;
             SystemFilePath = source.SystemFilePath ?? string.Empty;
             SourcePackFilePaths = new HashSet<string>(source.SourcePackFilePaths);
-            PackFileSettings.GameVersion = source.PackFileSettings.GameVersion;
+            PackFileSettings.Game = source.PackFileSettings.Game;
 
             // Recreate _db so this instance can be queried after Save()
             _db.Dispose();
@@ -227,11 +239,20 @@ namespace Shared.Core.PackFiles.Models.Containers
                 return null;
             }
 
+            // The game is saved by name, so a game that no longer exists can't be read as a different one
+            if (Enum.TryParse<Game>(cacheInfo.Game, out var game) == false)
+            {
+                _logger.Here().Information($"Cache invalid - unrecognised game '{cacheInfo.Game}'");
+                return null;
+            }
+
+            GameInformationDatabase.GetGameById(game);
+
             var container = new CachedPackFileContainer(cacheInfo.ContainerName, dbOptions)
             {
                 SystemFilePath = cacheInfo.SystemFilePath,
             };
-            container.PackFileSettings.GameVersion = cacheInfo.GameVersion.HasValue ? (GameTypeEnum)cacheInfo.GameVersion.Value : null;
+            container.PackFileSettings.Game = game;
 
             if (!string.IsNullOrEmpty(cacheInfo.SourcePackFilePaths))
             {
@@ -285,15 +306,13 @@ namespace Shared.Core.PackFiles.Models.Containers
             string containerName,
             (string RelativePath, string FileName, long Offset, long Size, bool IsEncrypted, bool IsCompressed, CompressionFormat CompressionFormat, uint UncompressedSize)[] files,
             bool useInMemoryDb,
+            Game game,
             string? dbFilePath = null,
             string systemFilePath = "",
-            string? sourcePackFilePath = null,
-            GameTypeEnum? gameVersion = null)
+            string? sourcePackFilePath = null)
         {
-            var packParent = new PackedFileSourceParent { FilePath = sourcePackFilePath ?? @"c:\game\data\pack1.pack" };
-
-            var source = PackFileContainer.CreateReadOnlyPackFile(containerName, systemFilePath);
-            source.PackFileSettings.GameVersion = gameVersion;
+            var source = PackFileContainer.CreateReadOnlyPackFile(containerName, game, systemFilePath);
+            var packParent = new PackedFileSourceParent { FilePath = sourcePackFilePath ?? @"c:\game\data\pack1.pack", Game = game };
 
             if (sourcePackFilePath != null)
                 source.SourcePackFilePaths.Add(sourcePackFilePath);
@@ -377,7 +396,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             }
         }
 
-        public string? GetExactFullPath(PackFile file)
+        public string? GetFullPath(PackFile file)
         {
             if (file.DataSource is not PackedFileSource source)
                 return null;
@@ -399,25 +418,6 @@ namespace Shared.Core.PackFiles.Models.Containers
             return entry?.RelativePath;
         }
 
-        public string? GetFullPath(PackFile file)
-        {
-            var exactPath = GetExactFullPath(file);
-            if (exactPath != null)
-                return exactPath;
-
-            List<string> matchingPaths;
-            lock (_dbLock)
-            {
-                matchingPaths = _db.Files
-                    .Where(f => f.FileName.ToLower() == file.Name.ToLower())
-                    .Select(f => f.RelativePath)
-                    .Take(2)
-                    .ToList();
-            }
-
-            return matchingPaths.Count == 1 ? matchingPaths[0] : null;
-        }
-
         public List<(string FileName, PackFile Pack)> FindAllWithExtention(string extention)
         {
             extention = extention.ToLower();
@@ -429,7 +429,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                     .ToList();
             }
 
-            return entries.Select(e => (e.RelativePath, ToPackFile(e))).ToList();
+            return ToPackFiles(entries);
         }
 
         public List<(string Path, PackFile File)> SearchFiles(string? textFilter, IReadOnlyList<string>? extensions)
@@ -454,7 +454,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 entries = query.OrderBy(f => f.RelativePath).ToList();
             }
 
-            return entries.Select(e => (e.RelativePath, ToPackFile(e))).ToList();
+            return ToPackFiles(entries);
         }
 
         public SortedDictionary<string, List<string>> GetAllFilesByFolder()
@@ -496,16 +496,17 @@ namespace Shared.Core.PackFiles.Models.Containers
             {
                 if (!parentCache.TryGetValue(entry.SourcePackFilePath, out var parent))
                 {
-                    parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath };
+                    parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath, Game = PackFileSettings.Game };
                     parentCache[entry.SourcePackFilePath] = parent;
                 }
 
                 var source = new PackedFileSource(
                     parent, entry.Offset, entry.Size,
                     entry.IsEncrypted, entry.IsCompressed,
-                    (Utility.CompressionFormat)entry.CompressionFormat, entry.UncompressedSize);
+                    (CompressionFormat)entry.CompressionFormat, entry.UncompressedSize);
 
-                result[entry.RelativePath] = new PackFile(entry.FileName, source);
+                // Not remembered: this is every file of the game, and callers only read them
+                result[entry.RelativePath] = FindInUse(entry.RelativePath) ?? new PackFile(entry.FileName, source);
             }
 
             _logger.Here().Information("Getting all files and processing from cached container took {ElapsedMilliseconds} ms", time.ElapsedMilliseconds);
@@ -515,96 +516,56 @@ namespace Shared.Core.PackFiles.Models.Containers
 
 
 
-        public List<(string Path, PackFile File)> GetDirectoryContent(string directoryPath)
+        private PackFile? FindInUse(string path) => _filesInUse.TryGetValue(path, out var reference) && reference.TryGetTarget(out var file) ? file : null;
+
+        private PackFile ToPackFile(CachedFileEntity entry)
         {
-            List<DirectoryFileRow> directFileRows;
-            lock (_dbLock)
-            {
-                directFileRows = _db.Files
-                    .Where(f => f.FolderPath == directoryPath)
-                    .Select(f => new DirectoryFileRow
-                    {
-                        FolderPath = f.FolderPath,
-                        FileName = f.FileName,
-                        SourcePackFilePath = f.SourcePackFilePath,
-                        Offset = f.Offset,
-                        Size = f.Size,
-                        IsEncrypted = f.IsEncrypted,
-                        IsCompressed = f.IsCompressed,
-                        CompressionFormat = f.CompressionFormat,
-                        UncompressedSize = f.UncompressedSize
-                    })
-                    .ToList();
-            }
-
-            var packedFileSourceParentCache = new Dictionary<string, PackedFileSourceParent>(StringComparer.OrdinalIgnoreCase);
-            var files = directFileRows
-                .Select(f =>
-                {
-                    if (!packedFileSourceParentCache.TryGetValue(f.SourcePackFilePath, out var parent))
-                    {
-                        parent = new PackedFileSourceParent { FilePath = f.SourcePackFilePath };
-                        packedFileSourceParentCache[f.SourcePackFilePath] = parent;
-                    }
-
-                    var source = new PackedFileSource(parent, f.Offset, f.Size, f.IsEncrypted, f.IsCompressed, (Utility.CompressionFormat)f.CompressionFormat, f.UncompressedSize);
-                    var relativePath = string.IsNullOrEmpty(f.FolderPath) ? f.FileName : $"{f.FolderPath}\\{f.FileName}";
-                    return (Path: relativePath, File: new PackFile(f.FileName, source));
-                })
-                .OrderBy(x => x.Path, StringComparer.CurrentCultureIgnoreCase)
-                .ToList();
-
-            return files;
+            lock (_filesInUse)
+                return ToPackFileLocked(entry);
         }
 
-        public void AddOrUpdateFile(string path, PackFile file) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
-        public List<PackFile> AddFiles(List<NewPackFileEntry> newFiles) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
-        public PackFile? DeleteFile(PackFile file) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
-        public void DeleteFolder(string folder) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
-        public void MoveFile(PackFile file, string newFolderPath) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
-        public string RenameDirectory(string currentNodeName, string newName) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
-        public void RenameFile(PackFile file, string newName) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
-        public void SaveFileData(PackFile file, byte[] data) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
-        public void SaveToDisk(string path, bool createBackup, GameInformation gameInformation) =>
-            throw new InvalidOperationException("Cannot modify a cached CA pack file container.");
-
-        private static PackFile ToPackFile(CachedFileEntity entry)
+        // One lock for the whole list: a search can return most of the game
+        private List<(string Path, PackFile File)> ToPackFiles(List<CachedFileEntity> entries)
         {
-            var parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath };
+            lock (_filesInUse)
+                return entries.Select(e => (e.RelativePath, ToPackFileLocked(e))).ToList();
+        }
+
+        private PackFile ToPackFileLocked(CachedFileEntity entry)
+        {
+            if (FindInUse(entry.RelativePath) is { } inUse)
+                return inUse;
+
+            var file = CreatePackFile(entry);
+            _filesInUse[entry.RelativePath] = new WeakReference<PackFile>(file);
+            if (_filesInUse.Count > _pruneInUseAt)
+                PruneFilesNoLongerInUse();
+            return file;
+        }
+
+        // A search hands out a file for each result, and most are dropped soon after; without this every file the game
+        // ever returned would keep an entry. The limit doubles with what is still alive, so pruning stays rare.
+        private const int MinPruneInUseAt = 4096;
+        private int _pruneInUseAt = MinPruneInUseAt;
+
+        private void PruneFilesNoLongerInUse()
+        {
+            foreach (var (path, reference) in _filesInUse)
+            {
+                if (!reference.TryGetTarget(out _))
+                    _filesInUse.TryRemove(path, out _);
+            }
+            _pruneInUseAt = Math.Max(MinPruneInUseAt, _filesInUse.Count * 2);
+        }
+
+        private PackFile CreatePackFile(CachedFileEntity entry)
+        {
+            var parent = new PackedFileSourceParent { FilePath = entry.SourcePackFilePath, Game = PackFileSettings.Game };
             var source = new PackedFileSource(
                 parent, entry.Offset, entry.Size,
                 entry.IsEncrypted, entry.IsCompressed,
-                (Utility.CompressionFormat)entry.CompressionFormat, entry.UncompressedSize);
+                (CompressionFormat)entry.CompressionFormat, entry.UncompressedSize);
             return new PackFile(entry.FileName, source);
-        }
-
-        private sealed class DirectoryFileRow
-        {
-            public string FolderPath { get; init; } = string.Empty;
-            public string FileName { get; init; } = string.Empty;
-            public string SourcePackFilePath { get; init; } = string.Empty;
-            public long Offset { get; init; }
-            public long Size { get; init; }
-            public bool IsEncrypted { get; init; }
-            public bool IsCompressed { get; init; }
-            public int CompressionFormat { get; init; }
-            public uint UncompressedSize { get; init; }
         }
     }
 }

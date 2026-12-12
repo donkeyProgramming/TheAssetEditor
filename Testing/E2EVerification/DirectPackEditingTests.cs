@@ -1,5 +1,6 @@
 using AssetEditor.UiCommands;
 using Moq;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
@@ -27,7 +28,7 @@ namespace E2EVerification
             _packPath = Path.Combine(_dataDir, "mymod.pack");
             File.WriteAllBytes(_packPath, [1, 2, 3]);
 
-            _settings = new ApplicationSettingsService(GameTypeEnum.Warhammer3);
+            _settings = new ApplicationSettingsService(Game.Warhammer3);
             _settings.CurrentSettings.EnableDirectPackEditing = true;
             _packFileService = new Mock<IPackFileService>();
             _loader = new Mock<IPackFileContainerLoader>();

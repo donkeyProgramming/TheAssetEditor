@@ -1,6 +1,7 @@
 ﻿using AnimationEditor.MountAnimationCreator;
 using Editors.Shared.Core.Common.BaseControl;
 using Shared.Core.DevConfig;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.Settings;
 using Shared.Core.ToolCreation;
@@ -21,7 +22,7 @@ namespace Editors.RiderAnimationEditor.DevConfig
 
         public void OverrideSettings(ApplicationSettings currentSettings)
         {
-            currentSettings.CurrentGame = GameTypeEnum.Warhammer3;
+            currentSettings.CurrentGame = Game.Warhammer3;
             currentSettings.ShowCAWemFiles = true;
         }
 

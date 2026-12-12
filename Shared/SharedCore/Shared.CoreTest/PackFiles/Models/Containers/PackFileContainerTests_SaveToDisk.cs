@@ -1,13 +1,14 @@
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
-    [TestFixture(typeof(CachedPackFileContainer))]
     [TestFixture(typeof(PackFileContainer))]
     [TestFixture(typeof(SystemFolderContainer))]
     internal class PackFileContainerTests_SaveToDisk : PackFileContainerTests_TestBase
@@ -15,7 +16,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         public PackFileContainerTests_SaveToDisk(Type containerType) : base(containerType) { }
 
         string _packPath = null!;
-        readonly GameInformation _gameInfo = GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3);
+        readonly GameInformation _gameInfo = PackFileServiceTestHelper.PackGame;
 
         [SetUp]
         public void SetUpPackPath() => _packPath = Path.Combine(Path.GetTempPath(), "SaveToDiskTest_" + Guid.NewGuid().ToString("N") + ".pack");
@@ -31,25 +32,18 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void SaveToDisk()
         {
-            if (IsCachedContainer)
-            {
-                // The game's own packs, cached: never written back
-                Assert.Throws<InvalidOperationException>(() => _container.SaveToDisk(_packPath, false, _gameInfo));
-                return;
-            }
-
             if (!IsSystemFolderContainer)
             {
                 // The test files point into c:\game\data\pack1.pack, which doesn't exist, so there is nothing to copy from
-                Assert.That(() => _container.SaveToDisk(_packPath, false, _gameInfo), Throws.Exception);
+                Assert.That(() => Writable.SaveToDisk(_packPath, false, _gameInfo), Throws.Exception);
                 return;
             }
 
-            _container.SaveToDisk(_packPath, false, _gameInfo);
+            Writable.SaveToDisk(_packPath, false, _gameInfo);
 
             using var stream = File.OpenRead(_packPath);
             using var reader = new BinaryReader(stream);
-            var loaded = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver());
+            var loaded = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
             foreach (var file in TestFiles)
             {
                 var saved = loaded.FindFile(file.RelativePath);
@@ -85,15 +79,15 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                 [@"text\db\my_mod.loc"] = [.. Enumerable.Range(0, 300).Select(x => (byte)x)],
                 [@"variantmeshes\wh_variantmodels\hu1\my_unit.wsmodel"] = "<model/>"u8.ToArray(),
             };
-            var container = PackFileContainer.CreatePackFile("my_mod");
+            var container = PackFileServiceTestHelper.CreatePackFile("my_mod");
             foreach (var (path, bytes) in files)
                 container.AddOrUpdateFile(path, new PackFile(Path.GetFileName(path), new MemorySource(bytes)));
 
-            container.SaveToDisk(_packPath, false, GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3));
+            container.SaveToDisk(_packPath, false, PackFileServiceTestHelper.PackGame);
 
             using var stream = File.OpenRead(_packPath);
             using var reader = new BinaryReader(stream);
-            var loaded = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver());
+            var loaded = PackFileSerializerLoader.Load(_packPath, stream.Length, reader, new CaPackDuplicateFileResolver(), PackFileServiceTestHelper.PackGame.Game);
             foreach (var (path, bytes) in files)
             {
                 var saved = loaded.FindFile(path);

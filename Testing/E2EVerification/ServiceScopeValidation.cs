@@ -1,4 +1,5 @@
-﻿using Shared.Core.Settings;
+﻿using E2EVerification;
+using Shared.Core.Settings;
 using Test.TestingUtility.Shared;
 
 namespace Test.E2EVerification
@@ -9,7 +10,7 @@ namespace Test.E2EVerification
         [Test]
         public void EnsureDependencyInjectionConfigIsValid()
         {
-            Assert.DoesNotThrow(() => new AssetEditorTestRunner(GameTypeEnum.Warhammer3, true));
+            Assert.DoesNotThrow(() => new AppTestRunner());
         }
     }
 }

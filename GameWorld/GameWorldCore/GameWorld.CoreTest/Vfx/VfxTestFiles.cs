@@ -1,8 +1,8 @@
 ﻿using System.Text;
 using Microsoft.Xna.Framework;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.Settings;
 using Shared.TestUtility;
 
 namespace GameWorld.Core.Test.Vfx
@@ -60,8 +60,8 @@ namespace GameWorld.Core.Test.Vfx
 
         static IPackFileService Pack(IEnumerable<NewPackFileEntry> entries)
         {
-            var packFileService = TestPackFileService.Create(enforceGameFilesMustBeLoaded: false);
-            var container = packFileService.CreateNewPackFileContainer("output", PackFileVersion.PFH5, PackFileCAType.MOD, true);
+            var packFileService = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
+            var container = packFileService.CreateNewPackFileContainer("output", PackFileCAType.MOD, true);
             packFileService.AddFilesToPack(container, entries.ToList());
             return packFileService;
         }

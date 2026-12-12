@@ -1,8 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
 using Shared.GameFormats.MusicDat;
 
 namespace Test.MusicProjectEditor
@@ -36,7 +35,7 @@ namespace Test.MusicProjectEditor
             using var provider = VanillaBankReader.CreateProvider(dataDirectory);
             var packFileService = provider.GetRequiredService<IPackFileService>();
 
-            var game = provider.GetRequiredService<IPackFileContainerLoader>().CreateFromGameEnum(PackFileContainerType.Database, GameTypeEnum.Warhammer3)
+            var game = provider.GetRequiredService<IPackFileContainerLoader>().CreateFromGame(PackFileContainerType.Database)
                 ?? throw new InvalidOperationException($"Could not load the game packs from {dataDirectory}");
             packFileService.AddContainer(game);
 

@@ -1,6 +1,6 @@
 ﻿using System.Windows.Controls;
 
-namespace CommonControls.Editors.AnimationPack
+namespace Editors.AnimationFragmentEditor.AnimationPack
 {
     /// <summary>
     /// Interaction logic for AnimationPackView.xaml

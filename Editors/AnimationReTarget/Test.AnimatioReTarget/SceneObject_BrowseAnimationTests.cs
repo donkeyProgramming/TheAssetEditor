@@ -3,6 +3,7 @@ using Editors.AnimatioReTarget.Editor;
 using Editors.Shared.Core.Common;
 using Moq;
 using Shared.Core.Commands;
+using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 using Test.TestingUtility.Shared;
@@ -37,7 +38,7 @@ namespace Test.AnimatioReTarget
 
             Func<string, bool>? offeredFilter = null;
             var animationFile = runner.PackFileService.FindFile(KarlAnimation)!;
-            runner.Dialogs
+            runner.PackFileDialogs
                 .Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>(), It.IsAny<Func<string, bool>?>()))
                 .Callback<List<string>, Func<string, bool>?>((_, filter) => offeredFilter = filter)
                 .Returns(new BrowseDialogResultFile(true, animationFile));
@@ -58,6 +59,19 @@ namespace Test.AnimatioReTarget
             Assert.That(offeredFilter(@"animations\battle\humanoid01e\2handed_hammer\stand\hu1e_2hh_stand_idle_01.anim"), Is.False);
         }
 
+        // META files only matter to SuperView; here the panel only shows them
+        [Test]
+        public void TheRetargetTool_DoesNotOfferPickingMetaFiles()
+        {
+            using var runner = new AssetEditorTestRunner([new AnimationRetargetPlugin()]);
+            runner.CreateCaContainer();
+
+            var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationRetargetPlugin.AnimationRetargetEditor) as AnimationRetargetEditor;
+
+            Assert.That(editor!.GetSceneObjectFromId(AnimationRetargetIds.Source)!.CanPickMetaFiles, Is.False);
+            Assert.That(editor.GetSceneObjectFromId(AnimationRetargetIds.Target)!.CanPickMetaFiles, Is.False);
+        }
+
         [Test]
         public void BrowseAnimation_WithoutSkeleton_DoesNotOpenTheBrowser()
         {
@@ -70,7 +84,7 @@ namespace Test.AnimatioReTarget
 
             source.BrowseAnimation();
 
-            runner.Dialogs.Verify(x => x.DisplayBrowseDialog(It.IsAny<List<string>>(), It.IsAny<Func<string, bool>?>()), Times.Never);
+            runner.PackFileDialogs.Verify(x => x.DisplayBrowseDialog(It.IsAny<List<string>>(), It.IsAny<Func<string, bool>?>()), Times.Never);
             runner.Dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
         }
     }

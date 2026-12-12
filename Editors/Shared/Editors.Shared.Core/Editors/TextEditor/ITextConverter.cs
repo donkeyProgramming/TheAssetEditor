@@ -1,7 +1,7 @@
 ﻿using System.Xml.Serialization;
 using Shared.Core.PackFiles;
 
-namespace Shared.Ui.Editors.TextEditor
+namespace Editors.Shared.Core.Editors.TextEditor
 {
     public interface ITextConverter
     {
@@ -13,6 +13,7 @@ namespace Shared.Ui.Editors.TextEditor
             public int ErrorLength { get; set; } = 0;
         }
 
+        /// <summary>The file as text. Throws if it can't be read; the editor tells the user.</summary>
         string GetText(byte[] bytes);
         bool ShouldShowLineNumbers();
         string GetSyntaxType();

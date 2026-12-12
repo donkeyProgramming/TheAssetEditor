@@ -1,20 +1,18 @@
 ﻿using Editors.Shared.Core.Editors.TextEditor;
 using GameWorld.Core.Services;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
-using Shared.Core.Settings;
 using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
-using Shared.GameFormats.DB;
-using Shared.Ui.Editors.TextEditor;
 
 namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFragmentConverter
 {
     public class AnimationFragmentFileToXmlConverter : XmlToBinaryConverter<Animation, AnimationFragmentFile>
     {
         readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
-        readonly GameTypeEnum _preferedGame;
+        readonly Game _preferedGame;
 
-        public AnimationFragmentFileToXmlConverter(ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, GameTypeEnum preferedGame)
+        public AnimationFragmentFileToXmlConverter(ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, Game preferedGame)
         {
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
             _preferedGame = preferedGame;
@@ -65,7 +63,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
                     BlendInTime = item.BlendInTime.Value,
                     Ignore = false,
                     SelectionWeight = item.SelectionWeight.Value,
-                    Slot = _preferedGame == GameTypeEnum.Troy ? AnimationSlotTypeHelperTroy.GetfromValue(item.Slot) : DefaultAnimationSlotTypeHelper.GetfromValue(item.Slot),
+                    Slot = _preferedGame == Game.Troy ? AnimationSlots.For(Game.Troy).GetfromValue(item.Slot) : AnimationSlots.For(Game.Warhammer2).GetfromValue(item.Slot),
                     Skeleton = animation.Skeleton,
                     Unknown0 = item.Unknown,
                 };

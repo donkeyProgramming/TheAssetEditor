@@ -1,9 +1,9 @@
 ﻿using System.IO;
 using System.Text;
 using GameWorld.Core.Rendering.Materials.Shaders;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel;
 
 namespace GameWorld.Core.Rendering.Materials.Serialization
@@ -19,7 +19,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
             _fileSaveService = fileSaveService;
         }
 
-        public IMaterialToWsMaterialSerializer CreateInstance(GameTypeEnum preferedGameHint)
+        public IMaterialToWsMaterialSerializer CreateInstance(Game preferedGameHint)
         {
             var repository = new WsMaterialRepository(_packFileServic, preferedGameHint);
             var instance = new MaterialToWsMaterialSerializer(_fileSaveService, repository, preferedGameHint);
@@ -37,13 +37,13 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
 
     class MaterialToWsMaterialSerializer : IMaterialToWsMaterialSerializer
     {
-        private readonly GameTypeEnum _preferedGameHint;
+        private readonly Game _preferedGameHint;
         private readonly IFileSaveService _fileSaveService;
         private readonly IWsMaterialRepository _repository;
         private readonly HashSet<string> _materialPathsUsedBySave = [];
         private readonly ILogger _logger = Logging.Create<MaterialToWsMaterialSerializer>();
 
-        public MaterialToWsMaterialSerializer(IFileSaveService fileSaveService, IWsMaterialRepository wsMaterialRepository, GameTypeEnum preferedGameHint)
+        public MaterialToWsMaterialSerializer(IFileSaveService fileSaveService, IWsMaterialRepository wsMaterialRepository, Game preferedGameHint)
         {
             _repository = wsMaterialRepository;
             _fileSaveService = fileSaveService;

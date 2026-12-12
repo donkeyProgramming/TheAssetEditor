@@ -1,17 +1,16 @@
-using System.Drawing;
+﻿using System.Drawing;
 using System.Drawing.Imaging;
-using System.Numerics;
 using Editors.GltfImportExport.Exporting.Exporters.RmvToGltf;
 using Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers;
 using Editors.GltfImportExport.Importing;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
-using Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper;
 using GameWorld.Core.Services;
 using Moq;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Models.Containers;
+using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel;
@@ -37,7 +36,7 @@ public class GltfMaterialModeImportTests
                 fixtureDirectory,
                 "opaque.glb",
                 [new MaterialBuilder("opaque_material").WithMetallicRoughness()]);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
 
             var result = CreateImporter().Import(CreateSettings(glbPath, destination));
 
@@ -69,7 +68,7 @@ public class GltfMaterialModeImportTests
                 fixtureDirectory,
                 "mask.glb",
                 [materialBuilder]);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
 
             var result = CreateImporter().Import(CreateSettings(glbPath, destination));
 
@@ -134,7 +133,7 @@ public class GltfMaterialModeImportTests
                     .WithMesh(modelRoot.CreateMesh(meshes[index]));
             }
             modelRoot.SaveGLB(glbPath);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
 
             var result = CreateImporter().Import(CreateSettings(glbPath, destination));
 
@@ -177,7 +176,7 @@ public class GltfMaterialModeImportTests
                         .WithMetallicRoughness()
                         .WithAlpha(SharpGLTF.Materials.AlphaMode.BLEND),
                 ]);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var existingBytes = new byte[] { 1, 2, 3 };
             destination.FileList.Add(
                 @"existing\keep.bin",
@@ -232,7 +231,7 @@ public class GltfMaterialModeImportTests
                 fixtureDirectory,
                 "unsupported.glb",
                 [materialBuilder]);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
 
             var result = CreateImporter().Import(CreateSettings(glbPath, destination));
 
@@ -266,7 +265,7 @@ public class GltfMaterialModeImportTests
         gltfPath,
         "models",
         destination,
-        GameTypeEnum.Warhammer3,
+        Game.Warhammer3,
         true,
         true,
         true,

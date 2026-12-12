@@ -2,10 +2,14 @@
 using System.Text;
 using Shared.Core.PackFiles;
 
-namespace Shared.Ui.Editors.TextEditor
+namespace Editors.Shared.Core.Editors.TextEditor
 {
     public class DefaultTextConverter : ITextConverter
     {
+        /// <summary>The text files the Text Editor opens: it's registered for these, and its Open dialog lists them.
+        /// An editor for one kind of file (.anim, .bone_inv_trans_mats) opens only that kind.</summary>
+        public static IReadOnlyList<string> Extensions { get; } = [".xml", ".json", ".txt", ".csv", ".wsmodel", ".xml.material", ".anm.meta.xml", ".bmd.xml", ".bnk.xml", ".aproj", ".twui.xml"];
+
         public string GetText(byte[] bytes)
         {
             using (var stream = new MemoryStream(bytes, 0, bytes.Length))

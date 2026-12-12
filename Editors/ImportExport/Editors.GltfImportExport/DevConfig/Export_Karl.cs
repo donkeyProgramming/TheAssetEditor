@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using Editors.GltfImportExport.Exporting.Exporters.RmvToGltf;
 using Shared.Core.DevConfig;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Settings;
@@ -46,7 +47,7 @@ namespace Editors.GltfImportExport.DevConfig
        public void OverrideSettings(ApplicationSettings currentSettings)
        {
            currentSettings.LoadCaPacksByDefault = true;
-           currentSettings.CurrentGame = GameTypeEnum.Warhammer3;            
+           currentSettings.CurrentGame = Game.Warhammer3;
        }
    }
 }

@@ -1,9 +1,8 @@
 using System.Drawing;
 using System.Drawing.Imaging;
-using System.IO;
 using Editors.TextureImportExport;
 using Editors.TextureImportExport.Importing.Importers.PngToDds;
-using Shared.Core.Settings;
+using Shared.Core.Games;
 using Shared.GameFormats.RigidModel.Types;
 
 namespace Test.TextureImportExport.Importing.Importers.PngToDds;
@@ -69,7 +68,7 @@ public class DataTextureImportTests
 
     static Color Import(string pngPath, TextureType textureType = TextureType.Normal)
     {
-        var dds = PngToDdsImporter.Import(pngPath, textureType, GameTypeEnum.Warhammer3, "test_normal.dds", convertSpecialTexture: true);
+        var dds = PngToDdsImporter.Import(pngPath, textureType, Game.Warhammer3, "test_normal.dds", convertSpecialTexture: true);
         var png = TextureHelper.ConvertDdsToPng(dds.DataSource.ReadData());
         using var stream = new MemoryStream(png);
         using var bitmap = new Bitmap(stream);

@@ -2,7 +2,7 @@
 using Editors.Audio.AudioEditor.Core;
 using Editors.Audio.Shared.Events;
 using Editors.Audio.AudioEditor.Presentation.Shared.Models;
-using Editors.Audio.Shared.AudioProject.Compiler;
+using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.Storage;
 using Shared.Core.Events;

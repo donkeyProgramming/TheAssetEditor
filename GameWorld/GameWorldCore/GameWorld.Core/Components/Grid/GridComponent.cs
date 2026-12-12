@@ -1,5 +1,5 @@
 ﻿using GameWorld.Core.Components.Rendering;
-using GameWorld.Core.Services;
+using GameWorld.Core.Rendering;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 

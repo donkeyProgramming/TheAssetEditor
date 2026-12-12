@@ -1,24 +1,24 @@
 ﻿using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Editors.KitbasherEditor.EventHandlers;
+using Editors.KitbasherEditor.Core.Animation;
+using Editors.KitbasherEditor.Core.MenuBarViews;
+using Editors.KitbasherEditor.Core.SceneExplorer;
+using Editors.KitbasherEditor.Core.SceneNodeEditor;
+using Editors.KitbasherEditor.Events.Handlers;
 using Editors.KitbasherEditor.Interactions;
 using Editors.KitbasherEditor.Services;
 using Editors.KitbasherEditor.UiCommands;
-using Editors.KitbasherEditor.ViewModels.SceneExplorer;
-using Editors.KitbasherEditor.ViewModels.SceneNodeEditor;
+using GameWorld.Core.Components.Navigation;
 using GameWorld.Core.Components;
-using GameWorld.Core.Services;
 using GameWorld.Core.WpfWindow;
-using KitbasherEditor.ViewModels.MenuBarViews;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
-using Shared.Core.Events.Scoped;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.ToolCreation;
 using Shared.Ui.Common;
 
-namespace Editors.KitbasherEditor.ViewModels
+namespace Editors.KitbasherEditor.Core
 {
     public partial class KitbasherViewModel : ObservableObject, 
         IEditorInterface, 
@@ -95,6 +95,9 @@ namespace Editors.KitbasherEditor.ViewModels
             
             // Ensure all game components are added to the editor
             componentInserter.Execute();
+
+            // A tab opened from the Tools menu has no model, but its commands still need the scene's standard nodes
+            _kitbashSceneCreator.EnsureSceneNodes();
         }
 
         public void LoadFile(PackFile fileToLoad)
@@ -114,8 +117,6 @@ namespace Editors.KitbasherEditor.ViewModels
                 throw new Exception($"Unable to load file '{fileToLoad?.Name}", e);
             }
         }
-
-        public bool Save() => true;
 
         readonly IUiCommandFactory _uiCommandFactory;
 

@@ -1,7 +1,8 @@
+using System.Windows.Threading;
 using Moq;
-using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
-using Shared.Core.ToolCreation;
+using Shared.Core.Services;
+using Test.TestingUtility.TestUtility;
 
 namespace Shared.CoreTest.Events
 {
@@ -11,7 +12,7 @@ namespace Shared.CoreTest.Events
         public void RegisteringAnAppliedCommandDoesNotExecuteItAndRedoCanBeUndoneAgain()
         {
             var events = new Mock<IEventHub>();
-            var manager = new CommandManager(events.Object, new ScopedLogger(new ScopeToken()));
+            var manager = new CommandManager(events.Object, MockScopedLogger.Create(), Mock.Of<IStandardDialogs>());
             var command = new RedoCommand { Value = 1 };
 
             Assert.That(manager.TryRegisterApplied(command, hasChanges: true), Is.True);
@@ -31,7 +32,7 @@ namespace Shared.CoreTest.Events
         [Test]
         public void NoChangeKeepsRedoAndARealNewCommandDiscardsIt()
         {
-            var manager = new CommandManager(Mock.Of<IEventHub>(), new ScopedLogger(new ScopeToken()));
+            var manager = new CommandManager(Mock.Of<IEventHub>(), MockScopedLogger.Create(), Mock.Of<IStandardDialogs>());
             var command = new RedoCommand();
             manager.TryRegisterApplied(command, hasChanges: true);
             manager.Undo();
@@ -49,9 +50,54 @@ namespace Shared.CoreTest.Events
         }
 
         [Test]
+        public void FailedNewCommandLeavesTheRedoBranchIntact()
+        {
+            var events = new Mock<IEventHub>();
+            var dialogs = new Mock<IStandardDialogs>();
+            var manager = new CommandManager(events.Object, MockScopedLogger.Create(), dialogs.Object);
+            var change = new RedoCommand { Value = 1 };
+            manager.TryRegisterApplied(change, hasChanges: true);
+            manager.Undo();
+            events.Invocations.Clear();
+
+            var failing = new Mock<IAeUndoCommandCommand>();
+            failing.Setup(x => x.Execute()).Throws<InvalidOperationException>();
+            manager.ExecuteCommand(failing.Object);
+
+            VerifySingleError(dialogs);
+            events.Verify(x => x.Publish(It.IsAny<CommandStackChangedEvent>()), Times.Never);
+            Assert.That(manager.CanUndo(), Is.False);
+            Assert.That(manager.TryRedo(), Is.True);
+            Assert.That(change.Value, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void FailedLegacyUndoConsumesItsEntryAndStopsRedo()
+        {
+            var dialogs = new Mock<IStandardDialogs>();
+            var manager = new CommandManager(Mock.Of<IEventHub>(), MockScopedLogger.Create(), dialogs.Object);
+            var failing = new Mock<IAeUndoCommandCommand>();
+            failing.Setup(x => x.Undo()).Throws<InvalidOperationException>();
+            manager.ExecuteCommand(failing.Object);
+            manager.TryRegisterApplied(new RedoCommand(), hasChanges: true);
+            manager.Undo();
+
+            Assert.That(manager.TryUndo(), Is.False);
+            VerifySingleError(dialogs);
+            Assert.That(manager.CanUndo(), Is.False);
+            Assert.That(manager.CanRedo, Is.False);
+        }
+
+        private static void VerifySingleError(Mock<IStandardDialogs> dialogs)
+        {
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+            dialogs.Verify(x => x.ShowExceptionWindow(It.IsAny<InvalidOperationException>(), It.IsAny<string>()), Times.Once);
+        }
+
+        [Test]
         public void UndoingAnOldCommandStopsReplayAcrossThatBoundary()
         {
-            var manager = new CommandManager(Mock.Of<IEventHub>(), new ScopedLogger(new ScopeToken()));
+            var manager = new CommandManager(Mock.Of<IEventHub>(), MockScopedLogger.Create(), Mock.Of<IStandardDialogs>());
             var legacy = new LegacyCommand();
             manager.ExecuteCommand(legacy);
             manager.TryRegisterApplied(new RedoCommand(), hasChanges: true);
@@ -73,7 +119,8 @@ namespace Shared.CoreTest.Events
         public void FailedReplayPreservesBothStacksAndPublishesOnlyFailure(bool undo)
         {
             var events = new Mock<IEventHub>();
-            var manager = new CommandManager(events.Object, new ScopedLogger(new ScopeToken()));
+            var dialogs = new Mock<IStandardDialogs>();
+            var manager = new CommandManager(events.Object, MockScopedLogger.Create(), dialogs.Object);
             var first = new RedoCommand { Value = 1 };
             var second = new RedoCommand { Value = 1 };
             manager.TryRegisterApplied(first, hasChanges: true);
@@ -93,6 +140,7 @@ namespace Shared.CoreTest.Events
             events.Verify(hub => hub.Publish(new CommandReplayFailedEvent(undo ? "Undo" : "Redo", first.HintText, "Replay blocked")),
                 Times.Once);
 
+            VerifySingleError(dialogs);
             first.FailUndo = false;
             second.FailRedo = false;
             Assert.That(manager.TryUndo(), Is.True);

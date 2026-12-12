@@ -38,7 +38,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\AssetEditor\AssetEditor.csproj" />
     <ProjectReference Include="..\Shared\Test.TestingUtility.csproj" />
-    <!-- The built-in plugins, which AssetEditorTestRunner's parameterless constructor boots by assembly name. The
+    <!-- The built-in plugins, which AppTestRunner boots by assembly name. The
          host only builds them, so they have to be referenced here to be beside the tests. -->
     <ProjectReference Include="..\..\Editors\AnimationFragmentEditor\Editor.AnimationFragmentEditor\Editors.AnimationFragmentEditor.csproj" />
     <ProjectReference Include="..\..\Editors\Audio\Editors.Audio.csproj" />

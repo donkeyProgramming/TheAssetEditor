@@ -1,9 +1,11 @@
 ﻿using System.Windows.Input;
-using CommonControls.BaseDialogs.ErrorListDialog;
-using Editors.KitbasherEditor.Core.MenuBarViews;
+using Editors.KitbasherEditor.Commands;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Services;
-using Shared.Ui.Common.MenuSystem;
+using Shared.Core.ErrorHandling;
+using Shared.Ui.BaseDialogs.ErrorListDialog;
+using Shared.Ui.Common;
+using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.UiCommands
 {
@@ -28,7 +30,12 @@ namespace Editors.KitbasherEditor.UiCommands
             {
                 if (objectSelectionState.CurrentSelection().Count >= 2)
                 {
-                    if (!_objectEditor.CombineMeshes(objectSelectionState, out var errorList))
+                    bool combined;
+                    ErrorList errorList;
+                    using (new WaitCursor())
+                        combined = _objectEditor.CombineMeshes(objectSelectionState, out errorList);
+
+                    if (!combined)
                         ErrorListWindow.ShowDialog("Combine Errors", errorList, false);
                 }
             }

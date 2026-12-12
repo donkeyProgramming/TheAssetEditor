@@ -1,5 +1,6 @@
 using GameWorld.Core.Components.Input;
 using GameWorld.Core.Components.Rendering;
+using GameWorld.Core.WpfWindow.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 
@@ -10,11 +11,11 @@ namespace GameWorld.Core.Components.Navigation
         private readonly ArcBallCamera _camera;
         private readonly IMouseComponent _mouse;
         private readonly IKeyboardComponent _keyboard;
+        private readonly ViewportNavigationState _navigation;
 
-        internal ViewportNavigationHost? NavigationHost { get; set; }
-
-        public CameraController(ArcBallCamera camera, IMouseComponent mouse, IKeyboardComponent keyboard)
+        public CameraController(ArcBallCamera camera, IMouseComponent mouse, IKeyboardComponent keyboard, ViewportNavigationState navigation)
         {
+            _navigation = navigation;
             _camera = camera;
             _mouse = mouse;
             _keyboard = keyboard;
@@ -26,15 +27,15 @@ namespace GameWorld.Core.Components.Navigation
         public void Update(IMouseComponent mouse, IKeyboardComponent keyboard)
         {
             var pointer = mouse as MouseComponent;
-            if (NavigationHost?.IsExternalActive == true || pointer?.NavigationBlocked == true)
+            if (_navigation.IsExternalActive || pointer?.NavigationBlocked == true)
                 return;
 
             var reset = keyboard is KeyboardComponent input
                 ? input.Transitions.Any(edge => edge.Key == Keys.F4 && !edge.IsPressed && edge.Modifiers == ViewportModifiers.None)
                 : keyboard.IsKeyReleased(Keys.F4);
-            if (reset && NavigationHost?.AllowsNativeKey(Keys.F4) != false)
+            if (reset && _navigation.AllowsNativeKey(Keys.F4))
             {
-                NavigationHost?.CancelTransition();
+                _navigation.CancelTransition();
                 _camera.LookAt = Vector3.Zero;
                 _camera.Zoom = 10;
             }
@@ -42,7 +43,7 @@ namespace GameWorld.Core.Components.Navigation
             var wheel = Math.Clamp(mouse.DeletaScrollWheel(), -250, 250);
             if (wheel != 0)
             {
-                NavigationHost?.CancelTransition();
+                _navigation.CancelTransition();
                 if (_camera.CurrentProjectionType == ProjectionType.Orthographic)
                     _camera.OrthoSize += wheel * 0.001f * _camera.OrthoSize;
                 else
@@ -52,7 +53,7 @@ namespace GameWorld.Core.Components.Navigation
             if (!mouse.IsMouseOwner(this))
                 return;
 
-            if (!keyboard.IsKeyDown(Keys.LeftAlt) || NavigationHost?.AllowsNativeKey(Keys.LeftAlt) == false)
+            if (!keyboard.IsKeyDown(Keys.LeftAlt) || !_navigation.AllowsNativeKey(Keys.LeftAlt))
             {
                 if (mouse.MouseOwner == this)
                 {
@@ -75,7 +76,7 @@ namespace GameWorld.Core.Components.Navigation
             var buttons = pointer?.AvailableNavigationButtons;
             if (mouse.IsMouseButtonDown(MouseButton.Left) && (buttons == null || (buttons.Value & ViewportButtons.Left) != 0) && delta != Vector2.Zero)
             {
-                NavigationHost?.CancelTransition();
+                _navigation.CancelTransition();
                 _camera.UseNativeOrbit();
                 _camera.Yaw -= delta.X * 0.01f;
                 _camera.Pitch += delta.Y * 0.01f;
@@ -83,7 +84,7 @@ namespace GameWorld.Core.Components.Navigation
             }
             if (mouse.IsMouseButtonDown(MouseButton.Right) && (buttons == null || (buttons.Value & ViewportButtons.Right) != 0) && delta != Vector2.Zero)
             {
-                NavigationHost?.CancelTransition();
+                _navigation.CancelTransition();
                 _camera.MoveCameraRight(-delta.X * 0.001f * _camera.Zoom);
                 _camera.MoveCameraUp(-delta.Y * 0.001f * _camera.Zoom);
             }

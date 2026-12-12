@@ -2,6 +2,7 @@
 using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Editors.KitbasherEditor.Commands;
 using Editors.KitbasherEditor.Events;
 using GameWorld.Core.Commands;
 using GameWorld.Core.Commands.Object;
@@ -11,7 +12,7 @@ using GameWorld.Core.SceneNodes;
 using Shared.Core.Events;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 
-namespace KitbasherEditor.ViewModels.SceneExplorerNodeViews
+namespace Editors.KitbasherEditor.Core.SceneExplorer
 {
     public partial class SceneExplorerContextMenuHandler : ObservableObject, IDisposable
     {

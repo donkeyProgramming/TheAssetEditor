@@ -9,6 +9,7 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Serialization.CacheDatabase;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.Core.ToolCreation;
@@ -21,6 +22,16 @@ namespace Shared.Core
         {
         }
 
+        public override IReadOnlyList<Type> ExtensionPoints =>
+        [
+            typeof(IScopeOwnerAware),
+            typeof(IDeveloperConfiguration),
+            typeof(IExceptionInformationProvider),
+            typeof(MainMenuItemRegistration),
+            typeof(StartupTaskRegistration),
+            typeof(LanguageResources),
+        ];
+
         public override void ConfigureServices(IServiceCollection services)
         {
             services.AddSingleton<ApplicationSettingsService>();
@@ -29,6 +40,8 @@ namespace Shared.Core
             services.AddSingleton<CopyPasteManager>();
             services.AddSingleton<IPackFileService, PackFileService>();
             services.AddScoped<IFileSaveService, FileSaveService>();
+            services.AddScoped<PackSaveService>();
+            services.AddSingleton<PackExportService>();
             services.AddScoped<ScopeToken>();
             services.AddScoped<IScopedLogger, ScopedLogger>();
             services.AddSingleton<IScopeRepository, ScopeRepository>();
@@ -39,6 +52,7 @@ namespace Shared.Core
           
             services.AddScoped<IEventHub, LocalScopeEventHub>();
             services.AddSingleton<IGlobalEventHub, GlobalEventHub>();
+            services.AddSingleton<IScopedEventHubs, ScopedEventHubs>();
             services.AddScoped<IExceptionService, ExceptionService>();
             services.AddScoped<IExceptionInformationProvider, BasicExceptionInformationProvider>();
             services.AddScoped<IExceptionInformationProvider, PackFileExceptionInformationProvider>();
@@ -46,11 +60,13 @@ namespace Shared.Core
 
 
             services.AddSingleton<LocalizationManager>();
+            services.AddSingleton<UnsavedChangesGuard>();
             services.AddScoped<IPackFileContainerCacheHelper, PackFileContainerCacheHelper>();
             services.AddTransient<IPackFileContainerLoader, PackFileContainerLoader>();
             services.AddTransient<PackReloader>();
             services.AddTransient<IFileSystemWatcher, FileSystemWatcherWrapper>();
             services.AddSingleton<Func<IFileSystemWatcher>>(sp => () => sp.GetRequiredService<IFileSystemWatcher>());
+            services.AddSingleton<IFileSystemAccess, FileSystemAccess>();
             services.AddSingleton<ISystemFolderContainerFactory, SystemFolderContainerFactory>();
         }
     }

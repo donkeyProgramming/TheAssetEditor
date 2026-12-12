@@ -1,10 +1,9 @@
-﻿using System.Linq;
-using System.Windows;
-using AssetEditor.Services;
+﻿using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Shared.Core.Commands;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
@@ -22,6 +21,8 @@ namespace AssetEditor.ViewModels
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly ApplicationSettingsService _settingsService;
         private readonly LocalizationManager _localizationManager;
+        private readonly IMessageDialogs _messageDialogs;
+        private readonly IPackFileService _packFileService;
 
         public PackFileBrowserViewModel FileTree { get; private set; }
         public MenuBarViewModel MenuBar { get; set; }
@@ -45,11 +46,14 @@ namespace AssetEditor.ViewModels
                 IUiCommandFactory uiCommandFactory, 
                 IEventHub eventHub,
                 ApplicationSettingsService applicationSettingsService,
-                LocalizationManager localizationManager)
+                LocalizationManager localizationManager,
+                IMessageDialogs messageDialogs)
         {
             MenuBar = menuViewModel;
             _settingsService = applicationSettingsService;
             _localizationManager = localizationManager;
+            _messageDialogs = messageDialogs;
+            _packFileService = packfileService;
 
             EditorManager = editorManager;
             _uiCommandFactory = uiCommandFactory;
@@ -61,25 +65,39 @@ namespace AssetEditor.ViewModels
 
             ToolsFactory = toolFactory;
 
-            ApplicationTitle = $"AssetEditor v{VersionChecker.GetCurrentVersion()}";
+            ApplicationTitle = $"AssetEditor v{ApplicationVersion.GetCurrent()}";
             CurrentGame = $"Current game: {GameInformationDatabase.GetGameById(applicationSettingsService.CurrentSettings.CurrentGame).DisplayName}";
         }
 
-        void OpenFile(PackFile file) => _uiCommandFactory.Create<OpenEditorCommand>().Execute(file);
-
-        [RelayCommand] private void Closing(IEditorInterface editor) 
+        [RelayCommand] private void TogglePackFileExplorer()
         {
-            var hasUnsavedPackFiles = FileTree.Files.Any(node => node.UnsavedChanges.HasChanges);
-            if (EditorManager.ShouldBlockCloseCommand(editor, hasUnsavedPackFiles))
+            IsPackFileExplorerVisible = !IsPackFileExplorerVisible;
+            FileTreeColumnWidth = IsPackFileExplorerVisible ? new GridLength(0.28, GridUnitType.Star) : new GridLength(0, GridUnitType.Pixel);
+        }
+
+        void OpenFile(PackFile file)
+        {
+            var path = _packFileService.GetFullPath(file);
+            if (ToolsFactory.HasEditorFor(path))
+                _uiCommandFactory.Create<OpenEditorCommand>().Execute(file);
+            else
+                _messageDialogs.ShowDialogBox(string.Format(_localizationManager.Get("MainWindow.NoEditorForFile"), path), _localizationManager.Get("MainWindow.NoEditorForFileTitle"));
+        }
+
+        [RelayCommand] private void Closing()
+        {
+            // The packs themselves, and the tree's marks: a project's are for what its .pack doesn't have yet
+            var hasUnsavedPackFiles = _packFileService.GetAllPackfileContainers().Any(x => !x.IsReadOnly && _packFileService.HasUnsavedChanges(x))
+                || FileTree.Files.Any(node => node.UnsavedChanges.HasChanges);
+            if (!hasUnsavedPackFiles && !EditorManager.HasUnsavedChanges())
             {
                 IsClosingWithoutPrompt = true;
                 return;
             }
 
-            IsClosingWithoutPrompt = MessageBox.Show(
-                "You have unsaved changes. Do you want to quit without saving?",
-                "Quit Without Saving",
-                MessageBoxButton.YesNo) == MessageBoxResult.Yes;
+            IsClosingWithoutPrompt = _messageDialogs.ShowYesNoBox(
+                _localizationManager.Get("MainWindow.QuitWithoutSaving"),
+                _localizationManager.Get("MainWindow.QuitWithoutSavingTitle")) == ShowMessageBoxResult.OK;
         }
 
         [RelayCommand] void CloseTool(IEditorInterface tool) => EditorManager.CloseTool(tool);
@@ -102,8 +120,7 @@ namespace AssetEditor.ViewModels
             }
 
             // Editing a .pack in place: say so, which game's rules a save follows, and when there is no backup
-            var gameType = container.PackFileSettings.GameVersion ?? _settingsService.CurrentSettings.CurrentGame;
-            var gameName = GameInformationDatabase.GetGameById(gameType).DisplayName;
+            var gameName = GameInformationDatabase.GetGameById(container.PackFileSettings.Game).DisplayName;
             var text = string.Format(_localizationManager.Get("MainWindow.StatusBar.DirectPack"), container.Name, gameName);
             if (_settingsService.CurrentSettings.BackupPacksOnFirstSave == false)
                 text += _localizationManager.Get("MainWindow.StatusBar.NoBackup");

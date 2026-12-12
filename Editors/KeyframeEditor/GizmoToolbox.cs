@@ -1,6 +1,5 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
-using System.Windows.Forms;
 using Editors.KeyframeEditor;
 using GameWorld.Core.Commands.Bone;
 using GameWorld.Core.Commands.Object;
@@ -62,7 +61,7 @@ namespace AnimationEditor.AnimationKeyframeEditor
             _parent.ResetInterpolationTool();
         }
 
-        private void OnSelectionChanged(ISelectionState state, bool sendEvent)
+        private void OnSelectionChanged(ISelectionState state)
         {
             if (state is BoneSelectionState boneSelectionState)
             {
@@ -83,7 +82,7 @@ namespace AnimationEditor.AnimationKeyframeEditor
                 {
                     if (boneSelectionState.SelectedBones.Count > 1)
                     {
-                        MessageBox.Show("when in IK mode is enabled, pick only only 1 bone. deselected the rest of the bones.", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        _parent.ShowMessage("AnimationKeyframeEditor.Dialog.IkOneBone");
                         var firstSelection = boneSelectionState.SelectedBones[0];
                         boneSelectionState.SelectedBones.Clear();
                         boneSelectionState.SelectedBones.Add(firstSelection);
@@ -92,7 +91,7 @@ namespace AnimationEditor.AnimationKeyframeEditor
 
                     if (boneSelectionState.SelectedBones.Count == 1 && boneSelectionState.InverseKinematicsEndBoneIndex == boneSelectionState.SelectedBones[0])
                     {
-                        MessageBox.Show("head bone chain == tail bone chain. why even enable IK mode?", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        _parent.ShowMessage("AnimationKeyframeEditor.Dialog.IkSameBone");
                         boneSelectionState.SelectedBones.Clear();
                     }
                 }
@@ -180,14 +179,11 @@ namespace AnimationEditor.AnimationKeyframeEditor
 
         public void SelectPreviousBones()
         {
-            if (_parent.Rider.AnimationClip == null)
-            {
-                MessageBox.Show("animation not loaded!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!_parent.CheckAnimationLoaded())
                 return;
-            }
             if (_previousSelectedBones == null)
             {
-                MessageBox.Show("select a bone first!", "warn", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                _parent.ShowMessage("AnimationKeyframeEditor.Dialog.SelectBoneFirst");
                 return;
             }
 

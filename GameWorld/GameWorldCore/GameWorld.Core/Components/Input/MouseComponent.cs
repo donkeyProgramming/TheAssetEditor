@@ -7,15 +7,6 @@ using Shared.Core.ErrorHandling;
 
 namespace GameWorld.Core.Components.Input
 {
-    public enum MouseButton
-    {
-        Left,
-        Right,
-        Middle,
-        XButton1,
-        XButton2,
-    }
-
     /// <summary>
     /// Cursor types for modal transform operations (Blender-style)
     /// </summary>
@@ -79,6 +70,7 @@ namespace GameWorld.Core.Components.Input
 
         internal bool HasModelInput { get; set; }
         internal bool HasModelCapture => _modelOwner != null;
+        internal bool HasModelCaptureFor(IGameComponent owner) => ReferenceEquals(_modelOwner, owner);
         internal ViewportButtonTransition[] ModelingTransitions { get; private set; } = [];
         internal bool NavigationBlocked { get; private set; }
         internal event Action? ModelCaptureLost;

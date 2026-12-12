@@ -1,25 +1,8 @@
 ﻿using Shared.Core.Events;
-using Shared.Ui.Common.MenuSystem;
+using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.Core.MenuBarViews
 {
-    public interface IKitbasherUiCommand : IAeCommand
-    {
-        public string ToolTip { get; set; }
-        public ActionEnabledRule EnabledRule { get; }
-        public Hotkey? HotKey { get; }
-
-        public void Execute();
-    }
-
-    public interface ITransientKitbasherUiCommand : IKitbasherUiCommand
-    {
-    }
-
-    public interface IScopedKitbasherUiCommand : IKitbasherUiCommand
-    {
-    }
-
     public class KitbasherMenuItem<T> : MenuAction
         where T : IKitbasherUiCommand
     {

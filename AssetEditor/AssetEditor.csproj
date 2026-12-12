@@ -60,6 +60,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\AssetEditor.Hosting\AssetEditor.Hosting.csproj" />
         <ProjectReference Include="..\GameWorld\GameWorldCore\GameWorld.Core\GameWorld.Core.csproj" />
         <ProjectReference Include="..\Shared\EmbeddedResources\Shared.EmbeddedResources.csproj" />
         <ProjectReference Include="..\Shared\SharedUI\Shared.Ui\Shared.Ui.csproj" />
@@ -103,6 +104,7 @@
 
     <ItemGroup>
       <PackageReference Include="MdXaml" Version="1.27.0" />
+      <PackageReference Include="Octokit" Version="14.0.0" />
     </ItemGroup>
 
     <ItemGroup>

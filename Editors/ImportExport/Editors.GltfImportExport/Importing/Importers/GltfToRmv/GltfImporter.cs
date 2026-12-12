@@ -1,12 +1,11 @@
 ﻿using System.IO;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper;
 using GameWorld.Core.Services;
-using Shared.Core.ErrorHandling;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.RigidModel;
 using SharpGLTF.Schema2;
@@ -234,14 +233,14 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv
                 return new HumanoidScaleImportSummary(false, null, null, 1, "Not applied: static models and assets with a game skeleton marker keep their size.");
 
             // The reference is only read for a humanoid, so a non-humanoid keeps its size in any game
-            return HumanoidScaleCalculator.Calculate(skeletonData.SkeletonAnimFile, () => settings.SelectedGame == GameTypeEnum.Warhammer3
+            return HumanoidScaleCalculator.Calculate(skeletonData.SkeletonAnimFile, () => settings.SelectedGame == Game.Warhammer3
                 ? GetCaHumanoidSkeleton()
                 : throw new InvalidDataException("Automatic humanoid scaling only supports Warhammer 3. Select Warhammer 3, or turn off automatic humanoid scaling."));
         }
 
         private AnimationFile GetCaHumanoidSkeleton()
         {
-            var caPacks = _packFileService.GetAllPackfileContainers().Where(container => container.IsCaPackFile).Reverse();
+            var caPacks = _packFileService.GetActiveGamePackFileContainers().Where(container => container.IsCaPackFile).Reverse();
             foreach (var container in caPacks)
             {
                 var file = container.FindFile(HumanoidSkeletonPath);
@@ -326,7 +325,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv
 
             // Without the game's packs a game skeleton can't be told from a new one, and building one named like a game
             // skeleton (humanoid01) would put a copy in the mod that replaces it for every unit using it.
-            if (!_packFileService.GetAllPackfileContainers().Any(x => x.IsCaPackFile))
+            if (!_packFileService.GetActiveGamePackFileContainers().Any(x => x.IsCaPackFile))
                 throw new InvalidDataException($"Can't find the skeleton \"{skeletonName}\" and no CA pack files are loaded. Have you selected the correct game and loaded all CA pack files?");
 
             if (modelRoot.LogicalSkins.Count > 0)
@@ -341,7 +340,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv
         private bool IsCaSkeleton(string skeletonName)
         {
             var path = $@"animations\skeletons\{Path.GetFileNameWithoutExtension(skeletonName)}.anim";
-            return _packFileService.GetAllPackfileContainers().Any(container => container.IsCaPackFile && container.FindFile(path) != null);
+            return _packFileService.GetActiveGamePackFileContainers().Any(container => container.IsCaPackFile && container.FindFile(path) != null);
         }
 
         private static NewPackFileEntry CreateSkeletonEntry(string skeletonName, AnimationFile skeleton)

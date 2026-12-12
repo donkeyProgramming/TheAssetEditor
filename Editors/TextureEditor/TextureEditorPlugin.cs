@@ -20,7 +20,6 @@ namespace Editors.TextureEditor
             serviceCollection.AddTransient<TexturePreviewView>();
             serviceCollection.AddTransient<TextureEditorViewModel>();
             serviceCollection.AddTransient<TextureBuilder>();  
-            serviceCollection.AddTransient<IEditorInterface, TextureEditorViewModel>();
 
             RegisterAllAsInterface<IDeveloperConfiguration>(serviceCollection, ServiceLifetime.Transient);
         }

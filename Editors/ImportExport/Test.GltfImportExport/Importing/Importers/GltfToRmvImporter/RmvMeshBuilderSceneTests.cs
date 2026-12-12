@@ -1,18 +1,18 @@
-using System.Numerics;
+﻿using System.Numerics;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper;
 using GameWorld.Core.Services;
 using Moq;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
-using Shared.TestUtility;
+using Shared.Core.Services;
+using Shared.Core.Settings;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.Transforms;
 using Shared.GameFormats.RigidModel.Vertex;
-using Shared.Core.Services;
-using Shared.Core.Settings;
+using Shared.TestUtility;
 using SharpGLTF.Geometry;
 using SharpGLTF.Geometry.VertexTypes;
 using SharpGLTF.Materials;
@@ -215,18 +215,18 @@ public class RmvMeshBuilderSceneTests
         try
         {
             modelRoot.SaveGLB(glbPath);
-            var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
+            var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
             var materialBuilder = new RmvMaterialBuilder();
             var importer = new GltfImporter(
                 packFileService,
                 Mock.Of<ISkeletonAnimationLookUpHelper>(),
                 materialBuilder);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var settings = new GltfImporterSettings(
                 glbPath,
                 "models",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 true,
                 true,
                 false,
@@ -296,7 +296,7 @@ public class RmvMeshBuilderSceneTests
         try
         {
             modelRoot.SaveGLB(glbPath);
-            var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
+            var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
             var skeletonLookup = new Mock<ISkeletonAnimationLookUpHelper>();
             skeletonLookup
                 .Setup(service => service.GetSkeletonFileFromName("test_skeleton"))
@@ -306,12 +306,12 @@ public class RmvMeshBuilderSceneTests
                 packFileService,
                 skeletonLookup.Object,
                 materialBuilder);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var settings = new GltfImporterSettings(
                 glbPath,
                 "animations",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 true,
                 false,
                 false,
@@ -343,18 +343,18 @@ public class RmvMeshBuilderSceneTests
         try
         {
             modelRoot.SaveGLB(glbPath);
-            var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
+            var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
             var materialBuilder = new RmvMaterialBuilder();
             var importer = new GltfImporter(
                 packFileService,
                 Mock.Of<ISkeletonAnimationLookUpHelper>(),
                 materialBuilder);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var settings = new GltfImporterSettings(
                 glbPath,
                 "models",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 true,
                 false,
                 false,
@@ -388,18 +388,18 @@ public class RmvMeshBuilderSceneTests
         try
         {
             modelRoot.SaveGLB(glbPath);
-            var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
+            var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
             var importer = new GltfImporter(
                 packFileService,
                 Mock.Of<ISkeletonAnimationLookUpHelper>(),
                 new RmvMaterialBuilder());
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
 
             var result = importer.Import(new GltfImporterSettings(
                 glbPath,
                 "models",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 true,
                 false,
                 false,
@@ -447,8 +447,8 @@ public class RmvMeshBuilderSceneTests
             Has.None.Matches<Node>(node =>
                 node.Name?.StartsWith("//skeleton//", StringComparison.OrdinalIgnoreCase) == true));
 
-        var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
-        var destination = PackFileContainer.CreatePackFile("test");
+        var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
+        var destination = PackFileServiceTestHelper.CreatePackFile("test");
         var importer = new GltfImporter(
             packFileService,
             Mock.Of<ISkeletonAnimationLookUpHelper>(),
@@ -480,8 +480,8 @@ public class RmvMeshBuilderSceneTests
             "TestData",
             "Gltf",
             "external_mesh_attributes.gltf");
-        var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
-        var destination = PackFileContainer.CreatePackFile("test");
+        var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
+        var destination = PackFileServiceTestHelper.CreatePackFile("test");
         var importer = new GltfImporter(
             packFileService,
             Mock.Of<ISkeletonAnimationLookUpHelper>(),
@@ -522,8 +522,8 @@ public class RmvMeshBuilderSceneTests
         try
         {
             modelRoot.SaveGLB(glbPath);
-            var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var importer = new GltfImporter(
                 packFileService,
                 Mock.Of<ISkeletonAnimationLookUpHelper>(),
@@ -562,8 +562,8 @@ public class RmvMeshBuilderSceneTests
         try
         {
             modelRoot.SaveGLB(glbPath);
-            var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var importer = new GltfImporter(
                 packFileService,
                 Mock.Of<ISkeletonAnimationLookUpHelper>(),
@@ -595,8 +595,8 @@ public class RmvMeshBuilderSceneTests
         try
         {
             modelRoot.SaveGLB(glbPath);
-            var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var importer = new GltfImporter(
                 packFileService,
                 Mock.Of<ISkeletonAnimationLookUpHelper>(),
@@ -632,8 +632,8 @@ public class RmvMeshBuilderSceneTests
         try
         {
             modelRoot.SaveGLB(glbPath);
-            var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var importer = new GltfImporter(
                 packFileService,
                 Mock.Of<ISkeletonAnimationLookUpHelper>(),
@@ -664,8 +664,8 @@ public class RmvMeshBuilderSceneTests
         try
         {
             modelRoot.SaveGLB(glbPath);
-            var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var importer = new GltfImporter(
                 packFileService,
                 Mock.Of<ISkeletonAnimationLookUpHelper>(),
@@ -696,8 +696,8 @@ public class RmvMeshBuilderSceneTests
         try
         {
             modelRoot.SaveGLB(glbPath);
-            var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var importer = new GltfImporter(
                 packFileService,
                 Mock.Of<ISkeletonAnimationLookUpHelper>(),
@@ -726,7 +726,7 @@ public class RmvMeshBuilderSceneTests
         try
         {
             modelRoot.SaveGLB(glbPath);
-            var packFileService = PackFileSerivceTestHelper.Create(TestData.InputPack);
+            var packFileService = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
             var skeletonLookup = new Mock<ISkeletonAnimationLookUpHelper>();
             skeletonLookup
                 .Setup(service => service.GetSkeletonFileFromName("test_skeleton"))
@@ -736,12 +736,12 @@ public class RmvMeshBuilderSceneTests
                 packFileService,
                 skeletonLookup.Object,
                 materialBuilder);
-            var destination = PackFileContainer.CreatePackFile("test");
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
             var settings = new GltfImporterSettings(
                 glbPath,
                 "models",
                 destination,
-                GameTypeEnum.Warhammer3,
+                Game.Warhammer3,
                 true,
                 false,
                 false,
@@ -775,8 +775,8 @@ public class RmvMeshBuilderSceneTests
     private static GltfImporterSettings CreateSettings() => new(
         "scene.gltf",
         "models",
-        PackFileContainer.CreatePackFile("test"),
-        GameTypeEnum.Warhammer3,
+        PackFileServiceTestHelper.CreatePackFile("test"),
+        Game.Warhammer3,
         true,
         false,
         false,
@@ -790,7 +790,7 @@ public class RmvMeshBuilderSceneTests
         inputFile,
         "models",
         destination,
-        GameTypeEnum.Warhammer3,
+        Game.Warhammer3,
         true,
         false,
         false,

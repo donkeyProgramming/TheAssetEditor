@@ -4,12 +4,12 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Editors.Shared.Core.Editors.TextEditor;
 using ICSharpCode.AvalonEdit.Folding;
 using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Search;
-using Shared.Ui.Editors.TextEditor;
 
-namespace CommonControls.Editors.TextEditor
+namespace Editors.Shared.Core.Editors.TextEditor
 {
     public interface ITextEditor
     {

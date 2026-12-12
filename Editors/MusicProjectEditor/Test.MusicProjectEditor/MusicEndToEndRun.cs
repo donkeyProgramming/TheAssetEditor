@@ -1,24 +1,24 @@
 using Editors.Audio.Shared.AudioProject;
-using Editors.Audio.Shared.AudioProject.Compiler;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.MusicProjectEditor.MusicProject;
+using Editors.MusicProjectEditor.MusicProject.Compiler;
+using Editors.MusicProjectEditor.MusicProject.Models;
+using Editors.MusicProjectEditor.MusicProject.Script;
 using Editors.MusicProjectEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
 using Shared.GameFormats.MusicDat;
 using Shared.GameFormats.Wwise;
 using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
 using Shared.GameFormats.Wwise.Hirc.V136;
 using Shared.GameFormats.Wwise.Hirc.V136.Shared;
-using Editors.MusicProjectEditor.GameInformation;
-using Editors.MusicProjectEditor.MusicProject;
-using Editors.MusicProjectEditor.MusicProject.Compiler;
-using Editors.MusicProjectEditor.MusicProject.Models;
 
 namespace Test.MusicProjectEditor
 {
@@ -74,7 +74,7 @@ namespace Test.MusicProjectEditor
             // Everything the run produces goes here, the same as the pack a modder has selected for
             // edit while working.
             var modPack = packFileService.CreateNewPackFileContainer(
-                "araby_music", PackFileVersion.PFH5, PackFileCAType.MOD, setEditablePack: true);
+                "araby_music", PackFileCAType.MOD, setEditablePack: true);
 
             var wizard = RunTheWizard(packFileService);
             var audioProject = AddTheCulture(provider, wizard);
@@ -91,8 +91,7 @@ namespace Test.MusicProjectEditor
 
             Directory.CreateDirectory(OutputDirectory);
             var packDiskPath = Path.Combine(OutputDirectory, "araby_music.pack");
-            packFileService.SavePackContainer(modPack, packDiskPath, false,
-                GameInformationDatabase.GetGameById(GameTypeEnum.Warhammer3));
+            packFileService.SavePackContainer(modPack, packDiskPath, false);
 
             Console.WriteLine($"\nPack written to {packDiskPath}");
         }

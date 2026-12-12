@@ -1,4 +1,5 @@
 using Editors.Audio.AudioExplorer;
+using Editors.Audio.Shared.Explorer;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.Plugins;
@@ -10,7 +11,7 @@ namespace Editors.Audio
 {
     public class AudioExplorerPlugin : AssetEditorPlugin
     {
-        public static readonly EditorId AudioExplorerEditor = new("AudioExplorer_Editor");
+        public static readonly EditorId AudioExplorerEditor = AudioExplorerRequests.AudioExplorerEditor;
 
         public override PluginInfo Info => new("audio-explorer", "Audio Explorer");
 

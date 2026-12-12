@@ -1,12 +1,11 @@
 using System.Data;
-using System.Windows;
 using Editors.Audio.AudioEditor.Core;
 using Editors.Audio.AudioEditor.Core.AudioProjectMutation;
 using Editors.Audio.AudioEditor.Events.AudioProjectViewer.Table;
-using Editors.Audio.AudioEditor.Presentation.Shared.Models;
 using Editors.Audio.AudioEditor.Presentation.Shared.Table;
 using Editors.Audio.Shared.Storage;
 using Shared.Core.Events;
+using Shared.Core.Services;
 
 namespace Editors.Audio.AudioEditor.Commands.AudioProjectMutation
 {
@@ -14,12 +13,16 @@ namespace Editors.Audio.AudioEditor.Commands.AudioProjectMutation
         IAudioEditorStateService audioEditorStateService,
         IDialogueEventService dialogueEventService,
         IAudioRepository audioRepository,
-        IEventHub eventHub) : IAudioProjectMutationUICommand
+        IEventHub eventHub,
+        IStandardDialogs standardDialogs,
+        LocalizationManager localizationManager) : IAudioProjectMutationUICommand
     {
         private readonly IAudioEditorStateService _audioEditorStateService = audioEditorStateService;
         private readonly IDialogueEventService _dialogueEventService = dialogueEventService;
         private readonly IAudioRepository _audioRepository = audioRepository;
         private readonly IEventHub _eventHub = eventHub;
+        private readonly IStandardDialogs _standardDialogs = standardDialogs;
+        private readonly LocalizationManager _localizationManager = localizationManager;
 
         public MutationType Action => MutationType.Remove;
         public AudioProjectTreeNodeType NodeType => AudioProjectTreeNodeType.DialogueEvent;
@@ -39,10 +42,7 @@ namespace Editors.Audio.AudioEditor.Commands.AudioProjectMutation
             if (result)
                 _eventHub.Publish(new ViewerTableRowRemoveRequestedEvent(_row));
             else
-            {
-                var message = "State Path is incomplete probably due to a change to the Dialogue Event by CA. Add the missing State(s).";
-                MessageBox.Show(message, "Error");
-            }
+                _standardDialogs.ShowDialogBox(_localizationManager.Get("AudioEditor.IncompleteStatePath"), _localizationManager.Get("Dialog.ErrorTitle"));
         }
     }
 }

@@ -1,5 +1,5 @@
-﻿using AssetEditor.Services;
-using AssetEditor.Services.Plugins;
+﻿using AssetEditor.Hosting.Plugins;
+using AssetEditor.Services;
 using AssetEditor.UiCommands;
 using AssetEditor.ViewModels;
 using AssetEditor.Views;
@@ -7,10 +7,10 @@ using AssetEditor.Views.About;
 using AssetEditor.Views.Settings;
 using AssetEditor.Views.Updater;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.Commands;
 using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.ErrorHandling.Exceptions;
+using Shared.Core.Plugins;
 using Shared.Core.ToolCreation;
 
 namespace AssetEditor
@@ -21,7 +21,6 @@ namespace AssetEditor
         {
             serviceCollection.AddScoped<MainWindow>();
             serviceCollection.AddScoped<MainViewModel>();
-            serviceCollection.AddSingleton<IEditorManager, EditorManager>();
 
             serviceCollection.AddTransient<CreateNewProjectCommand>();
             serviceCollection.AddTransient<OpenPackForEditingCommand>();
@@ -36,8 +35,6 @@ namespace AssetEditor
             serviceCollection.AddTransient<OpenWebpageCommand>();
             serviceCollection.AddTransient<PrintScopesCommand>();
             serviceCollection.AddTransient<PrintTrackedGraphicsResourcesCommand>();
-            serviceCollection.AddTransient<OpenEditorCommand>();
-            serviceCollection.AddTransient<TogglePackFileExplorerCommand>();
 
             // The app replaces the installer with the one that made the last session's changes
             serviceCollection.AddSingleton(_ => PluginInstaller.CreateDefault());
@@ -51,10 +48,12 @@ namespace AssetEditor
             serviceCollection.AddTransient<AboutViewModel>();
             serviceCollection.AddScoped<MenuBarViewModel>();
 
-            serviceCollection.AddScoped<MainWindow>();
-
+            // Nothing asks for these two; running them at startup is what creates them
             serviceCollection.AddSingleton<RecentFilesTracker>();
+            serviceCollection.AddSingleton(new StartupTaskRegistration(typeof(RecentFilesTracker)));
             serviceCollection.AddScoped<PackChangedOnDiskChecker>();
+            serviceCollection.AddSingleton(new StartupTaskRegistration(typeof(PackChangedOnDiskChecker)));
+
             serviceCollection.AddSingleton<TouchedFilesRecorder>();
 
             serviceCollection.AddScoped<IExceptionInformationProvider, CurrentEditorExceptionInfoProvider>();

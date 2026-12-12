@@ -14,9 +14,7 @@ namespace Editors.HelloEditor.TextEditor
     /// each tab gets its own scope.</summary>
     public partial class HelloTextViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveableEditor
     {
-        readonly IPackFileService _packFileService;
         readonly IFileSaveService _saveService;
-        readonly IStandardDialogs _dialogs;
         string _savedText = string.Empty;
 
         // The tab's title
@@ -30,11 +28,9 @@ namespace Editors.HelloEditor.TextEditor
         public int WordCount => Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
         public ICommand SaveCommand { get; }
 
-        public HelloTextViewModel(IPackFileService packFileService, IFileSaveService saveService, IStandardDialogs dialogs, LocalizationManager localization)
+        public HelloTextViewModel(IFileSaveService saveService, LocalizationManager localization)
         {
-            _packFileService = packFileService;
             _saveService = saveService;
-            _dialogs = dialogs;
             _displayName = localization.Get(EditorNames.LanguageKey(HelloPlugin.HelloTextEditor));
             SaveCommand = new RelayCommand(() => Save());
         }
@@ -54,14 +50,11 @@ namespace Editors.HelloEditor.TextEditor
             Text = _savedText;
         }
 
-        // Saves into the editable pack. A tab opened from the Tools menu has no file yet, so it asks where to save.
+        // Saves into the editable pack. SaveOpenFile asks where to save when the tab has no file yet, as one opened from
+        // the Tools menu, or when its file was deleted.
         public bool Save()
         {
-            var path = CurrentFile != null ? _packFileService.GetFullPath(CurrentFile) : AskForPath();
-            if (path == null)
-                return false;
-
-            var saved = _saveService.Save(path, Encoding.UTF8.GetBytes(Text), false);
+            var saved = _saveService.SaveOpenFile(CurrentFile, ".hello", Encoding.UTF8.GetBytes(Text));
             if (saved == null)
                 return false;
 
@@ -70,12 +63,6 @@ namespace Editors.HelloEditor.TextEditor
             _savedText = Text;
             HasUnsavedChanges = false;
             return true;
-        }
-
-        string? AskForPath()
-        {
-            var result = _dialogs.DisplaySaveDialog(_packFileService, [".hello"]);
-            return result.Result ? result.SelectedFilePath : null;
         }
 
         public void Close() { }

@@ -1,7 +1,7 @@
-using CommonControls.BaseDialogs.ErrorListDialog;
 using Editors.Shared.Core.Editors.TextEditor;
 using GameWorld.Core.Services;
 using Shared.Core.ErrorHandling;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.Animation;
@@ -9,7 +9,7 @@ using Shared.GameFormats.AnimationMeta.Definitions;
 using Shared.GameFormats.AnimationMeta.Parsing;
 using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3;
-using Shared.Ui.Editors.TextEditor;
+using Shared.Ui.BaseDialogs.ErrorListDialog;
 
 namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinWh3Converter
 {
@@ -43,7 +43,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
             var binFile = new AnimationBinWh3("", bytes);
             var outputBin = new XmlFormat();
 
-            var slotHelper = binFile.TableVersion == 4 ? AnimationSlotTypeHelperWh3.GetInstance() : AnimationSlotTypeHelper3k.GetInstance();
+            var slotHelper = binFile.TableVersion == 4 ? AnimationSlots.For(Game.Warhammer3) : AnimationSlots.For(Game.ThreeKingdoms);
             outputBin.Version = binFile.TableVersion == 4 ? "Wh3" : "ThreeKingdom";
 
             outputBin.Data = new GeneralBinData()
@@ -100,7 +100,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
             binFile.UnknownValue1 = xmlBin.Data.UnknownValue1_RelatedToFlight;
             binFile.Unknown = "";
 
-            var slotHelper = binFile.TableVersion == 4 ? AnimationSlotTypeHelperWh3.GetInstance() : AnimationSlotTypeHelper3k.GetInstance();
+            var slotHelper = binFile.TableVersion == 4 ? AnimationSlots.For(Game.Warhammer3) : AnimationSlots.For(Game.ThreeKingdoms);
 
             foreach (var animationEntry in xmlBin.Animations)
             {
@@ -162,7 +162,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
                 }
             }
 
-            var slotHelper = type.Data.TableVersion == 4 ? AnimationSlotTypeHelperWh3.GetInstance() : AnimationSlotTypeHelper3k.GetInstance();
+            var slotHelper = type.Data.TableVersion == 4 ? AnimationSlots.For(Game.Warhammer3) : AnimationSlots.For(Game.ThreeKingdoms);
 
             if (string.IsNullOrWhiteSpace(type.Data.Name))
             {
@@ -397,7 +397,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
 
             var result = true;
 
-            var animPack = AnimationPackSerializer.Load(animpack, pfs);
+            var animPack = AnimationPackSerializer.Load(animpack.DataSource.ReadDataAsChunk(), pfs.GetFullPath(animpack));
             var itemNames = animPack.Files.ToList();
 
             var findMountBinReference = itemNames.Find(x => x.FileName.Contains(mountBinReference));

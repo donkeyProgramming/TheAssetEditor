@@ -33,7 +33,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.Utility
         {
             var existingFile = parent.Children.FirstOrDefault(node =>
                 node.NodeType == NodeType.File &&
-                node.Name == fileName);
+                node.Name.Equals(fileName, StringComparison.OrdinalIgnoreCase));
 
             if (existingFile == null)
                 return;

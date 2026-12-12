@@ -1,7 +1,6 @@
-﻿using Shared.TestUtility;
-using Shared.Core.PackFiles;
+﻿using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Models.Containers;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles
 {
@@ -11,10 +10,10 @@ namespace Shared.CoreTest.PackFiles
         public void AddFilesToPack_MultipleFiles()
         {
             // Arrange
-            var pfs = TestPackFileService.Create(null);
-            pfs.AddContainer(PackFileContainer.CreateCaPackFile("CaPackFile"));
+            var pfs = PackFileServiceTestHelper.Create(null);
+            pfs.AddContainer(PackFileServiceTestHelper.CreateGamePack("CaPackFile"));
 
-            var container = pfs.AddContainer(PackFileContainer.CreatePackFile("Custom", "SystemPath"), true)!;
+            var container = pfs.AddContainer(PackFileServiceTestHelper.CreatePackFile("Custom", "SystemPath"), true)!;
 
             var newFiles = new List<NewPackFileEntry>
             {
@@ -36,10 +35,10 @@ namespace Shared.CoreTest.PackFiles
         public void AddFilesToPack_AddToRoot()
         {
             // Arrange
-            var pfs = TestPackFileService.Create(null);
-            pfs.AddContainer(PackFileContainer.CreateCaPackFile("CaPackFile"));
+            var pfs = PackFileServiceTestHelper.Create(null);
+            pfs.AddContainer(PackFileServiceTestHelper.CreateGamePack("CaPackFile"));
 
-            var container = pfs.AddContainer(PackFileContainer.CreatePackFile("Custom", "SystemPath"), true)!;
+            var container = pfs.AddContainer(PackFileServiceTestHelper.CreatePackFile("Custom", "SystemPath"), true)!;
 
             var newFiles = new List<NewPackFileEntry>
             {
@@ -57,10 +56,10 @@ namespace Shared.CoreTest.PackFiles
         public void AddFilesToPack_AddToFolder()
         {
             // Arrange
-            var pfs = TestPackFileService.Create(null);
-            pfs.AddContainer(PackFileContainer.CreateCaPackFile("CaPackFile"));
+            var pfs = PackFileServiceTestHelper.Create(null);
+            pfs.AddContainer(PackFileServiceTestHelper.CreateGamePack("CaPackFile"));
 
-            var container = pfs.AddContainer(PackFileContainer.CreatePackFile("Custom", "SystemPath"), true)!;
+            var container = pfs.AddContainer(PackFileServiceTestHelper.CreatePackFile("Custom", "SystemPath"), true)!;
 
             var newFiles = new List<NewPackFileEntry>
             {
@@ -83,10 +82,10 @@ namespace Shared.CoreTest.PackFiles
         public void AddFilesToPack_FileNameConflict_override()
         {
             // Arrange
-            var pfs = TestPackFileService.Create(null);
-            pfs.AddContainer(PackFileContainer.CreateCaPackFile("CaPackFile"));
+            var pfs = PackFileServiceTestHelper.Create(null);
+            pfs.AddContainer(PackFileServiceTestHelper.CreateGamePack("CaPackFile"));
 
-            var container = pfs.AddContainer(PackFileContainer.CreatePackFile("Custom", "SystemPath"), true)!;
+            var container = pfs.AddContainer(PackFileServiceTestHelper.CreatePackFile("Custom", "SystemPath"), true)!;
 
             var newFiles = new List<NewPackFileEntry>
             {
@@ -108,10 +107,10 @@ namespace Shared.CoreTest.PackFiles
         public void AddFilesToPack_WhiteSpaceInName()
         {
             // Arrange
-            var pfs = TestPackFileService.Create(null);
-            pfs.AddContainer(PackFileContainer.CreateCaPackFile("CaPackFile"));
+            var pfs = PackFileServiceTestHelper.Create(null);
+            pfs.AddContainer(PackFileServiceTestHelper.CreateGamePack("CaPackFile"));
 
-            var container = pfs.AddContainer(PackFileContainer.CreatePackFile("Custom", "SystemPath"), true)!;
+            var container = pfs.AddContainer(PackFileServiceTestHelper.CreatePackFile("Custom", "SystemPath"), true)!;
 
             var newFiles = new List<NewPackFileEntry>
             {
@@ -131,10 +130,10 @@ namespace Shared.CoreTest.PackFiles
         public void AddFilesToPack_NoFileName()
         {
             // Arrange
-            var pfs = TestPackFileService.Create(null);
-            pfs.AddContainer(PackFileContainer.CreateCaPackFile("CaPackFile"));
+            var pfs = PackFileServiceTestHelper.Create(null);
+            pfs.AddContainer(PackFileServiceTestHelper.CreateGamePack("CaPackFile"));
 
-            var container = pfs.AddContainer(PackFileContainer.CreatePackFile("Custom", "SystemPath"), true)!;
+            var container = pfs.AddContainer(PackFileServiceTestHelper.CreatePackFile("Custom", "SystemPath"), true)!;
 
             var newFiles = new List<NewPackFileEntry>
             {
@@ -150,8 +149,8 @@ namespace Shared.CoreTest.PackFiles
         public void AddFilesToPack_CAPackFile()
         {
             // Arrange
-            var pfs = TestPackFileService.Create(null);
-            var caPack = pfs.AddContainer(PackFileContainer.CreateCaPackFile("CaPackFile"));
+            var pfs = PackFileServiceTestHelper.Create(null);
+            var caPack = pfs.AddContainer(PackFileServiceTestHelper.CreateGamePack("CaPackFile"));
 
             var newFiles = new List<NewPackFileEntry>
             {
@@ -167,9 +166,9 @@ namespace Shared.CoreTest.PackFiles
         public void AddFilesToPack_ReadonlyPackFile()
         {
             // Arrange
-            var pfs = TestPackFileService.Create(null);
+            var pfs = PackFileServiceTestHelper.Create(null);
             pfs.EnforceGameFilesMustBeLoaded = false;
-            var caPack = pfs.AddContainer(PackFileContainer.CreateReadOnlyPackFile("CaPackFile"));
+            var caPack = pfs.AddContainer(PackFileServiceTestHelper.CreateReadOnlyPack("CaPackFile"));
 
             var newFiles = new List<NewPackFileEntry>
             {

@@ -2,7 +2,6 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
-using GameWorld.Core.Components.Navigation;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Point = System.Windows.Point;

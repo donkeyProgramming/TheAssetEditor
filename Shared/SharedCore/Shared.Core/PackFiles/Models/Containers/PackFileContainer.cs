@@ -1,13 +1,13 @@
-﻿using CommunityToolkit.Diagnostics;
+using CommunityToolkit.Diagnostics;
+using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
 
 namespace Shared.Core.PackFiles.Models.Containers
 {
-    internal class PackFileContainer : IPackFileContainerInternal
+    internal class PackFileContainer : IWritablePackFileContainer
     {
         private static readonly ILogger _logger = Logging.Create<PackFileContainer>();    
         private string? _systemFilePath;
@@ -40,11 +40,13 @@ namespace Shared.Core.PackFiles.Models.Containers
         // pack, so GetUnsavedFiles can't see them.
         private bool _hasUnsavedLayoutChanges;
 
-        protected PackFileContainer(string name, PackFileVersion version)
+        protected PackFileContainer(string name, Game game, PackFileVersion version)
         {
+            GameInformationDatabase.GetGameById(game);
             Name = name;
             var versionStr = PackFileVersionConverter.ToString(version);
             Header = new PFHeader(versionStr, PackFileCAType.MOD);
+            PackFileSettings.Game = game;
         }
 
         public void SaveSettings()
@@ -86,7 +88,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         // instances are kept for paths that still exist, so open editors keep valid references. Renames and
         // deletions AE hasn't saved are undone, since the new version still has those files.
         // Returns the unsaved files that were kept.
-        internal List<PackFile> ReloadFromDisk()
+        internal List<PackFile> ReloadFromDisk(Game game)
         {
             Guard.IsNotNullOrWhiteSpace(SystemFilePath, "Only a pack opened from disk can be reloaded");
 
@@ -94,10 +96,13 @@ namespace Shared.Core.PackFiles.Models.Containers
             var unsaved = FileList.Where(x => isReadFromThisPack(x.Value) == false).ToList();
             var unsavedPaths = unsaved.Select(x => x.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+            var gameInformation = GameInformationDatabase.GetGameById(game);
+            GameInformationDatabase.ValidateGame(gameInformation, PackFileSettings.Game);
+
             PackFileContainer fresh;
             using (var stream = File.OpenRead(SystemFilePath))
             using (var reader = new BinaryReader(stream, System.Text.Encoding.ASCII))
-                fresh = PackFileSerializerLoader.Load(SystemFilePath, stream.Length, reader, new RecordingDuplicateFileResolver());
+                fresh = PackFileSerializerLoader.Load(SystemFilePath, stream.Length, reader, new RecordingDuplicateFileResolver(), gameInformation.Game);
 
             var reloaded = new Dictionary<string, PackFile>(fresh.FileList.Count + unsaved.Count);
             foreach (var (path, freshFile) in fresh.FileList)
@@ -137,10 +142,6 @@ namespace Shared.Core.PackFiles.Models.Containers
         {
             if (Header.HasEncryptedIndex || Header.HasEncryptedData)
                 return "it is encrypted";
-            if (Header.Version == PackFileVersion.PFH6)
-                return "it is a PFH6 pack, which AssetEditor can read but not write";
-            if (Header.HasExtendedHeader)
-                return "its header has an extended section AssetEditor can't write";
             return null;
         }
 
@@ -153,9 +154,11 @@ namespace Shared.Core.PackFiles.Models.Containers
                 .Distinct();
         }
 
-        public static PackFileContainer CreateCaPackFile(string name, string? systemFilePath = null, PackFileVersion version = PackFileVersion.PFH5)
+        // Every pack belongs to a game, which decides its format, encryption and compression.
+        // The version defaults to the one the game uses for that kind of pack.
+        public static PackFileContainer CreateCaPackFile(string name, Game game, string? systemFilePath = null, PackFileVersion? version = null)
         {
-            return new PackFileContainer(name, version)
+            return new PackFileContainer(name, game, version ?? GameInformationDatabase.GetGameById(game).PackFileVersion)
             {
                 IsCaPackFile = true,
                 IsReadOnly = true,
@@ -163,9 +166,9 @@ namespace Shared.Core.PackFiles.Models.Containers
             };
         }
 
-        public static PackFileContainer CreateReadOnlyPackFile(string name, string? systemFilePath = null, PackFileVersion version = PackFileVersion.PFH5)
+        public static PackFileContainer CreateReadOnlyPackFile(string name, Game game, string? systemFilePath = null, PackFileVersion? version = null)
         {
-            return new PackFileContainer(name, version)
+            return new PackFileContainer(name, game, version ?? GameInformationDatabase.GetGameById(game).PackFileVersion)
             {
                 IsCaPackFile = false,
                 IsReadOnly = true,
@@ -173,9 +176,9 @@ namespace Shared.Core.PackFiles.Models.Containers
             };
         }
 
-        public static PackFileContainer CreatePackFile(string name, string? systemFilePath = null, PackFileVersion version = PackFileVersion.PFH5)
+        public static PackFileContainer CreatePackFile(string name, Game game, string? systemFilePath = null, PackFileVersion? version = null)
         {
-            return new PackFileContainer(name, version)
+            return new PackFileContainer(name, game, version ?? GameInformationDatabase.GetGameById(game).GetPackFileVersion(PackFileCAType.MOD))
             {
                 IsCaPackFile = false,
                 IsReadOnly = false,
@@ -183,9 +186,9 @@ namespace Shared.Core.PackFiles.Models.Containers
             };
         }
 
-        public static PackFileContainer CreatePackFile(string name, string systemFilePath, PFHeader header)
+        public static PackFileContainer CreatePackFile(string name, Game game, string systemFilePath, PFHeader header)
         {
-            return new PackFileContainer(name, header.Version)
+            return new PackFileContainer(name, game, header.Version)
             {
                 Header = header,
                 SystemFilePath = systemFilePath
@@ -202,68 +205,9 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         public Dictionary<string, PackFile> GetAllFiles() => FileList;
 
-        public List<(string Path, PackFile File)> GetDirectoryContent(string directoryPath)
-        {
-            var prefix = string.IsNullOrEmpty(directoryPath) ? "" : directoryPath + "\\";
-            var results = new List<(string Path, PackFile File)>();
-            var directFileSlashCount = string.IsNullOrEmpty(directoryPath) ? 0 : directoryPath.Count(c => c == '\\') + 1;
+        public List<(string FileName, PackFile Pack)> FindAllWithExtention(string extention) => PackFileListSearch.FindAllWithExtention(FileList, extention);
 
-            foreach (var (path, packFile) in FileList)
-            {
-                if ((string.IsNullOrEmpty(prefix) || path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                    && path.Count(c => c == '\\') == directFileSlashCount)
-                    results.Add((path, packFile));
-            }
-
-            results.Sort((a, b) => StringComparer.CurrentCultureIgnoreCase.Compare(a.Path, b.Path));
-            return results;
-        }
-
-        public List<(string FileName, PackFile Pack)> FindAllWithExtention(string extention)
-        {
-            extention = extention.ToLower();
-            var output = new List<(string, PackFile)>();
-            foreach (var file in FileList)
-            {
-                if (Path.GetExtension(file.Key) == extention)
-                    output.Add((file.Key, file.Value));
-            }
-            return output;
-        }
-
-        public List<(string Path, PackFile File)> SearchFiles(string? textFilter, IReadOnlyList<string>? extensions)
-        {
-            var results = new List<(string Path, PackFile File)>();
-
-            foreach (var (path, packFile) in FileList)
-            {
-                if (extensions != null && extensions.Count > 0)
-                {
-                    var matchesExtension = false;
-                    foreach (var ext in extensions)
-                    {
-                        if (packFile.Name.Contains(ext, StringComparison.OrdinalIgnoreCase))
-                        {
-                            matchesExtension = true;
-                            break;
-                        }
-                    }
-                    if (!matchesExtension)
-                        continue;
-                }
-
-                if (!string.IsNullOrWhiteSpace(textFilter))
-                {
-                    if (!packFile.Name.Contains(textFilter, StringComparison.OrdinalIgnoreCase))
-                        continue;
-                }
-
-                results.Add((path, packFile));
-            }
-
-            results.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(a.Path, b.Path));
-            return results;
-        }
+        public List<(string Path, PackFile File)> SearchFiles(string? textFilter, IReadOnlyList<string>? extensions) => PackFileListSearch.SearchFiles(FileList, textFilter, extensions);
 
         public void MergePackFileContainer(PackFileContainer other)
         {
@@ -301,9 +245,10 @@ namespace Shared.Core.PackFiles.Models.Containers
             return file;
         }
 
-        public virtual void DeleteFolder(string folder)
+        public virtual List<PackFile> DeleteFolder(string folder)
         {
             var filesToDelete = new List<string>();
+            var deletedFiles = new List<PackFile>();
             foreach (var file in FileList)
             {
                 var directory = Path.GetDirectoryName(file.Key);
@@ -312,13 +257,17 @@ namespace Shared.Core.PackFiles.Models.Containers
 
                 if (directory.Equals(folder, StringComparison.InvariantCultureIgnoreCase)
                     || directory.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.InvariantCultureIgnoreCase))
+                {
                     filesToDelete.Add(file.Key);
+                    deletedFiles.Add(file.Value);
+                }
             }
 
             foreach (var item in filesToDelete)
                 FileList.Remove(item);
             if (filesToDelete.Count > 0)
                 _hasUnsavedLayoutChanges = true;
+            return deletedFiles;
         }
 
         public virtual PackFile? FindFile(string path)
@@ -333,23 +282,13 @@ namespace Shared.Core.PackFiles.Models.Containers
             return FileList.ContainsKey(lowerPath);
         }
 
-        public string? GetExactFullPath(PackFile file)
+        public virtual string? GetFullPath(PackFile file)
         {
             var pathByReference = FileList.FirstOrDefault(x => ReferenceEquals(x.Value, file)).Key;
             return string.IsNullOrWhiteSpace(pathByReference) ? null : pathByReference;
         }
 
-        public virtual string? GetFullPath(PackFile file)
-        {
-            var pathByReference = GetExactFullPath(file);
-            if (pathByReference != null)
-                return pathByReference;
-
-            var pathByName = FileList.FirstOrDefault(x => string.Equals(x.Value.Name, file.Name, StringComparison.OrdinalIgnoreCase)).Key;
-            return string.IsNullOrWhiteSpace(pathByName) ? null : pathByName;
-        }
-
-        public virtual void MoveFile(PackFile file, string newFolderPath)
+        public virtual void MoveFile(PackFile file, string newFolderPath, bool replace = false)
         {
             var newFullPath = BuildPackPath(newFolderPath, file.Name);
             var key = FileList.FirstOrDefault(x => x.Value == file).Key;
@@ -409,14 +348,14 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         public virtual void SaveToDisk(string path, bool createBackup, GameInformation gameInformation)
         {
-            var effectiveGameInformation = PackFileSettings.GameVersion.HasValue
-                ? GameInformationDatabase.GetGameById(PackFileSettings.GameVersion.Value)
-                : gameInformation;
+            var effectiveGameInformation = GameInformationDatabase.GetGameById(gameInformation.Game);
+            GameInformationDatabase.ValidateGame(effectiveGameInformation, PackFileSettings.Game);
 
-            if (Header.Version != effectiveGameInformation.PackFileVersion)
+            var targetPackFileVersion = effectiveGameInformation.GetPackFileVersion(Header.PackFileType);
+            if (Header.Version != targetPackFileVersion)
             {
-                _logger.Here().Information("Overriding pack header version from {CurrentVersion} to {TargetVersion} based on PackFileSettings.GameVersion", Header.Version, effectiveGameInformation.PackFileVersion);
-                Header.Version = effectiveGameInformation.PackFileVersion;
+                _logger.Here().Information("Overriding pack header version from {CurrentVersion} to {TargetVersion} based on the selected game {Game}", Header.Version, targetPackFileVersion, effectiveGameInformation.DisplayName);
+                Header.Version = targetPackFileVersion;
             }
 
             _logger.Here().Information("Saving pack file to disk at {Path}, createBackup = {createBackup} Game = {game}", path, createBackup, effectiveGameInformation.DisplayName);

@@ -9,7 +9,7 @@ namespace E2EVerification
         [Test]
         public void License_files_are_beside_the_app_and_the_copyright_line_matches()
         {
-            using var runner = new AssetEditorTestRunner();
+            using var runner = new AppTestRunner();
             var about = runner.ServiceProvider.GetRequiredService<AboutViewModel>();
 
             Assert.That(AboutViewModel.ThirdPartyNoticesPath, Does.Exist);

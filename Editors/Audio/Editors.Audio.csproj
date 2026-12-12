@@ -4,6 +4,8 @@
 	<PropertyGroup>
 		<TargetFramework>net10.0-windows</TargetFramework>
 		<UseWPF>true</UseWPF>
+		<!-- For the System.Drawing.Common reference below -->
+		<NoWarn>$(NoWarn);NU1510</NoWarn>
 		<PluginId>audio</PluginId>
 		<PluginDescription>The audio plugins' shared library: reads and builds the game's sound banks (.bnk), audio (.wem) and audio .dat files, plays and draws sounds, and keeps a cache of the game files' audio so the audio tools start quickly. Also adds the Dialogue Events reports to the Reports menu, and exports .ca_vp8 videos from the pack tree.</PluginDescription>
 		<PluginName>Audio Library</PluginName>
@@ -27,6 +29,9 @@
 	  <PackageReference Include="NAudio" Version="2.2.1" />
 	  <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
 	  <PackageReference Include="NAudio.WaveFormRenderer" Version="2.0.0" />
+	  <!-- NAudio.WaveFormRenderer asks for 5.0.1, which has a critical vulnerability (GHSA-rxg9-xrhp-64gj). The
+	       .NET desktop runtime has its own copy, which is the one that loads: this only keeps the audit quiet -->
+	  <PackageReference Include="System.Drawing.Common" Version="10.0.7" />
 	  <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.7" />
 	</ItemGroup>
 

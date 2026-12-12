@@ -1,9 +1,9 @@
 ﻿using System.Text;
 using System.Text.RegularExpressions;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
 using Shared.GameFormats.WsModel;
 
 namespace GameWorld.Core.Rendering.Materials.Serialization
@@ -20,14 +20,14 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
     class WsMaterialRepository : IWsMaterialRepository
     {
         private readonly IPackFileService _packFileService;
-        private readonly GameTypeEnum? _targetGame;
+        private readonly Game? _targetGame;
         private readonly Dictionary<string, string> _map = [];
         private readonly Dictionary<string, string> _contentByPath = [];
         private Dictionary<string, HashSet<string>>? _wsModelsByMaterialPath;
         private readonly ILogger _logger = Logging.Create<WsMaterialRepository>();
 
         // targetGame: the game the wsmodel is saved for. Only that game's packs ship with it; null accepts any game's packs.
-        public WsMaterialRepository(IPackFileService packFileService, GameTypeEnum? targetGame = null)
+        public WsMaterialRepository(IPackFileService packFileService, Game? targetGame = null)
         {
             _packFileService = packFileService;
             _targetGame = targetGame;
@@ -59,7 +59,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
         public bool CanWriteMaterial(string wsMaterialPath, string ownerWsModelPath)
         {
             var editablePack = _packFileService.GetEditablePack();
-            foreach (var container in _packFileService.GetAllPackfileContainers())
+            foreach (var container in _packFileService.GetActiveGamePackFileContainers())
             {
                 if (container != editablePack && container.ContainsFile(wsMaterialPath))
                     return false;
@@ -94,7 +94,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
                 return true;
 
             // Game packs carry their game when AE loads them, so another game's (File > Open ... packs) don't count
-            var game = container.PackFileSettings.GameVersion;
+            var game = container.PackFileSettings.Game;
             return container.IsCaPackFile && (game == null || _targetGame == null || game == _targetGame);
         }
 
@@ -156,7 +156,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
         void LoadAllExistingMaterials()
         {
             // Last loaded pack wins, as in FindFile: for a path, and for identical content at different paths
-            var containers = _packFileService.GetAllPackfileContainers();
+            var containers = _packFileService.GetActiveGamePackFileContainers();
             var seenPaths = new HashSet<string>();
             for (var i = containers.Count - 1; i >= 0; i--)
             {
@@ -164,7 +164,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
                 if (CanReferenceFrom(containers[i]) == false)
                     continue;
 
-                var materialPacks = PackFileServiceUtility.FindAllWithExtentionIncludePaths(_packFileService, ".material", containers[i]);
+                var materialPacks = _packFileService.FindAllWithExtention(".material", containers[i]);
                 foreach (var (fileName, pack) in materialPacks.Where(x => x.Pack.Name.Contains(".xml.material")))
                 {
                     if (seenPaths.Add(PathNormalization.NormalizeFileName(fileName)) == false)
@@ -188,7 +188,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
         Dictionary<string, HashSet<string>> LoadWsModelReferences(IPackFileContainer pack)
         {
             var output = new Dictionary<string, HashSet<string>>();
-            foreach (var (wsModelPath, wsModelFile) in PackFileServiceUtility.FindAllWithExtentionIncludePaths(_packFileService, ".wsmodel", pack))
+            foreach (var (wsModelPath, wsModelFile) in _packFileService.FindAllWithExtention(".wsmodel", pack))
             {
                 try
                 {

@@ -32,25 +32,6 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.Utility
             return current as RootTreeNode;
         }
 
-        /// <summary>
-        /// Recursively searches for a node in the tree by path.
-        /// </summary>
-        /// <param name="parent">The parent node to search from</param>
-        /// <param name="path">The path to search for (e.g., "folder1/folder2/file")</param>
-        /// <returns>The found node or null if not found</returns>
-        public static TreeNode? FindInTree(TreeNode parent, string path)
-        {
-            if (path.Length == 0)
-                return parent;
-
-            var separatorIndex = path.IndexOf(System.IO.Path.DirectorySeparatorChar);
-            var nodeName = separatorIndex == -1 ? path : path.Substring(0, separatorIndex);
-            var remainingPath = separatorIndex == -1 ? string.Empty : path.Substring(separatorIndex + 1);
-
-            var child = parent.Children.FirstOrDefault(x => x.Name == nodeName);
-            return child == null ? null : FindInTree(child, remainingPath);
-        }
-
         internal static TreeNode FindNode(PackFileBrowserViewModel viewModel, IPackFileContainer container, string fullPathName)
         {
             var root = viewModel.Files.First(x=>(x as RootTreeNode)!.Owner == container);
@@ -61,7 +42,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.Utility
             TreeNode? currentNode = root;
             for (var i = 0; i < splits.Length; i++)
             {
-                var nextNode = currentNode.Children.Where(x => x.Name == splits[i]).FirstOrDefault();
+                var nextNode = currentNode.Children.Where(x => x.Name.Equals(splits[i], StringComparison.OrdinalIgnoreCase)).FirstOrDefault();
                 if (nextNode == null)
                     throw new Exception("Could not find node for path: " + fullPathName);
 

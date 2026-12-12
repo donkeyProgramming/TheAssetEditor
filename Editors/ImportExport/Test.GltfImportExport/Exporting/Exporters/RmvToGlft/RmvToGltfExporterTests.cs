@@ -1,15 +1,14 @@
-﻿using Editors.TextureImportExport.Exporting.Exporters.DdsToMaterialPng;
-using Editors.TextureImportExport.Exporting.Exporters.DdsToNormalPng;
-using Editors.GltfImportExport.Exporting.Exporters.RmvToGltf;
+﻿using Editors.GltfImportExport.Exporting.Exporters.RmvToGltf;
 using Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers;
+using Editors.TextureImportExport.Exporting.Exporters.DdsToMaterialPng;
+using Editors.TextureImportExport.Exporting.Exporters.DdsToNormalPng;
 using GameWorld.Core.Services;
 using Moq;
-using System.IO;
 using Shared.Core.Events;
 using Shared.GameFormats.RigidModel.Types;
 using Shared.TestUtility;
-using Test.TestingUtility.TestUtility;
 using SharpGLTF.Schema2;
+using Test.TestingUtility.TestUtility;
 
 namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
 {
@@ -24,7 +23,7 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
         [Test]
         public void ExportsTrackedVariantMeshDefinitionAsOneComposedScene()
         {
-            var pfs = PackFileSerivceTestHelper.Create(_inputPackFileRome);
+            var pfs = PackFileServiceTestHelper.CreateFromFolder(_inputPackFileRome);
             var definition = pfs.FindFile(@"variantmeshes\_variantmodels\man\shield\celtic_oval_patterns.variantmeshdefinition");
             Assert.That(definition, Is.Not.Null);
 
@@ -63,7 +62,7 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
         [Test]
         public void ExportsTrackedVariantMeshDefinitionToReloadableGlb()
         {
-            var pfs = PackFileSerivceTestHelper.Create(_inputPackFileRome);
+            var pfs = PackFileServiceTestHelper.CreateFromFolder(_inputPackFileRome);
             var definition = pfs.FindFile(@"variantmeshes\_variantmodels\man\shield\celtic_oval_patterns.variantmeshdefinition");
             Assert.That(definition, Is.Not.Null);
 
@@ -111,7 +110,7 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
         [Test]
         public void ExportsKarlRmvWithItsMaterialsMeshesAndSkeleton()
         {
-            var pfs = PackFileSerivceTestHelper.Create(_inputPackFileKarl);
+            var pfs = PackFileServiceTestHelper.CreateFromFolder(_inputPackFileKarl);
             using var skeletonLookupHelper = new SkeletonAnimationLookUpHelper(pfs, new Mock<IGlobalEventHub>().Object);
             var textureHandler = new GltfTextureHandler(new Mock<IDdsToNormalPngExporter>().Object, new Mock<IDdsToMaterialPngExporter>().Object);
             var sceneSaver = new TestGltfSceneSaver();
@@ -146,7 +145,7 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
         [Test]
         public void ResolvesExplicitKarlWsModelWithAllLod0Parts()
         {
-            var pfs = PackFileSerivceTestHelper.Create(_inputPackFileKarl);
+            var pfs = PackFileServiceTestHelper.CreateFromFolder(_inputPackFileKarl);
             var wsModel = pfs.FindFile(_wsModelFilePathKarl);
             Assert.That(wsModel, Is.Not.Null);
 
@@ -162,7 +161,7 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
         [Test]
         public void ResolvesNestedSiblingWsModelFromRmvInputPath()
         {
-            var pfs = PackFileSerivceTestHelper.Create(_inputPackFileKarl);
+            var pfs = PackFileServiceTestHelper.CreateFromFolder(_inputPackFileKarl);
             var rmv = pfs.FindFile(_rmvFilePathKarl);
             Assert.That(rmv, Is.Not.Null);
 
@@ -177,7 +176,7 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
         [Test]
         public void TextureExportUsesResolvedWsModelTexturePaths()
         {
-            var pfs = PackFileSerivceTestHelper.Create(_inputPackFileKarl);
+            var pfs = PackFileServiceTestHelper.CreateFromFolder(_inputPackFileKarl);
             var wsModel = pfs.FindFile(_wsModelFilePathKarl)!;
             var asset = new ModelAssetResolver(pfs).Resolve(wsModel);
             var selectedTexture = asset.MaterialsByLod[0][1].GetTexture(TextureType.BaseColour);

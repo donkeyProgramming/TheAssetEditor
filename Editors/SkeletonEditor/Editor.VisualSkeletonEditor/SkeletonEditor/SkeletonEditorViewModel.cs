@@ -18,14 +18,16 @@ using Shared.Ui.BaseDialogs.MathViews;
 
 namespace Editor.VisualSkeletonEditor.SkeletonEditor
 {
-    public partial class SkeletonEditorViewModel : EditorHostBase, IFileEditor, ISaveableEditor
+    public partial class SkeletonEditorViewModel : EditorHostBase, IFileEditor, ISaveableEditor, IBoneGizmoTarget
     {
         SceneObject _techSkeletonNode;
 
         private readonly IPackFileService _packFileService;
         private readonly CopyPasteManager _copyPasteManager;
         private readonly IStandardDialogs _packFileUiProvider;
+        private readonly IPackFileDialogs _packFileDialogs;
         private readonly IFileSaveService _packFileSaveService;
+        private readonly BoneGizmoComponent _gizmo;
 
         [ObservableProperty] string _skeletonName = "";
         [ObservableProperty] string _refMeshName = "";
@@ -41,6 +43,15 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
         [ObservableProperty] string _selectedBoneName;
         [ObservableProperty] bool _showSkeleton = true;
         [ObservableProperty] bool _showRefMesh = true;
+        [ObservableProperty] bool _showSelectedBoneAxes = true;
+
+        // Moving and turning the selected bone in the 3D view
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsSelectTool), nameof(IsMoveTool), nameof(IsRotateTool))]
+        BoneEditTool _editTool = BoneEditTool.Select;
+        public bool IsSelectTool { get => EditTool == BoneEditTool.Select; set { if (value) EditTool = BoneEditTool.Select; } }
+        public bool IsMoveTool { get => EditTool == BoneEditTool.Move; set { if (value) EditTool = BoneEditTool.Move; } }
+        public bool IsRotateTool { get => EditTool == BoneEditTool.Rotate; set { if (value) EditTool = BoneEditTool.Rotate; } }
 
         // Follows the undo history: set by every edit of the skeleton and cleared by loading or saving it (or undoing back
         // to that point), so the tab, closing it, and a reload after another program changed the file know whether there
@@ -49,6 +60,7 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
         // The source skeleton name and the bones as bytes before and after each edit; the selection is the bone index
         readonly SnapshotEditHistory<int> _history;
+        private readonly LocalizationManager _localizationManager;
         bool _applyingSnapshot;
         public bool CanUndo => _history.CanUndo;
         public bool CanRedo => _history.CanRedo;
@@ -62,14 +74,20 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             CopyPasteManager copyPasteManager,
             IEditorHostParameters editorHostParameters,
             IStandardDialogs packFileUiProvider,
-            IFileSaveService packFileSaveService)
+            IPackFileDialogs packFileDialogs,
+            IFileSaveService packFileSaveService,
+            LocalizationManager localizationManager,
+            BoneGizmoComponent gizmo)
             : base(editorHostParameters)
         {
+            _gizmo = gizmo;
+            _localizationManager = localizationManager;
             DisplayName = "Skeleton Editor";
 
             _packFileService = pfs;
             _copyPasteManager = copyPasteManager;
             _packFileUiProvider = packFileUiProvider;
+            _packFileDialogs = packFileDialogs;
             _packFileSaveService = packFileSaveService;
             _selectedBoneRotationOffset = new Vector3ViewModel(0, 0, 0, x=> HandleTranslationChanged());
             _selectedBoneTranslationOffset = new Vector3ViewModel(0, 0, 0, x => HandleTranslationChanged());
@@ -95,10 +113,31 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             _techSkeletonNode = assetNode.Data;
 
             SceneObjects.Add(assetNode);
+            _techSkeletonNode.SkeletonSceneNode.ShowSelectedBoneAxes = ShowSelectedBoneAxes;
+
+            GameWorld!.AddComponent(_gizmo);
+            _gizmo.Connect(this);
+            UpdateGizmo();
+        }
+
+        public override void Close()
+        {
+            _gizmo.Disconnect();
+            GameWorld?.RemoveComponent(_gizmo);
+            _gizmo.Dispose();
+            base.Close();
         }
 
         partial void OnShowBonesAsWorldTransformChanged(bool value) => RefreshBoneInformation(SelectedBone);
-        partial void OnSelectedBoneChanged(SkeletonBoneNode? value) => RefreshBoneInformation(value);
+        partial void OnSelectedBoneChanged(SkeletonBoneNode? value)
+        {
+            // A drag belongs to the bone it started on
+            _gizmo.InterruptDrag();
+            RefreshBoneInformation(value);
+            UpdateGizmo();
+        }
+        partial void OnEditToolChanged(BoneEditTool value) => UpdateGizmo();
+        partial void OnShowSelectedBoneAxesChanged(bool value) => _techSkeletonNode.SkeletonSceneNode.ShowSelectedBoneAxes = value;
         partial void OnIsTechSkeletonChanged(bool value) => SetTechSkeletonTransform(value);
         partial void OnBoneVisualScaleChanged(float value) => _techSkeletonNode?.SelectedBoneScale(value);
         partial void OnBoneScaleChanged(float value)
@@ -114,32 +153,24 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
 
         public PackFile CurrentFile { get; private set; }
-        public void LoadFile(PackFile file) => LoadSkeleton(file);
 
         // Loads the given file itself, not whatever a lookup of its path finds first, so a reload after another
         // program changed it shows that file
-        void LoadSkeleton(PackFile file)
+        public void LoadFile(PackFile file)
         {
             var skeletonPath = _packFileService.GetFullPath(file);
-            try
-            {
-                CurrentFile = file;
-                DisplayName = Path.GetFileName(skeletonPath);
+            CurrentFile = file;
+            DisplayName = Path.GetFileName(skeletonPath);
 
-                RefreshBoneInformation(null);
-                SkeletonName = skeletonPath;
-                SceneObjectEditor.SetSkeleton(_techSkeletonNode, file);
-                RefreshBoneList();
-                IsTechSkeleton = skeletonPath.ToLower().Contains("tech");
-                _applyingSnapshot = true;
-                SourceSkeletonName = _techSkeletonNode.Skeleton.SkeletonName;
-                _applyingSnapshot = false;
-                _history.InitializeFromCurrent();
-            }
-            catch (Exception e)
-            {
-                _packFileUiProvider.ShowDialogBox($"Unable to load skeleton '{skeletonPath}'\n\n" + e.Message);
-            }
+            RefreshBoneInformation(null);
+            SkeletonName = skeletonPath;
+            SceneObjectEditor.SetSkeleton(_techSkeletonNode, file);
+            RefreshBoneList();
+            IsTechSkeleton = skeletonPath.ToLower().Contains("tech");
+            _applyingSnapshot = true;
+            SourceSkeletonName = _techSkeletonNode.Skeleton.SkeletonName;
+            _applyingSnapshot = false;
+            _history.InitializeFromCurrent();
         }
 
         void RefreshBoneList(int boneToSelect = -1)
@@ -238,6 +269,64 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
                 Edited();
         }
 
+        void UpdateGizmo()
+        {
+            _gizmo.Tool = EditTool;
+            _gizmo.IsEnabled = EditTool != BoneEditTool.Select && SelectedBone != null;
+        }
+
+        // --- IBoneGizmoTarget: the selected bone as the 3D view shows it
+
+        public Vector3? SelectedBoneDisplayPosition =>
+            SelectedBone == null || _techSkeletonNode?.Skeleton == null ? null : BoneTransformHandler.GetDisplayPosition(_techSkeletonNode.Skeleton, SelectedBone.BoneIndex, _techSkeletonNode.Offset);
+
+        // Moving goes along the axes the bone's values are shown in, so one handle changes one of them; turning goes
+        // around the bone's own axes, the ones its axis marker draws
+        public Quaternion GetHandleOrientation(BoneEditTool tool)
+        {
+            if (SelectedBone == null || _techSkeletonNode?.Skeleton == null)
+                return Quaternion.Identity;
+
+            var frame = tool == BoneEditTool.Rotate ? BoneGizmoFrame.Bone : ShowBonesAsWorldTransform ? BoneGizmoFrame.World : BoneGizmoFrame.Parent;
+            return BoneTransformHandler.GetDisplayFrame(_techSkeletonNode.Skeleton, SelectedBone.BoneIndex, _techSkeletonNode.Offset, frame);
+        }
+
+        public bool BeginBoneGesture()
+        {
+            if (SelectedBone == null || _techSkeletonNode?.Skeleton == null)
+                return false;
+            _history.BeginGesture();
+            return true;
+        }
+
+        public void MoveSelectedBone(Vector3 displayDelta)
+        {
+            if (SelectedBone == null)
+                return;
+            BoneTransformHandler.MoveInDisplaySpace(_techSkeletonNode.Skeleton, SelectedBone.BoneIndex, _techSkeletonNode.Offset, displayDelta);
+            RefreshBoneInformation(SelectedBone);
+            Edited();
+        }
+
+        public void TurnSelectedBone(Matrix displayDelta)
+        {
+            if (SelectedBone == null)
+                return;
+            BoneTransformHandler.TurnInDisplaySpace(_techSkeletonNode.Skeleton, SelectedBone.BoneIndex, _techSkeletonNode.Offset, displayDelta);
+            RefreshBoneInformation(SelectedBone);
+            Edited();
+        }
+
+        public void EndBoneGesture(bool cancelled)
+        {
+            if (!_history.IsGestureActive)
+                return;
+            if (cancelled)
+                _history.CancelGesture();
+            else
+                _history.EndGesture();
+        }
+
         public void BakeSkeletonAction()
         {
             _techSkeletonNode.Skeleton.BakeScaleIntoSkeleton();
@@ -275,13 +364,23 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
         public void CopyBoneAction()
         {
+            if (SelectedBone == null)
+            {
+                _packFileUiProvider.ShowDialogBox(_localizationManager.Get("SkeletonEditor.NoBoneSelected"), _localizationManager.Get("Dialog.ErrorTitle"));
+                return;
+            }
+
             BoneManipulator.Copy(_copyPasteManager, SelectedBone, _techSkeletonNode.Skeleton);
             RefreshBoneList();
         }
 
         public void PasteBoneAction()
         {
-            ChangeBones(() => BoneManipulator.Paste(_copyPasteManager, SelectedBone, _techSkeletonNode.Skeleton));
+            ChangeBones(() =>
+            {
+                if (!BoneManipulator.Paste(_copyPasteManager, SelectedBone, _techSkeletonNode.Skeleton))
+                    _packFileUiProvider.ShowDialogBox(_localizationManager.Get("SkeletonEditor.NothingToPaste"), _localizationManager.Get("Dialog.ErrorTitle"));
+            });
         }
 
         public void SaveSkeletonAction() => Save();
@@ -372,14 +471,23 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
         public void LoadSkeletonAction()
         {
-            var result = _packFileUiProvider.DisplayBrowseDialog([".anim"]);
-            if (result.Result && result.File != null)
-                LoadSkeleton(result.File);
+            var result = _packFileDialogs.DisplayBrowseDialog([".anim"]);
+            if (!result.Result || result.File == null)
+                return;
+
+            try
+            {
+                LoadFile(result.File);
+            }
+            catch (Exception e)
+            {
+                _packFileUiProvider.ShowDialogBox($"Unable to load skeleton '{_packFileService.GetFullPath(result.File)}'\n\n" + e.Message);
+            }
         }
 
         public void LoadRefMeshAction()
         {
-            var result = _packFileUiProvider.DisplayBrowseDialog([".variantmeshdefinition", ".wsmodel", ".rigid_model_v2"]);
+            var result = _packFileDialogs.DisplayBrowseDialog([".variantmeshdefinition", ".wsmodel", ".rigid_model_v2"]);
             if (result.Result && result.File != null)
             {
                 var file = result.File;

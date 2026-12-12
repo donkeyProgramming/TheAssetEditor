@@ -15,6 +15,7 @@ using Editors.Audio.AudioEditor.Presentation.AudioProjectViewer.Table;
 using Editors.Audio.AudioEditor.Presentation.NewAudioProject;
 using Editors.Audio.AudioEditor.Presentation.Settings;
 using Editors.Audio.AudioEditor.Presentation.Shared.Table;
+using Editors.Audio.AudioProjectCompiler;
 using Editors.Audio.AudioProjectConverter;
 using Editors.Audio.AudioProjectMerger;
 using Editors.Audio.DialogueEventMerger;
@@ -38,6 +39,7 @@ namespace Editors.Audio
             // Audio Editor stuff
             serviceCollection.AddScoped<IAudioEditorStateService, AudioEditorStateService>();
             serviceCollection.AddScoped<IAudioEditorFileService, AudioEditorFileService>();
+            serviceCollection.AddScoped<IAudioEditorIntegrityService, AudioEditorIntegrityService>();
             serviceCollection.AddScoped<IShortcutService, ShortcutService>();
 
             // Audio Editor View Models
@@ -51,6 +53,10 @@ namespace Editors.Audio
             // New Audio Project
             serviceCollection.AddTransient<NewAudioProjectViewModel>();
             serviceCollection.AddTransient<NewAudioProjectWindow>();
+
+            // Audio Project Compiler
+            serviceCollection.AddScoped<IAudioProjectCompilerService, AudioProjectCompilerService>();
+            serviceCollection.AddScoped<ISoundBankGeneratorService, SoundBankGeneratorService>();
 
             // Audio Project Merger
             serviceCollection.AddTransient<AudioProjectMergerViewModel>();
@@ -99,6 +105,7 @@ namespace Editors.Audio
             serviceCollection.AddScoped<IViewerTableService, ViewerStateGroupTableService>();
 
             // Audio Project mutation
+            serviceCollection.AddSingleton<IStatePathFactory, StatePathFactory>();
             serviceCollection.AddScoped<IActionEventService, ActionEventService>();
             serviceCollection.AddScoped<IDialogueEventService, DialogueEventService>();
             serviceCollection.AddScoped<IStateService, StateService>();

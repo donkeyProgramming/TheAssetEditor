@@ -1,5 +1,8 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+﻿using System;
+using System.Collections.Generic;
+using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
+using Shared.Core.PackFiles;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Shared.Ui.BaseDialogs.PackFileTree;
@@ -8,7 +11,7 @@ using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 using Shared.Ui.BaseDialogs.StandardDialog;
 using Shared.Ui.BaseDialogs.ToolSelector;
-using Shared.Ui.Common.MenuSystem;
+using Shared.Ui.Common;
 
 namespace Shared.Ui
 {
@@ -18,12 +21,15 @@ namespace Shared.Ui
         {
         }
 
+        public override IReadOnlyList<Type> ExtensionPoints => [typeof(IPackFileContextMenuRegistration)];
+
         public override void ConfigureServices(IServiceCollection services)
         {
             // Implement required interfaces
             services.AddScoped<IWindowsKeyboard, WindowKeyboard>();
+            services.AddSingleton<IMessageDialogs, MessageDialogs>();
             services.AddScoped<IStandardDialogs, StandardDialogs>();
-            services.AddSingleton<IFileSystemAccess, FileSystemAccess>();
+            services.AddScoped<IPackFileDialogs, PackFileDialogs>();
             services.AddTransient<IToolSelectorUiProvider, ToolSelectorUiProvider>();
             services.AddScoped<PackFileTreeViewFactory>();
 
@@ -40,28 +46,28 @@ namespace Shared.Ui
             });
             services.AddScoped<PackFileContextMenuComposer>();
 
-            // TODO: Should all be transient?
-            services.AddScoped<CopyNodePathCommand>();
-            services.AddScoped<ChangeOutputLocationCommand>();
-            services.AddScoped<ClosePackContainerFileCommand>();
-            services.AddScoped<CopyToEditablePackCommand>();
-            services.AddScoped<CreateFolderCommand>();
-            services.AddScoped<CollapseNodeCommand>();
-            services.AddScoped<DuplicateFileCommand>();
-            services.AddScoped<DeleteNodeCommand>();
-            services.AddScoped<ExportToDirectoryCommand>();
-            services.AddScoped<ExpandNodeCommand>();
-            services.AddScoped<ImportDirectoryCommand>();
-            services.AddScoped<ImportFileCommand>();
-            services.AddScoped<RenameNodeCommand>();
-            services.AddScoped<OpenNodeInNotepadCommand>();
-            services.AddScoped<OpenNodeInHxDCommand>();
-            services.AddScoped<OpenPackInFileExplorerCommand>();
-            services.AddScoped<ReloadPackFromDiskCommand>();
-            services.AddScoped<SaveAsPackFileContainerCommand>();
-            services.AddScoped<SavePackFileContainerCommand>();
-            services.AddScoped<SetAsEditablePackCommand>();
-            services.AddScoped<ToggleIgnoredForSerializationCommand>();
+            // Transient: each menu item's command holds the node its menu was opened on
+            services.AddTransient<CopyNodePathCommand>();
+            services.AddTransient<ChangeOutputLocationCommand>();
+            services.AddTransient<ClosePackContainerFileCommand>();
+            services.AddTransient<CopyToEditablePackCommand>();
+            services.AddTransient<CreateFolderCommand>();
+            services.AddTransient<CollapseNodeCommand>();
+            services.AddTransient<DuplicateFileCommand>();
+            services.AddTransient<DeleteNodeCommand>();
+            services.AddTransient<ExportToDirectoryCommand>();
+            services.AddTransient<ExpandNodeCommand>();
+            services.AddTransient<ImportDirectoryCommand>();
+            services.AddTransient<ImportFileCommand>();
+            services.AddTransient<RenameNodeCommand>();
+            services.AddTransient<OpenNodeInNotepadCommand>();
+            services.AddTransient<OpenNodeInHxDCommand>();
+            services.AddTransient<OpenPackInFileExplorerCommand>();
+            services.AddTransient<ReloadPackFromDiskCommand>();
+            services.AddTransient<SaveAsPackFileContainerCommand>();
+            services.AddTransient<SavePackFileContainerCommand>();
+            services.AddTransient<SetAsEditablePackCommand>();
+            services.AddTransient<ToggleIgnoredForSerializationCommand>();
         }
 
         private static void RegisterPackFileContextMenuItems(PackFileContextMenuRegistry registry)

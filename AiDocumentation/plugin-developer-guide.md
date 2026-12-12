@@ -149,8 +149,15 @@ The view model implements `IEditorInterface` (`DisplayName` and `Close()`), plus
 `Shared.Core.ToolCreation`:
 
 - `IFileEditor` (`CurrentFile`, `LoadFile`): AE calls `LoadFile` when the user opens a file. If the file is already
-  open, AE switches to that tab instead of opening it again.
-- `ISaveableEditor` (`Save`, `HasUnsavedChanges`): AE asks the user before closing a tab with unsaved changes.
+  open, AE switches to that tab instead of opening it again. AE also closes the editor when the file is deleted or its
+  pack is closed, and opens the file again in a new editor when something else changes it. It asks first if there are
+  unsaved changes or the pack is being closed.
+- `IMultiFileEditor` (`OpenFiles`, `ReloadFile`): for an editor that opens files itself, has several open, or shows more
+  than its file, as Super View does. It closes with the pack of any of its files, after asking, and stays open when one
+  is deleted. AE calls `ReloadFile` when one changes. Publish the global `EditorFilesOpenedEvent` after opening files.
+- `ISaveableEditor` (`HasUnsavedChanges`): AE asks the user before closing a tab with unsaved changes. AE never saves
+  for the editor, so give it its own save button or command. Before the editor itself opens another file or starts a new
+  one, ask with `UnsavedChangesGuard.MayReplace(this)` (inject it): true when there is nothing to lose or the user agrees.
 - `IAcceptsImportedFile` (`CanImport`, `Import`): other code, such as IPC, can send a file into an open editor.
 
 WPF creates the view with its parameterless constructor, not through DI, and sets the view model as its
@@ -222,6 +229,8 @@ diagnostic ID and `Func<IServiceProvider, IKitbashInteractionProvider>` calls th
 exception boundary and passes the viewport's service scope. Give each provider a stable, unique `Id` and
 return the current modeling setting from `IsEnabled`. AE calls `Create` for each Kitbash viewport, so store
 gesture state in the returned interaction. Call context methods on the viewport's UI thread.
+The input types shared with navigation (including `MouseButton`, `ViewportModifiers` and
+`ViewportPointerCaptureMode`) are in `GameWorld.Core.WpfWindow.Input`. Rebuild plugins against this host.
 
 Keyboard events run in WPF preview routing when the 3D control itself holds keyboard focus. Return `true`
 on a key's initial down event to own the key until release. While the modeling provider is active, AE
@@ -262,7 +271,8 @@ Use `TryBeginSelection` or `TryBeginTransform` to start a single preview transac
 replaces the full selection. A transform delta gives absolute translation, rotation and scale in world
 space around the request's starting pivot. `TryCommit` records one undo/redo entry if the result changed.
 `Cancel` or `Dispose` restores the baseline. `TrySetSelectionMode` records a mode change in the same
-history. Undoing across a legacy command clears the redo branch because that command cannot be replayed.
+history. If an interaction undo or redo fails, AE reports the error and keeps the entry for retry.
+Undoing across a legacy command clears the redo branch because that command cannot be replayed.
 When the host returns to native tools, any valid edge selection becomes the corresponding unique vertex
 selection on the same mesh.
 
@@ -348,8 +358,6 @@ registrar.AddSettings<HelloSettings>();   // then inject HelloSettings where you
 - If the stored settings can't be read, you get the defaults, and the stored copy is left as it is.
 - The Settings window has no page for plugin settings yet, so give the user another way to change them, such as a
   panel in your editor.
-- To take over a setting that used to be in core's `ApplicationSettings`, implement `IMigratesRetiredSettings`.
-  `KitbashSettings` is the example.
 
 ### Startup tasks
 

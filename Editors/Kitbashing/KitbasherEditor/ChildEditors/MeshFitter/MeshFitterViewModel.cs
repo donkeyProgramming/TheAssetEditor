@@ -1,4 +1,6 @@
-﻿using GameWorld.Core.Animation;
+﻿using Editors.KitbasherEditor.Commands;
+using Editors.Shared.Core.Editors.BoneMapping;
+using GameWorld.Core.Animation;
 using GameWorld.Core.Commands;
 using GameWorld.Core.Commands.Object;
 using GameWorld.Core.Components;
@@ -9,7 +11,6 @@ using Shared.Core.Misc;
 using Shared.Core.Services;
 using Shared.GameFormats.Animation;
 using Shared.Ui.BaseDialogs.MathViews;
-using Shared.Ui.Editors.BoneMapping;
 
 namespace Editors.KitbasherEditor.ChildEditors.MeshFitter
 {
@@ -40,7 +41,7 @@ namespace Editors.KitbasherEditor.ChildEditors.MeshFitter
         public Vector3ViewModel BonePositionOffset { get; set; } = new Vector3ViewModel(0, 0, 0);
         public Vector3ViewModel BoneRotationOffset { get; set; } = new Vector3ViewModel(0, 0, 0);
 
-        public MeshFitterViewModel(IUiCommandFactory commandFactory, AnimationsContainerComponent animationsContainerComponent, SceneManager sceneManager, LocalizationManager localizationManager) : base(localizationManager)
+        public MeshFitterViewModel(IUiCommandFactory commandFactory, AnimationsContainerComponent animationsContainerComponent, SceneManager sceneManager, LocalizationManager localizationManager, IStandardDialogs standardDialogs) : base(localizationManager, standardDialogs)
         {
             _commandFactory = commandFactory;
             _animationsContainerComponent = animationsContainerComponent;

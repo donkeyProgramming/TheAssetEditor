@@ -1,5 +1,5 @@
 ﻿using System.Windows.Input;
-using Shared.Ui.Common.MenuSystem;
+using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.Core.MenuBarViews
 {

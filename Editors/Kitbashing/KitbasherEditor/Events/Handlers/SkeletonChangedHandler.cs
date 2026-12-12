@@ -1,9 +1,8 @@
-﻿using Editors.KitbasherEditor.Events;
-using GameWorld.Core.Components;
+﻿using GameWorld.Core.Components;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.Events;
 
-namespace Editors.KitbasherEditor.EventHandlers
+namespace Editors.KitbasherEditor.Events.Handlers
 {
     public class SkeletonChangedHandler
     {
