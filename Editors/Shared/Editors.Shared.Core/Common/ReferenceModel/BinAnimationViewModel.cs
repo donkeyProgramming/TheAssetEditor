@@ -184,6 +184,26 @@ namespace Editors.Shared.Core.Common.ReferenceModel
             AnimationFileName = "[" + _pfs.GetPackFileContainer(file)?.Name + "] " + fullPath;
         }
 
+        // A META picked from the packs, or none, in place of the one the slot names. The animation and slot stay.
+        public void SetMetaFile(PackFile? file)
+        {
+            if (_sceneObject.CanReplaceAnimation(file, _sceneObject.PersistMetaData) == false)
+                return;
+
+            _sceneObjectEditor.SetMetaFile(_sceneObject, file, _sceneObject.PersistMetaData);
+            MetaDataName = file == null ? null : _pfs.GetFullPath(file);
+        }
+
+        // A persistent META picked from the packs, or none, in place of the bin's
+        public void SetPersistMetaFile(PackFile? file)
+        {
+            if (_sceneObject.CanReplaceAnimation(_sceneObject.MetaData, file) == false)
+                return;
+
+            _sceneObjectEditor.SetMetaFile(_sceneObject, _sceneObject.MetaData, file);
+            MetaDataPersistName = file == null ? null : _pfs.GetFullPath(file);
+        }
+
         void OnAnimationSlotSelected(AnimationBinEntryGenericFormat value)
         {
             if (_isSettingAnimationFile)

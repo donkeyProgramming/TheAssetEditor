@@ -261,6 +261,7 @@ namespace Editors.SuperView
             MetaEditor.HistoryChanged += NotifyEditState;
             
             var assetViewModel = _sceneObjectViewModelBuilder.CreateAsset("SuperViewRoot", true, "Root", Color.Black,null);
+            assetViewModel.CanPickMetaFiles = true;
             SceneObjects.Add(assetViewModel);
 
             assetViewModel.Data.MetaDataChanged += OnMetaDataChanged;
