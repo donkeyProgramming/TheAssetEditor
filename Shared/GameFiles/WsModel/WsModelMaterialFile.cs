@@ -179,6 +179,8 @@ namespace Shared.GameFormats.WsModel
                     Textures[TextureType.Specular] = texturePath;
                 if (textureSlotName.Contains("base_colour", StringComparison.InvariantCultureIgnoreCase))
                     Textures[TextureType.BaseColour] = texturePath;
+                if (textureSlotName.Contains("t_xml_base_colour", StringComparison.InvariantCultureIgnoreCase))
+                    Textures[TextureType.BaseColour] = texturePath;
                 if (textureSlotName.Contains("material_map", StringComparison.InvariantCultureIgnoreCase))
                     Textures[TextureType.MaterialMap] = texturePath;
                 if (textureSlotName.Contains("xml_blood_map", StringComparison.InvariantCultureIgnoreCase))

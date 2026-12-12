@@ -9,10 +9,12 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
         public VertexFormat Type => VertexFormat.Cinematic;
         public uint GetVertexSize(RmvVersionEnum rmvVersion)
         {
-            if (rmvVersion == RmvVersionEnum.RMV2_V8)
-                return (uint)ByteHelper.GetSize<RmvWeighted4ColourVertex>();
-            else
-                return (uint)ByteHelper.GetSize<RmvWeighted4Vertex>();
+            return rmvVersion switch
+            {
+                RmvVersionEnum.RMV2_V8 => (uint)ByteHelper.GetSize<RmvWeighted4ColourVertex>(),
+                RmvVersionEnum.RMV2_V9 => (uint)ByteHelper.GetSize<RmvWeighted4ColourVertex>(),
+                _ => (uint)ByteHelper.GetSize<RmvWeighted4Vertex>(),
+            };
         }
 
         public bool ForceComputeNormals => false;
@@ -21,17 +23,23 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
         {
             var output = new CommonVertex[vertexCount];
 
-            if (rmvVersion == RmvVersionEnum.RMV2_V8)
+            switch (rmvVersion)
             {
-                var verts = ByteHelper.LoadArray<RmvWeighted4ColourVertex>(buffer, offset, vertexSize * vertexCount);
-                for (var i = 0; i < vertexCount; i++)
-                    output[i] = RmvWeighted4ColourVertex.ToCommon(verts[i]);
-            }
-            else
-            {
-                var verts = ByteHelper.LoadArray<RmvWeighted4Vertex>(buffer, offset, vertexSize * vertexCount);
-                for (var i = 0; i < vertexCount; i++)
-                    output[i] = RmvWeighted4Vertex.ToCommon(verts[i]);
+                case RmvVersionEnum.RMV2_V8:
+                case RmvVersionEnum.RMV2_V9:
+                    {
+                        var verts = ByteHelper.LoadArray<RmvWeighted4ColourVertex>(buffer, offset, vertexSize * vertexCount);
+                        for (var i = 0; i < vertexCount; i++)
+                            output[i] = RmvWeighted4ColourVertex.ToCommon(verts[i]);
+                        break;
+                    }
+                default:
+                    {
+                        var verts = ByteHelper.LoadArray<RmvWeighted4Vertex>(buffer, offset, vertexSize * vertexCount);
+                        for (var i = 0; i < vertexCount; i++)
+                            output[i] = RmvWeighted4Vertex.ToCommon(verts[i]);
+                        break;
+                    }
             }
 
             return output;
@@ -42,17 +50,12 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
             if (vertex.WeightCount != 4 || vertex.BoneIndex.Length != 4 || vertex.BoneWeight.Length != 4)
                 throw new Exception($"Unexpected vertex weights for {Type}");
 
-            if (rmvVersion == RmvVersionEnum.RMV2_V8)
+            return rmvVersion switch
             {
-                var typedVert = RmvWeighted4ColourVertex.ToRmv(rmvVersion, vertex);
-                return ByteHelper.GetBytes(typedVert);
-            }
-            else
-            {
-                var typedVert = RmvWeighted4Vertex.ToRmv(rmvVersion, vertex);
-                var bytes = ByteHelper.GetBytes(typedVert);
-                return bytes;
-            }
+                RmvVersionEnum.RMV2_V8 => ByteHelper.GetBytes(RmvWeighted4ColourVertex.ToRmv(rmvVersion, vertex)),
+                RmvVersionEnum.RMV2_V9 => ByteHelper.GetBytes(RmvWeighted4ColourVertex.ToRmv(rmvVersion, vertex)),
+                _ => ByteHelper.GetBytes(RmvWeighted4Vertex.ToRmv(rmvVersion, vertex)),
+            };
         }
 
         public struct RmvWeighted4ColourVertex

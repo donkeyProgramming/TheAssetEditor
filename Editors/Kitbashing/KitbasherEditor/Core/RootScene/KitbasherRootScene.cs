@@ -8,6 +8,7 @@ using Shared.Core.PackFiles;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.RigidModel.Transforms;
 using Shared.GameFormats.RigidModel.Types;
+using Microsoft.Extensions.Logging;
 
 namespace Editors.KitbasherEditor.Core.RootScene
 {
@@ -16,8 +17,9 @@ namespace Editors.KitbasherEditor.Core.RootScene
         private readonly AnimationsContainerComponent _animationsContainerComponent;
         private readonly IPackFileService _packFileService;
         private readonly IEventHub _eventHub;
+        private readonly Serilog.ILogger _logger = Logging.Create<KitbasherRootScene>();
 
-        public GameSkeleton Skeleton { get; private set; }
+        public GameSkeleton Skeleton { get; private set; } = null!;
         public AnimationPlayer Player { get; private set; }
      
         public KitbasherRootScene(AnimationsContainerComponent animationsContainerComponent, IPackFileService packFileService, IEventHub eventHub)
@@ -39,8 +41,20 @@ namespace Editors.KitbasherEditor.Core.RootScene
             var skeletonPfs = _packFileService.FindFile(skeletonFilePath);
             if (skeletonPfs != null)
             {
-                var animClip = AnimationFile.Create(skeletonPfs);
-                Skeleton = new GameSkeleton(animClip, Player);
+                try
+                {
+                    var animClip = AnimationFile.Create(skeletonPfs);
+                    Skeleton = new GameSkeleton(animClip, Player);
+                }
+                catch (Exception ex)
+                {
+                    Skeleton = null!;
+                    _logger.Here().Warning($"Unable to load skeleton animation '{skeletonFilePath}'; opening the mesh without a skeleton. {ex.Message}");
+                }
+            }
+            else
+            {
+                Skeleton = null!;
             }
 
             _eventHub.Publish(new KitbasherSkeletonChangedEvent() { Skeleton = Skeleton, SkeletonName = skeletonName });

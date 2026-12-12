@@ -206,7 +206,7 @@ namespace Shared.GameFormats.RigidModel.Vertex
                     W = HalfConversion.FromFloat(testW)
                 };   
 
-                // Recover the original values by multiplying by w
+                // Recover the original values by multiplying with w
                 var recoveredVertex = new Vector3() {
                     X = (float)halfVertexNormalized.X * (float)halfVertexNormalized.W, 
                     Y = (float)halfVertexNormalized.Y * (float)halfVertexNormalized.W, 
@@ -311,21 +311,23 @@ namespace Shared.GameFormats.RigidModel.Vertex
         }
 
         /// <summary>
-        /// Encodes a half4 position as CA does. W scales XYZ, and CA only uses that for extra precision in v8.
+        /// Encodes a half4 position as CA does. W scales XYZ, and CA only uses that for extra precision in V8 and V9.
         /// Before v8, W is 1 on static and 0 on skinned vertices; a mesh written with the trick rendered
         /// scrambled in game (Attila). See rmv2_anim_blender_import_export, docs/FORMATS.md "Vertex layouts".
         /// </summary>
         static public HalfVector4 CreatePositionForVersion(Vector4 position, RmvVersionEnum rmvVersion, bool isSkinned)
         {
-            if (rmvVersion == RmvVersionEnum.RMV2_V8)
-                return CreatePositionVector4ExtraPrecision_v2(position);
-
-            return new HalfVector4()
+            return rmvVersion switch
             {
-                X = HalfConversion.FromFloat(position.X),
-                Y = HalfConversion.FromFloat(position.Y),
-                Z = HalfConversion.FromFloat(position.Z),
-                W = HalfConversion.FromFloat(isSkinned ? 0 : 1),
+                RmvVersionEnum.RMV2_V8 => CreatePositionVector4ExtraPrecision_v2(position),
+                RmvVersionEnum.RMV2_V9 => CreatePositionVector4ExtraPrecision_v2(position),
+                _ => new HalfVector4()
+                {
+                    X = HalfConversion.FromFloat(position.X),
+                    Y = HalfConversion.FromFloat(position.Y),
+                    Z = HalfConversion.FromFloat(position.Z),
+                    W = HalfConversion.FromFloat(isSkinned ? 0 : 1),
+                },
             };
         }
 

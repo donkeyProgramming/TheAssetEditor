@@ -136,6 +136,7 @@ namespace GameWorld.Core.Rendering.Materials
 
                 case Game.Warhammer3:
                 case Game.ThreeKingdoms:
+                case Game.FruitOfTheDragon:
                     return [CapabilityMaterialsEnum.MetalRoughPbr_Default, CapabilityMaterialsEnum.MetalRoughPbr_Emissive];
                 default:
                     throw new Exception($"Unkown game {currentGame} in {nameof(GetPossibleMaterials)}");

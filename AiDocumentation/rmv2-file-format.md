@@ -2,7 +2,7 @@
 
 ## Scope
 
-This document describes the RMV2 implementation in `Shared/GameFiles/RigidModel/`. It covers versions 5–8 and the application path used to open RMV2 geometry, WsModel materials, and animations.
+This document describes the RMV2 implementation in `Shared/GameFiles/RigidModel/`. It covers versions 5–9 and the application path used to open RMV2 geometry, WsModel materials, and animations.
 
 The implementation is code-driven; version 5 is declared but is not currently loadable.
 
@@ -204,6 +204,7 @@ If no layout can be resolved, the parser keeps `RmvMesh.RawVertexData` and leave
 | 6 | 20 bytes | No authored LOD index or quality field |
 | 7 | 28 bytes | Authored LOD index and quality field; non-LOD padding preserved |
 | 8 | 28 bytes | V7 LOD layout plus v8 weighted/V8 vertex encodings |
+| 9 | 28 bytes | V8 layout plus extra-precision half4 position encoding; preserved 288-byte extended header block |
 
 ## How RMV2 files are loaded
 
@@ -285,3 +286,53 @@ Without a matching skeleton animation file, geometry can still open, but no skel
 - `.wsmodel`: XML that points to RMV2 geometry and optionally maps Lod/part indices to external `.material` files.
 - `.material`: external renderer/material parameters and texture references.
 - `.anim`: separate skeleton/clip data referenced by the skeleton name or chosen in the animation UI.
+
+## RMV2 version 9 (ION Preview)
+
+The ION Preview pack format has RMV2 version 9.
+
+### Header structure found
+
+- The normal file header remains 140 bytes:
+  - 4-byte `RMV2` magic
+  - 4-byte version `9`
+  - 4-byte Lod count
+  - 128-byte fixed skeleton name
+- A 288-byte extended header block follows the normal 140-byte file header.
+- The Lod headers begin at offset `428` and use the 28-byte v7/v8 Lod layout:
+
+| Offset within Lod header | Size | Field |
+|---:|---:|---|
+| 0 | 4 | mesh count |
+| 4 | 4 | total Lod vertex bytes |
+| 8 | 4 | total Lod index bytes |
+| 12 | 4 | absolute offset of first mesh |
+| 16 | 4 | float Lod camera distance |
+| 20 | 4 | authored Lod index |
+| 24 | 1 | quality level |
+| 25 | 3 | padding bytes |
+
+Six Lod headers therefore occupy offsets `428–595`, and the first mesh begins at offset `596` for both validated ION samples.
+
+The 288-byte block is preserved as raw `RmvFile.ExtendedHeaderData`. Its internal fields are not yet decoded; preserving it is required for byte-exact re-save/reload.
+
+### Vertex behavior
+
+V9 follows the v8-or-newer weighted vertex layout for known weighted/cinematic vertices:
+
+- Weighted2: 32-byte vertex with RGBA.
+- Weighted4/cinematic: 36-byte vertex with RGBA.
+- Extra-precision half4 position encoding.
+
+Unknown vertex-format IDs remain raw vertex blocks. The validator observed format ID `9` in lower Lods of the commissar cap; it was preserved and re-loaded correctly without trying to invent a geometry layout.
+
+### Validated ION samples
+
+Both files loaded from `units_asm.pack` and re-saved/re-loaded to exactly the original byte length:
+
+| File | Size | Lod count | Meshes per Lod |
+|---|---:|---:|---|
+| Kasrkin chin strap | 123088 | 6 | `1,1,1,1,1,1` |
+| Commissar cap | 276820 | 6 | `2,2,2,2,2,2` |
+
+Both declare skeleton `trooper_base`. Lod mesh offsets, declared mesh counts, mesh-section sizes, vertex/index offsets, Lod totals, and mesh boundaries passed the validator.

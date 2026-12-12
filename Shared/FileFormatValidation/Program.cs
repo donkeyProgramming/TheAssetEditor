@@ -5,64 +5,79 @@ using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
 using Shared.GameFormats.RigidModel;
 
-string[] packFileCandidates =
+const string PackFilePath = @"C:\Program Files (x86)\Steam\steamapps\common\ION - Preview\data\units_asm.pack";
+string[] rmv2Paths =
 {
-    @"K:\SteamLibrary\steamapps\common\Total War WARHAMMER III\data\data.pack",
-    @"C:\SteamLibrary\steamapps\common\Total War WARHAMMER III\data\data.pack",
-    @"C:\Program Files (x86)\Steam\steamapps\common\Total War WARHAMMER III\data\data.pack",
+    @"library\art\units\asm\character\asm_inf_kasrkin\asm_inf__head__kasrkin__acc_lower__kasrkin_chin_strap_01.rigid_model_v2",
+    @"library\art\units\asm\character\asm_inf_commissar\asm_inf__head__bare__acc_upper__commissar_cap_01.rigid_model_v2",
 };
 
-var packFilePath = packFileCandidates.FirstOrDefault(File.Exists);
-const string Rmv2Path = @"variantmeshes\wh_variantmodels\hu1\emp\emp_karl_franz\emp_karl_franz.rigid_model_v2";
-
-if (packFilePath == null)
+if (!File.Exists(PackFilePath))
 {
-    Console.Error.WriteLine("Pack file not found. Checked:\n" + string.Join('\n', packFileCandidates));
+    Console.Error.WriteLine($"Pack file not found: {PackFilePath}");
     return 1;
 }
 
 try
 {
-    using var stream = File.OpenRead(packFilePath);
+    using var stream = File.OpenRead(PackFilePath);
     using var reader = new BinaryReader(stream, Encoding.ASCII);
 
     var pack = PackFileSerializerLoader.Load(
-        packFilePath,
+        PackFilePath,
         stream.Length,
         reader,
         new CaPackDuplicateFileResolver(),
-        Game.Warhammer3);
+        Game.FruitOfTheDragon);
 
-    var rmv2File = pack.FindFile(Rmv2Path);
-    if (rmv2File == null)
+    var exitCode = 0;
+    foreach (var rmv2Path in rmv2Paths)
     {
-        Console.Error.WriteLine($"RMV2 file not found in pack: {Rmv2Path}");
-        Console.Error.WriteLine("Update Rmv2Path in Program.cs for the pack under test.");
-        return 2;
+        var rmv2File = pack.FindFile(rmv2Path);
+        if (rmv2File == null)
+        {
+            Console.Error.WriteLine($"RMV2 file not found in pack: {rmv2Path}");
+            exitCode = 2;
+            continue;
+        }
+
+        var bytes = rmv2File.DataSource.ReadData();
+        var rmv2 = ModelFactory.Create().Load(bytes);
+
+        Validate(rmv2, bytes);
+
+        var reSaved = ModelFactory.Create().Save(rmv2);
+        var reloaded = ModelFactory.Create().Load(reSaved);
+        Validate(reloaded, reSaved);
+
+        if (reSaved.Length != bytes.Length)
+            throw new InvalidDataException($"Reload/save size changed: loaded {bytes.Length}, re-saved {reSaved.Length}");
+
+        Console.WriteLine($"Loaded pack: {PackFilePath}");
+        Console.WriteLine($"Loaded RMV2: {rmv2Path}");
+        Console.WriteLine($"Bytes: {bytes.Length}; Version: {rmv2.Header.Version}; LodCount: {rmv2.Header.LodCount}; Skeleton: '{rmv2.Header.SkeletonName}'");
+
+        for (var lodIndex = 0; lodIndex < rmv2.LodHeaders.Length; lodIndex++)
+        {
+            var lod = rmv2.LodHeaders[lodIndex];
+            var models = rmv2.ModelList[lodIndex];
+            Console.WriteLine($"LOD {lodIndex}: Meshes={lod.MeshCount}, parsed={models.Length}, vertexBytes={lod.TotalLodVertexSize}, indexBytes={lod.TotalLodIndexSize}, firstMeshOffset={lod.FirstMeshOffset}");
+
+            var sectionOffset = lod.FirstMeshOffset;
+            for (var modelIndex = 0; modelIndex < models.Length; modelIndex++)
+            {
+                var model = models[modelIndex];
+                var vertexBlockSize = model.Mesh.GetVertexBlockSize(model.Material.BinaryVertexFormat, rmv2.Header.Version);
+                var sectionEnd = sectionOffset + model.CommonHeader.MeshSectionSize;
+                Console.WriteLine($"  Mesh {modelIndex}: start={sectionOffset}, size={model.CommonHeader.MeshSectionSize}, end={sectionEnd}, type={model.CommonHeader.ModelTypeFlag}, vertexOffset={model.CommonHeader.VertexOffset}, vertexCount={model.CommonHeader.VertexCount}, vertexBlock={vertexBlockSize}, indexOffset={model.CommonHeader.IndexOffset}, indexCount={model.CommonHeader.IndexCount}, indexBytes={model.CommonHeader.IndexCount * 2}, format={model.Material.BinaryVertexFormat}, rawVertex={model.Mesh.RawVertexData?.Length ?? 0}, indicesFirst={model.Mesh.IndicesFirst}, tail={model.Mesh.SectionTail.Length}");
+                sectionOffset = sectionEnd;
+            }
+        }
+
+        Console.WriteLine($"Re-save/reload passed: {bytes.Length} bytes, byte-exact size.");
     }
 
-    var bytes = rmv2File.DataSource.ReadData();
-    var rmv2 = ModelFactory.Create().Load(bytes);
-
-    Validate(rmv2, bytes);
-
-    var reSaved = ModelFactory.Create().Save(rmv2);
-    if (reSaved.Length != bytes.Length)
-        throw new InvalidDataException($"Reload/save size changed: loaded {bytes.Length}, re-saved {reSaved.Length}");
-
-    Console.WriteLine($"Loaded pack: {packFilePath}");
-    Console.WriteLine($"Loaded RMV2: {Rmv2Path}");
-    Console.WriteLine($"Bytes: {bytes.Length}; LodCount: {rmv2.Header.LodCount}; Skeleton: '{rmv2.Header.SkeletonName}'");
-
-    for (var lodIndex = 0; lodIndex < rmv2.LodHeaders.Length; lodIndex++)
-    {
-        var lod = rmv2.LodHeaders[lodIndex];
-        var models = rmv2.ModelList[lodIndex];
-        Console.WriteLine($"LOD {lodIndex}: Meshes={lod.MeshCount}, parsed={models.Length}, vertexBytes={lod.TotalLodVertexSize}, indexBytes={lod.TotalLodIndexSize}, firstMeshOffset={lod.FirstMeshOffset}");
-    }
-
-    Console.WriteLine("Validation passed: file, Lod headers, mesh offsets, counts, and re-save/re-load are consistent.");
-    return 0;
+    return exitCode;
 }
 catch (Exception ex)
 {
@@ -88,11 +103,13 @@ static void Validate(RmvFile rmv2, byte[] bytes)
     var headerSize = RmvFileHeader.HeaderSize;
     var lodHeaderSize = rmv2.Header.Version is RmvVersionEnum.RMV2_V6
         ? 20
-        : rmv2.Header.Version is RmvVersionEnum.RMV2_V7 or RmvVersionEnum.RMV2_V8
+        : rmv2.Header.Version is RmvVersionEnum.RMV2_V7 or RmvVersionEnum.RMV2_V8 or RmvVersionEnum.RMV2_V9
             ? 28
             : throw new NotSupportedException($"Unsupported RMV2 version: {rmv2.Header.Version}");
 
-    var firstMeshMinimumOffset = headerSize + lodHeaderSize * rmv2.Header.LodCount;
+    var firstMeshMinimumOffset = rmv2.Header.Version == RmvVersionEnum.RMV2_V9
+        ? 428 + lodHeaderSize * (int)rmv2.Header.LodCount
+        : headerSize + lodHeaderSize * (int)rmv2.Header.LodCount;
 
     for (var lodIndex = 0; lodIndex < rmv2.LodHeaders.Length; lodIndex++)
     {
@@ -129,7 +146,7 @@ static void Validate(RmvFile rmv2, byte[] bytes)
             if (model.CommonHeader.IndexOffset + indexByteCount > model.CommonHeader.MeshSectionSize)
                 throw new InvalidDataException($"LOD {lodIndex}, mesh {modelIndex}: index block exceeds MeshSectionSize");
 
-            if (model.CommonHeader.IndexCount == 0)
+            if (model.CommonHeader.IndexCount == 0 && model.Mesh.IndicesFirst == false)
                 throw new InvalidDataException($"LOD {lodIndex}, mesh {modelIndex}: IndexCount is zero");
 
             vertexBytes += model.Mesh.GetVertexBlockSize(model.Material.BinaryVertexFormat, rmv2.Header.Version);

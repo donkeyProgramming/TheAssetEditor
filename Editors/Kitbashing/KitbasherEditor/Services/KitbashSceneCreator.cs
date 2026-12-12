@@ -127,16 +127,39 @@ namespace Editors.KitbasherEditor.Services
         // Saving rebuilds the file from the scene as plain weighted meshes, dropping what the scene skipped and any physics data
         void WarnAboutMeshesLostOnSave(RmvFile rmv, List<Rmv2LodNode> lodNodes, string modelFullPath)
         {
-            var fileMeshCount = rmv.ModelList.Sum(lod => lod.Length);
             var loadedMeshes = lodNodes.SelectMany(lodNode => SceneNodeHelper.GetChildrenOfType<Rmv2MeshNode>(lodNode)).ToList();
-            var skippedCount = fileMeshCount - loadedMeshes.Count;
+            var skippedModels = rmv.ModelList
+                .SelectMany((lod, lodIndex) => lod.Select((model, meshIndex) => (lodIndex, meshIndex, model)))
+                .Where(entry =>
+                    entry.model.Material is not WeightedMaterial
+                    || entry.model.Mesh.VertexList.Length == 0
+                    || entry.model.Mesh.VertexLayout != null)
+                .ToList();
             var physicsCount = loadedMeshes.Count(x => ModelMaterialEnumHelper.HasPhysicsBlock(x.RmvMaterial.MaterialId));
-            if (skippedCount <= 0 && physicsCount == 0)
+            if (skippedModels.Count == 0 && physicsCount == 0)
                 return;
 
             var message = $"{Path.GetFileName(modelFullPath)} contains meshes the Kitbash editor can not save:\n";
-            if (skippedCount > 0)
-                message += $"\n- {skippedCount} mesh(es) that can not be shown (decals, terrain, lights or unsupported vertex layouts) are not loaded and will be missing from the saved file.";
+            if (skippedModels.Count > 0)
+            {
+                message += "\n- Unloaded mesh types:";
+
+                var groupedSkippedModels = skippedModels
+                    .GroupBy(entry =>
+                    {
+                        if (entry.model.Material is not WeightedMaterial)
+                            return $"non-weighted {entry.model.Material.MaterialId} material ({entry.model.Material.GetType().Name})";
+                        if (entry.model.Mesh.VertexList.Length == 0)
+                            return "weighted mesh with no decoded vertices";
+                        return "weighted mesh with an alternate/unsupported vertex layout";
+                    })
+                    .OrderBy(group => group.Key);
+
+                foreach (var group in groupedSkippedModels)
+                    message += $"\n  - {group.Count()} × {group.Key} (LOD/mesh: {string.Join(", ", group.Select(entry => $"{entry.lodIndex}/{entry.meshIndex}"))})";
+
+                message += "\n  These meshes are not loaded and will be missing from the saved file.";
+            }
             if (physicsCount > 0)
                 message += $"\n- {physicsCount} cloth, collision or rope mesh(es) will be saved as ordinary weighted meshes without their physics data.";
             message += "\n\nSave under a new name if you need to keep the original.";
