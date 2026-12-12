@@ -19,7 +19,8 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
         public LodStrategy LodGenerationMethod { get; set; } = LodStrategy.AssetEditor;
         public List<LodGenerationSettings> LodSettingsPerLod { get; set; } = [];
         public bool OnlySaveVisible { get; set; } = true;
-        public int NumberOfLodsToGenerate { get; set; } = 4;
+        public const int DefaultNumberOfLods = 4;
+        public int NumberOfLodsToGenerate { get; set; } = DefaultNumberOfLods;
         public List<RmvAttachmentPoint> AttachmentPoints { get; set; } = [];
         public bool DisplayDialogOnNextSave { get; set; } = true;
         public bool RegenerateMaterials { get; set; } = false;  // For the next save only, never remembered
@@ -54,7 +55,35 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
             }
         }
 
-        public void InitializeLodSettings(RmvLodHeader[] lodHeaders)
+        // The loaded model's own LOD headers, which the defaults are read from
+        RmvLodHeader[]? _modelLodHeaders;
+
+        /// <summary>
+        /// The LOD settings for a loaded model: <paramref name="rememberedSetup"/> when there is one,
+        /// otherwise the model's own LOD count, distances and quality levels with generated reduction values.
+        /// </summary>
+        public void InitializeLodSettings(RmvLodHeader[] lodHeaders, RememberedLodSetup? rememberedSetup = null)
+        {
+            _modelLodHeaders = lodHeaders;
+            if (rememberedSetup != null)
+                rememberedSetup.ApplyTo(this);
+            else
+                InitializeLodSettingsFromModel(lodHeaders);
+        }
+
+        /// <summary>What the LOD settings are with nothing remembered: from the loaded model, or generated when there is none.</summary>
+        public void ResetLodSettingsToDefaults()
+        {
+            if (_modelLodHeaders != null)
+            {
+                InitializeLodSettingsFromModel(_modelLodHeaders);
+                return;
+            }
+            NumberOfLodsToGenerate = DefaultNumberOfLods;
+            RefreshLodSettings();
+        }
+
+        void InitializeLodSettingsFromModel(RmvLodHeader[] lodHeaders)
         {
             LodSettingsPerLod.Clear();
             NumberOfLodsToGenerate = lodHeaders.Length;

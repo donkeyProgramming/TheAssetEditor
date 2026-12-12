@@ -58,10 +58,19 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
             SelectedLodStrategy = LodStrategies.First();
         }
 
-        internal void Initialize(GeometrySaveSettings saveSettings)
+        // Showing the settings' LOD count isn't a change of count, which would regenerate the LOD values
+        bool _isShowingSettings;
+
+        // True after Revert to defaults until the grid is edited: saving then doesn't remember the defaults as the LOD setup
+        bool _lodSetupIsDefaults;
+
+        public void Initialize(GeometrySaveSettings saveSettings)
         {
             _saveSettings = saveSettings;
             _saveSettings.IsUserInitialized = true;
+            // A tab with no model has no LOD values yet
+            if (_saveSettings.LodSettingsPerLod.Count < _saveSettings.NumberOfLodsToGenerate)
+                _saveSettings.RefreshLodSettings();
 
             OutputPath = _saveSettings.OutputName;
             SelectedMeshStrategy= MeshStrategies.First(x => x.Value == _saveSettings.GeometryOutputType);
@@ -70,14 +79,19 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
             OnlySaveVisible = _saveSettings.OnlySaveVisible;
             DisplayDialogOnNextSave = _saveSettings.DisplayDialogOnNextSave;
             RegenerateMaterials = _saveSettings.RegenerateMaterials;
+            _isShowingSettings = true;
             NumberOfLodsToGenerate = _saveSettings.NumberOfLodsToGenerate;
+            _isShowingSettings = false;
 
             BuildLodOverview(_saveSettings);
         }
 
         partial void OnNumberOfLodsToGenerateChanged(int value) 
         {
+            if (_isShowingSettings)
+                return;
             Guard.IsNotNull(_saveSettings);
+            _lodSetupIsDefaults = false;
             _saveSettings.NumberOfLodsToGenerate = value;
             _saveSettings.RefreshLodSettings();
             BuildLodOverview(_saveSettings);
@@ -95,7 +109,9 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
                 Rmv2LodNode? lodNode = null;
                 if(i < lodNodesInModel.Count)
                     lodNode = lodNodesInModel[i];
-                LodNodes.Add(new LodGroupNodeViewModel(lodNode, i, saveSettings));
+                var lodNodeViewModel = new LodGroupNodeViewModel(lodNode, i, saveSettings);
+                lodNodeViewModel.PropertyChanged += (_, _) => _lodSetupIsDefaults = false;
+                LodNodes.Add(lodNodeViewModel);
             }
         }
       
@@ -112,8 +128,27 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
             _saveSettings.NumberOfLodsToGenerate = NumberOfLodsToGenerate;
 
             // The defaults for the next model saved for this game
-            _kitbashSettings.RememberDefaults(_saveSettings, _applicationSettingsService.CurrentSettings.CurrentGame);
+            var game = _applicationSettingsService.CurrentSettings.CurrentGame;
+            _kitbashSettings.RememberDefaults(_saveSettings, game);
+            if (_lodSetupIsDefaults == false)
+                _kitbashSettings.RememberLodSetup(_saveSettings, game);
             _applicationSettingsService.Save();
+        }
+
+        // Back to the LOD values the dialog has with nothing remembered, and nothing remembered from now on
+        [RelayCommand]
+        void RevertLodSettingsToDefaults()
+        {
+            Guard.IsNotNull(_saveSettings);
+            _kitbashSettings.ForgetLodSetup(_applicationSettingsService.CurrentSettings.CurrentGame);
+            _applicationSettingsService.Save();
+
+            _saveSettings.ResetLodSettingsToDefaults();
+            _isShowingSettings = true;
+            NumberOfLodsToGenerate = _saveSettings.NumberOfLodsToGenerate;
+            _isShowingSettings = false;
+            BuildLodOverview(_saveSettings);
+            _lodSetupIsDefaults = true;
         }
 
         [RelayCommand]

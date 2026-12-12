@@ -14,6 +14,9 @@ namespace Editors.KitbasherEditor.Services
         /// <summary>The save dialog's choices, per game, used as the defaults for the next model saved.</summary>
         public List<ModelSaveDefaults> ModelSaveDefaultsPerGame { get; set; } = [];
 
+        /// <summary>The LOD grid last saved with, per game, used for the next model in place of the generated defaults.</summary>
+        public List<RememberedLodSetup> LodSetupPerGame { get; set; } = [];
+
         public record ModelSaveDefaults(
             [property: JsonConverter(typeof(JsonStringEnumConverter<Game>))] Game Game,
             [property: JsonConverter(typeof(JsonStringEnumConverter<GeometryStrategy>))] GeometryStrategy GeometryStrategy,
@@ -43,5 +46,20 @@ namespace Editors.KitbasherEditor.Services
                 saveSettings.LodGenerationMethod,
                 saveSettings.OnlySaveVisible));
         }
+
+        /// <summary>The game's remembered LOD setup, or null when there is none or it can't be used.</summary>
+        public RememberedLodSetup? GetLodSetup(Game game)
+        {
+            var setup = LodSetupPerGame.FirstOrDefault(x => x.Game == game);
+            return setup?.IsUsable() == true ? setup : null;
+        }
+
+        public void RememberLodSetup(GeometrySaveSettings saveSettings, Game game)
+        {
+            ForgetLodSetup(game);
+            LodSetupPerGame.Add(RememberedLodSetup.FromSettings(saveSettings, game));
+        }
+
+        public void ForgetLodSetup(Game game) => LodSetupPerGame.RemoveAll(x => x.Game == game);
     }
 }
