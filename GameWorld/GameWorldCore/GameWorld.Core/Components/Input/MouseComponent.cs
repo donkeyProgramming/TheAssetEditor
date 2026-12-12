@@ -64,6 +64,20 @@ namespace GameWorld.Core.Components.Input
         private ViewportButtonTransition[] _legacyTransitions = [];
         private MouseButton? _captureButton;
         private bool _disposed;
+        private ViewportButtons _modelButtons;
+        private ViewportButtons _modelButtonsHeld;
+        private IGameComponent? _modelOwner;
+
+        internal bool HasModelInput { get; set; }
+        internal bool HasModelCapture => _modelOwner != null;
+        internal bool HasModelCaptureFor(IGameComponent owner) => ReferenceEquals(_modelOwner, owner);
+        internal ViewportButtonTransition[] ModelingTransitions { get; private set; } = [];
+        internal bool NavigationBlocked { get; private set; }
+        internal event Action? ModelCaptureLost;
+        internal ViewportButtonTransition[] AvailableNavigationTransitions =>
+            _modelButtons == ViewportButtons.None ? NavigationTransitions :
+                NavigationTransitions.Where(edge => (_modelButtons & FlagOf(edge.Button)) == 0).ToArray();
+        internal ViewportButtons AvailableNavigationButtons => NavigationButtons & ~_modelButtons;
 
         internal long InputGeneration { get; private set; }
         internal ViewportButtonTransition[] NavigationTransitions { get; private set; } = [];
@@ -96,6 +110,7 @@ namespace GameWorld.Core.Components.Input
         {
             _logger = scopedLogger.ForContext<MouseComponent>();
             _wpfMouse = new WpfMouse(game, true);
+            _wpfMouse.CaptureInterrupted += OnCaptureInterrupted;
             UpdateOrder = (int)ComponentUpdateOrderEnum.Input;
         }
 
@@ -116,6 +131,9 @@ namespace GameWorld.Core.Components.Input
         internal void UpdateFrame(MouseState current, Vector2 position, ViewportButtonTransition[] transitions,
             ViewportButtons physicalButtons, long sourceGeneration)
         {
+            NavigationBlocked = HasModelCapture;
+            _modelButtons = _modelButtonsHeld;
+            _modelButtonsHeld &= physicalButtons;
             _physicalButtons = physicalButtons;
             _suppressed &= ButtonsOf(_currentMouseState) | _awaitingRepress;
             if (_sourceGeneration != sourceGeneration)
@@ -154,12 +172,62 @@ namespace GameWorld.Core.Components.Input
                 transitions = filtered.ToArray();
             }
             NavigationTransitions = transitions;
+            ModelingTransitions = transitions;
+        }
+
+        internal bool TryCaptureModel(IGameComponent owner, ViewportPointerCaptureMode mode) =>
+            TryCaptureModel(owner, mode, _wpfMouse.TryBeginCapture);
+
+        internal bool TryCaptureModel(IGameComponent owner, ViewportPointerCaptureMode mode, Func<ViewportPointerCaptureMode, bool> capture)
+        {
+            if (MouseOwner != null || IsNavigationCaptured || !Enum.IsDefined(mode) || !capture(mode))
+                return false;
+            MouseOwner = _modelOwner = owner;
+            NavigationBlocked = true;
+            return true;
+        }
+
+        internal void ReleaseModelCapture(bool retainLeftCapture = false)
+        {
+            if (_modelOwner is not { } owner)
+                return;
+            _modelOwner = null;
+            if (ReferenceEquals(MouseOwner, owner))
+                MouseOwner = null;
+            foreach (var edge in ModelingTransitions)
+                ConsumeModelButton(edge.Button);
+            var held = _physicalButtons | WpfMouse.PhysicalButtons;
+            foreach (var edge in _wpfMouse.DrainButtonTransitions())
+                _modelButtons |= FlagOf(edge.Button);
+            _modelButtonsHeld |= held;
+            _modelButtons |= held;
+
+            _wpfMouse.EndCapture(retainLeftCapture);
+            _sourceGeneration = _wpfMouse.InputGeneration;
+            _wrappedDelta = Vector2.Zero;
+            _lastPosition = _position;
+            NavigationBlocked = true;
+        }
+
+        private void OnCaptureInterrupted()
+        {
+            if (!HasModelCapture)
+                return;
+            ReleaseModelCapture();
+            ModelCaptureLost?.Invoke();
+        }
+
+        internal void ConsumeModelButton(MouseButton button)
+        {
+            var flag = FlagOf(button);
+            _modelButtons |= flag;
+            _modelButtonsHeld |= _physicalButtons & flag;
         }
 
         internal bool TryCaptureNavigation(MouseButton button, ViewportPointerCaptureMode mode)
         {
             if (MouseOwner != null || _captureButton.HasValue || !Enum.IsDefined(mode) ||
-                !NavigationTransitions.Any(edge => edge.Button == button && edge.IsPressed))
+                !AvailableNavigationTransitions.Any(edge => edge.Button == button && edge.IsPressed))
                 return false;
 
             var flag = FlagOf(button);
@@ -208,13 +276,13 @@ namespace GameWorld.Core.Components.Input
         }
 
         public bool IsMouseButtonReleased(MouseButton button) =>
-            (_suppressed & FlagOf(button)) == 0 &&
+            ((_suppressed | _modelButtons) & FlagOf(button)) == 0 &&
             _legacyTransitions.Any(edge => edge.Button == button && !edge.IsPressed);
 
-        public bool IsMouseButtonDown(MouseButton button) => (ButtonsOf(_currentMouseState) & ~_suppressed & FlagOf(button)) != 0;
+        public bool IsMouseButtonDown(MouseButton button) => (ButtonsOf(_currentMouseState) & ~(_suppressed | _modelButtons) & FlagOf(button)) != 0;
 
         public bool IsMouseButtonPressed(MouseButton button) =>
-            (_suppressed & FlagOf(button)) == 0 &&
+            ((_suppressed | _modelButtons) & FlagOf(button)) == 0 &&
             _legacyTransitions.Any(edge => edge.Button == button && edge.IsPressed);
 
         internal ViewportButtonTransition? ButtonTransition(MouseButton button, bool pressed)
@@ -237,7 +305,7 @@ namespace GameWorld.Core.Components.Input
 
         private MouseState MaskButtons(MouseState state)
         {
-            var buttons = ButtonsOf(state) & ~_suppressed;
+            var buttons = ButtonsOf(state) & ~(_suppressed | _modelButtons);
             ButtonState Get(ViewportButtons flag) => (buttons & flag) != 0 ? ButtonState.Pressed : ButtonState.Released;
             return new MouseState(state.X, state.Y, state.ScrollWheelValue, Get(ViewportButtons.Left), Get(ViewportButtons.Middle),
                 Get(ViewportButtons.Right), Get(ViewportButtons.XButton1), Get(ViewportButtons.XButton2));
@@ -305,7 +373,9 @@ namespace GameWorld.Core.Components.Input
             if (_disposed)
                 return;
             _disposed = true;
+            ReleaseModelCapture();
             ReleaseNavigationCapture();
+            _wpfMouse.CaptureInterrupted -= OnCaptureInterrupted;
             _wpfMouse.Dispose();
             _mouseOwner = null;
         }

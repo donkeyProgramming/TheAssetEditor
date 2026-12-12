@@ -30,7 +30,7 @@ namespace GameWorld.Core.Components.Navigation
             _camera.LookAt = position;
         }
 
-        internal bool TryGetSelectionBounds(out BoundingBox bounds) =>
+        public bool TryGetSelectionBounds(out BoundingBox bounds) =>
             ViewportSelectionBounds.TryGet(_selectionManager.GetState(), out bounds);
 
         public void FocusSelection()
@@ -41,7 +41,7 @@ namespace GameWorld.Core.Components.Navigation
             {
                 FocusBounds(bounds, selection.Mode == GeometrySelectionMode.Object);
             }
-            else if (selection.Mode is GeometrySelectionMode.Vertex or GeometrySelectionMode.Face &&
+            else if (selection.Mode is GeometrySelectionMode.Vertex or GeometrySelectionMode.Face or GeometrySelectionMode.Edge &&
                 selection.GetSingleSelectedObject() is { } node)
             {
                 var origin = SceneManager.GetRenderWorldMatrix(node).Translation;

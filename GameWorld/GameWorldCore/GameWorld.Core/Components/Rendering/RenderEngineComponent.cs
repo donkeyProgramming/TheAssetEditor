@@ -130,6 +130,18 @@ namespace GameWorld.Core.Components.Rendering
             _renderItems[id].Add(item);
         }
 
+        private readonly CallbackRegistry<Func<VertexPositionColor[]?>> _modelOverlayLines = new();
+
+        internal IDisposable RegisterModelOverlayLines(Func<VertexPositionColor[]?> provider) =>
+            _modelOverlayLines.Register(provider);
+
+        internal IEnumerable<VertexPositionColor[]> GetModelOverlayLineGroups()
+        {
+            foreach (var provider in _modelOverlayLines.GetCallbacks())
+                if (provider() is { Length: >= 2 } lines)
+                    yield return lines;
+        }
+
         public void AddRenderLines(VertexPositionColor[] lineVertices)
         {
             Guard.IsTrue(lineVertices.Length % 2 == 0);
@@ -278,18 +290,22 @@ namespace GameWorld.Core.Components.Rendering
             encoder.Save(stream);
         }
 
-        private void Render2DObjects(GraphicsDevice device, CommonShaderParameters commonShaderParameters)
+        internal void Render2DObjects(GraphicsDevice device, CommonShaderParameters commonShaderParameters)
         {
             var spriteBatch = CommonSpriteBatch;
             spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend);
+            try
+            {
+                foreach (var item in _renderItems[RenderBuckedId.Texture2D])
+                    item.Draw(device, commonShaderParameters, RenderingTechnique.Normal);
 
-            foreach (var item in _renderItems[RenderBuckedId.Texture2D])
-                item.Draw(device, commonShaderParameters, RenderingTechnique.Normal);
-
-            foreach (var item in _renderItems[RenderBuckedId.Font])
-                item.Draw(device, commonShaderParameters, RenderingTechnique.Normal);
-
-            spriteBatch.End();
+                foreach (var item in _renderItems[RenderBuckedId.Font])
+                    item.Draw(device, commonShaderParameters, RenderingTechnique.Normal);
+            }
+            finally
+            {
+                spriteBatch.End();
+            }
         }
 
         RenderTarget2D DrawSceneDepth(GraphicsDevice device, CommonShaderParameters parameters)
@@ -327,18 +343,7 @@ namespace GameWorld.Core.Components.Rendering
             device.RasterizerState = _rasterStates[RasterizerStateEnum.Normal];
 
             if (renderingTechnique == RenderingTechnique.Normal && _renderLines.Count != 0 && drawLines)
-            {
-                var shader = _resourceLibrary.GetStaticEffect(ShaderTypes.Line);
-                shader.Parameters["View"].SetValue(commonShaderParameters.View);
-                shader.Parameters["Projection"].SetValue(commonShaderParameters.Projection);
-                shader.Parameters["World"].SetValue(Matrix.Identity);
-
-                foreach (var pass in shader.CurrentTechnique.Passes)
-                {
-                    pass.Apply();
-                    device.DrawUserPrimitives(PrimitiveType.LineList, _renderLines.ToArray(), 0, _renderLines.Count / 2);
-                }
-            }
+                DrawLineList(device, commonShaderParameters, _renderLines.ToArray());
 
             foreach (var item in _renderItems[RenderBuckedId.Normal])
                 item.Draw(device, commonShaderParameters, renderingTechnique);
@@ -360,6 +365,9 @@ namespace GameWorld.Core.Components.Rendering
                     item.Draw(device, commonShaderParameters, renderingTechnique);
             }
 
+            if (drawOverlays && renderingTechnique == RenderingTechnique.Normal)
+                DrawModelOverlayLines(device, commonShaderParameters);
+
             // Particles: after everything solid, in both passes so what lies over 1 blooms, reading depth without writing it,
             // both faces; each item sets its blend.
             if (_renderItems[RenderBuckedId.Transparent].Count != 0)
@@ -377,6 +385,42 @@ namespace GameWorld.Core.Components.Rendering
                 device.DepthStencilState = DepthStencilState.Default;
             }
 
+        }
+
+        private void DrawModelOverlayLines(GraphicsDevice device, CommonShaderParameters parameters)
+        {
+            using var groups = GetModelOverlayLineGroups().GetEnumerator();
+            if (!groups.MoveNext())
+                return;
+
+            var depth = device.DepthStencilState;
+            var rasterizer = device.RasterizerState;
+            try
+            {
+                device.DepthStencilState = DepthStencilState.DepthRead;
+                device.RasterizerState = _rasterStates[RasterizerStateEnum.SelectedFaces];
+                do { DrawLineList(device, parameters, groups.Current); }
+                while (groups.MoveNext());
+            }
+            finally
+            {
+                device.DepthStencilState = depth;
+                device.RasterizerState = rasterizer;
+            }
+        }
+
+        private void DrawLineList(GraphicsDevice device, CommonShaderParameters parameters, VertexPositionColor[] lines)
+        {
+            var shader = _resourceLibrary.GetStaticEffect(ShaderTypes.Line);
+            shader.Parameters["View"].SetValue(parameters.View);
+            shader.Parameters["Projection"].SetValue(parameters.Projection);
+            shader.Parameters["World"].SetValue(Matrix.Identity);
+
+            foreach (var pass in shader.CurrentTechnique.Passes)
+            {
+                pass.Apply();
+                device.DrawUserPrimitives(PrimitiveType.LineList, lines, 0, lines.Length / 2);
+            }
         }
 
         public void Dispose()

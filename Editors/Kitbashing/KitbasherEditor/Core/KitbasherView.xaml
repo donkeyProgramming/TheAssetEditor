@@ -36,7 +36,8 @@
             <RowDefinition Height="0.75*"/>
         </Grid.RowDefinitions>
 
-        <menubar:MenuBarView Grid.Row="0" Grid.Column="0" DataContext="{Binding MenuBar, Mode=OneTime}"/>
+        <menubar:MenuBarView Grid.Row="0" Grid.Column="0" DataContext="{Binding MenuBar, Mode=OneTime}"
+                             ViewportWidget="{Binding DataContext.ViewportWidget, RelativeSource={RelativeSource AncestorType={x:Type local:KitbasherView}}}"/>
 
         <!-- Main editor window, contains the 3d view, animation panel and active tools window -->
         <Grid Grid.Row="1" Grid.Column="0" Grid.RowSpan="4" >
@@ -93,6 +94,20 @@
 
 
             <ContentControl Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2"  Content="{Binding Scene, Mode=OneTime}"/>
+            <Border Grid.Row="0" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Top"
+                    Margin="0,6,0,0" Padding="6,2" Background="{DynamicResource ToolBarTrayBackground}"
+                    IsHitTestVisible="False" Focusable="False">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ViewportStatusText, FallbackValue={x:Null}}" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <TextBlock Text="{Binding ViewportStatusText}" MaxWidth="320" TextTrimming="CharacterEllipsis"/>
+            </Border>
             <editorviews:AnimationPlayerView DataContext="{Binding Animation}" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"/>
 
             <Grid Grid.Row="0" Grid.Column="1" 

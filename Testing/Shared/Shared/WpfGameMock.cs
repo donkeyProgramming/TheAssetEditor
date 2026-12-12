@@ -11,13 +11,17 @@ namespace Test.TestingUtility.Shared
     {
         static GraphicsDeviceServiceMock? s_instance;
         static ContentManager? s_contentManager;
+        private readonly FrameworkElement? _focusElement;
 
         public ContentManager Content { get; set; }
         public GraphicsDevice GraphicsDevice { get; private set; }
         public List<IGameComponent> Components { get; } = [];
 
-        public WpfGameMock()
+        public WpfGameMock() : this(null) { }
+
+        public WpfGameMock(FrameworkElement? focusElement)
         {
+            _focusElement = focusElement;
             if (s_instance == null)
             {
                 var mock = new GraphicsDeviceServiceMock();
@@ -62,12 +66,7 @@ namespace Test.TestingUtility.Shared
         {
         }
 
-        public FrameworkElement GetFocusElement()
-        {
-#pragma warning disable CS8603 // Possible null reference return.
-            return null;
-#pragma warning restore CS8603 // Possible null reference return.
-        }
+        public FrameworkElement GetFocusElement() => _focusElement!;
 
         public void RemoveComponent<T>(T comp) where T : IGameComponent
         {

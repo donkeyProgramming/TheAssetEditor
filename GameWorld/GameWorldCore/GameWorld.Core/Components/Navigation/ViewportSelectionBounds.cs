@@ -1,4 +1,3 @@
-using GameWorld.Core.Animation;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using Microsoft.Xna.Framework;
@@ -31,11 +30,21 @@ namespace GameWorld.Core.Components.Navigation
                 }
                 else
                 {
-                    var pose = new MeshPose(node, world);
+                    var pose = new RenderedMeshPose(node, world);
                     if (selection is VertexSelectionState vertex)
                     {
                         foreach (var index in vertex.SelectedVertices)
                             IncludeVertex(ref range, pose, index);
+                    }
+                    else if (selection is EdgeSelectionState edge)
+                    {
+                        foreach (var item in edge.SelectedEdges)
+                        {
+                            if ((uint)item.MinVertexIndex < (uint)node.Geometry.VertexArray.Length)
+                                range.Include(pose.GetProjectedWorldVertex(item.MinVertexIndex));
+                            if ((uint)item.MaxVertexIndex < (uint)node.Geometry.VertexArray.Length)
+                                range.Include(pose.GetProjectedWorldVertex(item.MaxVertexIndex));
+                        }
                     }
                     else if (selection is FaceSelectionState face)
                     {
@@ -59,40 +68,17 @@ namespace GameWorld.Core.Components.Navigation
             {
                 if (node?.Geometry == null)
                     continue;
-                var pose = new MeshPose(node, SceneManager.GetRenderWorldMatrix(node));
+                var pose = new RenderedMeshPose(node);
                 for (var index = 0; index < node.Geometry.VertexArray.Length; index++)
                     IncludeVertex(ref range, pose, index);
             }
             return range.TryGetBounds(out bounds);
         }
 
-        private static void IncludeVertex(ref BoundsAccumulator range, in MeshPose pose, int index)
+        private static void IncludeVertex(ref BoundsAccumulator range, in RenderedMeshPose pose, int index)
         {
             if ((uint)index < (uint)pose.Node.Geometry.VertexArray.Length)
                 range.Include(pose.GetWorldVertex(index));
-        }
-
-        internal readonly struct MeshPose
-        {
-            internal readonly ISelectable Node;
-            private readonly Matrix _world;
-            private readonly MeshAnimationHelper? _skinning;
-            private readonly AnimationFrame? _frame;
-
-            internal MeshPose(ISelectable node, Matrix world)
-            {
-                Node = node;
-                _world = world;
-                if (node is Rmv2MeshNode mesh && mesh.GetRenderedSkinningFrame() is { } frame)
-                {
-                    _frame = frame;
-                    _skinning = new MeshAnimationHelper(mesh, world);
-                }
-            }
-
-            internal Vector3 GetWorldVertex(int index) => _skinning != null && _frame != null
-                ? _skinning.GetVertexTransformWorld(_frame, index).Translation
-                : Vector3.Transform(Node.Geometry.GetVertexById(index), _world);
         }
 
         private struct BoundsAccumulator

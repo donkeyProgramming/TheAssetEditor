@@ -23,6 +23,7 @@ using Editors.KitbasherEditor.Core.SceneNodeEditor;
 using Editors.KitbasherEditor.Core;
 using Editors.KitbasherEditor.Core.MenuBarViews;
 using Editors.KitbasherEditor.Events.Handlers;
+using Editors.KitbasherEditor.Interactions;
 using Editors.KitbasherEditor.Services;
 using Editors.KitbasherEditor.Services.SceneSaving;
 using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
@@ -176,6 +177,7 @@ namespace Editors.KitbasherEditor
 
             registrar
                 .AddEditor<KitbasherViewModel, KitbasherView>(KitbashEditor, "Kitbash Tool")
+                .AddGameComponent<KitbashInteractionHost>()
                 .AddToToolsMenu(ToolsMenuSection.Top)
                 .AddExtension(".rigid_model_v2", EditorPriority.High)
                 .AddExtension(".variantmeshdefinition", EditorPriority.Default)

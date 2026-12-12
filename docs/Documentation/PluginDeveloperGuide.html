@@ -246,6 +246,98 @@ AE releases capture on button release, input interruption, or strategy detach.</
 It logs the conflicting IDs once per viewport. AE logs exceptions from navigation callbacks, restores the
 camera, and excludes the faulting provider for the lifetime of that viewport. A newly opened viewport can
 try the provider again.</p>
+<h3 id="kitbash-interaction-providers">Kitbash interaction providers</h3>
+<p>A modeling plugin declares <code>&lt;PluginDependsOn&gt;kitbash&lt;/PluginDependsOn&gt;</code> in its project and uses the
+<code>Editors.KitbasherEditor.Interactions</code> namespace from <code>Editors.KitbasherEditor</code>. Register the provider in
+<code>ConfigureServices</code> with <code>services.AddKitbashInteractionProvider&lt;MyProvider&gt;()</code>. The overload taking a
+diagnostic ID and <code>Func&lt;IServiceProvider, IKitbashInteractionProvider&gt;</code> calls the factory inside the host's
+exception boundary and passes the viewport's service scope. Give each provider a stable, unique <code>Id</code> and
+return the current modeling setting from <code>IsEnabled</code>. AE calls <code>Create</code> for each Kitbash viewport, so store
+gesture state in the returned interaction. Call context methods on the viewport's UI thread.
+The input types shared with navigation (including <code>MouseButton</code>, <code>ViewportModifiers</code> and
+<code>ViewportPointerCaptureMode</code>) are in <code>GameWorld.Core.WpfWindow.Input</code>. Rebuild plugins against this host.</p>
+<p>Keyboard events run in WPF preview routing when the 3D control itself holds keyboard focus. Return <code>true</code>
+on a key's initial down event to own the key until release. While the modeling provider is active, AE
+suppresses native window-level <code>Q</code>, <code>W</code>, <code>E</code>, and <code>R</code> tool hotkeys throughout the tab. Text controls and
+editable combo boxes keep their own WPF input. Use the event's logical position and modifier snapshot,
+including modifiers already held when the viewport acquired focus. <code>Text</code> reports a WPF text commit.
+During a model pointer lease, <code>Ctrl+V</code> reads Unicode clipboard text once and delivers a <code>Paste</code> event.
+An unclaimed <code>Ctrl+Z</code> tries the tab's undo history. Kitbash has no native Redo button or global redo shortcut.
+With an interaction plugin active and keyboard focus on the 3D viewport, <code>Ctrl+Shift+Z</code> tries Kitbash redo
+when the plugin leaves the key unclaimed. Plugins can also call <code>context.TryRedo()</code> directly.</p>
+<p>Call <code>context.FocusViewport()</code> after a toolbar action or after a dropdown closes to return keyboard focus
+to the active Kitbash viewport. It returns whether keyboard focus was acquired. <code>Update</code> also supplies
+the latest <code>LogicalPosition</code> for passive hover while a toolbar or another control has focus. Use
+<code>IsPointerOverViewport</code> to show hover feedback such as a circle brush. <code>IsPointerAvailable</code> continues to
+indicate whether a modeling gesture can use the pointer.</p>
+<p>Use <code>context.TryAcquirePointer</code> to start a model gesture from either a hotkey or a button press. Pass
+<code>ContinuousWrap</code> for relative motion across viewport edges or <code>UntilRelease</code> for ordinary screen
+coordinates. For both modes, dispose the returned lease when the gesture finishes. An ongoing navigation
+drag owns the pointer until it finishes. The model lease blocks camera scrolling and presets and
+isolates the confirmation click, including its release. <code>TryBeginHandleDrag</code> offers a hit on an AE
+transform handle before native dragging starts. Return <code>false</code> to let AE use its normal drag.
+Use <code>context.SetNativeGizmoSuppressed(true)</code> while a tool such as circle selection is active. This hides
+native handles and pauses native gizmo updates and hit tests. <code>context.IsNativeGizmoSuppressed</code> reads
+the current state. The sidebar Move, Rotate and Scale commands restore native handles and send
+<code>OnInterrupted(KitbashInterruption.NativeToolSelected)</code>. Clear the plugin's circle mode in that callback.</p>
+<p>Use <code>GetSelection</code>, <code>GetSelectableMeshes</code> and <code>TryGetMeshPose</code> to read the selected meshes, posed
+world-space vertices and topology. <code>MeshEdge</code> uses sorted endpoint indices. Face indices are offsets
+into the triangle index buffer, in multiples of three. <code>TryPickSelection</code> produces a replacement draft
+for the current selection mode from a point, box, circle or lasso in logical coordinates. Set <code>XRay</code>
+to include occluded and back-facing geometry. A provider can merge that draft with the current selection
+before passing it to a selection session. Edge selection supports point and box gestures when the
+provider leaves those gestures unclaimed.</p>
+<p>Use <code>TryBeginSelection</code> or <code>TryBeginTransform</code> to start a single preview transaction. A selection draft
+replaces the full selection. A transform delta gives absolute translation, rotation and scale in world
+space around the request's starting pivot. <code>TryCommit</code> records one undo/redo entry if the result changed.
+<code>Cancel</code> or <code>Dispose</code> restores the baseline. <code>TrySetSelectionMode</code> records a mode change in the same
+history. If an interaction undo or redo fails, AE reports the error and keeps the entry for retry.
+Undoing across a legacy command clears the redo branch because that command cannot be replayed.
+When the host returns to native tools, any valid edge selection becomes the corresponding unique vertex
+selection on the same mesh.</p>
+<p>Use <code>BuildOverlay</code> to add world lines or logical screen lines, circles and text. It also runs for passive
+hover. In edge mode, AE draws the editing mesh's base edges and highlights the selected and active edges.
+Calling <code>HighlightSelectionThroughGeometry</code> places the highlights, and the base edges in edge mode, on
+the through-geometry overlay.</p>
+<p><code>CreateViewportWidget</code> can return a new WPF control for the right side of the top tool row. The host
+removes it on detach. Call <code>context.SetViewportStatus(string? text)</code> to show plain WPF text above the
+viewport, for example an expression being entered. This status does not receive clicks. Pass <code>null</code> or
+an empty string to collapse it. The host clears it when it interrupts a gesture or detaches the provider.</p>
+<p>When multiple providers are enabled, the viewport uses native input and logs the editor ID and every
+conflicting provider ID once per combination. The host discards an overlay batch if its callback fails.
+A provider exception logs an error, cancels the uncommitted preview and releases the model pointer lease.
+The host excludes the failing provider for that viewport's lifetime. Focus loss, capture loss and tab
+switching interrupt any active gesture. Use <code>OnInterrupted</code> to clear the interaction's own gesture
+state and <code>Dispose</code> to release its resources. Other tabs and the viewport navigation provider keep their
+own lifetimes.</p>
+<p>This example binds <code>B</code> to edge mode when the current selection identifies an editable mesh.</p>
+<pre><code class="language-csharp">using Editors.KitbasherEditor.Interactions;
+using GameWorld.Core.Components.Selection;
+using Microsoft.Xna.Framework.Input;
+
+// In the plugin's ConfigureServices method:
+// services.AddKitbashInteractionProvider&lt;EdgeModeProvider&gt;();
+
+public sealed class EdgeModeProvider : IKitbashInteractionProvider
+{
+    public string Id =&gt; &quot;example.edge-mode&quot;;
+    public bool IsEnabled =&gt; true;
+    public IKitbashInteraction Create(KitbashInteractionContext context) =&gt; new EdgeMode(context);
+
+    private sealed class EdgeMode(KitbashInteractionContext context) : IKitbashInteraction
+    {
+        public bool TryHandleInput(in KitbashInputEvent input) =&gt;
+            input.Kind == KitbashInputKind.KeyDown &amp;&amp; input.Key == Keys.B &amp;&amp;
+            context.TrySetSelectionMode(GeometrySelectionMode.Edge);
+
+        public bool TryBeginHandleDrag(in KitbashHandleHit hit) =&gt; false;
+        public void Update(in KitbashViewportFrame frame) { }
+        public void BuildOverlay(KitbashOverlayBuilder overlay) { }
+        public void OnInterrupted(KitbashInterruption reason) { }
+        public void Dispose() { }
+    }
+}
+</code></pre>
 <h2 id="registering-other-things">Registering other things</h2>
 <h3 id="menu-items">Menu items</h3>
 <pre><code class="language-csharp">registrar.AddMenuItem&lt;Rmv2ReportCommand&gt;(MainMenu.Reports, &quot;MenuBar.Reports.Rmv2&quot;);

@@ -7,7 +7,8 @@ namespace GameWorld.Core.Components.Selection
         Object,
         Face,
         Vertex,
-        Bone
+        Bone,
+        Edge
     };
 
 

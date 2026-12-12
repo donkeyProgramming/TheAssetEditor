@@ -5,7 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:viewmodel="clr-namespace:Editors.KitbasherEditor.Core.MenuBarViews"
              xmlns:menusystem="clr-namespace:Editors.KitbasherEditor.Core.MenuSystem"
-             mc:Ignorable="d" Loaded="UserControl_Loaded" Unloaded="UserControl_Unloaded" >
+             x:Name="MenuBarRoot" mc:Ignorable="d" Loaded="UserControl_Loaded" Unloaded="UserControl_Unloaded" >
     <UserControl.Resources>
 
         <Style x:Key="VerticalSeparatorStyle" 
@@ -91,8 +91,26 @@
             </Menu.Resources>
         </Menu>
 
-        <ToolBarTray DockPanel.Dock="Top" VerticalAlignment="Center">
-            <ToolBar ItemsSource="{Binding Path=CustomButtons}" ItemTemplateSelector="{StaticResource buttonStyleSelector}"  />
-        </ToolBarTray>
+        <Grid DockPanel.Dock="Top" VerticalAlignment="Center">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <ToolBarTray VerticalAlignment="Center">
+                <ToolBar ItemsSource="{Binding Path=CustomButtons}" ItemTemplateSelector="{StaticResource buttonStyleSelector}"  />
+            </ToolBarTray>
+            <ContentControl Grid.Column="1" VerticalAlignment="Center" Focusable="False"
+                            Content="{Binding ViewportWidget, ElementName=MenuBarRoot}">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                        <Style.Triggers>
+                            <Trigger Property="Content" Value="{x:Null}">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </Trigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
+        </Grid>
     </DockPanel>
 </UserControl>

@@ -69,7 +69,7 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
         private void SelectionChanged(ISelectionState state)
         {
             ShowVertexFalloff.Value = false;
-            if (state.Mode == GeometrySelectionMode.Face)
+            if (state.Mode is GeometrySelectionMode.Face or GeometrySelectionMode.Edge)
             {
                 ButtonEnabled = false;
             }

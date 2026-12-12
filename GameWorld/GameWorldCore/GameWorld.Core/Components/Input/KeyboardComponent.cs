@@ -21,6 +21,7 @@ namespace GameWorld.Core.Components.Input
         private readonly WpfKeyboard _wpfKeyboard;
         private KeyboardState _currentKeyboardState;
 
+        internal WpfKeyboard WpfInput => _wpfKeyboard;
         internal ViewportKeyTransition[] Transitions { get; private set; } = [];
         internal ViewportModifiers Modifiers { get; private set; }
         internal Keys[] HeldKeys => _currentKeyboardState.GetPressedKeys();

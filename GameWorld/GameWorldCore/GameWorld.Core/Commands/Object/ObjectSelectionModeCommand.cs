@@ -38,6 +38,12 @@ namespace GameWorld.Core.Commands.Object
         public void Execute()
         {
             _oldState = _selectionManager.GetStateCopy();
+            if (_newMode == GeometrySelectionMode.Vertex && _oldState is EdgeSelectionState edge &&
+                ReferenceEquals(edge.RenderObject, _selectedItem))
+            {
+                _selectionManager.SetState(edge.ToVertexSelection(_selectionManager.VertexSelectionFalloff));
+                return;
+            }
             var newSelectionState = _selectionManager.CreateSelectionSate(_newMode, _selectedItem);
 
             if (newSelectionState.Mode == GeometrySelectionMode.Object && _selectedItem != null)

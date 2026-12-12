@@ -6,6 +6,7 @@ using Editors.KitbasherEditor.Core.MenuBarViews;
 using Editors.KitbasherEditor.Core.SceneExplorer;
 using Editors.KitbasherEditor.Core.SceneNodeEditor;
 using Editors.KitbasherEditor.Events.Handlers;
+using Editors.KitbasherEditor.Interactions;
 using Editors.KitbasherEditor.Services;
 using Editors.KitbasherEditor.UiCommands;
 using GameWorld.Core.Components.Navigation;
@@ -32,6 +33,10 @@ namespace Editors.KitbasherEditor.Core
         private readonly FocusSelectableObjectService _focusSelectableObjectComponent;
         private readonly SkeletonChangedHandler _skeletonChangedHandler;
         private readonly IEventHub _eventHub;
+
+        private readonly KitbashInteractionHost _interactionHost;
+        public FrameworkElement? ViewportWidget => _interactionHost.ViewportWidget;
+        public string? ViewportStatusText => _interactionHost.ViewportStatusText;
 
         public IWpfGame Scene { get; set; }
         public SceneExplorerViewModel SceneExplorer { get; set; }
@@ -61,9 +66,13 @@ namespace Editors.KitbasherEditor.Core
             IComponentInserter componentInserter,
             SkeletonChangedHandler skeletonChangedHandler,
             SceneNodeEditorViewModel sceneNodeEditorView,
-            IUiCommandFactory uiCommandFactory)
+            IUiCommandFactory uiCommandFactory,
+            KitbashInteractionHost interactionHost)
         {
             _uiCommandFactory = uiCommandFactory;
+            _interactionHost = interactionHost;
+            _interactionHost.WidgetChanged += ViewportWidgetChanged;
+            _interactionHost.StatusChanged += ViewportStatusChanged;
             _logger = scopedLogger.ForContext<KitbasherViewModel>();
 
             _dropHandler = dropHandler;
@@ -75,6 +84,7 @@ namespace Editors.KitbasherEditor.Core
             Animation = animationControllerViewModel;
             SceneExplorer = sceneExplorerViewModel;
             MenuBar = menuBarViewModel;
+            MenuBar.InteractionHost = interactionHost;
             SceneNodeEditor = sceneNodeEditorView;
             
             // Events
@@ -123,7 +133,12 @@ namespace Editors.KitbasherEditor.Core
         {
             _eventHub.UnRegister(this);
             _skeletonChangedHandler.Unsubscribe();
+            _interactionHost.WidgetChanged -= ViewportWidgetChanged;
+            _interactionHost.StatusChanged -= ViewportStatusChanged;
         }
+
+        private void ViewportWidgetChanged() => OnPropertyChanged(nameof(ViewportWidget));
+        private void ViewportStatusChanged() => OnPropertyChanged(nameof(ViewportStatusText));
 
         public bool HasUnsavedChanges
         {

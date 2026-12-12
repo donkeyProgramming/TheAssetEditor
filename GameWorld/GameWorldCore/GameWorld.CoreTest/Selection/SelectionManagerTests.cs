@@ -7,6 +7,7 @@ using GameWorld.Core.Rendering.RenderItems;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Test.TestUtility;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Moq;
 using Shared.Core.Events;
 using Shared.Core.Settings;
@@ -137,6 +138,72 @@ namespace GameWorld.Core.Test.Selection
             Assert.That(SelectionManager.ClampSampleIndices(18, 19, 3), Is.EqualTo((2, 2)));
             Assert.That(SelectionManager.ClampSampleIndices(1, 2, 3), Is.EqualTo((1, 2)));
             Assert.That(SelectionManager.PickSampleIndices([18, 19], 3), Is.EqualTo((2, 2)));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void BeforeSelectionChangedInvokesBothObserversAndSupportsEitherRemovalOrder(bool removeFirst)
+        {
+            var calls = new List<int>();
+            Action first = () => calls.Add(1);
+            Action second = () => calls.Add(2);
+            _selectionManager.BeforeSelectionChanged += first;
+            _selectionManager.BeforeSelectionChanged += second;
+            _selectionManager.SetState(new ObjectSelectionState());
+            Assert.That(calls, Is.EqualTo(new[] { 1, 2 }));
+
+            var removed = removeFirst ? first : second;
+            _selectionManager.BeforeSelectionChanged -= removed;
+            _selectionManager.BeforeSelectionChanged -= removed;
+            calls.Clear();
+            _selectionManager.SetState(new ObjectSelectionState());
+            Assert.That(calls, Is.EqualTo(new[] { removeFirst ? 2 : 1 }));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void EdgeSelectionRestorersUseFirstNonNullResultAndSupportEitherRemovalOrder(bool removeFirst)
+        {
+            var edge = new EdgeSelectionState(CreateMeshNode(3));
+            var firstResult = new ObjectSelectionState();
+            var secondResult = new ObjectSelectionState();
+            var skipFirst = false;
+            using var first = _selectionManager.RegisterEdgeSelectionRestorer(_ => skipFirst ? null : firstResult);
+            using var second = _selectionManager.RegisterEdgeSelectionRestorer(_ => secondResult);
+            _selectionManager.SetState(edge);
+            Assert.That(_selectionManager.GetState(), Is.SameAs(firstResult));
+            skipFirst = true;
+            _selectionManager.SetState(edge);
+            Assert.That(_selectionManager.GetState(), Is.SameAs(secondResult));
+            skipFirst = false;
+
+            var removed = removeFirst ? first : second;
+            removed.Dispose();
+            removed.Dispose();
+            _selectionManager.SetState(edge);
+            Assert.That(_selectionManager.GetState(), Is.SameAs(removeFirst ? secondResult : firstResult));
+            (removeFirst ? second : first).Dispose();
+            _selectionManager.SetState(edge);
+            Assert.That(_selectionManager.GetState(), Is.SameAs(edge));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ModelOverlayLineProvidersSupplyBothGroupsAndSupportEitherRemovalOrder(bool removeFirst)
+        {
+            VertexPositionColor[] firstLines = [new(Vector3.Zero, Color.Red), new(Vector3.UnitX, Color.Red)];
+            VertexPositionColor[] secondLines = [new(Vector3.Zero, Color.Blue), new(Vector3.UnitY, Color.Blue)];
+            using var first = _renderEngine.RegisterModelOverlayLines(() => firstLines);
+            using var empty = _renderEngine.RegisterModelOverlayLines(() => []);
+            using var second = _renderEngine.RegisterModelOverlayLines(() => secondLines);
+            Assert.That(_renderEngine.GetModelOverlayLineGroups(), Is.EqualTo(new[] { firstLines, secondLines }));
+
+            var removed = removeFirst ? first : second;
+            removed.Dispose();
+            removed.Dispose();
+            Assert.That(_renderEngine.GetModelOverlayLineGroups(), Is.EqualTo(new[] { removeFirst ? secondLines : firstLines }));
+            (removeFirst ? second : first).Dispose();
+            Assert.That(_renderEngine.GetModelOverlayLineGroups(), Is.Empty);
         }
 
         private static Rmv2MeshNode CreateMeshNode(int vertexCount)

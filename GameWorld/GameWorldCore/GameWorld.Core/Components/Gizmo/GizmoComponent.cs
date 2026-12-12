@@ -124,8 +124,25 @@ namespace GameWorld.Core.Components.Gizmo
             _activeTransformation.GizmoScaleEvent(value, e.Pivot);
         }
 
+        internal bool IsModelSuppressed { get; private set; }
+
+        internal void SetModelSuppressed(bool suppressed)
+        {
+            if (IsModelSuppressed == suppressed)
+                return;
+            IsModelSuppressed = suppressed;
+            if (suppressed && _gizmo != null)
+            {
+                _gizmo.FinishDragIfNeeded(force: true);
+                _gizmo.ActiveAxis = GizmoAxis.None;
+            }
+        }
+
         public override void Update(GameTime gameTime)
         {
+            if (IsModelSuppressed)
+                return;
+
             _gizmo.FinishDragIfNeeded();
             var selectionMode = _selectionManager.GetState().Mode;
             switch (selectionMode)
@@ -152,6 +169,9 @@ namespace GameWorld.Core.Components.Gizmo
             _gizmo.Update(gameTime, !isCameraMoving);
         }
 
+        internal (GizmoAxis Axis, GizmoMode Mode, Vector3 Pivot) HitTestHandle(Vector2 position) =>
+            !IsModelSuppressed && _isEnabled && _gizmo != null ? _gizmo.HitTestHandle(position) : (GizmoAxis.None, default, default);
+
         public void SetGizmoMode(GizmoMode mode)
         {
             _gizmo.ActiveMode = mode;
@@ -170,6 +190,9 @@ namespace GameWorld.Core.Components.Gizmo
 
         public override void Draw(GameTime gameTime)
         {
+            if (IsModelSuppressed)
+                return;
+
             var selectionMode = _selectionManager.GetState().Mode;
 
             switch (selectionMode)

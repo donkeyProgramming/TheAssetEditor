@@ -73,6 +73,20 @@ namespace GameWorld.Core.Components.Selection
             base.Initialize();
         }
 
+        private readonly CallbackRegistry<Func<EdgeSelectionState, ISelectionState?>> _edgeSelectionRestorers = new();
+        internal event Action? BeforeSelectionChanged;
+
+        internal IDisposable RegisterEdgeSelectionRestorer(Func<EdgeSelectionState, ISelectionState?> restorer) =>
+            _edgeSelectionRestorers.Register(restorer);
+
+        private ISelectionState RestoreEdgeSelection(EdgeSelectionState state)
+        {
+            foreach (var restore in _edgeSelectionRestorers.GetCallbacks())
+                if (restore(state) is { } restored)
+                    return restored;
+            return state;
+        }
+
         public ISelectionState CreateSelectionSate(GeometrySelectionMode mode, ISelectable selectedObj)
         {
             if (_currentState != null)
@@ -87,6 +101,8 @@ namespace GameWorld.Core.Components.Selection
                 GeometrySelectionMode.Face => new FaceSelectionState(),
                 GeometrySelectionMode.Vertex => new VertexSelectionState(selectedObj, _vertexSelectionFalloff),
                 GeometrySelectionMode.Bone => new BoneSelectionState(selectedObj),
+                GeometrySelectionMode.Edge when selectedObj is Rmv2MeshNode mesh => new EdgeSelectionState(mesh),
+                GeometrySelectionMode.Edge => new ObjectSelectionState(),
                 _ => throw new Exception(),
             };
             _currentState.SelectionChanged += SelectionManager_SelectionChanged;
@@ -104,16 +120,18 @@ namespace GameWorld.Core.Components.Selection
             if (state == null)
                 return;
 
+            var restored = state is EdgeSelectionState edge ? RestoreEdgeSelection(edge) : state;
             if (_currentState != null)
                 _currentState.SelectionChanged -= SelectionManager_SelectionChanged;
 
-            _currentState = state;
+            _currentState = restored;
             _currentState.SelectionChanged += SelectionManager_SelectionChanged;
             SelectionManager_SelectionChanged(_currentState);
         }
 
         private void SelectionManager_SelectionChanged(ISelectionState state)
         {
+            BeforeSelectionChanged?.Invoke();
             RefreshVertexSelectionCache(state);
             _eventHub.Publish(new SelectionChangedEvent { NewState = state });
         }

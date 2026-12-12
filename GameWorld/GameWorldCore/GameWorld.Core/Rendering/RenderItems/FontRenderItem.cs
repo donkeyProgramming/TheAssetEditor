@@ -20,7 +20,8 @@ namespace GameWorld.Core.Rendering.RenderItems
 
         public void Draw(GraphicsDevice device, CommonShaderParameters parameters, RenderingTechnique renderingTechnique)
         {
-            _sprites.CommonSpriteBatch.DrawString(_sprites.DefaultFont, _text, _position, _color);
+            var font = _sprites.DefaultFont;
+            _sprites.CommonSpriteBatch.DrawString(font, font.GetSupportedText(_text), _position, _color);
         }
     }
 }

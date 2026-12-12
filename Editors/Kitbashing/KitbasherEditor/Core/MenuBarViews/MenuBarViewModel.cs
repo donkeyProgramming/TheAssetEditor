@@ -8,6 +8,7 @@ using Editors.KitbasherEditor.ChildEditors.SaveDialog;
 using Editors.KitbasherEditor.ChildEditors.VertexDebugger;
 using Editors.KitbasherEditor.Core.MenuBarViews.Helpers;
 using Editors.KitbasherEditor.UiCommands;
+using Editors.KitbasherEditor.Interactions;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Services;
 using Shared.Core.Events;
@@ -23,6 +24,7 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
         public ObservableCollection<MenuBarButton> CustomButtons { get; set; } = new ObservableCollection<MenuBarButton>();
         public ObservableCollection<MenuBarButton> SidebarButtons { get; set; } = new ObservableCollection<MenuBarButton>();
         public TransformToolViewModel TransformTool { get; set; }
+        internal KitbashInteractionHost? InteractionHost { get; set; }
 
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly global::Shared.Core.Events.CommandManager _commandExecutor;
@@ -246,6 +248,11 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
                 GetMenuAction<FaceSelectionModeCommand>().TriggerAction();
             else if (state.Mode == GeometrySelectionMode.Vertex)
                 GetMenuAction<VertexSelectionModeCommand>().TriggerAction();
+            else if (state.Mode == GeometrySelectionMode.Edge)
+            {
+                foreach (var button in SidebarButtons.OfType<MenuBarGroupButton>().Where(button => button.GroupName == "SelectionMode"))
+                    button.IsChecked.Value = false;
+            }
             else
                 throw new NotImplementedException("Unknown state");
 

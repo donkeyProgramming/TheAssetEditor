@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Input;
+using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using Keyboard = System.Windows.Input.Keyboard;
 
@@ -17,6 +18,19 @@ namespace GameWorld.Core.WpfWindow.Input
         private readonly FrameworkElement _element;
         private readonly Func<Key, bool> _isKeyDown;
         private readonly HashSet<Keys> _held = [];
+        private readonly ViewportKeyOwnership _ownership = new();
+        private Func<string, Vector2, bool>? _routeText;
+
+        internal Func<ViewportKeyTransition, Vector2, bool>? RouteKey { get; set; }
+
+        internal void SetTextRoute(Func<string, Vector2, bool>? route)
+        {
+            if (_routeText == null && route != null)
+                _element.PreviewTextInput += OnTextInput;
+            else if (_routeText != null && route == null)
+                _element.PreviewTextInput -= OnTextInput;
+            _routeText = route;
+        }
         private readonly List<ViewportKeyTransition> _transitions = [];
 
         public WpfKeyboard(IWpfGame focusElement) : this(focusElement, Keyboard.IsKeyDown) { }
@@ -68,17 +82,41 @@ namespace GameWorld.Core.WpfWindow.Input
         private void Record(KeyEventArgs e, bool pressed)
         {
             // Preview events from overlays must keep following WPF's normal routing.
-            if (!_element.IsKeyboardFocused || !ReferenceEquals(e.OriginalSource, _element))
+            if (!IsViewportEvent(_element, _element.IsKeyboardFocused, e.OriginalSource))
                 return;
 
             var key = (Keys)KeyInterop.VirtualKeyFromKey(e.Key == Key.System ? e.SystemKey : e.Key);
             var modifiers = Modifiers;
+            if (_ownership.Route(key, pressed, e.IsRepeat, () =>
+                RouteKey?.Invoke(new ViewportKeyTransition(key, pressed, modifiers), PointerPosition()) == true))
+            {
+                e.Handled = true;
+                return;
+            }
             RecordTransition(key, pressed, modifiers);
 
             // The viewport handles F4 on release. Keep Kitbash's WPF binding available outside the viewport.
             if (key == Keys.F4 && modifiers == ViewportModifiers.None)
                 e.Handled = true;
         }
+
+        internal static bool IsViewportEvent(FrameworkElement element, bool isKeyboardFocused, object? source) =>
+            isKeyboardFocused && ReferenceEquals(source, element);
+
+        private Vector2 PointerPosition()
+        {
+            var point = System.Windows.Input.Mouse.GetPosition(_element);
+            return new Vector2((float)point.X, (float)point.Y);
+        }
+
+        private void OnTextInput(object sender, TextCompositionEventArgs e)
+        {
+            if (IsViewportEvent(_element, _element.IsKeyboardFocused, e.OriginalSource) &&
+                e.Text.Length != 0 && _routeText?.Invoke(e.Text, PointerPosition()) == true)
+                e.Handled = true;
+        }
+
+        internal bool ForgetConsumedKey(Keys key) => _ownership.Forget(key);
 
         internal void RecordTransition(Keys key, bool pressed, ViewportModifiers modifiers)
         {
@@ -115,6 +153,8 @@ namespace GameWorld.Core.WpfWindow.Input
 
         public void Dispose()
         {
+            RouteKey = null;
+            SetTextRoute(null);
             _element.PreviewKeyDown -= OnKeyDown;
             _element.PreviewKeyUp -= OnKeyUp;
             _element.GotKeyboardFocus -= OnGotFocus;

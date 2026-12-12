@@ -231,10 +231,10 @@ namespace GameWorld.Core.Components.Gizmo
             _rotationSnapDelta = 0;
         }
 
-        internal void FinishDragIfNeeded()
+        internal void FinishDragIfNeeded(bool force = false)
         {
             if (!_dragActive ||
-                (_mouse.MouseOwner == _dragOwner && _mouse.IsMouseButtonDown(MouseButton.Left) &&
+                (!force && _mouse.MouseOwner == _dragOwner && _mouse.IsMouseButtonDown(MouseButton.Left) &&
                  !_mouse.IsMouseButtonReleased(MouseButton.Left)))
                 return;
 
@@ -542,6 +542,18 @@ namespace GameWorld.Core.Components.Gizmo
         /// <summary>
         /// Per-frame check to see if mouse is hovering over any axis.
         /// </summary>
+        internal (GizmoAxis Axis, GizmoMode Mode, Vector3 Pivot) HitTestHandle(Vector2 position)
+        {
+            if (!_isActive || !Enabled || _dragActive)
+                return (GizmoAxis.None, ActiveMode, _position);
+
+            var previous = ActiveAxis;
+            SelectAxis(position);
+            var hit = ActiveAxis;
+            ActiveAxis = previous;
+            return (hit, ActiveMode, _position);
+        }
+
         private void SelectAxis(Vector2 mousePosition)
         {
             if (!Enabled)
