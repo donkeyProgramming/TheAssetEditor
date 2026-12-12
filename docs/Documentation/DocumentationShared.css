@@ -152,6 +152,20 @@ code {
     border-radius: 4px;
 }
 
+pre {
+    background: #f6f8fa;
+    border: 1px solid #d0d7de;
+    border-radius: 4px;
+    padding: 10px 12px;
+    overflow-x: auto;
+    line-height: 1.4;
+}
+
+pre code {
+    padding: 0;
+    background: none;
+}
+
 .doc-image {
     width: 50%;
     max-width: 100%;

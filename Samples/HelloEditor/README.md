@@ -15,4 +15,4 @@ the DLL and copies the plugin to `DevPlugins/hello/` at the repo root. To try it
 `AssetEditor (dev plugins)` launch profile, which loads the plugins in `DevPlugins`, or add a `PluginReference` to
 it in `AssetEditor.csproj` to make it a built-in plugin.
 
-See [AiDocumentation/plugin-developer-guide.md](../../AiDocumentation/plugin-developer-guide.md).
+See the [plugin developer guide](../../docs/Documentation/PluginDeveloperGuide.html), or [on the web](https://donkeyprogramming.github.io/TheAssetEditor/Documentation/PluginDeveloperGuide.html).
