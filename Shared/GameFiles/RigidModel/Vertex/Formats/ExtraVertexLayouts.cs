@@ -49,7 +49,7 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
         protected static Vector4 ReadScaledPosition(BinaryReader reader)
         {
             var v = ReadHalfs(reader, 4);
-            var scale = v[3] != 0 ? v[3] : 1;
+            var scale = Math.Abs(v[3]) >= 0.001f ? v[3] : 1;
             return new Vector4(v[0] * scale, v[1] * scale, v[2] * scale, 1);
         }
 

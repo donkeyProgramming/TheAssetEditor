@@ -204,7 +204,7 @@ If no layout can be resolved, the parser keeps `RmvMesh.RawVertexData` and leave
 | 6 | 20 bytes | No authored LOD index or quality field |
 | 7 | 28 bytes | Authored LOD index and quality field; non-LOD padding preserved |
 | 8 | 28 bytes | V7 LOD layout plus v8 weighted/V8 vertex encodings |
-| 9 | 28 bytes | V8 layout plus extra-precision half4 position encoding; preserved 288-byte extended header block |
+| 9 | 28 bytes | V7/V8-style 28-byte Lod layout; direct XYZ weighted positions; preserved 288-byte extended header block |
 
 ## How RMV2 files are loaded
 
@@ -318,13 +318,19 @@ The 288-byte block is preserved as raw `RmvFile.ExtendedHeaderData`. Its interna
 
 ### Vertex behavior
 
-V9 follows the v8-or-newer weighted vertex layout for known weighted/cinematic vertices:
+V9 follows the V8 weighted vertex stride for known weighted/cinematic vertices:
 
 - Weighted2: 32-byte vertex with RGBA.
 - Weighted4/cinematic: 36-byte vertex with RGBA.
-- Extra-precision half4 position encoding.
+- Direct XYZ half4 position values; residual W values are ignored rather than used as V8 precision scales.
 
-Unknown vertex-format IDs remain raw vertex blocks. The validator observed format ID `9` in lower Lods of the commissar cap; it was preserved and re-loaded correctly without trying to invent a geometry layout.
+Unknown vertex-format IDs remain raw vertex blocks. Format ID `9` is specifically recognized for ION V9 as the static-no-second-UV layout; other unknown IDs remain raw until their layout is identified.
+
+### ION V9 static rifles
+
+The Kasrkin lasgun in `units_asm_post.pack` uses standard 32-byte static vertices, but its V9 half4 position W field is residual/subnormal rather than a V8 precision scale. Scaling XYZ by W collapsed the rifle to a line.
+
+RMV2 V9 static position decoding now uses direct XYZ half values and ignores W. The validated 692088-byte lasgun has 6 Lod levels and two mesh parts in every Lod. Decoded vertex ranges match the mesh bounding boxes across all Lods and re-save/re-load is byte-exact.
 
 ### Validated ION samples
 
@@ -336,3 +342,7 @@ Both files loaded from `units_asm.pack` and re-saved/re-loaded to exactly the or
 | Commissar cap | 276820 | 6 | `2,2,2,2,2,2` |
 
 Both declare skeleton `trooper_base`. Lod mesh offsets, declared mesh counts, mesh-section sizes, vertex/index offsets, Lod totals, and mesh boundaries passed the validator.
+
+Version 9 format ID `9` is the ION static-no-second-UV layout. It is a 28-byte vertex: scaled half4 position, half2 UV, packed normal, packed tangent, packed bitangent, and RGBA. It is now decoded and loaded as a static mesh; it previously remained raw and was skipped.
+
+Version 9 weighted vertices and format ID `9` use direct XYZ half values. RMV2 V9 does not use the V8 half4 extra-precision W scale. Residual W values are usually zero or subnormal; V9 position decoding ignores them. Format ID `9` is the ION static-no-second-UV layout with a 28-byte stride. It is now decoded and loaded as a static mesh; it previously remained raw and was skipped.

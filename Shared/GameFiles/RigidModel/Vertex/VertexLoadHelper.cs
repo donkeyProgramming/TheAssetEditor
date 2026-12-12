@@ -29,6 +29,27 @@ namespace Shared.GameFormats.RigidModel.Vertex
             };
         }
 
+        static public RmvVector4 CreatVector4HalfFloat(byte[] data, RmvVersionEnum rmvVersion)
+        {
+            ByteParsers.Float16.TryDecodeValue(data, 0, out var x, out _, out _);
+            ByteParsers.Float16.TryDecodeValue(data, 2, out var y, out _, out _);
+            ByteParsers.Float16.TryDecodeValue(data, 4, out var z, out _, out _);
+            ByteParsers.Float16.TryDecodeValue(data, 6, out var w, out _, out _);
+
+            if (rmvVersion == RmvVersionEnum.RMV2_V9)
+                return new RmvVector4((float)x, (float)y, (float)z, 1);
+
+            if ((float)w != 0.0f)
+            {
+                x = HalfConversion.FromFloat((float)x * (float)w);
+                y = HalfConversion.FromFloat((float)y * (float)w);
+                z = HalfConversion.FromFloat((float)z * (float)w);
+                w = Half.Zero;
+            }
+
+            return new RmvVector4((float)x, (float)y, (float)z, (float)w);
+        }
+
         static public Vector4 CreatVector4HalfFloat2(Half x, Half y, Half z, Half w)
         {
             if ((float)w != 0.0f)
@@ -46,6 +67,14 @@ namespace Shared.GameFormats.RigidModel.Vertex
                 Z = (float)z,
                 W = 1
             };
+        }
+
+        static public Vector4 CreatVector4HalfFloat2(Half x, Half y, Half z, Half w, RmvVersionEnum rmvVersion)
+        {
+            if (rmvVersion == RmvVersionEnum.RMV2_V9)
+                return new Vector4((float)x, (float)y, (float)z, 1);
+
+            return CreatVector4HalfFloat2(x, y, z, w);
         }
 
         static public RmvVector4 CreatVector4Float(byte[] data)
@@ -311,7 +340,7 @@ namespace Shared.GameFormats.RigidModel.Vertex
         }
 
         /// <summary>
-        /// Encodes a half4 position as CA does. W scales XYZ, and CA only uses that for extra precision in V8 and V9.
+        /// Encodes a half4 position as CA does. V8 uses W for extra precision; V9 uses direct XYZ in weighted and static vertices.
         /// Before v8, W is 1 on static and 0 on skinned vertices; a mesh written with the trick rendered
         /// scrambled in game (Attila). See rmv2_anim_blender_import_export, docs/FORMATS.md "Vertex layouts".
         /// </summary>
@@ -320,7 +349,13 @@ namespace Shared.GameFormats.RigidModel.Vertex
             return rmvVersion switch
             {
                 RmvVersionEnum.RMV2_V8 => CreatePositionVector4ExtraPrecision_v2(position),
-                RmvVersionEnum.RMV2_V9 => CreatePositionVector4ExtraPrecision_v2(position),
+                RmvVersionEnum.RMV2_V9 => new HalfVector4()
+                {
+                    X = HalfConversion.FromFloat(position.X),
+                    Y = HalfConversion.FromFloat(position.Y),
+                    Z = HalfConversion.FromFloat(position.Z),
+                    W = HalfConversion.FromFloat(isSkinned ? 0 : 1),
+                },
                 _ => new HalfVector4()
                 {
                     X = HalfConversion.FromFloat(position.X),

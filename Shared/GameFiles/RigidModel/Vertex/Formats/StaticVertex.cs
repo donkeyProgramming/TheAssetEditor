@@ -25,7 +25,7 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
             var vertex = new CommonVertex()
             {
                 // VertexFormat = ´default` format has X and Z swapped 
-                Position = VertexLoadHelper.CreatVector4HalfFloat(vertexData.position).ToVector4(1),
+                Position = VertexLoadHelper.CreatVector4HalfFloat(vertexData.position, rmvVersion).ToVector4(1),
 
                 // 'bitangent' is stored before 'tangent' when VertexFormat = ´default`
                 Normal = SwapXZ(VertexLoadHelper.CreatVector4Byte(vertexData.normal).ToVector3()),

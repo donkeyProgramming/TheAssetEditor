@@ -63,7 +63,7 @@ namespace GameWorld.Core.Services
                     var rmvModel = model.ModelList[lodIndex][modelIndex];
 
                     // The scene can only show weighted materials whose vertices have a tool vertex format
-                    if (rmvModel.Material is not WeightedMaterial || rmvModel.Mesh.VertexList.Length == 0 || rmvModel.Mesh.VertexLayout != null)
+                    if (rmvModel.Material is not WeightedMaterial || rmvModel.Mesh.VertexList.Length == 0)
                     {
                         _logger.Here().Warning($"Skipping mesh {modelIndex} in lod {lodIndex} of {modelFullPath} - {rmvModel.Material.MaterialId} ({rmvModel.Material.GetType().Name}) with {rmvModel.Mesh.VertexList.Length} decoded vertices can not be shown");
                         continue;

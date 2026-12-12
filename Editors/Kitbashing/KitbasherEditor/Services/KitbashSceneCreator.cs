@@ -132,8 +132,7 @@ namespace Editors.KitbasherEditor.Services
                 .SelectMany((lod, lodIndex) => lod.Select((model, meshIndex) => (lodIndex, meshIndex, model)))
                 .Where(entry =>
                     entry.model.Material is not WeightedMaterial
-                    || entry.model.Mesh.VertexList.Length == 0
-                    || entry.model.Mesh.VertexLayout != null)
+                    || entry.model.Mesh.VertexList.Length == 0)
                 .ToList();
             var physicsCount = loadedMeshes.Count(x => ModelMaterialEnumHelper.HasPhysicsBlock(x.RmvMaterial.MaterialId));
             if (skippedModels.Count == 0 && physicsCount == 0)

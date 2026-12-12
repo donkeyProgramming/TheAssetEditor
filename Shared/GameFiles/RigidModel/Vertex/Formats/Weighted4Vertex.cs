@@ -30,14 +30,14 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
                     {
                         var verts = ByteHelper.LoadArray<RmvWeighted4ColourVertex>(buffer, offset, vertexSize * vertexCount);
                         for (var i = 0; i < vertexCount; i++)
-                            output[i] = RmvWeighted4ColourVertex.ToCommon(verts[i]);
+                            output[i] = RmvWeighted4ColourVertex.ToCommon(verts[i], rmvVersion);
                         break;
                     }
                 default:
                     {
                         var verts = ByteHelper.LoadArray<RmvWeighted4Vertex>(buffer, offset, vertexSize * vertexCount);
                         for (var i = 0; i < vertexCount; i++)
-                            output[i] = RmvWeighted4Vertex.ToCommon(verts[i]);
+                            output[i] = RmvWeighted4Vertex.ToCommon(verts[i], rmvVersion);
                         break;
                     }
             }
@@ -69,11 +69,11 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
             public ByteVector4 Tangent { get; set; }     
             public ByteVector4 Colour { get; set; }
 
-            public static CommonVertex ToCommon(RmvWeighted4ColourVertex item)
+            public static CommonVertex ToCommon(RmvWeighted4ColourVertex item, RmvVersionEnum rmvVersion)
             {
                 return new CommonVertex()
                 {
-                    Position = VertexLoadHelper.CreatVector4HalfFloat2(item.Position.X, item.Position.Y, item.Position.Z, item.Position.W),
+                    Position = VertexLoadHelper.CreatVector4HalfFloat2(item.Position.X, item.Position.Y, item.Position.Z, item.Position.W, rmvVersion),
 
                     Normal = VertexLoadHelper.CreatVector3_FromByte(item.Normal),
                     BiNormal = VertexLoadHelper.CreatVector3_FromByte(item.BiNormal),
@@ -132,11 +132,11 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
             public ByteVector4 BiNormal { get; set; }
             public ByteVector4 Tangent { get; set; }
 
-            public static CommonVertex ToCommon(RmvWeighted4Vertex item)
+            public static CommonVertex ToCommon(RmvWeighted4Vertex item, RmvVersionEnum rmvVersion)
             {
                 return new CommonVertex()
                 {
-                    Position = VertexLoadHelper.CreatVector4HalfFloat2(item.Position.X, item.Position.Y, item.Position.Z, item.Position.W),
+                    Position = VertexLoadHelper.CreatVector4HalfFloat2(item.Position.X, item.Position.Y, item.Position.Z, item.Position.W, rmvVersion),
 
                     Normal = VertexLoadHelper.CreatVector3_FromByte(item.Normal),
                     BiNormal = VertexLoadHelper.CreatVector3_FromByte(item.BiNormal),

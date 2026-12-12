@@ -85,6 +85,7 @@ namespace Shared.GameFormats.RigidModel.Vertex
                 (VertexFormat.Rome2Tree, 28) => new TreeBillboardVertexLayout(),
                 (VertexFormat.Rome2Tree, 12) => new PositionUvVertexLayout(VertexFormat.Rome2Tree),
                 (VertexFormat.Rome2Water, 12) => new PositionUvVertexLayout(VertexFormat.Rome2Water),
+                (VertexFormat.RMV2_V9_Static, 28) => new StaticNoUv2VertexLayout(),
                 _ => null,
             };
         }

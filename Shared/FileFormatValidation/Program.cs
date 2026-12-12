@@ -5,11 +5,10 @@ using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
 using Shared.GameFormats.RigidModel;
 
-const string PackFilePath = @"C:\Program Files (x86)\Steam\steamapps\common\ION - Preview\data\units_asm.pack";
+const string PackFilePath = @"C:\Program Files (x86)\Steam\steamapps\common\ION - Preview\data\units_asm_post.pack";
 string[] rmv2Paths =
 {
-    @"library\art\units\asm\character\asm_inf_kasrkin\asm_inf__head__kasrkin__acc_lower__kasrkin_chin_strap_01.rigid_model_v2",
-    @"library\art\units\asm\character\asm_inf_commissar\asm_inf__head__bare__acc_upper__commissar_cap_01.rigid_model_v2",
+    @"library\art\units\asm\equipment\asm_inf_kasrkin_weapons\asm_eqp__weapon__kasrkin_lasgun_01_rigid.rigid_model_v2",
 };
 
 if (!File.Exists(PackFilePath))
@@ -42,8 +41,11 @@ try
         }
 
         var bytes = rmv2File.DataSource.ReadData();
-        var rmv2 = ModelFactory.Create().Load(bytes);
+        var dumpPath = Path.Combine(Path.GetTempPath(), "AssetEditor_RmvValidation", Path.GetFileName(rmv2Path));
+        Directory.CreateDirectory(Path.GetDirectoryName(dumpPath)!);
+        File.WriteAllBytes(dumpPath, bytes);
 
+        var rmv2 = ModelFactory.Create().Load(bytes);
         Validate(rmv2, bytes);
 
         var reSaved = ModelFactory.Create().Save(rmv2);
@@ -70,6 +72,41 @@ try
                 var vertexBlockSize = model.Mesh.GetVertexBlockSize(model.Material.BinaryVertexFormat, rmv2.Header.Version);
                 var sectionEnd = sectionOffset + model.CommonHeader.MeshSectionSize;
                 Console.WriteLine($"  Mesh {modelIndex}: start={sectionOffset}, size={model.CommonHeader.MeshSectionSize}, end={sectionEnd}, type={model.CommonHeader.ModelTypeFlag}, vertexOffset={model.CommonHeader.VertexOffset}, vertexCount={model.CommonHeader.VertexCount}, vertexBlock={vertexBlockSize}, indexOffset={model.CommonHeader.IndexOffset}, indexCount={model.CommonHeader.IndexCount}, indexBytes={model.CommonHeader.IndexCount * 2}, format={model.Material.BinaryVertexFormat}, rawVertex={model.Mesh.RawVertexData?.Length ?? 0}, indicesFirst={model.Mesh.IndicesFirst}, tail={model.Mesh.SectionTail.Length}");
+                if (model.Mesh.VertexList.Length > 0)
+                {
+                    var positions = model.Mesh.VertexList.Select(x => x.Position).ToArray();
+                    Console.WriteLine($"    Vertex range: X={positions.Min(x => x.X):0.000}..{positions.Max(x => x.X):0.000}, Y={positions.Min(x => x.Y):0.000}..{positions.Max(x => x.Y):0.000}, Z={positions.Min(x => x.Z):0.000}..{positions.Max(x => x.Z):0.000}");
+                    var first = model.Mesh.VertexList[0];
+                    Console.WriteLine($"    First vertex: P=({first.Position.X:0.000},{first.Position.Y:0.000},{first.Position.Z:0.000}), UV=({first.Uv.X:0.000},{first.Uv.Y:0.000}), N=({first.Normal.X:0.000},{first.Normal.Y:0.000},{first.Normal.Z:0.000})");
+                    var bb = model.CommonHeader.BoundingBox;
+                    Console.WriteLine($"    Header bounding box: Min=({bb.MinimumX:0.000},{bb.MinimumY:0.000},{bb.MinimumZ:0.000}), Max=({bb.MaximumX:0.000},{bb.MaximumY:0.000},{bb.MaximumZ:0.000})");
+                }
+                var rawVertexOffset = (int)(sectionOffset + model.CommonHeader.VertexOffset);
+                if (model.CommonHeader.VertexCount > 0 && rawVertexOffset + 8 <= bytes.Length)
+                {
+                    var hx = BitConverter.UInt16BitsToHalf(BitConverter.ToUInt16(bytes, rawVertexOffset));
+                    var hy = BitConverter.UInt16BitsToHalf(BitConverter.ToUInt16(bytes, rawVertexOffset + 2));
+                    var hz = BitConverter.UInt16BitsToHalf(BitConverter.ToUInt16(bytes, rawVertexOffset + 4));
+                    var hw = BitConverter.UInt16BitsToHalf(BitConverter.ToUInt16(bytes, rawVertexOffset + 6));
+                    Console.WriteLine($"    Raw first half4: ({hx:R},{hy:R},{hz:R},{hw:R}) at byte {rawVertexOffset}");
+                }
+                if (model.Material.BinaryVertexFormat == VertexFormat.RMV2_V9_Static)
+                {
+                    var rawXs = new List<float>();
+                    var rawYs = new List<float>();
+                    var rawZs = new List<float>();
+                    for (var vertexIndex = 0; vertexIndex < model.CommonHeader.VertexCount; vertexIndex++)
+                    {
+                        var vertexOffset = rawVertexOffset + vertexIndex * 28;
+                        if (vertexOffset + 8 > bytes.Length)
+                            break;
+                        rawXs.Add((float)BitConverter.UInt16BitsToHalf(BitConverter.ToUInt16(bytes, vertexOffset)));
+                        rawYs.Add((float)BitConverter.UInt16BitsToHalf(BitConverter.ToUInt16(bytes, vertexOffset + 2)));
+                        rawZs.Add((float)BitConverter.UInt16BitsToHalf(BitConverter.ToUInt16(bytes, vertexOffset + 4)));
+                    }
+                    if (rawXs.Count > 0)
+                        Console.WriteLine($"    Raw format-9 position range: X={rawXs.Min():0.000}..{rawXs.Max():0.000}, Y={rawYs.Min():0.000}..{rawYs.Max():0.000}, Z={rawZs.Min():0.000}..{rawZs.Max():0.000}");
+                }
                 sectionOffset = sectionEnd;
             }
         }
