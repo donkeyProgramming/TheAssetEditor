@@ -353,9 +353,8 @@ namespace Editors.KitbasherEditor.Interactions
                 _ => vertex.BiNormal,
             };
 
-            internal void Write(ref VertexPositionNormalTextureCustom vertex, bool undo)
+            internal void Write(ref VertexPositionNormalTextureCustom vertex, Vector3 value)
             {
-                var value = undo ? Before : After;
                 switch (Field)
                 {
                     case VertexField.Position: vertex.Position = new Vector4(value, vertex.Position.W); break;
@@ -368,7 +367,7 @@ namespace Editors.KitbasherEditor.Interactions
 
         private sealed record WindingChange(ushort[] Before, ushort[] After);
 
-        private sealed record TargetChange(Rmv2MeshNode Mesh, MeshObject Geometry, KitbashTopologySignature Topology,
+        private sealed record TargetChange(Rmv2MeshNode Mesh, KitbashTopologySignature Topology,
             VertexChange[] Vertices, WindingChange? Winding)
         {
             internal static TargetChange? Create(Target target, MeshData after)
@@ -390,7 +389,7 @@ namespace Editors.KitbasherEditor.Interactions
                     return null;
 
                 var topology = KitbashTopologySignature.Capture(before.Vertices.Length, before.Indices);
-                return new(target.Mesh, target.Geometry, topology, changes.ToArray(), winding);
+                return new(target.Mesh, topology, changes.ToArray(), winding);
 
                 void Add(int index, VertexField field, Vector3 original, Vector3 result)
                 {
@@ -399,58 +398,72 @@ namespace Editors.KitbasherEditor.Interactions
                 }
             }
 
+            // Compares the topology only. Undoing a native gizmo drag applies the inverse matrix, which leaves rounding
+            // errors, and undoing Delete Faces or Create Static Mesh puts a clone of the geometry back.
             internal bool Matches(bool undo, Func<Rmv2MeshNode, bool> isAttached)
             {
-                if (!Mesh.IsEditable || !Mesh.IsSelectable || !isAttached(Mesh) || !ReferenceEquals(Mesh.Geometry, Geometry) ||
-                    Geometry.VertexCount() != Topology.VertexCount)
+                if (!isAttached(Mesh) || Mesh.Geometry is not { } geometry || geometry.VertexCount() != Topology.VertexCount)
                     return false;
 
-                var indices = Geometry.IndexArray.AsSpan();
-                if (Winding is { } winding)
-                {
-                    if (!indices.SequenceEqual(undo ? winding.After : winding.Before))
-                        return false;
-                }
-                else if (KitbashTopologySignature.Capture(Geometry.VertexCount(), indices) != Topology)
-                    return false;
-
-                foreach (var change in Vertices)
-                    if (!VertexChange.SameValue(change.Read(Geometry.VertexArray[change.Index]), undo ? change.After : change.Before))
-                        return false;
-                return true;
+                var indices = geometry.IndexArray.AsSpan();
+                return Winding is { } winding
+                    ? indices.SequenceEqual(undo ? winding.After : winding.Before)
+                    : KitbashTopologySignature.Capture(geometry.VertexCount(), indices) == Topology;
             }
 
-            internal void Write(bool undo)
+            /// <summary>Returns the values it replaced, for Revert.</summary>
+            internal Vector3[] Write(bool undo)
             {
-                foreach (var change in Vertices)
-                    change.Write(ref Geometry.VertexArray[change.Index], undo);
+                var vertices = Mesh.Geometry.VertexArray;
+                var replaced = new Vector3[Vertices.Length];
+                for (var i = 0; i < Vertices.Length; i++)
+                {
+                    var change = Vertices[i];
+                    ref var vertex = ref vertices[change.Index];
+                    replaced[i] = change.Read(vertex);
+                    change.Write(ref vertex, undo ? change.Before : change.After);
+                }
+                WriteWinding(undo);
+                return replaced;
+            }
+
+            internal void Revert(bool undo, Vector3[] replaced)
+            {
+                for (var i = 0; i < Vertices.Length; i++)
+                    Vertices[i].Write(ref Mesh.Geometry.VertexArray[Vertices[i].Index], replaced[i]);
+                WriteWinding(!undo);
+            }
+
+            private void WriteWinding(bool undo)
+            {
                 if (Winding is { } winding)
-                    (undo ? winding.Before : winding.After).AsSpan().CopyTo(Geometry.IndexArray);
+                    (undo ? winding.Before : winding.After).AsSpan().CopyTo(Mesh.Geometry.IndexArray);
             }
 
             internal void Refresh()
             {
                 if (Vertices.Length != 0)
-                    Geometry.RebuildVertexBuffer();
+                    Mesh.Geometry.RebuildVertexBuffer();
                 if (Winding != null)
-                    Geometry.RebuildIndexBuffer();
+                    Mesh.Geometry.RebuildIndexBuffer();
             }
 
             internal void RecoverBuffers(List<Exception> errors)
             {
+                var geometry = Mesh.Geometry;
                 if (Vertices.Length != 0)
                 {
-                    try { Geometry.RebuildVertexBuffer(); }
+                    try { geometry.RebuildVertexBuffer(); }
                     catch (Exception error)
                     {
                         errors.Add(error);
-                        try { Geometry.BuildBoundingBox(); }
+                        try { geometry.BuildBoundingBox(); }
                         catch (Exception boundsError) { errors.Add(boundsError); }
                     }
                 }
                 if (Winding != null)
                 {
-                    try { Geometry.RebuildIndexBuffer(); }
+                    try { geometry.RebuildIndexBuffer(); }
                     catch (Exception error) { errors.Add(error); }
                 }
             }
@@ -469,10 +482,10 @@ namespace Editors.KitbasherEditor.Interactions
             {
                 foreach (var target in targets)
                     if (!target.Matches(undo, isAttached))
-                        throw new InvalidOperationException("Kitbash transform history no longer matches the mesh.");
+                        throw new CommandHistoryMismatchException(
+                            $"'{hint}' no longer matches the mesh '{target.Mesh.Name}', so it was removed from the history.");
 
-                foreach (var target in targets)
-                    target.Write(undo);
+                var replaced = targets.Select(target => target.Write(undo)).ToArray();
 
                 var refreshed = 0;
                 try
@@ -482,8 +495,8 @@ namespace Editors.KitbasherEditor.Interactions
                 }
                 catch (Exception failure)
                 {
-                    foreach (var target in targets)
-                        target.Write(!undo);
+                    for (var i = 0; i < targets.Length; i++)
+                        targets[i].Revert(undo, replaced[i]);
 
                     List<Exception> errors = [failure];
                     for (var i = 0; i <= refreshed; i++)

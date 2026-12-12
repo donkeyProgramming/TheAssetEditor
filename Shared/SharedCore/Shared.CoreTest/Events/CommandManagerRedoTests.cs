@@ -151,6 +151,26 @@ namespace Shared.CoreTest.Events
             Assert.That(second.Value, Is.EqualTo(1));
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ReplayThatCanNeverWorkIsDroppedSoEarlierHistoryStaysReachable(bool undo)
+        {
+            var manager = new CommandManager(Mock.Of<IEventHub>(), MockScopedLogger.Create(), Mock.Of<IStandardDialogs>());
+            var first = new RedoCommand { Value = 1 };
+            var second = new RedoCommand { Value = 1, Failure = new CommandHistoryMismatchException("Gone") };
+            manager.TryRegisterApplied(first, hasChanges: true);
+            manager.TryRegisterApplied(second, hasChanges: true);
+            if (!undo)
+                Assert.That(manager.TryUndo(), Is.True);
+
+            second.FailUndo = second.FailRedo = true;
+            Assert.That(undo ? manager.TryUndo() : manager.TryRedo(), Is.False);
+            Assert.That(manager.CanRedo, Is.False);
+            Assert.That(manager.TryUndo(), Is.True);
+            Assert.That(first.Value, Is.Zero);
+            Assert.That(manager.CanUndo(), Is.False);
+        }
+
         private class LegacyCommand : IAeUndoCommandCommand
         {
             public string HintText => "Change";
@@ -166,18 +186,19 @@ namespace Shared.CoreTest.Events
             public int Value { get; set; }
             public bool FailUndo { get; set; }
             public bool FailRedo { get; set; }
+            public Exception Failure { get; init; } = new InvalidOperationException("Replay blocked");
 
             public override void Undo()
             {
                 if (FailUndo)
-                    throw new InvalidOperationException("Replay blocked");
+                    throw Failure;
                 Value = 0;
             }
 
             public void Redo()
             {
                 if (FailRedo)
-                    throw new InvalidOperationException("Replay blocked");
+                    throw Failure;
                 Value = 1;
             }
         }

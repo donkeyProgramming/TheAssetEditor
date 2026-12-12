@@ -291,7 +291,8 @@ provider leaves those gestures unclaimed.</p>
 replaces the full selection. A transform delta gives absolute translation, rotation and scale in world
 space around the request's starting pivot. <code>TryCommit</code> records one undo/redo entry if the result changed.
 <code>Cancel</code> or <code>Dispose</code> restores the baseline. <code>TrySetSelectionMode</code> records a mode change in the same
-history. If an interaction undo or redo fails, AE reports the error and keeps the entry for retry.
+history. A transform can still be undone after other edits, as long as the mesh has the same vertices and triangles.
+If it doesn't, AE reports the error and drops the entry, so that earlier history stays reachable.
 Undoing across a legacy command clears the redo branch because that command cannot be replayed.
 When the host returns to native tools, any valid edge selection becomes the corresponding unique vertex
 selection on the same mesh.</p>
