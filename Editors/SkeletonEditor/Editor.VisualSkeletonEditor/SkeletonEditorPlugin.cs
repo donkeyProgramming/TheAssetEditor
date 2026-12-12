@@ -18,6 +18,7 @@ namespace Editor.VisualSkeletonEditor
         public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             serviceCollection.AddScoped<SkeletonEditorViewModel>();
+            serviceCollection.AddScoped<BoneGizmoComponent>();
 
             RegisterAllAsInterface<IDeveloperConfiguration>(serviceCollection, ServiceLifetime.Transient);
         }

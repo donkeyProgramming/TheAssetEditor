@@ -32,6 +32,10 @@
   "SkeletonEditor.NoBoneSelected": "No bone is selected.",
   "SkeletonEditor.NothingToPaste": "Copy a bone first; there is nothing to paste.",
 
+  "SkeletonEditor.Edit3D.Label": "Edit in view",
+  "SkeletonEditor.Edit3D.Select": "Select only: no handles in the view",
+  "SkeletonEditor.Edit3D.Move": "Move the selected bone in the view, along the axes its translation is shown in (world, or its parent bone's when World transforms is off). Its child bones move with it. Esc during a drag puts it back",
+  "SkeletonEditor.Edit3D.Rotate": "Turn the selected bone in the view, around its own axes. Its child bones turn with it. Esc during a drag puts it back",
   "SkeletonEditor.Settings.ShowBoneAxes": "Show bone axes",
   "SkeletonEditor.Settings.ShowBoneAxesTooltip": "Draw the selected bone's own axes: X red, Y green, Z blue"
 }

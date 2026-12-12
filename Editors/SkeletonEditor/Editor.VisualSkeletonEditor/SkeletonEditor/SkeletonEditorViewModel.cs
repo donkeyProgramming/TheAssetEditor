@@ -18,7 +18,7 @@ using Shared.Ui.BaseDialogs.MathViews;
 
 namespace Editor.VisualSkeletonEditor.SkeletonEditor
 {
-    public partial class SkeletonEditorViewModel : EditorHostBase, IFileEditor, ISaveableEditor
+    public partial class SkeletonEditorViewModel : EditorHostBase, IFileEditor, ISaveableEditor, IBoneGizmoTarget
     {
         SceneObject _techSkeletonNode;
 
@@ -27,6 +27,7 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
         private readonly IStandardDialogs _packFileUiProvider;
         private readonly IPackFileDialogs _packFileDialogs;
         private readonly IFileSaveService _packFileSaveService;
+        private readonly BoneGizmoComponent _gizmo;
 
         [ObservableProperty] string _skeletonName = "";
         [ObservableProperty] string _refMeshName = "";
@@ -43,6 +44,14 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
         [ObservableProperty] bool _showSkeleton = true;
         [ObservableProperty] bool _showRefMesh = true;
         [ObservableProperty] bool _showSelectedBoneAxes = true;
+
+        // Moving and turning the selected bone in the 3D view
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsSelectTool), nameof(IsMoveTool), nameof(IsRotateTool))]
+        BoneEditTool _editTool = BoneEditTool.Select;
+        public bool IsSelectTool { get => EditTool == BoneEditTool.Select; set { if (value) EditTool = BoneEditTool.Select; } }
+        public bool IsMoveTool { get => EditTool == BoneEditTool.Move; set { if (value) EditTool = BoneEditTool.Move; } }
+        public bool IsRotateTool { get => EditTool == BoneEditTool.Rotate; set { if (value) EditTool = BoneEditTool.Rotate; } }
 
         // Follows the undo history: set by every edit of the skeleton and cleared by loading or saving it (or undoing back
         // to that point), so the tab, closing it, and a reload after another program changed the file know whether there
@@ -67,9 +76,11 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             IStandardDialogs packFileUiProvider,
             IPackFileDialogs packFileDialogs,
             IFileSaveService packFileSaveService,
-            LocalizationManager localizationManager)
+            LocalizationManager localizationManager,
+            BoneGizmoComponent gizmo)
             : base(editorHostParameters)
         {
+            _gizmo = gizmo;
             _localizationManager = localizationManager;
             DisplayName = "Skeleton Editor";
 
@@ -103,10 +114,29 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
             SceneObjects.Add(assetNode);
             _techSkeletonNode.SkeletonSceneNode.ShowSelectedBoneAxes = ShowSelectedBoneAxes;
+
+            GameWorld!.AddComponent(_gizmo);
+            _gizmo.Connect(this);
+            UpdateGizmo();
+        }
+
+        public override void Close()
+        {
+            _gizmo.Disconnect();
+            GameWorld?.RemoveComponent(_gizmo);
+            _gizmo.Dispose();
+            base.Close();
         }
 
         partial void OnShowBonesAsWorldTransformChanged(bool value) => RefreshBoneInformation(SelectedBone);
-        partial void OnSelectedBoneChanged(SkeletonBoneNode? value) => RefreshBoneInformation(value);
+        partial void OnSelectedBoneChanged(SkeletonBoneNode? value)
+        {
+            // A drag belongs to the bone it started on
+            _gizmo.InterruptDrag();
+            RefreshBoneInformation(value);
+            UpdateGizmo();
+        }
+        partial void OnEditToolChanged(BoneEditTool value) => UpdateGizmo();
         partial void OnShowSelectedBoneAxesChanged(bool value) => _techSkeletonNode.SkeletonSceneNode.ShowSelectedBoneAxes = value;
         partial void OnIsTechSkeletonChanged(bool value) => SetTechSkeletonTransform(value);
         partial void OnBoneVisualScaleChanged(float value) => _techSkeletonNode?.SelectedBoneScale(value);
@@ -237,6 +267,64 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
                 ShowBonesAsWorldTransform);
             if (SelectedBone != null)
                 Edited();
+        }
+
+        void UpdateGizmo()
+        {
+            _gizmo.Tool = EditTool;
+            _gizmo.IsEnabled = EditTool != BoneEditTool.Select && SelectedBone != null;
+        }
+
+        // --- IBoneGizmoTarget: the selected bone as the 3D view shows it
+
+        public Vector3? SelectedBoneDisplayPosition =>
+            SelectedBone == null || _techSkeletonNode?.Skeleton == null ? null : BoneTransformHandler.GetDisplayPosition(_techSkeletonNode.Skeleton, SelectedBone.BoneIndex, _techSkeletonNode.Offset);
+
+        // Moving goes along the axes the bone's values are shown in, so one handle changes one of them; turning goes
+        // around the bone's own axes, the ones its axis marker draws
+        public Quaternion GetHandleOrientation(BoneEditTool tool)
+        {
+            if (SelectedBone == null || _techSkeletonNode?.Skeleton == null)
+                return Quaternion.Identity;
+
+            var frame = tool == BoneEditTool.Rotate ? BoneGizmoFrame.Bone : ShowBonesAsWorldTransform ? BoneGizmoFrame.World : BoneGizmoFrame.Parent;
+            return BoneTransformHandler.GetDisplayFrame(_techSkeletonNode.Skeleton, SelectedBone.BoneIndex, _techSkeletonNode.Offset, frame);
+        }
+
+        public bool BeginBoneGesture()
+        {
+            if (SelectedBone == null || _techSkeletonNode?.Skeleton == null)
+                return false;
+            _history.BeginGesture();
+            return true;
+        }
+
+        public void MoveSelectedBone(Vector3 displayDelta)
+        {
+            if (SelectedBone == null)
+                return;
+            BoneTransformHandler.MoveInDisplaySpace(_techSkeletonNode.Skeleton, SelectedBone.BoneIndex, _techSkeletonNode.Offset, displayDelta);
+            RefreshBoneInformation(SelectedBone);
+            Edited();
+        }
+
+        public void TurnSelectedBone(Matrix displayDelta)
+        {
+            if (SelectedBone == null)
+                return;
+            BoneTransformHandler.TurnInDisplaySpace(_techSkeletonNode.Skeleton, SelectedBone.BoneIndex, _techSkeletonNode.Offset, displayDelta);
+            RefreshBoneInformation(SelectedBone);
+            Edited();
+        }
+
+        public void EndBoneGesture(bool cancelled)
+        {
+            if (!_history.IsGestureActive)
+                return;
+            if (cancelled)
+                _history.CancelGesture();
+            else
+                _history.EndGesture();
         }
 
         public void BakeSkeletonAction()
