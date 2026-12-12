@@ -67,9 +67,12 @@ namespace E2EVerification
                 var manifest = candidate.Manifest!;
                 Assert.That(manifest.Description, Is.Not.Null.And.Not.Empty, $"{manifest.Id}: set PluginDescription in its csproj");
 
-                var helpPage = PluginLoader.ResolveHelpPage(manifest.HelpPage, candidate.Folder);
-                if (helpPage != null)
-                    Assert.That(File.Exists(helpPage), Is.True, $"{manifest.Id}: {helpPage}");
+                if (manifest.HelpPage == null)
+                    continue;
+                // The built-in plugins' pages are in AssetEditor's docs folder, beside their Plugins folder
+                var helpPage = PluginLoader.ResolveHelpPage(manifest.HelpPage, candidate.Folder, Path.GetDirectoryName(PluginsFolder()));
+                Assert.That(helpPage, Is.Not.Null, $"{manifest.Id}: {manifest.HelpPage} isn't a document in AssetEditor's folder");
+                Assert.That(File.Exists(helpPage), Is.True, $"{manifest.Id}: {helpPage}");
             }
         }
 

@@ -70,9 +70,24 @@ namespace E2EVerification
         [Test]
         public void A_help_page_is_a_web_address_or_a_path_in_the_plugins_folder()
         {
-            Assert.That(PluginLoader.ResolveHelpPage("https://example.com/help", @"c:\plugins"), Is.EqualTo("https://example.com/help"));
-            Assert.That(PluginLoader.ResolveHelpPage(@"..\..\docs\a.html", @"c:\app\Plugins\a"), Is.EqualTo(@"c:\app\docs\a.html"));
-            Assert.That(PluginLoader.ResolveHelpPage(" ", @"c:\plugins"), Is.Null);
+            Assert.That(PluginLoader.ResolveHelpPage("https://example.com/help", @"c:\plugins\a"), Is.EqualTo("https://example.com/help"));
+            Assert.That(PluginLoader.ResolveHelpPage(@"docs\help.md", @"c:\plugins\a"), Is.EqualTo(@"c:\plugins\a\docs\help.md"));
+            Assert.That(PluginLoader.ResolveHelpPage(@"..\..\docs\a.html", @"c:\app\Plugins\a", allowedRoot: @"c:\app"), Is.EqualTo(@"c:\app\docs\a.html"));
+            Assert.That(PluginLoader.ResolveHelpPage(" ", @"c:\plugins\a"), Is.Null);
+        }
+
+        // Settings > Plugins opens it with the shell, and a plugin that's turned off would otherwise get to run a program
+        [TestCase(@"help.exe")]
+        [TestCase(@"help.html.lnk")]
+        [TestCase(@"..\other\help.html")]
+        [TestCase(@"c:\windows\help.html")]
+        [TestCase(@"\\server\share\help.html")]
+        [TestCase(@"file:///c:/windows/system32/calc.exe")]
+        [TestCase(@"ms-settings:privacy")]
+        [TestCase(@"search-ms:query=x")]
+        public void A_help_page_that_isnt_a_document_in_the_plugins_folder_is_dropped(string helpPage)
+        {
+            Assert.That(PluginLoader.ResolveHelpPage(helpPage, @"c:\plugins\a"), Is.Null);
         }
 
         class DescribedCommand : IAeCommand { public void Execute() { } }

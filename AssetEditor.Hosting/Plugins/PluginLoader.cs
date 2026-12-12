@@ -306,7 +306,7 @@ namespace AssetEditor.Hosting.Plugins
             {
                 Description = NullIfBlank(manifest?.Description),
                 Author = NullIfBlank(manifest?.Author),
-                HelpPage = ResolveHelpPage(manifest?.HelpPage, candidate.Folder),
+                HelpPage = ResolveHelpPage(manifest?.HelpPage, candidate.Folder, source == PluginSource.BuiltIn ? AppContext.BaseDirectory : null),
                 DependsOn = manifest?.DependsOn ?? [],
             };
         }
@@ -326,20 +326,32 @@ namespace AssetEditor.Hosting.Plugins
                 Description = Get(PluginMetadataKeys.Description),
                 Author = Get(PluginMetadataKeys.Author),
                 // Relative to the plugin's own folder, as in plugin.json. One inside the single-file exe has no Location.
-                HelpPage = ResolveHelpPage(Get(PluginMetadataKeys.HelpPage), string.IsNullOrEmpty(assembly.Location) ? AppContext.BaseDirectory : System.IO.Path.GetDirectoryName(assembly.Location)!),
+                HelpPage = ResolveHelpPage(Get(PluginMetadataKeys.HelpPage), string.IsNullOrEmpty(assembly.Location) ? AppContext.BaseDirectory : System.IO.Path.GetDirectoryName(assembly.Location)!, AppContext.BaseDirectory),
             };
         }
 
-        /// <summary>A web address stays as it is; anything else is a path relative to <paramref name="folder"/>.</summary>
-        public static string? ResolveHelpPage(string? helpPage, string folder)
+        // Settings > Plugins opens the help page with the shell, which would run a program, so only documents get through
+        static readonly string[] s_helpPageExtensions = [".html", ".htm", ".md", ".txt", ".pdf"];
+
+        /// <summary>A web address stays as it is; anything else is a path relative to <paramref name="folder"/>, which
+        /// must be a document in <paramref name="allowedRoot"/>. Null if it's neither.</summary>
+        /// <param name="allowedRoot">Where the page may be: the plugin's own folder, unless it's built in, when it's
+        /// AssetEditor's folder, whose docs the built-in plugins point at.</param>
+        public static string? ResolveHelpPage(string? helpPage, string folder, string? allowedRoot = null)
         {
             if (string.IsNullOrWhiteSpace(helpPage))
                 return null;
-            if (Uri.TryCreate(helpPage, UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
-                return helpPage;
+            if (Uri.TryCreate(helpPage, UriKind.Absolute, out var uri) && uri.IsFile == false)
+                return uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps ? helpPage : null;
             try
             {
-                return System.IO.Path.GetFullPath(System.IO.Path.Combine(folder, helpPage));
+                var path = System.IO.Path.GetFullPath(System.IO.Path.Combine(folder, helpPage));
+                var root = System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(allowedRoot ?? folder)) + System.IO.Path.DirectorySeparatorChar;
+                if (path.StartsWith(root, StringComparison.OrdinalIgnoreCase) == false)
+                    return null;
+                if (s_helpPageExtensions.Contains(System.IO.Path.GetExtension(path), StringComparer.OrdinalIgnoreCase) == false)
+                    return null;
+                return path;
             }
             catch (Exception)
             {
