@@ -127,10 +127,18 @@
             <Label Grid.Row="7" Grid.Column="1" Content="{loc:Loc ReferenceModel.SceneObject.MetaFile}"/>
             <Label Grid.Row="7" Grid.Column="2" Content=":"/>
             <TextBox Grid.Row="7" Grid.Column="3" Text="{Binding FragAndSlotSelection.MetaDataName, UpdateSourceTrigger=PropertyChanged, Mode=OneWay}" ToolTip="{loc:Loc ReferenceModel.SceneObject.MetaFile.ToolTip}"/>
+            <DockPanel Grid.Row="7" Grid.Column="4" Visibility="{Binding CanPickMetaFiles, Converter={StaticResource BoolToCollapsedConverter}}">
+                <Button DockPanel.Dock="Right" Width="20" Content="X" ToolTip="{loc:Loc ReferenceModel.SceneObject.ClearMetaFile.ToolTip}" Click="{s:MethodBinding ClearMetaFile}"/>
+                <Button Content="{loc:Loc ReferenceModel.SceneObject.Browse}" ToolTip="{loc:Loc ReferenceModel.SceneObject.BrowseMetaFile.ToolTip}" Click="{s:MethodBinding BrowseMetaFile}"/>
+            </DockPanel>
 
             <Label Grid.Row="8" Grid.Column="1" Content="{loc:Loc ReferenceModel.SceneObject.PersistMetaFile}"/>
             <Label Grid.Row="8" Grid.Column="2" Content=":"/>
             <TextBox Grid.Row="8" Grid.Column="3" Text="{Binding FragAndSlotSelection.MetaDataPersistName, UpdateSourceTrigger=PropertyChanged, Mode=OneWay}" ToolTip="{loc:Loc ReferenceModel.SceneObject.PersistMetaFile.ToolTip}"/>
+            <DockPanel Grid.Row="8" Grid.Column="4" Visibility="{Binding CanPickMetaFiles, Converter={StaticResource BoolToCollapsedConverter}}">
+                <Button DockPanel.Dock="Right" Width="20" Content="X" ToolTip="{loc:Loc ReferenceModel.SceneObject.ClearPersistMetaFile.ToolTip}" Click="{s:MethodBinding ClearPersistMetaFile}"/>
+                <Button Content="{loc:Loc ReferenceModel.SceneObject.Browse}" ToolTip="{loc:Loc ReferenceModel.SceneObject.BrowsePersistMetaFile.ToolTip}" Click="{s:MethodBinding BrowsePersistMetaFile}"/>
+            </DockPanel>
         </Grid>
     </Expander>
 </UserControl>
