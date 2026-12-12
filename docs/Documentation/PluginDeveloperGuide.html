@@ -42,7 +42,8 @@ user turn plugins off.</p>
 <p>Make a repo from the <a href="https://github.com/TheAssetEditorGroup/TheAssetEditor-PluginTemplate">plugin template</a>, which is the
 HelloEditor sample with AE as a submodule. Its README covers setting it up, trying it, making it yours, publishing a
 release, getting it listed, and moving it to a new AE. The rest of this guide applies to it too, except that paths such as
-<code>Editors/Plugin.props</code> are in the <code>TheAssetEditor</code> submodule.</p>
+<code>Editors/Plugin.props</code> are in the <code>TheAssetEditor</code> submodule. Before you get it listed, read
+<a href="#what-a-listed-plugin-must-not-do">What a listed plugin must not do</a>.</p>
 <h2 id="quick-start-a-plugin-in-aes-repo">Quick start: a plugin in AE's repo</h2>
 <ol>
 <li>Copy <code>Samples/HelloEditor</code> to <code>Editors/&lt;Name&gt;/</code> and rename it: the folders, the projects (<code>Editors.&lt;Name&gt;</code> and
@@ -592,6 +593,32 @@ reads it before loading any of the plugin's code.</p>
 <li><strong>A native DLL.</strong> A package that looks for its native DLL beside the exe won't find it in your plugin's folder.
   DirectXTexNet is one; see <code>DirectXTex.Helper</code> in Import and Export for the workaround.</li>
 </ul>
+<h2 id="what-a-listed-plugin-must-not-do">What a listed plugin must not do</h2>
+<p>Users install plugins from the list because they trust it, and a plugin runs with the same access to their files and
+computer as AE. A listed plugin must not:</p>
+<ul>
+<li>Hide what it does, or ship a release that differs from the source in its repo.</li>
+<li>Collect or send anything about the user, their files or their computer without asking first. Telemetry is opt-in
+  only.</li>
+<li>Download and run code that isn't in its release, such as a self-updater or a script fetched at runtime.</li>
+<li>Read or send credentials, tokens or browser data, or files the user didn't open with it.</li>
+<li>Change files outside the user's packs and projects, AE's folder, or what the user chose.</li>
+<li>Show ads, mine cryptocurrency, or do anything else that harms the user.</li>
+</ul>
+<p>Using the network is fine, as long as the plugin's description says what for.</p>
+<p>Also:</p>
+<ul>
+<li>Keep secrets, such as API keys, out of the repo and out of the plugin. Anything in the plugin's DLL can be read by
+  anyone who has it.</li>
+<li>Store settings with <a href="#settings"><code>AddSettings</code></a>, and files of your own under AE's folder,
+  <code>%USERPROFILE%\AssetEditor</code> (<code>DirectoryHelper.ApplicationDirectory</code>), in a folder named after your
+  plugin id.</li>
+<li>Publish releases only with the template's Build workflow, by pushing a version tag. The list checks each zip's build
+  provenance, so a zip that the workflow didn't build from your repo isn't listed.</li>
+</ul>
+<p>A plugin that breaks these rules is withdrawn from the list. AE then won't load it, and tells the users who have it
+why. The full rules for the list are in its
+<a href="https://github.com/TheAssetEditorGroup/TheAssetEditor-Plugins#rules">README</a>.</p>
 <h2 id="when-a-plugin-fails">When a plugin fails</h2>
 <ul>
 <li>If a plugin throws while it registers, or reuses a plugin id or editor id, AE removes everything it registered
