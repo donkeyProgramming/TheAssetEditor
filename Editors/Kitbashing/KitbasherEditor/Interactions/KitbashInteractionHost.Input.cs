@@ -31,16 +31,19 @@ namespace Editors.KitbasherEditor.Interactions
             if (HandleInput(input))
                 return true;
 
-            if (key.IsPressed && key.Key == Keys.Z && _lease == null && _context is { } context)
+            if (key.IsPressed && key.Key == Keys.Z && _context is { } context)
             {
+                // Owned during a gesture too, or the menu's hotkey would undo underneath the preview.
                 if (key.Modifiers == ViewportModifiers.Control)
                 {
-                    TryUndo(context);
+                    if (_lease == null)
+                        TryUndo(context);
                     return true;
                 }
                 if (key.Modifiers == (ViewportModifiers.Control | ViewportModifiers.Shift))
                 {
-                    TryRedo(context);
+                    if (_lease == null)
+                        TryRedo(context);
                     return true;
                 }
             }

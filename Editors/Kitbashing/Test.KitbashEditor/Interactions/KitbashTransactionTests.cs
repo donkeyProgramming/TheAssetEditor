@@ -394,6 +394,28 @@ namespace Test.KitbashEditor.Interactions
             finally { events.UnRegister(this); }
         }
 
+        [TestCase(ViewportModifiers.Control)]
+        [TestCase(ViewportModifiers.Control | ViewportModifiers.Shift)]
+        public void HistoryShortcutsDoNothingDuringAGesture(ViewportModifiers modifiers)
+        {
+            Select(GeometrySelectionMode.Vertex);
+            Commit(KitbashTransformDelta.Identity with { Translation = Vector3.UnitX });
+            using var session = Begin();
+            Assert.That(session.TryReplacePreview(KitbashTransformDelta.Identity with { Translation = Vector3.UnitY }), Is.True);
+            var preview = _mesh.Geometry.VertexArray.ToArray();
+
+            // The mocked mouse can't be captured, so the lease is put in place by hand.
+            var lease = typeof(KitbashInteractionHost).GetField("_lease", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            lease.SetValue(_host, Activator.CreateInstance(lease.FieldType, _host));
+
+            Assert.That(_host.OnKey(new ViewportKeyTransition(Keys.Z, true, modifiers), Vector2.Zero), Is.True);
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(preview));
+            Assert.That(session.TryCommit(), Is.True);
+            Assert.That(_context.TryUndo(), Is.True);
+            Assert.That(_context.TryUndo(), Is.True);
+            Assert.That(_commands.CanUndo(), Is.False);
+        }
+
         [Test]
         public void SparseTransformHistoryReleasesLargePreviewAndBaselineArrays()
         {
