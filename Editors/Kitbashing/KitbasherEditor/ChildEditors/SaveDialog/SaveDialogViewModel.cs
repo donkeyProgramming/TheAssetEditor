@@ -58,7 +58,10 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
             SelectedLodStrategy = LodStrategies.First();
         }
 
-        internal void Initialize(GeometrySaveSettings saveSettings)
+        // Showing the settings' LOD count isn't a change of count, which would regenerate the LOD values
+        bool _isShowingSettings;
+
+        public void Initialize(GeometrySaveSettings saveSettings)
         {
             _saveSettings = saveSettings;
             _saveSettings.IsUserInitialized = true;
@@ -70,13 +73,17 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
             OnlySaveVisible = _saveSettings.OnlySaveVisible;
             DisplayDialogOnNextSave = _saveSettings.DisplayDialogOnNextSave;
             RegenerateMaterials = _saveSettings.RegenerateMaterials;
+            _isShowingSettings = true;
             NumberOfLodsToGenerate = _saveSettings.NumberOfLodsToGenerate;
+            _isShowingSettings = false;
 
             BuildLodOverview(_saveSettings);
         }
 
         partial void OnNumberOfLodsToGenerateChanged(int value) 
         {
+            if (_isShowingSettings)
+                return;
             Guard.IsNotNull(_saveSettings);
             _saveSettings.NumberOfLodsToGenerate = value;
             _saveSettings.RefreshLodSettings();
