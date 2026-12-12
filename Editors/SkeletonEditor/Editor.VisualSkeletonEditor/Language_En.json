@@ -30,5 +30,8 @@
   "SkeletonEditor.SelectedBone.LengthScale": "Length Scale",
 
   "SkeletonEditor.NoBoneSelected": "No bone is selected.",
-  "SkeletonEditor.NothingToPaste": "Copy a bone first; there is nothing to paste."
+  "SkeletonEditor.NothingToPaste": "Copy a bone first; there is nothing to paste.",
+
+  "SkeletonEditor.Settings.ShowBoneAxes": "Show bone axes",
+  "SkeletonEditor.Settings.ShowBoneAxesTooltip": "Draw the selected bone's own axes: X red, Y green, Z blue"
 }

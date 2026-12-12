@@ -42,6 +42,7 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
         [ObservableProperty] string _selectedBoneName;
         [ObservableProperty] bool _showSkeleton = true;
         [ObservableProperty] bool _showRefMesh = true;
+        [ObservableProperty] bool _showSelectedBoneAxes = true;
 
         // Follows the undo history: set by every edit of the skeleton and cleared by loading or saving it (or undoing back
         // to that point), so the tab, closing it, and a reload after another program changed the file know whether there
@@ -101,10 +102,12 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             _techSkeletonNode = assetNode.Data;
 
             SceneObjects.Add(assetNode);
+            _techSkeletonNode.SkeletonSceneNode.ShowSelectedBoneAxes = ShowSelectedBoneAxes;
         }
 
         partial void OnShowBonesAsWorldTransformChanged(bool value) => RefreshBoneInformation(SelectedBone);
         partial void OnSelectedBoneChanged(SkeletonBoneNode? value) => RefreshBoneInformation(value);
+        partial void OnShowSelectedBoneAxesChanged(bool value) => _techSkeletonNode.SkeletonSceneNode.ShowSelectedBoneAxes = value;
         partial void OnIsTechSkeletonChanged(bool value) => SetTechSkeletonTransform(value);
         partial void OnBoneVisualScaleChanged(float value) => _techSkeletonNode?.SelectedBoneScale(value);
         partial void OnBoneScaleChanged(float value)

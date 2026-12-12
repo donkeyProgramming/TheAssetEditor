@@ -30,5 +30,8 @@
   "SkeletonEditor.SelectedBone.LengthScale": "长度缩放",
 
   "SkeletonEditor.NoBoneSelected": "未选择骨骼。",
-  "SkeletonEditor.NothingToPaste": "请先复制一个骨骼；当前没有可粘贴的内容。"
+  "SkeletonEditor.NothingToPaste": "请先复制一个骨骼；当前没有可粘贴的内容。",
+
+  "SkeletonEditor.Settings.ShowBoneAxes": "显示骨骼轴",
+  "SkeletonEditor.Settings.ShowBoneAxesTooltip": "绘制所选骨骼自身的轴：X 红色，Y 绿色，Z 蓝色"
 }

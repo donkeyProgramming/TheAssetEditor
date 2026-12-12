@@ -96,6 +96,7 @@
                     <RowDefinition/>
                     <RowDefinition/>
                     <RowDefinition/>
+                    <RowDefinition/>
                 </Grid.RowDefinitions>
 
                 <Label      Grid.Row="0" Grid.Column="0" Content="{loc:Loc SkeletonEditor.Settings.SourceSkeleton}"/>
@@ -121,6 +122,10 @@
                 <Label      Grid.Row="4" Grid.Column="0" Content="{loc:Loc SkeletonEditor.Settings.IsTechSkeleton}"/>
                 <Label      Grid.Row="4" Grid.Column="1" Content=":"/>
                 <CheckBox   Grid.Row="4" Grid.Column="2" IsChecked="{Binding IsTechSkeleton, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"/>
+
+                <Label      Grid.Row="5" Grid.Column="0" Content="{loc:Loc SkeletonEditor.Settings.ShowBoneAxes}" ToolTip="{loc:Loc SkeletonEditor.Settings.ShowBoneAxesTooltip}"/>
+                <Label      Grid.Row="5" Grid.Column="1" Content=":"/>
+                <CheckBox   Grid.Row="5" Grid.Column="2" IsChecked="{Binding ShowSelectedBoneAxes, UpdateSourceTrigger=PropertyChanged}" ToolTip="{loc:Loc SkeletonEditor.Settings.ShowBoneAxesTooltip}" VerticalContentAlignment="Center"/>
             </Grid>
         </GroupBox>
 
