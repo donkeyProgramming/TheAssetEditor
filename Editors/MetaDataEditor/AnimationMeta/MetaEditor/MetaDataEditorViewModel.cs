@@ -186,22 +186,22 @@ namespace Editors.AnimationMeta.Presentation
 
         void LoadFileWithoutRecording(PackFile? file)
         {
+            // Throws before anything changes if it can't be read, so a save can't write the open file's tags over it
+            var parsedFile = file == null ? null : _metaDataFileParser.ParseFile(file.DataSource.ReadData());
 
             CurrentFile = file;
             DisplayName = file == null ? "Metadata Editor" : file.Name;
 
-            if (file == null)
+            ParsedFile = parsedFile;
+            if (parsedFile == null)
             {
-                ParsedFile = null;
                 SelectedAttribute = null;
                 Tags.Clear();
                 SelectedTag = null;
             }
             else
             {
-                var fileContent = CurrentFile.DataSource.ReadData();
-                ParsedFile = _metaDataFileParser.ParseFile(fileContent);
-                MetaDataFileVersion = ParsedFile.Version;
+                MetaDataFileVersion = parsedFile.Version;
             }
 
             Tags.Clear();

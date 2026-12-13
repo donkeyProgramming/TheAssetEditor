@@ -40,6 +40,21 @@ namespace E2EVerification
             return runner.CommandFactory.Create<OpenEditorCommand>().Execute<AnimPackViewModel>(file, AnimationFragmentEditorPlugin.AnimationPackEditor);
         }
 
+        // Saving after the error would write the open AnimPack over the file that couldn't be read
+        [Test]
+        public void A_file_that_cant_be_read_leaves_the_open_one_as_it_was()
+        {
+            var editor = Open();
+            var open = editor.CurrentFile;
+            var broken = PackFile.CreateFromBytes("broken.animpack", [1, 2, 3]);
+            _runner.PackFileService.AddFilesToPack(_runner.PackFileService.GetEditablePack()!, [new NewPackFileEntry("animations", broken)]);
+
+            Assert.That(() => editor.LoadFile(broken), Throws.Exception);
+
+            Assert.That(editor.CurrentFile, Is.SameAs(open));
+            Assert.That(editor.AnimationPackItems.PossibleValues, Has.Count.EqualTo(2));
+        }
+
         [Test]
         public void Removing_a_file_is_unsaved_and_undoes_and_redoes()
         {

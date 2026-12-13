@@ -286,11 +286,13 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
 
         public void LoadFile(PackFile file)
         {
+            // Throws before anything changes if it can't be read, so a save can't write the open AnimPack over it
+            var animPack = AnimationPackSerializer.Load(file.DataSource.ReadDataAsChunk(), _pfs.GetFullPath(file));
+            var itemNames = animPack.Files.ToList();
+
             SelectedItemViewModel?.ResetChangeLog();
             AnimationPackItems.SelectedItem = null;
             _packFile = file;
-            var animPack = AnimationPackSerializer.Load(_packFile.DataSource.ReadDataAsChunk(), _pfs.GetFullPath(_packFile));
-            var itemNames = animPack.Files.ToList();
             AnimationPackItems.UpdatePossibleValues(itemNames);
             DisplayName = animPack.FileName;
             RememberSavedFiles();
