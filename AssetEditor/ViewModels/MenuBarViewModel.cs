@@ -29,7 +29,7 @@ namespace AssetEditor.ViewModels
         private readonly LocalizationManager _localizationManager;
         private readonly MainMenuRegistry _mainMenuRegistry;
 
-        public IReadOnlyList<GamePackMenuItem> SupportedGames => GameInformationDatabase.Games.Values
+        public IReadOnlyList<GamePackMenuItem> SupportedGames => GameInformationDatabase.GetSelectableGames(Debugger.IsAttached)
             .Select(game =>
             {
                 var key = $"MenuBar.File.Game{game.Game}";

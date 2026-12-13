@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using AssetEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Games;
@@ -56,7 +57,7 @@ namespace E2EVerification
             var menu = scope.ServiceProvider.GetRequiredService<MenuBarViewModel>();
             var items = menu.SupportedGames;
 
-            Assert.That(items.Select(item => item.Game), Is.EqualTo(GameInformationDatabase.Games.Keys));
+            Assert.That(items.Select(item => item.Game), Is.EqualTo(GameInformationDatabase.GetSelectableGames(Debugger.IsAttached).Select(game => game.Game)));
             foreach (var item in items)
             {
                 var labelKey = $"MenuBar.File.Game{item.Game}";

@@ -72,6 +72,8 @@ namespace Shared.Core.Games
         public EncryptionKeystream EncryptionKeystream { get; init; } = EncryptionKeystream.None;
         public BankGeneratorVersion BankGeneratorVersion { get; init; } = BankGeneratorVersion.Unsupported;
         public WwiseProjectId WwiseProjectId { get; init; } = WwiseProjectId.Unsupported;
+        // Work in progress: only offered in the UI while a debugger is attached, see GetSelectableGames
+        public bool IsDebugOnly { get; init; }
 
         public PackFileVersion GetPackFileVersion(PackFileCAType type)
         {
@@ -230,6 +232,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.FruitOfTheDragon,
                 DisplayName = "Fruit of the Dragon",
+                IsDebugOnly = true,
                 PackFileVersion = PackFileVersion.PFH8,
                 DefaultCompressionFormat = CompressionFormat.Lz4,
                 EncryptionKeystream = EncryptionKeystream.None,
@@ -252,6 +255,9 @@ namespace Shared.Core.Games
                 { Game.FruitOfTheDragon, fruitOfTheDragon }
             };
         }
+
+        /// <summary>The games to offer in menus and settings. <see cref="Games"/> also holds the ones that are still being worked on.</summary>
+        public static IEnumerable<GameInformation> GetSelectableGames(bool isDebugging) => Games.Values.Where(game => isDebugging || game.IsDebugOnly == false);
 
         public static GameInformation GetGameById(Game game)
         {
