@@ -9,7 +9,7 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes
     [DebuggerDisplay("AnimationFragmentFile - {FileName}")]
     public class AnimationFragmentFile : IAnimationPackFile
     {
-        Game _preferedGame = Game.Warhammer2;
+        readonly Game _preferedGame;
 
         public string FileName { get; set; }
         public AnimationPackFileDatabase Parent { get; set; }
@@ -27,9 +27,17 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes
         public AnimationFragmentFile(string fileName, byte[] bytes, Game preferedGame)
         {
             FileName = fileName;
+            _preferedGame = preferedGame;
             if (bytes != null)
                 CreateFromBytes(bytes);
         }
+
+        /// <summary>
+        /// The slot table of a game's fragments. Reading and saving must use the same one: Troy's lacks a slot Warhammer 2's
+        /// has, so every later id is one off in the other.
+        /// </summary>
+        public static BaseAnimationSlotHelper SlotsFor(Game game) =>
+            AnimationSlots.For(game is Game.Troy or Game.Unknown ? Game.Troy : Game.Warhammer2);
 
         public void CreateFromBytes(byte[] bytes)
         {
@@ -99,11 +107,7 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes
         {
             _id = data.ReadInt32();
             _slot = data.ReadInt32();
-
-            if (preferedGame == Game.Troy)
-                Slot = AnimationSlots.For(Game.Warhammer2).GetFromId(_slot);
-            else
-                Slot = AnimationSlots.For(Game.Troy).GetFromId(_slot);
+            Slot = AnimationFragmentFile.SlotsFor(preferedGame).GetFromId(_slot);
 
             AnimationFile = data.ReadString();
             MetaDataFile = data.ReadString();

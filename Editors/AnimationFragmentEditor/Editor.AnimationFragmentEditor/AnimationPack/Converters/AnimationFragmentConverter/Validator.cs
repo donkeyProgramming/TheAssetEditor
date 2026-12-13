@@ -3,14 +3,14 @@ using GameWorld.Core.Services;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
-using Shared.GameFormats.AnimationPack;
+using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
 using Shared.Ui.BaseDialogs.ErrorListDialog;
 
 namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFragmentConverter
 {
     public static class Validator
     {
-        public static ITextConverter.SaveError Validate(ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, Animation xmlAnimation, string text, IPackFileService pfs, string filepath)
+        public static ITextConverter.SaveError Validate(ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, Animation xmlAnimation, string text, IPackFileService pfs, string filepath, Game game)
         {
             if (string.IsNullOrWhiteSpace(xmlAnimation.Skeleton))
                 return new ITextConverter.SaveError() { ErrorLength = 0, ErrorLineNumber = 1, ErrorPosition = 0, Text = "Missing skeleton item on root" };
@@ -25,7 +25,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
                 if (item.Slot == null)
                     return ITextConverter.GenerateError(text, lastIndex, "No slot provided");
 
-                var slot = AnimationSlots.For(Game.Warhammer2).GetfromValue(item.Slot);
+                var slot = AnimationFragmentFile.SlotsFor(game).GetfromValue(item.Slot);
                 if (slot == null)
                     return ITextConverter.GenerateError(text, lastIndex, $"{item.Slot} is an invalid animation slot.");
 

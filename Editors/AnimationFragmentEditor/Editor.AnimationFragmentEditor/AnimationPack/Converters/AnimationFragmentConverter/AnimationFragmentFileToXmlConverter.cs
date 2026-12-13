@@ -18,7 +18,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
             _preferedGame = preferedGame;
         }
 
-        protected override ITextConverter.SaveError Validate(Animation xmlAnimation, string text, IPackFileService pfs, string filepath) => Validator.Validate(_skeletonAnimationLookUpHelper, xmlAnimation, text, pfs, filepath);
+        protected override ITextConverter.SaveError Validate(Animation xmlAnimation, string text, IPackFileService pfs, string filepath) => Validator.Validate(_skeletonAnimationLookUpHelper, xmlAnimation, text, pfs, filepath, _preferedGame);
       
         protected override Animation ConvertBinaryToXml(byte[] bytes)
         {
@@ -63,7 +63,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
                     BlendInTime = item.BlendInTime.Value,
                     Ignore = false,
                     SelectionWeight = item.SelectionWeight.Value,
-                    Slot = _preferedGame == Game.Troy ? AnimationSlots.For(Game.Troy).GetfromValue(item.Slot) : AnimationSlots.For(Game.Warhammer2).GetfromValue(item.Slot),
+                    Slot = AnimationFragmentFile.SlotsFor(_preferedGame).GetfromValue(item.Slot),
                     Skeleton = animation.Skeleton,
                     Unknown0 = item.Unknown,
                 };
