@@ -15,17 +15,20 @@ namespace GameWorld.Core.Services
         private readonly IPackFileService _packFileService;
         private readonly Rmv2ModelNodeLoader _rmv2ModelNodeLoader;
         private readonly IModelAssetResolver _modelAssetResolver;
+        private readonly IVariantMeshCompositionResolver _variantMeshCompositionResolver;
 
         public ComplexMeshLoader(
             Rmv2ModelNodeLoader rmv2ModelNodeLoader,
             IPackFileService packFileService,
             IScopedLogger scopedLogger,
-            IModelAssetResolver? modelAssetResolver = null)
+            IModelAssetResolver? modelAssetResolver = null,
+            IVariantMeshCompositionResolver? variantMeshCompositionResolver = null)
         {
             _logger = scopedLogger.ForContext<ComplexMeshLoader>();
             _packFileService = packFileService;
             _rmv2ModelNodeLoader = rmv2ModelNodeLoader;
             _modelAssetResolver = modelAssetResolver ?? new ModelAssetResolver(packFileService);
+            _variantMeshCompositionResolver = variantMeshCompositionResolver ?? new VariantMeshCompositionResolver(packFileService, _modelAssetResolver);
         }
 
         public SceneNode Load(PackFile file, SceneNode? parent, AnimationPlayer player, bool onlyLoadRootNode, bool onlyLoadFirstMesh)
@@ -92,66 +95,54 @@ namespace GameWorld.Core.Services
 
         void LoadVariantMesh(PackFile file, ref SceneNode? parent, AnimationPlayer player, string? attachmentPointName, bool onlyLoadRootNode, bool onlyLoadFirstMesh)
         {
+            var composition = _variantMeshCompositionResolver.Resolve(file);
+            if (composition.ResolutionDiagnostics.IsEmpty)
+            {
+                foreach (var diagnostic in composition.Diagnostics)
+                    _logger.Here().Warning(diagnostic);
+            }
+            else
+            {
+                foreach (var diagnostic in composition.ResolutionDiagnostics)
+                    _logger.Here().Warning("{Code}: {Message}", diagnostic.Code, diagnostic.Message);
+            }
+
             var variantMeshElement = new VariantMeshNode(file.Name);
             if (parent == null)
                 parent = variantMeshElement;
             else
                 parent.AddObject(variantMeshElement);
 
-            
-            var meshFile = VariantMeshDefinitionLoader.Load(file);
-            LoadVariantMesh(meshFile, variantMeshElement, player, attachmentPointName, onlyLoadRootNode, onlyLoadFirstMesh);
+            if (!composition.HasRenderableContent || composition.Root == null)
+                return;
+
+            LoadResolvedVariantNode(composition.Root, variantMeshElement, player, attachmentPointName, onlyLoadRootNode, onlyLoadFirstMesh);
         }
 
-        void LoadVariantMesh(VariantMesh mesh, SceneNode root, AnimationPlayer player, string? attachmentPointName, bool onlyLoadRootNode, bool onlyLoadFirstMesh)
+        void LoadResolvedVariantNode(
+            ResolvedVariantMeshNode node,
+            SceneNode root,
+            AnimationPlayer player,
+            string? attachmentPointName,
+            bool onlyLoadRootNode,
+            bool onlyLoadFirstMesh)
         {
-            if (mesh.ChildSlots.Count != 0)
-                root = root.AddObject(new SlotsNode("Slots"));
+            if (node.ResolvedModelReference != null)
+                LoadResolvedVariantNode(node.ResolvedModelReference, root, player, attachmentPointName, onlyLoadRootNode, onlyLoadFirstMesh);
 
-            // Load model
-            if (string.IsNullOrWhiteSpace(mesh.ModelReference) != true)
-                Load(mesh.ModelReference.ToLower(), root, player, attachmentPointName, onlyLoadRootNode, onlyLoadFirstMesh);
-
-            foreach (var slot in mesh.ChildSlots)
+            if (node.ModelAsset != null)
             {
+                SceneNode? modelParent = root;
+                LoadRigidMesh(node.ModelAsset, ref modelParent, player, attachmentPointName, onlyLoadRootNode);
+            }
+
+            foreach (var slot in node.Slots)
+            {
+                if (slot.SelectedChild == null)
+                    continue;
+
                 var slotNode = root.AddObject(new SlotNode(slot.Name + " " + slot.AttachmentPoint, slot.AttachmentPoint));
-
-               
-                foreach (var childMesh in slot.ChildMeshes)
-                {
-                    if (onlyLoadFirstMesh)
-                    {
-                        var meshNodes = SceneNodeHelper.GetChildrenOfType<Rmv2MeshNode>(slotNode);
-                        if (meshNodes.Any())
-                            break;
-                    }
-
-                    LoadVariantMesh(childMesh, slotNode, player, slot.AttachmentPoint, onlyLoadRootNode, onlyLoadFirstMesh);
-                }
-
-                foreach (var meshReference in slot.ChildReferences)
-                {
-                    if (onlyLoadFirstMesh)
-                    {
-                        var meshNodes = SceneNodeHelper.GetChildrenOfType<Rmv2MeshNode>(slotNode);
-                        if (meshNodes.Any())
-                            break;
-                    }
-
-                    Load(meshReference.Reference.ToLower(), slotNode, player, slot.AttachmentPoint, onlyLoadRootNode, onlyLoadFirstMesh);
-                }
-
-                for (var i = 0; i < slotNode.Children.Count(); i++)
-                {
-                    slotNode.Children[i].IsVisible = i == 0;
-                    slotNode.Children[i].IsExpanded = false;
-
-                    if (slotNode.Name.Contains("stump_"))
-                    {
-                        slotNode.IsVisible = false;
-                        slotNode.IsExpanded = false;
-                    }
-                }
+                LoadResolvedVariantNode(slot.SelectedChild, slotNode, player, slot.AttachmentPoint, onlyLoadRootNode, onlyLoadFirstMesh);
             }
         }
 

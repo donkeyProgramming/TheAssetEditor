@@ -50,6 +50,10 @@ namespace GameWorld.Core
             serviceCollection.AddScoped<FocusSelectableObjectService>();
             serviceCollection.AddScoped<ComplexMeshLoader>();
             serviceCollection.AddScoped<IModelAssetResolver, ModelAssetResolver>();
+            serviceCollection.AddScoped<IModelAssetTypeClassifier, ModelAssetTypeClassifier>();
+            serviceCollection.AddScoped<IModelGeometryResolutionStage, ModelGeometryResolutionStage>();
+            serviceCollection.AddScoped<ILodPartMaterialResolutionStage, LodPartMaterialResolutionStage>();
+            serviceCollection.AddScoped<IModelAssetResolutionPipeline, ModelAssetResolutionPipeline>();
             serviceCollection.AddScoped<IVariantMeshCompositionResolver, VariantMeshCompositionResolver>();
             serviceCollection.AddTransient<MaterialToWsMaterialFactory>();
             serviceCollection.AddScoped<IExceptionInformationProvider, GraphicsResourceExceptionInfoProvider>();

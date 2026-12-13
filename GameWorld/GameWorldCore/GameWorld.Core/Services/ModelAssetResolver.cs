@@ -30,17 +30,41 @@ public interface IModelAssetResolver
 public sealed class ModelAssetResolver : IModelAssetResolver
 {
     private readonly IPackFileService? _packFileService;
+    private readonly IEffectiveModelMaterialResolver? _effectiveModelMaterialResolver;
 
-    public ModelAssetResolver(IPackFileService? packFileService = null)
+    public ModelAssetResolver(IPackFileService? packFileService = null, IEffectiveModelMaterialResolver? effectiveModelMaterialResolver = null)
     {
         _packFileService = packFileService;
+        _effectiveModelMaterialResolver = effectiveModelMaterialResolver;
     }
 
     public ResolvedModelAsset Resolve(PackFile inputFile)
     {
         ArgumentNullException.ThrowIfNull(inputFile);
 
+        var geometry = ResolveGeometry(inputFile);
+        var effectiveMaterials = ResolveMaterials(geometry.Model, geometry.WsModel, geometry.WsModelFile?.Name);
+
+        var diagnostics = geometry.Diagnostics.Concat(effectiveMaterials.Diagnostics).Distinct().ToList();
+        var resolutionDiagnostics = geometry.ResolutionDiagnostics.Concat(effectiveMaterials.ResolutionDiagnostics).ToList();
+
+        return new ResolvedModelAsset(
+            geometry.InputFile,
+            geometry.GeometryFile,
+            geometry.WsModelFile,
+            geometry.WsModel,
+            geometry.Model,
+            effectiveMaterials.PartsByLod,
+            diagnostics,
+            resolutionDiagnostics);
+    }
+
+    public ResolvedGeometryAsset ResolveGeometry(PackFile inputFile)
+    {
+        ArgumentNullException.ThrowIfNull(inputFile);
+
         var diagnostics = new List<string>();
+        var resolutionDiagnostics = new List<ResolutionDiagnostic>();
         PackFile geometryFile;
         WsModelFile? wsModel = null;
         PackFile? wsModelFile = null;
@@ -57,7 +81,9 @@ public sealed class ModelAssetResolver : IModelAssetResolver
                 }
                 catch (Exception exception)
                 {
-                    diagnostics.Add($"Unable to read sibling WSModel '{wsModelFile.Name}'; using RMV2 materials. {exception.Message}");
+                    var message = $"Unable to read sibling WSModel '{wsModelFile.Name}'; using RMV2 materials. {exception.Message}";
+                    diagnostics.Add(message);
+                    resolutionDiagnostics.Add(new ResolutionDiagnostic(ResolutionDiagnosticCode.WsModelUnreadable, message, ResolutionDiagnosticSeverity.Warning, wsModelFile.Name));
                     wsModelFile = null;
                 }
             }
@@ -72,19 +98,30 @@ public sealed class ModelAssetResolver : IModelAssetResolver
             }
             catch (Exception exception)
             {
-                throw new ModelAssetResolutionException($"Unable to read WSModel '{inputFile.Name}'.", exception);
+                throw new ModelAssetResolutionException(
+                    $"Unable to read WSModel '{inputFile.Name}'.",
+                    exception,
+                    new ResolutionDiagnostic(ResolutionDiagnosticCode.WsModelUnreadable, $"Unable to read WSModel '{inputFile.Name}'.", ResolutionDiagnosticSeverity.Error, inputFile.Name));
             }
 
             wsModel = parsedWsModel;
             if (string.IsNullOrWhiteSpace(parsedWsModel.GeometryPath))
-                throw new ModelAssetResolutionException($"WSModel '{inputFile.Name}' does not specify a geometry file.");
+            {
+                throw new ModelAssetResolutionException(
+                    $"WSModel '{inputFile.Name}' does not specify a geometry file.",
+                    new ResolutionDiagnostic(ResolutionDiagnosticCode.GeometryMissing, $"WSModel '{inputFile.Name}' does not specify a geometry file.", ResolutionDiagnosticSeverity.Error, inputFile.Name));
+            }
 
             geometryFile = FindFile(parsedWsModel.GeometryPath)
-                ?? throw new ModelAssetResolutionException($"WSModel '{inputFile.Name}' references missing geometry '{parsedWsModel.GeometryPath}'.");
+                ?? throw new ModelAssetResolutionException(
+                    $"WSModel '{inputFile.Name}' references missing geometry '{parsedWsModel.GeometryPath}'.",
+                    new ResolutionDiagnostic(ResolutionDiagnosticCode.GeometryMissing, $"WSModel '{inputFile.Name}' references missing geometry '{parsedWsModel.GeometryPath}'.", ResolutionDiagnosticSeverity.Error, parsedWsModel.GeometryPath));
         }
         else
         {
-            throw new ModelAssetResolutionException($"Unsupported model input '{inputFile.Name}'. Expected a .rigid_model_v2 or .wsmodel file.");
+            throw new ModelAssetResolutionException(
+                $"Unsupported model input '{inputFile.Name}'. Expected a .rigid_model_v2 or .wsmodel file.",
+                new ResolutionDiagnostic(ResolutionDiagnosticCode.UnsupportedModelInput, $"Unsupported model input '{inputFile.Name}'. Expected a .rigid_model_v2 or .wsmodel file.", ResolutionDiagnosticSeverity.Error, inputFile.Name));
         }
 
         RmvFile rmvFile;
@@ -94,19 +131,22 @@ public sealed class ModelAssetResolver : IModelAssetResolver
         }
         catch (Exception exception)
         {
-            throw new ModelAssetResolutionException($"Unable to read geometry '{geometryFile.Name}'.", exception);
+            throw new ModelAssetResolutionException(
+                $"Unable to read geometry '{geometryFile.Name}'.",
+                exception,
+                new ResolutionDiagnostic(ResolutionDiagnosticCode.GeometryUnreadable, $"Unable to read geometry '{geometryFile.Name}'.", ResolutionDiagnosticSeverity.Error, geometryFile.Name));
         }
 
-        var effectiveMaterials = ResolveMaterials(rmvFile, wsModel, wsModelFile?.Name);
-        diagnostics.AddRange(effectiveMaterials.Diagnostics);
-        return new ResolvedModelAsset(
+        ClassifyUnsupportedMeshes(rmvFile, geometryFile, diagnostics, resolutionDiagnostics);
+
+        return new ResolvedGeometryAsset(
             inputFile,
             geometryFile,
             wsModelFile,
             wsModel,
             rmvFile,
-            effectiveMaterials.PartsByLod,
-            diagnostics);
+            diagnostics,
+            resolutionDiagnostics);
     }
 
     public ResolvedModelMaterials ResolveMaterials(
@@ -117,6 +157,7 @@ public sealed class ModelAssetResolver : IModelAssetResolver
         ArgumentNullException.ThrowIfNull(rmvFile);
 
         var diagnostics = new List<string>();
+        var resolutionDiagnostics = new List<ResolutionDiagnostic>();
         var resolvedWsModel = wsModel;
         var resolvedWsModelPath = modelPath;
 
@@ -139,23 +180,26 @@ public sealed class ModelAssetResolver : IModelAssetResolver
                 }
                 catch (Exception exception)
                 {
-                    diagnostics.Add($"Unable to read sibling WSModel '{siblingFile.Name}'; using RMV2 materials. {exception.Message}");
+                    var message = $"Unable to read sibling WSModel '{siblingFile.Name}'; using RMV2 materials. {exception.Message}";
+                    diagnostics.Add(message);
+                    resolutionDiagnostics.Add(new ResolutionDiagnostic(ResolutionDiagnosticCode.WsModelUnreadable, message, ResolutionDiagnosticSeverity.Warning, siblingFile.Name));
                 }
             }
         }
 
-        var partsByLod = ResolveMaterials(rmvFile, resolvedWsModel, resolvedWsModelPath, diagnostics);
-        return new ResolvedModelMaterials(partsByLod, diagnostics);
+        var partsByLod = ResolveMaterials(rmvFile, resolvedWsModel, resolvedWsModelPath, diagnostics, resolutionDiagnostics);
+        return new ResolvedModelMaterials(partsByLod, diagnostics, resolutionDiagnostics);
     }
 
     private List<IReadOnlyList<ResolvedModelPart>> ResolveMaterials(
         RmvFile rmvFile,
         WsModelFile? wsModel,
         string? wsModelPath,
-        List<string> diagnostics)
+        List<string> diagnostics,
+        List<ResolutionDiagnostic> resolutionDiagnostics)
     {
         var output = new List<IReadOnlyList<ResolvedModelPart>>(rmvFile.ModelList.Length);
-        var useWsModel = wsModel != null && HasCompleteMaterialMapping(rmvFile, wsModel, wsModelPath, diagnostics);
+        var useWsModel = wsModel != null && HasCompleteMaterialMapping(rmvFile, wsModel, wsModelPath, diagnostics, resolutionDiagnostics);
 
         for (var lodIndex = 0; lodIndex < rmvFile.ModelList.Length; lodIndex++)
         {
@@ -173,7 +217,9 @@ public sealed class ModelAssetResolver : IModelAssetResolver
                     var materialFile = FindFile(mapping.MaterialPath);
                     if (materialFile == null)
                     {
-                        diagnostics.Add($"WSModel material '{mapping.MaterialPath}' for LOD {lodIndex}, part {partIndex} was not found; using RMV2 material.");
+                        var message = $"WSModel material '{mapping.MaterialPath}' for LOD {lodIndex}, part {partIndex} was not found; using RMV2 material.";
+                        diagnostics.Add(message);
+                        resolutionDiagnostics.Add(new ResolutionDiagnostic(ResolutionDiagnosticCode.MaterialMissing, message, ResolutionDiagnosticSeverity.Warning, mapping.MaterialPath, lodIndex, partIndex));
                     }
                     else
                     {
@@ -184,12 +230,16 @@ public sealed class ModelAssetResolver : IModelAssetResolver
                         }
                         catch (Exception exception)
                         {
-                            diagnostics.Add($"Unable to read WSModel material '{mapping.MaterialPath}' for LOD {lodIndex}, part {partIndex}; using RMV2 material. {exception.Message}");
+                            var message = $"Unable to read WSModel material '{mapping.MaterialPath}' for LOD {lodIndex}, part {partIndex}; using RMV2 material. {exception.Message}";
+                            diagnostics.Add(message);
+                            resolutionDiagnostics.Add(new ResolutionDiagnostic(ResolutionDiagnosticCode.MaterialUnreadable, message, ResolutionDiagnosticSeverity.Warning, mapping.MaterialPath, lodIndex, partIndex));
                         }
                     }
                 }
 
-                var effectiveMaterial = ResolvedModelMaterial.Create(rmvModel.Material, wsMaterial, wsMaterialPath, _packFileService);
+                var effectiveMaterial = _effectiveModelMaterialResolver != null
+                    ? ResolvedModelMaterial.Create(_effectiveModelMaterialResolver.Resolve(rmvModel.Material, wsMaterial, wsMaterialPath))
+                    : ResolvedModelMaterial.Create(rmvModel.Material, wsMaterial, wsMaterialPath, _packFileService);
                 parts.Add(new ResolvedModelPart(lodIndex, partIndex, rmvModel, effectiveMaterial));
             }
 
@@ -203,7 +253,8 @@ public sealed class ModelAssetResolver : IModelAssetResolver
         RmvFile rmvFile,
         WsModelFile wsModel,
         string? wsModelPath,
-        List<string> diagnostics)
+        List<string> diagnostics,
+        List<ResolutionDiagnostic> resolutionDiagnostics)
     {
         var expected = new HashSet<(int LodIndex, int PartIndex)>();
         for (var lodIndex = 0; lodIndex < rmvFile.ModelList.Length; lodIndex++)
@@ -224,7 +275,9 @@ public sealed class ModelAssetResolver : IModelAssetResolver
 
             if (actual.Add((entry.LodIndex, entry.PartIndex)) == false)
             {
-                diagnostics.Add($"WSModel '{wsModelPath ?? "<unknown>"}' contains duplicate material mappings; using RMV2 materials.");
+                var message = $"WSModel '{wsModelPath ?? "<unknown>"}' contains duplicate material mappings; using RMV2 materials.";
+                diagnostics.Add(message);
+                resolutionDiagnostics.Add(new ResolutionDiagnostic(ResolutionDiagnosticCode.WsModelMappingDuplicate, message, ResolutionDiagnosticSeverity.Warning, wsModelPath, entry.LodIndex, entry.PartIndex));
                 return false;
             }
         }
@@ -233,6 +286,7 @@ public sealed class ModelAssetResolver : IModelAssetResolver
             return true;
 
         diagnostics.Add($"WSModel '{wsModelPath ?? "<unknown>"}' does not contain one material mapping for every RMV2 LOD/part; using RMV2 materials.");
+        resolutionDiagnostics.Add(new ResolutionDiagnostic(ResolutionDiagnosticCode.WsModelMappingMissing, $"WSModel '{wsModelPath ?? "<unknown>"}' does not contain one material mapping for every RMV2 LOD/part; using RMV2 materials.", ResolutionDiagnosticSeverity.Warning, wsModelPath));
         return false;
     }
 
@@ -254,6 +308,33 @@ public sealed class ModelAssetResolver : IModelAssetResolver
     private static bool IsRmvFile(string path) => path.EndsWith(".rigid_model_v2", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsWsModelFile(string path) => path.EndsWith(".wsmodel", StringComparison.OrdinalIgnoreCase);
+
+    private static void ClassifyUnsupportedMeshes(
+        RmvFile rmvFile,
+        PackFile geometryFile,
+        List<string> diagnostics,
+        List<ResolutionDiagnostic> resolutionDiagnostics)
+    {
+        for (var lodIndex = 0; lodIndex < rmvFile.ModelList.Length; lodIndex++)
+        {
+            for (var partIndex = 0; partIndex < rmvFile.ModelList[lodIndex].Length; partIndex++)
+            {
+                var rmvModel = rmvFile.ModelList[lodIndex][partIndex];
+                if (rmvModel.Material is WeightedMaterial && rmvModel.Mesh.VertexList.Length > 0)
+                    continue;
+
+                var message = $"Skipping mesh {partIndex} in lod {lodIndex} of {geometryFile.Name} - {rmvModel.Material.MaterialId} ({rmvModel.Material.GetType().Name}) with {rmvModel.Mesh.VertexList.Length} decoded vertices can not be shown";
+                diagnostics.Add(message);
+                resolutionDiagnostics.Add(new ResolutionDiagnostic(
+                    ResolutionDiagnosticCode.UnsupportedRmv2Mesh,
+                    message,
+                    ResolutionDiagnosticSeverity.Warning,
+                    geometryFile.Name,
+                    lodIndex,
+                    partIndex));
+            }
+        }
+    }
 }
 
 public sealed class ModelAssetResolutionException : Exception
@@ -261,12 +342,31 @@ public sealed class ModelAssetResolutionException : Exception
     public ModelAssetResolutionException(string message)
         : base(message)
     {
+        ResolutionDiagnostics = ResolutionDiagnostics.Empty;
     }
 
     public ModelAssetResolutionException(string message, Exception innerException)
         : base(message, innerException)
     {
+        ResolutionDiagnostics = ResolutionDiagnostics.Empty;
     }
+
+    public ModelAssetResolutionException(string message, Exception innerException, ResolutionDiagnostic diagnostic)
+        : base(message, innerException)
+    {
+        Diagnostic = diagnostic;
+        ResolutionDiagnostics = new ResolutionDiagnostics([diagnostic]);
+    }
+
+    public ModelAssetResolutionException(string message, ResolutionDiagnostic diagnostic)
+        : base(message)
+    {
+        Diagnostic = diagnostic;
+        ResolutionDiagnostics = new ResolutionDiagnostics([diagnostic]);
+    }
+
+    public ResolutionDiagnostic? Diagnostic { get; }
+    public ResolutionDiagnostics ResolutionDiagnostics { get; }
 }
 
 public sealed class ResolvedModelMaterials
@@ -274,17 +374,31 @@ public sealed class ResolvedModelMaterials
     public ResolvedModelMaterials(
         IReadOnlyList<IReadOnlyList<ResolvedModelPart>> partsByLod,
         IReadOnlyList<string> diagnostics)
+        : this(partsByLod, diagnostics, [])
+    {
+    }
+
+    public ResolvedModelMaterials(
+        IReadOnlyList<IReadOnlyList<ResolvedModelPart>> partsByLod,
+        IReadOnlyList<string> diagnostics,
+        IEnumerable<ResolutionDiagnostic> resolutionDiagnostics)
     {
         PartsByLod = partsByLod;
         MaterialsByLod = partsByLod
             .Select(parts => (IReadOnlyList<ResolvedModelMaterial>)new ReadOnlyCollection<ResolvedModelMaterial>(parts.Select(x => x.Material).ToList()))
             .ToList();
         Diagnostics = diagnostics;
+        ResolutionDiagnostics = new ResolutionDiagnostics(resolutionDiagnostics);
+        ResolutionState = ResolutionDiagnostics.IsEmpty
+            ? ResolutionState.Resolved
+            : ResolutionState.PartiallyResolved;
     }
 
     public IReadOnlyList<IReadOnlyList<ResolvedModelPart>> PartsByLod { get; }
     public IReadOnlyList<IReadOnlyList<ResolvedModelMaterial>> MaterialsByLod { get; }
     public IReadOnlyList<string> Diagnostics { get; }
+    public ResolutionDiagnostics ResolutionDiagnostics { get; }
+    public ResolutionState ResolutionState { get; }
 }
 
 public sealed class ResolvedModelAsset
@@ -297,6 +411,19 @@ public sealed class ResolvedModelAsset
         RmvFile model,
         IReadOnlyList<IReadOnlyList<ResolvedModelPart>> partsByLod,
         IReadOnlyList<string> diagnostics)
+        : this(inputFile, geometryFile, wsModelFile, wsModel, model, partsByLod, diagnostics, [])
+    {
+    }
+
+    public ResolvedModelAsset(
+        PackFile inputFile,
+        PackFile geometryFile,
+        PackFile? wsModelFile,
+        WsModelFile? wsModel,
+        RmvFile model,
+        IReadOnlyList<IReadOnlyList<ResolvedModelPart>> partsByLod,
+        IReadOnlyList<string> diagnostics,
+        IEnumerable<ResolutionDiagnostic> resolutionDiagnostics)
     {
         InputFile = inputFile;
         GeometryFile = geometryFile;
@@ -308,6 +435,10 @@ public sealed class ResolvedModelAsset
             .Select(parts => (IReadOnlyList<ResolvedModelMaterial>)new ReadOnlyCollection<ResolvedModelMaterial>(parts.Select(x => x.Material).ToList()))
             .ToList();
         Diagnostics = diagnostics;
+        ResolutionDiagnostics = new ResolutionDiagnostics(resolutionDiagnostics);
+        ResolutionState = ResolutionDiagnostics.IsEmpty
+            ? ResolutionState.Resolved
+            : ResolutionState.PartiallyResolved;
     }
 
     public PackFile InputFile { get; }
@@ -318,6 +449,8 @@ public sealed class ResolvedModelAsset
     public IReadOnlyList<IReadOnlyList<ResolvedModelPart>> PartsByLod { get; }
     public IReadOnlyList<IReadOnlyList<ResolvedModelMaterial>> MaterialsByLod { get; }
     public IReadOnlyList<string> Diagnostics { get; }
+    public ResolutionDiagnostics ResolutionDiagnostics { get; }
+    public ResolutionState ResolutionState { get; }
 
     public bool UsesWsModel => WsModel != null;
 
@@ -348,7 +481,8 @@ public sealed class ResolvedModelMaterial
         string? wsModelMaterialPath,
         IReadOnlyDictionary<TextureType, string> textures,
         bool hasExplicitAlpha,
-        bool alpha)
+        bool alpha,
+        EffectiveModelMaterial? effectiveMaterial)
     {
         SourceMaterial = sourceMaterial;
         WsModelMaterial = wsModelMaterial;
@@ -356,18 +490,20 @@ public sealed class ResolvedModelMaterial
         Textures = textures;
         HasExplicitAlpha = hasExplicitAlpha;
         Alpha = alpha;
+        EffectiveMaterial = effectiveMaterial;
     }
 
     public IRmvMaterial SourceMaterial { get; }
     public WsModelMaterialFile? WsModelMaterial { get; }
     public string? WsModelMaterialPath { get; }
     public IReadOnlyDictionary<TextureType, string> Textures { get; }
-    public IReadOnlyDictionary<TextureType, string> EffectiveTextures => Textures;
+    public IReadOnlyDictionary<TextureType, string> EffectiveTextures => EffectiveMaterial?.ResolvedTexturePaths ?? Textures;
     public IReadOnlyList<WsModelMaterialParam> Parameters => WsModelMaterial?.Parameters ?? (IReadOnlyList<WsModelMaterialParam>)Array.Empty<WsModelMaterialParam>();
     public string ShaderPath => WsModelMaterial?.ShaderPath ?? string.Empty;
     public bool HasExplicitAlpha { get; }
     public bool Alpha { get; }
     public bool UsesWsModelMaterial => WsModelMaterial != null;
+    public EffectiveModelMaterial? EffectiveMaterial { get; }
 
     public string? GetTexture(TextureType textureType)
         => Textures.TryGetValue(textureType, out var texturePath) ? texturePath : null;
@@ -380,46 +516,7 @@ public sealed class ResolvedModelMaterial
     {
         ArgumentNullException.ThrowIfNull(sourceMaterial);
 
-        var textures = new Dictionary<TextureType, string>();
-        foreach (var texture in sourceMaterial.GetAllTextures())
-        {
-            if (string.IsNullOrWhiteSpace(texture.Path) == false)
-                textures[texture.TexureType] = texture.Path;
-        }
-
-        if (wsModelMaterial != null)
-        {
-            foreach (var texture in wsModelMaterial.Textures)
-                // Preserve an explicit empty WSModel slot. The renderer treats
-                // a present slot as an override, even when it disables a
-                // texture; the exporter will omit the empty path later.
-                textures[texture.Key] = texture.Value ?? string.Empty;
-        }
-
-        if (packFileService != null)
-        {
-            // The WH2 textures a WH3 one stands in for go to the same glTF channels, so they are left out
-            if (FillInWh3Texture(TextureType.BaseColour))
-                textures.Remove(TextureType.Diffuse);
-            if (FillInWh3Texture(TextureType.MaterialMap))
-            {
-                textures.Remove(TextureType.Specular);
-                textures.Remove(TextureType.Gloss);
-            }
-        }
-
-        bool FillInWh3Texture(TextureType type)
-        {
-            if (textures.ContainsKey(type))
-                return false;
-
-            var path = MissingTextureResolver.FindWh3Texture(packFileService, sourceMaterial, type);
-            if (path == null)
-                return false;
-
-            textures[type] = path;
-            return true;
-        }
+        var textures = new ModelTexturePathResolver(packFileService).Resolve(sourceMaterial, wsModelMaterial);
 
         var hasRmvAlpha = false;
         var rmvAlpha = false;
@@ -434,8 +531,23 @@ public sealed class ResolvedModelMaterial
             sourceMaterial,
             wsModelMaterial,
             wsModelMaterialPath,
-            new ReadOnlyDictionary<TextureType, string>(textures),
+            textures,
             wsModelMaterial != null || hasRmvAlpha,
-            wsModelMaterial?.Alpha ?? rmvAlpha);
+            wsModelMaterial?.Alpha ?? rmvAlpha,
+            null);
+    }
+
+    public static ResolvedModelMaterial Create(EffectiveModelMaterial effectiveMaterial)
+    {
+        ArgumentNullException.ThrowIfNull(effectiveMaterial);
+
+        return new ResolvedModelMaterial(
+            effectiveMaterial.SourceMaterial,
+            effectiveMaterial.WsModelMaterial,
+            effectiveMaterial.WsModelMaterialPath,
+            effectiveMaterial.ResolvedTexturePaths,
+            effectiveMaterial.HasExplicitAlpha,
+            effectiveMaterial.Alpha,
+            effectiveMaterial);
     }
 }

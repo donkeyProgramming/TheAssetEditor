@@ -95,6 +95,17 @@ namespace Editors.KitbasherEditor.Services
             }
 
             var resolvedAsset = _modelAssetResolver.Resolve(file);
+            if (resolvedAsset.ResolutionDiagnostics.IsEmpty)
+            {
+                foreach (var diagnostic in resolvedAsset.Diagnostics)
+                    _logger.Here().Warning(diagnostic);
+            }
+            else
+            {
+                foreach (var diagnostic in resolvedAsset.ResolutionDiagnostics)
+                    _logger.Here().Warning("{Code}: {Message}", diagnostic.Code, diagnostic.Message);
+            }
+
             var rmv = resolvedAsset.Model;
             var geometryFullPath = _packFileService.GetFullPath(resolvedAsset.GeometryFile);
             var lodNodes = _rmv2ModelNodeLoader.CreateModelNodesFromAsset(resolvedAsset, geometryFullPath, false);

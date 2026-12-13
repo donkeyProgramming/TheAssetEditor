@@ -36,6 +36,7 @@ namespace GameWorld.Core.Rendering
         private Texture2D _pbrLut;
 
         public ContentManager Content => _content;
+        public IPackFileService PackFileService => _pfs;
 
         public ResourceLibrary(IPackFileService pf)
         {
@@ -129,6 +130,17 @@ namespace GameWorld.Core.Rendering
             if (_cachedShaders.TryGetValue(type, out var value))
                 return value;
             throw new Exception($"Shader not found: ShaderTypes::{type}");
+        }
+
+        public Texture2D? LoadTexture(TextureResourceKey key, bool fromFile, IGraphicsResourceCreator graphicsResourceCreator)
+        {
+            if (fromFile)
+                return ImageLoader.LoadTextureAsTexture2d(key.NormalizedPath, _pfs, _graphicsDevice, out _, true, graphicsResourceCreator);
+
+            var texture = _pfs.FindFile(key.NormalizedPath, key.Container);
+            if (texture == null)
+                return null;
+            return ImageLoader.LoadTextureAsTexture2d(texture, _graphicsDevice, out _, graphicsResourceCreator);
         }
     }
 }

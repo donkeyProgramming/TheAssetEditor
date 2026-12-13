@@ -101,8 +101,16 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
             }
 
             var resolvedAsset = _modelAssetResolver.Resolve(settings.InputModelFile);
-            foreach (var diagnostic in resolvedAsset.Diagnostics)
-                _logger.Here().Warning(diagnostic);
+            if (resolvedAsset.ResolutionDiagnostics.IsEmpty)
+            {
+                foreach (var diagnostic in resolvedAsset.Diagnostics)
+                    _logger.Here().Warning(diagnostic);
+            }
+            else
+            {
+                foreach (var diagnostic in resolvedAsset.ResolutionDiagnostics)
+                    _logger.Here().Warning("{Code}: {Message}", diagnostic.Code, diagnostic.Message);
+            }
 
             var outputScene = ModelRoot.CreateModel();
             var modelPart = new ExportModelPart(resolvedAsset, string.Empty, "model", true, true);
@@ -146,8 +154,16 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
                 throw new InvalidOperationException("VariantMeshDefinition export requires the variant mesh composition resolver.");
 
             var composition = _variantMeshResolver.Resolve(settings.InputModelFile);
-            foreach (var diagnostic in composition.Diagnostics)
-                _logger.Here().Warning(diagnostic);
+            if (composition.ResolutionDiagnostics.IsEmpty)
+            {
+                foreach (var diagnostic in composition.Diagnostics)
+                    _logger.Here().Warning(diagnostic);
+            }
+            else
+            {
+                foreach (var diagnostic in composition.ResolutionDiagnostics)
+                    _logger.Here().Warning("{Code}: {Message}", diagnostic.Code, diagnostic.Message);
+            }
 
             if (!composition.HasRenderableContent || composition.Root == null)
             {

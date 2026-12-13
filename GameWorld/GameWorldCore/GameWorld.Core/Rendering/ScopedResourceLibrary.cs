@@ -13,8 +13,12 @@ namespace GameWorld.Core.Rendering
         Texture2D? ForceLoadImage(PackFile image, out ImageInformation imageInformation);
         Effect GetStaticEffect(ShaderTypes type);
         Texture2D? LoadTexture(string fileName, bool forceRefreshTexture = false, bool fromFile = false);
+        Texture2D? GetTexture(TextureResourceKey key);
+        Texture2D? LoadTexture(TextureResourceKey key, bool forceRefreshTexture = false, bool fromFile = false);
+        Texture2D? RefreshTexture(TextureResourceKey key, bool fromFile = false);
         /// <summary>One array texture with a slice per file, at most 1024 wide. Null when none of the files can be loaded.</summary>
         Texture2D? LoadTextureArray(IReadOnlyList<string> fileNames);
+        Texture2D? LoadTextureArray(IReadOnlyList<TextureResourceKey> keys);
     }
 
     public class ScopedResourceLibrary : IScopedResourceLibrary, IDisposable
@@ -25,8 +29,7 @@ namespace GameWorld.Core.Rendering
         private readonly IGraphicsResourceCreator _graphicsResourceCreator;
 
         // By path; an array texture by all of its paths
-        private readonly Dictionary<string, Texture2D?> _cachedTextures = [];
-        private const char ArraySeparator = ';';
+        private readonly Dictionary<string, Texture2D> _cachedTextures = [];
         private bool _isDisposed = false;
 
         public ScopedResourceLibrary(ResourceLibrary resourceLibrary, IEventHub eventHub, IStandardDialogs standardDialogs, IGraphicsResourceCreator graphicsResourceCreator)
@@ -42,43 +45,75 @@ namespace GameWorld.Core.Rendering
 
         public Texture2D? LoadTexture(string fileName, bool forceRefreshTexture = false, bool fromFile = false)
         {
-            var isFound = _cachedTextures.ContainsKey(fileName);
-            if (forceRefreshTexture || isFound == false)
-            {
-                Texture2D? textureLoadResult = null;
-                try
-                {
-                    textureLoadResult = _resourceLibrary.LoadTexture(fileName, forceRefreshTexture, fromFile, _graphicsResourceCreator);
-                }
-                catch (Exception ex)
-                { 
-                    _standardDialogs.ShowExceptionWindow(ex, $"Failed to load texture {fileName}. ForceRefreshTexture={forceRefreshTexture} FromFile={fromFile}");
-                }
+            var key = TextureResourceKey.Create(fileName, _resourceLibrary.PackFileService);
+            return LoadTexture(key, forceRefreshTexture, fromFile);
+        }
 
-                _cachedTextures[fileName] = textureLoadResult;
+        public Texture2D? GetTexture(TextureResourceKey key)
+        {
+            ArgumentNullException.ThrowIfNull(key);
+            return _cachedTextures.TryGetValue(key.CacheKey, out var texture) ? texture : null;
+        }
+
+        public Texture2D? LoadTexture(TextureResourceKey key, bool forceRefreshTexture = false, bool fromFile = false)
+        {
+            ArgumentNullException.ThrowIfNull(key);
+            if (!forceRefreshTexture && _cachedTextures.TryGetValue(key.CacheKey, out var cached))
+                return cached;
+
+            return RefreshTexture(key, fromFile);
+        }
+
+        public Texture2D? RefreshTexture(TextureResourceKey key, bool fromFile = false)
+        {
+            ArgumentNullException.ThrowIfNull(key);
+            if (_cachedTextures.TryGetValue(key.CacheKey, out var oldTexture))
+            {
+                _graphicsResourceCreator.DisposeTracked(oldTexture);
+                _cachedTextures.Remove(key.CacheKey);
             }
 
-            var value = _cachedTextures[fileName];
-            return value;
+            Texture2D? textureLoadResult = null;
+            try
+            {
+                textureLoadResult = _resourceLibrary.LoadTexture(key, fromFile, _graphicsResourceCreator);
+            }
+            catch (Exception ex)
+            {
+                _standardDialogs.ShowExceptionWindow(ex, $"Failed to load texture {key.NormalizedPath}. FromFile={fromFile}");
+            }
+
+            // Missing and decode/load failures are not cached as successes.
+            if (textureLoadResult != null)
+                _cachedTextures[key.CacheKey] = textureLoadResult;
+            return textureLoadResult;
         }
 
         public Texture2D? LoadTextureArray(IReadOnlyList<string> fileNames)
         {
-            var key = string.Join(ArraySeparator, fileNames);
+            var keys = fileNames.Select(x => TextureResourceKey.Create(x, _resourceLibrary.PackFileService)).ToList();
+            return LoadTextureArray(keys);
+        }
+
+        public Texture2D? LoadTextureArray(IReadOnlyList<TextureResourceKey> keys)
+        {
+            var key = CreateArrayCacheKey(keys);
             if (_cachedTextures.TryGetValue(key, out var cached))
                 return cached;
 
             Texture2D? texture = null;
             try
             {
-                texture = _resourceLibrary.LoadTextureArray(fileNames, _graphicsResourceCreator);
+                var paths = keys.Select(x => x.NormalizedPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                texture = _resourceLibrary.LoadTextureArray(paths, _graphicsResourceCreator);
             }
             catch (Exception ex)
             {
                 _standardDialogs.ShowExceptionWindow(ex, $"Failed to load textures {key}");
             }
 
-            _cachedTextures[key] = texture;
+            if (texture != null)
+                _cachedTextures[key] = texture;
             return texture;
         }
 
@@ -127,28 +162,57 @@ namespace GameWorld.Core.Rendering
 
         void Evict(IPackFileContainer container, List<PackFile> files)
         {
-            var changed = files.ToHashSet();
-            Evict(path => container.FindFile(path) is { } file && changed.Contains(file));
+            var changed = files
+                .Select(file => PathNormalization.NormalizeFileName(container.GetFullPath(file) ?? file.Name))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var containerIdentity = $"{container.ContainerType}:{container.Name}:{container.SystemFilePath ?? string.Empty}";
+            Evict(cacheKey => changed.Any(path =>
+                cacheKey == $"{containerIdentity}|{path}" ||
+                cacheKey.Contains($"|{containerIdentity}|{path}|", StringComparison.OrdinalIgnoreCase) ||
+                cacheKey.EndsWith($"|{containerIdentity}|{path}", StringComparison.OrdinalIgnoreCase)));
         }
 
         void Evict(Func<string, bool> isChanged)
         {
-            foreach (var (key, texture) in _cachedTextures.Where(x => x.Key.Split(ArraySeparator).Any(isChanged)).ToList())
+            foreach (var (key, texture) in _cachedTextures.Where(x => isChanged(x.Key)).ToList())
             {
                 _graphicsResourceCreator.DisposeTracked(texture);
                 _cachedTextures.Remove(key);
             }
         }
 
-        static bool IsFile(string path, string changedPath) => PathNormalization.NormalizeFileName(path) == PathNormalization.NormalizeFileName(changedPath);
+        static bool IsFile(string path, string changedPath) => CacheKeyContainsPath(path, changedPath);
 
-        static bool IsInFolder(string path, string folder) => PathNormalization.NormalizeFileName(path).StartsWith(PathNormalization.NormalizeFileName(folder).TrimEnd('\\') + '\\');
+        static bool IsInFolder(string path, string folder)
+        {
+            var normalizedFolder = PathNormalization.NormalizeDirectoryPath(folder);
+            var cacheNormalized = PathNormalization.NormalizeFileName(path);
+            return cacheNormalized.Contains("\\" + normalizedFolder + "\\", StringComparison.OrdinalIgnoreCase) ||
+                   cacheNormalized.Contains("|" + normalizedFolder + "\\", StringComparison.OrdinalIgnoreCase) ||
+                   cacheNormalized.EndsWith("\\" + normalizedFolder, StringComparison.OrdinalIgnoreCase) ||
+                   cacheNormalized.EndsWith("|" + normalizedFolder, StringComparison.OrdinalIgnoreCase);
+        }
+
+        static bool CacheKeyContainsPath(string cacheKey, string changedPath)
+        {
+            var normalizedChanged = PathNormalization.NormalizeFileName(changedPath);
+            var normalizedKey = PathNormalization.NormalizeFileName(cacheKey);
+            return normalizedKey == normalizedChanged ||
+                   normalizedKey.EndsWith("|" + normalizedChanged, StringComparison.OrdinalIgnoreCase) ||
+                   normalizedKey.Contains("|" + normalizedChanged + "|", StringComparison.OrdinalIgnoreCase);
+        }
 
         void ClearTextureCache()
         {
             foreach (var item in _cachedTextures)
                 _graphicsResourceCreator.DisposeTracked(item.Value);
             _cachedTextures.Clear();
+        }
+
+        static string CreateArrayCacheKey(IReadOnlyList<TextureResourceKey> keys)
+        {
+            var unique = keys.Select(x => x.CacheKey).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            return "array|" + string.Concat(unique.Select(x => $"{x.Length}:{x}|"));
         }
     }
 }

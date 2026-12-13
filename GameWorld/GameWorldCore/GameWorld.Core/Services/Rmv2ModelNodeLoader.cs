@@ -35,14 +35,14 @@ namespace GameWorld.Core.Services
         public List<Rmv2LodNode> CreateModelNodesFromFile(RmvFile model, string modelFullPath, bool onlyLoadRootNode, WsModelFile? wsModel = null)
         {
             var resolvedMaterials = _modelAssetResolver.ResolveMaterials(model, wsModel, modelFullPath);
-            LogResolutionDiagnostics(resolvedMaterials.Diagnostics);
+            LogResolutionDiagnostics(resolvedMaterials.ResolutionDiagnostics, resolvedMaterials.Diagnostics);
             return CreateModelNodes(model, modelFullPath, onlyLoadRootNode, resolvedMaterials.PartsByLod);
         }
 
         public List<Rmv2LodNode> CreateModelNodesFromAsset(ResolvedModelAsset asset, string modelFullPath, bool onlyLoadRootNode)
         {
             ArgumentNullException.ThrowIfNull(asset);
-            LogResolutionDiagnostics(asset.Diagnostics);
+            LogResolutionDiagnostics(asset.ResolutionDiagnostics, asset.Diagnostics);
             return CreateModelNodes(asset.Model, modelFullPath, onlyLoadRootNode, asset.PartsByLod);
         }
 
@@ -76,7 +76,9 @@ namespace GameWorld.Core.Services
                         : null;
                     var shader = resolvedPart == null
                         ? _capabilityMaterialFactory.Create(rmvModel.Material)
-                        : _capabilityMaterialFactory.Create(resolvedPart.Material.SourceMaterial, resolvedPart.Material.WsModelMaterial);
+                        : resolvedPart.Material.EffectiveMaterial != null
+                            ? _capabilityMaterialFactory.Create(resolvedPart.Material.EffectiveMaterial)
+                            : _capabilityMaterialFactory.Create(resolvedPart.Material.SourceMaterial, resolvedPart.Material.WsModelMaterial);
 
                     var wsMaterialPath = resolvedPart?.Material.WsModelMaterialPath;
                     if (resolvedPart?.Material.WsModelMaterial != null && string.IsNullOrWhiteSpace(wsMaterialPath) == false)
@@ -101,10 +103,17 @@ namespace GameWorld.Core.Services
             return output;
         }
 
-        private void LogResolutionDiagnostics(IReadOnlyList<string> diagnostics)
+        private void LogResolutionDiagnostics(ResolutionDiagnostics resolutionDiagnostics, IReadOnlyList<string> compatibilityDiagnostics)
         {
-            foreach (var diagnostic in diagnostics)
-                _logger.Here().Warning(diagnostic);
+            if (resolutionDiagnostics.IsEmpty)
+            {
+                foreach (var diagnostic in compatibilityDiagnostics)
+                    _logger.Here().Warning(diagnostic);
+                return;
+            }
+
+            foreach (var diagnostic in resolutionDiagnostics)
+                _logger.Here().Warning("{Code}: {Message}", diagnostic.Code, diagnostic.Message);
         }
     }
 }

@@ -99,6 +99,59 @@ namespace GameWorld.Core.Test.Services
         }
 
         [Test]
+        public void ResourceKeys_NormalizeCaseAndSlashes()
+        {
+            var a = TextureResourceKey.Create(@"One/A.DDS", _pfs);
+            var b = TextureResourceKey.Create("one/a.dds", _pfs);
+
+            Assert.That(a, Is.EqualTo(b));
+        }
+
+        [Test]
+        public void ResourceKeys_SamePathInTwoContainers_DoNotCollide()
+        {
+            var second = _pfs.CreateNewPackFileContainer("second", PackFileCAType.MOD, true);
+            var firstKey = TextureResourceKey.Create("one/a.dds", _pack);
+            var secondKey = TextureResourceKey.Create("one/a.dds", second);
+
+            Assert.That(firstKey, Is.Not.EqualTo(secondKey));
+        }
+
+        [Test]
+        public void Refresh_ReplacesTheCachedTexture()
+        {
+            var key = TextureResourceKey.Create("one/a.dds", _pack);
+            var refreshed = _library.RefreshTexture(key);
+
+            Assert.That(refreshed, Is.Not.SameAs(_a));
+            Assert.That(_library.GetTexture(key), Is.SameAs(refreshed));
+            Assert.That(_a.IsDisposed, Is.True);
+        }
+
+        [Test]
+        public void MissingTexture_IsNotCachedAsSuccess()
+        {
+            var key = TextureResourceKey.Create("missing/a.dds", _pack);
+
+            Assert.That(_library.LoadTexture(key), Is.Null);
+            Assert.That(_library.GetTexture(key), Is.Null);
+        }
+
+        [Test]
+        public void TextureArrayKeys_AreCollisionSafe()
+        {
+            var a = TextureResourceKey.Create("one/a.dds", _pack);
+            var b = TextureResourceKey.Create("two/b.dds", _pack);
+            var c = TextureResourceKey.Create("one/a.dds;two", _pack);
+            var d = TextureResourceKey.Create("b.dds", _pack);
+
+            var first = TextureResourceKey.CreateArrayCacheKey([a, b]);
+            var second = TextureResourceKey.CreateArrayCacheKey([c, d]);
+
+            Assert.That(first, Is.Not.EqualTo(second));
+        }
+
+        [Test]
         public void ClosingThePack_DropsEverything()
         {
             _pfs.UnloadPackContainer(_pack);

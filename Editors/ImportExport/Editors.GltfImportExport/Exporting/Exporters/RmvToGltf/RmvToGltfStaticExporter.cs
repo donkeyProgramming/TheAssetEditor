@@ -42,8 +42,16 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
             LogSettings(settings);
 
             var resolvedAsset = _modelAssetResolver.Resolve(settings.InputModelFile);
-            foreach (var diagnostic in resolvedAsset.Diagnostics)
-                _logger.Here().Warning(diagnostic);
+            if (resolvedAsset.ResolutionDiagnostics.IsEmpty)
+            {
+                foreach (var diagnostic in resolvedAsset.Diagnostics)
+                    _logger.Here().Warning(diagnostic);
+            }
+            else
+            {
+                foreach (var diagnostic in resolvedAsset.ResolutionDiagnostics)
+                    _logger.Here().Warning("{Code}: {Message}", diagnostic.Code, diagnostic.Message);
+            }
 
             var outputScene = ModelRoot.CreateModel();
 
