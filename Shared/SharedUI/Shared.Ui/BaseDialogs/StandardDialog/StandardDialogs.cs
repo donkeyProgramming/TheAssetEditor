@@ -124,15 +124,15 @@ namespace Shared.Ui.BaseDialogs.StandardDialog
         {
             var extendedException = _exceptionService.Create(e);
             var errorWindow = new CustomExceptionWindow(extendedException, this, _eventHub, _scopeToken, _scopeRepository);
-            if (Application.Current.MainWindow != null)
-            {
-                if (errorWindow != Application.Current.MainWindow)
-                {
-                    errorWindow.Owner = Application.Current.MainWindow;
-                }
-            }
+            errorWindow.Owner = ErrorWindowOwner(errorWindow, Application.Current.MainWindow);
             errorWindow.ShowDialog();
         }
+
+        // Null until the main window shows: WPF throws when a window that never did is made an owner, so an error while
+        // the main window is set up would close AE without a word. The first window made is the main window, if there is
+        // no other, so that can be the error window itself.
+        public static Window? ErrorWindowOwner(Window errorWindow, Window? mainWindow) =>
+            mainWindow != null && mainWindow != errorWindow && mainWindow.IsVisible ? mainWindow : null;
 
         public void ShowErrorViewDialog(string title, ErrorList errorItems, bool modal = true)
         {
