@@ -437,6 +437,8 @@ namespace Shared.Core.PackFiles.Serialization
                     var decompressedData = FileCompression.Decompress(compressedData, uncompressedData.Length, fileMetaData.CompressionInfo.IntendedCompressionFormat, hasUncompressedSizePrefix);
                     if (decompressedData.Length != uncompressedData.Length)
                         throw new InvalidDataException($"Decompressed bytes {decompressedData.Length:N0} does not match the expected uncompressed bytes {uncompressedData.Length:N0}.");
+                    if (!decompressedData.AsSpan().SequenceEqual(uncompressedData))
+                        throw new InvalidDataException($"'{fileMetaData.FullFileName}' does not decompress to the same content, so the pack was not saved.");
                 }
 
                 // Write the data
