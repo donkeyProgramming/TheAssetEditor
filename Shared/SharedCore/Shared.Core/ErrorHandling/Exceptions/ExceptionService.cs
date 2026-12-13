@@ -26,7 +26,17 @@
             };
 
             foreach (var provider in _informationProviders)
-                provider.HydrateExcetion(extendedException);
+            {
+                // A plugin can add a provider. This runs while an error is being reported, so a second one can't get out.
+                try
+                {
+                    provider.HydrateExcetion(extendedException);
+                }
+                catch (Exception providerException)
+                {
+                    Logging.CreateStatic(typeof(ExceptionService)).Here().Error(providerException, $"{provider.GetType().FullName} couldn't add its part of the error report");
+                }
+            }
 
             return extendedException;
         }
