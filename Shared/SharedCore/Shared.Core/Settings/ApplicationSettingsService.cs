@@ -14,6 +14,8 @@ namespace Shared.Core.Settings
     {
         public record GamePathPair(Game Game, string Path);
 
+        internal static readonly Vector3 DefaultVertexSelectionColour = new(1.0f, 0.47f, 0.0f);
+
         public ObservableCollection<RecentPackFileInfo> RecentPackFiles { get; set; } = [];
         public ThemeType Theme { get; set; } = ThemeType.DarkTheme;
         public BackgroundColour RenderEngineBackgroundColour { get; set; } = BackgroundColour.DarkGrey;
@@ -27,7 +29,8 @@ namespace Shared.Core.Settings
         public bool IsDeveloperRun { get; set; } = false;
         public bool OnlyLoadLod0ForReferenceMeshes { get; set; } = true;
         public int VisualEditorsGridSize { get; set; } = 10;
-        public Vector3 VertexSelectionColour { get; set; } = new Vector3(1.0f, 0.47f, 0.0f);
+        [JsonConverter(typeof(VertexSelectionColourJsonConverter))]
+        public Vector3 VertexSelectionColour { get; set; } = DefaultVertexSelectionColour;
         public string SelectedLangauge { get; set; } = "en";
 
         // Opening a .pack for editing in place instead of through a project folder. Off by default.
