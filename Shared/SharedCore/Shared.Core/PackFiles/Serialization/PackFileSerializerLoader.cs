@@ -29,6 +29,8 @@ namespace Shared.Core.PackFiles.Serialization
     {
         static readonly ILogger s_logger = Logging.CreateStatic(typeof(PackFileSerializerLoader));
 
+        internal const uint TroySubheaderMarker = 0x12345678;
+
         internal static PackFileContainer Load(string packFileSystemPath,
             long packFileSize,
             BinaryReader reader,
@@ -41,6 +43,8 @@ namespace Shared.Core.PackFiles.Serialization
                 var fileNameBuffer = new byte[1024];
                 var name = Path.GetFileNameWithoutExtension(packFileSystemPath);
                 var header = ReadHeader(reader, game);
+                if (header.Version == PackFileVersion.PFH6 && game != Game.Troy)
+                    EnsureNotTroyPack(reader, packFileSystemPath, game);
                 var output = PackFileContainer.CreatePackFile(name, game, packFileSystemPath, header);
                 output.OriginalLoadByteSize = packFileSize;
 
@@ -149,6 +153,27 @@ namespace Shared.Core.PackFiles.Serialization
             {
                 s_logger.Here().Error($"Failed to load packfile {packFileSystemPath} - {e.Message}");
                 throw;
+            }
+        }
+
+        // Without its subheader skipped, a Troy mod pack reads as one nameless file of several hundred MB
+        private static void EnsureNotTroyPack(BinaryReader reader, string packFileSystemPath, Game game)
+        {
+            const int subheaderOffset = 28;
+            var stream = reader.BaseStream;
+            if (stream.Length < subheaderOffset + sizeof(uint))
+                return;
+
+            var position = stream.Position;
+            stream.Position = subheaderOffset;
+            var isTroyPack = reader.ReadUInt32() == TroySubheaderMarker;
+            stream.Position = position;
+
+            if (isTroyPack)
+            {
+                var troy = GameInformationDatabase.GetGameById(Game.Troy).DisplayName;
+                var activeGame = GameInformationDatabase.GetGameById(game).DisplayName;
+                throw new GameMismatchException($"'{Path.GetFileName(packFileSystemPath)}' is a pack for {troy}, but the active game is {activeGame}. Select {troy} in the settings and restart the application to open it.");
             }
         }
 

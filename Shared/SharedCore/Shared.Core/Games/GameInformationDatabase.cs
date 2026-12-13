@@ -268,7 +268,7 @@ namespace Shared.Core.Games
             if (recordedGame == Game.Unknown || !Games.TryGetValue(recordedGame, out var recordedGameInformation))
                 throw new InvalidOperationException($"The pack or project has no supported game recorded ({recordedGame}).");
             if (recordedGame != intendedGame.Game)
-                throw new InvalidOperationException($"This pack or project is configured for {recordedGameInformation.DisplayName}, but the active game is {intendedGame.DisplayName}. Select the matching game and restart the application.");
+                throw new GameMismatchException($"This pack or project is configured for {recordedGameInformation.DisplayName}, but the active game is {intendedGame.DisplayName}. Select the matching game and restart the application.");
         }
 
         public static string GetEnumAsString(Game game)

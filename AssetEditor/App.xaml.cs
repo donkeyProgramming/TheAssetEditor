@@ -281,7 +281,9 @@ namespace AssetEditor
             Logging.Create<App>().Here().Fatal(args.Exception.ToString());
 
             var exceptionService = _serviceProvider?.GetService<IStandardDialogs>();
-            if (exceptionService != null)
+            if (exceptionService != null && args.Exception is GameMismatchException)
+                exceptionService.ShowDialogBox(args.Exception.Message, _serviceProvider!.GetRequiredService<LocalizationManager>().Get("Dialog.ErrorTitle"));
+            else if (exceptionService != null)
                exceptionService.ShowExceptionWindow(args.Exception);   
             else
                 MessageBox.Show(args.Exception.ToString(), "Error");

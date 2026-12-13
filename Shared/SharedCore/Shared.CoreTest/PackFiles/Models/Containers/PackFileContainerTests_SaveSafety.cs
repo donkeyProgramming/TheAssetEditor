@@ -73,7 +73,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             service.SetEditablePack(project);
             project.PackFileSettings.Game = Game.Warhammer2;
 
-            Assert.Throws<InvalidOperationException>(() => service.SaveFile(project.FindFile("file.txt")!, Encoding.ASCII.GetBytes("AFTER")));
+            Assert.Throws<GameMismatchException>(() => service.SaveFile(project.FindFile("file.txt")!, Encoding.ASCII.GetBytes("AFTER")));
             Assert.That(File.ReadAllText(path), Is.EqualTo("BEFORE"));
         }
 
@@ -203,7 +203,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var original = File.ReadAllBytes(_packPath);
             var outputPath = Path.Combine(_dir, "mismatched.pack");
 
-            Assert.Throws<InvalidOperationException>(() => pack.SaveToDisk(outputPath, false,
+            Assert.Throws<GameMismatchException>(() => pack.SaveToDisk(outputPath, false,
                 GameInformationDatabase.GetGameById(Game.Warhammer2)));
 
             Assert.That(File.Exists(outputPath), Is.False);

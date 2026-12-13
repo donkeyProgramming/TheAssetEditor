@@ -191,7 +191,7 @@ namespace Shared.Core.PackFiles.Serialization
         static void WriteSubheader(BinaryWriter writer)
         {
             // Marker
-            writer.Write(0x12345678u);
+            writer.Write(PackFileSerializerLoader.TroySubheaderMarker);
 
             // Subheader version
             writer.Write(1u);
