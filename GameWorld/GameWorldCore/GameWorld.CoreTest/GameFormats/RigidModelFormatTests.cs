@@ -70,6 +70,35 @@ public class RigidModelFormatTests
         }
     }
 
+    // The V9 static LODs (4 and 5) have garbage in the position W (0x0001-0x0014, ~1e-7 as a half). Treating
+    // it as a scale collapsed those LODs to the origin; they must keep the size and place of the full detail LOD.
+    [Test]
+    public void IonV9Model_LowLodsKeepTheirPositions()
+    {
+        var path = Path.Combine(s_dataFolder, "Ion_Pack", "ION_head.rigid_model_v2");
+
+        var file = ModelFactory.Create().Load(File.ReadAllBytes(path));
+
+        static (Vector3 Min, Vector3 Max) Bounds(RmvFile file, int lod)
+        {
+            var positions = file.ModelList[lod].SelectMany(x => x.Mesh.VertexList).Select(x => x.GetPosistionAsVec3()).ToList();
+            return (positions.Aggregate(Vector3.Min), positions.Aggregate(Vector3.Max));
+        }
+
+        var full = Bounds(file, 0);
+        var fullSize = full.Max - full.Min;
+        var fullCentre = (full.Max + full.Min) / 2;
+        TestContext.Out.WriteLine($"lod 0: {full.Min} - {full.Max}");
+        Assert.That(fullSize.Length(), Is.GreaterThan(0.1f));
+        foreach (var lod in new[] { 4, 5 })
+        {
+            var bounds = Bounds(file, lod);
+            TestContext.Out.WriteLine($"lod {lod}: {bounds.Min} - {bounds.Max}");
+            Assert.That((bounds.Max - bounds.Min).Length(), Is.EqualTo(fullSize.Length()).Within(fullSize.Length() * 0.5f), $"lod {lod} size");
+            Assert.That(((bounds.Max + bounds.Min) / 2 - fullCentre).Length(), Is.LessThan(fullSize.Length() * 0.5f), $"lod {lod} centre");
+        }
+    }
+
     [TestCase(RmvVersionEnum.RMV2_V6, false, 1)]
     [TestCase(RmvVersionEnum.RMV2_V7, false, 1)]
     [TestCase(RmvVersionEnum.RMV2_V6, true, 0)]

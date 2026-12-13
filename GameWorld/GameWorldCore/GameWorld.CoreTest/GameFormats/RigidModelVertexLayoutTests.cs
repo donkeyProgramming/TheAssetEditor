@@ -87,6 +87,54 @@ public class RigidModelVertexLayoutTests
         Assert.That(read.Extra, Is.EqualTo(new[] { 0.5f }));
     }
 
+    static Vector3 ReadStaticNoUv2Position(RmvVersionEnum version, float x, float y, float z, ushort wBits)
+    {
+        var layout = new StaticNoUv2VertexLayout();
+        var bytes = new byte[layout.GetVertexSize(version)];
+        BitConverter.GetBytes((Half)x).CopyTo(bytes, 0);
+        BitConverter.GetBytes((Half)y).CopyTo(bytes, 2);
+        BitConverter.GetBytes((Half)z).CopyTo(bytes, 4);
+        BitConverter.GetBytes(wBits).CopyTo(bytes, 6);
+        return layout.ReadArray(version, bytes, 0, bytes.Length, 1)[0].GetPosistionAsVec3();
+    }
+
+    [TestCase(RmvVersionEnum.RMV2_V6, 0u, 1.5f)]
+    [TestCase(RmvVersionEnum.RMV2_V7, 0u, 1.5f)]
+    [TestCase(RmvVersionEnum.RMV2_V8, 0u, 1.5f)]
+    [TestCase(RmvVersionEnum.RMV2_V8, 0x3C00u, 1.5f)]
+    [TestCase(RmvVersionEnum.RMV2_V8, 0x3E00u, 2.25f)]
+    public void BeforeV9_WIsThePrecisionScale_AndZeroMeansNoScale(RmvVersionEnum version, uint wBits, float expectedX)
+    {
+        Assert.That(ReadStaticNoUv2Position(version, 1.5f, 0, 0, (ushort)wBits).X, Is.EqualTo(expectedX));
+    }
+
+    // ION's V9 static LODs store small integers in W (0x0001-0x0014 are half denormals of about 1e-7)
+    [TestCase(0x0000u)]
+    [TestCase(0x0001u)]
+    [TestCase(0x0014u)]
+    [TestCase(0x3E00u)]
+    public void V9_IgnoresW_AndKeepsTheStoredPosition(uint wBits)
+    {
+        var position = ReadStaticNoUv2Position(RmvVersionEnum.RMV2_V9, 1.5f, -0.5f, 2.0f, (ushort)wBits);
+
+        Assert.That(position, Is.EqualTo(new Vector3(1.5f, -0.5f, 2.0f)));
+    }
+
+    [TestCase(VertexFormat.Static, true)]
+    [TestCase(VertexFormat.Weighted, true)]
+    [TestCase(VertexFormat.RMV2_V9_Static, true)]
+    [TestCase(VertexFormat.Position16_bit, true)]
+    [TestCase(VertexFormat.Sway, false)]
+    [TestCase(VertexFormat.Rome2Tree, false)]
+    [TestCase(VertexFormat.Rome2Water, false)]
+    [TestCase(VertexFormat.Unknown, false)]
+    public void ToolVertexFormat_IsOnlyAvailableForTheFormatsTheSceneCanShow(VertexFormat format, bool expected)
+    {
+        Assert.That(ModelMaterialEnumHelper.TryGetToolVertexFormat(format, out _), Is.EqualTo(expected));
+        if (expected == false)
+            Assert.That(() => ModelMaterialEnumHelper.GetToolVertexFormat(format), Throws.Exception);
+    }
+
     [Test]
     public void Position16_KeepsAWThatIsNotOne()
     {

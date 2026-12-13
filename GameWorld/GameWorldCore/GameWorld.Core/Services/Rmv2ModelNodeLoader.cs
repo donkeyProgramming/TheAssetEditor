@@ -62,8 +62,11 @@ namespace GameWorld.Core.Services
                 {
                     var rmvModel = model.ModelList[lodIndex][modelIndex];
 
-                    // The scene can only show weighted materials whose vertices have a tool vertex format
-                    if (rmvModel.Material is not WeightedMaterial || rmvModel.Mesh.VertexList.Length == 0)
+                    // The scene can only show weighted materials whose vertices were decoded and have a tool vertex format.
+                    // A mesh with a VertexLayout is shown when its declared format has one (ION's V9 static LODs), and skipped
+                    // otherwise (Sway, Rome 2's trees and water).
+                    var hasToolVertexFormat = ModelMaterialEnumHelper.TryGetToolVertexFormat(rmvModel.Material.BinaryVertexFormat, out _);
+                    if (rmvModel.Material is not WeightedMaterial || rmvModel.Mesh.VertexList.Length == 0 || hasToolVertexFormat == false)
                     {
                         _logger.Here().Warning($"Skipping mesh {modelIndex} in lod {lodIndex} of {modelFullPath} - {rmvModel.Material.MaterialId} ({rmvModel.Material.GetType().Name}) with {rmvModel.Mesh.VertexList.Length} decoded vertices can not be shown");
                         continue;

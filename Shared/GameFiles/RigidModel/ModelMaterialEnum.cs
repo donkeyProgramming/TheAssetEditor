@@ -78,7 +78,15 @@
 
         public static UiVertexFormat GetToolVertexFormat(VertexFormat format)
         {
-            return format switch
+            if (TryGetToolVertexFormat(format, out var toolFormat))
+                return toolFormat;
+            throw new Exception("Unknown vertex type");
+        }
+
+        /// <summary>False for formats the tool has no vertex type for (Sway, Rome 2's tree and water layouts).</summary>
+        public static bool TryGetToolVertexFormat(VertexFormat format, out UiVertexFormat toolFormat)
+        {
+            UiVertexFormat? result = format switch
             {
                 VertexFormat.Static => UiVertexFormat.Static,
                 VertexFormat.Collision_Format => UiVertexFormat.Static,
@@ -88,8 +96,11 @@
                 VertexFormat.CustomTerrain => UiVertexFormat.Static,
                 VertexFormat.CustomTerrain2 => UiVertexFormat.Static,
                 VertexFormat.RMV2_V9_Static => UiVertexFormat.Static,
-                _ => throw new Exception("Unknown vertex type")
+                _ => null
             };
+
+            toolFormat = result ?? UiVertexFormat.Unknown;
+            return result != null;
         }
     }
 

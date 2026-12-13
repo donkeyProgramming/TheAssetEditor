@@ -42,6 +42,7 @@ Your goal is to produce safe, minimal, verifiable changes that align with existi
   - Members/types: `PascalCase`
 - Keep `using` directives sorted with `System.*` first.
 - Prefer minimal comments; add comments only for non-obvious logic.
+- Do not combine assignment and branching in one statement (for example `var x = a || b ? 1 : 2;`). Use a plain `if` statement with early returns or a separate assignment instead.
 
 ## WPF/XAML Rules
 - Keep existing MVVM/data-binding patterns.
