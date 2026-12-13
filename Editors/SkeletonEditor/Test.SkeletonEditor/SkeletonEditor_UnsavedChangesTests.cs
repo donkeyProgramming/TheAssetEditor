@@ -177,6 +177,51 @@ namespace Test.SkeletonEditor
             _runner.Dialogs.Verify(x => x.ShowDialogBox(It.Is<string>(m => m.StartsWith("Unable to load skeleton")), It.IsAny<string>()), Times.Once);
         }
 
+        // Saving after the error would write the open skeleton over the file that couldn't be read
+        [Test]
+        public void A_picked_skeleton_that_cant_be_read_leaves_the_open_one_as_it_was()
+        {
+            var editor = Open();
+            editor.SelectedBone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
+            var broken = new PackFile("broken.anim", new UnreadableSource());
+            _runner.PackFileService.AddFilesToPack(_project, [new NewPackFileEntry("animations", broken)]);
+            Pick(broken);
+
+            editor.LoadSkeletonAction();
+
+            Assert.That(editor.CurrentFile, Is.SameAs(ProjectSkeleton));
+            Assert.That(editor.SkeletonName, Is.EqualTo(SkeletonPath));
+            Assert.That(SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones), Is.Not.Null);
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Picking_a_skeleton_asks_before_dropping_edits(bool answer)
+        {
+            var editor = Open();
+            editor.SelectedBone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
+            editor.SelectedBoneName = "renamed";
+            _answer = answer;
+            Pick(ProjectSkeleton);
+
+            editor.LoadSkeletonAction();
+
+            Assert.That(_asked, Is.EqualTo(1));
+            Assert.That(editor.HasUnsavedChanges, Is.EqualTo(!answer));
+            Assert.That(SkeletonToolHelpers.GetSkeletonNodeFromName(answer ? "upperleg_left" : "renamed", editor.Bones), Is.Not.Null);
+            if (answer)
+            {
+                // The same file picked again is read again
+                Assert.That(editor.Save(), Is.True);
+                var saved = Shared.GameFormats.Animation.AnimationFile.Create(ProjectSkeleton);
+                Assert.That(saved.Bones.Select(x => x.Name), Does.Contain("upperleg_left").And.Not.Contain("renamed"));
+            }
+        }
+
+        void Pick(PackFile file) =>
+            _runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, file));
+
         // A skeleton opened from another pack is saved as a copy in the editable project. The editor follows that copy,
         // so a later change to it on disk is noticed
         [Test]

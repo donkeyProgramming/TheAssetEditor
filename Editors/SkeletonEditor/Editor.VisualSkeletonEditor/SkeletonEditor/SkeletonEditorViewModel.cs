@@ -28,6 +28,7 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
         private readonly IPackFileDialogs _packFileDialogs;
         private readonly IFileSaveService _packFileSaveService;
         private readonly BoneGizmoComponent _gizmo;
+        private readonly UnsavedChangesGuard _unsavedChanges;
 
         [ObservableProperty] string _skeletonName = "";
         [ObservableProperty] string _refMeshName = "";
@@ -77,9 +78,11 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             IPackFileDialogs packFileDialogs,
             IFileSaveService packFileSaveService,
             LocalizationManager localizationManager,
-            BoneGizmoComponent gizmo)
+            BoneGizmoComponent gizmo,
+            UnsavedChangesGuard unsavedChanges)
             : base(editorHostParameters)
         {
+            _unsavedChanges = unsavedChanges;
             _gizmo = gizmo;
             _localizationManager = localizationManager;
             DisplayName = "Skeleton Editor";
@@ -158,12 +161,16 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
         // program changed it shows that file
         public void LoadFile(PackFile file)
         {
+            // Throws before anything changes if it can't be read, so a save can't write the open skeleton over it
+            _ = new GameSkeleton(AnimationFile.Create(file), null);
+
             var skeletonPath = _packFileService.GetFullPath(file);
             CurrentFile = file;
             DisplayName = Path.GetFileName(skeletonPath);
 
-            RefreshBoneInformation(null);
+            SelectedBone = null;
             SkeletonName = skeletonPath;
+            _techSkeletonNode.SkeletonName.Value = ""; // SetSkeleton skips the path it has, and the file may be the open one again
             SceneObjectEditor.SetSkeleton(_techSkeletonNode, file);
             RefreshBoneList();
             IsTechSkeleton = skeletonPath.ToLower().Contains("tech");
@@ -471,6 +478,9 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
         public void LoadSkeletonAction()
         {
+            if (!_unsavedChanges.MayReplace(this))
+                return;
+
             var result = _packFileDialogs.DisplayBrowseDialog([".anim"]);
             if (!result.Result || result.File == null)
                 return;
