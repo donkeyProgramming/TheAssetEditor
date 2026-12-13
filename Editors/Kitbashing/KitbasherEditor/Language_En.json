@@ -229,8 +229,8 @@
   "KitbashTool.ModelMaterial.SelectedShader": "   Selected Shader",
 
   "KitbasherTool.AnimationNeeded": "Play an animation first: this tool uses the pose it shows.",
+  "KitbasherTool.NothingToSave": "There is no model to save. Open one, or make a reference mesh editable first.",
   "KitbasherTool.NoMeshSelected": "No mesh is selected.",
-  "KitbasherTool.QuickExport.SaveFailed": "The posed mesh couldn't be created, so nothing was exported.",
   "KitbasherTool.QuickExport.Failed": "The export failed:\n{0}",
   "KitbasherTool.SaveFailed": "The model couldn't be saved:\n{0}",
   "KitbasherTool.WsModelFailed": "The wsmodel couldn't be generated:\n{0}",

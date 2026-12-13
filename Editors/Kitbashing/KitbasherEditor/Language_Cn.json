@@ -229,8 +229,8 @@
   "KitbashTool.ModelMaterial.SelectedShader": "   所选着色器",
 
   "KitbasherTool.AnimationNeeded": "请先播放动画：此工具使用动画当前显示的姿势。",
+  "KitbasherTool.NothingToSave": "没有可保存的模型。请先打开一个模型，或将参考网格设为可编辑。",
   "KitbasherTool.NoMeshSelected": "未选择网格。",
-  "KitbasherTool.QuickExport.SaveFailed": "无法生成摆好姿势的网格，因此没有导出任何内容。",
   "KitbasherTool.QuickExport.Failed": "导出失败：\n{0}",
   "KitbasherTool.SaveFailed": "无法保存模型：\n{0}",
   "KitbasherTool.WsModelFailed": "无法生成 wsmodel：\n{0}",

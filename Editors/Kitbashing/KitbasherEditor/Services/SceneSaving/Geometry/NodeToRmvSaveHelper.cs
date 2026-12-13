@@ -35,7 +35,7 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Geometry
         {
             try
             {
-                var rmvFile = GenerateBytes(mainNode, rmvVersionEnum, skeleton, saveSettings);
+                var rmvFile = Generate(mainNode, rmvVersionEnum, skeleton, saveSettings);
                 var bytes = ModelFactory.Create().Save(rmvFile);
                 _logger.Here().Information($"Model generated correctly");
 
@@ -52,7 +52,8 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Geometry
             }
         }
 
-        RmvFile GenerateBytes(Rmv2ModelNode modelNode, RmvVersionEnum version, GameSkeleton? skeleton, GeometrySaveSettings saveSettings)
+        /// <summary>The model file for <paramref name="modelNode"/>, without saving it anywhere.</summary>
+        public RmvFile Generate(Rmv2ModelNode modelNode, RmvVersionEnum version, GameSkeleton? skeleton, GeometrySaveSettings saveSettings)
         {
             _logger.Here().Information($"Starting to save model. Skeleton = {skeleton}, Version = {version}");
 
