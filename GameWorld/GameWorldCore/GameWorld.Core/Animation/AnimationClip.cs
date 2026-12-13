@@ -201,7 +201,7 @@ namespace GameWorld.Core.Animation
             output.Header.SkeletonName = skeleton.SkeletonName;
             if (source != null)
             {
-                output.Header.Unknown0_alwaysOne = source.Header.Unknown0_alwaysOne;
+                output.Header.Subversion = source.Header.Subversion;
                 output.Header.UnknownValue_v8 = source.Header.UnknownValue_v8;
                 output.Header.FlagVariables = source.Header.FlagVariables.ToList();
             }

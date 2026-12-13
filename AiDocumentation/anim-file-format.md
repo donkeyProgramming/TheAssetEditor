@@ -2,7 +2,7 @@
 
 ## Scope
 
-This document describes the `.anim` parser and writer in `Shared/GameFiles/Animation/AnimationFile.cs`, including standard animation versions 4–8 and the ION/FruitOfTheDragon version-8 legacy layout.
+This document describes the `.anim` parser and writer in `Shared/GameFiles/Animation/AnimationFile.cs`, including animation versions 4–8 and the ION/FruitOfTheDragon version 8 layout.
 
 An `.anim` can represent:
 
@@ -33,7 +33,7 @@ Supported versions are 4, 5, 6, 7, and 8. Other versions throw `Unsupported anim
 
 ### Header fields
 
-- `Unknown0_alwaysOne`: an integer read after the version. It is not always 1; some existing files use 0 or 2.
+- `Subversion`: an integer read after the version. It is not always 1; files use 0, 1 or 2. It does not select a body layout.
 - `SkeletonName`: the animation/skeleton name, stored with a 16-bit byte length.
 - `FlagVariables`: names/flags for versions 7 and 8.
 - `AnimationTotalPlayTimeInSec`: duration in seconds.
@@ -54,34 +54,22 @@ for each bone:
 
 Bone IDs are assigned by record position. `ParentId == -1` means no parent.
 
-### ION/FruitOfTheDragon version-8 layout
+### ION/FruitOfTheDragon version 8
 
-ION files insert a 32-byte block before the bone count:
+ION writes version 8 too, but it is a different format from the packed Warhammer 3 version 8. `Subversion` does not tell them apart: ION has version 8 with subversion 1 (755 files) and 2 (3,584 files), and WH3 has version 8 with subversion 0, 1 and 2.
 
-- Offset 39: 28 zero bytes.
-- Offset 67: float `0.8333333`, normally `5 / 6`.
-- Offset 71: bone count.
-- Offset 75: first bone record.
+The standard header is followed by an extension block before the bone count. In every ION version-8 file the standard flag count and play time are 0; the real play time is in the extension.
 
-For the validated Terminator Calgar animation:
+```text
+byte[24]   reserved, always zero
+uint32     count
+count x    string (uint16 length + chars)   names of other skeletons this animation is compatible with
+float32    play time in seconds             == (frameCount - 1) / frameRate
+```
 
-- Version: 8
-- Header word at offset 4: 2
-- Frame rate: 30
-- Skeleton name: `terminator_calgar`
-- Flag count: 0
-- Bone count: 176
-- First bone: `skl_m_animroot`, parent `-1`
-- The ION block is preserved for byte-exact saving.
+`IonHeaderExtension.IsPresent` is the only test: version 8 and the 24 bytes after the standard header are zero. WH3 version 8 has the bone count there, and even with zero bones the next word is the non-zero unknown value (6), so the two cannot be confused.
 
-The ION layout is detected from:
-
-- Version 8
-- Header position 39
-- 28 zero bytes at offsets 39–66
-- Float near `5 / 6` at offset 67
-- A plausible bone count at offset 71
-- Valid bone-name records beginning at offset 75
+After the extension, ION version 8 continues with the normal bone table and then the version 7 body (see below), not the packed version 8 body.
 
 ## Mapping records
 
@@ -102,19 +90,9 @@ Mapping values are:
 | `0–9999` | dynamic track ID |
 | `10000 + N` | static track ID `N` |
 
-### ION legacy version 8
+### ION version 8
 
-ION uses the same integer mapping-table concept, but it is in the alternate version-8 body:
-
-- Translation mappings: `176 × int32`
-- Rotation mappings: `176 × int32`
-
-For the sample animation:
-
-- 26 static translation mappings
-- 17 dynamic translation mappings
-- 23 static rotation mappings
-- 80 dynamic rotation mappings
+Version 7 body, unchanged: int32 mapping tables, static frame, dynamic frames. There is no `unknown value (6)` and no part count; an ION version 8 file has exactly one part.
 
 ## Frames
 
@@ -206,119 +184,49 @@ Ranged values use a center and width range table:
 float32 value = center + signedByte / 127 * halfWidth
 ```
 
-### ION legacy version-8 frame layout
+### ION version 8 frame layout
 
-After the ION translation and rotation mapping tables:
+Same as version 7:
 
 ```text
 staticTranslationCount: uint32
 staticRotationCount: uint32
 staticFrame:
-    staticTranslationCount × 3 float32
-    staticRotationCount × 4 int16
+    staticTranslationCount x 3 float32
+    staticRotationCount x 4 int16 (/ 32767)
 
 dynamicTranslationCount: int32
 dynamicRotationCount: int32
 frameCount: int32
 
 for each frame:
-    dynamicTranslationCount × 3 float32
-    dynamicRotationCount × 4 int16
+    dynamicTranslationCount x 3 float32
+    dynamicRotationCount x 4 int16 (/ 32767)
 ```
 
-Exact layout for the Terminator Calgar sample:
-
-| Offset | Size | Field |
-|---:|---:|---|
-| 4213 | 704 | 176 translation mappings |
-| 4917 | 704 | 176 rotation mappings |
-| 5621 | 4 | static translation count: 26 |
-| 5625 | 4 | static quaternion count: 23 |
-| 5629 | 312 | static translations: 26 × 12 bytes |
-| 5941 | 184 | static quaternions: 23 × 8 bytes |
-| 6125 | 4 | dynamic translation count: 17 |
-| 6129 | 4 | dynamic quaternion count: 80 |
-| 6133 | 4 | frame count: 26 |
-| 6137 | 21944 | 26 frames × 844 bytes |
-
-Each dynamic frame has:
-
-- 17 translations × 12 bytes = 204 bytes
-- 80 quaternions × 8 bytes = 640 bytes
-- Total frame size = 844 bytes
-
-The file is 28081 bytes and has no trailing unread bytes.
-
-## Ghazghkull ION legacy variant
-
-Ghazghkull files use the ION legacy version-8 layout but add a second skeleton/bind-pose prefix and may contain 136 bones.
-
-The skeleton file:
-
-```text
-animations\skeletons\ghazghkull_base.anim
-```
-
-contains:
-
-- 136 bones
-- no static-frame block
-- 136 dynamic translation tracks
-- 136 dynamic rotation tracks
-- one frame containing the bind pose
-
-Attack and animation clips use the same 136-bone table and mapping layout. The forward attack sample contains:
-
-- 24 static translations
-- 17 dynamic translations
-- 54 static rotations
-- 76 dynamic rotations
-- 107 dynamic frames
-
-This layout is also byte-exact on re-save. Other Ghazghkull animation files in the `ghazghkull_base` folders contain 136-bone variants with different frame counts and the same mapping/static/dynamic structure.
+A part with no dynamic tracks stores only the frame count (`DeclaredFrameCount`).
 
 ## Saving behavior
 
 `AnimationFile.Create()`:
 
-1. Reads the common header.
-2. Detects the ION legacy layout before normal version-8 parsing.
-3. Reads and validates the bone table.
-4. Reads the version-specific part/frame data.
-5. Throws if bytes remain unread.
+1. Reads the common header, and the ION extension if version 8 and the zero block is present.
+2. Reads the bone table.
+3. Reads the packed version 8 body, or the version 7 style body for versions 4 to 7 and ION version 8.
+4. Throws if bytes remain unread.
 
-`AnimationFile.ConvertToBytes()`:
+`AnimationFile.ConvertToBytes()` writes the same structure and reloads the result to validate it. `AnimationFileV8Writer` is used only for the packed version 8 body.
 
-1. Writes the header and body.
-2. Reloads the generated bytes with `AnimationFile.Create()`.
-3. Throws if reloading fails or leaves bytes unread.
+## How the layout was found
 
-The ION legacy layout preserves:
+Method, repeatable with `dotnet run --project Tools/AnimationSurvey -- --export --load-check`:
 
-- The 28-byte post-header block.
-- The ION unknown float.
-- The complete bone table and parent IDs.
-- Translation and rotation mappings.
-- Static frame counts and data.
-- Dynamic frame counts and data.
+1. Export every `.anim` from the ION and WH3 packs.
+2. Load each file with the unmodified loader. Versions 4 to 7 (both games) and WH3 version 8 loaded and re-saved byte-exact; every ION version 8 file (4,339) failed with bytes left over, subversion 1 as well as 2.
+3. Hex dump the smallest ION version 8 files. The body after the bone table was a version 7 body, and between the header and the bone count were 24 zero bytes, a count and strings, and a float.
+4. Summarise the block over all ION version 8 files: the 24 bytes are always zero, the count is 0, 1, 2 or 4, and the float matches `(frames - 1) / frameRate` in every file.
+5. Make the loader read the block and use the version 7 body. Result: 46,326 of 46,326 non-empty files (ION 5,703 and WH3 40,623) load to the last byte and re-save byte-identical, with unit-length quaternions, valid parent and mapping ids, and a matching play time. The 16 other files are empty.
 
-Standard version-8 saving continues to use `AnimationFileV8Writer`, while ION legacy version-8 writing uses the integer-mapping/frame layout above.
+The same check is `NewGameDiskLoadingTests.IonAnimations_AllLoadToTheLastByteAndRoundTrip` (set `ION_DATA`).
 
-## Validation sample
-
-The following ION animation loaded and re-saved byte-exactly:
-
-```text
-anim.pack
-animations\characters\terminator_calgar\shoot_stand\terminator_calgar_dual_gauntlets_shoot_stand_to_shoot_aim_01.anim
-```
-
-Validated values:
-
-- Version: 8
-- Bone count: 176
-- One animation part
-- Static frame: present
-- Dynamic frame count: 26
-- Original size: 28081 bytes
-- Re-saved size: 28081 bytes
+Unknown: what the 24 reserved bytes are for (zero in all 4,339 files), and why the standard play time is 0 when the extension has it.

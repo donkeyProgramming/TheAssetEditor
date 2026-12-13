@@ -25,6 +25,7 @@
   <ItemGroup>
     <ProjectReference Include="..\GameWorld.Core\GameWorld.Core.csproj" />
     <ProjectReference Include="..\..\..\Testing\Shared\Test.TestingUtility.csproj" />
+    <ProjectReference Include="..\..\..\Shared\FileFormatValidation\FileFormatValidation.csproj" />
   </ItemGroup>
 
   <ItemGroup>

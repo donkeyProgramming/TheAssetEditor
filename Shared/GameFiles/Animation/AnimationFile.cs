@@ -34,20 +34,56 @@ namespace Shared.GameFormats.Animation
         public class AnimationHeader
         {
             public uint Version { get; set; }
-            public uint Unknown0_alwaysOne { get; set; } = 1;
+            public uint Subversion { get; set; } = 1;
             public float FrameRate { get; set; } = 20;
             public string SkeletonName { get; set; }
             public uint FlagCount { get; set; } = 0;
             public List<string> FlagVariables { get; set; } = new List<string>();
             public float AnimationTotalPlayTimeInSec { get; set; }
-            public uint UnknownValue_v8 { get; set; } = 6;   // 6 in every standard vanilla v8 file
+            public uint UnknownValue_v8 { get; set; } = 6;   // 6 in every vanilla v8 file
 
-            // ION/FruitOfTheDragon animation layout: an alternate version-8 body with a legacy mapping/frame section.
-            public bool IsIonLegacyLayout { get; set; }
-            public byte[] IonExtendedHeaderData { get; set; } = [];
-            public float IonUnknownValue { get; set; }
-            public byte[] IonTrailingData { get; set; } = [];
-            public bool IonHasExplicitDynamicCounts { get; set; }
+            // Set for ION version 8 files, null for everything else
+            public IonHeaderExtension? IonExtension { get; set; }
+        }
+
+        // ION writes version 8 too, but with an extra block between the standard header and the bone table and a
+        // version 7 style body (int32 mapping tables, static frame, dynamic frames). The standard header's flag count
+        // and play time are 0 in these files; the play time is stored here instead.
+        //   24 bytes, always zero
+        //   u32 count, count * string
+        //   f32 play time
+        public class IonHeaderExtension
+        {
+            const int ReservedSize = 24;
+
+            public List<string> CompatibleSkeletonNames { get; set; } = new List<string>();
+            public float PlayTimeInSec { get; set; }
+
+            // WH3 version 8 has the bone count right after the header, and a non-zero play time. ION has zeros.
+            public static bool IsPresent(ByteChunk chunk)
+            {
+                return chunk.BytesLeft >= ReservedSize && chunk.Buffer.AsSpan(chunk.Index, ReservedSize).IndexOfAnyExcept((byte)0) < 0;
+            }
+
+            public static IonHeaderExtension Read(ByteChunk chunk)
+            {
+                chunk.Advance(ReservedSize);
+                var output = new IonHeaderExtension();
+                var count = chunk.ReadUInt32();
+                for (var i = 0; i < count; i++)
+                    output.CompatibleSkeletonNames.Add(chunk.ReadString());
+                output.PlayTimeInSec = chunk.ReadSingle();
+                return output;
+            }
+
+            public void Write(BinaryWriter writer)
+            {
+                writer.Write(new byte[ReservedSize]);
+                writer.Write((uint)CompatibleSkeletonNames.Count);
+                foreach (var name in CompatibleSkeletonNames)
+                    writer.Write(ByteParsers.String.WriteCaString(name));
+                writer.Write(PlayTimeInSec);
+            }
         }
 
         public enum AnimationBoneMappingType
@@ -146,7 +182,7 @@ namespace Shared.GameFormats.Animation
 
         public static AnimationHeader GetAnimationHeader(PackFile file)
         {
-            var data = file.DataSource.PeekData(100);
+            var data = file.DataSource.PeekData(512);   // Skeleton name, flags and the ION extension's skeleton list all vary in size
             try
             {
                 return GetAnimationHeader(new ByteChunk(data));
@@ -173,7 +209,7 @@ namespace Shared.GameFormats.Animation
 
             var header = new AnimationHeader();
             header.Version = chunk.ReadUInt32();
-            header.Unknown0_alwaysOne = chunk.ReadUInt32();        // Some type of type?
+            header.Subversion = chunk.ReadUInt32();        // Some type of type?
             header.FrameRate = chunk.ReadSingle();
             header.SkeletonName = chunk.ReadString();
 
@@ -190,6 +226,9 @@ namespace Shared.GameFormats.Animation
             if (!isSupportedAnimationFile)
                 throw new Exception($"Unsuported animation format: {header.Version}");
 
+            if (header.Version == 8 && IonHeaderExtension.IsPresent(chunk))
+                header.IonExtension = IonHeaderExtension.Read(chunk);
+
             return header;
         }
 
@@ -205,40 +244,31 @@ namespace Shared.GameFormats.Animation
         {
             if (chunk.BytesLeft == 0)
                 throw new Exception("Trying to load animation with no data, chunk size = 0");
-
             var output = new AnimationFile();
             chunk.Reset();
             output.Header = GetAnimationHeader(chunk);
 
-            if (TryLoadIonLegacyLayout(output.Header, chunk, out var ionBones, out var ionParts))
+            var boneCount = chunk.ReadUInt32();
+            output.Bones = new BoneInfo[boneCount];
+            for (var i = 0; i < boneCount; i++)
             {
-                output.Bones = ionBones;
-                output.AnimationParts = ionParts;
+                var boneNameSize = chunk.ReadShort();
+                output.Bones[i] = new BoneInfo()
+                {
+                    Name = chunk.ReadFixedLength(boneNameSize),
+                    ParentId = chunk.ReadInt32(),
+                    Id = i
+                };
+            }
+
+            if (UsesPackedBody(output.Header))
+            {
+                output.Header.UnknownValue_v8 = chunk.ReadUInt32();
+                output.AnimationParts = LoadAnimationParts_v8(chunk, boneCount);
             }
             else
             {
-                var boneCount = chunk.ReadUInt32();
-                output.Bones = new BoneInfo[boneCount];
-                for (var i = 0; i < boneCount; i++)
-                {
-                    var boneNameSize = chunk.ReadShort();
-                    output.Bones[i] = new BoneInfo()
-                    {
-                        Name = chunk.ReadFixedLength(boneNameSize),
-                        ParentId = chunk.ReadInt32(),
-                        Id = i
-                    };
-                }
-
-                if (output.Header.Version == 8)
-                {
-                    output.Header.UnknownValue_v8 = chunk.ReadUInt32();
-                    output.AnimationParts = LoadAnimationParts_v8(chunk, boneCount);
-                }
-                else
-                {
-                    output.AnimationParts = LoadAnimationParts_Default(chunk, boneCount, output.Header.Version);
-                }
+                output.AnimationParts = LoadAnimationParts_Default(chunk, boneCount, output.Header.Version);
             }
 
             if (chunk.BytesLeft != 0)
@@ -247,6 +277,9 @@ namespace Shared.GameFormats.Animation
             return output;
         }
 
+
+        // Version 8 has two bodies: the packed one (WH3) and the version 7 one that ION uses
+        static bool UsesPackedBody(AnimationHeader header) => header.Version == 8 && header.IonExtension == null;
 
         static List<AnimationPart> LoadAnimationParts_Default(ByteChunk chunk, uint boneCount, uint animationVersion)
         {
@@ -265,7 +298,7 @@ namespace Shared.GameFormats.Animation
             }
 
             // A single static frame - Can be inverse, a pose or empty. Not sure? Hand animations are stored here
-            if (animationVersion == 7)
+            if (animationVersion >= 7)
             {
                 var staticPosCount = chunk.ReadUInt32();
                 var staticRotCount = chunk.ReadUInt32();
@@ -443,15 +476,15 @@ namespace Shared.GameFormats.Animation
 
         static byte[] ConvertToBytesInvernal(AnimationFile input)
         {
-            if (input.Header.Version != 8 && input.AnimationParts.Count != 1)
-                throw new Exception("Animations before version 8 must contain exactly one part.");
+            if (!UsesPackedBody(input.Header) && input.AnimationParts.Count != 1)
+                throw new Exception("Animations that are not packed version 8 must contain exactly one part.");
 
             using var memoryStream = new MemoryStream();
             using var writer = new BinaryWriter(memoryStream);
 
             // Header
             writer.Write(input.Header.Version);
-            writer.Write(input.Header.Unknown0_alwaysOne);
+            writer.Write(input.Header.Subversion);
             writer.Write(input.Header.FrameRate);
             writer.Write((short)input.Header.SkeletonName.Length);
             for (var i = 0; i < input.Header.SkeletonName.Length; i++)
@@ -466,73 +499,9 @@ namespace Shared.GameFormats.Animation
             }
 
             writer.Write(input.Header.AnimationTotalPlayTimeInSec);
+            input.Header.IonExtension?.Write(writer);
 
             //Body - Bones
-            if (input.Header.IsIonLegacyLayout)
-            {
-                if (input.Header.IonExtendedHeaderData.Length == 0)
-                    throw new InvalidDataException("ION legacy animation requires an extended header block");
-
-                writer.Write(input.Header.IonExtendedHeaderData);
-                writer.Write((uint)input.Bones.Length);
-                foreach (var bone in input.Bones)
-                {
-                    writer.Write((short)bone.Name.Length);
-                    foreach (var character in bone.Name)
-                        writer.Write(character);
-                    writer.Write(bone.ParentId);
-                }
-
-                if (input.AnimationParts.Count != 1)
-                    throw new InvalidDataException("ION legacy animation must contain exactly one animation part");
-
-                var part = input.AnimationParts[0];
-                if (part.TranslationMappings.Count != input.Bones.Length || part.RotationMappings.Count != input.Bones.Length)
-                    throw new InvalidDataException("ION legacy animation mappings must match the bone count");
-
-                foreach (var mapping in part.TranslationMappings)
-                    writer.Write(mapping.FileWriteValue);
-                foreach (var mapping in part.RotationMappings)
-                    writer.Write(mapping.FileWriteValue);
-
-                if (part.StaticFrame == null)
-                {
-                    writer.Write(0u);
-                    writer.Write(0u);
-                }
-                else
-                {
-                    writer.Write((uint)part.StaticFrame.Transforms.Count);
-                    writer.Write((uint)part.StaticFrame.Quaternion.Count);
-                    WriteFrame(writer, part.StaticFrame);
-                }
-
-                if (part.DynamicFrames.Count != 0)
-                {
-                    var dynamicTranslationCount = part.DynamicFrames.First().Transforms.Count;
-                    var dynamicRotationCount = part.DynamicFrames.First().Quaternion.Count;
-
-                    if (input.Header.IonHasExplicitDynamicCounts)
-                    {
-                        writer.Write(dynamicTranslationCount);
-                        writer.Write(dynamicRotationCount);
-                        writer.Write(part.DynamicFrames.Count);
-                    }
-
-                    foreach (var frame in part.DynamicFrames)
-                        WriteFrame(writer, frame);
-                }
-                else
-                {
-                    writer.Write(0);
-                    writer.Write(0);
-                    writer.Write(part.DeclaredFrameCount ?? 3);
-                }
-
-                writer.Write(input.Header.IonTrailingData);
-                return memoryStream.ToArray();
-            }
-
             writer.Write((uint)input.Bones.Length);
             foreach (var bone in input.Bones)
             {
@@ -543,7 +512,7 @@ namespace Shared.GameFormats.Animation
                 writer.Write(bone.ParentId);
             }
 
-            if (input.Header.Version == 8)
+            if (UsesPackedBody(input.Header))
             {
                 AnimationFileV8Writer.Write(writer, input);
                 return memoryStream.ToArray();
@@ -559,7 +528,7 @@ namespace Shared.GameFormats.Animation
                     writer.Write(animationPart.RotationMappings[i].FileWriteValue);
 
                 // Static frame
-                if (input.Header.Version == 7)
+                if (input.Header.Version >= 7)
                 {
                     if (animationPart.StaticFrame != null)
                     {
@@ -704,146 +673,6 @@ namespace Shared.GameFormats.Animation
                 aninmationPart.DynamicFrames = newDynamicFrames;
                 aninmationPart.StaticFrame = null;
             }
-        }
-
-        static bool TryLoadIonLegacyLayout(AnimationHeader header, ByteChunk chunk, out BoneInfo[] bones, out List<AnimationPart> parts)
-        {
-            bones = [];
-            parts = [];
-
-            if (header.Version != 8 || chunk.Index < 29 || chunk.BytesLeft < 32)
-                return false;
-
-            var headerEnd = chunk.Index;
-            for (var boneCountOffset = headerEnd; boneCountOffset + 4 + 24 <= chunk.Buffer.Length; boneCountOffset += 1)
-            {
-                var boneCount = BitConverter.ToUInt32(chunk.Buffer, boneCountOffset);
-                if (boneCount is 0 or > 4096)
-                    continue;
-
-                var recordOffset = boneCountOffset + 4;
-                var valid = true;
-                for (var boneIndex = 0; boneIndex < boneCount; boneIndex++)
-                {
-                    if (recordOffset + 6 > chunk.Buffer.Length)
-                    {
-                        valid = false;
-                        break;
-                    }
-
-                    var nameLength = BitConverter.ToUInt16(chunk.Buffer, recordOffset);
-                    if (nameLength is 0 or > 128)
-                    {
-                        valid = false;
-                        break;
-                    }
-
-                    recordOffset += 2;
-                    if (recordOffset + nameLength + 4 > chunk.Buffer.Length)
-                    {
-                        valid = false;
-                        break;
-                    }
-
-                    var nameBytes = chunk.Buffer.AsSpan(recordOffset, nameLength);
-                    if (!nameBytes.ContainsAnyExcept((byte)0))
-                    {
-                        valid = false;
-                        break;
-                    }
-
-                    recordOffset += nameLength;
-                    var parentId = BitConverter.ToInt32(chunk.Buffer, recordOffset);
-                    if (parentId < -1 || parentId >= boneCount)
-                    {
-                        valid = false;
-                        break;
-                    }
-                    recordOffset += 4;
-                }
-
-                if (!valid)
-                    continue;
-
-                var mappingOffset = recordOffset;
-                if (mappingOffset + checked((int)boneCount * 8) > chunk.Buffer.Length)
-                    continue;
-
-                header.IsIonLegacyLayout = true;
-                header.IonExtendedHeaderData = chunk.Buffer.AsSpan(headerEnd, boneCountOffset - headerEnd).ToArray();
-
-                chunk.Index = boneCountOffset;
-                var loadedBoneCount = chunk.ReadUInt32();
-                bones = new BoneInfo[loadedBoneCount];
-                for (var i = 0; i < loadedBoneCount; i++)
-                {
-                    var boneNameSize = chunk.ReadShort();
-                    bones[i] = new BoneInfo
-                    {
-                        Name = chunk.ReadFixedLength(boneNameSize),
-                        ParentId = chunk.ReadInt32(),
-                        Id = i
-                    };
-                }
-
-                var part = new AnimationPart();
-                for (var i = 0; i < loadedBoneCount; i++)
-                    part.TranslationMappings.Add(new AnimationBoneMapping(chunk.ReadInt32()));
-                for (var i = 0; i < loadedBoneCount; i++)
-                    part.RotationMappings.Add(new AnimationBoneMapping(chunk.ReadInt32()));
-
-                var mappingEnd = chunk.Index;
-                var staticTranslationCount = chunk.ReadUInt32();
-                var staticRotationCount = chunk.ReadUInt32();
-
-                if (staticTranslationCount != 0 || staticRotationCount != 0)
-                    part.StaticFrame = ReadFrame(chunk, staticTranslationCount, staticRotationCount);
-
-                var dynamicStart = chunk.Index;
-                var dynamicTranslationCount = 0;
-                var dynamicRotationCount = 0;
-                var frameCount = 0;
-                var expectedDynamicTranslationCount = part.TranslationMappings.Count(x => x.IsDynamic);
-                var expectedDynamicRotationCount = part.RotationMappings.Count(x => x.IsDynamic);
-                var explicitCounts = dynamicStart + 12 <= chunk.Buffer.Length
-                    && TryReadIonDynamicCounts(chunk.Buffer, dynamicStart, expectedDynamicTranslationCount, expectedDynamicRotationCount,
-                        out dynamicTranslationCount, out dynamicRotationCount, out frameCount);
-
-                if (explicitCounts)
-                {
-                    header.IonHasExplicitDynamicCounts = true;
-                    chunk.Advance(12);
-                }
-
-                if (dynamicTranslationCount == 0 && dynamicRotationCount == 0)
-                    part.DeclaredFrameCount = frameCount;
-                else
-                {
-                    for (var i = 0; i < frameCount; i++)
-                        part.DynamicFrames.Add(ReadFrame(chunk, (uint)dynamicTranslationCount, (uint)dynamicRotationCount));
-                }
-
-                header.IonTrailingData = chunk.GetBytesFromBuffer(chunk.Index, chunk.BytesLeft);
-                if (chunk.BytesLeft != 0)
-                    chunk.Advance(chunk.BytesLeft);
-
-                parts = [part];
-                return true;
-            }
-
-            return false;
-        }
-
-        static bool TryReadIonDynamicCounts(byte[] buffer, int offset, int expectedTranslationCount, int expectedRotationCount, out int translationCount, out int rotationCount, out int frameCount)
-        {
-            translationCount = BitConverter.ToInt32(buffer, offset);
-            rotationCount = BitConverter.ToInt32(buffer, offset + 4);
-            frameCount = BitConverter.ToInt32(buffer, offset + 8);
-
-            return translationCount == expectedTranslationCount
-                && rotationCount == expectedRotationCount
-                && frameCount >= 0
-                && frameCount <= 100000;
         }
     }
 }
