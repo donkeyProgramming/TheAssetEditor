@@ -55,10 +55,27 @@ namespace E2EVerification
             Assert.That(File.Exists(Path.Combine(_root, "ApplicationSettings.json")), Is.False);
         }
 
+        // The update prompt comes up while the audio cache is being built
+        [Test]
+        public void ClearCache_leaves_a_cache_in_use_and_the_plugin_list()
+        {
+            var inUse = Path.Combine(_root, "CachedAudioData.db");
+            File.WriteAllText(Path.Combine(_root, "CachedGameFiles.db"), "x");
+            File.WriteAllText(Path.Combine(_root, "plugins.json"), "[]");
+
+            IReadOnlyList<string> notDeleted;
+            using (new FileStream(inUse, FileMode.Create, FileAccess.ReadWrite, FileShare.ReadWrite))
+                notDeleted = ApplicationFolderCleaner.ClearCache(_root);
+
+            Assert.That(notDeleted, Is.EqualTo(new[] { inUse }));
+            Assert.That(Directory.EnumerateFileSystemEntries(_root).Select(Path.GetFileName), Is.EquivalentTo(new[] { "CachedAudioData.db", "plugins.json" }));
+        }
+
         [Test]
         public void A_missing_folder_is_nothing_to_do()
         {
             Assert.That(ApplicationFolderCleaner.Clear(Path.Combine(_root, "missing")), Is.Empty);
+            Assert.That(ApplicationFolderCleaner.ClearCache(Path.Combine(_root, "missing")), Is.Empty);
         }
     }
 }

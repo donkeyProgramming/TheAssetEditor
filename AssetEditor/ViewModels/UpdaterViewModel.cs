@@ -57,7 +57,8 @@ namespace AssetEditor.ViewModels
             _logger.Information($"Updating AssetEditor from version {currentVersion} to version {latestVersion}");
 
             DeleteUpdateDirectory();
-            DeleteCacheDirectory();
+            foreach (var path in ApplicationFolderCleaner.ClearCache(DirectoryHelper.CacheDirectory))
+                _logger.Information($"Left '{path}' in the cache, as it couldn't be deleted");
             LaunchUpdater();
 
             Application.Current.Shutdown();
@@ -68,13 +69,6 @@ namespace AssetEditor.ViewModels
             var updateDirectory = DirectoryHelper.UpdateDirectory;
             if (Directory.Exists(updateDirectory))
                 Directory.Delete(updateDirectory, true);
-        }
-
-        public static void DeleteCacheDirectory()
-        {
-            var cacheDirectory = DirectoryHelper.CacheDirectory;
-            if (Directory.Exists(cacheDirectory))
-                Directory.Delete(cacheDirectory, true);
         }
 
         public static void LaunchUpdater()

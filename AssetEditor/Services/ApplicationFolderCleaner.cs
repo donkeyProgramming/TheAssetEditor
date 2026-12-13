@@ -1,4 +1,5 @@
 using System.IO;
+using AssetEditor.Hosting.Plugins;
 using Shared.Core.Misc;
 
 namespace AssetEditor.Services
@@ -28,6 +29,28 @@ namespace AssetEditor.Services
 
             foreach (var file in Directory.EnumerateFiles(applicationDirectory))
                 TryDelete(file, () => File.Delete(file), notDeleted);
+
+            return notDeleted;
+        }
+
+        /// <summary>Deletes the caches, for an update. They are built again when needed, so one that is in use, as the
+        /// audio cache is while it's built after startup, is left and mustn't stop the update. Also keeps the plugin list,
+        /// which tells the next start what not to load.</summary>
+        /// <returns>The paths that couldn't be deleted.</returns>
+        public static IReadOnlyList<string> ClearCache(string cacheDirectory)
+        {
+            var notDeleted = new List<string>();
+            if (Directory.Exists(cacheDirectory) == false)
+                return notDeleted;
+
+            foreach (var directory in Directory.EnumerateDirectories(cacheDirectory))
+                TryDelete(directory, () => Directory.Delete(directory, true), notDeleted);
+
+            foreach (var file in Directory.EnumerateFiles(cacheDirectory))
+            {
+                if (string.Equals(Path.GetFileName(file), Path.GetFileName(PluginListService.DefaultCacheFile), StringComparison.OrdinalIgnoreCase) == false)
+                    TryDelete(file, () => File.Delete(file), notDeleted);
+            }
 
             return notDeleted;
         }
