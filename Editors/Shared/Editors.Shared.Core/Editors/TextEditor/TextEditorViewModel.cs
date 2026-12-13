@@ -96,25 +96,24 @@ namespace Editors.Shared.Core.Editors.TextEditor
             get => _packFile;
             set
             {
-                _packFile = value;
-                SetCurrentPackFile(_packFile);
+                SetCurrentPackFile(value);
             }
         }
 
         public void LoadFile(PackFile file)
         {
-            _packFile = file;
-            SetCurrentPackFile(_packFile);
+            SetCurrentPackFile(file);
         }
         public PackFile CurrentFile => _packFile;
 
 
-        void SetCurrentPackFile(PackFile packedFile)
+        void SetCurrentPackFile(PackFile file)
         {
-            var file = packedFile;
+            // Read first: a file that can't be read must not become the one the open text is saved to
+            var data = file.DataSource.ReadData();
+            _packFile = file;
             DisplayName = file.Name;
 
-            var data = file.DataSource.ReadData();
             try
             {
                 _savedText = _converter.GetText(data);
