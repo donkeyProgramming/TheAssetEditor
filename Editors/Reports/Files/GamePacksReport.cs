@@ -7,13 +7,18 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.Core.Settings;
 
 namespace Editors.Reports.Files
 {
-    public class GenerateGamePacksReportCommand(GamePacksReportGenerator generator) : IAeCommand
+    public class GenerateGamePacksReportCommand(GamePacksReportGenerator generator, IStandardDialogs standardDialogs, LocalizationManager localizationManager) : IAeCommand
     {
-        public void Execute() => generator.Create();
+        public void Execute()
+        {
+            var outputPath = generator.Create();
+            standardDialogs.ShowDialogBox(string.Format(localizationManager.Get("Report.Done"), outputPath), localizationManager.Get("Report.DoneTitle"));
+        }
     }
 
     public class GamePacksReportGenerator(IPackFileContainerLoader containerLoader, ApplicationSettingsService settingsService)
