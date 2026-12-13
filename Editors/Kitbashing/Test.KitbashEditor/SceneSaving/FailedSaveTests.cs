@@ -1,11 +1,15 @@
 using Editors.KitbasherEditor;
 using Editors.KitbasherEditor.ChildEditors.SaveDialog;
+using Editors.KitbasherEditor.Commands;
 using Editors.KitbasherEditor.Core;
 using Editors.KitbasherEditor.Services;
 using Editors.KitbasherEditor.Services.SceneSaving;
 using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
 using Editors.KitbasherEditor.Services.SceneSaving.Lod;
 using Editors.KitbasherEditor.Services.SceneSaving.Material;
+using GameWorld.Core.Commands.Object;
+using GameWorld.Core.Components;
+using GameWorld.Core.SceneNodes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
@@ -75,6 +79,30 @@ namespace Test.KitbashEditor.SceneSaving
             saveSettings.GeometryOutputType = GeometryStrategy.None;
             editor.HasUnsavedChanges = true;
             Assert.That(Save(runner)!.Status, Is.True);
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+        }
+
+        [Test]
+        public void Undoing_a_change_after_a_save_is_an_unsaved_change_and_undoing_a_selection_isnt()
+        {
+            using var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
+            runner.CreateCaContainer();
+            runner.LoadPackFile(TestFiles.KarlPackFile, true, loadAsGamePack: true);
+            var editor = OpenKarl(runner, out _);
+            var mesh = runner.GetRequiredServiceInCurrentEditorScope<SceneManager>()
+                .GetNodeByName<MainEditableNode>(SpecialNodes.EditableModel)!.GetMeshesInLod(0, false)[0];
+            var commandFactory = runner.GetRequiredServiceInCurrentEditorScope<IUiCommandFactory>();
+            var commandManager = runner.GetRequiredServiceInCurrentEditorScope<CommandManager>();
+
+            commandFactory.CreateWithBuilder<DeleteObjectsCommand>().Configure(x => x.Configure([mesh])).BuildAndExecute();
+            Save(runner);
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+            commandManager.Undo();
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+
+            commandFactory.CreateWithBuilder<ObjectSelectionCommand>().Configure(x => x.Configure([mesh], false, false)).BuildAndExecute();
+            Save(runner);
+            commandManager.Undo();
             Assert.That(editor.HasUnsavedChanges, Is.False);
         }
 

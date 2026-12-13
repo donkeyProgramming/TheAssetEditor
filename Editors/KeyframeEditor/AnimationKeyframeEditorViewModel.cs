@@ -259,6 +259,7 @@ namespace Editors.KeyframeEditor
             _gizmoToolbox = new(this);
             _eventHub.Register<SelectionChangedEvent>(this, OnSelectionStateChanged);
             _eventHub.Register<CommandStackChangedEvent>(this, OnCommandStackChanged);
+            _eventHub.Register<CommandStackUndoEvent>(this, OnCommandUndone);
             UpdateSelectedBonesText();
             _copyPastePose = new(this);
             _copyPasteClipboardPose = new(this);
@@ -353,6 +354,13 @@ namespace Editors.KeyframeEditor
 
         // Every edit to the frames is an undoable command. Selecting bones is one too, but not a mutation
         private void OnCommandStackChanged(CommandStackChangedEvent e)
+        {
+            if (e.IsMutation)
+                IsDirty.Value = true;
+        }
+
+        // The undone change may already be in the saved file
+        private void OnCommandUndone(CommandStackUndoEvent e)
         {
             if (e.IsMutation)
                 IsDirty.Value = true;

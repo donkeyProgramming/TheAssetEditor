@@ -90,6 +90,7 @@ namespace Editors.KitbasherEditor.Core
             // Events
             eventHub.Register<ScopedFileSavedEvent>(this, OnFileSaved);
             eventHub.Register<CommandStackChangedEvent>(this, OnCommandStackChanged);
+            eventHub.Register<CommandStackUndoEvent>(this, OnCommandUndone);
             eventHub.Register<UiCommands.KitbashOpenModelRequestedEvent>(this, OnOpenModelRequested);
             skeletonChangedHandler.Subscribe(eventHub);
             
@@ -169,6 +170,13 @@ namespace Editors.KitbasherEditor.Core
         }
 
         void OnCommandStackChanged(CommandStackChangedEvent notification)
+        {
+            if (notification.IsMutation)
+                HasUnsavedChanges = true;
+        }
+
+        // The undone change may already be in the saved file
+        void OnCommandUndone(CommandStackUndoEvent notification)
         {
             if (notification.IsMutation)
                 HasUnsavedChanges = true;

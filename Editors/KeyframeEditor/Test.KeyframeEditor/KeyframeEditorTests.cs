@@ -106,6 +106,18 @@ namespace Test.KeyframeEditor
         }
 
         [Test]
+        public void UndoingAfterASaveIsAnUnsavedChange()
+        {
+            var (editor, _, _) = Open();
+            editor.DuplicateFrame();
+            editor.IsDirty.Value = false;   // as a save leaves it
+
+            editor.UndoPose();
+
+            Assert.That(editor.IsDirty.Value, Is.True);
+        }
+
+        [Test]
         public void SelectingBonesIsNotAnUnsavedChange()
         {
             var (editor, _, _) = Open();

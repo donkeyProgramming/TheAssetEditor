@@ -5,7 +5,7 @@ using Shared.Core.Services;
 namespace Shared.Core.Events
 {
     public record CommandStackChangedEvent(string HintText, bool IsMutation);
-    public record CommandStackUndoEvent(string HintText);
+    public record CommandStackUndoEvent(string HintText, bool IsMutation);
     public record CommandReplayFailedEvent(string Operation, string HintText, string Reason);
 
     /// <summary>A command whose committed result can be applied again after Undo.</summary>
@@ -126,7 +126,7 @@ namespace Shared.Core.Events
                 }
             }
 
-            _eventHub.Publish(new CommandStackUndoEvent(GetUndoHint()));
+            _eventHub.Publish(new CommandStackUndoEvent(GetUndoHint(), command.IsMutation));
             return succeeded;
         }
 
