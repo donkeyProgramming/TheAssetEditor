@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using Editors.KitbasherEditor.Core.RootScene;
 using Editors.KitbasherEditor.Services.SceneSaving;
+using Editors.KitbasherEditor.Services.SceneSaving.Lod;
 using GameWorld.Core.Components;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
@@ -121,7 +122,11 @@ namespace Editors.KitbasherEditor.Services
             if (string.IsNullOrEmpty(dirPath) == false)
                 _saveSettings.OutputName = dirPath + "\\";
             _saveSettings.OutputName+= Path.GetFileNameWithoutExtension(fullPath) + ".rigid_model_v2";
-            _saveSettings.InitializeLodSettings(rmv.LodHeaders, _kitbashSettings.GetLodSetup(_settingsService.CurrentSettings.CurrentGame));
+
+            // A save that keeps the model's LODs needs the model's own LOD settings
+            var keepsModelLods = _saveSettings.LodGenerationMethod == LodStrategy.NoLodGeneration;
+            var rememberedLodSetup = keepsModelLods ? null : _kitbashSettings.GetLodSetup(_settingsService.CurrentSettings.CurrentGame);
+            _saveSettings.InitializeLodSettings(rmv.LodHeaders, rememberedLodSetup);
         }
 
         // Saving rebuilds the file from the scene as plain weighted meshes, dropping what the scene skipped and any physics data

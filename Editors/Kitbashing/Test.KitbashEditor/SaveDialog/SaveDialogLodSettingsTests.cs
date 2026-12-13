@@ -192,6 +192,23 @@ namespace Test.KitbashEditor.SaveDialog
         }
 
         [Test]
+        public void Choosing_to_keep_the_models_LODs_shows_the_models_own_and_remembers_no_setup_from_them()
+        {
+            _kitbashSettings.LodSetupPerGame.Add(TwoLodSetup());
+            OpenKarl();
+            var dialog = OpenDialog();
+
+            dialog.SelectedLodStrategy = dialog.LodStrategies.First(x => x.Value == LodStrategy.NoLodGeneration);
+
+            Assert.That(dialog.NumberOfLodsToGenerate, Is.EqualTo(4));
+            Assert.That(dialog.LodNodes.Select(x => x.CameraDistance), Is.EqualTo(s_karlDistances));
+
+            dialog.ApplySettings();
+
+            Assert.That(_kitbashSettings.GetLodSetup(Game.Warhammer3)!.Lods, Has.Count.EqualTo(2));
+        }
+
+        [Test]
         public void An_empty_tab_uses_the_remembered_setup_and_reverts_to_the_generated_defaults()
         {
             _kitbashSettings.LodSetupPerGame.Add(TwoLodSetup());

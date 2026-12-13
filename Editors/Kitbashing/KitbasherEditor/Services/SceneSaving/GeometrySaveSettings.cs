@@ -71,6 +71,21 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
                 InitializeLodSettingsFromModel(lodHeaders);
         }
 
+        /// <summary>Gives the settings the model's LOD count, which saving without generating LODs needs. Settings that
+        /// already have it are left as they are.</summary>
+        public void MatchLodCount(int lodCount)
+        {
+            if (NumberOfLodsToGenerate == lodCount)
+                return;
+            if (_modelLodHeaders?.Length == lodCount)
+            {
+                InitializeLodSettingsFromModel(_modelLodHeaders);
+                return;
+            }
+            NumberOfLodsToGenerate = lodCount;
+            RefreshLodSettings();
+        }
+
         /// <summary>What the LOD settings are with nothing remembered: from the loaded model, or generated when there is none.</summary>
         public void ResetLodSettingsToDefaults()
         {
