@@ -66,5 +66,106 @@ namespace Shared.CoreTest.Settings
             Assert.That(settings.CurrentSettings.CurrentGame, Is.EqualTo(Game.Rome2));
             Assert.That(settings.CurrentSettings.StartMaximised, Is.True);
         }
+
+        // As saved by 0.79, with the numbers of its own enums
+        private const string SettingsFrom079 = """
+            {
+              "RecentPackFiles": [],
+              "Theme": 1,
+              "RenderEngineBackgroundColour": 2,
+              "StartMaximised": true,
+              "GameDirectories": [
+                { "Game": 1, "Path": "c:\\attila" },
+                { "Game": 4, "Path": "c:\\rome remastered" },
+                { "Game": 5, "Path": null },
+                { "Game": 7, "Path": "c:\\3k" },
+                { "Game": 9, "Path": "c:\\wh1" },
+                { "Game": 10, "Path": "c:\\wh2" },
+                { "Game": 11, "Path": "c:\\wh3" },
+                { "Game": 12, "Path": "c:\\troy" },
+                { "Game": 13, "Path": "c:\\pharaoh" }
+              ],
+              "CurrentGame": 10,
+              "IsFirstTimeStartingApplication": false,
+              "VertexSelectionColour": {},
+              "SelectedLangauge": "cn",
+              "CameraControlMode": 1,
+              "ModelSaveDefaultsPerGame": [
+                { "Game": 11, "GeometryStrategy": "Rmv8", "MaterialStrategy": "WsModel_Warhammer3", "LodStrategy": "AssetEditor", "OnlySaveVisible": true }
+              ]
+            }
+            """;
+
+        [Test]
+        public void Load_SettingsFrom079_AreKept()
+        {
+            var settings = new ApplicationSettingsService();
+
+            settings.LoadFromJsonOrReset(SettingsFrom079);
+
+            var current = settings.CurrentSettings;
+            Assert.Multiple(() =>
+            {
+                Assert.That(settings.HasResetUnreadableSettings, Is.False);
+                Assert.That(current.CurrentGame, Is.EqualTo(Game.Warhammer2));
+                Assert.That(current.Theme, Is.EqualTo(ThemeType.LightTheme));
+                Assert.That(current.RenderEngineBackgroundColour, Is.EqualTo(BackgroundColour.Green));
+                Assert.That(current.StartMaximised, Is.True);
+                Assert.That(current.IsFirstTimeStartingApplication, Is.False);
+                Assert.That(current.SelectedLangauge, Is.EqualTo("cn"));
+                // Rome Remastered isn't supported, so its folder is dropped
+                Assert.That(current.GameDirectories, Is.EqualTo(new ApplicationSettings.GamePathPair[]
+                {
+                    new(Game.Attila, "c:\\attila"),
+                    new(Game.Rome2, null!),
+                    new(Game.ThreeKingdoms, "c:\\3k"),
+                    new(Game.Warhammer, "c:\\wh1"),
+                    new(Game.Warhammer2, "c:\\wh2"),
+                    new(Game.Warhammer3, "c:\\wh3"),
+                    new(Game.Troy, "c:\\troy"),
+                    new(Game.Pharaoh, "c:\\pharaoh"),
+                }));
+            });
+        }
+
+        [Test]
+        public void Load_SettingsFrom079_MovesKitbashSaveDefaultsToItsSection()
+        {
+            var settings = new ApplicationSettingsService();
+
+            settings.LoadFromJsonOrReset(SettingsFrom079);
+
+            var saved = JsonDocument.Parse(settings.ToJson()).RootElement;
+            var defaults = saved.GetProperty("Plugins").GetProperty("kitbash").GetProperty("ModelSaveDefaultsPerGame");
+            Assert.That(defaults.GetArrayLength(), Is.EqualTo(1));
+            Assert.That(defaults[0].GetProperty("Game").GetString(), Is.EqualTo(nameof(Game.Warhammer3)));
+            Assert.That(saved.TryGetProperty("ModelSaveDefaultsPerGame", out _), Is.False);
+        }
+
+        [TestCase(0, PackFileContainerType.Database)]
+        [TestCase(1, PackFileContainerType.Normal)]
+        [TestCase(2, PackFileContainerType.SystemFolder)]
+        public void Load_RecentPackFrom079_IsKept(int savedType, PackFileContainerType expected)
+        {
+            var existingPath = JsonSerializer.Serialize(Path.GetTempPath());
+            var settings = new ApplicationSettingsService();
+
+            settings.LoadFromJsonOrReset($$"""{ "RecentPackFiles": [ { "Path": {{existingPath}}, "ContainerType": {{savedType}}, "IsReadOnly": true } ] }""");
+
+            Assert.That(settings.CurrentSettings.RecentPackFiles, Is.EqualTo(new[] { new RecentPackFileInfo(Path.GetTempPath(), expected, true) }));
+        }
+
+        [TestCase(-1)]
+        [TestCase(0)]
+        public void Load_UnsupportedGameFrom079_UsesTheDefaultGameAndKeepsTheRest(int savedGame)
+        {
+            var settings = new ApplicationSettingsService();
+
+            settings.LoadFromJsonOrReset($$"""{ "CurrentGame": {{savedGame}}, "StartMaximised": true }""");
+
+            Assert.That(settings.HasResetUnreadableSettings, Is.False);
+            Assert.That(settings.CurrentSettings.CurrentGame, Is.EqualTo(new ApplicationSettings().CurrentGame));
+            Assert.That(settings.CurrentSettings.StartMaximised, Is.True);
+        }
     }
 }

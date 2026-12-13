@@ -58,7 +58,7 @@ namespace Shared.Core.Settings
         private readonly ILogger _logger = Logging.Create<ApplicationSettingsService>();
 
         // Enums are saved and read only by name, so adding or reordering enum members can't change what a saved setting means.
-        // A number, as older versions saved, fails to load and the settings are reset
+        // OldSettingsConverter turns the numbers that 0.79 and earlier saved into names before the settings are read
         private static readonly JsonSerializerOptions s_jsonOptions = new()
         {
             WriteIndented = true,
@@ -76,6 +76,9 @@ namespace Shared.Core.Settings
                 return Path.Combine(DirectoryHelper.ApplicationDirectory, "ApplicationSettings.json");
             }
         }
+
+        /// <summary>Where a settings file that couldn't be read is copied before the defaults replace it.</summary>
+        public static string UnreadableSettingsFile => SettingsFile + ".unreadable";
 
         private ApplicationSettings _currentSettings = new();
         public ApplicationSettings CurrentSettings
@@ -264,14 +267,31 @@ namespace Shared.Core.Settings
         {
             try
             {
-                LoadFromJson(json);
+                LoadFromJson(OldSettingsConverter.Convert(json));
             }
-            catch (Exception exception) when (exception is JsonException or InvalidDataException)
+            catch (Exception exception) when (exception is JsonException or InvalidDataException or ArgumentException)
             {
                 _logger.Here().Error($"Unable to read the settings, resetting them to the defaults: {exception.Message}");
                 CurrentSettings = new ApplicationSettings();
                 HasResetUnreadableSettings = true;
+                KeepUnreadableFile();
                 Save();
+            }
+        }
+
+        // So that the game folders and the like can still be copied out of it by hand
+        void KeepUnreadableFile()
+        {
+            if (AllowSettingsUpdate == false)
+                return;
+
+            try
+            {
+                File.Copy(SettingsFile, UnreadableSettingsFile, true);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                _logger.Here().Error($"Couldn't keep a copy of the unreadable settings: {exception.Message}");
             }
         }
 
