@@ -42,18 +42,40 @@ namespace AssetEditor.Services
             }
         }
 
-        private static List<Release> GetReleasesSinceCurrentVersion(IReadOnlyList<Release> releases, Version currentVersion)
+        // Releases come newest first. Pre-releases (betas), drafts and tags that aren't a plain version number are skipped
+        // rather than ending the search, so none of them can trigger the update prompt or hide the stable releases after them.
+        // Keep this in step with AssetEditorUpdater, which installs the newest stable release.
+        // Builds up to and including 0.79 don't skip anything, so a pre-release on this repo still prompts those users.
+        public static List<Release> GetReleasesSinceCurrentVersion(IReadOnlyList<Release> releases, Version currentVersion)
         {
             var newerReleases = new List<Release>();
             foreach (var release in releases)
             {
-                var releaseVersion = ParseReleaseVersion(release.TagName);
+                if (!IsStableRelease(release, out var releaseVersion))
+                    continue;
+
                 if (releaseVersion > currentVersion)
                     newerReleases.Add(release);
                 else
                     break;
             }
             return newerReleases;
+        }
+
+        private static bool IsStableRelease(Release release, out Version version)
+        {
+            version = new Version();
+            if (release.Prerelease || release.Draft)
+                return false;
+
+            if (Version.TryParse(release.TagName.Trim().TrimStart('v', 'V'), out var parsed))
+            {
+                version = parsed;
+                return true;
+            }
+
+            s_logger.Information($"Ignoring release '{release.TagName}': its tag isn't a version number.");
+            return false;
         }
 
         public static Version ParseReleaseVersion(string tagName)
