@@ -47,7 +47,7 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Material
                 var existingWsModelFile = _packFileService.FindFile(wsModelPath, _packFileService.GetEditablePack());
                 _packFileSaveService.Save(wsModelPath, Encoding.UTF8.GetBytes(wsModelData), false);
               
-                return new WsMaterialResult(false, wsModelPath, wsModelData);
+                return new WsMaterialResult(true, wsModelData, wsModelPath);
             }
             catch (Exception e)
             {

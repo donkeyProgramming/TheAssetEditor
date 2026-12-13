@@ -1,0 +1,118 @@
+using Editors.KitbasherEditor;
+using Editors.KitbasherEditor.ChildEditors.SaveDialog;
+using Editors.KitbasherEditor.Core;
+using Editors.KitbasherEditor.Services;
+using Editors.KitbasherEditor.Services.SceneSaving;
+using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
+using Editors.KitbasherEditor.Services.SceneSaving.Lod;
+using Editors.KitbasherEditor.Services.SceneSaving.Material;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Moq;
+using Shared.Core.Commands;
+using Shared.Core.Events;
+using Shared.Core.Games;
+using Shared.Core.PackFiles.Utility;
+using Test.KitbashEditor.LoadAndSave;
+using Test.TestingUtility.Shared;
+
+namespace Test.KitbashEditor.SceneSaving
+{
+    internal class FailedSaveTests
+    {
+        static KitbasherViewModel OpenKarl(AssetEditorTestRunner runner, out GeometrySaveSettings saveSettings)
+        {
+            var karl = runner.PackFileService.FindFile(TestFiles.RmvFilePathKarl);
+            var editor = (KitbasherViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(karl)!;
+            saveSettings = runner.GetRequiredServiceInCurrentEditorScope<GeometrySaveSettings>();
+            saveSettings.IsUserInitialized = true;
+            saveSettings.DisplayDialogOnNextSave = false;
+            return editor;
+        }
+
+        static SaveResult? Save(AssetEditorTestRunner runner) =>
+            runner.GetRequiredServiceInCurrentEditorScope<IUiCommandFactory>().Create<SaveCommand>().ExecuteWithResult();
+
+        [TestCase(".rigid_model_v2")]
+        [TestCase(".wsmodel")]
+        public void A_file_that_cant_be_written_leaves_the_tab_unsaved(string failingExtension)
+        {
+            var saveService = new Mock<IFileSaveService>();
+            saveService
+                .Setup(x => x.Save(It.Is<string>(path => path.EndsWith(failingExtension)), It.IsAny<byte[]>(), It.IsAny<bool>()))
+                .Throws(new System.IO.IOException("disk full"));
+
+            using var runner = new AssetEditorTestRunner([new KitbasherPlugin()], configureServices: services =>
+            {
+                services.RemoveAll<IFileSaveService>();
+                services.AddScoped(_ => saveService.Object);
+            });
+            runner.CreateCaContainer();
+            runner.LoadPackFile(TestFiles.KarlPackFile, true, loadAsGamePack: true);
+            var editor = OpenKarl(runner, out _);
+            editor.HasUnsavedChanges = true;
+
+            var result = Save(runner);
+
+            Assert.That(result!.Status, Is.False);
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+        }
+
+        [Test]
+        public void Saving_without_materials_or_a_mesh_still_counts_as_saved()
+        {
+            using var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
+            runner.CreateCaContainer();
+            runner.LoadPackFile(TestFiles.KarlPackFile, true, loadAsGamePack: true);
+            var editor = OpenKarl(runner, out var saveSettings);
+
+            saveSettings.MaterialOutputType = MaterialStrategy.None;
+            editor.HasUnsavedChanges = true;
+            Assert.That(Save(runner)!.Status, Is.True);
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+
+            saveSettings.MaterialOutputType = MaterialStrategy.WsModel_Warhammer3;
+            saveSettings.GeometryOutputType = GeometryStrategy.None;
+            editor.HasUnsavedChanges = true;
+            Assert.That(Save(runner)!.Status, Is.True);
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+        }
+
+        [Test]
+        public void Saving_a_tab_with_no_model_does_nothing()
+        {
+            using var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
+            runner.CreateCaContainer();
+            var output = runner.CreateOutputPack();
+            runner.CommandFactory.Create<OpenEditorCommand>().Execute(KitbasherPlugin.KitbashEditor);
+            var saveSettings = runner.GetRequiredServiceInCurrentEditorScope<GeometrySaveSettings>();
+            saveSettings.IsUserInitialized = true;
+            saveSettings.DisplayDialogOnNextSave = false;
+
+            Assert.That(() => Save(runner), Throws.Nothing);
+            Assert.That(output.GetFileCount(), Is.Zero);
+        }
+
+        [Test]
+        public void Keeping_the_models_LODs_doesnt_use_the_remembered_LOD_setup()
+        {
+            using var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
+            runner.CreateCaContainer();
+            runner.LoadPackFile(TestFiles.KarlPackFile, true, loadAsGamePack: true);
+            var kitbashSettings = runner.ServiceProvider.GetRequiredService<KitbashSettings>();
+            kitbashSettings.ModelSaveDefaultsPerGame.Add(new KitbashSettings.ModelSaveDefaults(
+                Game.Warhammer3, GeometryStrategy.Rmv7, MaterialStrategy.WsModel_Warhammer3, LodStrategy.NoLodGeneration, false));
+            kitbashSettings.LodSetupPerGame.Add(new RememberedLodSetup
+            {
+                Game = Game.Warhammer3,
+                Lods = [new RememberedLod { CameraDistance = 15, ReductionFactor = 1 }, new RememberedLod { CameraDistance = 9000, ReductionFactor = 0.4f }],
+            });
+
+            OpenKarl(runner, out _);
+            var result = Save(runner);
+
+            Assert.That(result!.Status, Is.True);
+            Assert.That(result.GeneratedMesh!.LodHeaders.Select(x => x.LodCameraDistance), Is.EqualTo(new float[] { 20, 80, 100, 10000 }));
+        }
+    }
+}

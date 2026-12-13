@@ -48,6 +48,12 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
                 return new SaveResult(false, null, null, null, null);
             }
 
+            if (mainNode.GetLodNodes().Count == 0)
+            {
+                _standardDialogs.ShowDialogBox(_localizationManager.Get("KitbasherTool.NothingToSave"), _localizationManager.Get("Dialog.ErrorTitle"));
+                return new SaveResult(false, null, null, null, null);
+            }
+
             var outputPath = settings.OutputName;
             _lodStrategyProvider.GetStrategy(settings.LodGenerationMethod).Generate(mainNode, settings.LodSettingsPerLod);
 
@@ -61,9 +67,16 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
             }
 
             var generatedRmvFile = _geometryStrategyProvider.GetStrategy(settings.GeometryOutputType).Generate(mainNode, settings);
+            var isMeshSaved = generatedRmvFile != null || settings.GeometryOutputType == GeometryStrategy.None;
+            if (isMeshSaved == false)
+                return new SaveResult(false, null, null, null, null);
+
             var materialResult = _materialStrategyProvider.GetStrategy(settings.MaterialOutputType).Generate(mainNode, outputPath, settings.OnlySaveVisible, settings.RegenerateMaterials);
+            if (materialResult.Result == false)
+                return new SaveResult(false, outputPath, generatedRmvFile, null, null);
             settings.RegenerateMaterials = false;
 
+            // Only now: this marks the tab as saved, so it closes without asking
             _eventHub.Publish(new ScopedFileSavedEvent() { NewPath = outputPath });
 
             return new SaveResult(true, outputPath, generatedRmvFile, materialResult.GeneratedFilePath, materialResult.Content);
