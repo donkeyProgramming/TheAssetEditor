@@ -1,8 +1,9 @@
 using Moq;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
+using Shared.TestUtility;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
@@ -20,7 +21,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var root = viewModel.Files.First();
 
-            var command = new SaveAsPackFileContainerCommand(_packFileService, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new SaveAsPackFileContainerCommand(CreateService(_packFileService, new Mock<IStandardDialogs>().Object), new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.ShouldAdd(root), Is.True);
         }
@@ -32,11 +33,12 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var root = viewModel.Files.First();
 
-            var command = new SaveAsPackFileContainerCommand(_packFileService, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new SaveAsPackFileContainerCommand(CreateService(_packFileService, new Mock<IStandardDialogs>().Object), new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.IsEnabled(root), Is.True);
         }
 
+        // The tree's unsaved marks are cleared by the saved event the real service publishes, as for Save
         [Test]
         public void Execute_SaveDialogCancelled_DoesNotSave()
         {
@@ -45,11 +47,10 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             CreateCommand(root, packFileService, dialogs).Execute();
 
             packFileService.Verify(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
-            Assert.That(((RootTreeNode)root).UnsavedChanges.HasChanges, Is.True);
         }
 
         [Test]
-        public void Execute_SaveDialogConfirmed_SavesAndResetsUnsavedFlag()
+        public void Execute_SaveDialogConfirmed_SavesThePackToTheFilePicked()
         {
             var (root, packFileService, dialogs) = CreateSaveAs(new SystemSaveFileDialogResult(true, SavedPath));
 
@@ -57,12 +58,11 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 
             var container = TreeNodeHelper.GetPackFileContainer(root);
             packFileService.Verify(x => x.SavePackContainer(container, SavedPath, false), Times.Once);
-            Assert.That(((RootTreeNode)root).UnsavedChanges.HasChanges, Is.False);
             dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
         }
 
         [Test]
-        public void Execute_SaveFails_ShowsTheErrorAndKeepsUnsavedFlag()
+        public void Execute_SaveFails_ShowsTheError()
         {
             var (root, packFileService, dialogs) = CreateSaveAs(new SystemSaveFileDialogResult(true, SavedPath));
             packFileService.Setup(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>(), It.IsAny<bool>()))
@@ -70,11 +70,10 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 
             CreateCommand(root, packFileService, dialogs).Execute();
 
-            dialogs.Verify(x => x.ShowDialogBox("PackFileTree.SaveFailed", It.IsAny<string>()), Times.Once);
-            Assert.That(((RootTreeNode)root).UnsavedChanges.HasChanges, Is.True);
+            dialogs.Verify(x => x.ShowDialogBox(It.Is<string>(m => m.Contains("disk full")), It.IsAny<string>()), Times.Once);
         }
 
-        const string SavedPath = @"c:\output\saved.pack";
+        static readonly string SavedPath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "saved.pack");
 
         // A root with unsaved changes, a mocked service that records the save, and dialogs answering the save dialog
         static (TreeNode Root, Mock<IPackFileService> PackFileService, Mock<IStandardDialogs> Dialogs) CreateSaveAs(SystemSaveFileDialogResult saveDialogResult)
@@ -92,9 +91,12 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 
         static SaveAsPackFileContainerCommand CreateCommand(TreeNode root, Mock<IPackFileService> packFileService, Mock<IStandardDialogs> dialogs)
         {
-            var command = new SaveAsPackFileContainerCommand(packFileService.Object, dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new SaveAsPackFileContainerCommand(CreateService(packFileService.Object, dialogs.Object), dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(root);
             return command;
         }
+
+        static PackSaveService CreateService(IPackFileService packFileService, IStandardDialogs dialogs) =>
+            new(packFileService, dialogs, PackFileServiceTestHelper.CreateSettings(), new LocalizationManager(), MockScopedLogger.Create());
     }
 }

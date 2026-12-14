@@ -58,33 +58,6 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         }
 
         [Test]
-        public void SaveEditablePack_NoEditablePack_ShowsError()
-        {
-            var packFileService = new Mock<IPackFileService>();
-            var dialogs = new Mock<IStandardDialogs>();
-            var service = CreateService(packFileService.Object, dialogs.Object, PackFileServiceTestHelper.CreateSettings());
-
-            service.SaveEditablePack();
-
-            dialogs.Verify(x => x.ShowDialogBox(It.Is<string>(m => m.Contains("No editable pack")), It.IsAny<string>()), Times.Once);
-            packFileService.Verify(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
-        }
-
-        [Test]
-        public void SaveEditablePack_WithEditablePack_SavesIt()
-        {
-            var packPath = Path.Combine(Path.GetTempPath(), "mymod.pack");
-            var (container, _) = DirectPack(packPath);
-            var packFileService = new Mock<IPackFileService>();
-            packFileService.Setup(x => x.GetEditablePack()).Returns(container.Object);
-            var service = CreateService(packFileService.Object, new Mock<IStandardDialogs>().Object, PackFileServiceTestHelper.CreateSettings());
-
-            service.SaveEditablePack();
-
-            packFileService.Verify(x => x.SavePackContainer(container.Object, packPath, It.IsAny<bool>()), Times.Once);
-        }
-
-        [Test]
         public void Execute_SystemFolderContainer_SavesToConfiguredOutputLocation()
         {
             var outputDir = Path.Combine(Path.GetTempPath(), "SavePackFileContainerCommandTests_" + Guid.NewGuid().ToString("N"));

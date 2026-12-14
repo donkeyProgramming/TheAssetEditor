@@ -26,30 +26,88 @@ namespace Shared.Core.PackFiles.Utility
             _localizationManager = localizationManager;
         }
 
-        public void SaveEditablePack()
-        {
-            var pack = _packFileService.GetEditablePack();
-            if (pack == null)
-            {
-                _logger.Here().Warning("Save requested without an editable pack selected");
-                _standardDialogs.ShowDialogBox("No editable pack selected, cant save", "Error");
-                return;
-            }
+        /// <summary>The active pack, or null when no pack is active (or a project is).</summary>
+        public IPackFileContainer? ActivePack => _packFileService.GetEditablePack() is { ContainerType: PackFileContainerType.Normal } pack ? pack : null;
 
-            Save(pack);
+        /// <summary>The active project, or null when no project is active (or a pack is).</summary>
+        public IPackFileContainer? ActiveProject => _packFileService.GetEditablePack() is { ContainerType: PackFileContainerType.SystemFolder } project ? project : null;
+
+        /// <summary>The open projects whose packs can be built.</summary>
+        public List<IPackFileContainer> Projects => _packFileService
+            .GetAllPackfileContainers()
+            .Where(x => x.ContainerType == PackFileContainerType.SystemFolder && x.IsReadOnly == false && x.IsCaPackFile == false)
+            .ToList();
+
+        public bool HasUnsavedChanges(IPackFileContainer? pack) => pack != null && _packFileService.HasUnsavedChanges(pack);
+
+        public void SaveActivePack()
+        {
+            if (ActivePack is { } pack)
+                Save(pack);
+            else
+                _logger.Here().Warning("Save requested without an active pack");
         }
 
-        public void Save(IPackFileContainer container)
+        public void SaveActivePackAs()
+        {
+            if (ActivePack is { } pack)
+                SaveAs(pack);
+            else
+                _logger.Here().Warning("Save As requested without an active pack");
+        }
+
+        // A project's files are already in its folder, building writes its output pack
+        public void BuildPackForActiveProject()
+        {
+            if (ActiveProject is { } project)
+                BuildPack(project);
+            else
+                _logger.Here().Warning("Build requested without an active project");
+        }
+
+        public void BuildPacksForAllProjects()
+        {
+            foreach (var project in Projects)
+                BuildPack(project);
+        }
+
+        /// <summary>Saves a pack to its file, asking where when it has none yet.</summary>
+        public void Save(IPackFileContainer pack) => WritePack(pack);
+
+        /// <summary>Builds a project's output pack from its folder, where the project's settings put it, asking where
+        /// when they don't say.</summary>
+        public void BuildPack(IPackFileContainer project) => WritePack(project);
+
+        private void WritePack(IPackFileContainer container)
         {
             var packDescription = container.SystemFilePath ?? container.Name;
             var systemPath = ResolveSavePath(container, packDescription);
             if (string.IsNullOrWhiteSpace(systemPath) || !ValidateSaveLocation(systemPath))
                 return;
 
-            Save(container, systemPath, packDescription);
+            WritePack(container, systemPath, packDescription);
         }
 
-        private void Save(IPackFileContainer container, string systemPath, string packDescription)
+        /// <summary>Saves the pack to a file the user picks in the Windows Save dialog. A pack then works on that file.</summary>
+        public void SaveAs(IPackFileContainer container)
+        {
+            var packDescription = container.SystemFilePath ?? container.Name;
+            var saveDialogResult = _standardDialogs.ShowSystemSaveFileDialog(container.Name, "PackFile | *.pack", "pack");
+            if (!saveDialogResult.Result || string.IsNullOrWhiteSpace(saveDialogResult.FilePath))
+            {
+                _logger.Here().Information($"Save As cancelled for pack file container '{packDescription}'");
+                return;
+            }
+
+            var systemPath = Path.ChangeExtension(saveDialogResult.FilePath, ".pack");
+            if (!ValidateSaveLocation(systemPath))
+                return;
+
+            // The file chosen is replaced, not backed up: the Save dialog has already asked about overwriting it
+            TrySave(container, systemPath, packDescription, false);
+        }
+
+        private void WritePack(IPackFileContainer container, string systemPath, string packDescription)
         {
             var backupFailure = TrySave(container, systemPath, packDescription, ShouldKeepBackup(container));
             if (backupFailure == null)

@@ -55,11 +55,13 @@
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{loc:Loc MenuBar.File.OpenRecentPacks}" Style="{StaticResource RecentPacksMenuItem}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
-                <MenuItem Header="{Binding MenuBar.SaveCurrentEditorHeader}" Command="{Binding MenuBar.SaveCurrentEditorCommand}"
+                <MenuItem Header="{Binding MenuBar.SaveCurrentEditorLabel}" Command="{Binding MenuBar.SaveCurrentEditorCommand}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
-                <MenuItem Header="{Binding MenuBar.SaveCurrentEditorAsHeader}" Command="{Binding MenuBar.SaveCurrentEditorAsCommand}"
+                <MenuItem Header="{Binding MenuBar.SaveCurrentEditorAsLabel}" Command="{Binding MenuBar.SaveCurrentEditorAsCommand}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
-                <MenuItem Header="{loc:Loc MenuBar.File.SaveActive}" Command="{Binding MenuBar.SaveActivePackCommand}"
+                <MenuItem Header="{Binding MenuBar.SaveActivePackLabel}" Command="{Binding MenuBar.SaveActivePackCommand}"
+                          Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
+                <MenuItem Header="{Binding MenuBar.SaveActivePackAsLabel}" Command="{Binding MenuBar.SaveActivePackAsCommand}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <Separator Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
 
@@ -70,6 +72,8 @@
 
 
                 <MenuItem Header="{loc:Loc MenuBar.File.OpenProjectFolder}" Command="{Binding MenuBar.OpenProjectFolderCommand}"/>
+                <MenuItem Header="{Binding MenuBar.BuildPackForActiveProjectLabel}" Command="{Binding MenuBar.BuildPackForActiveProjectCommand}"/>
+                <MenuItem Header="{loc:Loc MenuBar.File.BuildPacksForAllProjects}" Command="{Binding MenuBar.BuildPacksForAllProjectsCommand}"/>
                 <Separator Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
 
                 <MenuItem Header="{loc:Loc MenuBar.File.ImportReferencePack}" Command="{Binding MenuBar.ImportReferencePackCommand}"/>
@@ -88,11 +92,9 @@
                           Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
 
                 <Separator Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
-                <MenuItem Header="{Binding MenuBar.SaveCurrentEditorHeader}" Command="{Binding MenuBar.SaveCurrentEditorCommand}"
+                <MenuItem Header="{Binding MenuBar.SaveCurrentEditorLabel}" Command="{Binding MenuBar.SaveCurrentEditorCommand}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
-                <MenuItem Header="{Binding MenuBar.SaveCurrentEditorAsHeader}" Command="{Binding MenuBar.SaveCurrentEditorAsCommand}"
-                          Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
-                <MenuItem Header="{loc:Loc MenuBar.File.SaveActivePack}" Command="{Binding MenuBar.SaveActivePackCommand}"
+                <MenuItem Header="{Binding MenuBar.SaveCurrentEditorAsLabel}" Command="{Binding MenuBar.SaveCurrentEditorAsCommand}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
                 <!-- Plugins' File items (such as New AnimPack) go after this, each group followed by a rule -->
                 <Separator x:Name="FileMenuPluginItems"/>

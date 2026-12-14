@@ -10,6 +10,7 @@ using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.Settings;
@@ -101,33 +102,81 @@ namespace AssetEditor.ViewModels
         public bool IsDirectPackEditingEnabled => _settingsService.CurrentSettings.EnableDirectPackEditing;
         public bool IsDirectPackEditingDisabled => IsDirectPackEditingEnabled == false;
         
-        [RelayCommand] private void SaveActivePack() => _packSaveService.SaveEditablePack();
-
-        [ObservableProperty] public partial string SaveCurrentEditorHeader { get; set; } = "";
+        [ObservableProperty] public partial string SaveCurrentEditorLabel { get; set; } = "";
 
         [RelayCommand(CanExecute = nameof(CanSaveCurrentEditor))] private void SaveCurrentEditor() => _editorSaveService.SaveCurrentEditor();
         private bool CanSaveCurrentEditor() => _editorSaveService.HasUnsavedChanges(_editorSaveService.CurrentEditor);
 
-        [ObservableProperty] public partial string SaveCurrentEditorAsHeader { get; set; } = "";
+        [ObservableProperty] public partial string SaveCurrentEditorAsLabel { get; set; } = "";
 
         [RelayCommand(CanExecute = nameof(CanSaveCurrentEditorAs))] private void SaveCurrentEditorAs() => _editorSaveService.SaveCurrentEditorAs();
         private bool CanSaveCurrentEditorAs() => _editorSaveService.CanSaveAs(_editorSaveService.CurrentEditor);
+
+        [ObservableProperty] public partial string SaveActivePackLabel { get; set; } = "";
+
+        [RelayCommand(CanExecute = nameof(CanSaveActivePack))] private void SaveActivePack() => _packSaveService.SaveActivePack();
+        private bool CanSaveActivePack() => _packSaveService.HasUnsavedChanges(_packSaveService.ActivePack);
+
+        [ObservableProperty] public partial string SaveActivePackAsLabel { get; set; } = "";
+
+        [RelayCommand(CanExecute = nameof(CanSaveActivePackAs))] private void SaveActivePackAs() => _packSaveService.SaveActivePackAs();
+        private bool CanSaveActivePackAs() => _packSaveService.ActivePack != null;
+
+        [ObservableProperty] public partial string BuildPackForActiveProjectLabel { get; set; } = "";
+
+        [RelayCommand(CanExecute = nameof(CanBuildPackForActiveProject))] private void BuildPackForActiveProject() => _packSaveService.BuildPackForActiveProject();
+        private bool CanBuildPackForActiveProject() => _packSaveService.ActiveProject != null;
+
+        [RelayCommand(CanExecute = nameof(CanBuildPacksForAllProjects))] private void BuildPacksForAllProjects() => _packSaveService.BuildPacksForAllProjects();
+        private bool CanBuildPacksForAllProjects() => _packSaveService.Projects.Count > 0;
 
         public void UpdateSaveItems()
         {
             var editor = _editorSaveService.CurrentEditor;
             if (_editorSaveService.IsSaveable(editor))
-                SaveCurrentEditorHeader = string.Format(_localizationManager.Get("MenuBar.File.Save.Named"), WpfHelpers.DuplicateUnderscores(editor!.DisplayName));
+                SaveCurrentEditorLabel = string.Format(_localizationManager.Get("MenuBar.File.Save.Named"), WpfHelpers.DuplicateUnderscores(editor!.DisplayName));
             else
-                SaveCurrentEditorHeader = _localizationManager.Get("MenuBar.File.Save");
+                SaveCurrentEditorLabel = _localizationManager.Get("MenuBar.File.Save");
 
             if (_editorSaveService.CanSaveAs(editor))
-                SaveCurrentEditorAsHeader = string.Format(_localizationManager.Get("MenuBar.File.SaveAs.Named"), WpfHelpers.DuplicateUnderscores(editor!.DisplayName));
+                SaveCurrentEditorAsLabel = string.Format(_localizationManager.Get("MenuBar.File.SaveAs.Named"), WpfHelpers.DuplicateUnderscores(editor!.DisplayName));
             else
-                SaveCurrentEditorAsHeader = _localizationManager.Get("MenuBar.File.SaveAs");
+                SaveCurrentEditorAsLabel = _localizationManager.Get("MenuBar.File.SaveAs");
+
+            var pack = _packSaveService.ActivePack;
+            if (pack != null)
+            {
+                var packFileName = WpfHelpers.DuplicateUnderscores(GetPackFileName(pack));
+                SaveActivePackLabel = string.Format(_localizationManager.Get("MenuBar.File.SavePack.Named"), packFileName);
+                SaveActivePackAsLabel = string.Format(_localizationManager.Get("MenuBar.File.SavePackAs.Named"), packFileName);
+            }
+            else
+            {
+                SaveActivePackLabel = _localizationManager.Get("MenuBar.File.SavePack");
+                SaveActivePackAsLabel = _localizationManager.Get("MenuBar.File.SavePackAs");
+            }
+
+            var project = _packSaveService.ActiveProject;
+            if (project != null)
+                BuildPackForActiveProjectLabel = string.Format(_localizationManager.Get("MenuBar.File.BuildPackForProject.Named"), WpfHelpers.DuplicateUnderscores(project.Name));
+            else
+                BuildPackForActiveProjectLabel = _localizationManager.Get("MenuBar.File.BuildPackForProject");
 
             SaveCurrentEditorCommand.NotifyCanExecuteChanged();
             SaveCurrentEditorAsCommand.NotifyCanExecuteChanged();
+            SaveActivePackCommand.NotifyCanExecuteChanged();
+            SaveActivePackAsCommand.NotifyCanExecuteChanged();
+            BuildPackForActiveProjectCommand.NotifyCanExecuteChanged();
+            BuildPacksForAllProjectsCommand.NotifyCanExecuteChanged();
+        }
+
+        // The file it saves to, or a new pack's name until it has one
+        private static string GetPackFileName(IPackFileContainer pack)
+        {
+            if (string.IsNullOrWhiteSpace(pack.SystemFilePath))
+                return pack.Name + ".pack";
+
+            return Path.GetFileName(pack.SystemFilePath);
         }
 
 

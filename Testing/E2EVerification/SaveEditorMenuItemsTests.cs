@@ -66,7 +66,7 @@ namespace E2EVerification
             var menuBar = FileMenu(runner, Tabs(editor));
 
             // The underscore is doubled so WPF doesn't take it as the access key
-            Assert.That(menuBar.SaveCurrentEditorHeader, Is.EqualTo("Save \"karl__franz.wsmodel\""));
+            Assert.That(menuBar.SaveCurrentEditorLabel, Is.EqualTo("Save \"karl__franz.wsmodel\""));
             Assert.That(menuBar.SaveCurrentEditorCommand.CanExecute(null), Is.False);
 
             editor.HasUnsavedChanges = true;
@@ -85,7 +85,7 @@ namespace E2EVerification
             {
                 var menuBar = FileMenu(runner, tabs);
 
-                Assert.That(menuBar.SaveCurrentEditorHeader, Is.EqualTo("Save"));
+                Assert.That(menuBar.SaveCurrentEditorLabel, Is.EqualTo("Save"));
                 Assert.That(menuBar.SaveCurrentEditorCommand.CanExecute(null), Is.False);
             }
         }
@@ -97,7 +97,7 @@ namespace E2EVerification
             var editor = new SaveAsEditor();
             var menuBar = FileMenu(runner, Tabs(editor));
 
-            Assert.That(menuBar.SaveCurrentEditorAsHeader, Is.EqualTo("Save \"karl__franz.wsmodel\" As"));
+            Assert.That(menuBar.SaveCurrentEditorAsLabel, Is.EqualTo("Save \"karl__franz.wsmodel\" As"));
             Assert.That(menuBar.SaveCurrentEditorAsCommand.CanExecute(null), Is.True);
 
             menuBar.SaveCurrentEditorAsCommand.Execute(null);
@@ -112,7 +112,7 @@ namespace E2EVerification
             {
                 var menuBar = FileMenu(runner, tabs);
 
-                Assert.That(menuBar.SaveCurrentEditorAsHeader, Is.EqualTo("Save As"));
+                Assert.That(menuBar.SaveCurrentEditorAsLabel, Is.EqualTo("Save As"));
                 Assert.That(menuBar.SaveCurrentEditorAsCommand.CanExecute(null), Is.False);
             }
         }
