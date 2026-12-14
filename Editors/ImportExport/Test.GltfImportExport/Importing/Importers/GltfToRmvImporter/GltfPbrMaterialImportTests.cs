@@ -10,6 +10,7 @@ using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
+using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel;
@@ -129,6 +130,50 @@ public class GltfPbrMaterialImportTests
                 Assert.That(mask.G, Is.InRange(0, 10));
                 Assert.That(mask.B, Is.InRange(0, 10));
                 Assert.That(mask.A, Is.EqualTo(255));
+            });
+        }
+        finally
+        {
+            Directory.Delete(fixtureDirectory, recursive: true);
+        }
+    }
+
+    // A glTF can't carry the faction colour mask, so importing an edited export lacks it. The model's own one must survive.
+    // A second mesh with the same base colour uses the same mask; one with its own base colour gets its own stand-in.
+    [TestCase(false, true)]
+    [TestCase(true, true)]
+    [TestCase(false, false)]
+    public void Import_MissingMapAlreadyExists_KeepsAndUsesIt(bool inGamePack, bool sameBaseColour)
+    {
+        var fixtureDirectory = CreateFixtureDirectory();
+        try
+        {
+            const string maskPath = @"models\tex\first_node_mask.dds";
+            var secondMaskPath = sameBaseColour ? maskPath : @"models\tex\second_node_mask.dds";
+            var baseColorPath = CreatePng(fixtureDirectory, "base-color.png", Color.CornflowerBlue);
+            var secondBaseColorPath = sameBaseColour ? baseColorPath : CreatePng(fixtureDirectory, "other.png", Color.Crimson);
+            var glbPath = CreateTwoMeshModel(fixtureDirectory, "kept.glb", "first_node", baseColorPath, "second_node", secondBaseColorPath);
+            var destination = PackFileServiceTestHelper.CreatePackFile("test");
+            var game = PackFileServiceTestHelper.CreateGamePack("data");
+            var mask = new PackFile("first_node_mask.dds", new MemorySource([1, 2, 3]));
+            (inGamePack ? game : destination).FileList[maskPath] = mask;
+            var packFileService = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
+            packFileService.AddContainer(game);
+            packFileService.AddContainer(destination);
+            var importer = new GltfImporter(packFileService, Mock.Of<ISkeletonAnimationLookUpHelper>(), new RmvMaterialBuilder());
+
+            var result = importer.Import(CreateSettings(glbPath, destination) with { OverwriteExisting = true });
+
+            Assert.That(result.Succeeded, Is.True, string.Join(Environment.NewLine, result.Errors));
+            var rmv = ModelFactory.Create().Load(destination.FileList[@"models\kept.rigid_model_v2"].DataSource.ReadData());
+            Assert.Multiple(() =>
+            {
+                Assert.That(result.OutputPaths, Has.None.EqualTo(maskPath));
+                Assert.That(destination.FileList.ContainsKey(maskPath), Is.EqualTo(!inGamePack));
+                Assert.That((inGamePack ? game : destination).FileList[maskPath].DataSource.ReadData(), Is.EqualTo(new byte[] { 1, 2, 3 }));
+                Assert.That(rmv.ModelList[0][0].Material.GetTexture(TextureType.Mask)!.Value.Path, Is.EqualTo(maskPath));
+                Assert.That(rmv.ModelList[0][1].Material.GetTexture(TextureType.Mask)!.Value.Path, Is.EqualTo(secondMaskPath));
+                Assert.That(destination.FileList.ContainsKey(@"models\tex\second_node_mask.dds"), Is.EqualTo(!sameBaseColour));
             });
         }
         finally

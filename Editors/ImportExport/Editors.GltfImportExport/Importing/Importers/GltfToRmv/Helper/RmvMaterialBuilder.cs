@@ -57,7 +57,8 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
             SharpGLTF.Schema2.ModelRoot modelRoot,
             RmvFile rmvFile,
             IReadOnlyList<RmvMeshBuilder.MeshSource> meshSources,
-            IProgress<TaskProgress>? progress = null)
+            IProgress<TaskProgress>? progress = null,
+            Func<string, bool>? textureExists = null)
         {
             ValidateInput_BuildRmvFileMaterials(modelRoot, rmvFile, meshSources);
 
@@ -81,7 +82,8 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
                     textureEntries,
                     importedTexturePaths,
                     maskedMaterials,
-                    skippedSemantics
+                    skippedSemantics,
+                    textureExists
                 );
                 Report(i, i + 1);
             }
@@ -106,7 +108,8 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
             ICollection<NewPackFileEntry> textureEntries,
             IDictionary<TextureCacheKey, string> importedTexturePaths,
             ISet<MaskedMaterialImportSummary> maskedMaterials,
-            ISet<SkippedMaterialSemantic> skippedSemantics)
+            ISet<SkippedMaterialSemantic> skippedSemantics,
+            Func<string, bool>? textureExists)
         {
             var gltfMaterial = source.Primitive.Material;
             var assignedTextureTypes = new HashSet<TextureType>();
@@ -183,6 +186,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
                     assignedTextureTypes,
                     textureType,
                     postFix,
+                    textureExists,
                     textureType == TextureType.BaseColour ? alphaThreshold : 0.5f);
             }
         }
@@ -233,12 +237,26 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
             ISet<TextureType> assignedTextureTypes,
             TextureType textureType,
             string postFix,
+            Func<string, bool>? textureExists,
             float alphaThreshold = 0.5f)
         {
             if (assignedTextureTypes.Contains(textureType))
                 return;
 
             var texturePath = GetTexturePackFolder(settings, modelName, postFix);
+
+            // A glTF can't carry the faction colour mask, so a model that was exported, edited and imported again
+            // always lacks it. The texture it had is still there: a stand-in would wipe it or hide the game's.
+            // A mesh that shares another's base colour also shares the textures next to it.
+            var baseColourPath = rmvModel.Material.GetTexture(TextureType.BaseColour)?.Path;
+            var sharedPath = baseColourPath?.Replace("_base_colour.dds", $"_{postFix}.dds", StringComparison.OrdinalIgnoreCase);
+            var existingPath = new[] { texturePath, sharedPath }.FirstOrDefault(path => path != null && textureExists?.Invoke(path) == true);
+            if (existingPath != null)
+            {
+                rmvModel.Material.SetTexture(textureType, existingPath);
+                return;
+            }
+
             var shouldConvert = textureType is
                 TextureType.MaterialMap or TextureType.Normal;
             using var imageStream = CreateNeutralTextureStream(textureType);

@@ -100,7 +100,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv
                 if (importMaterials)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    var materialBuildResult = _materialBuilder.BuildRmvFileMaterials(settings, modelRoot, rmv2File, meshBuildResult.ModelSources, progress);
+                    var materialBuildResult = _materialBuilder.BuildRmvFileMaterials(settings, modelRoot, rmv2File, meshBuildResult.ModelSources, progress, path => TextureExists(settings, path));
                     pendingFiles.AddRange(materialBuildResult.Files);
                     materialSummary = materialBuildResult.Summary;
                 }
@@ -145,6 +145,14 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv
                 warnings.Add($"These glTF BLEND (translucent) materials can't be converted safely, so all materials and textures were skipped. The other selected content was still imported: {string.Join(", ", blendMaterialNames)}");
 
             return GltfImportResult.Success(validation.Paths, warnings, humanoidScale, materialSummary, BuildSourceForwardSummary(settings.SourceForwardDirection));
+        }
+
+        private bool TextureExists(GltfImporterSettings settings, string path)
+        {
+            if (settings.DestinationPackFileContainer.ContainsFile(path))
+                return true;
+
+            return _packFileService.GetActiveGamePackFileContainers()?.Any(x => x.IsCaPackFile && x.ContainsFile(path)) == true;
         }
 
         private static IReadOnlyList<NewPackFileEntry> ImportAnimations(
