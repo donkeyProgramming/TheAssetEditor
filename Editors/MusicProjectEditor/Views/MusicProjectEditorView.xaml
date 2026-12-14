@@ -41,7 +41,7 @@
 
         <TextBlock Grid.Row="1" Text="{Binding EmptyText}" TextWrapping="Wrap" Margin="12" Opacity="0.75">
             <TextBlock.Style>
-                <Style TargetType="TextBlock">
+                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsProjectLoaded}" Value="True">
                             <Setter Property="Visibility" Value="Collapsed"/>
