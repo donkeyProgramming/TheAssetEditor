@@ -93,7 +93,8 @@
 
         <DockPanel DockPanel.Dock="Bottom" >
             <Label DockPanel.Dock="Left" Content="{loc:Loc TextureEditor.Labels.ImagePath}" FontWeight="Bold"/>
-            <Label DockPanel.Dock="Left" HorizontalAlignment="Left" VerticalAlignment="Center" Content="{Binding Path=ViewModel.ImagePath.Value, UpdateSourceTrigger=PropertyChanged}"/>
+            <!-- Not a Label: that drops the first underscore of the path -->
+            <TextBlock DockPanel.Dock="Left" Margin="5" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding Path=ViewModel.ImagePath.Value}"/>
         </DockPanel>
 
         <Image  Source="{Binding Path=ViewModel.ActiveImage.Value, UpdateSourceTrigger=PropertyChanged}"/>
