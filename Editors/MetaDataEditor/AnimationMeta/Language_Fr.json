@@ -15,7 +15,7 @@
   "MetadataEditor.Buttons.RedoTooltip":  "Redo (Ctrl+Y)",
   "MetadataEditor.Entry.HeaderPrefix":  "Meta Data (v",
   "MetadataEditor.Entry.HeaderSuffix":  ") Entries:",
-  "MetadataEditor.Attribute.Description":  "Decription:",
+  "MetadataEditor.Attribute.Description":  "Description:",
   "MetadataEditor.NewEntryWindow.Title":  "Create MetaData entry",
 
   "NewMetaDataEntryWindow.NothingSelected": "Select the type of entry to add first."
