@@ -11,14 +11,13 @@ using Shared.Core.ToolCreation;
 
 namespace Editors.Twui.Editor
 {
-    public partial class TwuiEditor : ObservableObject, IEditorInterface, ISaveableEditor, IFileEditor
+    public partial class TwuiEditor : ObservableObject, IEditorInterface, IFileEditor
     {
         private readonly IEventHub _eventHub;
         private readonly TwuiRenderComponent _renderComponent;
 
         [ObservableProperty] string _displayName = "Twui Editor";
 
-        public bool HasUnsavedChanges { get; set; } = false;
         public PackFile CurrentFile { get; set; }
 
         [ObservableProperty] public partial TwuiContext? ParsedTwuiFile { get; set; }

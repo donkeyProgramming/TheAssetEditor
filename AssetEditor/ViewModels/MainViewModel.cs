@@ -27,6 +27,7 @@ namespace AssetEditor.ViewModels
         private readonly LocalizationManager _localizationManager;
         private readonly IMessageDialogs _messageDialogs;
         private readonly IPackFileService _packFileService;
+        private readonly EditorSaveService _editorSaveService;
 
         public PackFileBrowserViewModel FileTree { get; private set; }
         public MenuBarViewModel MenuBar { get; set; }
@@ -61,7 +62,8 @@ namespace AssetEditor.ViewModels
                 IEditorManager editorManager,
                 PackFileTreeViewFactory packFileBrowserBuilder,
                 MenuBarViewModel menuViewModel, 
-                IPackFileService packfileService, 
+                IPackFileService packfileService,
+                EditorSaveService editorSaveService,
                 IEditorDatabase toolFactory, 
                 IUiCommandFactory uiCommandFactory, 
                 IEventHub eventHub,
@@ -72,10 +74,11 @@ namespace AssetEditor.ViewModels
                 IServiceProvider serviceProvider)
         {
             MenuBar = menuViewModel;
+            _packFileService = packfileService;
+            _editorSaveService = editorSaveService;
             _settingsService = applicationSettingsService;
             _localizationManager = localizationManager;
             _messageDialogs = messageDialogs;
-            _packFileService = packfileService;
 
             EditorManager = editorManager;
             _uiCommandFactory = uiCommandFactory;
@@ -162,7 +165,11 @@ namespace AssetEditor.ViewModels
         }
 
         [RelayCommand] void CloseTool(IEditorInterface tool) => EditorManager.CloseTool(tool);
-      
+
+        [RelayCommand(CanExecute = nameof(CanSaveEditor))] void SaveEditor(IEditorInterface editor) => _editorSaveService.Save(editor);
+          
+        bool CanSaveEditor(IEditorInterface editor) => _editorSaveService.HasUnsavedChanges(editor);
+
         [RelayCommand] void CloseOtherTools(IEditorInterface tool) => EditorManager.CloseOtherTools(tool);
         [RelayCommand] void CloseAllTools(IEditorInterface tool) => EditorManager.CloseAllTools(tool);
         [RelayCommand] void CloseToolsToLeft(IEditorInterface tool) => EditorManager.CloseToolsToLeft(tool);

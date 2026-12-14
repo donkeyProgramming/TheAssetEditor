@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using AnimationEditor.AnimationKeyframeEditor;
+﻿using AnimationEditor.AnimationKeyframeEditor;
 using Editors.KeyframeEditor.Commands;
 using Editors.Shared.Core.Common;
 using Editors.Shared.Core.Common.AnimationPlayer;
@@ -10,11 +7,9 @@ using Editors.Shared.Core.Common.ReferenceModel;
 using GameWorld.Core.Animation;
 using GameWorld.Core.Components.Gizmo;
 using GameWorld.Core.Components.Selection;
-using GameWorld.Core.Services;
 using Microsoft.Xna.Framework;
 using Shared.Core.Events;
 using Shared.Core.Misc;
-using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
@@ -740,23 +735,26 @@ namespace Editors.KeyframeEditor
             _interpolateBetweenPose.ApplySingleFrame();
         }
 
-        public void Save()
+        public bool Save()
         {
             if (!CheckAnimationLoaded())
-                return;
+                return false;
 
             if (!IsDirty.Value)
             {
                 ShowMessage("AnimationKeyframeEditor.Dialog.NothingToSave");
-                return;
+                return false;
             }
 
             var animFile = _rider.AnimationClip.ConvertToFileFormat(_rider.Skeleton);
             var path = _rider.AnimationName.Value;
             ShowMessage("AnimationKeyframeEditor.Dialog.SaveInfo", animFile.Header.Version, path);
             // Null when the overwrite prompt is cancelled; the edits are still unsaved
-            if (_packFileSaveService.Save(path, AnimationFile.ConvertToBytes(animFile), true) != null)
-                IsDirty.Value = false;
+            if (_packFileSaveService.Save(path, AnimationFile.ConvertToBytes(animFile), true) == null)
+                return false;
+
+            IsDirty.Value = false;
+            return true;
         }
         public void SaveAs()
         {

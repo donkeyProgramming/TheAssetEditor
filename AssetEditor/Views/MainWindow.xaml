@@ -247,7 +247,7 @@
                                 </Grid.ColumnDefinitions>
 
                                 <Grid.ContextMenu>
-                                    <ContextMenu>
+                                    <ContextMenu Opened="TabContextMenu_Opened">
                                         <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.Close}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseToolCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}" />
                                         <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseMultiple}">
                                             <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseOtherTabs}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseOtherToolsCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
@@ -255,6 +255,8 @@
                                             <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseTabsToLeft}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseToolsToLeftCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
                                             <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseTabsToRight}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseToolsToRightCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
                                         </MenuItem>
+                                        <Separator/>
+                                        <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.Save}" Command="{Binding Source={StaticResource Proxy}, Path=Data.SaveEditorCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
                                     </ContextMenu>
                                 </Grid.ContextMenu>
 

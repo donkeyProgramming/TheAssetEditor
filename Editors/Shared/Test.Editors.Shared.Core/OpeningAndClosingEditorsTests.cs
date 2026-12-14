@@ -261,6 +261,7 @@ namespace Test.Editors.Shared.Core
         }
 
         public bool HasUnsavedChanges { get; set; }
+        public bool Save() => true;
 
         public bool IsDisposed { get; private set; }
         public bool FailToClose { get; set; }

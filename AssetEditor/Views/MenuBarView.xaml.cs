@@ -68,6 +68,12 @@ namespace AssetEditor.Views
                 menu.Items.Insert(index++, control);
         }
 
+        private void FileMenu_SubmenuOpened(object sender, RoutedEventArgs e)
+        {
+            if (e.OriginalSource == FileMenu && DataContext is MainViewModel { MenuBar: { } menuBar })
+                menuBar.UpdateSaveCurrentEditor();
+        }
+
         // Same path as the title bar's close button, so the unsaved-changes prompt still runs.
         private void ExitMenuItem_Click(object sender, RoutedEventArgs e)
         {

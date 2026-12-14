@@ -10,6 +10,7 @@ namespace Shared.CoreTest.ToolCreation
         {
             public string DisplayName { get; set; } = "a.bmd";
             public bool HasUnsavedChanges { get; set; }
+            public bool Save() => true;
             public void Close() { }
         }
 

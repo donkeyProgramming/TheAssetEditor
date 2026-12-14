@@ -14,11 +14,15 @@ namespace Shared.Core.ToolCreation
         void Close();
     }
 
-    /// <summary>An editor that can have unsaved changes. AE asks before closing or reloading it while it has any; saving
-    /// is up to the editor itself.</summary>
+    /// <summary>An editor that can have unsaved changes and save them. AE asks before closing or reloading it while it has
+    /// any, and saves it through <see cref="EditorSaveService"/> from the File menu and the tab's context menu.</summary>
     public interface ISaveableEditor
     {
         bool HasUnsavedChanges { get; set; }
+
+        /// <summary>Saves as the editor's own Save does, asking the user what it has to and showing its own errors. True
+        /// when it saved, false when the user cancelled or the save failed.</summary>
+        bool Save();
     }
 
     /// <summary>An editor with files from the packs open. AE closes it with their pack, after asking, and gives it their

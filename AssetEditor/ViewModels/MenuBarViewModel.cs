@@ -4,6 +4,7 @@ using System.IO;
 using System.Windows.Input;
 using AssetEditor.Services;
 using AssetEditor.UiCommands;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Shared.Core.Events;
 using Shared.Core.Games;
@@ -13,10 +14,11 @@ using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.Core.ToolCreation;
+using Shared.Ui.Common;
 
 namespace AssetEditor.ViewModels
 {
-    public partial class MenuBarViewModel : IDisposable
+    public partial class MenuBarViewModel : ObservableObject, IDisposable
     {
         private readonly IPackFileService _packfileService;
         private readonly ApplicationSettingsService _settingsService;
@@ -24,6 +26,7 @@ namespace AssetEditor.ViewModels
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly TouchedFilesRecorder _touchedFilesRecorder;
         private readonly PackSaveService _packSaveService;
+        private readonly EditorSaveService _editorSaveService;
         private readonly IPackFileContainerLoader _packFileContainerLoader;
         private readonly IStandardDialogs _standardDialogs;
         private readonly LocalizationManager _localizationManager;
@@ -51,6 +54,7 @@ namespace AssetEditor.ViewModels
             IUiCommandFactory uiCommandFactory,
             TouchedFilesRecorder touchedFilesRecorder, 
             PackSaveService packSaveService,
+            EditorSaveService editorSaveService,
             IPackFileContainerLoader packFileContainerLoader,
             IStandardDialogs standardDialogs,
             LocalizationManager localizationManager,
@@ -62,6 +66,7 @@ namespace AssetEditor.ViewModels
             _uiCommandFactory = uiCommandFactory;
             _touchedFilesRecorder = touchedFilesRecorder;
             _packSaveService = packSaveService;
+            _editorSaveService = editorSaveService;
             _packFileContainerLoader = packFileContainerLoader;
             _standardDialogs = standardDialogs;
             _localizationManager = localizationManager;
@@ -70,6 +75,7 @@ namespace AssetEditor.ViewModels
             settings.RecentPackFiles.CollectionChanged += OnRecentPackFilePathsChanged;
             CreateRecentPackFilesItems();
             CreateTools();
+            UpdateSaveCurrentEditor();
         }
 
         private void OnRecentPackFilePathsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
@@ -96,6 +102,21 @@ namespace AssetEditor.ViewModels
         public bool IsDirectPackEditingDisabled => IsDirectPackEditingEnabled == false;
         
         [RelayCommand] private void SaveActivePack() => _packSaveService.SaveEditablePack();
+
+        [ObservableProperty] public partial string SaveCurrentEditorHeader { get; set; } = "";
+
+        [RelayCommand(CanExecute = nameof(CanSaveCurrentEditor))] private void SaveCurrentEditor() => _editorSaveService.SaveCurrentEditor();
+        private bool CanSaveCurrentEditor() => _editorSaveService.HasUnsavedChanges(_editorSaveService.CurrentEditor);
+
+        public void UpdateSaveCurrentEditor()
+        {
+            var editor = _editorSaveService.CurrentEditor;
+            if (_editorSaveService.IsSaveable(editor))
+                SaveCurrentEditorHeader = string.Format(_localizationManager.Get("MenuBar.File.Save.Named"), WpfHelpers.DuplicateUnderscores(editor!.DisplayName));
+            else
+                SaveCurrentEditorHeader = _localizationManager.Get("MenuBar.File.Save");
+            SaveCurrentEditorCommand.NotifyCanExecuteChanged();
+        }
 
 
         [RelayCommand] private void TouchedFileRecorderStart() => _touchedFilesRecorder.Start();

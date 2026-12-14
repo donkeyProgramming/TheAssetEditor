@@ -44,6 +44,7 @@ namespace Shared.Core
             services.AddSingleton<IPackFileService, PackFileService>();
             services.AddScoped<IFileSaveService, FileSaveService>();
             services.AddScoped<PackSaveService>();
+            services.AddScoped<EditorSaveService>();
             services.AddSingleton<PackExportService>();
             services.AddScoped<ScopeToken>();
             services.AddScoped<IScopedLogger, ScopedLogger>();

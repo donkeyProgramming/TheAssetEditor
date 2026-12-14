@@ -1,5 +1,4 @@
-﻿using System;
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -57,6 +56,12 @@ namespace AssetEditor.Views
                     }
                 }
             }
+        }
+
+        private void TabContextMenu_Opened(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.MainViewModel main)
+                main.SaveEditorCommand.NotifyCanExecuteChanged();
         }
 
         private void TabItem_MouseDown(object sender, MouseButtonEventArgs e)

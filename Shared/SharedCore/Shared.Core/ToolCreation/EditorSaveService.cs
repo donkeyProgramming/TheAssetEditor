@@ -1,0 +1,37 @@
+﻿namespace Shared.Core.ToolCreation
+{
+    /// <summary>Saves an editor through its <see cref="ISaveableEditor.Save"/>, as the File menu and the tab's context menu
+    /// do. The editor asks the user what it has to and shows its own errors.</summary>
+    public class EditorSaveService(IEditorManager editorManager)
+    {
+        private readonly ILogger _logger = Logging.Create<EditorSaveService>();
+
+        /// <summary>The selected tab, or null when there is none.</summary>
+        public IEditorInterface? CurrentEditor
+        {
+            get
+            {
+                var editors = editorManager.GetAllEditors();
+                var index = editorManager.GetCurrentEditor();
+                return index >= 0 && index < editors.Count ? editors[index] : null;
+            }
+        }
+
+        public bool IsSaveable(IEditorInterface? editor) => editor is ISaveableEditor;
+
+        public bool HasUnsavedChanges(IEditorInterface? editor) => editor is ISaveableEditor { HasUnsavedChanges: true };
+
+        /// <summary>True when the editor saved; false when it can't be saved, the user cancelled or the save failed.</summary>
+        public bool Save(IEditorInterface editor)
+        {
+            if (editor is not ISaveableEditor saveable)
+                return false;
+
+            _logger.Here().Information($"Saving editor '{editor.DisplayName}' ({editor.GetType().Name})");
+            return saveable.Save();
+        }
+
+        /// <summary>As <see cref="Save"/>, for the selected tab. False when there is none.</summary>
+        public bool SaveCurrentEditor() => CurrentEditor is { } editor && Save(editor);
+    }
+}

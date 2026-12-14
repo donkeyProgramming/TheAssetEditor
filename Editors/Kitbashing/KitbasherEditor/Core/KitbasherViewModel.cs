@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Editors.KitbasherEditor.ChildEditors.SaveDialog;
 using Editors.KitbasherEditor.Core.Animation;
 using Editors.KitbasherEditor.Core.MenuBarViews;
 using Editors.KitbasherEditor.Core.SceneExplorer;
@@ -9,8 +10,8 @@ using Editors.KitbasherEditor.Events.Handlers;
 using Editors.KitbasherEditor.Interactions;
 using Editors.KitbasherEditor.Services;
 using Editors.KitbasherEditor.UiCommands;
-using GameWorld.Core.Components.Navigation;
 using GameWorld.Core.Components;
+using GameWorld.Core.Components.Navigation;
 using GameWorld.Core.WpfWindow;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
@@ -150,6 +151,8 @@ namespace Editors.KitbasherEditor.Core
                 OnPropertyChanged(nameof(HasUnsavedChanges));
             }
         }
+
+        public bool Save() => _uiCommandFactory.Create<SaveCommand>().ExecuteWithResult()?.Status == true;
 
         public bool CanImport(PackFile file)
         {
