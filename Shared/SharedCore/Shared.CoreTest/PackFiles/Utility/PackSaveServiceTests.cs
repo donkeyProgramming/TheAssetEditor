@@ -26,10 +26,9 @@ namespace Shared.CoreTest.PackFiles.Utility
             _dialogs.Setup(x => x.ShowWaitCursor()).Returns(new Mock<IWaitCursor>().Object);
         }
 
-        PackSaveService Create(IPackFileContainer? active, params IPackFileContainer[] open)
+        PackSaveService Create(IPackFileContainer? active)
         {
             _packFileService.Setup(x => x.GetEditablePack()).Returns(active);
-            _packFileService.Setup(x => x.GetAllPackfileContainers()).Returns(open.ToList());
             return new PackSaveService(_packFileService.Object, _dialogs.Object, PackFileServiceTestHelper.CreateSettings(), new LocalizationManager(), MockScopedLogger.Create());
         }
 
@@ -43,14 +42,13 @@ namespace Shared.CoreTest.PackFiles.Utility
             return container.Object;
         }
 
-        static IPackFileContainer Project(string name = "project", bool isReadOnly = false)
+        static IPackFileContainer Project(string name = "project")
         {
             var container = new Mock<IPackFileContainer>();
             container.SetupGet(x => x.Name).Returns(name);
             container.SetupGet(x => x.SystemFilePath).Returns(Path.Combine(Path.GetTempPath(), name));
             container.SetupGet(x => x.ContainerType).Returns(PackFileContainerType.SystemFolder);
             container.SetupGet(x => x.PackFileSettings).Returns(new PackFileSettings { SaveLocationPath = OutputPath(name) });
-            container.SetupGet(x => x.IsReadOnly).Returns(isReadOnly);
             return container.Object;
         }
 
@@ -172,13 +170,27 @@ namespace Shared.CoreTest.PackFiles.Utility
         }
 
         [Test]
-        public void BuildPacksForAllProjects_builds_every_open_project_that_can_be_built()
+        public void SaveAllPacks_saves_every_unsaved_pack()
+        {
+            var first = Pack(Path.Combine(Path.GetTempPath(), "first.pack"));
+            var second = Pack(Path.Combine(Path.GetTempPath(), "second.pack"));
+            var service = Create(null);
+            _packFileService.Setup(x => x.GetUnsavedPacks()).Returns([first, second]);
+
+            service.SaveAllPacks();
+
+            _packFileService.Verify(x => x.SavePackContainer(first, Path.Combine(Path.GetTempPath(), "first.pack"), It.IsAny<bool>()), Times.Once);
+            _packFileService.Verify(x => x.SavePackContainer(second, Path.Combine(Path.GetTempPath(), "second.pack"), It.IsAny<bool>()), Times.Once);
+            _packFileService.Verify(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Exactly(2));
+        }
+
+        [Test]
+        public void BuildPacksForAllProjects_builds_every_project()
         {
             var first = Project("first");
             var second = Project("second");
-            var service = Create(null, Pack(), first, Project("reference", isReadOnly: true), second);
-
-            Assert.That(service.Projects, Is.EqualTo(new[] { first, second }));
+            var service = Create(null);
+            _packFileService.Setup(x => x.GetProjects()).Returns([first, second]);
 
             service.BuildPacksForAllProjects();
 

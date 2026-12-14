@@ -101,7 +101,7 @@ namespace AssetEditor.ViewModels
         // leads with the pack items, Open Recent and Save; the project items follow.
         public bool IsDirectPackEditingEnabled => _settingsService.CurrentSettings.EnableDirectPackEditing;
         public bool IsDirectPackEditingDisabled => IsDirectPackEditingEnabled == false;
-        
+
         [ObservableProperty] public partial string SaveCurrentEditorLabel { get; set; } = "";
 
         [RelayCommand(CanExecute = nameof(CanSaveCurrentEditor))] private void SaveCurrentEditor() => _editorSaveService.SaveCurrentEditor();
@@ -128,7 +128,16 @@ namespace AssetEditor.ViewModels
         private bool CanBuildPackForActiveProject() => _packSaveService.ActiveProject != null;
 
         [RelayCommand(CanExecute = nameof(CanBuildPacksForAllProjects))] private void BuildPacksForAllProjects() => _packSaveService.BuildPacksForAllProjects();
-        private bool CanBuildPacksForAllProjects() => _packSaveService.Projects.Count > 0;
+        private bool CanBuildPacksForAllProjects() => _packfileService.GetProjects().Count > 0;
+
+        [RelayCommand(CanExecute = nameof(CanSaveAll))]
+        private void SaveAll()
+        {
+            _editorSaveService.SaveAllEditors();
+            _packSaveService.SaveAllPacks();
+        }
+
+        private bool CanSaveAll() => _editorSaveService.EditorsWithUnsavedChanges.Count > 0 || _packfileService.GetUnsavedPacks().Count > 0;
 
         public void UpdateSaveItems()
         {
@@ -168,6 +177,7 @@ namespace AssetEditor.ViewModels
             SaveActivePackAsCommand.NotifyCanExecuteChanged();
             BuildPackForActiveProjectCommand.NotifyCanExecuteChanged();
             BuildPacksForAllProjectsCommand.NotifyCanExecuteChanged();
+            SaveAllCommand.NotifyCanExecuteChanged();
         }
 
         // The file it saves to, or a new pack's name until it has one
@@ -209,7 +219,7 @@ namespace AssetEditor.ViewModels
             _uiCommandFactory.Create<OpenWebpageCommand>(x => x.Configure(fullPath)).Execute();
         }
         [RelayCommand] private void OpenModdingWiki() => _uiCommandFactory.Create<OpenWebpageCommand>(x => x.Configure("https://tw-modding.com/index.php/Tutorial:AssetEditor")).Execute();
-        
+
         [RelayCommand] private void OpenPatreon() => _uiCommandFactory.Create<OpenWebpageCommand>(x => x.Configure("https://www.patreon.com/TheAssetEditor")).Execute();
         [RelayCommand] private void OpenDiscord() => _uiCommandFactory.Create<OpenWebpageCommand>(x => x.Configure("https://discord.gg/6Djf2sCczC")).Execute();
         [RelayCommand] private void OpenAbout() => _uiCommandFactory.Create<OpenAboutWindowCommand>().Execute();
@@ -260,7 +270,7 @@ namespace AssetEditor.ViewModels
                     }
 
                     _packfileService.AddContainer(container, true);
-                        
+
                 }
             ));
             foreach (var menuItem in menuItemViewModels.Reverse())

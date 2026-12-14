@@ -26,17 +26,9 @@ namespace Shared.Core.PackFiles.Utility
             _localizationManager = localizationManager;
         }
 
-        /// <summary>The active pack, or null when no pack is active (or a project is).</summary>
         public IPackFileContainer? ActivePack => _packFileService.GetEditablePack() is { ContainerType: PackFileContainerType.Normal } pack ? pack : null;
 
-        /// <summary>The active project, or null when no project is active (or a pack is).</summary>
         public IPackFileContainer? ActiveProject => _packFileService.GetEditablePack() is { ContainerType: PackFileContainerType.SystemFolder } project ? project : null;
-
-        /// <summary>The open projects whose packs can be built.</summary>
-        public List<IPackFileContainer> Projects => _packFileService
-            .GetAllPackfileContainers()
-            .Where(x => x.ContainerType == PackFileContainerType.SystemFolder && x.IsReadOnly == false && x.IsCaPackFile == false)
-            .ToList();
 
         public bool HasUnsavedChanges(IPackFileContainer? pack) => pack != null && _packFileService.HasUnsavedChanges(pack);
 
@@ -67,8 +59,14 @@ namespace Shared.Core.PackFiles.Utility
 
         public void BuildPacksForAllProjects()
         {
-            foreach (var project in Projects)
+            foreach (var project in _packFileService.GetProjects())
                 BuildPack(project);
+        }
+
+        public void SaveAllPacks()
+        {
+            foreach (var pack in _packFileService.GetUnsavedPacks())
+                Save(pack);
         }
 
         /// <summary>Saves a pack to its file, asking where when it has none yet.</summary>

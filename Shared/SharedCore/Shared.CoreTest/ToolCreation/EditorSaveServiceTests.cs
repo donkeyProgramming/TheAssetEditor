@@ -118,6 +118,32 @@ namespace Shared.CoreTest.ToolCreation
         }
 
         [Test]
+        public void SaveAllEditors_saves_every_tab_with_unsaved_changes_and_only_those()
+        {
+            var changed = new SaveableEditor { HasUnsavedChanges = true };
+            var unchanged = new SaveableEditor();
+            var alsoChanged = new SaveableEditor { HasUnsavedChanges = true };
+            var service = Create(0, changed, new Viewer(), unchanged, alsoChanged);
+
+            Assert.That(service.EditorsWithUnsavedChanges, Is.EqualTo(new IEditorInterface[] { changed, alsoChanged }));
+
+            service.SaveAllEditors();
+
+            Assert.That((changed.Saves, unchanged.Saves, alsoChanged.Saves), Is.EqualTo((1, 0, 1)));
+        }
+
+        [Test]
+        public void SaveAllEditors_carries_on_after_a_tab_that_doesnt_save()
+        {
+            var failing = new SaveableEditor(saves: false) { HasUnsavedChanges = true };
+            var next = new SaveableEditor { HasUnsavedChanges = true };
+
+            Create(0, failing, next).SaveAllEditors();
+
+            Assert.That((failing.Saves, next.Saves), Is.EqualTo((1, 1)));
+        }
+
+        [Test]
         public void Only_unsaved_changes_count_as_something_to_save()
         {
             var editor = new SaveableEditor();

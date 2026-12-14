@@ -48,5 +48,16 @@
 
         /// <summary>As <see cref="SaveAs"/>, for the selected tab. False when there is none.</summary>
         public bool SaveCurrentEditorAs() => CurrentEditor is { } editor && SaveAs(editor);
+
+        /// <summary>The open tabs with unsaved changes, in tab order.</summary>
+        public List<IEditorInterface> EditorsWithUnsavedChanges => editorManager.GetAllEditors().Where(HasUnsavedChanges).ToList();
+
+        /// <summary>Saves every tab with unsaved changes. One that is cancelled or fails doesn't stop the rest: the
+        /// editor shows its own error.</summary>
+        public void SaveAllEditors()
+        {
+            foreach (var editor in EditorsWithUnsavedChanges)
+                Save(editor);
+        }
     }
 }

@@ -167,6 +167,7 @@
     "MenuBar.File.SavePack.Named":  "Save \"{0}\"",
     "MenuBar.File.SavePackAs":  "Save Pack As",
     "MenuBar.File.SavePackAs.Named":  "Save \"{0}\" As",
+    "MenuBar.File.SaveAll":  "Save All",
     "MenuBar.File.BuildPackForProject":  "Build Pack for Project",
     "MenuBar.File.BuildPackForProject.Named":  "Build Pack for \"{0}\" Project",
     "MenuBar.File.BuildPacksForAllProjects":  "Build Packs for All Projects",

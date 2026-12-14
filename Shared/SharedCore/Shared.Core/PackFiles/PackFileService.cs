@@ -45,6 +45,13 @@ namespace Shared.Core.PackFiles
 
         public List<IPackFileContainer> GetAllPackfileContainers() => _packFileContainers.Cast<IPackFileContainer>().ToList();
 
+        public List<IPackFileContainer> GetProjects() => GetWritableContainers(PackFileContainerType.SystemFolder).ToList();
+
+        public List<IPackFileContainer> GetUnsavedPacks() => GetWritableContainers(PackFileContainerType.Normal).Where(HasUnsavedChanges).ToList();
+
+        private IEnumerable<IPackFileContainer> GetWritableContainers(PackFileContainerType containerType) => _packFileContainers
+            .Where(x => x.ContainerType == containerType && x.IsReadOnly == false && x.IsCaPackFile == false);
+
         public List<IPackFileContainer> GetActiveGamePackFileContainers() =>
             GetContainersForActiveGame().Cast<IPackFileContainer>().ToList();
 

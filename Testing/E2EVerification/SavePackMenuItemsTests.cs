@@ -35,11 +35,11 @@ namespace E2EVerification
             return container.Object;
         }
 
-        static Mock<IPackFileService> Packs(IPackFileContainer? active, params IPackFileContainer[] open)
+        static Mock<IPackFileService> Packs(IPackFileContainer? active, params IPackFileContainer[] projects)
         {
             var packFileService = new Mock<IPackFileService>();
             packFileService.Setup(x => x.GetEditablePack()).Returns(active);
-            packFileService.Setup(x => x.GetAllPackfileContainers()).Returns(open.ToList());
+            packFileService.Setup(x => x.GetProjects()).Returns(projects.ToList());
             return packFileService;
         }
 
@@ -50,7 +50,7 @@ namespace E2EVerification
             var dialogs = new Mock<IStandardDialogs>();
             dialogs.Setup(x => x.ShowWaitCursor()).Returns(new Mock<IWaitCursor>().Object);
             var packSaveService = ActivatorUtilities.CreateInstance<PackSaveService>(scope.ServiceProvider, packFileService.Object, dialogs.Object);
-            var menuBar = ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, packSaveService);
+            var menuBar = ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, packFileService.Object, packSaveService);
             menuBar.UpdateSaveItems();
             return menuBar;
         }

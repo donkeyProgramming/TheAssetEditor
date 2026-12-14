@@ -63,6 +63,8 @@
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{Binding MenuBar.SaveActivePackAsLabel}" Command="{Binding MenuBar.SaveActivePackAsCommand}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
+                <MenuItem Header="{loc:Loc MenuBar.File.SaveAll}" Command="{Binding MenuBar.SaveAllCommand}"
+                          Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <Separator Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
 
                 <MenuItem Header="{loc:Loc MenuBar.File.NewPack}" Command="{Binding MenuBar.CreateNewProjectCommand}"/>
@@ -95,6 +97,8 @@
                 <MenuItem Header="{Binding MenuBar.SaveCurrentEditorLabel}" Command="{Binding MenuBar.SaveCurrentEditorCommand}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{Binding MenuBar.SaveCurrentEditorAsLabel}" Command="{Binding MenuBar.SaveCurrentEditorAsCommand}"
+                          Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
+                <MenuItem Header="{loc:Loc MenuBar.File.SaveAll}" Command="{Binding MenuBar.SaveAllCommand}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
                 <!-- Plugins' File items (such as New AnimPack) go after this, each group followed by a rule -->
                 <Separator x:Name="FileMenuPluginItems"/>

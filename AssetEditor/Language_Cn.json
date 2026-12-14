@@ -171,6 +171,7 @@
   "MenuBar.File.SavePack.Named": "保存“{0}”",
   "MenuBar.File.SavePackAs": "将 pack 另存为",
   "MenuBar.File.SavePackAs.Named": "将“{0}”另存为",
+  "MenuBar.File.SaveAll": "全部保存",
   "MenuBar.File.BuildPackForProject": "为项目生成 pack",
   "MenuBar.File.BuildPackForProject.Named": "为“{0}”项目生成 pack",
   "MenuBar.File.BuildPacksForAllProjects": "为所有项目生成 pack",

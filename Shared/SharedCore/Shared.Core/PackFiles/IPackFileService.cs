@@ -1,4 +1,3 @@
-using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 
 namespace Shared.Core.PackFiles
@@ -19,6 +18,8 @@ namespace Shared.Core.PackFiles
         PackFile? FindFile(string path, IPackFileContainer? container = null);
         List<IPackFileContainer> GetActiveGamePackFileContainers();
         List<IPackFileContainer> GetAllPackfileContainers();
+        List<IPackFileContainer> GetProjects();
+        List<IPackFileContainer> GetUnsavedPacks();
         bool IsPackFileLoaded(string packFilePath);
         IPackFileContainer? GetEditablePack();
         // Throws when no loaded pack holds the file, e.g. one that was deleted while an editor had it open

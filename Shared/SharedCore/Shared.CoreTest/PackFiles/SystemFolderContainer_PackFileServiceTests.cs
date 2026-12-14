@@ -1,8 +1,7 @@
 using Moq;
-using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.Events;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
@@ -124,6 +123,20 @@ namespace Shared.CoreTest.PackFiles
             _pfs.SetEditablePack(container);
 
             Assert.That(_pfs.GetEditablePack(), Is.EqualTo(container));
+        }
+
+        [Test]
+        public void GetProjects_ReturnsWritableProjectsOnly()
+        {
+            var project = CreateContainer();
+            _pfs.AddContainer(project);
+            _pfs.AddContainer(PackFileServiceTestHelper.CreatePackFile("Pack", "pack.pack"));
+
+            Assert.That(_pfs.GetProjects(), Is.EqualTo(new[] { project }));
+
+            project.IsReadOnly = true;
+
+            Assert.That(_pfs.GetProjects(), Is.Empty);
         }
 
         [Test]
