@@ -64,6 +64,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
                 {
                     _lastClickedItem = null;
                     _lastClickTimestamp = 0;
+                    _draggedItem = null;
 
                     if (DataContext is PackFileBrowserViewModel viewModel && item.DataContext is TreeNode node)
                     {
@@ -84,6 +85,10 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
                 _draggedItem = item.DataContext as TreeNode;
             }
         }
+
+        // Without this, the item stays the dragged one until the mouse moves over the tree again. A press on another
+        // file can arrive first (the menu has the mouse after a tap on Alt) and would move the old file there.
+        private void TreeView_MouseUp(object sender, MouseButtonEventArgs e) => _draggedItem = null;
 
         private static TreeViewItem? FindParentTreeViewItem(DependencyObject? current)
         {
@@ -133,6 +138,8 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
                         {
                             DragDrop.DoDragDrop(tvParameters, tvParameters.SelectedValue, DragDropEffects.Move);
                         }
+
+                        _draggedItem = null;
                     }
                 }
             }
