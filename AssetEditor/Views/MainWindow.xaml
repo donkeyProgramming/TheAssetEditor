@@ -257,6 +257,7 @@
                                         </MenuItem>
                                         <Separator/>
                                         <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.Save}" Command="{Binding Source={StaticResource Proxy}, Path=Data.SaveEditorCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
+                                        <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.SaveAs}" Command="{Binding Source={StaticResource Proxy}, Path=Data.SaveEditorAsCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
                                     </ContextMenu>
                                 </Grid.ContextMenu>
 

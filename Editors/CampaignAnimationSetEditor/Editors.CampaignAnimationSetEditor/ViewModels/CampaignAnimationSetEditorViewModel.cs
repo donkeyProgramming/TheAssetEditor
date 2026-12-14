@@ -1,8 +1,5 @@
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Editors.CampaignAnimationSetEditor.Services;
@@ -18,7 +15,7 @@ using Shared.GameFormats.AnimationPack;
 
 namespace Editors.CampaignAnimationSetEditor.ViewModels
 {
-    public partial class CampaignAnimationSetEditorViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveableEditor
+    public partial class CampaignAnimationSetEditorViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveAsEditor
     {
         // Matches the folder this editor is registered against in CampaignAnimationSetEditorPlugin's
         // ValidForFoldersContaining(@"animations\campaign\database").
@@ -169,14 +166,14 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             // path yet - fall back to the same pick-a-destination flow Save As uses. So does a file
             // that was deleted while it was open.
             var path = CurrentFile == null ? null : _packFileService.TryGetFullPath(CurrentFile);
-            return path == null ? SaveAsInternal() : SaveToPath(path);
+            return path == null ? SaveAs() : SaveToPath(path);
         }
 
         /// <summary>The destination folder is fixed (see <see cref="CampaignBinFolder"/>), so this
         /// asks only for a file name. The generic pack-browsing Save dialog can't navigate into a
         /// folder with no files in it yet, which is exactly what a first save into a fresh mod pack
         /// hits.</summary>
-        bool SaveAsInternal()
+        public bool SaveAs()
         {
             if (Bin == null)
                 return false;
@@ -244,7 +241,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
         void SaveClicked() => Save();
 
         [RelayCommand(CanExecute = nameof(HasOpenFile))]
-        void SaveAsClicked() => SaveAsInternal();
+        void SaveAsClicked() => SaveAs();
 
         [RelayCommand]
         void Open()
@@ -315,7 +312,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
 
             // Matches vanilla's naming convention (cam_hu1_sword_and_shield for the
             // hu1_sword_and_shield battle set), and becomes the suggested Save As name since
-            // SaveAsInternal seeds itself from Bin.Reference.
+            // SaveAs seeds itself from Bin.Reference.
             var reference = "cam_" + Path.GetFileNameWithoutExtension(pickerViewModel.SelectedFragment.FullPath);
 
             CampaignAnimationSetGeneratorService.GenerateResult generateResult;

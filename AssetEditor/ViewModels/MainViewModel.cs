@@ -170,6 +170,10 @@ namespace AssetEditor.ViewModels
           
         bool CanSaveEditor(IEditorInterface editor) => _editorSaveService.HasUnsavedChanges(editor);
 
+        [RelayCommand(CanExecute = nameof(CanSaveEditorAs))] void SaveEditorAs(IEditorInterface editor) => _editorSaveService.SaveAs(editor);
+
+        bool CanSaveEditorAs(IEditorInterface editor) => _editorSaveService.CanSaveAs(editor);
+
         [RelayCommand] void CloseOtherTools(IEditorInterface tool) => EditorManager.CloseOtherTools(tool);
         [RelayCommand] void CloseAllTools(IEditorInterface tool) => EditorManager.CloseAllTools(tool);
         [RelayCommand] void CloseToolsToLeft(IEditorInterface tool) => EditorManager.CloseToolsToLeft(tool);

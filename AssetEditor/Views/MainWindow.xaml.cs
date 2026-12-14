@@ -60,8 +60,11 @@ namespace AssetEditor.Views
 
         private void TabContextMenu_Opened(object sender, RoutedEventArgs e)
         {
-            if (DataContext is ViewModels.MainViewModel main)
-                main.SaveEditorCommand.NotifyCanExecuteChanged();
+            if (DataContext is not ViewModels.MainViewModel main)
+                return;
+
+            main.SaveEditorCommand.NotifyCanExecuteChanged();
+            main.SaveEditorAsCommand.NotifyCanExecuteChanged();
         }
 
         private void TabItem_MouseDown(object sender, MouseButtonEventArgs e)

@@ -6,6 +6,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Editors.Shared.Core.Common.RenderSettingsDialog;
 using Editors.VfxEditor.Document;
 using Editors.VfxEditor.Preview;
 using Editors.VfxEditor.Vocabulary;
@@ -13,7 +14,6 @@ using GameWorld.Core.Components;
 using GameWorld.Core.Components.Grid;
 using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.Rendering;
-using Editors.Shared.Core.Common.RenderSettingsDialog;
 using GameWorld.Core.WpfWindow;
 using Serilog;
 using Shared.Core.Commands;
@@ -31,7 +31,7 @@ namespace Editors.VfxEditor.ViewModels
 {
     /// <summary>The VFX editor tab. Every change goes through the
     /// document as splices, so the file keeps every byte nobody edited.</summary>
-    public sealed partial class VfxEditorViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveableEditor, IDisposable
+    public sealed partial class VfxEditorViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveAsEditor, IDisposable
     {
         static readonly string[] s_nodeFlags = [nameof(IsEmitterNode), nameof(IsChainNode), nameof(IsModifierNode), nameof(IsReferencesNode),
             nameof(IsReferenceNode), nameof(IsOverrideNode), nameof(CanAddProperty), nameof(IsBlockMissing), nameof(EmitterType), nameof(IsEmittersNode)];
@@ -855,6 +855,8 @@ namespace Editors.VfxEditor.ViewModels
 
         public bool Save() => Store(_session.Save);
 
+        public bool SaveAs() => Store(_session.SaveAs);
+
         /// <summary>Picks a file from the loaded packs, the way a tab opened from the Tools menu gets one.</summary>
         [RelayCommand]
         void OpenFile()
@@ -868,7 +870,7 @@ namespace Editors.VfxEditor.ViewModels
         }
 
         [RelayCommand] void SaveFile() => Save();
-        [RelayCommand] void SaveFileAs() => Store(_session.SaveAs);
+        [RelayCommand] void SaveFileAs() => SaveAs();
         [RelayCommand]
         void Undo()
         {

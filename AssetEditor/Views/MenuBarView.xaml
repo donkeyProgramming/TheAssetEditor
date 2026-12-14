@@ -57,6 +57,8 @@
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{Binding MenuBar.SaveCurrentEditorHeader}" Command="{Binding MenuBar.SaveCurrentEditorCommand}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
+                <MenuItem Header="{Binding MenuBar.SaveCurrentEditorAsHeader}" Command="{Binding MenuBar.SaveCurrentEditorAsCommand}"
+                          Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{loc:Loc MenuBar.File.SaveActive}" Command="{Binding MenuBar.SaveActivePackCommand}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <Separator Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
@@ -87,6 +89,8 @@
 
                 <Separator Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{Binding MenuBar.SaveCurrentEditorHeader}" Command="{Binding MenuBar.SaveCurrentEditorCommand}"
+                          Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
+                <MenuItem Header="{Binding MenuBar.SaveCurrentEditorAsHeader}" Command="{Binding MenuBar.SaveCurrentEditorAsCommand}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{loc:Loc MenuBar.File.SaveActivePack}" Command="{Binding MenuBar.SaveActivePackCommand}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>

@@ -75,7 +75,7 @@ namespace AssetEditor.ViewModels
             settings.RecentPackFiles.CollectionChanged += OnRecentPackFilePathsChanged;
             CreateRecentPackFilesItems();
             CreateTools();
-            UpdateSaveCurrentEditor();
+            UpdateSaveItems();
         }
 
         private void OnRecentPackFilePathsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
@@ -108,14 +108,26 @@ namespace AssetEditor.ViewModels
         [RelayCommand(CanExecute = nameof(CanSaveCurrentEditor))] private void SaveCurrentEditor() => _editorSaveService.SaveCurrentEditor();
         private bool CanSaveCurrentEditor() => _editorSaveService.HasUnsavedChanges(_editorSaveService.CurrentEditor);
 
-        public void UpdateSaveCurrentEditor()
+        [ObservableProperty] public partial string SaveCurrentEditorAsHeader { get; set; } = "";
+
+        [RelayCommand(CanExecute = nameof(CanSaveCurrentEditorAs))] private void SaveCurrentEditorAs() => _editorSaveService.SaveCurrentEditorAs();
+        private bool CanSaveCurrentEditorAs() => _editorSaveService.CanSaveAs(_editorSaveService.CurrentEditor);
+
+        public void UpdateSaveItems()
         {
             var editor = _editorSaveService.CurrentEditor;
             if (_editorSaveService.IsSaveable(editor))
                 SaveCurrentEditorHeader = string.Format(_localizationManager.Get("MenuBar.File.Save.Named"), WpfHelpers.DuplicateUnderscores(editor!.DisplayName));
             else
                 SaveCurrentEditorHeader = _localizationManager.Get("MenuBar.File.Save");
+
+            if (_editorSaveService.CanSaveAs(editor))
+                SaveCurrentEditorAsHeader = string.Format(_localizationManager.Get("MenuBar.File.SaveAs.Named"), WpfHelpers.DuplicateUnderscores(editor!.DisplayName));
+            else
+                SaveCurrentEditorAsHeader = _localizationManager.Get("MenuBar.File.SaveAs");
+
             SaveCurrentEditorCommand.NotifyCanExecuteChanged();
+            SaveCurrentEditorAsCommand.NotifyCanExecuteChanged();
         }
 
 

@@ -18,6 +18,16 @@ namespace Shared.CoreTest.ToolCreation
             public void Close() { }
         }
 
+        class SaveAsEditor(bool saves = true) : SaveableEditor(saves), ISaveAsEditor
+        {
+            public int SavesAs { get; private set; }
+            public bool SaveAs()
+            {
+                SavesAs++;
+                return saves;
+            }
+        }
+
         class Viewer : IEditorInterface
         {
             public string DisplayName { get; set; } = "a.twui.xml";
@@ -71,6 +81,40 @@ namespace Shared.CoreTest.ToolCreation
             Assert.That(service.IsSaveable(service.CurrentEditor), Is.False);
             Assert.That(service.HasUnsavedChanges(service.CurrentEditor), Is.False);
             Assert.That(service.SaveCurrentEditor(), Is.False);
+        }
+
+        [Test]
+        public void SaveCurrentEditorAs_saves_the_selected_tab_as_a_new_file_only()
+        {
+            var first = new SaveAsEditor();
+            var selected = new SaveAsEditor();
+            var service = Create(1, first, selected);
+
+            Assert.That(service.CanSaveAs(selected), Is.True);
+            Assert.That(service.SaveCurrentEditorAs(), Is.True);
+            Assert.That((first.SavesAs, selected.SavesAs, selected.Saves), Is.EqualTo((0, 1, 0)));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void SaveAs_passes_on_whether_the_editor_saved(bool saves)
+        {
+            var editor = new SaveAsEditor(saves);
+
+            Assert.That(Create(-1).SaveAs(editor), Is.EqualTo(saves));
+            Assert.That(editor.SavesAs, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void An_editor_without_Save_As_isnt_saved_as_or_saved()
+        {
+            var editor = new SaveableEditor();
+            var service = Create(0, editor);
+
+            Assert.That(service.CanSaveAs(editor), Is.False);
+            Assert.That(service.SaveCurrentEditorAs(), Is.False);
+            Assert.That(editor.Saves, Is.Zero);
+            Assert.That(Create(-1).SaveCurrentEditorAs(), Is.False);
         }
 
         [Test]

@@ -26,7 +26,7 @@ namespace Editors.KeyframeEditor
         public static string Mount => "Mount";
     }
 
-    public class AnimationKeyframeEditorViewModel : EditorHostBase, ISaveableEditor, IDisposable
+    public class AnimationKeyframeEditorViewModel : EditorHostBase, ISaveAsEditor, IDisposable
     {
         public override Type EditorViewModelType => typeof(EditorView);
         private readonly AnimationPlayerViewModel _animationPlayerViewModel;
@@ -756,18 +756,21 @@ namespace Editors.KeyframeEditor
             IsDirty.Value = false;
             return true;
         }
-        public void SaveAs()
+        public bool SaveAs()
         {
             if (!CheckAnimationLoaded())
-                return;
+                return false;
 
             var animFile = _rider.AnimationClip.ConvertToFileFormat(_rider.Skeleton);
 
             ShowMessage("AnimationKeyframeEditor.Dialog.SaveAsInfo", animFile.Header.Version);
             var bytes = AnimationFile.ConvertToBytes(animFile);
             // Null when the dialog is cancelled; the edits are still unsaved
-            if (_packFileSaveService.SaveAs(".anim", bytes) != null)
-                IsDirty.Value = false;
+            if (_packFileSaveService.SaveAs(".anim", bytes) == null)
+                return false;
+
+            IsDirty.Value = false;
+            return true;
         }
 
         // Every bone selection change, undo included, comes through SelectionChangedEvent

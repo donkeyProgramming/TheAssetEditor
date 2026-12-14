@@ -33,5 +33,20 @@
 
         /// <summary>As <see cref="Save"/>, for the selected tab. False when there is none.</summary>
         public bool SaveCurrentEditor() => CurrentEditor is { } editor && Save(editor);
+
+        public bool CanSaveAs(IEditorInterface? editor) => editor is ISaveAsEditor;
+
+        /// <summary>True when the editor saved; false when it has no Save As, the user cancelled or the save failed.</summary>
+        public bool SaveAs(IEditorInterface editor)
+        {
+            if (editor is not ISaveAsEditor saveAs)
+                return false;
+
+            _logger.Here().Information($"Saving editor '{editor.DisplayName}' ({editor.GetType().Name}) as a new file");
+            return saveAs.SaveAs();
+        }
+
+        /// <summary>As <see cref="SaveAs"/>, for the selected tab. False when there is none.</summary>
+        public bool SaveCurrentEditorAs() => CurrentEditor is { } editor && SaveAs(editor);
     }
 }

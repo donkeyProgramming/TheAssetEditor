@@ -24,7 +24,7 @@ namespace Editors.KitbasherEditor.Core
     public partial class KitbasherViewModel : ObservableObject, 
         IEditorInterface, 
         IFileEditor,
-        ISaveableEditor,
+        ISaveAsEditor,
         IDropTarget<PackFile>,
         IAcceptsImportedFile
     {
@@ -153,6 +153,8 @@ namespace Editors.KitbasherEditor.Core
         }
 
         public bool Save() => _uiCommandFactory.Create<SaveCommand>().ExecuteWithResult()?.Status == true;
+
+        public bool SaveAs() => _uiCommandFactory.Create<SaveAsCommand>().ExecuteWithResult()?.Status == true;
 
         public bool CanImport(PackFile file)
         {

@@ -6,7 +6,8 @@ using Shared.Core.ToolCreation;
 
 namespace E2EVerification
 {
-    // File > Save "{tab}" and the tab's context menu Save: what they say, when they are greyed out and what they save
+    // File > Save "{tab}" and Save "{tab}" As, and the tab's context menu Save and Save As: what they say, when they are
+    // greyed out and what they save
     public class SaveEditorMenuItemsTests
     {
         class SaveableEditor : IEditorInterface, ISaveableEditor
@@ -21,6 +22,17 @@ namespace E2EVerification
                 return true;
             }
             public void Close() { }
+        }
+
+        class SaveAsEditor : SaveableEditor, ISaveAsEditor
+        {
+            public int SavesAs { get; private set; }
+            public bool SaveAs()
+            {
+                SavesAs++;
+                HasUnsavedChanges = false;
+                return true;
+            }
         }
 
         class Viewer : IEditorInterface
@@ -42,7 +54,7 @@ namespace E2EVerification
             runner.ServiceProvider.GetRequiredService<LocalizationManager>().LoadLanguage("en");
             var scope = runner.ServiceProvider.CreateScope();
             var menuBar = ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, editorSaveService);
-            menuBar.UpdateSaveCurrentEditor();
+            menuBar.UpdateSaveItems();
             return menuBar;
         }
 
@@ -58,7 +70,7 @@ namespace E2EVerification
             Assert.That(menuBar.SaveCurrentEditorCommand.CanExecute(null), Is.False);
 
             editor.HasUnsavedChanges = true;
-            menuBar.UpdateSaveCurrentEditor();
+            menuBar.UpdateSaveItems();
             Assert.That(menuBar.SaveCurrentEditorCommand.CanExecute(null), Is.True);
 
             menuBar.SaveCurrentEditorCommand.Execute(null);
@@ -76,6 +88,50 @@ namespace E2EVerification
                 Assert.That(menuBar.SaveCurrentEditorHeader, Is.EqualTo("Save"));
                 Assert.That(menuBar.SaveCurrentEditorCommand.CanExecute(null), Is.False);
             }
+        }
+
+        [Test]
+        public void File_menu_Save_As_names_the_selected_tab_and_needs_no_unsaved_changes()
+        {
+            using var runner = new AppTestRunner();
+            var editor = new SaveAsEditor();
+            var menuBar = FileMenu(runner, Tabs(editor));
+
+            Assert.That(menuBar.SaveCurrentEditorAsHeader, Is.EqualTo("Save \"karl__franz.wsmodel\" As"));
+            Assert.That(menuBar.SaveCurrentEditorAsCommand.CanExecute(null), Is.True);
+
+            menuBar.SaveCurrentEditorAsCommand.Execute(null);
+            Assert.That((editor.SavesAs, editor.Saves), Is.EqualTo((1, 0)));
+        }
+
+        [Test]
+        public void File_menu_says_plain_Save_As_greyed_out_without_a_tab_that_has_Save_As()
+        {
+            using var runner = new AppTestRunner();
+            foreach (var tabs in new[] { Tabs(), Tabs(new Viewer()), Tabs(new SaveableEditor { HasUnsavedChanges = true }) })
+            {
+                var menuBar = FileMenu(runner, tabs);
+
+                Assert.That(menuBar.SaveCurrentEditorAsHeader, Is.EqualTo("Save As"));
+                Assert.That(menuBar.SaveCurrentEditorAsCommand.CanExecute(null), Is.False);
+            }
+        }
+
+        [Test]
+        public void Tab_menu_Save_As_saves_the_tab_it_was_opened_on_if_it_has_Save_As()
+        {
+            using var runner = new AppTestRunner();
+            var clicked = new SaveAsEditor();
+            var selected = new SaveAsEditor();
+            var scope = runner.ServiceProvider.CreateScope();
+            var main = ActivatorUtilities.CreateInstance<MainViewModel>(scope.ServiceProvider, Tabs(clicked, selected));
+
+            Assert.That(main.SaveEditorAsCommand.CanExecute(clicked), Is.True);
+            Assert.That(main.SaveEditorAsCommand.CanExecute(new SaveableEditor()), Is.False);
+            Assert.That(main.SaveEditorAsCommand.CanExecute(new Viewer()), Is.False);
+
+            main.SaveEditorAsCommand.Execute(clicked);
+            Assert.That((clicked.SavesAs, selected.SavesAs), Is.EqualTo((1, 0)));
         }
 
         [Test]
