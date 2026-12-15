@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Editors;
 using Shared.Core.ErrorHandling;
 using Shared.Core.ErrorHandling.Exceptions;
 using Shared.Core.Events;
@@ -12,7 +13,6 @@ using Shared.Core.PackFiles.Utility;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
 
 namespace Shared.Core
 {

@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.Meta_Editor": "META 编辑器",
+  "MenuBar.Editors.Meta_Editor": "META 编辑器",
   "MetadataEditor.Buttons.New": "新建",
   "MetadataEditor.Buttons.Delete": "删除",
   "MetadataEditor.Buttons.Up": "上移",

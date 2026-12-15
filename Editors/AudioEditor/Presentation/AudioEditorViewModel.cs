@@ -18,15 +18,15 @@ using Editors.Audio.AudioEditor.Presentation.Settings;
 using Editors.Audio.AudioProjectCompiler;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.WaveformVisualiser.Presentation;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.ToolCreation;
 
 namespace Editors.Audio.AudioEditor.Presentation
 {
-    public partial class AudioEditorViewModel : ObservableObject, IEditorInterface, ISaveableEditor, IMultiFileEditor, IUndoRedoEditor
+    public partial class AudioEditorViewModel : ObservableObject, IEditor, ISaveEditor, IMultiFileEditor, IUndoRedoEditor
     {
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly IEventHub _eventHub;

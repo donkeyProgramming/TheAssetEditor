@@ -1,10 +1,10 @@
 using Editors.Shared.Core.Common.BaseControl;
 using Shared.Core.DevConfig;
+using Shared.Core.Editors;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
 using Shared.EmbeddedResources;
 using Shared.GameFormats.AnimationPack;
 
@@ -53,9 +53,9 @@ namespace Editors.SuperView.DevConfig
     }
 
     /*
-     *   public static void CreateDamselEditor(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+     *   public static void CreateDamselEditor(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
         {
-            var editorView = toolFactory.Create<SuperViewViewModel>();
+            var editorView = editorDatabase.Create<SuperViewViewModel>();
             editorView.MainInput = new AnimationToolInput()
             {
                 Mesh = packfileService.FindFile(@"variantmeshes\variantmeshdefinitions\hef_alarielle.variantmeshdefinition"),
@@ -78,9 +78,9 @@ namespace Editors.SuperView.DevConfig
             creator.CreateEmptyEditor(editorView);
         }
      * 
-      public static void CreateThrot(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+      public static void CreateThrot(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
         {
-            var editorView = toolFactory.Create<SuperViewViewModel>();
+            var editorView = editorDatabase.Create<SuperViewViewModel>();
             editorView.MainInput = new AnimationToolInput()
             {
                 Mesh = packfileService.FindFile(@"variantmeshes\variantmeshdefinitions\skv_throt.variantmeshdefinition"),
@@ -92,9 +92,9 @@ namespace Editors.SuperView.DevConfig
         }
 
 
-        public static void CreatePlaguebearer(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+        public static void CreatePlaguebearer(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
         {
-            var editorView = toolFactory.Create<SuperViewViewModel>();
+            var editorView = editorDatabase.Create<SuperViewViewModel>();
             editorView.MainInput = new AnimationToolInput()
             {
                 Mesh = packfileService.FindFile(@"variantmeshes\variantmeshdefinitions\dae_plaguebearer_plagueridden.variantmeshdefinition"),

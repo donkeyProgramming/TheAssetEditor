@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.AnimationKeyFrame_Editor": "Keyframe Editor",
+  "MenuBar.Editors.AnimationKeyFrame_Editor": "Keyframe Editor",
 
   "AnimationKeyframeEditor.Title": "Keyframe Editor",
   "AnimationKeyframeEditor.Scene.SingleModel": "Single model",

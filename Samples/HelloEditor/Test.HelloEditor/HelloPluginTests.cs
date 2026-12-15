@@ -8,11 +8,11 @@ using GameWorld.Core.WpfWindow;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 using Test.TestingUtility.Shared;
@@ -33,7 +33,7 @@ namespace Test.HelloEditor
 
             var hello = editors.Where(x => x.Id == HelloPlugin.HelloTextEditor || x.Id == HelloPlugin.HelloSceneEditor).ToList();
             Assert.That(hello, Has.Count.EqualTo(2));
-            Assert.That(hello.Select(x => x.ToolsMenuSection), Is.All.EqualTo(HelloPlugin.ToolsSection));
+            Assert.That(hello.Select(x => x.EditorsMenuSection), Is.All.EqualTo(HelloPlugin.EditorsSection));
             // Compared with what SharedEditorsPlugin registers on its own, so adding an editor there doesn't break this
             using var sharedOnlyRunner = new AssetEditorTestRunner([new SharedEditorsPlugin()]);
             var sharedOnly = sharedOnlyRunner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos();
@@ -125,6 +125,24 @@ namespace Test.HelloEditor
             Assert.That(editor.Save(), Is.True);
             Assert.That(runner.PackFileService.FindFile(@"hello\new.hello"), Is.Not.Null);
             Assert.That(editor.DisplayName, Is.EqualTo("new.hello"));
+        }
+
+        [Test]
+        public void Save_As_makes_a_new_file_and_the_tab_works_on_it()
+        {
+            using var runner = Boot();
+            var pack = runner.CreateOutputPack();
+            runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("hello", PackFile.CreateFromBytes("greeting.hello", Encoding.UTF8.GetBytes("hi there")))]);
+            runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
+                .Returns(new SaveDialogResult(true, null, @"hello\copy.hello"));
+            var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute<HelloTextViewModel>(runner.PackFileService.FindFile(@"hello\greeting.hello")!);
+            editor.Text = "a copy";
+
+            Assert.That(editor.SaveAs(), Is.True);
+
+            string Content(string path) => Encoding.UTF8.GetString(runner.PackFileService.FindFile(path)!.DataSource.ReadData());
+            Assert.That((Content(@"hello\greeting.hello"), Content(@"hello\copy.hello")), Is.EqualTo(("hi there", "a copy")));
+            Assert.That((editor.DisplayName, editor.HasUnsavedChanges), Is.EqualTo(("copy.hello", false)));
         }
 
         [Test]

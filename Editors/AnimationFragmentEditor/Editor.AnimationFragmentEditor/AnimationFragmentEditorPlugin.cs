@@ -6,8 +6,8 @@ using Editors.AnimationFragmentEditor.Reports;
 using Editors.Shared.Core.Editors.TextEditor;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 
 [assembly: AssetEditorPlugin(typeof(Editors.AnimationFragmentEditor.AnimationFragmentEditorPlugin))]
 
@@ -45,7 +45,7 @@ namespace Editors.AnimationFragmentEditor
             registrar
                 .AddEditor<AnimPackViewModel, AnimationPackView>(AnimationPackEditor, "Animation Pack Editor")
                 .AddExtension(".animpack", EditorPriority.High)
-                .AddToToolsMenu(ToolsMenuSection.Animation);
+                .AddToEditorsMenu(EditorsMenuSection.Animation);
 
             registrar
                 .AddEditor<TextEditorViewModel<AnimFileToTextConverter>, TextEditorView>(AnimTextEditor, "Animation Text Viewer")
@@ -58,7 +58,7 @@ namespace Editors.AnimationFragmentEditor
 
             registrar
                 .AddEditor<AnimationBatchExportViewModel, AnimationBatchExportView>(AnimationBatchExporterEditor, "Animation Batch Exporter")
-                .AddToToolsMenu(ToolsMenuSection.Animation);
+                .AddToEditorsMenu(EditorsMenuSection.Animation);
 
             registrar.AddMenuItem<CreateExampleAnimationDbCommand>(MainMenu.File, "MenuBar.File.NewAnimPackWh3", x => x.CreateAnimationDbWarhammer3());
             registrar.AddMenuItem<CreateExampleAnimationDbCommand>(MainMenu.File, "MenuBar.File.NewAnimPack3K", x => x.CreateAnimationDb3k());

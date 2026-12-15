@@ -402,7 +402,7 @@ namespace Test.Audio
         [Test]
         public void LoadOrBuildCache_ConcurrentCallersShareOneBuild()
         {
-            // The startup prebuild runs on a background thread while an audio tool may ask for the same cache.
+            // The startup prebuild runs on a background thread while an audio editor may ask for the same cache.
             // A build reads the .bnk and loading a built cache doesn't, so counting reads counts the builds.
             const string bnkPath = @"audio\wwise\test.bnk";
             const uint eventId = 555;

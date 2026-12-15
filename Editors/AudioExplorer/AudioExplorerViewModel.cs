@@ -15,7 +15,7 @@ using Editors.Audio.WaveformVisualiser.Presentation;
 using NAudio.Vorbis;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
-using Shared.Core.ToolCreation;
+using Shared.Core.Editors;
 using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
 using Shared.GameFormats.Wwise.Hirc.V112;
@@ -30,7 +30,7 @@ namespace Editors.Audio.AudioExplorer
         [ObservableProperty] private bool _isChecked = isChecked;
     }
 
-    public partial class AudioExplorerViewModel : ObservableObject, IEditorInterface, IShowsAudioEvent
+    public partial class AudioExplorerViewModel : ObservableObject, IEditor, IShowsAudioEvent
     {
         private readonly ILogger _logger = Logging.Create<AudioExplorerViewModel>();
         private readonly IAudioRepository _audioRepository;

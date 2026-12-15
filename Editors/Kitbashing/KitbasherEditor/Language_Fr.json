@@ -53,7 +53,7 @@
   "KitbashTool.Menu.ResetCamera":  "Reset camera",
   "KitbashTool.Menu.OpenRenderSettings":  "Open render settings",
   "KitbasherTool.BoneMapping.ValidationIncompleteMapping":  "Not all bones mapped. This will not work as you expect and will case problems later!\nOnly do this if your REALLY know what you are doing",
-  "MenuBar.Tools.Kitbash_Editor":  "Kitbash Tool",
+  "MenuBar.Editors.Kitbash_Editor":  "Kitbash Tool",
   "KitbashTool.SaveDialog.Title":  "Save",
   "KitbashTool.SaveDialog.Path":  "Path:",
   "KitbashTool.SaveDialog.Browse":  "Browse",

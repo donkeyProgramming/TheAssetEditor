@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.Vfx_Editor": "VFX Editor",
+  "MenuBar.Editors.Vfx_Editor": "VFX Editor",
 
   "VfxEditor.Channel": "Channel",
   "VfxEditor.CopyChannel": "Copy channel",

@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.Texture_Editor": "纹理查看器",
+  "MenuBar.Editors.Texture_Editor": "纹理查看器",
 
   "TextureEditor.Buttons.ImageDetails": "图像详情",
   "TextureEditor.Open": "打开",

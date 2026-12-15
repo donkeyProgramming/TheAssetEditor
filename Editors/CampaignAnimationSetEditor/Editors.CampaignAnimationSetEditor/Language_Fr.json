@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.XML_CampaginBin_Edtior":  "Campaign Animation Set Editor",
+  "MenuBar.Editors.XML_CampaginBin_Edtior":  "Campaign Animation Set Editor",
   "CampaignAnimationSetEditor.FreezeAnimRoot":  "Figer l'animroot d'un .anim",
   "CampaignAnimationSetEditor.FreezeAnimRoot.Tooltip":  "Choisir un .anim, remettre à zéro son os animroot sur chaque image pour qu'il soit joué sur place, et enregistrer le résultat dans le pack modifiable.",
   "CampaignAnimationSetEditor.AddStatus.AddStatus":  "Add status",

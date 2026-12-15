@@ -11,18 +11,18 @@ using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.WpfWindow;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.Bmd;
 using Shared.Ui.Common;
 
 namespace Editors.BmdEditor.ViewModels
 {
-    public class BmdEditorViewModel : NotifyPropertyChangedImpl, IEditorInterface, IFileEditor, ISaveableEditor, IUndoRedoEditor, IDisposable
+    public class BmdEditorViewModel : NotifyPropertyChangedImpl, IEditor, IFileEditor, ISaveEditor, IUndoRedoEditor, IDisposable
     {
         private readonly IPackFileService _packFileService;
         private readonly IEditorManager _editorCreator;
@@ -434,7 +434,7 @@ namespace Editors.BmdEditor.ViewModels
             Edited(selectedIndex);
         }
 
-        // A BMD picked from the loaded packs, the way a tab opened from the Tools menu gets one
+        // A BMD picked from the loaded packs, the way a tab opened from the Editors menu gets one
         private void Open()
         {
             if (!_unsavedChanges.MayReplace(this))

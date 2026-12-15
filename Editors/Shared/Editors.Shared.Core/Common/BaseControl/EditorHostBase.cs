@@ -7,11 +7,11 @@ using Editors.Shared.Core.Common.AnimationPlayer;
 using Editors.Shared.Core.Common.ReferenceModel;
 using GameWorld.Core.Components.Navigation;
 using GameWorld.Core.WpfWindow;
-using Shared.Core.ToolCreation;
+using Shared.Core.Editors;
 
 namespace Editors.Shared.Core.Common.BaseControl
 {
-    public abstract partial class EditorHostBase : ObservableObject, IEditorInterface, IEditorViewModelTypeProvider
+    public abstract partial class EditorHostBase : ObservableObject, IEditor, IEditorViewModelTypeProvider
     {
         private readonly FocusSelectableObjectService _focusSelectableObjectService;
         protected readonly SceneObjectViewModelBuilder _sceneObjectViewModelBuilder;

@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.MusicProject_Editor": "音乐项目编辑器",
+  "MenuBar.Editors.MusicProject_Editor": "音乐项目编辑器",
 
   "MusicProjectEditor.AddCultureWizard.AddCulture": "添加文化",
   "MusicProjectEditor.AddCultureWizard.AudioState": "音频状态",

@@ -3,6 +3,7 @@ using AssetEditor.Hosting;
 using Editors.Shared.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
@@ -10,7 +11,6 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 
 namespace Test.Editors.Shared.Core
@@ -130,7 +130,7 @@ namespace Test.Editors.Shared.Core
         {
             var editor = _editors.CreateFromFile(File(@"db\good.probe"), null);
 
-            _editors.CloseTool(editor);
+            _editors.CloseEditor(editor);
 
             Assert.That(ProbeEditor.Log, Is.EqualTo(new[] { "created", "close", "dispose" }));
             Assert.That(_scopes.GetEditorHandles(), Does.Not.Contain(editor));
@@ -242,7 +242,7 @@ namespace Test.Editors.Shared.Core
     }
 
     // An editor for .probe files (and .xml when asked for by id) that records its lifecycle
-    public class ProbeEditor : IEditorInterface, IFileEditor, ISaveableEditor, IDisposable
+    public class ProbeEditor : IEditor, IFileEditor, ISaveEditor, IDisposable
     {
         public const string Broken = "broken";
         public static readonly List<string> Log = [];

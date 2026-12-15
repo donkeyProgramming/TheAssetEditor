@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
@@ -13,14 +14,13 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 using Shared.Ui.Common;
 
 namespace AssetEditor.ViewModels
 {
-    public partial class MainViewModel : ObservableObject, IDropTarget<IEditorInterface, bool>
+    public partial class MainViewModel : ObservableObject, IDropTarget<IEditor, bool>
     {
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly ApplicationSettingsService _settingsService;
@@ -31,7 +31,7 @@ namespace AssetEditor.ViewModels
 
         public PackFileBrowserViewModel FileTree { get; private set; }
         public MenuBarViewModel MenuBar { get; set; }
-        public IEditorDatabase ToolsFactory { get; set; }
+        public IEditorDatabase EditorDatabase { get; set; }
 
         [ObservableProperty] public partial IEditorManager EditorManager { get; set; }
         [ObservableProperty] public partial bool IsClosingWithoutPrompt { get; set; }
@@ -64,7 +64,7 @@ namespace AssetEditor.ViewModels
                 MenuBarViewModel menuViewModel, 
                 IPackFileService packfileService,
                 EditorSaveService editorSaveService,
-                IEditorDatabase toolFactory, 
+                IEditorDatabase editorDatabase,
                 IUiCommandFactory uiCommandFactory, 
                 IEventHub eventHub,
                 ApplicationSettingsService applicationSettingsService,
@@ -88,7 +88,7 @@ namespace AssetEditor.ViewModels
             FileTree = packFileBrowserBuilder.Create(ContextMenuType.MainApplication, showCaFiles: true, showFoldersOnly: false);
             FileTree.FileOpen += OpenFile;
 
-            ToolsFactory = toolFactory;
+            EditorDatabase = editorDatabase;
 
             var hidden = applicationSettingsService.CurrentSettings.HiddenPanels;
             Panels = panelRegistry.Panels
@@ -142,7 +142,7 @@ namespace AssetEditor.ViewModels
         void OpenFile(PackFile file)
         {
             var path = _packFileService.GetFullPath(file);
-            if (ToolsFactory.HasEditorFor(path))
+            if (EditorDatabase.HasEditorFor(path))
                 _uiCommandFactory.Create<OpenEditorCommand>().Execute(file);
             else
                 _messageDialogs.ShowDialogBox(string.Format(_localizationManager.Get("MainWindow.NoEditorForFile"), path), _localizationManager.Get("MainWindow.NoEditorForFileTitle"));
@@ -164,23 +164,23 @@ namespace AssetEditor.ViewModels
                 _localizationManager.Get("MainWindow.QuitWithoutSavingTitle")) == ShowMessageBoxResult.OK;
         }
 
-        [RelayCommand] void CloseTool(IEditorInterface tool) => EditorManager.CloseTool(tool);
+        [RelayCommand] void CloseEditor(IEditor editor) => EditorManager.CloseEditor(editor);
 
-        [RelayCommand(CanExecute = nameof(CanSaveEditor))] void SaveEditor(IEditorInterface editor) => _editorSaveService.Save(editor);
+        [RelayCommand(CanExecute = nameof(CanSaveEditor))] void SaveEditor(IEditor editor) => _editorSaveService.Save(editor);
           
-        bool CanSaveEditor(IEditorInterface editor) => _editorSaveService.HasUnsavedChanges(editor);
+        bool CanSaveEditor(IEditor editor) => _editorSaveService.HasUnsavedChanges(editor);
 
-        [RelayCommand(CanExecute = nameof(CanSaveEditorAs))] void SaveEditorAs(IEditorInterface editor) => _editorSaveService.SaveAs(editor);
+        [RelayCommand(CanExecute = nameof(CanSaveEditorAs))] void SaveEditorAs(IEditor editor) => _editorSaveService.SaveAs(editor);
 
-        bool CanSaveEditorAs(IEditorInterface editor) => _editorSaveService.CanSaveAs(editor);
+        bool CanSaveEditorAs(IEditor editor) => _editorSaveService.CanSaveAs(editor);
 
-        [RelayCommand] void CloseOtherTools(IEditorInterface tool) => EditorManager.CloseOtherTools(tool);
-        [RelayCommand] void CloseAllTools(IEditorInterface tool) => EditorManager.CloseAllTools(tool);
-        [RelayCommand] void CloseToolsToLeft(IEditorInterface tool) => EditorManager.CloseToolsToLeft(tool);
-        [RelayCommand] void CloseToolsToRight(IEditorInterface tool) => EditorManager.CloseToolsToRight(tool);
+        [RelayCommand] void CloseOtherEditors(IEditor editor) => EditorManager.CloseOtherEditors(editor);
+        [RelayCommand] void CloseAllEditors(IEditor editor) => EditorManager.CloseAllEditors(editor);
+        [RelayCommand] void CloseEditorsToLeft(IEditor editor) => EditorManager.CloseEditorsToLeft(editor);
+        [RelayCommand] void CloseEditorsToRight(IEditor editor) => EditorManager.CloseEditorsToRight(editor);
 
-        public bool AllowDrop(IEditorInterface node, IEditorInterface targetNode = default, bool insertAfterTargetNode = default) => true;
-        public bool Drop(IEditorInterface node, IEditorInterface targetNode = default, bool insertAfterTargetNode = default) => EditorManager.Drop(node, targetNode, insertAfterTargetNode);
+        public bool AllowDrop(IEditor node, IEditor targetNode = default, bool insertAfterTargetNode = default) => true;
+        public bool Drop(IEditor node, IEditor targetNode = default, bool insertAfterTargetNode = default) => EditorManager.Drop(node, targetNode, insertAfterTargetNode);
 
         private void SetStatusBarEditablePackFile(PackFileContainerSetAsMainEditableEvent e)
         {

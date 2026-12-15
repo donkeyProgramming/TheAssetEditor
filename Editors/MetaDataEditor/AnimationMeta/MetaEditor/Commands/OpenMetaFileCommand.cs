@@ -1,12 +1,11 @@
 using Editors.AnimationMeta.Presentation;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
-using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 
 namespace Editors.AnimationMeta.MetaEditor.Commands
 {
-    // A META file picked from the loaded packs, the way a tab opened from the Tools menu gets one
+    // A META file picked from the loaded packs, the way a tab opened from the Editors menu gets one
     class OpenMetaFileCommand : IAeCommand
     {
         private readonly UnsavedChangesGuard _unsavedChanges;

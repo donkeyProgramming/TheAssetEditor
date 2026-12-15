@@ -30,7 +30,7 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
             _applicationSettingsService = applicationSettingsService;
 
             Game[] rmv7Games = [
-                Game.Warhammer3, Game.ThreeKingdoms,    // Actually rmv8, but not supported by tool for now
+                Game.Warhammer3, Game.ThreeKingdoms,    // Actually rmv8, but not supported by AE for now
                 Game.Pharaoh, Game.PharaohDynasties, Game.Troy, Game.Warhammer2, Game.Warhammer];
 
             if (rmv7Games.Contains(_applicationSettingsService.CurrentSettings.CurrentGame) == false)

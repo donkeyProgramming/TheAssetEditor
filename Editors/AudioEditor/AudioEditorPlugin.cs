@@ -21,8 +21,8 @@ using Editors.Audio.AudioProjectMerger;
 using Editors.Audio.DialogueEventMerger;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 
 [assembly: AssetEditorPlugin(typeof(Editors.Audio.AudioEditorPlugin))]
 
@@ -117,7 +117,7 @@ namespace Editors.Audio
         {
             registrar
                 .AddEditor<AudioEditorViewModel, AudioEditorView>(AudioEditor, "Audio Editor")
-                .AddToToolsMenu(ToolsMenuSection.Audio);
+                .AddToEditorsMenu(EditorsMenuSection.Audio);
         }
     }
 }

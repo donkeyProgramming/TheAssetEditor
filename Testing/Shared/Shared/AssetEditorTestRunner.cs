@@ -8,6 +8,7 @@ using GameWorld.Core.WpfWindow;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
@@ -17,8 +18,6 @@ using Shared.Core.PackFiles.Utility;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
-using Shared.Ui.BaseDialogs.StandardDialog;
 using Shared.Ui.Common;
 using Test.TestingUtility.TestUtility;
 

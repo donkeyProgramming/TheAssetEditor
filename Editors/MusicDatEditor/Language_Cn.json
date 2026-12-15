@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.MusicDat_Editor": "音乐脚本查看器",
+  "MenuBar.Editors.MusicDat_Editor": "音乐脚本查看器",
 
   "MusicDatEditor.Open": "打开",
   "MusicDatEditor.OpenAMusicScriptRestrictedTo": "打开音乐脚本。仅限 audio/scripts/，这两个脚本都只存在于该文件夹中。",

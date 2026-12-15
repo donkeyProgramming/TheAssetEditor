@@ -7,6 +7,7 @@ using Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFragment
 using Editors.Shared.Core.Editors.TextEditor;
 using GameWorld.Core.Services;
 using Shared.ByteParsing;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
@@ -14,7 +15,6 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.AnimationMeta.Parsing;
 using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
@@ -23,7 +23,7 @@ using Shared.Ui.Common;
 
 namespace Editors.AnimationFragmentEditor.AnimationPack
 {
-    public partial class AnimPackViewModel : NotifyPropertyChangedImpl, IEditorInterface, ISaveableEditor, IFileEditor, IUndoRedoEditor
+    public partial class AnimPackViewModel : NotifyPropertyChangedImpl, IEditor, ISaveEditor, IFileEditor, IUndoRedoEditor
     {
         private readonly ILogger _logger = Logging.Create<AnimPackViewModel>();
         private readonly IUiCommandFactory _uiCommandFactory;
@@ -92,7 +92,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
 
         [RelayCommand] private void SaveAction() => Save();
 
-        // An .animpack picked from the loaded packs, the way a tab opened from the Tools menu gets one
+        // An .animpack picked from the loaded packs, the way a tab opened from the Editors menu gets one
         [RelayCommand]
         private void OpenAction()
         {

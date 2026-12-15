@@ -1,10 +1,9 @@
 using Editors.AnimationFragmentEditor;
 using Moq;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.ToolCreation;
-using Test.TestingUtility.Shared;
 
 namespace E2EVerification
 {
@@ -22,7 +21,7 @@ namespace E2EVerification
 
             runner.Dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
             Assert.That(editor!.GetType().GetProperty("Text")!.GetValue(editor), Is.EqualTo(""));
-            Assert.That(((ISaveableEditor)editor).HasUnsavedChanges, Is.False);
+            Assert.That(((ISaveEditor)editor).HasUnsavedChanges, Is.False);
         }
     }
 }

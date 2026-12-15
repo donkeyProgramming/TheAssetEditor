@@ -1,7 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using Editors.Shared.Core.Common.BaseControl;
+using Shared.Core.Editors;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 
 namespace Editors.HelloEditor.SceneEditor
 {

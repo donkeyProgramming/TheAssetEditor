@@ -1,8 +1,8 @@
 {
-  "MenuBar.Tools.AnimationBatchExporter_Editor":  "Animation Batch Exporter",
-  "MenuBar.Tools.AnimationPack_Editor":  "Animation Pack Editor",
-  "MenuBar.Tools.XML_Anim_Editor":  "Animation Text Viewer",
-  "MenuBar.Tools.XML_InvBoneEditor":  "Inverse Bone Matrix Viewer",
+  "MenuBar.Editors.AnimationBatchExporter_Editor":  "Animation Batch Exporter",
+  "MenuBar.Editors.AnimationPack_Editor":  "Animation Pack Editor",
+  "MenuBar.Editors.XML_Anim_Editor":  "Animation Text Viewer",
+  "MenuBar.Editors.XML_InvBoneEditor":  "Inverse Bone Matrix Viewer",
   "AnimationBatchExporter.PackfilesToConvert":  "Packfiles to convert:",
   "AnimationBatchExporter.OutputFormat":  "Output format:",
   "AnimationBatchExporter.Buttons.Apply":  "Apply",

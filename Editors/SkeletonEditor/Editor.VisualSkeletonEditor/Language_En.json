@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.VisualSkeletonEditor": "Skeleton Tool",
+  "MenuBar.Editors.VisualSkeletonEditor": "Skeleton Tool",
 
   "SkeletonEditor.Title": "Skeleton Editor:",
   "SkeletonEditor.Labels.Skeleton": "Skeleton",

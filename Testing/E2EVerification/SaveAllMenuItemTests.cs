@@ -1,12 +1,12 @@
 using AssetEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using Shared.Core.Editors;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 
 namespace E2EVerification
 {
@@ -15,7 +15,7 @@ namespace E2EVerification
     {
         static readonly string PackPath = Path.Combine(Path.GetTempPath(), "my_mod.pack");
 
-        class SaveableEditor(List<string> saved) : IEditorInterface, ISaveableEditor
+        class SaveableEditor(List<string> saved) : IEditor, ISaveEditor
         {
             public string DisplayName { get; set; } = "karl_franz.wsmodel";
             public bool HasUnsavedChanges { get; set; }
@@ -38,7 +38,7 @@ namespace E2EVerification
             return container.Object;
         }
 
-        static MenuBarViewModel FileMenu(AppTestRunner runner, IEditorInterface[] tabs, Mock<IPackFileService> packFileService)
+        static MenuBarViewModel FileMenu(AppTestRunner runner, IEditor[] tabs, Mock<IPackFileService> packFileService)
         {
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetAllEditors()).Returns(tabs.ToList());

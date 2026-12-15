@@ -1,14 +1,14 @@
 using AssetEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using Shared.Core.ToolCreation;
+using Shared.Core.Editors;
 
 namespace E2EVerification
 {
     // Edit > Undo and Redo: when they are greyed out, and that they act on the selected tab
     public class UndoRedoMenuItemsTests
     {
-        class UndoRedoEditor : IEditorInterface, IUndoRedoEditor
+        class UndoRedoEditor : IEditor, IUndoRedoEditor
         {
             public string DisplayName { get; set; } = "karl_franz.wsmodel";
             public bool CanUndo { get; set; }
@@ -18,13 +18,13 @@ namespace E2EVerification
             public void Close() { }
         }
 
-        class Viewer : IEditorInterface
+        class Viewer : IEditor
         {
             public string DisplayName { get; set; } = "a.twui.xml";
             public void Close() { }
         }
 
-        static MenuBarViewModel EditMenu(AppTestRunner runner, params IEditorInterface[] tabs)
+        static MenuBarViewModel EditMenu(AppTestRunner runner, params IEditor[] tabs)
         {
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetAllEditors()).Returns(tabs.ToList());

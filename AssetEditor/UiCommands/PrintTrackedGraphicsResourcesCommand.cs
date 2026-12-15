@@ -1,7 +1,7 @@
 ﻿using System.Text;
 using GameWorld.Core.Rendering;
+using Shared.Core.Editors;
 using Shared.Core.Events;
-using Shared.Core.ToolCreation;
 
 namespace AssetEditor.UiCommands
 {

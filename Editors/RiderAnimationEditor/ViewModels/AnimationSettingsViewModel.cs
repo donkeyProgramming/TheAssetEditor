@@ -52,7 +52,7 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
             set { SetAndNotify(ref _scale, value); SettingsChanged?.Invoke(); }
         }
 
-        // Set by the tool from the rider skeleton: on when the glued bone hangs off animroot, as on every WH3 rider
+        // Set by the editor from the rider skeleton: on when the glued bone hangs off animroot, as on every WH3 rider
         bool _isRootNodeAnimation = false;
         public bool IsRootNodeAnimation
         {

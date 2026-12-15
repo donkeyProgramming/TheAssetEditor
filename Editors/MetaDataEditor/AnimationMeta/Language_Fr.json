@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.Meta_Editor":  "META Editor",
+  "MenuBar.Editors.Meta_Editor":  "META Editor",
   "MetadataEditor.Buttons.New":  "New",
   "MetadataEditor.Buttons.Delete":  "Delete",
   "MetadataEditor.Buttons.Up":  "Up",

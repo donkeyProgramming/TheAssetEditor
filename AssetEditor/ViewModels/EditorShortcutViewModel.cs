@@ -1,7 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.Input;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.Events;
-using Shared.Core.ToolCreation;
 
 namespace AssetEditor.ViewModels
 {
@@ -23,8 +23,8 @@ namespace AssetEditor.ViewModels
         [RelayCommand] private void OpenEditor() => _uiCommandFactory.Create<OpenEditorCommand>().Execute(_editor);
     }
 
-    /// <summary>A non-clickable rule and small title between groups of tools in the Tools menu.</summary>
-    public class ToolsMenuSectionHeaderViewModel(string title)
+    /// <summary>A non-clickable rule and small title between groups of editors in the Editors menu.</summary>
+    public class EditorsMenuSectionHeaderViewModel(string title)
     {
         public string Title { get; } = title;
         public bool IsSectionHeader => true;

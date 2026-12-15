@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.MusicDat_Editor":  "Music Script Viewer",
+  "MenuBar.Editors.MusicDat_Editor":  "Music Script Viewer",
   "MusicDatEditor.Open":  "Open",
   "MusicDatEditor.OpenAMusicScriptRestrictedTo":  "Open a music script. Restricted to audio/scripts/, the only folder either one lives in.",
   "MusicDatEditor.Functions":  "Functions",

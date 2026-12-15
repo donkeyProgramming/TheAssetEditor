@@ -123,7 +123,7 @@
                 <MenuItem x:Name="TogglePackFileExplorerItem" Header="{loc:Loc MenuBar.View.TogglePackFileExplorer}" Command="{Binding TogglePackFileExplorerCommand}"/>
             </MenuItem>
 
-            <MenuItem Header="{loc:Loc MenuBar.Tools}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True" ItemsSource="{Binding MenuBar.Editors}">
+            <MenuItem Header="{loc:Loc MenuBar.Editors}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True" ItemsSource="{Binding MenuBar.Editors}">
 
                 <!-- Section headers are a rule plus a small title, inline in this same dropdown. They
                      can't be clicked or focused, so keyboard navigation skips straight past them. -->

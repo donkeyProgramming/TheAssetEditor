@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.Audio_Editor": "音频编辑器",
+  "MenuBar.Editors.Audio_Editor": "音频编辑器",
 
   "AudioEditor.Menu.File": "文件",
   "AudioEditor.Menu.NewAudioProject": "新建音频项目",

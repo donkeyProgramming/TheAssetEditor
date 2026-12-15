@@ -60,7 +60,7 @@ namespace Editors.KitbasherEditor.Services
             _modelAssetResolver = modelAssetResolver ?? new ModelAssetResolver(packFileService);
         }
 
-        // The skeleton, editable model and reference group every Kitbash scene has. A tab opened from the Tools menu
+        // The skeleton, editable model and reference group every Kitbash scene has. A tab opened from the Editors menu
         // has no model yet, so it gets them before any file is loaded, and loading a model later reuses them.
         public void EnsureSceneNodes()
         {

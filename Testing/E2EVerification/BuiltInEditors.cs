@@ -1,7 +1,7 @@
 using AssetEditor.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 
 namespace E2EVerification
 {
@@ -9,7 +9,7 @@ namespace E2EVerification
     // during test discovery cheaply. BuiltInEditorsTests checks it against what a booted runner registers.
     static class BuiltInEditors
     {
-        public static List<EditorId> ToolsMenu() => All().Where(x => x.ShowInToolsMenu).Select(x => x.Id).ToList();
+        public static List<EditorId> EditorsMenu() => All().Where(x => x.ShowInEditorsMenu).Select(x => x.Id).ToList();
 
         public static List<EditorInfo> All()
         {

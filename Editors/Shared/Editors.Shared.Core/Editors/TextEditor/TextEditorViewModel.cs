@@ -1,12 +1,11 @@
 ﻿using System.Windows.Input;
-using Editors.Shared.Core.Editors.TextEditor;
 using CommunityToolkit.Mvvm.Input;
+using Shared.Core.Editors;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
-using Shared.Core.Services;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.ToolCreation;
+using Shared.Core.Services;
 
 namespace Editors.Shared.Core.Editors.TextEditor
 {
@@ -15,7 +14,7 @@ namespace Editors.Shared.Core.Editors.TextEditor
         void SetEditor(ITextEditor theEditor);
     }
 
-    public class TextEditorViewModel<TextConverter> : NotifyPropertyChangedImpl, ITextEditorViewModel, IEditorInterface, IFileEditor, ISaveableEditor
+    public class TextEditorViewModel<TextConverter> : NotifyPropertyChangedImpl, ITextEditorViewModel, IEditor, IFileEditor, ISaveEditor
         where TextConverter : ITextConverter
     {
         private readonly ILogger _logger = Logging.Create<TextEditorViewModel<TextConverter>>();
@@ -69,7 +68,7 @@ namespace Editors.Shared.Core.Editors.TextEditor
         readonly UnsavedChangesGuard _unsavedChanges;
         readonly IPackFileDialogs _packFileDialogs;
 
-        // A file picked from the loaded packs, the way a tab opened from the Tools menu gets one
+        // A file picked from the loaded packs, the way a tab opened from the Editors menu gets one
         void Open()
         {
             if (!_unsavedChanges.MayReplace(this))

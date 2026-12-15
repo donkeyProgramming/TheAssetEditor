@@ -1,14 +1,13 @@
 using Editors.Audio.Shared.AudioProject;
-using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.Storage;
-using Editors.MusicProjectEditor.ViewModels;
-using Moq;
-using Shared.Core.PackFiles;
-using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Editors.MusicProjectEditor.MusicProject;
 using Editors.MusicProjectEditor.MusicProject.Compiler;
 using Editors.MusicProjectEditor.MusicProject.Models;
+using Editors.MusicProjectEditor.ViewModels;
+using Moq;
+using Shared.Core.Editors;
+using Shared.Core.PackFiles;
+using Shared.Core.Services;
 
 namespace E2EVerification
 {

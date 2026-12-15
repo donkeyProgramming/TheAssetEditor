@@ -2,17 +2,16 @@ using System.Text;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Shared.Core.PackFiles;
+using Shared.Core.Editors;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 
 namespace Editors.HelloEditor.TextEditor
 {
     /// <summary>An editor for .hello files, which are UTF-8 text. One instance per tab: the view model is scoped, and
     /// each tab gets its own scope.</summary>
-    public partial class HelloTextViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveableEditor
+    public partial class HelloTextViewModel : ObservableObject, IEditor, IFileEditor, ISaveAsEditor
     {
         readonly IFileSaveService _saveService;
         string _savedText = string.Empty;
@@ -50,11 +49,17 @@ namespace Editors.HelloEditor.TextEditor
             Text = _savedText;
         }
 
-        // Saves into the editable pack. SaveOpenFile asks where to save when the tab has no file yet, as one opened from
-        // the Tools menu, or when its file was deleted.
-        public bool Save()
+        // The tab's own Save, and the File menu's Save and Save All, which AE runs through ISaveEditor. Saves into the
+        // editable pack. SaveOpenFile asks where to save when the tab has no file yet, as one opened from the Editors menu,
+        // or when its file was deleted.
+        public bool Save() => Store(_saveService.SaveOpenFile(CurrentFile, ".hello", Encoding.UTF8.GetBytes(Text)));
+
+        // The File menu's Save As, which AE offers for an ISaveAsEditor. The tab then works on the new file.
+        public bool SaveAs() => Store(_saveService.SaveAs(".hello", Encoding.UTF8.GetBytes(Text)));
+
+        // Null when the user cancelled or the save failed
+        bool Store(PackFile? saved)
         {
-            var saved = _saveService.SaveOpenFile(CurrentFile, ".hello", Encoding.UTF8.GetBytes(Text));
             if (saved == null)
                 return false;
 

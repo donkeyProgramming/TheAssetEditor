@@ -4,8 +4,8 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using AssetEditor.WindowsTitleMenu;
+using Shared.Core.Editors;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.Common;
 
@@ -14,7 +14,7 @@ namespace AssetEditor.Views
     public partial class MainWindow : Window
     {
         Point _lastMouseDown;
-        IEditorInterface _draggedItem;
+        IEditor _draggedItem;
 
         private readonly LocalizationManager _localizationManager;
 
@@ -80,7 +80,7 @@ namespace AssetEditor.Views
                     item.Focus();
                     item.Focusable = false;
 
-                    _draggedItem = item.DataContext as IEditorInterface;
+                    _draggedItem = item.DataContext as IEditor;
                 }
             }
             catch
@@ -119,12 +119,12 @@ namespace AssetEditor.Views
                 var pos = e.GetPosition(dropTargetItem);
                 var insertAfterTargetNode = pos.X - dropTargetItem.ActualWidth / 2 > 0;
 
-                if (DataContext is IDropTarget<IEditorInterface, bool> dropContainer)
+                if (DataContext is IDropTarget<IEditor, bool> dropContainer)
                 {
                     if (_draggedItem == null)
                         return;
 
-                    if (dropTargetItem?.DataContext is not IEditorInterface dropTargetNode)
+                    if (dropTargetItem?.DataContext is not IEditor dropTargetNode)
                         return;
 
                     if (dropContainer.AllowDrop(_draggedItem, dropTargetNode, insertAfterTargetNode))

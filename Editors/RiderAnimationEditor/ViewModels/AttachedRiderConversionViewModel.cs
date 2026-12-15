@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using AnimationEditor.MountAnimationCreator.Services;
 using Editors.RiderAnimationEditor.Services;
 using Editors.Shared.Core.Common;
@@ -14,7 +12,7 @@ using Shared.Core.Services;
 namespace AnimationEditor.MountAnimationCreator.ViewModels
 {
     /// <summary>The Synchronized ↔ Attached tab: converts rider animations between synchronized and attached (war beast)
-    /// riding, see <see cref="RiderAttachmentConverter"/>. A single conversion goes into the tool's preview rider.</summary>
+    /// riding, see <see cref="RiderAttachmentConverter"/>. A single conversion goes into the editor's preview rider.</summary>
     public class AttachedRiderConversionViewModel : NotifyPropertyChangedImpl
     {
         private readonly SceneObject _rider;

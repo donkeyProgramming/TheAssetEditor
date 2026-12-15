@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.BMD_Editor":  "BMD Editor",
+  "MenuBar.Editors.BMD_Editor":  "BMD Editor",
   "BmdEditor.Refresh":  "Refresh",
   "BmdEditor.Save":  "Save",
   "BmdEditor.Undo":  "Undo",

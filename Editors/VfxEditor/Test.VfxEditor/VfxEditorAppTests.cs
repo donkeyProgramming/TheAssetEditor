@@ -21,10 +21,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework.Graphics;
 using Moq;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
 using Vector3 = Microsoft.Xna.Framework.Vector3;
@@ -254,7 +254,7 @@ namespace Test.VfxEditor
 
             var database = (IEditorDatabase)runner.ServiceProvider.GetService(typeof(IEditorDatabase))!;
             var info = database.GetEditorInfos().Single(x => x.Id == Editors.VfxEditor.VfxEditorPlugin.VfxEditor);
-            Assert.That((info.ShowInToolsMenu, info.DisplayName), Is.EqualTo((true, "VFX Editor")));
+            Assert.That((info.ShowInEditorsMenu, info.DisplayName), Is.EqualTo((true, "VFX Editor")));
 
             var editor = Open(runner, null);
             Assert.That((editor.Tree.Count, editor.CurrentFile), Is.EqualTo((0, (PackFile?)null)));

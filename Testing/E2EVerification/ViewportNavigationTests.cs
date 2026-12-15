@@ -1,4 +1,3 @@
-using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using Editors.CscEditor;
@@ -7,8 +6,8 @@ using GameWorld.Core.Components;
 using GameWorld.Core.Components.Input;
 using GameWorld.Core.Components.Navigation;
 using GameWorld.Core.Components.Rendering;
-using GameWorld.Core.WpfWindow.Input;
 using GameWorld.Core.WpfWindow;
+using GameWorld.Core.WpfWindow.Input;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Xna.Framework;
@@ -18,10 +17,10 @@ using Serilog;
 using Serilog.Core;
 using Serilog.Events;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 
 namespace E2EVerification
@@ -352,8 +351,8 @@ namespace E2EVerification
             finally { game.GraphicsDevice.Viewport = oldViewport; }
         }
 
-        private IEditorInterface Open(EditorId id) => _runner!.CommandFactory.Create<OpenEditorCommand>().Execute(id);
-        private T Get<T>(IEditorInterface editor) where T : notnull => _runner!.ScopeRepository.GetRequiredService<T>(editor);
+        private IEditor Open(EditorId id) => _runner!.CommandFactory.Create<OpenEditorCommand>().Execute(id);
+        private T Get<T>(IEditor editor) where T : notnull => _runner!.ScopeRepository.GetRequiredService<T>(editor);
 
         private sealed class NavigationPlugin(IViewportNavigationProvider[] providers) : AssetEditorPlugin
         {

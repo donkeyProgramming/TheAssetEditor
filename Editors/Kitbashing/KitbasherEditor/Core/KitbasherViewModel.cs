@@ -13,16 +13,16 @@ using Editors.KitbasherEditor.UiCommands;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Navigation;
 using GameWorld.Core.WpfWindow;
+using Shared.Core.Editors;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.ToolCreation;
 using Shared.Ui.Common;
 
 namespace Editors.KitbasherEditor.Core
 {
     public partial class KitbasherViewModel : ObservableObject, 
-        IEditorInterface, 
+        IEditor,
         IFileEditor,
         ISaveAsEditor,
         IUndoRedoEditor,
@@ -102,7 +102,7 @@ namespace Editors.KitbasherEditor.Core
             // Ensure all game components are added to the editor
             componentInserter.Execute();
 
-            // A tab opened from the Tools menu has no model, but its commands still need the scene's standard nodes
+            // A tab opened from the Editors menu has no model, but its commands still need the scene's standard nodes
             _kitbashSceneCreator.EnsureSceneNodes();
         }
 
@@ -126,7 +126,7 @@ namespace Editors.KitbasherEditor.Core
 
         readonly IUiCommandFactory _uiCommandFactory;
 
-        // File > Open: a tab opened from the Tools menu has no model yet and loads it; one that has opens it in a new tab
+        // File > Open: a tab opened from the Editors menu has no model yet and loads it; one that has opens it in a new tab
         void OnOpenModelRequested(UiCommands.KitbashOpenModelRequestedEvent request)
         {
             if (_inputFileReference == null)

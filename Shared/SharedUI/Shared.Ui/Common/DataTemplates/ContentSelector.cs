@@ -1,7 +1,7 @@
-﻿using Shared.Core.ToolCreation;
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Shared.Core.Editors;
 
 namespace Shared.Ui.Common.DataTemplates
 {
@@ -14,8 +14,8 @@ namespace Shared.Ui.Common.DataTemplates
                 return base.SelectTemplate(item, container);
 
             var parent = FindParent<TabControl>(container);
-            var toolFactory = (IEditorDatabase)parent.GetValue(ToolFactoryParameter.ViewFactoryProperty);
-            var viewType = toolFactory.GetViewTypeFromViewModel(item.GetType());
+            var editorDatabase = (IEditorDatabase)parent.GetValue(EditorDatabaseParameter.ViewFactoryProperty);
+            var viewType = editorDatabase.GetViewTypeFromViewModel(item.GetType());
 
             var factory = new FrameworkElementFactory(viewType);
             var dt = new DataTemplate
@@ -42,9 +42,9 @@ namespace Shared.Ui.Common.DataTemplates
         }
     }
 
-    public class ToolFactoryParameter : DependencyObject
+    public class EditorDatabaseParameter : DependencyObject
     {
-        public static readonly DependencyProperty ViewFactoryProperty = DependencyProperty.RegisterAttached("ViewFactory", typeof(IEditorDatabase), typeof(ToolFactoryParameter));
+        public static readonly DependencyProperty ViewFactoryProperty = DependencyProperty.RegisterAttached("ViewFactory", typeof(IEditorDatabase), typeof(EditorDatabaseParameter));
 
         public static IEditorDatabase GetViewFactory(DependencyObject obj)
         {

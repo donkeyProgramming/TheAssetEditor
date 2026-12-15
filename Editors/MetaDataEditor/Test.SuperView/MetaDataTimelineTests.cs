@@ -1,13 +1,8 @@
 using Editors.SuperView;
 using Editors.SuperView.Timeline;
-using Editors.Shared.Core.Common.BaseControl;
-using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.AnimationMeta.Definitions;
 using Shared.GameFormats.AnimationMeta.Parsing;
-using Shared.GameFormats.AnimationPack;
 using Test.TestingUtility.Shared;
-using Test.TestingUtility.TestUtility;
 
 namespace Test.SuperView
 {

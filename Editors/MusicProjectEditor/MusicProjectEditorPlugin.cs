@@ -1,13 +1,12 @@
-using Editors.Audio.Shared.AudioProject;
-using Editors.MusicProjectEditor.ViewModels;
-using Editors.MusicProjectEditor.Views;
-using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 using Editors.MusicProjectEditor.MusicProject;
 using Editors.MusicProjectEditor.MusicProject.Compiler;
 using Editors.MusicProjectEditor.MusicProject.Factories;
+using Editors.MusicProjectEditor.ViewModels;
+using Editors.MusicProjectEditor.Views;
 using Editors.MusicProjectEditor.Wwise.Generators;
+using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Editors;
+using Shared.Core.Plugins;
 
 [assembly: AssetEditorPlugin(typeof(Editors.MusicProjectEditor.MusicProjectEditorPlugin))]
 
@@ -44,7 +43,7 @@ namespace Editors.MusicProjectEditor
             registrar
                 .AddEditor<MusicProjectEditorViewModel, MusicProjectEditorView>(MusicProjectEditor, "Music Project Editor")
                 .AddExtension(MusicAudioProjectService.FileExtension, EditorPriority.High)
-                .AddToToolsMenu(ToolsMenuSection.Audio);
+                .AddToEditorsMenu(EditorsMenuSection.Audio);
         }
     }
 }

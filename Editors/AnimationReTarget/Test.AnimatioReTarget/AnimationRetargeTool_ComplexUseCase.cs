@@ -25,7 +25,7 @@ namespace Test.AnimatioReTarget
             runner.CreateCaContainer();
             var outputPackFile = runner.LoadPackFile(_inputPackFileKarl, true);
 
-            // Open the tool
+            // Open the editor
             var originalRmv2File = runner.PackFileService.FindFile("animations\\skeletons\\humanoid01.anim");
             var editorInterface = runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationRetargetPlugin.AnimationRetargetEditor);
 

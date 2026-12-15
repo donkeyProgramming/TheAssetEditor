@@ -2,8 +2,8 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Editors.HelloEditor;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
 
@@ -30,7 +30,7 @@ namespace Test.HelloEditor
                 Assert.That(Read(language).Keys, Is.EquivalentTo(english), language);
         }
 
-        // The editor names, the Tools section, the menu and its items, and every {loc:Loc} in the XAML
+        // The editor names, the Editors menu section, the menu and its items, and every {loc:Loc} in the XAML
         [TestCase("en")]
         [TestCase("cn")]
         [TestCase("fr")]
@@ -44,7 +44,7 @@ namespace Test.HelloEditor
             {
                 EditorNames.LanguageKey(HelloPlugin.HelloTextEditor),
                 EditorNames.LanguageKey(HelloPlugin.HelloSceneEditor),
-                ToolsMenuSection.LanguageKey(HelloPlugin.ToolsSection),
+                EditorsMenuSection.LanguageKey(HelloPlugin.EditorsSection),
                 MainMenu.LanguageKey(HelloPlugin.Menu),
                 "Hello.Greeting.Title",
                 HelloPlugin.NewFileLanguageKey,

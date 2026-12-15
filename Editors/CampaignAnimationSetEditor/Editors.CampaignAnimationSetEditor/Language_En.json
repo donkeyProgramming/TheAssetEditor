@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.XML_CampaginBin_Edtior": "Campaign Animation Set Editor",
+  "MenuBar.Editors.XML_CampaginBin_Edtior": "Campaign Animation Set Editor",
 
   "CampaignAnimationSetEditor.FreezeAnimRoot": "Freeze Animroot in .anim",
   "CampaignAnimationSetEditor.FreezeAnimRoot.Tooltip": "Pick an .anim, zero its animroot bone on every frame so it plays in place, and save the result into the editable pack.",

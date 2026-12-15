@@ -3,7 +3,7 @@ using Editors.AnimationMeta;
 using Editors.AnimationMeta.Presentation;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Commands;
-using Shared.Core.ToolCreation;
+using Shared.Core.Editors;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
 
@@ -22,9 +22,9 @@ namespace Test.AnimationMeta
             var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute<MetaDataEditorViewModel>(file, MetaEditorPlugin.MetaEditor);
             var editors = (EditorManager)runner.ServiceProvider.GetRequiredService<IEditorManager>();
 
-            editors.CloseTool(editor);
+            editors.CloseEditor(editor);
 
-            Assert.DoesNotThrow(() => editors.CloseTool(editor));
+            Assert.DoesNotThrow(() => editors.CloseEditor(editor));
             Assert.That(editors.CurrentEditorsList, Does.Not.Contain(editor));
         }
     }

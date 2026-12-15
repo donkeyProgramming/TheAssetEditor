@@ -3,7 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Shell;
 using AssetEditor.ViewModels;
-using Shared.Core.ToolCreation;
+using Shared.Core.Editors;
 
 namespace AssetEditor.Views
 {

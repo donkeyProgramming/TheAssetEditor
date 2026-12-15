@@ -21,7 +21,7 @@ namespace Shared.Core.Settings
         public BackgroundColour RenderEngineBackgroundColour { get; set; } = BackgroundColour.DarkGrey;
         public bool StartMaximised { get; set; } = false;
         public List<GamePathPair> GameDirectories { get; set; } = [];
-        // The game specified determines pack file read and write and how tools handle some files.
+        // The game specified determines pack file read and write and how editors handle some files.
         public Game CurrentGame { get; set; } = Game.Warhammer3;
         public bool LoadCaPacksByDefault { get; set; } = true;
         public bool ShowCAWemFiles { get; set; } = false;

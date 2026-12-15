@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.XML_CampaginBin_Edtior": "战役动画集编辑器",
+  "MenuBar.Editors.XML_CampaginBin_Edtior": "战役动画集编辑器",
 
   "CampaignAnimationSetEditor.FreezeAnimRoot": "冻结 .anim 的 Animroot",
   "CampaignAnimationSetEditor.FreezeAnimRoot.Tooltip": "选择一个 .anim，将其 animroot 骨骼在每一帧上归零以使其原地播放，并将结果保存到可编辑的 Pack 中。",

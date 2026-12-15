@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.AnimationKeyFrame_Editor": "关键帧编辑器",
+  "MenuBar.Editors.AnimationKeyFrame_Editor": "关键帧编辑器",
 
   "AnimationKeyframeEditor.Title": "关键帧编辑器",
   "AnimationKeyframeEditor.Scene.SingleModel": "单个模型",

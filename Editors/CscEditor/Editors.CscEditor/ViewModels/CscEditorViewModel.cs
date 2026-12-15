@@ -13,20 +13,20 @@ using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.WpfWindow;
 using Serilog;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.CoreLog;
 using Shared.Ui.Common;
 using Shared.Ui.Common.Timeline;
 
 namespace Editors.CscEditor.ViewModels
 {
-    public class CscEditorViewModel : NotifyPropertyChangedImpl, IEditorInterface, IFileEditor, ISaveableEditor, IUndoRedoEditor, IDisposable
+    public class CscEditorViewModel : NotifyPropertyChangedImpl, IEditor, IFileEditor, ISaveEditor, IUndoRedoEditor, IDisposable
     {
         readonly ILogger _logger = Logging.Create<CscEditorViewModel>();
         readonly IPackFileService _packFileService;
@@ -378,7 +378,7 @@ namespace Editors.CscEditor.ViewModels
             RefreshSceneState();
         }
 
-        // A .csc picked from the loaded packs, the way a tab opened from the Tools menu gets one
+        // A .csc picked from the loaded packs, the way a tab opened from the Editors menu gets one
         void Open()
         {
             if (!_unsavedChanges.MayReplace(this))

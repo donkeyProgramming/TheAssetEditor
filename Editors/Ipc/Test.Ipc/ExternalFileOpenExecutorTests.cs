@@ -1,8 +1,8 @@
 using Editors.Ipc;
 using Moq;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.ToolCreation;
 
 namespace Test.Ipc
 {
@@ -25,7 +25,7 @@ namespace Test.Ipc
             var first = new FakeImportEditor(canImport: true);
             var last = new FakeImportEditor(canImport: true);
             var refuses = new FakeImportEditor(canImport: false);
-            var editorManager = CreateEditorManager(first, last, refuses, new Mock<IEditorInterface>().Object);
+            var editorManager = CreateEditorManager(first, last, refuses, new Mock<IEditor>().Object);
 
             var imported = CreateExecutor(editorManager.Object).TryImportIntoOpenEditor(file);
 
@@ -41,12 +41,12 @@ namespace Test.Ipc
         {
             var file = PackFile.CreateFromBytes("something.anim", []);
             var refuses = new FakeImportEditor(canImport: false);
-            var editorManager = CreateEditorManager(refuses, new Mock<IEditorInterface>().Object);
+            var editorManager = CreateEditorManager(refuses, new Mock<IEditor>().Object);
 
             var imported = CreateExecutor(editorManager.Object).TryImportIntoOpenEditor(file);
 
             Assert.That(imported, Is.False);
-            editorManager.Verify(x => x.SetEditorAsCurrent(It.IsAny<IEditorInterface>()), Times.Never);
+            editorManager.Verify(x => x.SetEditorAsCurrent(It.IsAny<IEditor>()), Times.Never);
         }
 
         [Test]
@@ -54,7 +54,7 @@ namespace Test.Ipc
         {
             var importEditor = new EditorInfo(new EditorId("Import_Editor"), "Import", typeof(object), typeof(FakeImportEditor));
             importEditor.Extensions.Add(new EditorInfo.ExtensionInfo(".wsmodel", 0));
-            var textEditor = new EditorInfo(new EditorId("Text_Editor"), "Text", typeof(object), typeof(IEditorInterface));
+            var textEditor = new EditorInfo(new EditorId("Text_Editor"), "Text", typeof(object), typeof(IEditor));
             textEditor.Extensions.Add(new EditorInfo.ExtensionInfo(".wsmodel", 10));
             var executor = CreateExecutor(CreateEditorManager().Object, textEditor, importEditor);
 
@@ -62,7 +62,7 @@ namespace Test.Ipc
             Assert.That(executor.FindImportEditor(PackFile.CreateFromBytes("a.variantmeshdefinition", [])), Is.Null);
         }
 
-        static Mock<IEditorManager> CreateEditorManager(params IEditorInterface[] editors)
+        static Mock<IEditorManager> CreateEditorManager(params IEditor[] editors)
         {
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetAllEditors()).Returns(editors.ToList());
@@ -76,7 +76,7 @@ namespace Test.Ipc
             return new ExternalFileOpenExecutor(new Mock<IUiCommandFactory>().Object, editorManager, editorDatabase.Object);
         }
 
-        class FakeImportEditor(bool canImport) : IEditorInterface, IAcceptsImportedFile
+        class FakeImportEditor(bool canImport) : IEditor, IAcceptsImportedFile
         {
             public List<PackFile> Imported { get; } = [];
             public string DisplayName { get; set; } = "Fake";

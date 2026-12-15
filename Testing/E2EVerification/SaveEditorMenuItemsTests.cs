@@ -1,8 +1,8 @@
 using AssetEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using Shared.Core.Editors;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 
 namespace E2EVerification
 {
@@ -10,7 +10,7 @@ namespace E2EVerification
     // greyed out and what they save
     public class SaveEditorMenuItemsTests
     {
-        class SaveableEditor : IEditorInterface, ISaveableEditor
+        class SaveableEditor : IEditor, ISaveEditor
         {
             public string DisplayName { get; set; } = "karl_franz.wsmodel";
             public bool HasUnsavedChanges { get; set; }
@@ -35,13 +35,13 @@ namespace E2EVerification
             }
         }
 
-        class Viewer : IEditorInterface
+        class Viewer : IEditor
         {
             public string DisplayName { get; set; } = "a.twui.xml";
             public void Close() { }
         }
 
-        static EditorSaveService Tabs(params IEditorInterface[] tabs)
+        static EditorSaveService Tabs(params IEditor[] tabs)
         {
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetAllEditors()).Returns(tabs.ToList());

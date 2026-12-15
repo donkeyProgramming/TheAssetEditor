@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.Csc_Editor": "复合场景编辑器",
+  "MenuBar.Editors.Csc_Editor": "复合场景编辑器",
 
   "CscEditor.Timeline.Elements": "元素",
   "CscEditor.Save": "保存",

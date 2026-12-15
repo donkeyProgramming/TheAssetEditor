@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using AssetEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 
 namespace E2EVerification
 {

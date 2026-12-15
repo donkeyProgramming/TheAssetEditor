@@ -1,10 +1,10 @@
 ﻿using Editors.AnimatioReTarget.Editor;
 using Editors.Shared.Core.Common.BaseControl;
 using Shared.Core.DevConfig;
+using Shared.Core.Editors;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
 
 namespace Editors.AnimatioReTarget.DevConfig
 {
@@ -53,9 +53,9 @@ namespace Editors.AnimatioReTarget.DevConfig
 /*
          public static class AnimationTransferTool_Debug
     {
-        public static void CreateDwardAndEmpArcher(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+        public static void CreateDwardAndEmpArcher(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
         {
-            var editorView = toolFactory.Create<AnimationTransferToolViewModel>();
+            var editorView = editorDatabase.Create<AnimationTransferToolViewModel>();
             editorView.MainInput = new AnimationToolInput()
             {
                 //Mesh = packfileService.FindFile(@"variantmeshes\variantmeshdefinitions\wef_bladesinger.variantmeshdefinition"),
@@ -79,9 +79,9 @@ namespace Editors.AnimatioReTarget.DevConfig
             creator.CreateEmptyEditor(editorView);
         }
 
-        public static void CreateChaosSpawn(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+        public static void CreateChaosSpawn(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
         {
-            var editorView = toolFactory.Create<AnimationTransferToolViewModel>();
+            var editorView = editorDatabase.Create<AnimationTransferToolViewModel>();
             editorView.MainInput = new AnimationToolInput()
             {
                 Mesh = packfileService.FindFile(@"variantmeshes\variantmeshdefinitions\bst_chaos_spawn.variantmeshdefinition")
@@ -96,9 +96,9 @@ namespace Editors.AnimatioReTarget.DevConfig
             creator.CreateEmptyEditor(editorView);
         }
 
-        public static void CreateGreatEagle(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+        public static void CreateGreatEagle(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
         {
-            var editorView = toolFactory.Create<AnimationTransferToolViewModel>();
+            var editorView = editorDatabase.Create<AnimationTransferToolViewModel>();
             editorView.MainInput = new AnimationToolInput()
             {
                 Mesh = packfileService.FindFile(@"variantmeshes\variantmeshdefinitions\hef_great_eagle.variantmeshdefinition")
@@ -113,9 +113,9 @@ namespace Editors.AnimatioReTarget.DevConfig
             creator.CreateEmptyEditor(editorView);
         }
 
-        public static void CreateBowCentigor(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+        public static void CreateBowCentigor(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
         {
-            var editorView = toolFactory.Create<AnimationTransferToolViewModel>();
+            var editorView = editorDatabase.Create<AnimationTransferToolViewModel>();
             editorView.MainInput = new AnimationToolInput()
             {
                 Mesh = packfileService.FindFile(@"variantmeshes\variantmeshdefinitions\bst_centigors_base.variantmeshdefinition")
@@ -130,9 +130,9 @@ namespace Editors.AnimatioReTarget.DevConfig
             creator.CreateEmptyEditor(editorView);
         }
 
-        public static void CreateFlyingSquig(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+        public static void CreateFlyingSquig(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
         {
-            var editorView = toolFactory.Create<AnimationTransferToolViewModel>();
+            var editorView = editorDatabase.Create<AnimationTransferToolViewModel>();
             editorView.MainInput = new AnimationToolInput()
             {
                 Mesh = packfileService.FindFile(@"variantmeshes\wh_variantmodels\rp2\grn\grn_squig_herd\grn_squig_herd_01_2b.rigid_model_v2"),

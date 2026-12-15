@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.AnimationRetarget_Editor": "动画重定向工具",
+  "MenuBar.Editors.AnimationRetarget_Editor": "动画重定向工具",
 
   "AnimationReTarget.Editor.ApplySettings": "应用设置",
   "AnimationReTarget.Editor.Save": "保存",

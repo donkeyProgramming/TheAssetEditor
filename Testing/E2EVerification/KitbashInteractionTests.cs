@@ -1,4 +1,3 @@
-using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -10,7 +9,6 @@ using Editors.KitbasherEditor.Interactions;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Gizmo;
 using GameWorld.Core.Components.Input;
-using GameWorld.Core.Components.Navigation;
 using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Rendering;
@@ -29,9 +27,9 @@ using Serilog;
 using Serilog.Core;
 using Serilog.Events;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Test.TestingUtility.Shared;
 using Keyboard = System.Windows.Input.Keyboard;
@@ -516,7 +514,7 @@ namespace E2EVerification
             }
         }
 
-        private Rmv2MeshNode AddTestMesh(IEditorInterface editor)
+        private Rmv2MeshNode AddTestMesh(IEditor editor)
         {
             var geometry = new MeshObject(Mock.Of<IGraphicsCardGeometry>(), "")
             {
@@ -539,8 +537,8 @@ namespace E2EVerification
                 throw new InvalidOperationException("test overlay failure");
         }
 
-        private IEditorInterface Open() => _runner.CommandFactory.Create<OpenEditorCommand>().Execute(KitbasherPlugin.KitbashEditor);
-        private T Get<T>(IEditorInterface editor) where T : notnull => _runner.ScopeRepository.GetRequiredService<T>(editor);
+        private IEditor Open() => _runner.CommandFactory.Create<OpenEditorCommand>().Execute(KitbasherPlugin.KitbashEditor);
+        private T Get<T>(IEditor editor) where T : notnull => _runner.ScopeRepository.GetRequiredService<T>(editor);
 
         private sealed class InteractionPlugin(Config[] configs) : AssetEditorPlugin
         {

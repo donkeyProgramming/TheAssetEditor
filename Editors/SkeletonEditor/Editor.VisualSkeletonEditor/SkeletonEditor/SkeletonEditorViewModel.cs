@@ -6,18 +6,18 @@ using Editors.Shared.Core.Common.BaseControl;
 using Editors.Shared.Core.Common.ReferenceModel;
 using GameWorld.Core.Animation;
 using Microsoft.Xna.Framework;
+using Shared.Core.Editors;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.Animation;
 using Shared.Ui.BaseDialogs.MathViews;
 
 namespace Editor.VisualSkeletonEditor.SkeletonEditor
 {
-    public partial class SkeletonEditorViewModel : EditorHostBase, IFileEditor, ISaveableEditor, IUndoRedoEditor, IBoneGizmoTarget
+    public partial class SkeletonEditorViewModel : EditorHostBase, IFileEditor, ISaveEditor, IUndoRedoEditor, IBoneGizmoTarget
     {
         SceneObject _techSkeletonNode;
 

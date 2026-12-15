@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.BMD_Editor": "BMD 编辑器",
+  "MenuBar.Editors.BMD_Editor": "BMD 编辑器",
 
   "BmdEditor.Refresh": "刷新",
   "BmdEditor.Save": "保存",

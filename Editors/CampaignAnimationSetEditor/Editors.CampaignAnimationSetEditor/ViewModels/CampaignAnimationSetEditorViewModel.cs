@@ -5,17 +5,17 @@ using CommunityToolkit.Mvvm.Input;
 using Editors.CampaignAnimationSetEditor.Services;
 using Editors.CampaignAnimationSetEditor.Views;
 using Shared.ByteParsing;
+using Shared.Core.Editors;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.AnimationPack;
 
 namespace Editors.CampaignAnimationSetEditor.ViewModels
 {
-    public partial class CampaignAnimationSetEditorViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveAsEditor, IUndoRedoEditor
+    public partial class CampaignAnimationSetEditorViewModel : ObservableObject, IEditor, IFileEditor, ISaveAsEditor, IUndoRedoEditor
     {
         // Matches the folder this editor is registered against in CampaignAnimationSetEditorPlugin's
         // ValidForFoldersContaining(@"animations\campaign\database").
@@ -162,7 +162,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             if (Bin == null)
                 return false;
 
-            // Launched blank from the Tools menu or generated fresh from a battle set, so there's no
+            // Launched blank from the Editors menu or generated fresh from a battle set, so there's no
             // path yet - fall back to the same pick-a-destination flow Save As uses. So does a file
             // that was deleted while it was open.
             var path = CurrentFile == null ? null : _packFileService.TryGetFullPath(CurrentFile);

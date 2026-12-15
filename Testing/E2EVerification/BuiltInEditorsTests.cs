@@ -1,6 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.ToolCreation;
-using Test.TestingUtility.Shared;
+using Shared.Core.Editors;
 
 namespace E2EVerification
 {
@@ -10,9 +9,9 @@ namespace E2EVerification
         public void The_discovery_list_matches_a_booted_runner()
         {
             using var runner = new AppTestRunner();
-            var registered = runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos().Where(x => x.ShowInToolsMenu).Select(x => x.Id);
+            var registered = runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos().Where(x => x.ShowInEditorsMenu).Select(x => x.Id);
 
-            Assert.That(BuiltInEditors.ToolsMenu(), Is.EquivalentTo(registered));
+            Assert.That(BuiltInEditors.EditorsMenu(), Is.EquivalentTo(registered));
         }
     }
 }

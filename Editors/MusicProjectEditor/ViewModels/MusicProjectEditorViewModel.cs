@@ -15,15 +15,15 @@ using Editors.MusicProjectEditor.MusicProject.Compiler;
 using Editors.MusicProjectEditor.MusicProject.Models;
 using Editors.MusicProjectEditor.MusicProject.Script;
 using Editors.MusicProjectEditor.Views;
+using Shared.Core.Editors;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 
 namespace Editors.MusicProjectEditor.ViewModels
 {
-    /// <summary>The music project tool: sets up the one music project a mixer mod's maintainer
+    /// <summary>The music project editor: sets up the one music project a mixer mod's maintainer
     /// keeps, shows the cultures in it and the audio each one's events play, and builds it into
     /// the game files - battle_music.dat and campaign_music.dat rebuilt from vanilla with every
     /// culture wired in, plus the music banks, wems and event data.
@@ -31,7 +31,7 @@ namespace Editors.MusicProjectEditor.ViewModels
     /// The project is held in memory and only written on Save (Build saves first). Opened from
     /// the toolbar it picks up the project at <see cref="MusicAudioProjectService.ProjectFilePath"/>
     /// if the loaded packs have one.</summary>
-    public partial class MusicProjectEditorViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveableEditor, IUndoRedoEditor
+    public partial class MusicProjectEditorViewModel : ObservableObject, IEditor, IFileEditor, ISaveEditor, IUndoRedoEditor
     {
         readonly ILogger _logger = Logging.Create<MusicProjectEditorViewModel>();
         readonly IPackFileService _packFileService;
@@ -238,7 +238,7 @@ namespace Editors.MusicProjectEditor.ViewModels
             _history.InitializeFromCurrent();
 
             // Over ten seconds of reading the audio cache, started now so it is done by the time
-            // the wizard has been filled in rather than freezing the tool when Add is pressed.
+            // the wizard has been filled in rather than freezing the editor when Add is pressed.
             _ = _musicAudioProjectService.WarmUpAsync();
         }
 

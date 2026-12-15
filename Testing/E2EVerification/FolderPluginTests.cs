@@ -1,12 +1,17 @@
 using System.Reflection;
+using System.Text;
 using AssetEditor.Hosting;
 using AssetEditor.Services;
+using AssetEditor.ViewModels;
 using GameWorld.Core.WpfWindow;
 using Microsoft.Extensions.DependencyInjection;
+using Moq;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
+using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 
 namespace E2EVerification
@@ -123,6 +128,42 @@ namespace E2EVerification
             var opened = _runner.CommandFactory.Create<OpenEditorCommand>().Execute(HelloTextEditor);
 
             Assert.That(opened.GetType().FullName, Is.EqualTo("Editors.HelloEditor.TextEditor.HelloTextViewModel"));
+        }
+
+        // The menu items work on any tab through AE's interfaces, so a folder plugin's editor gets them too
+        [Test]
+        public void The_File_menu_saves_its_editor()
+        {
+            _runner.CreateCaContainer();
+            var pack = _runner.CreateOutputPack();
+            _runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("hello", PackFile.CreateFromBytes("greeting.hello", Encoding.UTF8.GetBytes("hi")))]);
+            _runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
+                .Returns(new SaveDialogResult(true, null, @"hello\copy.hello"));
+            string Content(string path) => Encoding.UTF8.GetString(_runner.PackFileService.FindFile(path, pack)!.DataSource.ReadData());
+
+            var editor = _runner.CommandFactory.Create<OpenEditorCommand>().Execute(_runner.PackFileService.FindFile(@"hello\greeting.hello")!, HelloTextEditor);
+            void Type(string text) => editor.GetType().GetProperty("Text")!.SetValue(editor, text);
+            using var scope = _runner.ServiceProvider.CreateScope();
+            _runner.ServiceProvider.GetRequiredService<LocalizationManager>().LoadLanguage("en");
+            var menuBar = scope.ServiceProvider.GetRequiredService<MenuBarViewModel>();
+
+            menuBar.UpdateSaveItems();
+            Assert.That(menuBar.SaveCurrentEditorLabel, Is.EqualTo("Save \"greeting.hello\""));
+            Assert.That(menuBar.SaveCurrentEditorCommand.CanExecute(null), Is.False);
+
+            Type("saved");
+            Assert.That(menuBar.SaveCurrentEditorCommand.CanExecute(null), Is.True);
+            menuBar.SaveCurrentEditorCommand.Execute(null);
+            Assert.That(Content(@"hello\greeting.hello"), Is.EqualTo("saved"));
+
+            Type("saved as");
+            Assert.That(menuBar.SaveCurrentEditorAsCommand.CanExecute(null), Is.True);
+            menuBar.SaveCurrentEditorAsCommand.Execute(null);
+            Assert.That((Content(@"hello\greeting.hello"), Content(@"hello\copy.hello")), Is.EqualTo(("saved", "saved as")));
+
+            Type("saved with all");
+            scope.ServiceProvider.GetRequiredService<EditorSaveService>().SaveAllEditors();
+            Assert.That(Content(@"hello\copy.hello"), Is.EqualTo("saved with all"));
         }
 
         [Test]

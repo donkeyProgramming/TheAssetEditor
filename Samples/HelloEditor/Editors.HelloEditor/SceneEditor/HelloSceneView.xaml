@@ -8,7 +8,7 @@
              d:DesignHeight="450" d:DesignWidth="300">
     <!-- The panel beside the 3D view. Its DataContext is the tab's HelloSceneViewModel. -->
     <StackPanel Margin="5">
-        <Label Content="{loc:Loc MenuBar.Tools.Hello_Scene_Editor}" FontSize="18" FontWeight="Bold"/>
+        <Label Content="{loc:Loc MenuBar.Editors.Hello_Scene_Editor}" FontSize="18" FontWeight="Bold"/>
         <Label Content="{loc:Loc Hello.Scene.CubeSize}"/>
         <DockPanel>
             <TextBlock DockPanel.Dock="Right" Width="40" Margin="5,0,0,0" VerticalAlignment="Center" Text="{Binding CubeSize, StringFormat=0.0}"/>

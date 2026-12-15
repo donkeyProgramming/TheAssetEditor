@@ -1,12 +1,11 @@
-﻿using System;
+﻿using Shared.Core.Editors;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.ToolCreation;
 
 namespace Editors.TextureEditor.ViewModels
 {
-    public class TextureEditorViewModel : NotifyPropertyChangedImpl, IEditorInterface, IFileEditor, IDisposable
+    public class TextureEditorViewModel : NotifyPropertyChangedImpl, IEditor, IFileEditor, IDisposable
     {
         private readonly IPackFileService _pfs;
         private readonly TextureBuilder _textureBuilder;
@@ -14,7 +13,7 @@ namespace Editors.TextureEditor.ViewModels
         string _displayName = "Texture Viewer";
         public string DisplayName { get => _displayName; set => SetAndNotify(ref _displayName, value); }
 
-        // A texture picked from the loaded packs, the way a tab opened from the Tools menu gets one
+        // A texture picked from the loaded packs, the way a tab opened from the Editors menu gets one
         public System.Windows.Input.ICommand OpenCommand { get; }
 
         void Open()

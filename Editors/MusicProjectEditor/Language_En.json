@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.MusicProject_Editor": "Music Project Editor",
+  "MenuBar.Editors.MusicProject_Editor": "Music Project Editor",
 
   "MusicProjectEditor.AddCultureWizard.AddCulture": "Add Culture",
   "MusicProjectEditor.AddCultureWizard.AudioState": "Audio State",

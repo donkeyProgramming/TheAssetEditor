@@ -17,6 +17,7 @@ using GameWorld.Core.Rendering;
 using GameWorld.Core.WpfWindow;
 using Serilog;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
@@ -24,14 +25,13 @@ using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.CoreLog;
 
 namespace Editors.VfxEditor.ViewModels
 {
     /// <summary>The VFX editor tab. Every change goes through the
     /// document as splices, so the file keeps every byte nobody edited.</summary>
-    public sealed partial class VfxEditorViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveAsEditor, IUndoRedoEditor, IDisposable
+    public sealed partial class VfxEditorViewModel : ObservableObject, IEditor, IFileEditor, ISaveAsEditor, IUndoRedoEditor, IDisposable
     {
         static readonly string[] s_nodeFlags = [nameof(IsEmitterNode), nameof(IsChainNode), nameof(IsModifierNode), nameof(IsReferencesNode),
             nameof(IsReferenceNode), nameof(IsOverrideNode), nameof(CanAddProperty), nameof(IsBlockMissing), nameof(EmitterType), nameof(IsEmittersNode)];
@@ -132,7 +132,7 @@ namespace Editors.VfxEditor.ViewModels
         [ObservableProperty] bool _thisTierOnly;
         [ObservableProperty] VfxTreeNode? _selectedNode;
         [ObservableProperty] string _status = "";
-        // Opened from the Tools menu, the tab has no file yet.
+        // Opened from the Editors menu, the tab has no file yet.
         [ObservableProperty] string? _loadError = "No file is open. Use Open to pick a vfx\\*.xml from the loaded packs, or double-click one in the pack explorer.";
 
         /// <summary>Set by the view: writes a box's typed text before a tier, toggle, save or undo, none of which take its
@@ -865,7 +865,7 @@ namespace Editors.VfxEditor.ViewModels
 
         public bool SaveAs() => Store(_session.SaveAs);
 
-        /// <summary>Picks a file from the loaded packs, the way a tab opened from the Tools menu gets one.</summary>
+        /// <summary>Picks a file from the loaded packs, the way a tab opened from the Editors menu gets one.</summary>
         [RelayCommand]
         void OpenFile()
         {

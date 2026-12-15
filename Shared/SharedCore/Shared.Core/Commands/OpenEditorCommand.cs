@@ -1,9 +1,9 @@
 ﻿using System.Diagnostics;
 using CommunityToolkit.Diagnostics;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.ToolCreation;
 
 namespace Shared.Core.Commands
 {
@@ -18,14 +18,14 @@ namespace Shared.Core.Commands
             _editorCreator = editorCreator;
         }
 
-        public IEditorInterface Execute(PackFile file, EditorId? preferredEditor = null)
+        public IEditor Execute(PackFile file, EditorId? preferredEditor = null)
         {
             var editor = _editorCreator.CreateFromFile(file, preferredEditor);
             return editor;
         }
 
         public T Execute<T>(PackFile file, EditorId? preferredEditor = null) 
-            where T: class, IEditorInterface
+            where T: class, IEditor
         {
             var editor = _editorCreator.CreateFromFile(file, preferredEditor);
             var typed =  editor as T;
@@ -33,7 +33,7 @@ namespace Shared.Core.Commands
             return typed;
         }
 
-        public IEditorInterface Execute(string file, EditorId? preferredEditor = null)
+        public IEditor Execute(string file, EditorId? preferredEditor = null)
         {
             var packFile = _packFileService.FindFile(file);
             Debug.Assert(packFile != null, "File not found: " + file);
@@ -41,7 +41,7 @@ namespace Shared.Core.Commands
             return Execute(packFile, preferredEditor);
         }
 
-        public IEditorInterface Execute(EditorId editor)
+        public IEditor Execute(EditorId editor)
         {
             return _editorCreator.Create(editor);
         }

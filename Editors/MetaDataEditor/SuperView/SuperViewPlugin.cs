@@ -1,10 +1,10 @@
+using Editors.Shared.Core.Common.BaseControl;
 using Editors.SuperView.Editing;
 using Editors.SuperView.Visualisation;
-using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 
 [assembly: AssetEditorPlugin(typeof(Editors.SuperView.SuperViewPlugin))]
 
@@ -32,7 +32,7 @@ namespace Editors.SuperView
         {
             registrar
                 .AddEditor<SuperViewViewModel, EditorHostView>(SuperViewEditor, "SuperView")
-                .AddToToolsMenu(ToolsMenuSection.Top);
+                .AddToEditorsMenu(EditorsMenuSection.Top);
         }
     }
 }

@@ -10,7 +10,7 @@ using GameWorld.Core.SceneNodes;
 using Microsoft.Xna.Framework;
 using Moq;
 using Shared.Core.Commands;
-using Shared.Core.ToolCreation;
+using Shared.Core.Editors;
 using Test.TestingUtility.Shared;
 using static Test.TestingUtility.Shared.VanillaRiders;
 
@@ -138,11 +138,11 @@ namespace Test.KeyframeEditor
         public void SelectingBonesIsNotAnUnsavedChange()
         {
             var (editor, _, _) = Open();
-            Assert.That(editor, Is.InstanceOf<ISaveableEditor>(), "closing only asks about unsaved changes in an ISaveableEditor");
+            Assert.That(editor, Is.InstanceOf<ISaveEditor>(), "closing only asks about unsaved changes in an ISaveEditor");
 
             editor.EnterSelectMode();
             editor.CommandFactory.CreateWithBuilder<BoneSelectionCommand>().Configure(x => x.Configure([7], false, false)).BuildAndExecute();
-            Assert.That(((ISaveableEditor)editor).HasUnsavedChanges, Is.False);
+            Assert.That(((ISaveEditor)editor).HasUnsavedChanges, Is.False);
         }
 
         [Test]
@@ -171,7 +171,7 @@ namespace Test.KeyframeEditor
             {
                 var (editor, _, _) = Open();
                 edit(editor);
-                Assert.That(((ISaveableEditor)editor).HasUnsavedChanges, Is.True, name);
+                Assert.That(((ISaveEditor)editor).HasUnsavedChanges, Is.True, name);
             }
         }
 

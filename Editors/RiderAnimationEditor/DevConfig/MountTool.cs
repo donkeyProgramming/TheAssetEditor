@@ -1,10 +1,10 @@
 ﻿using AnimationEditor.MountAnimationCreator;
 using Editors.Shared.Core.Common.BaseControl;
 using Shared.Core.DevConfig;
+using Shared.Core.Editors;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
 
 namespace Editors.RiderAnimationEditor.DevConfig
 {
@@ -50,9 +50,9 @@ namespace Editors.RiderAnimationEditor.DevConfig
 
 /*  public static class MountAnimationCreator_Debug
   {
-      public static void CreateDamselAndGrymgoreEditor(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+      public static void CreateDamselAndGrymgoreEditor(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
       {
-          var editorView = toolFactory.Create<MountAnimationCreatorViewModel>();
+          var editorView = editorDatabase.Create<MountAnimationCreatorViewModel>();
 
           editorView.MainInput = new AnimationToolInput()
           {
@@ -68,9 +68,9 @@ namespace Editors.RiderAnimationEditor.DevConfig
       }
 
 
-      public static void CreateKarlAndSquigEditor(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+      public static void CreateKarlAndSquigEditor(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
       {
-          var editorView = toolFactory.Create<MountAnimationCreatorViewModel>();
+          var editorView = editorDatabase.Create<MountAnimationCreatorViewModel>();
 
           editorView.MainInput = new AnimationToolInput()
           {
@@ -85,9 +85,9 @@ namespace Editors.RiderAnimationEditor.DevConfig
           creator.CreateEmptyEditor(editorView);
       }
 
-      public static void CreateBroodHorrorEditor(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+      public static void CreateBroodHorrorEditor(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
       {
-          var editorView = toolFactory.Create<MountAnimationCreatorViewModel>();
+          var editorView = editorDatabase.Create<MountAnimationCreatorViewModel>();
 
           editorView.MainInput = new AnimationToolInput()
           {
@@ -102,9 +102,9 @@ namespace Editors.RiderAnimationEditor.DevConfig
           creator.CreateEmptyEditor(editorView);
       }
 
-      public static void CreateLionAndHu01b(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+      public static void CreateLionAndHu01b(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
       {
-          var editorView = toolFactory.Create<MountAnimationCreatorViewModel>();
+          var editorView = editorDatabase.Create<MountAnimationCreatorViewModel>();
 
           editorView.MainInput = new AnimationToolInput()
           {
@@ -119,9 +119,9 @@ namespace Editors.RiderAnimationEditor.DevConfig
           creator.CreateEmptyEditor(editorView);
       }
 
-      public static void CreateLionAndHu01c(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+      public static void CreateLionAndHu01c(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
       {
-          var editorView = toolFactory.Create<MountAnimationCreatorViewModel>();
+          var editorView = editorDatabase.Create<MountAnimationCreatorViewModel>();
 
           editorView.MainInput = new AnimationToolInput()
           {
@@ -136,9 +136,9 @@ namespace Editors.RiderAnimationEditor.DevConfig
           creator.CreateEmptyEditor(editorView);
       }
 
-      public static void CreateRaptorAndHu01b(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+      public static void CreateRaptorAndHu01b(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
       {
-          var editorView = toolFactory.Create<MountAnimationCreatorViewModel>();
+          var editorView = editorDatabase.Create<MountAnimationCreatorViewModel>();
 
           editorView.MainInput = new AnimationToolInput()
           {
@@ -153,9 +153,9 @@ namespace Editors.RiderAnimationEditor.DevConfig
           creator.CreateEmptyEditor(editorView);
       }
 
-      public static void CreateRaptorAndHu01d(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+      public static void CreateRaptorAndHu01d(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
       {
-          var editorView = toolFactory.Create<MountAnimationCreatorViewModel>();
+          var editorView = editorDatabase.Create<MountAnimationCreatorViewModel>();
 
           editorView.MainInput = new AnimationToolInput()
           {
@@ -170,9 +170,9 @@ namespace Editors.RiderAnimationEditor.DevConfig
           creator.CreateEmptyEditor(editorView);
       }
 
-      public static void CreateRaptorAndHu02(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+      public static void CreateRaptorAndHu02(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
       {
-          var editorView = toolFactory.Create<MountAnimationCreatorViewModel>();
+          var editorView = editorDatabase.Create<MountAnimationCreatorViewModel>();
 
           editorView.MainInput = new AnimationToolInput()
           {
@@ -188,9 +188,9 @@ namespace Editors.RiderAnimationEditor.DevConfig
       }
 
 
-      public static void CreateRome2WolfRider(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+      public static void CreateRome2WolfRider(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
       {
-          var editorView = toolFactory.Create<MountAnimationCreatorViewModel>();
+          var editorView = editorDatabase.Create<MountAnimationCreatorViewModel>();
 
           editorView.MainInput = new AnimationToolInput()
           {
@@ -207,9 +207,9 @@ namespace Editors.RiderAnimationEditor.DevConfig
           creator.CreateEmptyEditor(editorView);
       }
 
-      public static void CreateRome2WolfRiderAttack(IEditorCreator creator, IToolFactory toolFactory, PackFileService packfileService)
+      public static void CreateRome2WolfRiderAttack(IEditorCreator creator, IEditorDatabase editorDatabase, PackFileService packfileService)
       {
-          var editorView = toolFactory.Create<MountAnimationCreatorViewModel>();
+          var editorView = editorDatabase.Create<MountAnimationCreatorViewModel>();
 
           editorView.MainInput = new AnimationToolInput()
           {

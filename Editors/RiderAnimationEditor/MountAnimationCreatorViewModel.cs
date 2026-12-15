@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using AnimationEditor.MountAnimationCreator.Services;
+﻿using AnimationEditor.MountAnimationCreator.Services;
 using AnimationEditor.MountAnimationCreator.ViewModels;
 using Editors.RiderAnimationEditor;
 using Editors.RiderAnimationEditor.Services;
@@ -17,7 +13,7 @@ using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
 using Microsoft.Xna.Framework;
 using Newtonsoft.Json;
-using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
@@ -25,8 +21,6 @@ using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
-using Shared.GameFormats.AnimationPack;
 using Shared.Ui.Common;
 using Clipboard = System.Windows.Clipboard;
 
@@ -307,8 +301,8 @@ namespace AnimationEditor.MountAnimationCreator
             return new MountAnimationGeneratorService(AnimationSettings, _mountVertexOwner, _mountVertexes.First(), SelectedRiderBone.SelectedItem.BoneIndex, _rider, _mount);
         }
 
-        /// <summary>Starts over with an empty tool, in the same tab position.</summary>
-        public void ResetTool()
+        /// <summary>Starts over with an empty editor, in the same tab position.</summary>
+        public void ResetEditor()
         {
             var answer = _standardDialogs.ShowYesNoBox(_loc.Get("MountAnimationCreator.Reset.Confirm"), _loc.Get("MountAnimationCreator.Buttons.Reset"));
             if (answer != ShowMessageBoxResult.OK)
@@ -316,7 +310,7 @@ namespace AnimationEditor.MountAnimationCreator
 
             var fresh = _editorManager.Create(RiderAnimationEditorPlugin.MountToolEditor);
             _editorManager.Drop(fresh, this, true);
-            _editorManager.CloseTool(this);
+            _editorManager.CloseEditor(this);
             _editorManager.SetEditorAsCurrent(fresh);
         }
 

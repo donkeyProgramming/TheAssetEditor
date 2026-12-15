@@ -1,8 +1,8 @@
 {
-  "MenuBar.Tools.AnimationBatchExporter_Editor": "动画批量导出器",
-  "MenuBar.Tools.AnimationPack_Editor": "动画包编辑器",
-  "MenuBar.Tools.XML_Anim_Editor": "动画文本查看器",
-  "MenuBar.Tools.XML_InvBoneEditor": "骨骼逆矩阵查看器",
+  "MenuBar.Editors.AnimationBatchExporter_Editor": "动画批量导出器",
+  "MenuBar.Editors.AnimationPack_Editor": "动画包编辑器",
+  "MenuBar.Editors.XML_Anim_Editor": "动画文本查看器",
+  "MenuBar.Editors.XML_InvBoneEditor": "骨骼逆矩阵查看器",
 
   "AnimationBatchExporter.PackfilesToConvert": "要转换的 Pack 文件:",
   "AnimationBatchExporter.OutputFormat": "输出格式:",

@@ -1,11 +1,11 @@
 ﻿using System.Security.Cryptography;
-using Shared.Core.Games;
+using Shared.Core.Editors;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 
 namespace AssetEditor.Hosting
 {
@@ -72,7 +72,7 @@ namespace AssetEditor.Hosting
                     continue;
 
                 var path = _packFileService.GetFullPath(newFile);
-                if (editor is ISaveableEditor { HasUnsavedChanges: true })
+                if (editor is ISaveEditor { HasUnsavedChanges: true })
                 {
                     var message = string.Format(_localizationManager.Get(questionKey), path);
                     if (_messageDialogs.ShowYesNoBox(message, _localizationManager.Get("EditorManager.ReloadChangedFileTitle")) != ShowMessageBoxResult.OK)
@@ -90,7 +90,7 @@ namespace AssetEditor.Hosting
             }
         }
 
-        private void ReloadIn(IEditorInterface editor, IMultiFileEditor files, PackFile file, PackFile newFile, string path)
+        private void ReloadIn(IEditor editor, IMultiFileEditor files, PackFile file, PackFile newFile, string path)
         {
             try
             {
@@ -108,7 +108,7 @@ namespace AssetEditor.Hosting
 
         // Opens the file in a new editor of the same kind in the same tab or window, so no editor has to support loading twice.
         // If the new one fails to load, the old one stays.
-        private void Reload(IEditorInterface editor, PackFile file, string path)
+        private void Reload(IEditor editor, PackFile file, string path)
         {
             var editorInfo = _editorDatabase.GetEditorInfos().FirstOrDefault(x => x.ViewModel == editor.GetType());
             if (editorInfo == null)
@@ -117,7 +117,7 @@ namespace AssetEditor.Hosting
                 return;
             }
 
-            IEditorInterface? replacement = null;
+            IEditor? replacement = null;
             try
             {
                 replacement = _editorDatabase.Create(editorInfo.Id);

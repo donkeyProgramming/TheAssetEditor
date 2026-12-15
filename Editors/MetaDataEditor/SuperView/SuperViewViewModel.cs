@@ -10,20 +10,20 @@ using Editors.SuperView.Problems;
 using Editors.SuperView.Timeline;
 using Editors.SuperView.Visualisation;
 using Microsoft.Xna.Framework;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.AnimationMeta.Definitions;
 using Shared.GameFormats.AnimationMeta.Parsing;
 using Shared.Ui.Common.Timeline;
 
 namespace Editors.SuperView
 {
-    public partial class SuperViewViewModel : EditorHostBase, ISaveableEditor, IMultiFileEditor, IUndoRedoEditor
+    public partial class SuperViewViewModel : EditorHostBase, ISaveEditor, IMultiFileEditor, IUndoRedoEditor
     {
         SceneObjectViewModel _asset;
 

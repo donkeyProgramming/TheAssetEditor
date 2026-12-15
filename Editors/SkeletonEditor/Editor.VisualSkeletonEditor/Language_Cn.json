@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.VisualSkeletonEditor": "骨架工具",
+  "MenuBar.Editors.VisualSkeletonEditor": "骨架工具",
 
   "SkeletonEditor.Title": "骨架编辑器:",
   "SkeletonEditor.Labels.Skeleton": "骨架",

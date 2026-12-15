@@ -6,6 +6,7 @@ using AssetEditor.Services;
 using AssetEditor.UiCommands;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.Misc;
@@ -14,7 +15,6 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
 using Shared.Ui.Common;
 
 namespace AssetEditor.ViewModels
@@ -46,8 +46,8 @@ namespace AssetEditor.ViewModels
         public sealed record GamePackMenuItem(string Header, Game Game, ICommand Command);
 
         public ObservableCollection<RecentPackFileItem> RecentPackFiles { get; set; } = [];
-        /// <summary>Tools menu entries: <see cref="EditorShortcutViewModel"/>s, with a
-        /// <see cref="ToolsMenuSectionHeaderViewModel"/> before each titled section.</summary>
+        /// <summary>Editors menu entries: <see cref="EditorShortcutViewModel"/>s, with a
+        /// <see cref="EditorsMenuSectionHeaderViewModel"/> before each titled section.</summary>
         public ObservableCollection<object> Editors { get; set; } = [];
 
         public MenuBarViewModel(IPackFileService packfileService, 
@@ -336,17 +336,17 @@ namespace AssetEditor.ViewModels
         {
             var sections = _editorDatabase
                 .GetEditorInfos()
-                .Where(x => x.ShowInToolsMenu)
-                .GroupBy(x => x.ToolsMenuSection)
-                .OrderBy(x => x.Key, ToolsMenuSection.Comparer);
+                .Where(x => x.ShowInEditorsMenu)
+                .GroupBy(x => x.EditorsMenuSection)
+                .OrderBy(x => x.Key, EditorsMenuSection.Comparer);
 
             foreach (var section in sections)
             {
-                if (section.Key != ToolsMenuSection.Top)
+                if (section.Key != EditorsMenuSection.Top)
                 {
-                    var key = ToolsMenuSection.LanguageKey(section.Key);
+                    var key = EditorsMenuSection.LanguageKey(section.Key);
                     var title = _localizationManager.Get(key);
-                    Editors.Add(new ToolsMenuSectionHeaderViewModel(title == key ? section.Key : title));
+                    Editors.Add(new EditorsMenuSectionHeaderViewModel(title == key ? section.Key : title));
                 }
 
                 foreach (var item in section.OrderBy(x => x.DisplayName))

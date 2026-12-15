@@ -1,8 +1,7 @@
-﻿using System;
-using GameWorld.Core.WpfWindow;
+﻿using GameWorld.Core.WpfWindow;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework;
-using Shared.Core.ToolCreation;
+using Shared.Core.Editors;
 
 namespace GameWorld.Core.Components
 {

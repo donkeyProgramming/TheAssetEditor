@@ -25,7 +25,7 @@ namespace Editors.Shared.Core.Common.ReferenceModel
 
         [ObservableProperty] bool _isEnabled = true;
         [ObservableProperty] bool _isExpanded = true;
-        // Only tools that use META files (SuperView) offer picking them
+        // Only editors that use META files (SuperView) offer picking them
         [ObservableProperty] bool _canPickMetaFiles;
 
         public SkeletonPreviewViewModel SkeletonInformation { get; set; }

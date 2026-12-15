@@ -2,16 +2,14 @@ using Editors.AnimationMeta.Presentation;
 using Editors.Shared.Core.Common;
 using Editors.Shared.Core.Common.ReferenceModel;
 using Editors.SuperView;
-using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using Shared.Core.Editors;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.AnimationPack;
 using Test.TestingUtility.Shared;
-using Test.TestingUtility.TestUtility;
 
 namespace Test.SuperView
 {

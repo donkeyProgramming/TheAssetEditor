@@ -4,14 +4,14 @@ using CommunityToolkit.Mvvm.Input;
 using Editors.Twui.Editor.ComponentEditor;
 using Editors.Twui.Editor.Rendering;
 using GameWorld.Core.WpfWindow;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.ToolCreation;
 
 namespace Editors.Twui.Editor
 {
-    public partial class TwuiEditor : ObservableObject, IEditorInterface, IFileEditor
+    public partial class TwuiEditor : ObservableObject, IEditor, IFileEditor
     {
         private readonly IEventHub _eventHub;
         private readonly TwuiRenderComponent _renderComponent;

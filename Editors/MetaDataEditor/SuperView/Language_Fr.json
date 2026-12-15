@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.SuperView_Editor":  "SuperView",
+  "MenuBar.Editors.SuperView_Editor":  "SuperView",
   "MetadataEditor.Buttons.Refresh":  "Refresh",
   "SuperView.ShowVfx":  "Afficher les VFX",
   "SuperView.VfxFilter":  "Filtre VFX :",

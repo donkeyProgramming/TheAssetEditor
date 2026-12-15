@@ -6,8 +6,8 @@ using Editors.AnimatioReTarget.Editor.Settings;
 using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 
 [assembly: AssetEditorPlugin(typeof(Editors.AnimatioReTarget.AnimationRetargetPlugin))]
 
@@ -37,7 +37,7 @@ namespace Editors.AnimatioReTarget
         {
             registrar
                 .AddEditor<AnimationRetargetEditor, EditorHostView>(AnimationRetargetEditor, "Animation ReTarget Tool")
-                .AddToToolsMenu(ToolsMenuSection.Animation);
+                .AddToEditorsMenu(EditorsMenuSection.Animation);
         }
     }
 }

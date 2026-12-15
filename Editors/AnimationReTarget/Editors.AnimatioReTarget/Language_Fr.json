@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.AnimationRetarget_Editor":  "Animation ReTarget Tool",
+  "MenuBar.Editors.AnimationRetarget_Editor":  "Animation ReTarget Tool",
   "AnimationReTarget.Editor.ApplySettings":  "Apply Settings",
   "AnimationReTarget.Editor.Save":  "Save",
   "AnimationReTarget.Editor.OpenBoneMappingWindow":  "Open Bone Mapping Window",

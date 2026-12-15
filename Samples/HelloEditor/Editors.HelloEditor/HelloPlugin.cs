@@ -3,8 +3,8 @@ using Editors.HelloEditor.SceneEditor;
 using Editors.HelloEditor.TextEditor;
 using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 using Shared.Ui.BaseDialogs.PackFileTree;
 
 // Names the plugin class. The host looks for this attribute on every assembly in its plugin list.
@@ -14,13 +14,13 @@ namespace Editors.HelloEditor
 {
     public class HelloPlugin : AssetEditorPlugin
     {
-        // Editor ids are stable strings: the Tools menu and the "which editor?" dialog name each editor by the
-        // MenuBar.Tools.<id> language key
+        // Editor ids are stable strings: the Editors menu and the "which editor?" dialog name each editor by the
+        // MenuBar.Editors.<id> language key
         public static readonly EditorId HelloTextEditor = new("Hello_Editor");
         public static readonly EditorId HelloSceneEditor = new("Hello_Scene_Editor");
 
-        // A new Tools menu section, titled by MenuBar.Tools.Section.Hello, and a new menu, titled by MenuBar.Hello
-        public const string ToolsSection = "Hello";
+        // A new Editors menu section, titled by MenuBar.Editors.Section.Hello, and a new menu, titled by MenuBar.Hello
+        public const string EditorsSection = "Hello";
         public const string Menu = "Hello";
 
         // A side panel's id is stored in the user's settings when they hide it, so like a plugin id it never changes
@@ -39,17 +39,17 @@ namespace Editors.HelloEditor
 
         public override void Register(IPluginRegistrar registrar)
         {
-            // A file editor: opens .hello files from the pack tree, and an empty tab from the Tools menu
+            // A file editor: opens .hello files from the pack tree, and an empty tab from the Editors menu
             registrar
                 .AddEditor<HelloTextViewModel, HelloTextView>(HelloTextEditor, "Hello Editor")
                 .AddExtension(".hello", EditorPriority.Default)
-                .AddToToolsMenu(ToolsSection);
+                .AddToEditorsMenu(EditorsSection);
 
             // A 3D editor: EditorHostView shows the 3D view, and beside it the panel HelloSceneViewModel names.
             // HelloCubeComponent goes into this editor's 3D view only.
             registrar
                 .AddEditor<HelloSceneViewModel, EditorHostView>(HelloSceneEditor, "Hello 3D Editor")
-                .AddToToolsMenu(ToolsSection)
+                .AddToEditorsMenu(EditorsSection)
                 .AddGameComponent<HelloCubeComponent>();
 
             // Ctrl+Shift+H runs it from anywhere in the main window, unless the focused control uses the key itself

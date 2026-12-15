@@ -1,12 +1,12 @@
 ﻿using System.Reflection;
 using Moq;
 using Serilog;
+using Shared.Core.Editors;
 using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
 
 namespace Test.TestingUtility.TestUtility
 {
@@ -34,7 +34,7 @@ namespace Test.TestingUtility.TestUtility
         public void Dispose() => IsDisposed = true;
     }
 
-    public class SimpleEditor(string name) : IEditorInterface
+    public class SimpleEditor(string name) : IEditor
     {
         public bool IsClosed { get; private set; } = false;
         public string DisplayName { get; set; } = name;

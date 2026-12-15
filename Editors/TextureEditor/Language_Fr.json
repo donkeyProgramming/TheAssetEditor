@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.Texture_Editor":  "Texture Viewer",
+  "MenuBar.Editors.Texture_Editor":  "Texture Viewer",
   "TextureEditor.Buttons.ImageDetails":  "Image Details",
   "TextureEditor.Open":  "Open",
   "TextureEditor.OpenTooltip":  "Open a texture from the loaded packs",

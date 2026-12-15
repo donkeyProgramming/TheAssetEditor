@@ -1,8 +1,7 @@
-using System;
 using System.Windows;
 using System.Windows.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Shared.Core.ToolCreation;
+using Shared.Core.Editors;
 
 namespace AssetEditor.ViewModels
 {
