@@ -24,6 +24,7 @@ namespace AssetEditor.ViewModels
         private readonly IPackFileService _packfileService;
         private readonly ApplicationSettingsService _settingsService;
         private readonly IEditorDatabase _editorDatabase;
+        private readonly IEditorManager _editorManager;
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly TouchedFilesRecorder _touchedFilesRecorder;
         private readonly PackSaveService _packSaveService;
@@ -63,6 +64,7 @@ namespace AssetEditor.ViewModels
         public MenuBarViewModel(IPackFileService packfileService, 
             ApplicationSettingsService settingsService, 
             IEditorDatabase editorDatabase, 
+            IEditorManager editorManager,
             IUiCommandFactory uiCommandFactory,
             TouchedFilesRecorder touchedFilesRecorder, 
             PackSaveService packSaveService,
@@ -78,6 +80,7 @@ namespace AssetEditor.ViewModels
             _packfileService = packfileService;
             _settingsService = settingsService;
             _editorDatabase = editorDatabase;
+            _editorManager = editorManager;
             _uiCommandFactory = uiCommandFactory;
             _touchedFilesRecorder = touchedFilesRecorder;
             _packSaveService = packSaveService;
@@ -208,6 +211,17 @@ namespace AssetEditor.ViewModels
 
             return Path.GetFileName(pack.SystemFilePath);
         }
+
+        [RelayCommand(CanExecute = nameof(CanCloseCurrentEditor))] private void CloseCurrentEditor()
+        {
+            var editor = _editorManager.GetCurrentEditor();
+            if (editor != null)
+                _editorManager.CloseEditor(editor);
+        }
+
+        private bool CanCloseCurrentEditor() => _editorManager.GetCurrentEditor() != null;
+
+        public void UpdateCloseEditorItem() => CloseCurrentEditorCommand.NotifyCanExecuteChanged();
 
         [RelayCommand(CanExecute = nameof(CanUndo))] private void Undo() => _editorUndoRedoService.Undo();
 

@@ -110,6 +110,10 @@
                           Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{loc:Loc MenuBar.File.SaveAll}" Command="{Binding MenuBar.SaveAllCommand}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
+
+                <Separator/>
+
+                <MenuItem Header="{loc:Loc MenuBar.File.CloseEditor}" Command="{Binding MenuBar.CloseCurrentEditorCommand}"/>
                 <!-- Plugins' File items (such as New AnimPack) go after this, each group followed by a rule -->
                 <Separator x:Name="FileMenuPluginItems"/>
                 <MenuItem Header="{loc:Loc MenuBar.File.Settings}" Command="{Binding MenuBar.OpenSettingsWindowCommand}"/>

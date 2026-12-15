@@ -72,7 +72,10 @@ namespace AssetEditor.Views
         private void FileMenu_SubmenuOpened(object sender, RoutedEventArgs e)
         {
             if (e.OriginalSource == FileMenu && DataContext is MainViewModel { MenuBar: { } menuBar })
+            {
                 menuBar.UpdateSaveItems();
+                menuBar.UpdateCloseEditorItem();
+            }
         }
 
         private void EditMenu_SubmenuOpened(object sender, RoutedEventArgs e)
