@@ -2,13 +2,13 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Editors.AnimationMeta.Presentation;
+using Editors.Shared.Core.Common;
+using Editors.Shared.Core.Common.BaseControl;
+using Editors.Shared.Core.Common.ReferenceModel;
 using Editors.SuperView.Editing;
 using Editors.SuperView.Problems;
 using Editors.SuperView.Timeline;
 using Editors.SuperView.Visualisation;
-using Editors.Shared.Core.Common;
-using Editors.Shared.Core.Common.BaseControl;
-using Editors.Shared.Core.Common.ReferenceModel;
 using Microsoft.Xna.Framework;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
@@ -23,7 +23,7 @@ using Shared.Ui.Common.Timeline;
 
 namespace Editors.SuperView
 {
-    public partial class SuperViewViewModel : EditorHostBase, ISaveableEditor, IMultiFileEditor
+    public partial class SuperViewViewModel : EditorHostBase, ISaveableEditor, IMultiFileEditor, IUndoRedoEditor
     {
         SceneObjectViewModel _asset;
 
@@ -70,8 +70,8 @@ namespace Editors.SuperView
         public bool IsRotateTool { get => EditTool == MetaDataEditTool.Rotate; set { if (value) EditTool = MetaDataEditTool.Rotate; } }
         public bool CanEditSelectedIn3D => _editSession.CurrentSource != null;
         public bool CanRotateSelectedIn3D => _editSession.CanRotate;
-        public bool CanUndoEditIn3D => CurrentEditor?.CanUndo == true;
-        public bool CanRedoEditIn3D => CurrentEditor?.CanRedo == true;
+        public bool CanUndo => CurrentEditor?.CanUndo == true;
+        public bool CanRedo => CurrentEditor?.CanRedo == true;
 
         // What is wrong in the two META files, for the list under them; picking one opens its tag.
         public ObservableCollection<MetaDataProblem> Problems { get; } = [];
@@ -548,8 +548,8 @@ namespace Editors.SuperView
         {
             OnPropertyChanged(nameof(CanEditSelectedIn3D));
             OnPropertyChanged(nameof(CanRotateSelectedIn3D));
-            OnPropertyChanged(nameof(CanUndoEditIn3D));
-            OnPropertyChanged(nameof(CanRedoEditIn3D));
+            OnPropertyChanged(nameof(CanUndo));
+            OnPropertyChanged(nameof(CanRedo));
             UndoEditIn3DCommand.NotifyCanExecuteChanged();
             RedoEditIn3DCommand.NotifyCanExecuteChanged();
             FocusSelectedTagCommand.NotifyCanExecuteChanged();
@@ -609,8 +609,20 @@ namespace Editors.SuperView
 
         void ClearMarkerSelection() => CurrentEditor.SelectedTag = null;
 
-        [RelayCommand(CanExecute = nameof(CanUndoEditIn3D))] void UndoEditIn3D() { if (!CancelActiveDrag()) CurrentEditor?.Undo(); }
-        [RelayCommand(CanExecute = nameof(CanRedoEditIn3D))] void RedoEditIn3D() { if (!CancelActiveDrag()) CurrentEditor?.Redo(); }
+        [RelayCommand(CanExecute = nameof(CanUndo))] void UndoEditIn3D() => Undo();
+        [RelayCommand(CanExecute = nameof(CanRedo))] void RedoEditIn3D() => Redo();
+
+        public void Undo()
+        {
+            if (!CancelActiveDrag())
+                CurrentEditor?.Undo();
+        }
+
+        public void Redo()
+        {
+            if (!CancelActiveDrag())
+                CurrentEditor?.Redo();
+        }
 
         // Undo or redo replaces the file's tags, so during a move or turn in the view it only cancels the drag
         bool CancelActiveDrag()
@@ -620,8 +632,6 @@ namespace Editors.SuperView
             _editSession.CancelGesture();
             return true;
         }
-        public override System.Windows.Input.ICommand UndoCommand => UndoEditIn3DCommand;
-        public override System.Windows.Input.ICommand RedoCommand => RedoEditIn3DCommand;
 
         bool CanFocusSelectedTag() => FindPreview(CurrentEditor?.SelectedAttribute) != null;
         [RelayCommand(CanExecute = nameof(CanFocusSelectedTag))] void FocusSelectedTag() => FocusMarker(CurrentEditor.SelectedAttribute!);

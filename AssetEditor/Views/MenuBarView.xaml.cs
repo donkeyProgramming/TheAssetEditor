@@ -29,6 +29,7 @@ namespace AssetEditor.Views
             _pluginItemsAdded = true;
 
             InsertGroup(FileMenu, FileMenu.Items.IndexOf(FileMenuPluginItems) + 1, menuBar.GetPluginMenuItems(MainMenu.File), ruleAfter: true);
+            InsertGroup(EditMenu, EditMenu.Items.Count, menuBar.GetPluginMenuItems(MainMenu.Edit), ruleBefore: true);
             InsertGroup(ReportsMenu, 0, menuBar.GetPluginMenuItems(MainMenu.Reports), ruleAfter: true);
             // A checkbox per plugin side panel, after the pack tree's own item
             var panelIndex = ViewMenu.Items.IndexOf(TogglePackFileExplorerItem) + 1;
@@ -72,6 +73,12 @@ namespace AssetEditor.Views
         {
             if (e.OriginalSource == FileMenu && DataContext is MainViewModel { MenuBar: { } menuBar })
                 menuBar.UpdateSaveItems();
+        }
+
+        private void EditMenu_SubmenuOpened(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is MainViewModel { MenuBar: { } menuBar })
+                menuBar.UpdateUndoRedoItems();
         }
 
         // Same path as the title bar's close button, so the unsaved-changes prompt still runs.

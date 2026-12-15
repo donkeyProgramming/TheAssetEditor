@@ -7,10 +7,12 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Editors.Audio.Shared.AudioProject;
-using Editors.Audio.Shared.AudioProject.Models;
-using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Editors.Audio.WaveformVisualiser.Presentation;
+using Editors.MusicProjectEditor.GameInformation;
+using Editors.MusicProjectEditor.MusicProject;
+using Editors.MusicProjectEditor.MusicProject.Compiler;
+using Editors.MusicProjectEditor.MusicProject.Models;
 using Editors.MusicProjectEditor.MusicProject.Script;
 using Editors.MusicProjectEditor.Views;
 using Shared.Core.Misc;
@@ -18,11 +20,6 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
-using Shared.GameFormats.MusicDat;
-using Editors.MusicProjectEditor.GameInformation;
-using Editors.MusicProjectEditor.MusicProject;
-using Editors.MusicProjectEditor.MusicProject.Compiler;
-using Editors.MusicProjectEditor.MusicProject.Models;
 
 namespace Editors.MusicProjectEditor.ViewModels
 {
@@ -34,7 +31,7 @@ namespace Editors.MusicProjectEditor.ViewModels
     /// The project is held in memory and only written on Save (Build saves first). Opened from
     /// the toolbar it picks up the project at <see cref="MusicAudioProjectService.ProjectFilePath"/>
     /// if the loaded packs have one.</summary>
-    public partial class MusicProjectEditorViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveableEditor
+    public partial class MusicProjectEditorViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveableEditor, IUndoRedoEditor
     {
         readonly ILogger _logger = Logging.Create<MusicProjectEditorViewModel>();
         readonly IPackFileService _packFileService;
@@ -163,10 +160,10 @@ namespace Editors.MusicProjectEditor.ViewModels
         }
 
         [RelayCommand]
-        void Undo() => _history.Undo();
+        public void Undo() => _history.Undo();
 
         [RelayCommand]
-        void Redo() => _history.Redo();
+        public void Redo() => _history.Redo();
 
         public MusicProjectEditorViewModel(
             IPackFileService packFileService,

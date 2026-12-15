@@ -35,9 +35,9 @@
             <Button Content="{loc:Loc CscEditor.New}" Command="{Binding NewCommand}" Padding="8,3" ToolTip="{loc:Loc CscEditor.NewTooltip}"/>
             <Button Content="{loc:Loc CscEditor.Open}" Command="{Binding OpenCommand}" Padding="8,3" ToolTip="{loc:Loc CscEditor.OpenTooltip}"/>
             <Button Content="{loc:Loc CscEditor.Save}" Command="{Binding SaveCommand}" Padding="8,3"/>
-            <Button Content="{loc:Loc CscEditor.Undo}" Click="Undo_Click" IsEnabled="{Binding CanUndo}" Padding="8,3"
+            <Button Content="{loc:Loc CscEditor.Undo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" Padding="8,3"
                     ToolTip="{loc:Loc CscEditor.UndoTooltip}"/>
-            <Button Content="{loc:Loc CscEditor.Redo}" Click="Redo_Click" IsEnabled="{Binding CanRedo}" Padding="8,3"
+            <Button Content="{loc:Loc CscEditor.Redo}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" Padding="8,3"
                     ToolTip="{loc:Loc CscEditor.RedoTooltip}"/>
             <Separator/>
             <Menu Background="Transparent" VerticalAlignment="Center">

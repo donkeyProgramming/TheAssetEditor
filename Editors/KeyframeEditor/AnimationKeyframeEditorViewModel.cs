@@ -26,7 +26,7 @@ namespace Editors.KeyframeEditor
         public static string Mount => "Mount";
     }
 
-    public class AnimationKeyframeEditorViewModel : EditorHostBase, ISaveAsEditor, IDisposable
+    public class AnimationKeyframeEditorViewModel : EditorHostBase, ISaveAsEditor, IUndoRedoEditor, IDisposable
     {
         public override Type EditorViewModelType => typeof(EditorView);
         private readonly AnimationPlayerViewModel _animationPlayerViewModel;
@@ -513,13 +513,20 @@ namespace Editors.KeyframeEditor
             _gizmoToolbox.RotateMode();
         }
 
-        System.Windows.Input.ICommand? _undoCommand;
-        public override System.Windows.Input.ICommand UndoCommand => _undoCommand ??= new CommunityToolkit.Mvvm.Input.RelayCommand(UndoPose);
+        public bool CanUndo => _commandExecutor.CanUndo();
 
-        public void UndoPose()
+        public bool CanRedo => _commandExecutor.CanRedo;
+
+        public void Undo()
         {
             Pause();
             _commandExecutor.Undo();
+        }
+
+        public void Redo()
+        {
+            Pause();
+            _commandExecutor.TryRedo();
         }
 
         public void ResetPose()

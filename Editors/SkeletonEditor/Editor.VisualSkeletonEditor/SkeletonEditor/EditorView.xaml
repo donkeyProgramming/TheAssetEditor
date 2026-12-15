@@ -186,8 +186,8 @@
         </GroupBox>
 
         <UniformGrid DockPanel.Dock="Top" Rows="1" Margin="5,5,5,0">
-            <Button Content="{loc:Loc SkeletonEditor.Buttons.Undo}" ToolTip="{loc:Loc SkeletonEditor.Buttons.UndoTooltip}" Click="{s:MethodBinding UndoAction}" IsEnabled="{Binding CanUndo}" Margin="0,0,2,0"/>
-            <Button Content="{loc:Loc SkeletonEditor.Buttons.Redo}" ToolTip="{loc:Loc SkeletonEditor.Buttons.RedoTooltip}" Click="{s:MethodBinding RedoAction}" IsEnabled="{Binding CanRedo}" Margin="2,0,0,0"/>
+            <Button Content="{loc:Loc SkeletonEditor.Buttons.Undo}" ToolTip="{loc:Loc SkeletonEditor.Buttons.UndoTooltip}" Click="{s:MethodBinding Undo}" IsEnabled="{Binding CanUndo}" Margin="0,0,2,0"/>
+            <Button Content="{loc:Loc SkeletonEditor.Buttons.Redo}" ToolTip="{loc:Loc SkeletonEditor.Buttons.RedoTooltip}" Click="{s:MethodBinding Redo}" IsEnabled="{Binding CanRedo}" Margin="2,0,0,0"/>
         </UniformGrid>
         <Button DockPanel.Dock="Top" Margin="5" Content="{loc:Loc SkeletonEditor.Buttons.Save}" Click="{s:MethodBinding SaveSkeletonAction}"/>
     </DockPanel>

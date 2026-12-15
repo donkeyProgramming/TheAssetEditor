@@ -7,15 +7,7 @@
         private readonly ILogger _logger = Logging.Create<EditorSaveService>();
 
         /// <summary>The selected tab, or null when there is none.</summary>
-        public IEditorInterface? CurrentEditor
-        {
-            get
-            {
-                var editors = editorManager.GetAllEditors();
-                var index = editorManager.GetCurrentEditor();
-                return index >= 0 && index < editors.Count ? editors[index] : null;
-            }
-        }
+        public IEditorInterface? CurrentEditor => editorManager.GetSelectedEditor();
 
         public bool IsSaveable(IEditorInterface? editor) => editor is ISaveableEditor;
 

@@ -23,7 +23,7 @@ using Shared.Ui.Common;
 
 namespace Editors.AnimationFragmentEditor.AnimationPack
 {
-    public partial class AnimPackViewModel : NotifyPropertyChangedImpl, IEditorInterface, ISaveableEditor, IFileEditor
+    public partial class AnimPackViewModel : NotifyPropertyChangedImpl, IEditorInterface, ISaveableEditor, IFileEditor, IUndoRedoEditor
     {
         private readonly ILogger _logger = Logging.Create<AnimPackViewModel>();
         private readonly IUiCommandFactory _uiCommandFactory;
@@ -150,14 +150,14 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
             _standardDialogs.ShowYesNoBox(_localizationManager.Get("AnimPackEditor.LoseTypedText"), _localizationManager.Get("EditorManager.UnsavedChangesTitle")) == ShowMessageBoxResult.OK;
 
         [RelayCommand]
-        void Undo()
+        public void Undo()
         {
             if (_history.CanUndo && ConfirmDropTypedText())
                 _history.Undo();
         }
 
         [RelayCommand]
-        void Redo()
+        public void Redo()
         {
             if (_history.CanRedo && ConfirmDropTypedText())
                 _history.Redo();

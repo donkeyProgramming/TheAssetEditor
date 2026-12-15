@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using AssetEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
-using Test.TestingUtility.Shared;
 
 namespace E2EVerification
 {
@@ -32,6 +32,19 @@ namespace E2EVerification
             var file = menuBar.GetPluginMenuItems(MainMenu.File).Select(x => x.Header);
             Assert.That(file, Is.EqualTo(new[] { localization.Get("MenuBar.File.NewAnimPackWh3"), localization.Get("MenuBar.File.NewAnimPack3K") }));
             Assert.That(menuBar.GetPluginOnlyMenus(), Is.Empty);
+        }
+
+        [Test]
+        public void An_item_a_plugin_adds_to_Edit_doesnt_make_a_second_Edit_menu()
+        {
+            using var runner = new AppTestRunner();
+            using var scope = runner.ServiceProvider.CreateScope();
+            MainMenuItemRegistration Item(string menu) =>
+                new() { Menu = menu, Group = "", LanguageKey = $"{menu} item", CommandType = typeof(IAeCommand), Execute = _ => { } };
+            var menuBar = ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, new MainMenuRegistry([Item(MainMenu.Edit), Item("Mine")]));
+
+            Assert.That(menuBar.GetPluginMenuItems(MainMenu.Edit).Select(x => x.Header), Is.EqualTo(new[] { "Edit item" }));
+            Assert.That(menuBar.GetPluginOnlyMenus().Select(x => x.Menu), Is.EqualTo(new[] { "Mine" }));
         }
 
         // Built-in plugins mustn't take each other's keys, or core's

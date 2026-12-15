@@ -1,7 +1,5 @@
-﻿using System.Collections.Generic;
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.IO;
-using System.Linq;
 using System.Text;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Input;
@@ -12,7 +10,6 @@ using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.WpfWindow;
-using Microsoft.Xna.Framework;
 using Shared.Core.Commands;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
@@ -21,12 +18,11 @@ using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Shared.GameFormats.Bmd;
-using Shared.GameFormats.RigidModel.Transforms;
 using Shared.Ui.Common;
 
 namespace Editors.BmdEditor.ViewModels
 {
-    public class BmdEditorViewModel : NotifyPropertyChangedImpl, IEditorInterface, IFileEditor, ISaveableEditor, IDisposable
+    public class BmdEditorViewModel : NotifyPropertyChangedImpl, IEditorInterface, IFileEditor, ISaveableEditor, IUndoRedoEditor, IDisposable
     {
         private readonly IPackFileService _packFileService;
         private readonly IEditorManager _editorCreator;
@@ -177,8 +173,8 @@ namespace Editors.BmdEditor.ViewModels
             NewCommand = new RelayCommand(New);
             OpenCommand = new RelayCommand(Open);
             SaveCommand = new RelayCommand(() => Save());
-            UndoCommand = new RelayCommand(() => { WpfHelpers.CommitFocusedTextBox(); _document.Undo(); });
-            RedoCommand = new RelayCommand(() => { WpfHelpers.CommitFocusedTextBox(); _document.Redo(); });
+            UndoCommand = new RelayCommand(Undo);
+            RedoCommand = new RelayCommand(Redo);
             NavigateToReferencedFileCommand = new RelayCommand<string>(NavigateToReferencedFile);
             GizmoTranslateCommand = new RelayCommand(() => _gizmo.SetMode(GameWorld.Core.Components.Gizmo.GizmoMode.Translate));
             GizmoRotateCommand = new RelayCommand(() => _gizmo.SetMode(GameWorld.Core.Components.Gizmo.GizmoMode.Rotate));
@@ -244,6 +240,18 @@ namespace Editors.BmdEditor.ViewModels
 
         // Records an edit already made to BmdFile as one undo step (inside a gizmo drag, the drag records when it ends)
         private void Edited(int? selectedIndexBefore = null) => _document.RecordChange(selectedIndexBefore);
+
+        public void Undo()
+        {
+            WpfHelpers.CommitFocusedTextBox();
+            _document.Undo();
+        }
+
+        public void Redo()
+        {
+            WpfHelpers.CommitFocusedTextBox();
+            _document.Redo();
+        }
 
         // Undo or redo replaced the document's data
         private void ShowSnapshot(int selectedIndex)

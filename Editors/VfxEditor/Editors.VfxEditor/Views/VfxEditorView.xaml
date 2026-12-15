@@ -91,8 +91,8 @@
             <Button Content="{loc:Loc VfxEditor.Save}" Command="{Binding SaveFileCommand}" ToolTip="{loc:Loc VfxEditor.CtrlSIntoTheEditablePack}"/>
             <Button Content="{loc:Loc VfxEditor.SaveAs}" Command="{Binding SaveFileAsCommand}"/>
             <Separator/>
-            <Button Content="{loc:Loc VfxEditor.Undo}" Command="{Binding UndoCommand}" ToolTip="{loc:Loc VfxEditor.CtrlZ}"/>
-            <Button Content="{loc:Loc VfxEditor.Redo}" Command="{Binding RedoCommand}" ToolTip="{loc:Loc VfxEditor.CtrlY}"/>
+            <Button Content="{loc:Loc VfxEditor.Undo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" ToolTip="{loc:Loc VfxEditor.CtrlZ}"/>
+            <Button Content="{loc:Loc VfxEditor.Redo}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" ToolTip="{loc:Loc VfxEditor.CtrlY}"/>
             <Separator/>
             <TextBlock Text="{loc:Loc VfxEditor.Quality}" VerticalAlignment="Center" Margin="4,0"/>
             <ComboBox ItemsSource="{Binding TierNames}" SelectedIndex="{Binding Tier}" Width="90"/>

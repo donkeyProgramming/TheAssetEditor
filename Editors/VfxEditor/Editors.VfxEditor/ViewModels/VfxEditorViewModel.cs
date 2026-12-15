@@ -31,7 +31,7 @@ namespace Editors.VfxEditor.ViewModels
 {
     /// <summary>The VFX editor tab. Every change goes through the
     /// document as splices, so the file keeps every byte nobody edited.</summary>
-    public sealed partial class VfxEditorViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveAsEditor, IDisposable
+    public sealed partial class VfxEditorViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveAsEditor, IUndoRedoEditor, IDisposable
     {
         static readonly string[] s_nodeFlags = [nameof(IsEmitterNode), nameof(IsChainNode), nameof(IsModifierNode), nameof(IsReferencesNode),
             nameof(IsReferenceNode), nameof(IsOverrideNode), nameof(CanAddProperty), nameof(IsBlockMissing), nameof(EmitterType), nameof(IsEmittersNode)];
@@ -171,6 +171,7 @@ namespace Editors.VfxEditor.ViewModels
             LoadError = _session.LoadError;
             OnPropertyChanged(nameof(CurrentFile));
             OnPropertyChanged(nameof(HasUnsavedChanges));
+            NotifyHistoryState();
             Tree.Clear();
             Rows.Clear();
             if (_session.Document == null)
@@ -210,9 +211,16 @@ namespace Editors.VfxEditor.ViewModels
                 OnPropertyChanged(name);
         }
 
+        void NotifyHistoryState()
+        {
+            OnPropertyChanged(nameof(CanUndo));
+            OnPropertyChanged(nameof(CanRedo));
+        }
+
         void OnDocumentChanged()
         {
             OnPropertyChanged(nameof(HasUnsavedChanges));
+            NotifyHistoryState();
             RebuildTree();
             RefreshRows();
             NotifyNodeFlags();
@@ -871,15 +879,19 @@ namespace Editors.VfxEditor.ViewModels
 
         [RelayCommand] void SaveFile() => Save();
         [RelayCommand] void SaveFileAs() => SaveAs();
+
+        public bool CanUndo => _session.Document?.CanUndo == true;
+        public bool CanRedo => _session.Document?.CanRedo == true;
+
         [RelayCommand]
-        void Undo()
+        public void Undo()
         {
             FlushPendingEdits?.Invoke();
             _session.Document?.Undo();
         }
 
         [RelayCommand]
-        void Redo()
+        public void Redo()
         {
             FlushPendingEdits?.Invoke();
             _session.Document?.Redo();

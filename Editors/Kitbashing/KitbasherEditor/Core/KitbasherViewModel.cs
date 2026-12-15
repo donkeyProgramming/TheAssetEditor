@@ -25,6 +25,7 @@ namespace Editors.KitbasherEditor.Core
         IEditorInterface, 
         IFileEditor,
         ISaveAsEditor,
+        IUndoRedoEditor,
         IDropTarget<PackFile>,
         IAcceptsImportedFile
     {
@@ -34,6 +35,7 @@ namespace Editors.KitbasherEditor.Core
         private readonly FocusSelectableObjectService _focusSelectableObjectComponent;
         private readonly SkeletonChangedHandler _skeletonChangedHandler;
         private readonly IEventHub _eventHub;
+        private readonly CommandManager _commandManager;
 
         private readonly KitbashInteractionHost _interactionHost;
         public FrameworkElement? ViewportWidget => _interactionHost.ViewportWidget;
@@ -68,8 +70,10 @@ namespace Editors.KitbasherEditor.Core
             SkeletonChangedHandler skeletonChangedHandler,
             SceneNodeEditorViewModel sceneNodeEditorView,
             IUiCommandFactory uiCommandFactory,
-            KitbashInteractionHost interactionHost)
+            KitbashInteractionHost interactionHost,
+            CommandManager commandManager)
         {
+            _commandManager = commandManager;
             _uiCommandFactory = uiCommandFactory;
             _interactionHost = interactionHost;
             _interactionHost.WidgetChanged += ViewportWidgetChanged;
@@ -155,6 +159,12 @@ namespace Editors.KitbasherEditor.Core
         public bool Save() => _uiCommandFactory.Create<SaveCommand>().ExecuteWithResult()?.Status == true;
 
         public bool SaveAs() => _uiCommandFactory.Create<SaveAsCommand>().ExecuteWithResult()?.Status == true;
+
+        public bool CanUndo => _commandManager.CanUndo();
+        public bool CanRedo => _commandManager.CanRedo;
+
+        public void Undo() => _commandManager.Undo();
+        public void Redo() => _commandManager.TryRedo();
 
         public bool CanImport(PackFile file)
         {

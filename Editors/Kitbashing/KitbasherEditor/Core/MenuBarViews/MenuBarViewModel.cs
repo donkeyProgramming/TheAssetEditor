@@ -7,14 +7,13 @@ using Editors.KitbasherEditor.ChildEditors.ReRiggingTool;
 using Editors.KitbasherEditor.ChildEditors.SaveDialog;
 using Editors.KitbasherEditor.ChildEditors.VertexDebugger;
 using Editors.KitbasherEditor.Core.MenuBarViews.Helpers;
-using Editors.KitbasherEditor.UiCommands;
+using Editors.KitbasherEditor.Core.MenuSystem;
 using Editors.KitbasherEditor.Interactions;
+using Editors.KitbasherEditor.UiCommands;
 using GameWorld.Core.Components.Selection;
-using GameWorld.Core.Services;
 using Shared.Core.Events;
 using Shared.Core.Services;
 using Shared.EmbeddedResources;
-using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.Core.MenuBarViews
 {
@@ -46,8 +45,11 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
             CustomButtons = CreateButtons();
             SidebarButtons = CreateVerticalButtons();
             MenuItems = CreateToolbarMenu();
+            UpdateUndoAction();
 
-            eventHub.Register<CommandStackChangedEvent>(this, OnUndoStackChanged);
+            eventHub.Register<CommandStackChangedEvent>(this, _ => UpdateUndoAction());
+            eventHub.Register<CommandStackUndoEvent>(this, _ => UpdateUndoAction());
+            eventHub.Register<CommandReplayFailedEvent>(this, _ => UpdateUndoAction());
             eventHub.Register<SelectionChangedEvent>(this, OnSelectionChanged);
         }
 
@@ -230,11 +232,11 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
 
         }
 
-        void OnUndoStackChanged(CommandStackChangedEvent notification)
+        void UpdateUndoAction()
         {
             var undoAction = GetMenuAction<UndoCommand>();
 
-            undoAction.ToolTip = notification.HintText;
+            undoAction.ToolTip = _commandExecutor.GetUndoHint();
             undoAction.IsActionEnabled.Value = _commandExecutor.CanUndo();
         }
 

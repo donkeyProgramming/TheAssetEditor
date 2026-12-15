@@ -3,7 +3,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Editors.CscEditor.ViewModels;
-using Shared.Ui.Common;
 
 namespace Editors.CscEditor.Views
 {
@@ -41,21 +40,6 @@ namespace Editors.CscEditor.Views
         void CurveVisibility_Click(object sender, RoutedEventArgs e) => CurveEditor.Redraw();
 
         void AuxField_LostFocus(object sender, RoutedEventArgs e) => ViewModel?.OnAuxFieldModified();
-
-        // Toolbar buttons don't take focus, so a field being typed in hasn't written its value
-        // yet. Commit it first so it becomes its own step instead of being lost or landing on
-        // the undone scene.
-        void Undo_Click(object sender, RoutedEventArgs e)
-        {
-            WpfHelpers.CommitFocusedTextBox();
-            ViewModel?.Undo();
-        }
-
-        void Redo_Click(object sender, RoutedEventArgs e)
-        {
-            WpfHelpers.CommitFocusedTextBox();
-            ViewModel?.Redo();
-        }
 
         // ---------------------------------------------------------------------
         // Tree drag-drop re-parenting

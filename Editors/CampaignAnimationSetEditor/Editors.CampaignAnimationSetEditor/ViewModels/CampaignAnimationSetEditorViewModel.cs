@@ -15,7 +15,7 @@ using Shared.GameFormats.AnimationPack;
 
 namespace Editors.CampaignAnimationSetEditor.ViewModels
 {
-    public partial class CampaignAnimationSetEditorViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveAsEditor
+    public partial class CampaignAnimationSetEditorViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveAsEditor, IUndoRedoEditor
     {
         // Matches the folder this editor is registered against in CampaignAnimationSetEditorPlugin's
         // ValidForFoldersContaining(@"animations\campaign\database").
@@ -113,7 +113,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
         }
 
         [RelayCommand]
-        void Undo()
+        public void Undo()
         {
             global::Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
             MaybeEdited();
@@ -121,7 +121,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
         }
 
         [RelayCommand]
-        void Redo()
+        public void Redo()
         {
             global::Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
             MaybeEdited();

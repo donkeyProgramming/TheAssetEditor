@@ -1,6 +1,5 @@
 ﻿using System.Collections.ObjectModel;
 using System.IO;
-using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Editors.Shared.Core.Common;
 using Editors.Shared.Core.Common.BaseControl;
@@ -18,7 +17,7 @@ using Shared.Ui.BaseDialogs.MathViews;
 
 namespace Editor.VisualSkeletonEditor.SkeletonEditor
 {
-    public partial class SkeletonEditorViewModel : EditorHostBase, IFileEditor, ISaveableEditor, IBoneGizmoTarget
+    public partial class SkeletonEditorViewModel : EditorHostBase, IFileEditor, ISaveableEditor, IUndoRedoEditor, IBoneGizmoTarget
     {
         SceneObject _techSkeletonNode;
 
@@ -65,8 +64,6 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
         bool _applyingSnapshot;
         public bool CanUndo => _history.CanUndo;
         public bool CanRedo => _history.CanRedo;
-        public override System.Windows.Input.ICommand UndoCommand { get; }
-        public override System.Windows.Input.ICommand RedoCommand { get; }
 
         public override Type EditorViewModelType => typeof(EditorView);
 
@@ -102,9 +99,6 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
                 OnPropertyChanged(nameof(CanUndo));
                 OnPropertyChanged(nameof(CanRedo));
             };
-
-            UndoCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(UndoAction);
-            RedoCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(RedoAction);
 
             Initialize();
         }
@@ -464,13 +458,13 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             }
         }
 
-        public void UndoAction()
+        public void Undo()
         {
             Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
             _history.Undo();
         }
 
-        public void RedoAction()
+        public void Redo()
         {
             Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
             _history.Redo();

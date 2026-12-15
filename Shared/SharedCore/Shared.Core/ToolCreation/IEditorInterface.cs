@@ -35,6 +35,21 @@ namespace Shared.Core.ToolCreation
         bool SaveAs();
     }
 
+    /// <summary>An editor with its own undo history. AE undoes and redoes through <see cref="EditorUndoRedoService"/> from
+    /// the Edit menu.</summary>
+    public interface IUndoRedoEditor
+    {
+        bool CanUndo { get; }
+        bool CanRedo { get; }
+
+        /// <summary>Undoes as the editor's own Undo does, including what it does first, such as keeping typed text or asking
+        /// before dropping it. Does nothing when there is nothing to undo.</summary>
+        void Undo();
+
+        /// <summary>As <see cref="Undo"/>, for Redo.</summary>
+        void Redo();
+    }
+
     /// <summary>An editor with files from the packs open. AE closes it with their pack, after asking, and gives it their
     /// new version when they are changed by something else. Implement <see cref="IFileEditor"/> for an editor of one file,
     /// and <see cref="IMultiFileEditor"/> for one that has several open, or whose file is only a part of what it shows.</summary>

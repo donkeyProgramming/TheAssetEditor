@@ -1,7 +1,5 @@
-using System;
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Linq;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -15,7 +13,6 @@ using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.WpfWindow;
 using Serilog;
-using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
@@ -23,12 +20,13 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.ToolCreation;
-using Shared.Ui.Common.Timeline;
 using Shared.CoreLog;
+using Shared.Ui.Common;
+using Shared.Ui.Common.Timeline;
 
 namespace Editors.CscEditor.ViewModels
 {
-    public class CscEditorViewModel : NotifyPropertyChangedImpl, IEditorInterface, IFileEditor, ISaveableEditor, IDisposable
+    public class CscEditorViewModel : NotifyPropertyChangedImpl, IEditorInterface, IFileEditor, ISaveableEditor, IUndoRedoEditor, IDisposable
     {
         readonly ILogger _logger = Logging.Create<CscEditorViewModel>();
         readonly IPackFileService _packFileService;
@@ -265,8 +263,8 @@ namespace Editors.CscEditor.ViewModels
             NewCommand = new RelayCommand(New);
             OpenCommand = new RelayCommand(Open);
             SaveCommand = new RelayCommand(() => Save());
-            UndoCommand = new RelayCommand(() => Undo());
-            RedoCommand = new RelayCommand(() => Redo());
+            UndoCommand = new RelayCommand(Undo);
+            RedoCommand = new RelayCommand(Redo);
             ElementTimelineClickCommand = new RelayCommand<ITimelineItem>(item =>
             {
                 if (item is CscElementTimelineItem { Element: var elementViewModel } && elementViewModel != SelectedElement)
@@ -427,21 +425,21 @@ namespace Editors.CscEditor.ViewModels
         // Undo / redo
         // ---------------------------------------------------------------------
 
-        public bool Undo() => RunHistoryAction(_document.Undo, "undo");
+        public void Undo() => RunHistoryAction(_document.Undo, "undo");
 
-        public bool Redo() => RunHistoryAction(_document.Redo, "redo");
+        public void Redo() => RunHistoryAction(_document.Redo, "redo");
 
-        bool RunHistoryAction(Func<bool> action, string name)
+        void RunHistoryAction(Func<bool> action, string name)
         {
+            WpfHelpers.CommitFocusedTextBox();
             try
             {
-                return action();
+                action();
             }
             catch (Exception e)
             {
                 _logger.Error(e, "CSC editor: {Action} failed", name);
                 _dialogs.ShowExceptionWindow(e, $"The CSC editor could not {name} the last change.");
-                return false;
             }
             finally
             {

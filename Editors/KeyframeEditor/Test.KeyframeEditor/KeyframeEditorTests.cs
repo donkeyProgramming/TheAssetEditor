@@ -91,7 +91,7 @@ namespace Test.KeyframeEditor
             editor.DuplicateFrame();
             Assert.That(rider.AnimationClip.DynamicFrames, Has.Count.EqualTo(frames + 1));
             Assert.That(rider.AnimationClip.DynamicFrames[3].Position, Is.EqualTo(rider.AnimationClip.DynamicFrames[2].Position));
-            editor.UndoPose();
+            editor.Undo();
             Assert.That(rider.AnimationClip.DynamicFrames, Has.Count.EqualTo(frames));
 
             // Copy frame 0's pose onto frame 30, then step on with the controls
@@ -106,13 +106,30 @@ namespace Test.KeyframeEditor
         }
 
         [Test]
+        public void UndoIsAvailableOnceThereIsAnEditAndRedoNeverIs()
+        {
+            var (editor, rider, _) = Open();
+            var frames = rider.AnimationClip.DynamicFrames.Count;
+            while (editor.CanUndo)
+                editor.Undo();
+            Assert.That(editor.UndoCommand!.CanExecute(null), Is.False);
+
+            editor.DuplicateFrame();
+            Assert.That(editor.UndoCommand.CanExecute(null), Is.True);
+
+            editor.UndoCommand.Execute(null);
+            Assert.That(rider.AnimationClip.DynamicFrames, Has.Count.EqualTo(frames));
+            Assert.That((editor.CanUndo, editor.CanRedo), Is.EqualTo((false, false)));
+        }
+
+        [Test]
         public void UndoingAfterASaveIsAnUnsavedChange()
         {
             var (editor, _, _) = Open();
             editor.DuplicateFrame();
             editor.IsDirty.Value = false;   // as a save leaves it
 
-            editor.UndoPose();
+            editor.Undo();
 
             Assert.That(editor.IsDirty.Value, Is.True);
         }
@@ -303,7 +320,7 @@ namespace Test.KeyframeEditor
             Assert.That(editor.SelectedBonesText.Value, Is.EqualTo("no bones"));
 
             Click(runner, Pixel(top));
-            editor.UndoPose();
+            editor.Undo();
             Assert.That(editor.SelectedBonesText.Value, Is.EqualTo("no bones"), "the label follows undo");
         }
 
@@ -315,8 +332,8 @@ namespace Test.KeyframeEditor
             // The first Select bones, then back out of bone mode, then a second one: a new selection state
             editor.EnterSelectMode();
             var first = editor.SelectionManager.GetState<BoneSelectionState>();
-            editor.UndoPose();
-            editor.UndoPose();
+            editor.Undo();
+            editor.Undo();
             Assert.That(editor.SelectionManager.GetState().Mode, Is.EqualTo(GeometrySelectionMode.Object), "precondition: undo left bone mode");
             editor.EnterSelectMode();
             var state = editor.SelectionManager.GetState<BoneSelectionState>()!;

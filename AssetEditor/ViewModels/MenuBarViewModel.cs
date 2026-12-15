@@ -28,6 +28,7 @@ namespace AssetEditor.ViewModels
         private readonly TouchedFilesRecorder _touchedFilesRecorder;
         private readonly PackSaveService _packSaveService;
         private readonly EditorSaveService _editorSaveService;
+        private readonly EditorUndoRedoService _editorUndoRedoService;
         private readonly IPackFileContainerLoader _packFileContainerLoader;
         private readonly IStandardDialogs _standardDialogs;
         private readonly LocalizationManager _localizationManager;
@@ -56,6 +57,7 @@ namespace AssetEditor.ViewModels
             TouchedFilesRecorder touchedFilesRecorder, 
             PackSaveService packSaveService,
             EditorSaveService editorSaveService,
+            EditorUndoRedoService editorUndoRedoService,
             IPackFileContainerLoader packFileContainerLoader,
             IStandardDialogs standardDialogs,
             LocalizationManager localizationManager,
@@ -68,6 +70,7 @@ namespace AssetEditor.ViewModels
             _touchedFilesRecorder = touchedFilesRecorder;
             _packSaveService = packSaveService;
             _editorSaveService = editorSaveService;
+            _editorUndoRedoService = editorUndoRedoService;
             _packFileContainerLoader = packFileContainerLoader;
             _standardDialogs = standardDialogs;
             _localizationManager = localizationManager;
@@ -189,6 +192,19 @@ namespace AssetEditor.ViewModels
             return Path.GetFileName(pack.SystemFilePath);
         }
 
+        [RelayCommand(CanExecute = nameof(CanUndo))] private void Undo() => _editorUndoRedoService.Undo();
+
+        private bool CanUndo() => _editorUndoRedoService.CanUndo;
+
+        [RelayCommand(CanExecute = nameof(CanRedo))] private void Redo() => _editorUndoRedoService.Redo();
+
+        private bool CanRedo() => _editorUndoRedoService.CanRedo;
+
+        public void UpdateUndoRedoItems()
+        {
+            UndoCommand.NotifyCanExecuteChanged();
+            RedoCommand.NotifyCanExecuteChanged();
+        }
 
         [RelayCommand] private void TouchedFileRecorderStart() => _touchedFilesRecorder.Start();
         [RelayCommand] private void TouchedFileRecorderPrint() => _touchedFilesRecorder.Print();

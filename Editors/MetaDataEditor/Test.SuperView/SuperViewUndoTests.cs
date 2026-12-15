@@ -26,6 +26,11 @@ namespace Test.SuperView
             superView.UndoEditIn3DCommand.Execute(null);
             Assert.That(editor.Tags, Has.Count.EqualTo(count));
             Assert.That(superView.HasUnsavedChanges, Is.False);
+            Assert.That((superView.CanUndo, superView.CanRedo), Is.EqualTo((false, true)));
+
+            // Ctrl+Y, through the host's command
+            superView.RedoCommand!.Execute(null);
+            Assert.That(editor.Tags, Has.Count.EqualTo(count - 1));
         }
     }
 }

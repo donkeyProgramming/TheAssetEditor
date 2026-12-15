@@ -142,7 +142,7 @@
                 </UniformGrid>
                 <UniformGrid Columns="2">
                     <Button Content="{loc:Loc AnimationKeyframeEditor.Buttons.ResetPose}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.ResetPose.ToolTip}" Click="{s:MethodBinding ResetPose}"/>
-                    <Button Content="{loc:Loc AnimationKeyframeEditor.Buttons.UndoPose}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.UndoPose.ToolTip}" Click="{s:MethodBinding UndoPose}"/>
+                    <Button Content="{loc:Loc AnimationKeyframeEditor.Buttons.UndoPose}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.UndoPose.ToolTip}" Click="{s:MethodBinding Undo}"/>
                 </UniformGrid>
             </StackPanel>
         </Expander>

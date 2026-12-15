@@ -11,6 +11,8 @@ namespace Shared.Core.ToolCreation
     {
         /// <summary>Items go after Save, before Settings.</summary>
         public const string File = "File";
+        /// <summary>Items go at the end, after Undo and Redo.</summary>
+        public const string Edit = "Edit";
         /// <summary>Items go at the end.</summary>
         public const string View = "View";
         /// <summary>Items go at the top, above Touched Files.</summary>
@@ -18,7 +20,7 @@ namespace Shared.Core.ToolCreation
         /// <summary>Items go at the end.</summary>
         public const string Help = "Help";
 
-        public static IReadOnlyList<string> Known { get; } = [File, View, Reports, Help];
+        public static IReadOnlyList<string> Known { get; } = [File, Edit, View, Reports, Help];
 
         /// <summary>The language key that titles a menu.</summary>
         public static string LanguageKey(string menu) => $"MenuBar.{menu}";

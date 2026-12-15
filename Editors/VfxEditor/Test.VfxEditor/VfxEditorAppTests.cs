@@ -17,13 +17,13 @@ using GameWorld.Core.Rendering;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Vfx;
 using GameWorld.Core.WpfWindow;
-using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Xna.Framework.Graphics;
 using Moq;
 using Shared.Core.Commands;
-using Shared.Core.Services;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.Services;
 using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
@@ -73,6 +73,29 @@ namespace Test.VfxEditor
                 .Replace("\"A\" quality=\"0\" value=\"1\"", "\"A\" quality=\"0\" value=\"2\"")
                 .Replace("\"A\" quality=\"1\" value=\"1\"", "\"A\" quality=\"1\" value=\"2\"")));
             Assert.That(editor.HasUnsavedChanges, Is.False);
+        }
+
+        [Test]
+        public void Undo_and_redo_are_available_only_when_there_is_something_to_undo_or_redo()
+        {
+            using var runner = new AssetEditorTestRunner([new VfxEditorPlugin()]);
+            var source = runner.CreateEmptyPackFile("source", false);
+            runner.PackFileService.AddFilesToPack(source, [new NewPackFileEntry("vfx", PackFile.CreateFromBytes("fx.xml", Fixtures.Utf16(Fixtures.Default)))]);
+            var editor = Open(runner);
+            var notified = new List<string?>();
+            editor.PropertyChanged += (_, e) => notified.Add(e.PropertyName);
+            Assert.That((editor.CanUndo, editor.CanRedo), Is.EqualTo((false, false)));
+
+            editor.SelectedNode = editor.Tree[1].Children[0];
+            editor.Rows.Single(r => r.Label == "A").Value = "2";
+            Assert.That((editor.CanUndo, editor.CanRedo), Is.EqualTo((true, false)));
+            Assert.That(notified, Is.SupersetOf(new[] { nameof(editor.CanUndo), nameof(editor.CanRedo) }), "the toolbar's buttons follow it");
+
+            editor.Undo();
+            Assert.That((editor.CanUndo, editor.CanRedo), Is.EqualTo((false, true)));
+
+            editor.Redo();
+            Assert.That((editor.CanUndo, editor.CanRedo), Is.EqualTo((true, false)));
         }
 
         // A text box writes its value when it loses focus, and the toolbar takes no focus from it (a ToolBar is a focus

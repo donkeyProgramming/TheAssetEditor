@@ -233,6 +233,10 @@
   "CreateNewPackCommand.Title": "New pack name",
   "CreateNewPackCommand.InvalidName": "'{0}' is not a valid pack name.",
 
+  "MenuBar.Edit": "Edit",
+  "MenuBar.Edit.Undo": "Undo",
+  "MenuBar.Edit.Redo": "Redo",
+
   "MenuBar.View": "View",
   "MenuBar.View.TogglePackFileExplorer": "Toggle File Explorer",
   "MenuBar.Tools": "Tools",
