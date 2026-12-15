@@ -1,5 +1,6 @@
 {
   "MenuBar.Editors.Audio_Editor":  "Audio Editor",
+  "MenuBar.File.NewFile.Audio_Editor":  "Audio Project",
   "AudioEditor.Menu.File":  "File",
   "AudioEditor.Menu.NewAudioProject":  "New Audio Project",
   "AudioEditor.Menu.OpenAudioProject":  "Open Audio Project",

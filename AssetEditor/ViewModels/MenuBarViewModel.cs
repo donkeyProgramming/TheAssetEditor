@@ -27,6 +27,7 @@ namespace AssetEditor.ViewModels
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly TouchedFilesRecorder _touchedFilesRecorder;
         private readonly PackSaveService _packSaveService;
+        private readonly EditorNewFileService _editorNewFileService;
         private readonly EditorSaveService _editorSaveService;
         private readonly EditorUndoRedoService _editorUndoRedoService;
         private readonly IPackFileContainerLoader _packFileContainerLoader;
@@ -45,6 +46,14 @@ namespace AssetEditor.ViewModels
 
         public sealed record GamePackMenuItem(string Header, Game Game, ICommand Command);
 
+        /// <summary>File > New File: the kinds of file the editors can make.</summary>
+        public IReadOnlyList<NewFileMenuItem> NewFileItems => _editorNewFileService.Editors
+            .Select(editor => new NewFileMenuItem(_localizationManager.GetNewFileName(editor), editor.Id, NewFileCommand))
+            .OrderBy(x => x.Header)
+            .ToList();
+
+        public sealed record NewFileMenuItem(string Header, EditorId Editor, ICommand Command);
+
         public ObservableCollection<RecentPackFileItem> RecentPackFiles { get; set; } = [];
         /// <summary>Editors menu entries: <see cref="EditorShortcutViewModel"/>s, with a
         /// <see cref="EditorsMenuSectionHeaderViewModel"/> before each titled section.</summary>
@@ -56,6 +65,7 @@ namespace AssetEditor.ViewModels
             IUiCommandFactory uiCommandFactory,
             TouchedFilesRecorder touchedFilesRecorder, 
             PackSaveService packSaveService,
+            EditorNewFileService editorNewFileService,
             EditorSaveService editorSaveService,
             EditorUndoRedoService editorUndoRedoService,
             IPackFileContainerLoader packFileContainerLoader,
@@ -69,6 +79,7 @@ namespace AssetEditor.ViewModels
             _uiCommandFactory = uiCommandFactory;
             _touchedFilesRecorder = touchedFilesRecorder;
             _packSaveService = packSaveService;
+            _editorNewFileService = editorNewFileService;
             _editorSaveService = editorSaveService;
             _editorUndoRedoService = editorUndoRedoService;
             _packFileContainerLoader = packFileContainerLoader;
@@ -91,6 +102,8 @@ namespace AssetEditor.ViewModels
         {
             _settingsService.CurrentSettings.RecentPackFiles.CollectionChanged -= OnRecentPackFilePathsChanged;
         }
+
+        [RelayCommand] private void NewFile(EditorId editor) => _editorNewFileService.NewFile(editor);
 
         [RelayCommand] private void OpenSettingsWindow() => _uiCommandFactory.Create<OpenSettingsDialogCommand>().Execute();
         [RelayCommand] private void OpenProjectFolder() => _uiCommandFactory.Create<OpenProjectCommand>().Execute();

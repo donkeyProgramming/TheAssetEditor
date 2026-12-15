@@ -31,7 +31,7 @@ namespace Editors.VfxEditor.ViewModels
 {
     /// <summary>The VFX editor tab. Every change goes through the
     /// document as splices, so the file keeps every byte nobody edited.</summary>
-    public sealed partial class VfxEditorViewModel : ObservableObject, IFileEditor, ISaveAsEditor, IUndoRedoEditor, IDisposable
+    public sealed partial class VfxEditorViewModel : ObservableObject, IFileEditor, INewFileEditor, ISaveAsEditor, IUndoRedoEditor, IDisposable
     {
         static readonly string[] s_nodeFlags = [nameof(IsEmitterNode), nameof(IsChainNode), nameof(IsModifierNode), nameof(IsReferencesNode),
             nameof(IsReferenceNode), nameof(IsOverrideNode), nameof(CanAddProperty), nameof(IsBlockMissing), nameof(EmitterType), nameof(IsEmittersNode)];
@@ -633,16 +633,19 @@ namespace Editors.VfxEditor.ViewModels
         }
 
         [RelayCommand]
-        void NewFile()
+        void New() => NewFile();
+
+        public bool NewFile()
         {
             FlushPendingEdits?.Invoke();
             if (!_unsavedChanges.MayReplace(this))
-                return;
+                return false;
             if (_session.Document != null)
                 _session.Document.Changed -= OnDocumentChanged;
             _session.New();
             Opened("New effect");
             Status = "A new effect: pick Emitters to add one. Save asks where it goes.";
+            return true;
         }
 
         [RelayCommand]

@@ -30,6 +30,8 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
         [ObservableProperty] private bool _isLanguageSelected;
         [ObservableProperty] private bool _isOkButtonEnabled;
 
+        public bool IsCreated { get; private set; }
+
         public NewAudioProjectViewModel(
             IPackFileService packFileService,
             IAudioEditorFileService audioEditorFileService,
@@ -107,6 +109,7 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
             if (!_audioEditorFileService.Save(audioProject, fileName, filePath))
                 return;
             _audioEditorFileService.Load(audioProject, fileName, filePath);
+            IsCreated = true;
 
             CloseWindowAction();
         }

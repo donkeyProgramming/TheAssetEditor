@@ -26,7 +26,7 @@ using Shared.Ui.Common.Timeline;
 
 namespace Editors.CscEditor.ViewModels
 {
-    public class CscEditorViewModel : NotifyPropertyChangedImpl, IFileEditor, ISaveEditor, IUndoRedoEditor, IDisposable
+    public class CscEditorViewModel : NotifyPropertyChangedImpl, IFileEditor, INewFileEditor, ISaveEditor, IUndoRedoEditor, IDisposable
     {
         readonly ILogger _logger = Logging.Create<CscEditorViewModel>();
         readonly IPackFileService _packFileService;
@@ -251,7 +251,7 @@ namespace Editors.CscEditor.ViewModels
             _eventHub.Register<SelectionChangedEvent>(this, OnScene3dSelectionChanged);
             _context.PropertyChanged += OnPlaybackContextChanged;
 
-            NewCommand = new RelayCommand(New);
+            NewCommand = new RelayCommand(() => NewFile());
             OpenCommand = new RelayCommand(Open);
             SaveCommand = new RelayCommand(() => Save());
             UndoCommand = new RelayCommand(Undo);
@@ -343,12 +343,13 @@ namespace Editors.CscEditor.ViewModels
             ShowDocument();
         }
 
-        void New()
+        public bool NewFile()
         {
             if (!_unsavedChanges.MayReplace(this))
-                return;
+                return false;
             _document.New();
             ShowDocument();
+            return true;
         }
 
         // After a load or New: everything shown is from the new scene

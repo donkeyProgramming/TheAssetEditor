@@ -31,7 +31,7 @@ namespace Editors.MusicProjectEditor.ViewModels
     /// The project is held in memory and only written on Save (Build saves first). Opened from
     /// the toolbar it picks up the project at <see cref="MusicAudioProjectService.ProjectFilePath"/>
     /// if the loaded packs have one.</summary>
-    public partial class MusicProjectEditorViewModel : ObservableObject, IFileEditor, ISaveEditor, IUndoRedoEditor
+    public partial class MusicProjectEditorViewModel : ObservableObject, IFileEditor, INewFileEditor, ISaveEditor, IUndoRedoEditor
     {
         readonly ILogger _logger = Logging.Create<MusicProjectEditorViewModel>();
         readonly IPackFileService _packFileService;
@@ -243,15 +243,18 @@ namespace Editors.MusicProjectEditor.ViewModels
         }
 
         [RelayCommand]
-        void New()
+        void New() => NewFile();
+
+        public bool NewFile()
         {
             if (IsProjectLoaded && _dialogs.ShowYesNoBox(
                     $"Start a new, empty music project? Saving it replaces {_filePath}.", "New Music Project") != ShowMessageBoxResult.OK)
-                return;
+                return false;
 
             Show(_musicAudioProjectService.CreateNew(), MusicAudioProjectService.ProjectFilePath);
             _history.MarkUnsaved();
             StatusText = "New music project - add a culture to start";
+            return true;
         }
 
         [RelayCommand]

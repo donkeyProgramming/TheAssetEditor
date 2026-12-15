@@ -71,6 +71,7 @@ namespace Test.Audio
             Assert.That(_mod.FindFile(ProjectPath)!.DataSource.ReadData(), Is.EqualTo(new byte[] { 1, 2, 3 }));
             Assert.That(_state.AudioProject, Is.Null);
             Assert.That(closed, Is.False, "the dialog stays open for another name");
+            Assert.That(dialog.IsCreated, Is.False);
         }
 
         [Test]
@@ -84,6 +85,7 @@ namespace Test.Audio
             Assert.That(_mod.FindFile(ProjectPath), Is.Not.Null);
             Assert.That(_state.AudioProjectFileName, Is.EqualTo("mine.aproj"));
             Assert.That(_editor.HasUnsavedChanges, Is.False);
+            Assert.That(dialog.IsCreated, Is.True);
         }
 
         PackFile CreateProject()

@@ -11,7 +11,7 @@ namespace Editors.HelloEditor.TextEditor
 {
     /// <summary>An editor for .hello files, which are UTF-8 text. One instance per tab: the view model is scoped, and
     /// each tab gets its own scope.</summary>
-    public partial class HelloTextViewModel : ObservableObject, IFileEditor, ISaveAsEditor
+    public partial class HelloTextViewModel : ObservableObject, IFileEditor, INewFileEditor, ISaveAsEditor
     {
         readonly IFileSaveService _saveService;
         string _savedText = string.Empty;
@@ -47,6 +47,14 @@ namespace Editors.HelloEditor.TextEditor
             DisplayName = file.Name;
             _savedText = Encoding.UTF8.GetString(file.DataSource.ReadData());
             Text = _savedText;
+        }
+
+        // File > New File > Hello, which AE adds for an INewFileEditor. It opens this tab first. Save then asks where
+        // the file goes.
+        public bool NewFile()
+        {
+            Text = "Hello!";
+            return true;
         }
 
         // The tab's own Save, and the File menu's Save and Save All, which AE runs through ISaveEditor. Saves into the

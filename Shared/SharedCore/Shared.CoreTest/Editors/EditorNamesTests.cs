@@ -16,5 +16,15 @@ namespace Shared.CoreTest.Editors
             Assert.That(EditorNames.LanguageKey(editor.Id), Is.EqualTo("MenuBar.Editors.Hello_Editor"));
             Assert.That(localization.GetEditorName(editor), Is.EqualTo("Hello Editor"));
         }
+
+        [Test]
+        public void A_kind_of_file_without_a_language_key_goes_by_its_editors_name()
+        {
+            var localization = new LocalizationManager();
+            var editor = new EditorInfo(new EditorId("Hello_Editor"), "Hello Editor", typeof(object), typeof(object));
+
+            Assert.That(EditorNames.NewFileLanguageKey(editor.Id), Is.EqualTo("MenuBar.File.NewFile.Hello_Editor"));
+            Assert.That(localization.GetNewFileName(editor), Is.EqualTo("Hello Editor"));
+        }
     }
 }

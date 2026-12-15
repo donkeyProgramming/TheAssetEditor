@@ -1,5 +1,6 @@
 {
   "MenuBar.Editors.Hello_Editor": "Hello 编辑器",
+  "MenuBar.File.NewFile.Hello_Editor": "Hello",
   "MenuBar.Editors.Hello_Scene_Editor": "Hello 3D 编辑器",
   "MenuBar.Editors.Section.Hello": "Hello",
   "MenuBar.Hello": "Hello",

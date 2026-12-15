@@ -438,7 +438,7 @@ namespace Test.VfxEditor
             var output = runner.CreateOutputPack();
             var editor = Open(runner, path: null);
 
-            editor.NewFileCommand.Execute(null);
+            editor.NewCommand.Execute(null);
             Assert.That((editor.IsLoaded, editor.HasUnsavedChanges, editor.CurrentFile), Is.EqualTo((true, true, (PackFile?)null)));
             editor.SelectedNode = editor.Tree[1];
             editor.NewEmitterId = "puff";

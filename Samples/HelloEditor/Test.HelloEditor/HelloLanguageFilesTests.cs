@@ -44,6 +44,7 @@ namespace Test.HelloEditor
             {
                 EditorNames.LanguageKey(HelloPlugin.HelloTextEditor),
                 EditorNames.LanguageKey(HelloPlugin.HelloSceneEditor),
+                EditorNames.NewFileLanguageKey(HelloPlugin.HelloTextEditor),
                 EditorsMenuSection.LanguageKey(HelloPlugin.EditorsSection),
                 MainMenu.LanguageKey(HelloPlugin.Menu),
                 "Hello.Greeting.Title",

@@ -167,6 +167,21 @@ namespace E2EVerification
         }
 
         [Test]
+        public void File_New_File_starts_its_file()
+        {
+            _runner.CreateCaContainer();
+            _runner.ServiceProvider.GetRequiredService<LocalizationManager>().LoadLanguage("en");
+            using var scope = _runner.ServiceProvider.CreateScope();
+
+            var item = scope.ServiceProvider.GetRequiredService<MenuBarViewModel>().NewFileItems.Single(x => x.Header == "Hello");
+            item.Command.Execute(item.Editor);
+
+            var editor = _runner.ServiceProvider.GetRequiredService<IEditorManager>().GetCurrentEditor();
+            Assert.That(editor!.GetType().FullName, Is.EqualTo("Editors.HelloEditor.TextEditor.HelloTextViewModel"));
+            Assert.That(((ISaveEditor)editor).HasUnsavedChanges, Is.True);
+        }
+
+        [Test]
         public void Its_3D_editor_opens_with_its_own_component()
         {
             _runner.CreateCaContainer();

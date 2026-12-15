@@ -85,7 +85,7 @@
 
     <DockPanel>
         <ToolBar DockPanel.Dock="Top">
-            <Button Content="{loc:Loc VfxEditor.New}" Command="{Binding NewFileCommand}" ToolTip="{loc:Loc VfxEditor.ANewEffectWithNothingIn}"/>
+            <Button Content="{loc:Loc VfxEditor.New}" Command="{Binding NewCommand}" ToolTip="{loc:Loc VfxEditor.ANewEffectWithNothingIn}"/>
             <Button Content="{loc:Loc VfxEditor.Open}" Command="{Binding OpenFileCommand}" ToolTip="{loc:Loc VfxEditor.PickAVfxXmlFromThe}"/>
             <Separator/>
             <Button Content="{loc:Loc VfxEditor.Save}" Command="{Binding SaveFileCommand}" ToolTip="{loc:Loc VfxEditor.CtrlSIntoTheEditablePack}"/>

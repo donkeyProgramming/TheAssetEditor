@@ -1,5 +1,6 @@
 {
   "MenuBar.Editors.BMD_Editor": "BMD 编辑器",
+  "MenuBar.File.NewFile.BMD_Editor": "BMD 预制件",
 
   "BmdEditor.Refresh": "刷新",
   "BmdEditor.Save": "保存",

@@ -1,5 +1,6 @@
 {
   "MenuBar.Editors.Hello_Editor": "Hello Editor",
+  "MenuBar.File.NewFile.Hello_Editor": "Hello",
   "MenuBar.Editors.Hello_Scene_Editor": "Hello 3D Editor",
   "MenuBar.Editors.Section.Hello": "Hello",
   "MenuBar.Hello": "Hello",

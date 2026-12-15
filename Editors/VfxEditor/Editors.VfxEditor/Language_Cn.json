@@ -1,5 +1,6 @@
 {
   "MenuBar.Editors.Vfx_Editor": "VFX 编辑器",
+  "MenuBar.File.NewFile.Vfx_Editor": "VFX",
 
   "VfxEditor.Channel": "通道",
   "VfxEditor.CopyChannel": "复制通道",

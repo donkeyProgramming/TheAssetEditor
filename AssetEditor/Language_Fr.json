@@ -163,6 +163,7 @@
     "SettingsWindow.Plugins.Changes.RemoveNeeded":  "These plugins need {0} and won't load without it: {1}\n\nRemove it anyway?",
     "MenuBar.File":  "_File",
     "MenuBar.File.NewPack":  "New Project",
+    "MenuBar.File.NewFile":  "New File",
     "MenuBar.File.SavePack":  "Save Pack",
     "MenuBar.File.SavePack.Named":  "Save \"{0}\"",
     "MenuBar.File.SavePackAs":  "Save Pack As",

@@ -1,5 +1,6 @@
 {
   "MenuBar.Editors.BMD_Editor":  "BMD Editor",
+  "MenuBar.File.NewFile.BMD_Editor":  "BMD Prefab",
   "BmdEditor.Refresh":  "Refresh",
   "BmdEditor.Save":  "Save",
   "BmdEditor.Undo":  "Undo",

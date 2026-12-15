@@ -22,7 +22,7 @@ using Shared.Ui.Common;
 
 namespace Editors.BmdEditor.ViewModels
 {
-    public class BmdEditorViewModel : NotifyPropertyChangedImpl, IFileEditor, ISaveEditor, IUndoRedoEditor, IDisposable
+    public class BmdEditorViewModel : NotifyPropertyChangedImpl, IFileEditor, INewFileEditor, ISaveEditor, IUndoRedoEditor, IDisposable
     {
         private readonly IPackFileService _packFileService;
         private readonly IEditorManager _editorCreator;
@@ -161,7 +161,7 @@ namespace Editors.BmdEditor.ViewModels
             RefreshCommand = new RelayCommand(Refresh);
             // The Terry export writes a campaign prefab project, so battle-map .bin BMDs are left out.
             ExportCommand = new RelayCommand(Export, () => CurrentFile != null && BmdFileNames.IsPrefab(CurrentFile.Name));
-            NewCommand = new RelayCommand(New);
+            NewCommand = new RelayCommand(() => NewFile());
             OpenCommand = new RelayCommand(Open);
             SaveCommand = new RelayCommand(() => Save());
             UndoCommand = new RelayCommand(Undo);
@@ -205,12 +205,13 @@ namespace Editors.BmdEditor.ViewModels
             ShowDocument();
         }
 
-        private void New()
+        public bool NewFile()
         {
             if (!_unsavedChanges.MayReplace(this))
-                return;
+                return false;
             _document.New();
             ShowDocument();
+            return true;
         }
 
         // After a load or New: everything shown is from the new document

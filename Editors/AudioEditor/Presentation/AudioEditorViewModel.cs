@@ -26,7 +26,7 @@ using Shared.Core.PackFiles.Models;
 
 namespace Editors.Audio.AudioEditor.Presentation
 {
-    public partial class AudioEditorViewModel : ObservableObject, ISaveEditor, IMultiFileEditor, IUndoRedoEditor
+    public partial class AudioEditorViewModel : ObservableObject, INewFileEditor, ISaveEditor, IMultiFileEditor, IUndoRedoEditor
     {
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly IEventHub _eventHub;
@@ -231,11 +231,9 @@ namespace Editors.Audio.AudioEditor.Presentation
                 IsSettingsBorderVisible = false;
         }
 
-        [RelayCommand] public void NewAudioProject()
-        {
-            if (_unsavedChanges.MayReplace(this))
-                _uiCommandFactory.Create<OpenNewAudioProjectWindowCommand>().Execute();
-        }
+        [RelayCommand] public void NewAudioProject() => NewFile();
+
+        public bool NewFile() => _unsavedChanges.MayReplace(this) && _uiCommandFactory.Create<OpenNewAudioProjectWindowCommand>().Execute();
 
         [RelayCommand] public void SaveAudioProject() => Save();
 

@@ -44,6 +44,7 @@ namespace Shared.Core
             services.AddSingleton<IPackFileService, PackFileService>();
             services.AddScoped<IFileSaveService, FileSaveService>();
             services.AddScoped<PackSaveService>();
+            services.AddScoped<EditorNewFileService>();
             services.AddScoped<EditorSaveService>();
             services.AddScoped<EditorUndoRedoService>();
             services.AddSingleton<PackExportService>();

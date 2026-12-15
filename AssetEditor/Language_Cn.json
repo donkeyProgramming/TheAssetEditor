@@ -167,6 +167,7 @@
 
   "MenuBar.File": "_文件",
   "MenuBar.File.NewPack": "新建项目",
+  "MenuBar.File.NewFile": "新建文件",
   "MenuBar.File.SavePack": "保存 pack",
   "MenuBar.File.SavePack.Named": "保存“{0}”",
   "MenuBar.File.SavePackAs": "将 pack 另存为",

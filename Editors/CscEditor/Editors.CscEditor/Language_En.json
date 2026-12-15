@@ -1,5 +1,6 @@
 {
   "MenuBar.Editors.Csc_Editor": "Composite Scene Editor",
+  "MenuBar.File.NewFile.Csc_Editor": "Composite Scene",
 
   "CscEditor.Timeline.Elements": "Elements",
   "CscEditor.Save": "Save",

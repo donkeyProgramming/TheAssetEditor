@@ -167,6 +167,7 @@
 
   "MenuBar.File": "_File",
   "MenuBar.File.NewPack": "New Project",
+  "MenuBar.File.NewFile": "New File",
   "MenuBar.File.SavePack": "Save Pack",
   "MenuBar.File.SavePack.Named": "Save \"{0}\"",
   "MenuBar.File.SavePackAs": "Save Pack As",
