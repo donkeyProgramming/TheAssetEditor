@@ -62,7 +62,7 @@
 
         <TextBlock Foreground="Red" FontWeight="Bold" TextWrapping="Wrap" Margin="0,4,0,0"
                    Text="{loc:Loc AnimationKeyframeEditor.DirtyWarning}"
-                   Visibility="{Binding IsDirty.Value, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource boolConv}}"/>
+                   Visibility="{Binding HasUnsavedChanges, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource boolConv}}"/>
 
         <!-- Until the model has an animation, the editing sections below are greyed out -->
         <TextBlock Text="{loc:Loc AnimationKeyframeEditor.NoAnimation}" FontWeight="Bold" TextWrapping="Wrap" Margin="0,4,0,0">

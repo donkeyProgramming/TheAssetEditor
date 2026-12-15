@@ -44,6 +44,31 @@ namespace Test.AnimationMeta
             Assert.That(editor.HasUnsavedChanges, Is.True);
         }
 
+        // The tab's name turns red through this
+        [Test]
+        public void The_tab_hears_about_unsaved_changes()
+        {
+            var editor = Open();
+            var heard = new List<bool>();
+            editor.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(editor.HasUnsavedChanges))
+                    heard.Add(editor.HasUnsavedChanges);
+            };
+
+            editor.Tags[4].Variables[3].ValueAsString = "customstr";
+            Assert.That(heard.LastOrDefault(), Is.True, "edit");
+
+            editor.UndoCommand.Execute(null);
+            Assert.That(heard.Last(), Is.False, "undo");
+
+            editor.RedoCommand.Execute(null);
+            Assert.That(heard.Last(), Is.True, "redo");
+
+            Assert.That(editor.Save(), Is.True);
+            Assert.That(heard.Last(), Is.False, "save");
+        }
+
         // Saving after the error would write the open file's tags over the one that couldn't be read
         [Test]
         public void A_file_that_cant_be_read_leaves_the_open_one_as_it_was()

@@ -60,6 +60,27 @@ namespace Test.SuperView
             Assert.That(editor.HasUnsavedChanges, Is.True, "move");
         }
 
+        // The tab's name turns red through this
+        [Test]
+        public void TheTabHearsAboutUnsavedChanges_InEitherFile()
+        {
+            var heard = new List<bool>();
+            _superView.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(_superView.HasUnsavedChanges))
+                    heard.Add(_superView.HasUnsavedChanges);
+            };
+
+            foreach (var editor in new[] { _superView.MetaEditor, _superView.PersistentMetaEditor })
+            {
+                editor.Tags[0].Variables.Single(x => x.FieldName == "Start Time").ValueAsString = "0.5";
+                Assert.That(heard.LastOrDefault(), Is.True, "edit");
+
+                Assert.That(_superView.Save(), Is.True);
+                Assert.That(heard.Last(), Is.False, "save");
+            }
+        }
+
         [Test]
         public void Save_WritesOnlyTheFileThatChanged()
         {

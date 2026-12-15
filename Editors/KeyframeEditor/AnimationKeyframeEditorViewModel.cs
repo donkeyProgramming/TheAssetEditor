@@ -97,10 +97,8 @@ namespace Editors.KeyframeEditor
         public NotifyAttr<bool> PastePosition { get; set; } = new(true);
         public NotifyAttr<bool> PasteRotation { get; set; } = new(true);
 
-        public NotifyAttr<bool> IsDirty { get; set; } = new(false);
-
-        // Closing the editor asks first while this is set
-        public bool HasUnsavedChanges => IsDirty.Value;
+        public bool HasUnsavedChanges { get => _hasUnsavedChanges; private set => SetProperty(ref _hasUnsavedChanges, value); }
+        private bool _hasUnsavedChanges;
 
         // The editing sections are greyed out until the model has an animation
         public NotifyAttr<bool> HasAnimation { get; set; } = new(false);
@@ -351,14 +349,14 @@ namespace Editors.KeyframeEditor
         private void OnCommandStackChanged(CommandStackChangedEvent e)
         {
             if (e.IsMutation)
-                IsDirty.Value = true;
+                HasUnsavedChanges = true;
         }
 
         // The undone change may already be in the saved file
         private void OnCommandUndone(CommandStackUndoEvent e)
         {
             if (e.IsMutation)
-                IsDirty.Value = true;
+                HasUnsavedChanges = true;
         }
 
         // Bone selection keeps the animation and skeleton it started with; a new one makes it stale
@@ -417,7 +415,7 @@ namespace Editors.KeyframeEditor
                 SetFrameLengthMax();
             }
 
-            IsDirty.Value = false;
+            HasUnsavedChanges = false;
             _interpolateBetweenPose?.Reset();
         }
 
@@ -674,7 +672,7 @@ namespace Editors.KeyframeEditor
             }
 
             _rider.AnimationClip.PlayTimeInSec = seconds;
-            IsDirty.Value = true;
+            HasUnsavedChanges = true;
         }
 
         public void NextFrame()
@@ -747,7 +745,7 @@ namespace Editors.KeyframeEditor
             if (!CheckAnimationLoaded())
                 return false;
 
-            if (!IsDirty.Value)
+            if (!HasUnsavedChanges)
             {
                 ShowMessage("AnimationKeyframeEditor.Dialog.NothingToSave");
                 return false;
@@ -760,7 +758,7 @@ namespace Editors.KeyframeEditor
             if (_packFileSaveService.Save(path, AnimationFile.ConvertToBytes(animFile), true) == null)
                 return false;
 
-            IsDirty.Value = false;
+            HasUnsavedChanges = false;
             return true;
         }
         public bool SaveAs()
@@ -776,7 +774,7 @@ namespace Editors.KeyframeEditor
             if (_packFileSaveService.SaveAs(".anim", bytes) == null)
                 return false;
 
-            IsDirty.Value = false;
+            HasUnsavedChanges = false;
             return true;
         }
 

@@ -100,7 +100,7 @@ namespace Test.KeyframeEditor
             rider.Player.CurrentFrame = 30;
             editor.PasteIntoCurrentFrame();
             Assert.That(rider.AnimationClip.DynamicFrames[30].Rotation, Is.EqualTo(rider.AnimationClip.DynamicFrames[0].Rotation));
-            Assert.That(editor.IsDirty.Value, Is.True);
+            Assert.That(editor.HasUnsavedChanges, Is.True);
             controls.SetAnimationNextFrame();
             Assert.That(editor.CurrentFrameNumber.Value, Is.EqualTo("31"));
         }
@@ -125,13 +125,35 @@ namespace Test.KeyframeEditor
         [Test]
         public void UndoingAfterASaveIsAnUnsavedChange()
         {
-            var (editor, _, _) = Open();
+            var (runner, editor, _) = OpenOnRider();
+            runner.CreateOutputPack();
             editor.DuplicateFrame();
-            editor.IsDirty.Value = false;   // as a save leaves it
+            Assert.That(editor.Save(), Is.True);
+            Assert.That(editor.HasUnsavedChanges, Is.False);
 
             editor.Undo();
 
-            Assert.That(editor.IsDirty.Value, Is.True);
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+        }
+
+        // The tab's name turns red through this
+        [Test]
+        public void TheTabHearsAboutUnsavedChanges()
+        {
+            var (runner, editor, _) = OpenOnRider();
+            runner.CreateOutputPack();
+            var heard = new List<bool>();
+            editor.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ISaveEditor.HasUnsavedChanges))
+                    heard.Add(editor.HasUnsavedChanges);
+            };
+
+            editor.DuplicateFrame();
+            Assert.That(heard, Is.EqualTo(new[] { true }));
+
+            Assert.That(editor.Save(), Is.True);
+            Assert.That(heard, Is.EqualTo(new[] { true, false }));
         }
 
         [Test]
@@ -212,7 +234,7 @@ namespace Test.KeyframeEditor
 
             editor.FramesDurationInSeconds = "2";
             editor.ApplyDuration();
-            Assert.That(editor.IsDirty.Value, Is.True);
+            Assert.That(editor.HasUnsavedChanges, Is.True);
 
             editor.WithMount = true;
             sceneObjectEditor.SetMesh(editor.Mount, runner.PackFileService.FindFile(MountMesh)!);
@@ -220,7 +242,7 @@ namespace Test.KeyframeEditor
             sceneObjectEditor.SetAnimation(editor.Mount, mountAnimation);
             Assert.That(editor.Mount.AnimationClip.PlayTimeInSec, Is.Not.EqualTo(riderDuration).Within(0.01f), "precondition: the two durations tell the clips apart");
 
-            Assert.That(editor.IsDirty.Value, Is.True, "the rider's edit is still unsaved");
+            Assert.That(editor.HasUnsavedChanges, Is.True, "the rider's edit is still unsaved");
             Assert.That(editor.FramesDurationInSeconds, Is.EqualTo("2"));
             editor.ResetDuration();
             Assert.That(editor.Rider.AnimationClip.PlayTimeInSec, Is.EqualTo(riderDuration), "Reset goes back to the rider's own duration");
@@ -246,7 +268,7 @@ namespace Test.KeyframeEditor
             Assert.That(rider.AnimationClip, Is.SameAs(clip), "No keeps the edited clip");
             Assert.That(rider.SkeletonName.Value, Is.EqualTo(skeleton));
             Assert.That(rider.MeshName.Value, Is.EqualTo(System.IO.Path.GetFileName(RiderMesh)), "No keeps the mesh too");
-            Assert.That(editor.IsDirty.Value, Is.True);
+            Assert.That(editor.HasUnsavedChanges, Is.True);
 
             sceneObjectEditor.SetMesh(rider, runner.PackFileService.FindFile(RiderMesh)!, askBeforeDroppingAnimation: true);
             Assert.That(asked, Is.EqualTo(1), "the same skeleton keeps the clip, so there's nothing to ask");

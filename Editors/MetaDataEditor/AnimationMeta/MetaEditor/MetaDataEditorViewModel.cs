@@ -64,12 +64,13 @@ namespace Editors.AnimationMeta.Presentation
                 _hasStructuralChanges = value;
                 if (value == false)
                 {
-                    _history.MarkSaved();
                     foreach (var tag in Tags)
                     {
                         foreach (var variable in tag.Variables)
                             variable.IsModified = false;
                     }
+                    // Last, as it announces the change
+                    _history.MarkSaved();
                 }
             }
 
@@ -90,6 +91,7 @@ namespace Editors.AnimationMeta.Presentation
             {
                 OnPropertyChanged(nameof(CanUndo));
                 OnPropertyChanged(nameof(CanRedo));
+                OnPropertyChanged(nameof(HasUnsavedChanges));
                 HistoryChanged?.Invoke();
             };
             _eventHub.Register<MetaDataAttributeChangedEvent>(this, _ => Edited());
@@ -131,7 +133,6 @@ namespace Editors.AnimationMeta.Presentation
             {
                 _notRecording = false;
             }
-            OnPropertyChanged(nameof(HasUnsavedChanges));
             // Previews of the file (SuperView's markers) redraw from it
             _eventHub.Publish(new MetaDataAttributeChangedEvent());
         }

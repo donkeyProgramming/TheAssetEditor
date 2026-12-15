@@ -539,6 +539,7 @@ namespace Editors.SuperView
             OnPropertyChanged(nameof(CanRotateSelectedIn3D));
             OnPropertyChanged(nameof(CanUndo));
             OnPropertyChanged(nameof(CanRedo));
+            OnPropertyChanged(nameof(HasUnsavedChanges));
             UndoEditIn3DCommand.NotifyCanExecuteChanged();
             RedoEditIn3DCommand.NotifyCanExecuteChanged();
             FocusSelectedTagCommand.NotifyCanExecuteChanged();
