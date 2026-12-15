@@ -14,7 +14,7 @@ namespace Editors.Shared.Core.Editors.TextEditor
         void SetEditor(ITextEditor theEditor);
     }
 
-    public class TextEditorViewModel<TextConverter> : NotifyPropertyChangedImpl, ITextEditorViewModel, IEditor, IFileEditor, ISaveEditor
+    public class TextEditorViewModel<TextConverter> : NotifyPropertyChangedImpl, ITextEditorViewModel, IFileEditor, ISaveEditor
         where TextConverter : ITextConverter
     {
         private readonly ILogger _logger = Logging.Create<TextEditorViewModel<TextConverter>>();
@@ -40,7 +40,7 @@ namespace Editors.Shared.Core.Editors.TextEditor
         // file know whether there is typing that would be lost
         string _savedText;
         bool _hasUnsavedChanges;
-        public bool HasUnsavedChanges { get => _hasUnsavedChanges; set => SetAndNotify(ref _hasUnsavedChanges, value); }
+        public bool HasUnsavedChanges { get => _hasUnsavedChanges; private set => SetAndNotify(ref _hasUnsavedChanges, value); }
 
         PackFile _packFile;
         private readonly IFileSaveService _packFileSaveService;

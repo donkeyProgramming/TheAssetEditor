@@ -100,7 +100,7 @@ namespace Editors.KeyframeEditor
         public NotifyAttr<bool> IsDirty { get; set; } = new(false);
 
         // Closing the editor asks first while this is set
-        public bool HasUnsavedChanges { get => IsDirty.Value; set => IsDirty.Value = value; }
+        public bool HasUnsavedChanges => IsDirty.Value;
 
         // The editing sections are greyed out until the model has an animation
         public NotifyAttr<bool> HasAnimation { get; set; } = new(false);

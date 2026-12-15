@@ -15,7 +15,7 @@ namespace E2EVerification
     {
         static readonly string PackPath = Path.Combine(Path.GetTempPath(), "my_mod.pack");
 
-        class SaveableEditor(List<string> saved) : IEditor, ISaveEditor
+        class SaveableEditor(List<string> saved) : ISaveEditor
         {
             public string DisplayName { get; set; } = "karl_franz.wsmodel";
             public bool HasUnsavedChanges { get; set; }
@@ -42,7 +42,7 @@ namespace E2EVerification
         {
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetAllEditors()).Returns(tabs.ToList());
-            editorManager.Setup(x => x.GetCurrentEditor()).Returns(tabs.Length - 1);
+            editorManager.Setup(x => x.GetCurrentEditor()).Returns(tabs.LastOrDefault());
             var dialogs = new Mock<IStandardDialogs>();
             dialogs.Setup(x => x.ShowWaitCursor()).Returns(new Mock<IWaitCursor>().Object);
 

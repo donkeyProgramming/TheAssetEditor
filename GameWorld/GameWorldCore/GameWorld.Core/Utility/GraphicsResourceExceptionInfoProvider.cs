@@ -19,16 +19,12 @@ namespace GameWorld.Core.Utility
         {
             try
             {
-                var allEditors = _editorManager.GetAllEditors();
-                var currentEditorIndex = _editorManager.GetCurrentEditor();
-                var hasCurrentEditor = currentEditorIndex >= 0 && currentEditorIndex < allEditors.Count;
-                var currentEditor = hasCurrentEditor ? allEditors[currentEditorIndex] : null;
-
+                var currentEditor = _editorManager.GetCurrentEditor();
                 var editorHandles = _scopeRepository.GetEditorHandles();
 
                 foreach (var editor in editorHandles)
                 {
-                    var isCurrentScope = currentEditor != null && ReferenceEquals(editor, currentEditor);
+                    var isCurrentScope = ReferenceEquals(editor, currentEditor);
 
                     try
                     {

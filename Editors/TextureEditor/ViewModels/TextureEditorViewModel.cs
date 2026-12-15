@@ -5,7 +5,7 @@ using Shared.Core.PackFiles.Models;
 
 namespace Editors.TextureEditor.ViewModels
 {
-    public class TextureEditorViewModel : NotifyPropertyChangedImpl, IEditor, IFileEditor, IDisposable
+    public class TextureEditorViewModel : NotifyPropertyChangedImpl, IFileEditor, IDisposable
     {
         private readonly IPackFileService _pfs;
         private readonly TextureBuilder _textureBuilder;

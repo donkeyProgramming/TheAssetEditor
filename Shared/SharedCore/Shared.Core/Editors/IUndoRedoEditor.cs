@@ -2,7 +2,7 @@
 {
     /// <summary>An editor with its own undo history. AE undoes and redoes through <see cref="EditorUndoRedoService"/> from
     /// the Edit menu.</summary>
-    public interface IUndoRedoEditor
+    public interface IUndoRedoEditor : IEditor
     {
         bool CanUndo { get; }
         bool CanRedo { get; }

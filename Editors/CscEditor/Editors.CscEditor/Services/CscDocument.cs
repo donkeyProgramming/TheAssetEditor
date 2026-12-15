@@ -111,12 +111,6 @@ namespace Editors.CscEditor.Services
 
         public bool Redo() => _history.Redo();
 
-        public void MarkSaved()
-        {
-            if (Data != null)
-                _history.MarkSaved();
-        }
-
         void ApplySnapshot(byte[] snapshot, CscSelectionSnapshot selection)
         {
             _applyingSnapshot = true;

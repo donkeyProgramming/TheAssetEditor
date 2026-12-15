@@ -22,7 +22,7 @@ using Shared.Ui.Common;
 
 namespace Editors.BmdEditor.ViewModels
 {
-    public class BmdEditorViewModel : NotifyPropertyChangedImpl, IEditor, IFileEditor, ISaveEditor, IUndoRedoEditor, IDisposable
+    public class BmdEditorViewModel : NotifyPropertyChangedImpl, IFileEditor, ISaveEditor, IUndoRedoEditor, IDisposable
     {
         private readonly IPackFileService _packFileService;
         private readonly IEditorManager _editorCreator;
@@ -40,16 +40,7 @@ namespace Editors.BmdEditor.ViewModels
         public PackFile CurrentFile => _document.File!;
         public string StatusText { get; set; } = "Ready";
 
-        // Set to false only by a save made outside the editor
-        public bool HasUnsavedChanges
-        {
-            get => _document.HasUnsavedChanges;
-            set
-            {
-                if (!value)
-                    _document.MarkSaved();
-            }
-        }
+        public bool HasUnsavedChanges => _document.HasUnsavedChanges;
 
         public BmdFile? BmdFile => _document.Data;
 

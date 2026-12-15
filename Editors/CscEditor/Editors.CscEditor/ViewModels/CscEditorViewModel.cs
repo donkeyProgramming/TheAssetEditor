@@ -26,7 +26,7 @@ using Shared.Ui.Common.Timeline;
 
 namespace Editors.CscEditor.ViewModels
 {
-    public class CscEditorViewModel : NotifyPropertyChangedImpl, IEditor, IFileEditor, ISaveEditor, IUndoRedoEditor, IDisposable
+    public class CscEditorViewModel : NotifyPropertyChangedImpl, IFileEditor, ISaveEditor, IUndoRedoEditor, IDisposable
     {
         readonly ILogger _logger = Logging.Create<CscEditorViewModel>();
         readonly IPackFileService _packFileService;
@@ -51,16 +51,7 @@ namespace Editors.CscEditor.ViewModels
         public string DisplayName { get => _displayName; set => SetAndNotify(ref _displayName, value); }
         public PackFile CurrentFile => _document.File!;
 
-        // Set to false only by a save made outside the editor
-        public bool HasUnsavedChanges
-        {
-            get => _document.HasUnsavedChanges;
-            set
-            {
-                if (!value)
-                    _document.MarkSaved();
-            }
-        }
+        public bool HasUnsavedChanges => _document.HasUnsavedChanges;
 
         public bool CanUndo => _document.CanUndo;
         public bool CanRedo => _document.CanRedo;

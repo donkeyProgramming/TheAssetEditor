@@ -84,17 +84,17 @@ namespace AssetEditor.Hosting
                 }
 
                 if (editor is IMultiFileEditor multiFileEditor)
-                    ReloadIn(editor, multiFileEditor, file, newFile, path);
+                    ReloadIn(multiFileEditor, file, newFile, path);
                 else
                     Reload(editor, newFile, path);
             }
         }
 
-        private void ReloadIn(IEditor editor, IMultiFileEditor files, PackFile file, PackFile newFile, string path)
+        private void ReloadIn(IMultiFileEditor editor, PackFile file, PackFile newFile, string path)
         {
             try
             {
-                files.ReloadFile(file, newFile);
+                editor.ReloadFile(file, newFile);
             }
             catch (Exception ex)
             {

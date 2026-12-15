@@ -16,7 +16,7 @@ namespace Editors.VfxEditor
         public PackFile? File { get; private set; }
         public VfxDocument? Document { get; private set; }
         public string? LoadError { get; private set; }
-        public bool HasUnsavedChanges { get; set; }
+        public bool HasUnsavedChanges { get; private set; }
 
         public void Load(PackFile file)
         {

@@ -57,7 +57,8 @@ namespace AssetEditor.Hosting
 
         // Tabs and windows, as a copy, so editors can close while it is read
         internal List<IEditor> AllOpenEditors => [.. CurrentEditorsList, .. _editorWindows.Keys];
-        public int GetCurrentEditor() => SelectedEditorIndex;
+
+        public IEditor? GetCurrentEditor() => CurrentEditorsList.ElementAtOrDefault(SelectedEditorIndex);
 
         public void SetEditorAsCurrent(IEditor editor)
         {
@@ -70,11 +71,9 @@ namespace AssetEditor.Hosting
         {
             _logger.Here().Information($"Setting new active editor from {oldValue} to {newValue}");
 
-            if (newValue >= 0 && newValue < CurrentEditorsList.Count)
-            {
-                var editor = CurrentEditorsList[newValue];
+            var editor = GetCurrentEditor();
+            if (editor != null)
                 _logger.Here().Information($"Setting active editor to '{editor.DisplayName}' ({editor.GetType().Name})");
-            }
         }
 
         public IEditor CreateFromFile(PackFile file, EditorId? preferredEditor)
@@ -110,7 +109,7 @@ namespace AssetEditor.Hosting
             {
                 // Open the file
                 _logger.Here().Information($"Opening {fullFileName} with {editorViewModel?.GetType().Name}");
-                LoadFileOrDestroy(editorViewModel, fileEditor, file, fullFileName);
+                LoadFileOrDestroy(fileEditor, file, fullFileName);
             }
 
             InsertEditorIntoTab(editorViewModel);
@@ -133,11 +132,11 @@ namespace AssetEditor.Hosting
 
         // An editor that can't load its file never gets a tab, so nothing would close it later. Its error goes on to the
         // caller, and from the UI to the exception window.
-        private void LoadFileOrDestroy(IEditor editor, IFileEditor fileEditor, PackFile file, string path)
+        private void LoadFileOrDestroy(IFileEditor editor, PackFile file, string path)
         {
             try
             {
-                fileEditor.LoadFile(file);
+                editor.LoadFile(file);
             }
             catch (Exception e)
             {
@@ -187,7 +186,7 @@ namespace AssetEditor.Hosting
                 return null;
 
             if (editorViewModel is IFileEditor fileEditor)
-                LoadFileOrDestroy(editorViewModel, fileEditor, packFile, fullFileName);
+                LoadFileOrDestroy(fileEditor, packFile, fullFileName);
 
             var newWindow = new Window
             {

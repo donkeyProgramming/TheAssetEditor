@@ -84,6 +84,22 @@ namespace Test.Editors.Shared.Core
         }
 
         [Test]
+        public void TheCurrentEditor_IsTheSelectedTabs_AndThereIsNoneWithoutTabs()
+        {
+            Assert.That(_editors.GetCurrentEditor(), Is.Null);
+
+            var text = _editors.CreateFromFile(File(@"db\a.xml"), SharedEditorsPlugin.TextEditor);
+            var probe = _editors.CreateFromFile(File(@"db\a.xml"), ProbeEditorPlugin.Id);
+            Assert.That(_editors.GetCurrentEditor(), Is.SameAs(probe));
+
+            _editors.SetEditorAsCurrent(text);
+            Assert.That(_editors.GetCurrentEditor(), Is.SameAs(text));
+
+            _editors.CloseAllEditors(text);
+            Assert.That(_editors.GetCurrentEditor(), Is.Null);
+        }
+
+        [Test]
         public void AFileThatFailsToLoad_LeavesNoEditorBehind_AndTheErrorReachesTheCaller()
         {
             var scopesBefore = _scopes.GetEditorHandles().Count;
@@ -242,7 +258,7 @@ namespace Test.Editors.Shared.Core
     }
 
     // An editor for .probe files (and .xml when asked for by id) that records its lifecycle
-    public class ProbeEditor : IEditor, IFileEditor, ISaveEditor, IDisposable
+    public class ProbeEditor : IFileEditor, ISaveEditor, IDisposable
     {
         public const string Broken = "broken";
         public static readonly List<string> Log = [];

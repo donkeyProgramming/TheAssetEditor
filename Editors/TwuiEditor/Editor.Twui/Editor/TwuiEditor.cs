@@ -11,7 +11,7 @@ using Shared.Core.PackFiles.Models;
 
 namespace Editors.Twui.Editor
 {
-    public partial class TwuiEditor : ObservableObject, IEditor, IFileEditor
+    public partial class TwuiEditor : ObservableObject, IFileEditor
     {
         private readonly IEventHub _eventHub;
         private readonly TwuiRenderComponent _renderComponent;

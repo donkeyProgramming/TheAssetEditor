@@ -14,7 +14,10 @@ namespace Shared.Core.Editors
         Window? CreateWindow(PackFile packFile, EditorId? preferredEditor = null);
 
         IList<IEditor> GetAllEditors();
-        int GetCurrentEditor();
+
+        /// <summary>The selected tab's editor, or null when there is none.</summary>
+        IEditor? GetCurrentEditor();
+
         void SetEditorAsCurrent(IEditor editor);
 
         public void CloseEditor(IEditor editor);

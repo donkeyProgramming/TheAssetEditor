@@ -23,7 +23,7 @@ using Shared.Ui.Common;
 
 namespace Editors.AnimationFragmentEditor.AnimationPack
 {
-    public partial class AnimPackViewModel : NotifyPropertyChangedImpl, IEditor, ISaveEditor, IFileEditor, IUndoRedoEditor
+    public partial class AnimPackViewModel : NotifyPropertyChangedImpl, ISaveEditor, IFileEditor, IUndoRedoEditor
     {
         private readonly ILogger _logger = Logging.Create<AnimPackViewModel>();
         private readonly IUiCommandFactory _uiCommandFactory;
@@ -211,15 +211,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
         }
         public void Close() { }
         // Text typed in the selected file but not yet applied counts too, so closing or reloading asks first
-        public bool HasUnsavedChanges
-        {
-            get => _history.HasUnsavedChanges || SelectedItemViewModel?.HasUnsavedChanges() == true;
-            set
-            {
-                if (!value)
-                    _history.MarkSaved();
-            }
-        }
+        public bool HasUnsavedChanges => _history.HasUnsavedChanges || SelectedItemViewModel?.HasUnsavedChanges() == true;
 
         public PackFile CurrentFile => _packFile;
 

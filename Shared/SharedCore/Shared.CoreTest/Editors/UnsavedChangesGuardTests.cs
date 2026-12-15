@@ -6,7 +6,7 @@ namespace Shared.CoreTest.Editors
 {
     class UnsavedChangesGuardTests
     {
-        class SaveableEditor : IEditor, ISaveEditor
+        class SaveableEditor : ISaveEditor
         {
             public string DisplayName { get; set; } = "a.bmd";
             public bool HasUnsavedChanges { get; set; }

@@ -7,27 +7,27 @@
         private readonly ILogger _logger = Logging.Create<EditorUndoRedoService>();
 
         /// <summary>False when there is no tab, or its editor has no undo.</summary>
-        public bool CanUndo => editorManager.GetSelectedEditor() is IUndoRedoEditor { CanUndo: true };
+        public bool CanUndo => editorManager.GetCurrentEditor() is IUndoRedoEditor { CanUndo: true };
 
         /// <summary>As <see cref="CanUndo"/>, for Redo.</summary>
-        public bool CanRedo => editorManager.GetSelectedEditor() is IUndoRedoEditor { CanRedo: true };
+        public bool CanRedo => editorManager.GetCurrentEditor() is IUndoRedoEditor { CanRedo: true };
 
         public void Undo()
         {
-            if (editorManager.GetSelectedEditor() is not { } editor || editor is not IUndoRedoEditor { CanUndo: true } undoRedoEditor)
+            if (editorManager.GetCurrentEditor() is not IUndoRedoEditor { CanUndo: true } editor)
                 return;
 
             _logger.Here().Information($"Undoing in editor '{editor.DisplayName}' ({editor.GetType().Name})");
-            undoRedoEditor.Undo();
+            editor.Undo();
         }
 
         public void Redo()
         {
-            if (editorManager.GetSelectedEditor() is not { } editor || editor is not IUndoRedoEditor { CanRedo: true } undoRedoEditor)
+            if (editorManager.GetCurrentEditor() is not IUndoRedoEditor { CanRedo: true } editor)
                 return;
 
             _logger.Here().Information($"Redoing in editor '{editor.DisplayName}' ({editor.GetType().Name})");
-            undoRedoEditor.Redo();
+            editor.Redo();
         }
     }
 }

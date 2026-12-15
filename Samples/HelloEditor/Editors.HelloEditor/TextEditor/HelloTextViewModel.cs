@@ -11,7 +11,7 @@ namespace Editors.HelloEditor.TextEditor
 {
     /// <summary>An editor for .hello files, which are UTF-8 text. One instance per tab: the view model is scoped, and
     /// each tab gets its own scope.</summary>
-    public partial class HelloTextViewModel : ObservableObject, IEditor, IFileEditor, ISaveAsEditor
+    public partial class HelloTextViewModel : ObservableObject, IFileEditor, ISaveAsEditor
     {
         readonly IFileSaveService _saveService;
         string _savedText = string.Empty;

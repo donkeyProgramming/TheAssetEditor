@@ -34,7 +34,8 @@ namespace Shared.Core.PackFiles.Utility
 
         public void SaveActivePack()
         {
-            if (ActivePack is { } pack)
+            var pack = ActivePack;
+            if (pack != null)
                 Save(pack);
             else
                 _logger.Here().Warning("Save requested without an active pack");
@@ -42,7 +43,8 @@ namespace Shared.Core.PackFiles.Utility
 
         public void SaveActivePackAs()
         {
-            if (ActivePack is { } pack)
+            var pack = ActivePack;
+            if (pack != null)
                 SaveAs(pack);
             else
                 _logger.Here().Warning("Save As requested without an active pack");
@@ -51,7 +53,8 @@ namespace Shared.Core.PackFiles.Utility
         // A project's files are already in its folder, building writes its output pack
         public void BuildPackForActiveProject()
         {
-            if (ActiveProject is { } project)
+            var project = ActiveProject;
+            if (project != null)
                 BuildPack(project);
             else
                 _logger.Here().Warning("Build requested without an active project");

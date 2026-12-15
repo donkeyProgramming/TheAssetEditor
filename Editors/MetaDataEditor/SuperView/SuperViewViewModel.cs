@@ -90,18 +90,7 @@ namespace Editors.SuperView
         public bool IsPersistentMetaFileNotNamed => PersistentMetaEditor?.CurrentFile == null && string.IsNullOrWhiteSpace(PersistentMetaFilePath);
 
         public override Type EditorViewModelType => typeof(EditorView);
-        public bool HasUnsavedChanges
-        { 
-            get 
-            {
-                return PersistentMetaEditor.HasUnsavedChanges || MetaEditor.HasUnsavedChanges;
-            }
-            set 
-            {
-                PersistentMetaEditor.HasUnsavedChanges = value;
-                MetaEditor.HasUnsavedChanges = value;
-            } 
-        }
+        public bool HasUnsavedChanges => PersistentMetaEditor.HasUnsavedChanges || MetaEditor.HasUnsavedChanges;
 
 
         public SuperViewViewModel(

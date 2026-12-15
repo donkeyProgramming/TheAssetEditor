@@ -8,7 +8,7 @@ namespace E2EVerification
     // Edit > Undo and Redo: when they are greyed out, and that they act on the selected tab
     public class UndoRedoMenuItemsTests
     {
-        class UndoRedoEditor : IEditor, IUndoRedoEditor
+        class UndoRedoEditor : IUndoRedoEditor
         {
             public string DisplayName { get; set; } = "karl_franz.wsmodel";
             public bool CanUndo { get; set; }
@@ -27,8 +27,7 @@ namespace E2EVerification
         static MenuBarViewModel EditMenu(AppTestRunner runner, params IEditor[] tabs)
         {
             var editorManager = new Mock<IEditorManager>();
-            editorManager.Setup(x => x.GetAllEditors()).Returns(tabs.ToList());
-            editorManager.Setup(x => x.GetCurrentEditor()).Returns(tabs.Length - 1);
+            editorManager.Setup(x => x.GetCurrentEditor()).Returns(tabs.LastOrDefault());
             var scope = runner.ServiceProvider.CreateScope();
             return ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, new EditorUndoRedoService(editorManager.Object));
         }

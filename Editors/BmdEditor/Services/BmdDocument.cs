@@ -111,8 +111,6 @@ namespace Editors.BmdEditor.Services
 
         public bool Redo() => _history.Redo();
 
-        public void MarkSaved() => _history.MarkSaved();
-
         void ApplySnapshot(byte[] bytes, int selection)
         {
             using var stream = new MemoryStream(bytes);

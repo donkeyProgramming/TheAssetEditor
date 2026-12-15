@@ -10,7 +10,7 @@ using Shared.GameFormats.AnimationMeta.Parsing;
 
 namespace Editors.AnimationMeta.Presentation
 {
-    public partial class MetaDataEditorViewModel : ObservableObject, IEditor, ISaveEditor, IFileEditor, IUndoRedoEditor
+    public partial class MetaDataEditorViewModel : ObservableObject, ISaveEditor, IFileEditor, IUndoRedoEditor
     {
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly MetaDataFileParser _metaDataFileParser;

@@ -26,7 +26,7 @@ using Shared.Core.PackFiles.Models;
 
 namespace Editors.Audio.AudioEditor.Presentation
 {
-    public partial class AudioEditorViewModel : ObservableObject, IEditor, ISaveEditor, IMultiFileEditor, IUndoRedoEditor
+    public partial class AudioEditorViewModel : ObservableObject, ISaveEditor, IMultiFileEditor, IUndoRedoEditor
     {
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly IEventHub _eventHub;
@@ -114,7 +114,6 @@ namespace Editors.Audio.AudioEditor.Presentation
                 var audioProject = _audioEditorStateService.AudioProject;
                 return audioProject != null && AudioEditorFileService.ToJson(audioProject) != _savedAudioProjectJson;
             }
-            set { }
         }
 
         private void OnAudioProjectLoaded(AudioProjectLoadedEvent e)

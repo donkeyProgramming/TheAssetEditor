@@ -95,7 +95,7 @@ namespace Editors.Ipc
                 return false;
 
             target.Import(file);
-            _editorManager.SetEditorAsCurrent((IEditor)target);
+            _editorManager.SetEditorAsCurrent(target);
             return true;
         }
 

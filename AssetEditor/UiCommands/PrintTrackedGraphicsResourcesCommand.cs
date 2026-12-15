@@ -20,11 +20,7 @@ namespace AssetEditor.UiCommands
         public void Execute()
         {
             var builder = new StringBuilder();
-            var allEditors = _editorManager.GetAllEditors();
-            var currentEditorIndex = _editorManager.GetCurrentEditor();
-            var hasCurrentEditor = currentEditorIndex >= 0 && currentEditorIndex < allEditors.Count;
-            var currentEditor = hasCurrentEditor ? allEditors[currentEditorIndex] : null;
-
+            var currentEditor = _editorManager.GetCurrentEditor();
             var editorHandles = _scopeRepository.GetEditorHandles();
 
             builder.AppendLine();
@@ -34,7 +30,7 @@ namespace AssetEditor.UiCommands
             var totalTrackedResources = 0;
             foreach (var editor in editorHandles)
             {
-                var isCurrentScope = currentEditor != null && ReferenceEquals(editor, currentEditor);
+                var isCurrentScope = ReferenceEquals(editor, currentEditor);
                 var marker = isCurrentScope ? " [CURRENT]" : string.Empty;
                 builder.AppendLine($"Scope: {editor.DisplayName} ({editor.GetType().Name}){marker}");
 

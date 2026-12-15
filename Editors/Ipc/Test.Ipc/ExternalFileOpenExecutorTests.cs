@@ -76,7 +76,7 @@ namespace Test.Ipc
             return new ExternalFileOpenExecutor(new Mock<IUiCommandFactory>().Object, editorManager, editorDatabase.Object);
         }
 
-        class FakeImportEditor(bool canImport) : IEditor, IAcceptsImportedFile
+        class FakeImportEditor(bool canImport) : IAcceptsImportedFile
         {
             public List<PackFile> Imported { get; } = [];
             public string DisplayName { get; set; } = "Fake";

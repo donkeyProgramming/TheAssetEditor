@@ -22,11 +22,10 @@ namespace AssetEditor.Services
 
             try
             {
-                var editors = editorManager.GetAllEditors();
-                var current = editorManager.GetCurrentEditor();
-                if (current >= 0 && current < editors.Count)
+                var editor = editorManager.GetCurrentEditor();
+                if (editor != null)
                 {
-                    var viewModelType = editors[current].GetType();
+                    var viewModelType = editor.GetType();
                     var owner = loaded.FirstOrDefault(x => x.Editors.Any(e => e.ViewModel == viewModelType));
                     exceptionInformation.CurrentEditorPlugin = owner == null ? null : ToInfo(owner);
                 }

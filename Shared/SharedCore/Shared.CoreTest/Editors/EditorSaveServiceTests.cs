@@ -5,7 +5,7 @@ namespace Shared.CoreTest.Editors
 {
     class EditorSaveServiceTests
     {
-        class SaveableEditor(bool saves = true) : IEditor, ISaveEditor
+        class SaveableEditor(bool saves = true) : ISaveEditor
         {
             public string DisplayName { get; set; } = "a.bmd";
             public bool HasUnsavedChanges { get; set; }
@@ -38,7 +38,7 @@ namespace Shared.CoreTest.Editors
         {
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetAllEditors()).Returns(tabs.ToList());
-            editorManager.Setup(x => x.GetCurrentEditor()).Returns(currentEditor);
+            editorManager.Setup(x => x.GetCurrentEditor()).Returns(tabs.ElementAtOrDefault(currentEditor));
             return new EditorSaveService(editorManager.Object);
         }
 

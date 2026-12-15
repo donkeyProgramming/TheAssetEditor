@@ -31,7 +31,7 @@ namespace Editors.VfxEditor.ViewModels
 {
     /// <summary>The VFX editor tab. Every change goes through the
     /// document as splices, so the file keeps every byte nobody edited.</summary>
-    public sealed partial class VfxEditorViewModel : ObservableObject, IEditor, IFileEditor, ISaveAsEditor, IUndoRedoEditor, IDisposable
+    public sealed partial class VfxEditorViewModel : ObservableObject, IFileEditor, ISaveAsEditor, IUndoRedoEditor, IDisposable
     {
         static readonly string[] s_nodeFlags = [nameof(IsEmitterNode), nameof(IsChainNode), nameof(IsModifierNode), nameof(IsReferencesNode),
             nameof(IsReferenceNode), nameof(IsOverrideNode), nameof(CanAddProperty), nameof(IsBlockMissing), nameof(EmitterType), nameof(IsEmittersNode)];
@@ -114,15 +114,7 @@ namespace Editors.VfxEditor.ViewModels
         [ObservableProperty] string _displayName = "VFX Editor";
         public PackFile? CurrentFile => _session.File;
 
-        public bool HasUnsavedChanges
-        {
-            get => _session.HasUnsavedChanges;
-            set
-            {
-                _session.HasUnsavedChanges = value;
-                OnPropertyChanged();
-            }
-        }
+        public bool HasUnsavedChanges => _session.HasUnsavedChanges;
 
         public ObservableCollection<VfxTreeNode> Tree { get; } = [];
         public ObservableCollection<PropertyRow> Rows { get; } = [];

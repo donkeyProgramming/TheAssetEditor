@@ -31,7 +31,7 @@ namespace Editors.MusicProjectEditor.ViewModels
     /// The project is held in memory and only written on Save (Build saves first). Opened from
     /// the toolbar it picks up the project at <see cref="MusicAudioProjectService.ProjectFilePath"/>
     /// if the loaded packs have one.</summary>
-    public partial class MusicProjectEditorViewModel : ObservableObject, IEditor, IFileEditor, ISaveEditor, IUndoRedoEditor
+    public partial class MusicProjectEditorViewModel : ObservableObject, IFileEditor, ISaveEditor, IUndoRedoEditor
     {
         readonly ILogger _logger = Logging.Create<MusicProjectEditorViewModel>();
         readonly IPackFileService _packFileService;

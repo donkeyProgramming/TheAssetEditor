@@ -22,7 +22,6 @@ using Shared.Ui.Common;
 namespace Editors.KitbasherEditor.Core
 {
     public partial class KitbasherViewModel : ObservableObject, 
-        IEditor,
         IFileEditor,
         ISaveAsEditor,
         IUndoRedoEditor,

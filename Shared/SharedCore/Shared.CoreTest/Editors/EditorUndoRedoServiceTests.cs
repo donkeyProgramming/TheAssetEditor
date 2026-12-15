@@ -5,7 +5,7 @@ namespace Shared.CoreTest.Editors
 {
     class EditorUndoRedoServiceTests
     {
-        class UndoRedoEditor : IEditor, IUndoRedoEditor
+        class UndoRedoEditor : IUndoRedoEditor
         {
             public string DisplayName { get; set; } = "a.bmd";
             public bool CanUndo { get; set; }
@@ -26,8 +26,7 @@ namespace Shared.CoreTest.Editors
         static EditorUndoRedoService Create(int currentEditor, params IEditor[] tabs)
         {
             var editorManager = new Mock<IEditorManager>();
-            editorManager.Setup(x => x.GetAllEditors()).Returns(tabs.ToList());
-            editorManager.Setup(x => x.GetCurrentEditor()).Returns(currentEditor);
+            editorManager.Setup(x => x.GetCurrentEditor()).Returns(tabs.ElementAtOrDefault(currentEditor));
             return new EditorUndoRedoService(editorManager.Object);
         }
 

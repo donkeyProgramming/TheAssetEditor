@@ -7,7 +7,7 @@
         private readonly ILogger _logger = Logging.Create<EditorSaveService>();
 
         /// <summary>The selected tab, or null when there is none.</summary>
-        public IEditor? CurrentEditor => editorManager.GetSelectedEditor();
+        public IEditor? CurrentEditor => editorManager.GetCurrentEditor();
 
         public bool IsSaveable(IEditor? editor) => editor is ISaveEditor;
 
@@ -24,7 +24,7 @@
         }
 
         /// <summary>As <see cref="Save"/>, for the selected tab. False when there is none.</summary>
-        public bool SaveCurrentEditor() => CurrentEditor is { } editor && Save(editor);
+        public bool SaveCurrentEditor() => CurrentEditor != null && Save(CurrentEditor);
 
         public bool CanSaveAs(IEditor? editor) => editor is ISaveAsEditor;
 
@@ -39,7 +39,7 @@
         }
 
         /// <summary>As <see cref="SaveAs"/>, for the selected tab. False when there is none.</summary>
-        public bool SaveCurrentEditorAs() => CurrentEditor is { } editor && SaveAs(editor);
+        public bool SaveCurrentEditorAs() => CurrentEditor != null && SaveAs(CurrentEditor);
 
         /// <summary>The open tabs with unsaved changes, in tab order.</summary>
         public List<IEditor> EditorsWithUnsavedChanges => editorManager.GetAllEditors().Where(HasUnsavedChanges).ToList();

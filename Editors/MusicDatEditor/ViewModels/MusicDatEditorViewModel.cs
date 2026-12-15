@@ -21,7 +21,7 @@ namespace Editors.MusicDatEditor.ViewModels
     /// Read-only throughout. The scripts are never edited by hand: the Music Project Editor
     /// rebuilds both from the game's own copies with every culture its project holds, so any
     /// edit made to them directly would be lost on the next build.</summary>
-    public partial class MusicDatEditorViewModel : ObservableObject, IEditor, IFileEditor
+    public partial class MusicDatEditorViewModel : ObservableObject, IFileEditor
     {
         const string RestrictedToFolder = @"audio\scripts";
 

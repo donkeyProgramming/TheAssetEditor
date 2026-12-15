@@ -10,7 +10,7 @@ namespace E2EVerification
     // greyed out and what they save
     public class SaveEditorMenuItemsTests
     {
-        class SaveableEditor : IEditor, ISaveEditor
+        class SaveableEditor : ISaveEditor
         {
             public string DisplayName { get; set; } = "karl_franz.wsmodel";
             public bool HasUnsavedChanges { get; set; }
@@ -45,7 +45,7 @@ namespace E2EVerification
         {
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetAllEditors()).Returns(tabs.ToList());
-            editorManager.Setup(x => x.GetCurrentEditor()).Returns(tabs.Length - 1);
+            editorManager.Setup(x => x.GetCurrentEditor()).Returns(tabs.LastOrDefault());
             return new EditorSaveService(editorManager.Object);
         }
 
