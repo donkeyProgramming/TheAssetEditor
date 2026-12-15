@@ -117,6 +117,7 @@ namespace Editors.Audio
         {
             registrar
                 .AddEditor<AudioEditorViewModel, AudioEditorView>(AudioEditor, "Audio Editor")
+                .AddExtension(".aproj", EditorPriority.High)
                 .AddToEditorsMenu(EditorsMenuSection.Audio);
         }
     }

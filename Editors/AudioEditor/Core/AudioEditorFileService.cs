@@ -23,6 +23,8 @@ namespace Editors.Audio.AudioEditor.Core
         /// the user agrees to replace it.</summary>
         bool MayCreateAt(string filePath);
         void Load(AudioProjectFile audioProject, string fileName, string filePath, bool isNotLoadedFromDialog = true);
+        /// <summary>Throws when the file can't be loaded.</summary>
+        void Load(PackFile file);
         void LoadFromDialog();
     }
 
@@ -88,6 +90,14 @@ namespace Editors.Audio.AudioEditor.Core
             var result = _audioProjectFileService.LoadFromDialog();
             if (result != null)
                 Load(result.AudioProject, result.FileName, result.FilePath, false);
+        }
+
+        public void Load(PackFile file)
+        {
+            if (file.Name.Contains(' '))
+                throw new InvalidOperationException(string.Format(_localizationManager.Get("AudioEditor.SpaceInProjectName"), file.Name));
+
+            Load(_audioProjectFileService.DeserialiseAudioProject(file), file.Name, _packFileService.GetFullPath(file), false);
         }
 
         public void Load(AudioProjectFile audioProject, string fileName, string filePath, bool isNotLoadedFromDialog = true)

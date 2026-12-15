@@ -83,6 +83,7 @@
 
 
                 <MenuItem Header="{loc:Loc MenuBar.File.OpenProjectFolder}" Command="{Binding MenuBar.OpenProjectFolderCommand}"/>
+                <MenuItem Header="{loc:Loc MenuBar.File.OpenFile}" Command="{Binding MenuBar.OpenFileCommand}"/>
                 <MenuItem Header="{Binding MenuBar.BuildPackForActiveProjectLabel}" Command="{Binding MenuBar.BuildPackForActiveProjectCommand}"/>
                 <MenuItem Header="{loc:Loc MenuBar.File.BuildPacksForAllProjects}" Command="{Binding MenuBar.BuildPacksForAllProjectsCommand}"/>
                 <Separator Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>

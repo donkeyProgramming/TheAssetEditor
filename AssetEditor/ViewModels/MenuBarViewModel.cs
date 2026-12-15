@@ -28,6 +28,7 @@ namespace AssetEditor.ViewModels
         private readonly TouchedFilesRecorder _touchedFilesRecorder;
         private readonly PackSaveService _packSaveService;
         private readonly EditorNewFileService _editorNewFileService;
+        private readonly EditorOpenFileService _editorOpenFileService;
         private readonly EditorSaveService _editorSaveService;
         private readonly EditorUndoRedoService _editorUndoRedoService;
         private readonly IPackFileContainerLoader _packFileContainerLoader;
@@ -66,6 +67,7 @@ namespace AssetEditor.ViewModels
             TouchedFilesRecorder touchedFilesRecorder, 
             PackSaveService packSaveService,
             EditorNewFileService editorNewFileService,
+            EditorOpenFileService editorOpenFileService,
             EditorSaveService editorSaveService,
             EditorUndoRedoService editorUndoRedoService,
             IPackFileContainerLoader packFileContainerLoader,
@@ -80,6 +82,7 @@ namespace AssetEditor.ViewModels
             _touchedFilesRecorder = touchedFilesRecorder;
             _packSaveService = packSaveService;
             _editorNewFileService = editorNewFileService;
+            _editorOpenFileService = editorOpenFileService;
             _editorSaveService = editorSaveService;
             _editorUndoRedoService = editorUndoRedoService;
             _packFileContainerLoader = packFileContainerLoader;
@@ -104,6 +107,7 @@ namespace AssetEditor.ViewModels
         }
 
         [RelayCommand] private void NewFile(EditorId editor) => _editorNewFileService.NewFile(editor);
+        [RelayCommand] private void OpenFile() => _editorOpenFileService.OpenFile();
 
         [RelayCommand] private void OpenSettingsWindow() => _uiCommandFactory.Create<OpenSettingsDialogCommand>().Execute();
         [RelayCommand] private void OpenProjectFolder() => _uiCommandFactory.Create<OpenProjectCommand>().Execute();

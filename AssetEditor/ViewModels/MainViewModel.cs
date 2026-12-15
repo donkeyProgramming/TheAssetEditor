@@ -4,13 +4,11 @@ using AssetEditor.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.Commands;
 using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.Settings;
@@ -22,11 +20,11 @@ namespace AssetEditor.ViewModels
 {
     public partial class MainViewModel : ObservableObject, IDropTarget<IEditor, bool>
     {
-        private readonly IUiCommandFactory _uiCommandFactory;
         private readonly ApplicationSettingsService _settingsService;
         private readonly LocalizationManager _localizationManager;
         private readonly IMessageDialogs _messageDialogs;
         private readonly IPackFileService _packFileService;
+        private readonly EditorOpenFileService _editorOpenFileService;
         private readonly EditorSaveService _editorSaveService;
 
         public PackFileBrowserViewModel FileTree { get; private set; }
@@ -63,9 +61,9 @@ namespace AssetEditor.ViewModels
                 PackFileTreeViewFactory packFileBrowserBuilder,
                 MenuBarViewModel menuViewModel, 
                 IPackFileService packfileService,
+                EditorOpenFileService editorOpenFileService,
                 EditorSaveService editorSaveService,
                 IEditorDatabase editorDatabase,
-                IUiCommandFactory uiCommandFactory, 
                 IEventHub eventHub,
                 ApplicationSettingsService applicationSettingsService,
                 LocalizationManager localizationManager,
@@ -75,18 +73,18 @@ namespace AssetEditor.ViewModels
         {
             MenuBar = menuViewModel;
             _packFileService = packfileService;
+            _editorOpenFileService = editorOpenFileService;
             _editorSaveService = editorSaveService;
             _settingsService = applicationSettingsService;
             _localizationManager = localizationManager;
             _messageDialogs = messageDialogs;
 
             EditorManager = editorManager;
-            _uiCommandFactory = uiCommandFactory;
 
             eventHub.Register<PackFileContainerSetAsMainEditableEvent>(this, SetStatusBarEditablePackFile);
 
             FileTree = packFileBrowserBuilder.Create(ContextMenuType.MainApplication, showCaFiles: true, showFoldersOnly: false);
-            FileTree.FileOpen += OpenFile;
+            FileTree.FileOpen += _editorOpenFileService.OpenFile;
 
             EditorDatabase = editorDatabase;
 
@@ -137,15 +135,6 @@ namespace AssetEditor.ViewModels
             if (hadPanels && HasVisiblePanels == false && PanelAreaHeight.Value > 0)
                 _shownPanelAreaHeight = PanelAreaHeight;
             PanelAreaHeight = HasVisiblePanels ? (hadPanels ? PanelAreaHeight : _shownPanelAreaHeight) : new GridLength(0, GridUnitType.Pixel);
-        }
-
-        void OpenFile(PackFile file)
-        {
-            var path = _packFileService.GetFullPath(file);
-            if (EditorDatabase.HasEditorFor(path))
-                _uiCommandFactory.Create<OpenEditorCommand>().Execute(file);
-            else
-                _messageDialogs.ShowDialogBox(string.Format(_localizationManager.Get("MainWindow.NoEditorForFile"), path), _localizationManager.Get("MainWindow.NoEditorForFileTitle"));
         }
 
         [RelayCommand] private void Closing()

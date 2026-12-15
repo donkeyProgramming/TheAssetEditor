@@ -45,6 +45,7 @@ namespace Shared.Core
             services.AddScoped<IFileSaveService, FileSaveService>();
             services.AddScoped<PackSaveService>();
             services.AddScoped<EditorNewFileService>();
+            services.AddScoped<EditorOpenFileService>();
             services.AddScoped<EditorSaveService>();
             services.AddScoped<EditorUndoRedoService>();
             services.AddSingleton<PackExportService>();

@@ -181,6 +181,7 @@
   "MenuBar.File.SaveAs": "另存为",
   "MenuBar.File.SaveAs.Named": "将“{0}”另存为",
   "MenuBar.File.OpenProjectFolder": "打开项目",
+  "MenuBar.File.OpenFile": "打开文件",
   "MenuBar.File.ImportPackAsProject": "从 Packfile 创建项目",
   "MenuBar.File.ImportReferencePack": "导入参考 Packfile",
   "MenuBar.File.OpenPackDirect": "打开 Pack...",
@@ -292,8 +293,8 @@
   "MainWindow.TabContextMenu.SaveAs": "另存为",
   "MainWindow.StatusBar.DirectPack": "当前 pack（直接编辑 .pack）：{0} — 保存时使用 {1} 规则",
   "MainWindow.StatusBar.NoBackup": " — 无备份",
-  "MainWindow.NoEditorForFileTitle": "无法打开文件",
-  "MainWindow.NoEditorForFile": "没有编辑器可以打开 {0}",
+  "EditorOpenFileService.NoEditorForFileTitle": "无法打开文件",
+  "EditorOpenFileService.NoEditorForFile": "没有编辑器可以打开 {0}",
   "Viewport.AnimationFailed": "播放动画时出错，动画已停止。",
   "Viewport.RenderingStopped": "发生错误后已停止绘制。点击以重试。",
 

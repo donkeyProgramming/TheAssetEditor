@@ -25,6 +25,16 @@ namespace E2EVerification
             Assert.That(choices.Select(x => x.Editor?.Id), Is.EqualTo(new EditorId?[] { Editors.VfxEditor.VfxEditorPlugin.VfxEditor, Editors.Shared.Core.SharedEditorsPlugin.TextEditor, null }));
         }
 
+        [Test]
+        public void An_audio_project_offers_the_audio_and_text_editors()
+        {
+            using var runner = new AppTestRunner();
+
+            var candidates = CandidatesFor(runner, @"audio\audio_projects\mine.aproj");
+
+            Assert.That(candidates.Select(x => x.Id), Is.EqualTo(new[] { Editors.Audio.AudioEditorPlugin.AudioEditor, Editors.Shared.Core.SharedEditorsPlugin.TextEditor }));
+        }
+
         // The editors the database asks the dialog to choose between
         static IReadOnlyList<EditorInfo> CandidatesFor(AssetEditorTestRunner runner, string path)
         {

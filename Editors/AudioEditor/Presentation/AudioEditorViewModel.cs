@@ -26,7 +26,7 @@ using Shared.Core.PackFiles.Models;
 
 namespace Editors.Audio.AudioEditor.Presentation
 {
-    public partial class AudioEditorViewModel : ObservableObject, INewFileEditor, ISaveEditor, IMultiFileEditor, IUndoRedoEditor
+    public partial class AudioEditorViewModel : ObservableObject, IFileEditor, INewFileEditor, ISaveEditor, IUndoRedoEditor
     {
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly IEventHub _eventHub;
@@ -44,9 +44,6 @@ namespace Editors.Audio.AudioEditor.Presentation
         // The project as it was last loaded or saved. Edits are spread over many commands and windows, so instead of
         // flagging each one, the project is compared with this.
         private string _savedAudioProjectJson;
-
-        // The open project's .aproj. Kept, and not only its path, as it can be renamed or moved while it is open.
-        private PackFile _projectFile;
 
         public AudioEditorViewModel(
             IUiCommandFactory uiCommandFactory,
@@ -126,25 +123,26 @@ namespace Editors.Audio.AudioEditor.Presentation
             FollowProjectFile(_packFileService.FindFile(_audioEditorStateService.AudioProjectFilePath));
         }
 
-        public IEnumerable<PackFile> OpenFiles => _projectFile == null ? [] : [_projectFile];
+        /// <summary>The open project's .aproj. Kept, and not only its path, as it can be renamed or moved while it is open.</summary>
+        public PackFile CurrentFile { get; private set; }
 
         private void FollowProjectFile(PackFile file)
         {
-            _projectFile = file;
+            CurrentFile = file;
             _eventHub.PublishGlobalEvent(new EditorFilesOpenedEvent(this));
         }
 
-        public void ReloadFile(PackFile file, PackFile newFile)
+        public void LoadFile(PackFile file)
         {
-            UpdateProjectPath();
-            _audioEditorFileService.Load(null, _audioEditorStateService.AudioProjectFileName, _audioEditorStateService.AudioProjectFilePath);
+            _audioEditorFileService.Load(file);
+            FollowProjectFile(file);
         }
 
         // The project is saved where its file is now. The SoundBanks are named after the project, as when it is loaded.
         // A deleted project keeps its last path, and saving writes it again.
         private void UpdateProjectPath()
         {
-            if (_projectFile == null || _packFileService.TryGetFullPath(_projectFile) is not { } path || path == _audioEditorStateService.AudioProjectFilePath)
+            if (CurrentFile == null || _packFileService.TryGetFullPath(CurrentFile) is not { } path || path == _audioEditorStateService.AudioProjectFilePath)
                 return;
 
             _audioEditorStateService.StoreAudioProjectFilePath(path);
@@ -299,7 +297,7 @@ namespace Editors.Audio.AudioEditor.Presentation
 
         public void Close()
         {
-            _projectFile = null;
+            CurrentFile = null;
             _audioEditorStateService.Reset();
         }
     }
