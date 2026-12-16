@@ -58,10 +58,21 @@
         Files inside a packfile can be draged and dropped into new locations. New folder can be created by right clicking on a folder and selecting "Create new folder".
         Its possible to import files from disk by right clicking on a folder and selecting "Import file". This will import the file into the packfile in the same location as the folder. If a file with the same name already exists, AssetEditor asks before replacing it.
         Right-click a file or folder in File Explorer to rename or delete it.
-        In a project, Delete moves the file or the whole folder to the Windows Recycle Bin. You can restore it from there.
+        Delete doesn't ask first, as <b>Edit &rarr; Undo</b> brings the item back.
+        In a project, Delete moves the file or the whole folder to the Windows Recycle Bin. You can also restore it from there.
         If Windows cannot recycle the item, AssetEditor shows an error and leaves it in place.
         When editing a pack directly, Delete removes the item from the pack without using the Recycle Bin.
         If a folder in a different packfile is selected, the user can right click and pick "Copy to main pack". This will copy the file or folder to the same location in the main pack. If a file with the same name already exists, AssetEditor asks before replacing it.
+
+        <br />
+
+        While File Explorer has focus, <b>Undo</b> and <b>Redo</b> in the <b>Edit</b> menu undo and redo what you did in it: creating, duplicating, importing, copying, moving, renaming and deleting files and folders.
+        Everything one action did is undone together, and a file that an import, copy or move replaced comes back too. Rest the mouse on either item to see what it will undo or redo.
+        Undo never replaces a file. Undo and Redo are greyed out while they can't be done: the path is taken, a new folder has other files in it by now, or another program has one of the files open.
+        An action whose files are gone, for example because you emptied the Recycle Bin, is skipped.
+        If a project is on a drive without a Recycle Bin, a replaced file is overwritten and Undo can't bring it back.
+        There is one history for every open project and pack, and it is lost when AssetEditor closes. Closing a project or pack drops its steps, and so does saving or reloading a pack. Building a project's pack doesn't.
+        Saving a file in an editor isn't part of this history; use the editor's own Undo.
 
         <br />
 
@@ -79,7 +90,7 @@
     <p>
         When a packfile is edited, the name of the packfile is marked with an asterisk and the name changes to red.
         When a project is saved, a new packfile is generated on disk. The packfile will be saved in the same location as the project folder, with the same name as the project folder. If a packfile with the same name already exists, it will be overwritten.</br>
-        When a packfile is saved, the asterisk is removed and the name changes back to black.<br />
+        When a packfile is saved, or every change to it is undone, the asterisk is removed and the name changes back to black.<br />
     </p>
     <img src="Images\AssetEditor_packfilewithchanges.png">
 

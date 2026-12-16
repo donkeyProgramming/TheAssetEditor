@@ -1,5 +1,6 @@
 ﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
 
 namespace Shared.Core.Services
 {
@@ -25,11 +26,26 @@ namespace Shared.Core.Services
 
         public bool FileExists(string path) => File.Exists(path);
 
-        public void MoveToRecycleBin(string path)
+        public bool IsFileInUse(string path)
         {
             try
             {
-                RecycleBin.Move(path);
+                // Opened for deleting, not reading: antivirus can scan a file opened for reading, which takes 100 times as long
+                using var stream = new FileInfo(path).Create(FileMode.Open, FileSystemRights.Delete, FileShare.None, bufferSize: 1, FileOptions.None, fileSecurity: null);
+                return false;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                return exception is not (FileNotFoundException or DirectoryNotFoundException);
+            }
+        }
+
+        public RecycledItem MoveToRecycleBin(string path)
+        {
+            RecycledItem item;
+            try
+            {
+                item = RecycleBin.Move(path);
             }
             catch (Exception exception) when (exception is COMException or UnauthorizedAccessException)
             {
@@ -37,6 +53,21 @@ namespace Shared.Core.Services
             }
 
             _logger.Here().Information($"Moved \"{path}\" to the Recycle Bin");
+            return item;
+        }
+
+        public void RestoreFromRecycleBin(RecycledItem item)
+        {
+            try
+            {
+                RecycleBin.Restore(item);
+            }
+            catch (Exception exception) when (exception is COMException or UnauthorizedAccessException)
+            {
+                throw new IOException($"Could not restore \"{item.OriginalPath}\" from the Recycle Bin.", exception);
+            }
+
+            _logger.Here().Information($"Restored \"{item.OriginalPath}\" from the Recycle Bin");
         }
 
         public void FileMove(string sourceFileName, string destFileName)

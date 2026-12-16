@@ -46,11 +46,11 @@ namespace Shared.CoreTest.PackFiles
             _fileSystemAccess.Setup(x => x.FileExists(It.IsAny<string>()))
                 .Returns((string p) => File.Exists(p));
             _fileSystemAccess.Setup(x => x.MoveToRecycleBin(It.IsAny<string>()))
-                .Callback((string p) => File.Delete(p));
+                .Returns((string p) => { var recycledPath = p + ".recycled"; File.Move(p, recycledPath); return new RecycledItem(recycledPath, p); });
+            _fileSystemAccess.Setup(x => x.RestoreFromRecycleBin(It.IsAny<RecycledItem>()))
+                .Callback((RecycledItem item) => File.Move(item.Path, item.OriginalPath));
             _fileSystemAccess.Setup(x => x.FileMove(It.IsAny<string>(), It.IsAny<string>()))
                 .Callback((string s, string d) => { Directory.CreateDirectory(Path.GetDirectoryName(d)!); File.Move(s, d); });
-            _fileSystemAccess.Setup(x => x.FileMoveReplacing(It.IsAny<string>(), It.IsAny<string>()))
-                .Callback((string s, string d) => File.Move(s, d, overwrite: true));
             _fileSystemAccess.Setup(x => x.DirectoryMove(It.IsAny<string>(), It.IsAny<string>()))
                 .Callback((string s, string d) => Directory.Move(s, d));
 
@@ -237,6 +237,7 @@ namespace Shared.CoreTest.PackFiles
             Assert.That(container.FindFile(@"other\file.txt"), Is.SameAs(file));
             Assert.That(container.FindFile(@"data\file.txt"), Is.Null);
             Assert.That(File.ReadAllText(Path.Combine(_tempDir, "other", "file.txt")), Is.EqualTo("hello"));
+            _fileSystemAccess.Verify(x => x.MoveToRecycleBin(Path.Combine(_tempDir, "other", "file.txt")), Times.Once);
             _eventHub.Verify(x => x.PublishGlobalEvent(It.Is<PackFileContainerFilesAddedEvent>(e => e.ReplacedFiles[replaced] == file)), Times.Once);
         }
 
@@ -244,7 +245,7 @@ namespace Shared.CoreTest.PackFiles
         public void MovingOverAFile_WhenTheMoveFails_KeepsBoth()
         {
             var container = CreateContainerWithTwoFilesOfTheSameName();
-            _fileSystemAccess.Setup(x => x.FileMoveReplacing(It.IsAny<string>(), It.IsAny<string>())).Throws(new IOException("locked"));
+            _fileSystemAccess.Setup(x => x.FileMove(It.IsAny<string>(), It.IsAny<string>())).Throws(new IOException("locked"));
             var file = container.FindFile(@"data\file.txt")!;
             var target = container.FindFile(@"other\file.txt")!;
 

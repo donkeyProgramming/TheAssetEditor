@@ -8,6 +8,7 @@ using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.ErrorHandling;
+using Shared.Core.PackFiles.History;
 using Shared.Core.PackFiles.Serialization.CacheDatabase;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Plugins;
@@ -42,6 +43,7 @@ namespace Shared.Core
             services.AddSingleton<PanelRegistry>();
             services.AddSingleton<CopyPasteManager>();
             services.AddSingleton<IPackFileService, PackFileService>();
+            services.AddSingleton<FileExplorerHistory>();
             services.AddScoped<IFileSaveService, FileSaveService>();
             services.AddScoped<PackSaveService>();
             services.AddScoped<EditorNewFileService>();

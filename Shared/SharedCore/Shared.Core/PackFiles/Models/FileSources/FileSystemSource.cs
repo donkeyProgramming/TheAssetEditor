@@ -40,6 +40,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
             return info.Exists && info.Length == Size && info.LastWriteTimeUtc == LastWriteTimeUtc;
         }
 
+        public bool IsSameVersionAs(FileSystemSource other) => Size == other.Size && LastWriteTimeUtc == other.LastWriteTimeUtc;
 
         public byte[] ReadData() => File.ReadAllBytes(_filepath);
 

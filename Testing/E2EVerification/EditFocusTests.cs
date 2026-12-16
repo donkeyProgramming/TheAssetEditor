@@ -30,7 +30,7 @@ namespace E2EVerification
             editorManager.Setup(x => x.GetCurrentEditor()).Returns(history.Object);
             var focus = new EditFocus(editorManager.Object);
             using var menu = ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider,
-                new EditorUndoRedoService(focus), new EditorCopyPasteService(focus), new EditorDeleteService(focus));
+                ActivatorUtilities.CreateInstance<EditorUndoRedoService>(scope.ServiceProvider, focus), new EditorCopyPasteService(focus), new EditorDeleteService(focus));
             ICommand[] commands = [menu.UndoCommand, menu.RedoCommand, menu.CopyCommand, menu.PasteCommand, menu.DeleteCommand];
 
             menu.UpdateEditItems();

@@ -3,6 +3,7 @@ using Moq;
 using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.History;
 using Shared.Core.PackFiles.Models;
 using Shared.TestUtility;
 using Shared.Ui.BaseDialogs.PackFileTree;
@@ -17,6 +18,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
         protected LocalScopeEventHub _eventHub;
         protected GlobalEventHub _globalEventHub;
         protected PackFileService _packFileService;
+        protected FileExplorerHistory _history;
 
         [SetUp]
         public void Setup()
@@ -26,6 +28,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             _eventHub = new LocalScopeEventHub(_globalEventHub, MockScopedLogger.Create());
 
             _packFileService = PackFileServiceTestHelper.Create(_globalEventHub, enforceGameFilesMustBeLoaded: false);
+            _history = PackFileServiceTestHelper.CreateHistory(_packFileService, _globalEventHub);
 
             _scopeRepo.Setup(x => x.GetRequiredServiceRootScope<IEventHub>()).Returns(_eventHub);
             _scopeRepo.Setup(x => x.GetEditorHandles()).Returns([]);
@@ -53,7 +56,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
         protected PackFileBrowserViewModel PackFileBrowser()
         {
             var settings = PackFileServiceTestHelper.CreateSettings();
-            return new PackFileBrowserViewModel(settings, null, ContextMenuType.None, _packFileService, _eventHub, null, true, false);
+            return new PackFileBrowserViewModel(settings, null, ContextMenuType.None, _packFileService, _eventHub, null, true, false, history: _history);
         }
     }
 }

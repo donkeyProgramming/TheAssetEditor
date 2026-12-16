@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
+using Shared.Core.PackFiles.History;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 using Shared.Core.Settings;
@@ -20,17 +21,18 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
 
     public partial class PackFileBrowserViewModel : ObservableObject, IDisposable, IDropTarget<TreeNode>
     {
-        protected IPackFileService _packFileService;
-        private readonly IEventHub? _eventHub;
         private readonly ApplicationSettingsService _applicationSettingsService;
         private readonly PackFileContextMenuComposer _contextMenuComposer;
         private readonly ContextMenuType _contextMenuType;
-        private readonly DoubleClickCommand _doubleClickCommand;
+        protected IPackFileService _packFileService;
+        private readonly IEventHub? _eventHub;
+        private readonly bool _showCaFiles;
         private readonly IMessageDialogs? _messageDialogs;
         private readonly LocalizationManager? _localization;
-        private readonly bool _showCaFiles;
         private readonly PackFileIconLookup? _fileIcons;
         private readonly PackFileTooltipService? _tooltips;
+        private readonly FileExplorerHistory? _history;
+        private readonly DoubleClickCommand _doubleClickCommand;
 
         public event FileSelectedDelegate FileOpen;
         public event NodeSelectedDelegate NodeSelected;
@@ -54,21 +56,22 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             IMessageDialogs? messageDialogs = null,
             LocalizationManager? localization = null,
             PackFileIconLookup? fileIcons = null,
-            PackFileTooltipService? tooltips = null)
+            PackFileTooltipService? tooltips = null,
+            FileExplorerHistory? history = null)
         {
-            _tooltips = tooltips;
-            _fileIcons = fileIcons;
-            _messageDialogs = messageDialogs;
-            _localization = localization;
-            _showCaFiles = showCaFiles;
-            _packFileService = packFileService;
-            _eventHub = eventHub;
             _applicationSettingsService = applicationSettingsService;
             _contextMenuComposer = contextMenuComposer;
             _contextMenuType = contextMenuType;
-            _doubleClickCommand = new DoubleClickCommand(packFileService, windowKeyboard);
-
+            _packFileService = packFileService;
+            _eventHub = eventHub;
+            _showCaFiles = showCaFiles;
             ShowFoldersOnly = showFoldersOnly;
+            _messageDialogs = messageDialogs;
+            _localization = localization;
+            _fileIcons = fileIcons;
+            _tooltips = tooltips;
+            _history = history;
+            _doubleClickCommand = new DoubleClickCommand(packFileService, windowKeyboard);
 
             _eventHub?.Register<PackFileContainerSetAsMainEditableEvent>(this, OnMainEditablePackChanged);
             _eventHub?.Register<PackFileContainerRemovedEvent>(this, OnPackFileContainerRemoved);
@@ -77,7 +80,8 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             _eventHub?.Register<PackFileContainerFilesUpdatedEvent>(this, OnPackFileContainerFilesUpdatedEvent);
             _eventHub?.Register<PackFileContainerFilesAddedEvent>(this, x => OnPackFileContainerFilesAddedEvent(x.Container, x.AddedFiles));
             _eventHub?.Register<PackFileContainerFilesRemovedEvent>(this, x => OnPackFileContainerFilesRemovedEvent(x.Container, x.RemovedPaths));
-            _eventHub?.Register<PackFileContainerFolderRemovedEvent>(this, x => OnPackFileContainerFolderRemovedEvent(x.Container, x.Folder));
+            _eventHub?.Register<PackFileContainerFolderAddedEvent>(this, OnPackFileContainerFolderAddedEvent);
+            _eventHub?.Register<PackFileContainerFolderRemovedEvent>(this, OnPackFileContainerFolderRemovedEvent);
             _eventHub?.Register<PackFileContainerFolderRenamedEvent>(this, x => OnPackFileContainerFolderRenamedEvent(x.Container, x.OldNodePath, x.NewNodePath));
             _eventHub?.Register<PackFileContainerSavedEvent>(this, OnPackFileContainerSavedEvent);
             _eventHub?.Register<PackFileContainerReloadedEvent>(this, OnPackFileContainerReloadedEvent);
@@ -114,20 +118,30 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
                 ReloadTree(e.Container);
         }
 
-        private void OnPackFileContainerFolderRemovedEvent(IPackFileContainer container, string folder)
+        private void OnPackFileContainerFolderAddedEvent(PackFileContainerFolderAddedEvent e)
         {
-            var root = FindRootNode(container);
+            var root = FindRootNode(e.Container);
+            if (root != null)
+                GetNodeFromPath(root, e.Folder);
+        }
+
+        private void OnPackFileContainerFolderRemovedEvent(PackFileContainerFolderRemovedEvent e)
+        {
+            var root = FindRootNode(e.Container);
             if (root == null)
                 return;
 
-            var nodeToDelete = GetNodeFromPath(root, folder, false);
+            var nodeToDelete = GetNodeFromPath(root, e.Folder, false);
             if (nodeToDelete == null)
                 return;
 
             root.UnsavedChanges.RemoveWithDescendants(nodeToDelete);
             PackFileTreeMutationService.RemoveNode(nodeToDelete);
 
-            root.UnsavedChanges.MarkChanged(root);
+            // An empty folder is only in the tree
+            if (e.RemovedFiles.Count > 0)
+                root.UnsavedChanges.MarkChanged(root);
+            RemoveUndoneChanges(root);
             Filter.Reapply();
         }
 
@@ -148,6 +162,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
 
             node.Name = newLeafName;
             root.UnsavedChanges.MarkChangedWithAncestors(node, root);
+            RemoveUndoneChanges(root);
             Filter.Reapply();
         }
 
@@ -185,8 +200,6 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             if (root == null)
                 return;
 
-            root.UnsavedChanges.MarkChanged(root);
-
             foreach (var path in paths)
             {
                 var node = GetFileNode(root, path);
@@ -197,7 +210,47 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
                 PackFileTreeMutationService.RemoveNode(node);
             }
 
+            UpdateMarks(root, paths);
             Filter.Reapply();
+        }
+
+        private void UpdateMarks(RootTreeNode root, IEnumerable<string> paths)
+        {
+            var checkAll = false;
+            foreach (var path in paths)
+            {
+                var node = GetFileNode(root, path);
+                if (_packFileService.IsChanged(root.Owner, path))
+                {
+                    // A deleted file has no node, so it only marks the root
+                    root.UnsavedChanges.MarkChangedWithAncestors(node ?? root, root);
+                    continue;
+                }
+
+                if (node != null)
+                    root.UnsavedChanges.Remove(node);
+
+                // The full check is slow with thousands of files, so it is skipped while another file in the folder is still changed
+                var folder = GetNodeFromPath(root, Path.GetDirectoryName(path) ?? "", false);
+                checkAll = checkAll || folder?.Children.Any(root.UnsavedChanges.IsChanged) != true;
+            }
+
+            if (checkAll)
+                RemoveUndoneChanges(root);
+        }
+
+        // Removes the marks of files and folders that are back to how they were last saved
+        private void RemoveUndoneChanges(RootTreeNode root)
+        {
+            var changedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var path in _packFileService.GetChangedPaths(root.Owner))
+            {
+                // With its folders and the root
+                for (var current = path; current != null && changedPaths.Add(current);)
+                    current = Path.GetDirectoryName(current);
+            }
+
+            root.UnsavedChanges.RemoveWhere(x => !changedPaths.Contains(x.GetFullPath()));
         }
 
         // Only the name; the FilesUpdated event that follows marks the file as changed
@@ -215,15 +268,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             if (root == null)
                 return;
 
-            foreach (var file in e.ChangedFiles)
-            {
-                var node = GetFileNode(root, file);
-                if (node == null)
-                    continue;
-
-                root.UnsavedChanges.MarkChangedWithAncestors(node, root);
-            }
-
+            UpdateMarks(root, e.ChangedFiles.Select(x => _packFileService.GetFullPath(x, e.Container)));
             Filter.Reapply();
         }
 
@@ -252,6 +297,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             if (root == null)
                 return;
 
+            var paths = new List<string>();
             foreach (var item in files)
             {
                 if (container.IsCaPackFile && _applicationSettingsService.CurrentSettings.ShowCAWemFiles == false)
@@ -266,26 +312,23 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
 
                 var directoryEnd = fullPath.LastIndexOf(Path.DirectorySeparatorChar);
 
-                TreeNode newNode;
                 if (numSeperators == 0)
                 {
                     PackFileTreeMutationService.RemoveExistingFileNode(root, item.Name);
-                    newNode = new TreeNode(item.Name, NodeType.File, root);
-                    PackFileTreeMutationService.InsertChildSorted(root, newNode);
+                    PackFileTreeMutationService.InsertChildSorted(root, new TreeNode(item.Name, NodeType.File, root));
                 }
                 else
                 {
                     var directory = fullPath.Substring(0, directoryEnd);
                     var folder = GetNodeFromPath(root, directory)!;
                     PackFileTreeMutationService.RemoveExistingFileNode(folder, item.Name);
-
-                    newNode = new TreeNode(item.Name, NodeType.File, folder);
-                    PackFileTreeMutationService.InsertChildSorted(folder, newNode);
+                    PackFileTreeMutationService.InsertChildSorted(folder, new TreeNode(item.Name, NodeType.File, folder));
                 }
 
-                root.UnsavedChanges.MarkChangedWithAncestors(newNode, root);
+                paths.Add(fullPath);
             }
 
+            UpdateMarks(root, paths);
             Filter.Reapply();
         }
 
@@ -362,8 +405,14 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
 
         public bool AllowDrop(TreeNode node, TreeNode? targetNode = null) => DropHandler.AllowDrop(node, targetNode, _packFileService);
 
-        public bool Drop(TreeNode node, TreeNode? targeNode) => DropHandler.Drop(node, targeNode, _packFileService,
-            (container, path) => _messageDialogs != null && _localization != null && ReplaceFilesQuestion.MayReplace(container, [path], _messageDialogs, _localization));
+        public bool Drop(TreeNode node, TreeNode? targeNode)
+        {
+            using (_history?.Record(string.Format(_localization?.Get("PackFileTree.Undo.Move") ?? "", node.Name)))
+            {
+                return DropHandler.Drop(node, targeNode, _packFileService,
+                    (container, path) => _messageDialogs != null && _localization != null && ReplaceFilesQuestion.MayReplace(container, [path], _messageDialogs, _localization));
+            }
+        }
 
         // Null for a pack this tree doesn't show, as the game's packs in the save dialog. Its events come here too.
         private RootTreeNode? FindRootNode(IPackFileContainer container) => Files.FirstOrDefault(x => x.Owner == container);

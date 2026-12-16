@@ -10,8 +10,11 @@ namespace Shared.Core.Services
         void FileWriteAllBytes(string path, byte[] bytes);
         byte[] FileReadAllBytes(string path);
         bool FileExists(string path);
+        // Whether another program has it open, as Windows can then refuse to move or delete it
+        bool IsFileInUse(string path);
 
-        void MoveToRecycleBin(string path);
+        RecycledItem MoveToRecycleBin(string path);
+        void RestoreFromRecycleBin(RecycledItem item);
         // Throws when there is already a file there
         void FileMove(string sourceFileName, string destFileName);
         // Replaces a file already there. Fails without touching it if the move can't be made.

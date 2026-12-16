@@ -2,6 +2,10 @@ using AssetEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Shared.Core.Editors;
+using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.History;
+using Shared.Core.PackFiles.Models;
+using Shared.TestUtility;
 
 namespace E2EVerification
 {
@@ -28,12 +32,13 @@ namespace E2EVerification
 
         static MenuBarViewModel EditMenu(AppTestRunner runner, params IEditor[] tabs) => EditMenu(runner, () => tabs.LastOrDefault());
 
-        static MenuBarViewModel EditMenu(AppTestRunner runner, Func<IEditor?> currentEditor)
+        static MenuBarViewModel EditMenu(AppTestRunner runner, Func<IEditor?> currentEditor, EditArea area = EditArea.Editor)
         {
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetCurrentEditor()).Returns(currentEditor);
+            var focus = new EditFocus(editorManager.Object) { Area = area };
             var scope = runner.ServiceProvider.CreateScope();
-            return ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, new EditorUndoRedoService(new EditFocus(editorManager.Object)));
+            return ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, ActivatorUtilities.CreateInstance<EditorUndoRedoService>(scope.ServiceProvider, focus));
         }
 
         static (bool Undo, bool Redo) Enabled(MenuBarViewModel menuBar) =>
@@ -114,6 +119,25 @@ namespace E2EVerification
             Assert.That(menuBar.UndoToolTip, Is.Null);
             Assert.That(menuBar.RedoToolTip, Is.Null);
             Assert.That(Enabled(menuBar), Is.EqualTo((true, true)));
+        }
+
+        [Test]
+        public void A_step_in_the_File_Explorer_is_greyed_out_while_it_is_blocked()
+        {
+            using var runner = new AppTestRunner();
+            runner.PackFileService.AllowPacksWithoutGameFiles();
+            var pack = runner.PackFileService.CreateNewPackFileContainer("mod", PackFileCAType.MOD);
+            var file = PackFile.CreateFromASCII("sword.dds", "");
+            using var menuBar = EditMenu(runner, () => null, EditArea.FileExplorer);
+            using (runner.ServiceProvider.GetRequiredService<FileExplorerHistory>().Record("Create folder \"units\""))
+                runner.PackFileService.CreateFolder(pack, "units");
+            Assert.That(Enabled(menuBar), Is.EqualTo((true, false)));
+
+            runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("units", file)]);
+            Assert.That(Enabled(menuBar), Is.EqualTo((false, false)));
+
+            runner.PackFileService.DeleteFile(pack, file);
+            Assert.That(Enabled(menuBar), Is.EqualTo((true, false)));
         }
 
         [Test]

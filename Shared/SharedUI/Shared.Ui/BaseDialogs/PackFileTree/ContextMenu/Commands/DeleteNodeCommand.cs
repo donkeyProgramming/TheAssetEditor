@@ -2,12 +2,13 @@
 using Shared.Core.ErrorHandling;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.History;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class DeleteNodeCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
+    public class DeleteNodeCommand(IPackFileService packFileService, FileExplorerHistory history, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<DeleteNodeCommand>();
 
@@ -35,19 +36,12 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
                 return;
 
             var isProject = container.ContainerType == PackFileContainerType.SystemFolder;
-            var confirmationKey = "PackFileTree.ConfirmDelete";
-            if (isProject)
-                confirmationKey = "PackFileTree.ConfirmRecycle";
-
-            var message = string.Format(localization.Get(confirmationKey), _node.Name);
-            if (standardDialogs.ShowYesNoBox(message, GetDisplayName(_node)) != ShowMessageBoxResult.OK)
-            {
-                _logger.Here().Information($"Delete cancelled for node \"{CommandLoggingHelper.DescribeNode(_node)}\"");
-                return;
-            }
+            // Only the tree knows these, so Undo has to be told to bring them back
+            var emptyFolders = _node.EnumerateAllNodesDepthFirst().Where(x => x.NodeType == NodeType.Directory && !x.HasChildren).Select(x => x.GetFullPath()).ToArray();
 
             try
             {
+                using var recording = history.Record(string.Format(localization.Get("PackFileTree.Undo.Delete"), _node.Name), emptyFolders);
                 if (_node.NodeType == NodeType.File)
                 {
                     var packFile = TreeNodeHelper.GetPackFile(_node);

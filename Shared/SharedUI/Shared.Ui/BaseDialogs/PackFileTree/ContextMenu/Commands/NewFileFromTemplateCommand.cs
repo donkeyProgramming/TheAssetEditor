@@ -1,6 +1,7 @@
 using System.IO;
 using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.History;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Plugins;
@@ -11,7 +12,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
     /// <summary>Makes a file from a plugin's <see cref="NewFileTemplate"/> in the folder the menu was opened on. One
     /// menu item for each template, under Create.</summary>
-    public class NewFileFromTemplateCommand(NewFileTemplate template, IPackFileService packFileService, IStandardDialogs standardDialogs,
+    public class NewFileFromTemplateCommand(NewFileTemplate template, IPackFileService packFileService, FileExplorerHistory history, IStandardDialogs standardDialogs,
         LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<NewFileFromTemplateCommand>();
@@ -65,7 +66,8 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             }
 
             var file = new PackFile(name, new MemorySource(template.CreateContent()));
-            packFileService.AddFilesToPack(container, [new NewPackFileEntry(folder, file)]);
+            using (history.Record(string.Format(localization.Get("PackFileTree.Undo.CreateFile"), name), folder))
+                packFileService.AddFilesToPack(container, [new NewPackFileEntry(folder, file)]);
             _logger.Here().Information($"Created '{path}' from plugin '{template.PluginId}''s {template.Extension} template in '{CommandLoggingHelper.DescribePack(container)}'");
         }
 

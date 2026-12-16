@@ -21,7 +21,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
                 _made++;
                 return Encoding.UTF8.GetBytes("hi");
             });
-            var command = new NewFileFromTemplateCommand(template, _packFileService, _dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new NewFileFromTemplateCommand(template, _packFileService, _history, _dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(node);
             return command;
         }
@@ -69,6 +69,9 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var made = _packFileService.FindFile("rootfolder\\hello_there.hello");
             Assert.That(made, Is.Not.Null);
             Assert.That(Encoding.UTF8.GetString(made!.DataSource.ReadData()), Is.EqualTo("hi"));
+
+            _history.Undo();
+            Assert.That(_packFileService.FindFile("rootfolder\\hello_there.hello"), Is.Null);
         }
 
         [Test]
@@ -88,7 +91,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var (_, folder, _) = Tree();
             Answer(true, "file.txt");
             var command = new NewFileFromTemplateCommand(new NewFileTemplate("t", "T", ".txt", "x", () => { _made++; return []; }),
-                _packFileService, _dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
+                _packFileService, _history, _dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(folder);
 
             command.Execute();

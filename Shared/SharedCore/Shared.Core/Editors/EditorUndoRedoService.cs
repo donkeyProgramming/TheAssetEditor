@@ -1,19 +1,28 @@
-﻿namespace Shared.Core.Editors
+﻿using Shared.Core.PackFiles.History;
+
+namespace Shared.Core.Editors
 {
-    public class EditorUndoRedoService(EditFocus focus)
+    public class EditorUndoRedoService(EditFocus focus, FileExplorerHistory fileExplorerHistory)
     {
         private readonly ILogger _logger = Logging.Create<EditorUndoRedoService>();
 
+        private bool IsInFileExplorer => focus.Area == EditArea.FileExplorer;
         private IUndoRedoEditor? CurrentEditor => focus.FocusedEditor as IUndoRedoEditor;
 
-        public bool CanUndo => CurrentEditor?.CanUndo == true;
-        public bool CanRedo => CurrentEditor?.CanRedo == true;
+        public bool CanUndo => IsInFileExplorer ? fileExplorerHistory.CanUndo : CurrentEditor?.CanUndo == true;
+        public bool CanRedo => IsInFileExplorer ? fileExplorerHistory.CanRedo : CurrentEditor?.CanRedo == true;
 
-        public string? UndoDescription => CurrentEditor?.UndoDescription;
-        public string? RedoDescription => CurrentEditor?.RedoDescription;
+        public string? UndoDescription => IsInFileExplorer ? fileExplorerHistory.UndoDescription : CurrentEditor?.UndoDescription;
+        public string? RedoDescription => IsInFileExplorer ? fileExplorerHistory.RedoDescription : CurrentEditor?.RedoDescription;
 
         public void Undo()
         {
+            if (IsInFileExplorer)
+            {
+                fileExplorerHistory.Undo();
+                return;
+            }
+
             var editor = CurrentEditor;
             if (editor == null || !editor.CanUndo)
                 return;
@@ -24,6 +33,12 @@
 
         public void Redo()
         {
+            if (IsInFileExplorer)
+            {
+                fileExplorerHistory.Redo();
+                return;
+            }
+
             var editor = CurrentEditor;
             if (editor == null || !editor.CanRedo)
                 return;

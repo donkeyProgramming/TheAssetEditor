@@ -438,6 +438,12 @@ services.AddSingleton&lt;IPackFileContextMenuRegistration, ReportsPackFileContex
 public void Register(PackFileContextMenuRegistry registry) =&gt;
     registry.RegisterPackFileContextMenuItem&lt;RmvToTextCommand&gt;(ContextMenuType.MainApplication, path: &quot;Reports&quot;, priority: 50, ContextMenuCluster.Reports);
 </code></pre>
+<p>If your command adds, deletes, moves or renames files, make it one step in File Explorer's <b>Undo</b>: take a
+<code>FileExplorerHistory</code> in the constructor and make the changes through <code>IPackFileService</code> while a
+recording is open. Files replaced meanwhile are kept, so Undo can put them back.</p>
+<pre><code class="language-csharp">using (history.Record($&quot;Convert \&quot;{node.Name}\&quot;&quot;))
+    packFileService.AddFilesToPack(container, newFiles);
+</code></pre>
 <h3 id="pack-tree-file-icons-tooltips-and-new-files">Pack tree: file icons, tooltips and new files</h3>
 <pre><code class="language-csharp">// In Register
 registrar.AddFileIcon(&quot;.hello&quot;, &quot;Icons/hello.png&quot;);

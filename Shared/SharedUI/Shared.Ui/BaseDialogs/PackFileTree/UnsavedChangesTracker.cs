@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace Shared.Ui.BaseDialogs.PackFileTree
 {
     public class UnsavedChangesTracker
@@ -40,6 +38,12 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
         {
             if (_changedNodes.Remove(node))
                 node.NotifyUnsavedChangedChanged();
+        }
+
+        public void RemoveWhere(Func<TreeNode, bool> predicate)
+        {
+            foreach (var node in _changedNodes.Where(predicate).ToList())
+                Remove(node);
         }
 
         public void RemoveWithDescendants(TreeNode node)

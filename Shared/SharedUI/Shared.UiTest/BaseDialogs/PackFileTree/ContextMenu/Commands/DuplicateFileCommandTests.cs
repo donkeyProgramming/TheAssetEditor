@@ -1,10 +1,8 @@
-using Test.TestingUtility.TestUtility;
 using Moq;
-using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
+using Test.TestingUtility.TestUtility;
 
 namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
@@ -18,7 +16,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var node = TreeNodeHelper.FindNode(viewModel, container, "animation\\meta\\testfile.anm");
 
-            var command = new DuplicateFileCommand(_packFileService, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new DuplicateFileCommand(_packFileService, _history, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.ShouldAdd(node), Is.True);
         }
@@ -30,7 +28,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var node = TreeNodeHelper.FindNode(viewModel, container, "animation\\meta\\testfile.anm");
 
-            var command = new DuplicateFileCommand(_packFileService, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new DuplicateFileCommand(_packFileService, _history, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.IsEnabled(node), Is.True);
         }
@@ -47,7 +45,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var node = TreeNodeHelper.FindNode(viewModel, sourceContainer, "animation\\meta\\testfile.anm");
 
             // Act
-            var command = new DuplicateFileCommand(_packFileService, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new DuplicateFileCommand(_packFileService, _history, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(node);
 
             command.Execute();
@@ -55,6 +53,9 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             // Assert
             var foundFile = outputContainer.FindFile("animation\\meta\\testfile_copy.anm");
             Assert.That(foundFile, Is.Not.Null);
+
+            _history.Undo();
+            Assert.That(viewModel.Files.Single(x => x.Owner == outputContainer).Children, Is.Empty);
         }
 
         [Test]
@@ -72,7 +73,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var node = TreeNodeHelper.FindNode(viewModel, sourceContainer, "animation\\meta\\" + fileName);
 
             // Act
-            var command = new DuplicateFileCommand(_packFileService, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new DuplicateFileCommand(_packFileService, _history, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(node);
 
             command.Execute();
@@ -88,7 +89,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var container = AddPackFiles(false, "OutputPack", "c:\\output.pack", ["folder\\file.anm.meta"]);
             _packFileService.SetEditablePack(container);
             var node = TreeNodeHelper.FindNode(PackFileBrowser(), container, "folder\\file.anm.meta");
-            var command = new DuplicateFileCommand(_packFileService, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new DuplicateFileCommand(_packFileService, _history, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(node);
 
             command.Execute();
@@ -98,6 +99,10 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             Assert.That(first, Is.Not.Null);
             Assert.That(container.FindFile("folder\\file_copy.anm.meta"), Is.SameAs(first));
             Assert.That(container.FindFile("folder\\file_copy2.anm.meta"), Is.Not.Null);
+
+            _history.Undo();
+            Assert.That(container.FindFile("folder\\file_copy2.anm.meta"), Is.Null);
+            Assert.That(container.FindFile("folder\\file_copy.anm.meta"), Is.SameAs(first));
         }
     }
 }

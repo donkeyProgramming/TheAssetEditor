@@ -1,11 +1,12 @@
 ﻿using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.History;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class CreateFolderCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
+    public class CreateFolderCommand(IPackFileService packFileService, FileExplorerHistory history, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<CreateFolderCommand>();
 
@@ -36,7 +37,9 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             if (folderName.Any())
             {
                 _logger.Here().Information($"Creating folder '{folderName}' under '{CommandLoggingHelper.DescribeNode(_node)}'");
-                PackFileTreeMutationService.CreateDirectoryChild(_node, folderName);
+                var parentPath = _node.GetFullPath();
+                using (history.Record(string.Format(localization.Get("PackFileTree.Undo.CreateFolder"), folderName), parentPath))
+                    packFileService.CreateFolder(container, string.IsNullOrEmpty(parentPath) ? folderName : $"{parentPath}\\{folderName}");
             }
             else
             {

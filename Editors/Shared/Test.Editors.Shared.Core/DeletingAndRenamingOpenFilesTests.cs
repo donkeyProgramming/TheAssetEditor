@@ -9,6 +9,7 @@ using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
+using Shared.Core.PackFiles.History;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
@@ -83,6 +84,40 @@ namespace Test.Editors.Shared.Core
 
             Assert.That(asked, Is.EqualTo(1));
             Assert.That(_editors.CurrentEditorsList, Is.Empty);
+        }
+
+        [Test]
+        public void UndoingADelete_GivesAnEditorWithUnsavedChangesItsFileBack()
+        {
+            var history = _runner.ServiceProvider.GetRequiredService<FileExplorerHistory>();
+            var editor = Open(@"db\a.xml");
+            editor.Text = "<a>typed</a>";
+            using (history.Record("delete"))
+                _runner.PackFileService.DeleteFile(_pack, File(@"db\a.xml"));
+
+            history.Undo();
+
+            Assert.That(_editors.CurrentEditorsList, Is.EqualTo(new[] { editor }));
+            Assert.That(editor.CurrentFile, Is.SameAs(File(@"db\a.xml")));
+            Assert.That(editor.Text, Is.EqualTo("<a>typed</a>"));
+        }
+
+        [Test]
+        public void UndoingAndRedoingAReplacedFile_ReloadsItsEditor()
+        {
+            var history = _runner.ServiceProvider.GetRequiredService<FileExplorerHistory>();
+            Open(@"db\a.xml");
+            string Shown() => ((TextEditorViewModel<DefaultTextConverter>)_editors.CurrentEditorsList.Single()).Text;
+
+            using (history.Record("import"))
+                _runner.PackFileService.AddFilesToPack(_pack, [new NewPackFileEntry("db", new PackFile("a.xml", Source("<a>two</a>")))]);
+            Assert.That(Shown(), Is.EqualTo("<a>two</a>"));
+
+            history.Undo();
+            Assert.That(Shown(), Is.EqualTo("<a>one</a>"));
+
+            history.Redo();
+            Assert.That(Shown(), Is.EqualTo("<a>two</a>"));
         }
 
         // Some programs save by deleting the file and writing it again

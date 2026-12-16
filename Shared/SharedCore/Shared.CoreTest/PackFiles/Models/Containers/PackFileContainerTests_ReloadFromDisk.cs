@@ -1,10 +1,8 @@
 using Moq;
 using Shared.Core.Events;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Models.Containers;
 using Shared.TestUtility;
 using static Shared.CoreTest.PackFiles.Models.Containers.PackFileContainerTests_SaveSafety;
 
@@ -122,6 +120,25 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             File.SetLastWriteTimeUtc(_packPath, DateTime.UtcNow.AddMinutes(++_saves));
             pack.ReloadFromDisk(pack.PackFileSettings.Game);
             Assert.That(pfs.HasUnsavedChanges(pack), Is.False);
+        }
+
+        [Test]
+        public void HasUnsavedChanges_AfterReload_IsFalseOnceTheKeptEditsAreGone()
+        {
+            var pack = PackFileServiceTestHelper.LoadPack(_packPath);
+            pack.SaveFileData(pack.FindFile(@"folder\a.txt")!, System.Text.Encoding.ASCII.GetBytes("AE EDIT"));
+            pack.AddFiles([new NewPackFileEntry("folder", PackFile.CreateFromASCII("new.txt", "AE NEW"))]);
+            WritePack(("b.txt", "B2"));
+
+            pack.ReloadFromDisk(pack.PackFileSettings.Game);
+            Assert.That(pack.GetChangedPaths(), Is.EquivalentTo(new[] { @"folder\a.txt", @"folder\new.txt" }));
+
+            pack.DeleteFile(pack.FindFile(@"folder\a.txt")!);
+            pack.DeleteFile(pack.FindFile(@"folder\new.txt")!);
+            Assert.That(pack.HasUnsavedChanges(), Is.False, "the new version doesn't have them either");
+
+            pack.DeleteFile(pack.FindFile(@"folder\b.txt")!);
+            Assert.That(pack.HasUnsavedChanges(), Is.True);
         }
 
         [Test]

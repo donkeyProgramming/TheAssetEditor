@@ -1,5 +1,8 @@
 using Moq;
 using Shared.Core.Editors;
+using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
+using Shared.TestUtility;
 
 namespace Shared.CoreTest.Editors
 {
@@ -23,11 +26,13 @@ namespace Shared.CoreTest.Editors
             public void Close() { }
         }
 
+        static EditorUndoRedoService Create(EditFocus focus) => new(focus, PackFileServiceTestHelper.CreateHistory(PackFileServiceTestHelper.Create()));
+
         static EditorUndoRedoService Create(int currentEditor, params IEditor[] tabs)
         {
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetCurrentEditor()).Returns(tabs.ElementAtOrDefault(currentEditor));
-            return new EditorUndoRedoService(new EditFocus(editorManager.Object));
+            return Create(new EditFocus(editorManager.Object));
         }
 
         [Test]
@@ -42,6 +47,36 @@ namespace Shared.CoreTest.Editors
 
             service.Redo();
             Assert.That((first.Redos, selected.Undos, selected.Redos), Is.EqualTo((0, 1, 1)));
+        }
+
+        [Test]
+        public void The_File_Explorers_steps_are_used_while_it_has_focus()
+        {
+            var packFileService = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
+            var pack = packFileService.AddContainer(PackFileServiceTestHelper.CreatePackFile("mod"))!;
+            var history = PackFileServiceTestHelper.CreateHistory(packFileService);
+            using (history.Record("Import \"sword.dds\""))
+                packFileService.AddFilesToPack(pack, [new NewPackFileEntry("units", PackFile.CreateFromASCII("sword.dds", ""))]);
+            var editor = new UndoRedoEditor { CanUndo = true, CanRedo = true };
+            var editorManager = new Mock<IEditorManager>();
+            editorManager.Setup(x => x.GetCurrentEditor()).Returns(editor);
+            var focus = new EditFocus(editorManager.Object) { Area = EditArea.FileExplorer };
+            var service = new EditorUndoRedoService(focus, history);
+
+            Assert.That((service.CanUndo, service.CanRedo), Is.EqualTo((true, false)));
+            Assert.That(service.UndoDescription, Is.EqualTo("Import \"sword.dds\""));
+
+            service.Undo();
+            Assert.That(pack.GetFileCount(), Is.Zero);
+            Assert.That(service.RedoDescription, Is.EqualTo("Import \"sword.dds\""));
+
+            service.Redo();
+            Assert.That(pack.GetFileCount(), Is.EqualTo(1));
+            Assert.That((editor.Undos, editor.Redos), Is.EqualTo((0, 0)));
+
+            focus.Area = EditArea.Editor;
+            service.Undo();
+            Assert.That((editor.Undos, pack.GetFileCount()), Is.EqualTo((1, 1)));
         }
 
         [Test]

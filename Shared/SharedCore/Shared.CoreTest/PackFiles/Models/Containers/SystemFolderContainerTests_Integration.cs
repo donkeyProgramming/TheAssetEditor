@@ -9,7 +9,6 @@ using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.Settings;
 using Shared.TestUtility;
 using Test.TestingUtility.TestUtility;
 
@@ -113,6 +112,28 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             Assert.That(savedPack.FindFile("data.txt"), Is.Not.Null);
             Assert.That(savedPack.FindFile("mymod.pack"), Is.Null);
+        }
+
+        [Test]
+        public void GetChangedPaths_LeavesOutTheBuiltPackInsideProjectFolder()
+        {
+            var watcher = new Mock<IFileSystemWatcher>();
+            var outputPath = Path.Combine(_tempDir, "mymod.pack");
+            File.WriteAllText(Path.Combine(_tempDir, "data.txt"), "content");
+            File.WriteAllText(outputPath, "an older build");
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, CreateRealFileSystemAccess(), watcher.Object);
+
+            container.SaveToDisk(outputPath, false, PackFileServiceTestHelper.PackGame);
+            watcher.Raise(x => x.Changed += null, new FileSystemEventArgs(WatcherChangeTypes.Changed, _tempDir, "mymod.pack"));
+            container.ProcessPendingEvents(null);
+            Assert.That(container.GetChangedPaths(), Is.Empty);
+            Assert.That(container.IsChanged("mymod.pack"), Is.False);
+
+            File.WriteAllText(Path.Combine(_tempDir, "data.txt"), "newer content");
+            watcher.Raise(x => x.Changed += null, new FileSystemEventArgs(WatcherChangeTypes.Changed, _tempDir, "data.txt"));
+            container.ProcessPendingEvents(null);
+            Assert.That(container.GetChangedPaths(), Is.EqualTo(new[] { "data.txt" }));
+            container.Dispose();
         }
 
                 [Test]
