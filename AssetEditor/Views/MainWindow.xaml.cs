@@ -17,16 +17,35 @@ namespace AssetEditor.Views
         IEditor _draggedItem;
 
         private readonly LocalizationManager _localizationManager;
+        private readonly EditFocus _editFocus;
 
-        public MainWindow(LocalizationManager localizationManager)
+        public MainWindow(LocalizationManager localizationManager, EditFocus editFocus)
         {
             _localizationManager = localizationManager;
+            _editFocus = editFocus;
 
             InitializeComponent();
+            TrackEditFocus(EditorsTabControl, EditArea.Editor);
+            TrackEditFocus(FileExplorer, EditArea.FileExplorer);
+            TrackEditFocus(PluginPanels, EditArea.PluginPanel);
+
             SourceInitialized += OnSourceInitialized;
 
             KeyDown += MainWindow_KeyDown;
             DataContextChanged += OnDataContextChanged;
+        }
+
+        private void TrackEditFocus(FrameworkElement control, EditArea area)
+        {
+            control.AddHandler(PreviewMouseDownEvent, new MouseButtonEventHandler(Activate), true);
+            control.AddHandler(GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(Activate), true);
+            control.IsVisibleChanged += (_, _) =>
+            {
+                if (!control.IsVisible && _editFocus.Area == area)
+                    _editFocus.Area = null;
+            };
+
+            void Activate(object sender, RoutedEventArgs e) => _editFocus.Area = area;
         }
 
         bool _pluginShortcutsBound;

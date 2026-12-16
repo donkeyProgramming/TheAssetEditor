@@ -158,7 +158,7 @@
                         <RowDefinition Height="{Binding PanelAreaHeight, Mode=TwoWay}"/>
                     </Grid.RowDefinitions>
 
-                    <views:FileTreeView  
+                    <views:FileTreeView x:Name="FileExplorer"
                         Grid.Row="0" 
                         DataContext="{Binding FileTree}" 
                         Padding="10, 0, 10, 5" 

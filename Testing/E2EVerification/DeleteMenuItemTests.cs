@@ -15,7 +15,7 @@ namespace E2EVerification
             var editor = new Mock<IDeleteEditor>();
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetCurrentEditor()).Returns(editor.Object);
-            using var menuBar = ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, new EditorDeleteService(editorManager.Object));
+            using var menuBar = ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, new EditorDeleteService(new EditFocus(editorManager.Object)));
 
             Assert.That(menuBar.DeleteCommand.CanExecute(null), Is.False);
 

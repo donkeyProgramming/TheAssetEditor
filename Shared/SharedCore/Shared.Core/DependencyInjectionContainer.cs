@@ -47,6 +47,7 @@ namespace Shared.Core
             services.AddScoped<EditorNewFileService>();
             services.AddScoped<EditorOpenFileService>();
             services.AddScoped<EditorSaveService>();
+            services.AddScoped<EditFocus>();
             services.AddScoped<EditorUndoRedoService>();
             services.AddScoped<EditorCopyPasteService>();
             services.AddScoped<EditorDeleteService>();

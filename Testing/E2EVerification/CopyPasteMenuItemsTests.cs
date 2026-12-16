@@ -18,7 +18,7 @@ namespace E2EVerification
             var editor = new Mock<ICopyPasteEditor>();
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetCurrentEditor()).Returns(editor.Object);
-            using var menuBar = ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, new EditorCopyPasteService(editorManager.Object));
+            using var menuBar = ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, new EditorCopyPasteService(new EditFocus(editorManager.Object)));
 
             Assert.That(Enabled(menuBar), Is.EqualTo((false, false)));
 

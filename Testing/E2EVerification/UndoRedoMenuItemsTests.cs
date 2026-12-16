@@ -29,7 +29,7 @@ namespace E2EVerification
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetCurrentEditor()).Returns(tabs.LastOrDefault());
             var scope = runner.ServiceProvider.CreateScope();
-            return ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, new EditorUndoRedoService(editorManager.Object));
+            return ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, new EditorUndoRedoService(new EditFocus(editorManager.Object)));
         }
 
         static (bool Undo, bool Redo) Enabled(MenuBarViewModel menuBar) =>

@@ -16,7 +16,7 @@ namespace Shared.CoreTest.Editors
             editor.SetupGet(x => x.CanPaste).Returns(canPaste);
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetCurrentEditor()).Returns(editor.Object);
-            var service = new EditorCopyPasteService(editorManager.Object);
+            var service = new EditorCopyPasteService(new EditFocus(editorManager.Object));
 
             Assert.That((service.CanCopy, service.CanPaste), Is.EqualTo((canCopy, canPaste)));
 
@@ -40,7 +40,7 @@ namespace Shared.CoreTest.Editors
             var selected = first.Object;
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetCurrentEditor()).Returns(() => selected);
-            var service = new EditorCopyPasteService(editorManager.Object);
+            var service = new EditorCopyPasteService(new EditFocus(editorManager.Object));
 
             service.Copy();
             selected = second.Object;
@@ -56,7 +56,7 @@ namespace Shared.CoreTest.Editors
         public void Both_do_nothing_without_a_tab_that_supports_copy_and_paste()
         {
             var editorManager = new Mock<IEditorManager>();
-            var service = new EditorCopyPasteService(editorManager.Object);
+            var service = new EditorCopyPasteService(new EditFocus(editorManager.Object));
             foreach (var editor in new IEditor?[] { null, Mock.Of<IEditor>() })
             {
                 editorManager.Setup(x => x.GetCurrentEditor()).Returns(editor);

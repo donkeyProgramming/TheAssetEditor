@@ -27,7 +27,7 @@ namespace Shared.CoreTest.Editors
         {
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetCurrentEditor()).Returns(tabs.ElementAtOrDefault(currentEditor));
-            return new EditorUndoRedoService(editorManager.Object);
+            return new EditorUndoRedoService(new EditFocus(editorManager.Object));
         }
 
         [Test]
