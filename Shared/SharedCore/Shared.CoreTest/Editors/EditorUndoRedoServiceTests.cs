@@ -44,6 +44,15 @@ namespace Shared.CoreTest.Editors
             Assert.That((first.Redos, selected.Undos, selected.Redos), Is.EqualTo((0, 1, 1)));
         }
 
+        [Test]
+        public void Editors_can_leave_both_descriptions_out()
+        {
+            var service = Create(0, new UndoRedoEditor { CanUndo = true, CanRedo = true });
+
+            Assert.That(service.UndoDescription, Is.Null);
+            Assert.That(service.RedoDescription, Is.Null);
+        }
+
         [TestCase(true, false)]
         [TestCase(false, true)]
         public void Only_what_the_selected_tab_can_do_is_available(bool canUndo, bool canRedo)
@@ -64,6 +73,8 @@ namespace Shared.CoreTest.Editors
             foreach (var service in new[] { Create(-1), Create(-1, new UndoRedoEditor { CanUndo = true, CanRedo = true }), Create(0, new Viewer()) })
             {
                 Assert.That((service.CanUndo, service.CanRedo), Is.EqualTo((false, false)));
+                Assert.That(service.UndoDescription, Is.Null);
+                Assert.That(service.RedoDescription, Is.Null);
                 Assert.That(service.Undo, Throws.Nothing);
                 Assert.That(service.Redo, Throws.Nothing);
             }

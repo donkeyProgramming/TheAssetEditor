@@ -44,19 +44,25 @@ namespace AssetEditor.ViewModels
             {
                 var key = $"MenuBar.File.Game{game.Game}";
                 var translatedName = _localizationManager.Get(key);
-                return new GamePackMenuItem(translatedName == key ? game.DisplayName : translatedName, game.Game, OpenGamePacksCommand);
+                if (translatedName == key)
+                    translatedName = game.DisplayName;
+                return new GamePackMenuItem(translatedName, game.Game, OpenGamePacksCommand, _localizationManager.GetToolTip(key));
             })
             .ToList();
 
-        public sealed record GamePackMenuItem(string Header, Game Game, ICommand Command);
+        public sealed record GamePackMenuItem(string Header, Game Game, ICommand Command, string? ToolTip);
 
         /// <summary>File > New File: the kinds of file the editors can make.</summary>
         public IReadOnlyList<NewFileMenuItem> NewFileItems => _editorNewFileService.Editors
-            .Select(editor => new NewFileMenuItem(_localizationManager.GetNewFileName(editor), editor.Id, NewFileCommand))
+            .Select(editor => new NewFileMenuItem(
+                _localizationManager.GetNewFileName(editor),
+                editor.Id,
+                NewFileCommand,
+                _localizationManager.GetToolTip(EditorNames.NewFileLanguageKey(editor.Id))))
             .OrderBy(x => x.Header)
             .ToList();
 
-        public sealed record NewFileMenuItem(string Header, EditorId Editor, ICommand Command);
+        public sealed record NewFileMenuItem(string Header, EditorId Editor, ICommand Command, string? ToolTip);
 
         public ObservableCollection<RecentPackFileItem> RecentPackFiles { get; set; } = [];
         /// <summary>Editors menu entries: <see cref="EditorShortcutViewModel"/>s, with a
@@ -229,6 +235,9 @@ namespace AssetEditor.ViewModels
 
         public void UpdateCloseEditorItem() => CloseCurrentEditorCommand.NotifyCanExecuteChanged();
 
+        [ObservableProperty] public partial string? UndoToolTip { get; private set; }
+        [ObservableProperty] public partial string? RedoToolTip { get; private set; }
+
         [RelayCommand(CanExecute = nameof(CanUndo))] private void Undo() => _editorUndoRedoService.Undo();
 
         private bool CanUndo() => _editorUndoRedoService.CanUndo;
@@ -251,6 +260,9 @@ namespace AssetEditor.ViewModels
 
         public void UpdateEditItems()
         {
+            UndoToolTip = _editorUndoRedoService.UndoDescription;
+            RedoToolTip = _editorUndoRedoService.RedoDescription;
+
             UndoCommand.NotifyCanExecuteChanged();
             RedoCommand.NotifyCanExecuteChanged();
             CopyCommand.NotifyCanExecuteChanged();
@@ -359,7 +371,11 @@ namespace AssetEditor.ViewModels
                 previousGroup = item.Group;
 
                 var execute = item.Execute;
-                output.Add(new PluginMenuItemViewModel(_localizationManager.Get(item.LanguageKey), new RelayCommand(() => execute(_uiCommandFactory)), _mainMenuRegistry.GetShortcut(item)));
+                var command = new RelayCommand(() => execute(_uiCommandFactory));
+                output.Add(new PluginMenuItemViewModel(_localizationManager.Get(item.LanguageKey), command, _mainMenuRegistry.GetShortcut(item))
+                {
+                    ToolTip = _localizationManager.GetToolTip(item.LanguageKey)
+                });
             }
             return output;
         }
@@ -402,7 +418,11 @@ namespace AssetEditor.ViewModels
                 }
 
                 foreach (var item in section.OrderBy(x => x.DisplayName))
-                    Editors.Add(new EditorShortcutViewModel(item, _uiCommandFactory) { DisplayName = _localizationManager.GetEditorName(item) });
+                    Editors.Add(new EditorShortcutViewModel(item, _uiCommandFactory)
+                    {
+                        DisplayName = _localizationManager.GetEditorName(item),
+                        ToolTip = _localizationManager.GetToolTip(EditorNames.LanguageKey(item.Id))
+                    });
             }
         }
     }

@@ -9,6 +9,9 @@
         public bool CanUndo => CurrentEditor?.CanUndo == true;
         public bool CanRedo => CurrentEditor?.CanRedo == true;
 
+        public string? UndoDescription => CurrentEditor?.UndoDescription;
+        public string? RedoDescription => CurrentEditor?.RedoDescription;
+
         public void Undo()
         {
             var editor = CurrentEditor;

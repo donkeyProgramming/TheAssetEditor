@@ -345,8 +345,11 @@ public sealed class EdgeModeProvider : IKitbashInteractionProvider
 registrar.AddMenuItem&lt;DeepSearchCommand&gt;(MainMenu.Reports, &quot;MenuBar.Reports.Search&quot;, group: &quot;Search&quot;);
 </code></pre>
 <p>The command is an <code>IAeCommand</code>. AE creates it each time the item is clicked and calls <code>Execute()</code>, or the <code>execute</code>
-action you pass. The second argument is the language key for the item's text. Items appear in registration order,
-with a separator between groups. Where they go depends on the menu:</p>
+action you pass. The second argument is the language key for the item's text.</p>
+<p>To give an item a tooltip, add <code>.ToolTip</code> to its language key in your language files. For example,
+<code>MenuBar.Reports.Search.ToolTip</code> supplies the tooltip for <code>MenuBar.Reports.Search</code>.
+Leave the key out if the item needs no tooltip. The same convention applies to entries in Editors and File &gt; New File.</p>
+<p>Items appear in registration order, with a separator between groups. Where they go depends on the menu:</p>
 <table>
 <thead>
 <tr>

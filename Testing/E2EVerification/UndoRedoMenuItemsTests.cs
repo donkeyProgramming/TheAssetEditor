@@ -13,6 +13,8 @@ namespace E2EVerification
             public string DisplayName { get; set; } = "karl_franz.wsmodel";
             public bool CanUndo { get; set; }
             public bool CanRedo { get; set; }
+            public string? UndoDescription { get; set; }
+            public string? RedoDescription { get; set; }
             public void Undo() => (CanUndo, CanRedo) = (false, true);
             public void Redo() => (CanUndo, CanRedo) = (true, false);
             public void Close() { }
@@ -24,10 +26,12 @@ namespace E2EVerification
             public void Close() { }
         }
 
-        static MenuBarViewModel EditMenu(AppTestRunner runner, params IEditor[] tabs)
+        static MenuBarViewModel EditMenu(AppTestRunner runner, params IEditor[] tabs) => EditMenu(runner, () => tabs.LastOrDefault());
+
+        static MenuBarViewModel EditMenu(AppTestRunner runner, Func<IEditor?> currentEditor)
         {
             var editorManager = new Mock<IEditorManager>();
-            editorManager.Setup(x => x.GetCurrentEditor()).Returns(tabs.LastOrDefault());
+            editorManager.Setup(x => x.GetCurrentEditor()).Returns(currentEditor);
             var scope = runner.ServiceProvider.CreateScope();
             return ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, new EditorUndoRedoService(new EditFocus(editorManager.Object)));
         }
@@ -65,6 +69,51 @@ namespace E2EVerification
             menuBar.UpdateEditItems();
 
             Assert.That(checks, Is.EqualTo(new[] { "Undo", "Redo" }));
+        }
+
+        [Test]
+        public void Opening_the_menu_refreshes_the_tooltips_after_an_undo()
+        {
+            using var runner = new AppTestRunner();
+            var editor = new UndoRedoEditor { CanUndo = true, UndoDescription = "Delete Faces" };
+            using var menuBar = EditMenu(runner, editor);
+
+            menuBar.UpdateEditItems();
+            Assert.That(menuBar.UndoToolTip, Is.EqualTo("Delete Faces"));
+            Assert.That(menuBar.RedoToolTip, Is.Null);
+
+            menuBar.UndoCommand.Execute(null);
+            editor.UndoDescription = "No items to undo";
+            editor.RedoDescription = "Delete Faces";
+            menuBar.UpdateEditItems();
+
+            Assert.That(menuBar.UndoToolTip, Is.EqualTo("No items to undo"));
+            Assert.That(menuBar.RedoToolTip, Is.EqualTo("Delete Faces"));
+            Assert.That(Enabled(menuBar), Is.EqualTo((false, true)));
+        }
+
+        [Test]
+        public void Switching_to_an_editor_without_descriptions_clears_both_tooltips()
+        {
+            using var runner = new AppTestRunner();
+            var editor = new UndoRedoEditor
+            {
+                CanUndo = true,
+                CanRedo = true,
+                UndoDescription = "Group Objects",
+                RedoDescription = "Duplicate Object"
+            };
+            using var menuBar = EditMenu(runner, () => editor);
+            menuBar.UpdateEditItems();
+            Assert.That(menuBar.UndoToolTip, Is.EqualTo("Group Objects"));
+            Assert.That(menuBar.RedoToolTip, Is.EqualTo("Duplicate Object"));
+
+            editor = new UndoRedoEditor { CanUndo = true, CanRedo = true };
+            menuBar.UpdateEditItems();
+
+            Assert.That(menuBar.UndoToolTip, Is.Null);
+            Assert.That(menuBar.RedoToolTip, Is.Null);
+            Assert.That(Enabled(menuBar), Is.EqualTo((true, true)));
         }
 
         [Test]

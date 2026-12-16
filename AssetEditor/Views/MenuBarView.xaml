@@ -50,31 +50,41 @@
 
                 <!-- With direct pack editing on, the pack items lead like a standard File menu; the project items follow -->
                 <MenuItem Header="{loc:Loc MenuBar.File.NewPackDirect}" Command="{Binding MenuBar.CreateNewPackCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.NewPackDirect}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{loc:Loc MenuBar.File.OpenPackDirect}" Command="{Binding MenuBar.OpenPackForEditingCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.OpenPackDirect}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{loc:Loc MenuBar.File.OpenRecentPacks}" Style="{StaticResource RecentPacksMenuItem}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.OpenRecentPacks}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{Binding MenuBar.SaveCurrentEditorLabel}" Command="{Binding MenuBar.SaveCurrentEditorCommand}"
-                          ToolTip="{Binding NoActiveProjectOrPackToolTip}" ToolTipService.ShowOnDisabled="True"
+                          ToolTip="{Binding NoActiveProjectOrPackToolTip, TargetNullValue={loc:MenuToolTip MenuBar.File.Save}}" ToolTipService.ShowOnDisabled="True"
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{Binding MenuBar.SaveCurrentEditorAsLabel}" Command="{Binding MenuBar.SaveCurrentEditorAsCommand}"
-                          ToolTip="{Binding NoActiveProjectOrPackToolTip}" ToolTipService.ShowOnDisabled="True"
+                          ToolTip="{Binding NoActiveProjectOrPackToolTip, TargetNullValue={loc:MenuToolTip MenuBar.File.SaveAs}}" ToolTipService.ShowOnDisabled="True"
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{Binding MenuBar.SaveActivePackLabel}" Command="{Binding MenuBar.SaveActivePackCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.SavePack}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{Binding MenuBar.SaveActivePackAsLabel}" Command="{Binding MenuBar.SaveActivePackAsCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.SavePackAs}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{loc:Loc MenuBar.File.SaveAll}" Command="{Binding MenuBar.SaveAllCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.SaveAll}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <Separator Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
 
-                <MenuItem Header="{loc:Loc MenuBar.File.NewPack}" Command="{Binding MenuBar.CreateNewProjectCommand}"/>
-                <MenuItem Header="{loc:Loc MenuBar.File.ImportPackAsProject}" Command="{Binding MenuBar.ImportPackAsProjectCommand}"/>
-                <MenuItem Header="{loc:Loc MenuBar.File.NewFile}" ItemsSource="{Binding MenuBar.NewFileItems}">
+                <MenuItem Header="{loc:Loc MenuBar.File.NewPack}" Command="{Binding MenuBar.CreateNewProjectCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.NewPack}"/>
+                <MenuItem Header="{loc:Loc MenuBar.File.ImportPackAsProject}" Command="{Binding MenuBar.ImportPackAsProjectCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.ImportPackAsProject}"/>
+                <MenuItem Header="{loc:Loc MenuBar.File.NewFile}" ItemsSource="{Binding MenuBar.NewFileItems}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.NewFile}">
                     <MenuItem.ItemContainerStyle>
                         <Style TargetType="{x:Type MenuItem}" BasedOn="{StaticResource {x:Type MenuItem}}">
                             <Setter Property="Header" Value="{Binding Header}"/>
+                            <Setter Property="ToolTip" Value="{Binding ToolTip}"/>
                             <Setter Property="Command" Value="{Binding Command}"/>
                             <Setter Property="CommandParameter" Value="{Binding Editor}"/>
                         </Style>
@@ -84,18 +94,25 @@
 
 
 
-                <MenuItem Header="{loc:Loc MenuBar.File.OpenProjectFolder}" Command="{Binding MenuBar.OpenProjectFolderCommand}"/>
-                <MenuItem Header="{loc:Loc MenuBar.File.OpenFile}" Command="{Binding MenuBar.OpenFileCommand}"/>
-                <MenuItem Header="{Binding MenuBar.BuildPackForActiveProjectLabel}" Command="{Binding MenuBar.BuildPackForActiveProjectCommand}"/>
-                <MenuItem Header="{loc:Loc MenuBar.File.BuildPacksForAllProjects}" Command="{Binding MenuBar.BuildPacksForAllProjectsCommand}"/>
+                <MenuItem Header="{loc:Loc MenuBar.File.OpenProjectFolder}" Command="{Binding MenuBar.OpenProjectFolderCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.OpenProjectFolder}"/>
+                <MenuItem Header="{loc:Loc MenuBar.File.OpenFile}" Command="{Binding MenuBar.OpenFileCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.OpenFile}"/>
+                <MenuItem Header="{Binding MenuBar.BuildPackForActiveProjectLabel}" Command="{Binding MenuBar.BuildPackForActiveProjectCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.BuildPackForProject}"/>
+                <MenuItem Header="{loc:Loc MenuBar.File.BuildPacksForAllProjects}" Command="{Binding MenuBar.BuildPacksForAllProjectsCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.BuildPacksForAllProjects}"/>
                 <Separator Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
 
-                <MenuItem Header="{loc:Loc MenuBar.File.ImportReferencePack}" Command="{Binding MenuBar.ImportReferencePackCommand}"/>
+                <MenuItem Header="{loc:Loc MenuBar.File.ImportReferencePack}" Command="{Binding MenuBar.ImportReferencePackCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.ImportReferencePack}"/>
 
-                <MenuItem Header="{loc:Loc MenuBar.File.OpenGamePacks}" ItemsSource="{Binding MenuBar.SupportedGames}">
+                <MenuItem Header="{loc:Loc MenuBar.File.OpenGamePacks}" ItemsSource="{Binding MenuBar.SupportedGames}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.OpenGamePacks}">
                     <MenuItem.ItemContainerStyle>
                         <Style TargetType="{x:Type MenuItem}" BasedOn="{StaticResource {x:Type MenuItem}}">
                             <Setter Property="Header" Value="{Binding Header}"/>
+                            <Setter Property="ToolTip" Value="{Binding ToolTip}"/>
                             <Setter Property="Command" Value="{Binding Command}"/>
                             <Setter Property="CommandParameter" Value="{Binding Game}"/>
                         </Style>
@@ -103,46 +120,59 @@
                 </MenuItem>
                 
                 <MenuItem Header="{loc:Loc MenuBar.File.OpenRecentPacks}" Style="{StaticResource RecentPacksMenuItem}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.OpenRecentPacks}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
 
                 <Separator Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{Binding MenuBar.SaveCurrentEditorLabel}" Command="{Binding MenuBar.SaveCurrentEditorCommand}"
-                          ToolTip="{Binding NoActiveProjectOrPackToolTip}" ToolTipService.ShowOnDisabled="True"
+                          ToolTip="{Binding NoActiveProjectOrPackToolTip, TargetNullValue={loc:MenuToolTip MenuBar.File.Save}}" ToolTipService.ShowOnDisabled="True"
                           Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{Binding MenuBar.SaveCurrentEditorAsLabel}" Command="{Binding MenuBar.SaveCurrentEditorAsCommand}"
-                          ToolTip="{Binding NoActiveProjectOrPackToolTip}" ToolTipService.ShowOnDisabled="True"
+                          ToolTip="{Binding NoActiveProjectOrPackToolTip, TargetNullValue={loc:MenuToolTip MenuBar.File.SaveAs}}" ToolTipService.ShowOnDisabled="True"
                           Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{loc:Loc MenuBar.File.SaveAll}" Command="{Binding MenuBar.SaveAllCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.SaveAll}"
                           Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
 
                 <Separator/>
 
-                <MenuItem Header="{loc:Loc MenuBar.File.CloseEditor}" Command="{Binding MenuBar.CloseCurrentEditorCommand}"/>
+                <MenuItem Header="{loc:Loc MenuBar.File.CloseEditor}" Command="{Binding MenuBar.CloseCurrentEditorCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.CloseEditor}"/>
                 <!-- Plugins' File items (such as New AnimPack) go after this, each group followed by a rule -->
                 <Separator x:Name="FileMenuPluginItems"/>
-                <MenuItem Header="{loc:Loc MenuBar.File.Settings}" Command="{Binding MenuBar.OpenSettingsWindowCommand}"/>
+                <MenuItem Header="{loc:Loc MenuBar.File.Settings}" Command="{Binding MenuBar.OpenSettingsWindowCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.Settings}"/>
 
                 <Separator/>
 
-                <MenuItem Header="{loc:Loc MenuBar.File.OpenAssetEditorFolder}" Command="{Binding MenuBar.OpenAssetEditorFolderCommand}"/>
-                <MenuItem Header="{loc:Loc MenuBar.File.ClearAssetEditorFolder}" Command="{Binding MenuBar.ClearAssetEditorFolderCommand}"/>
+                <MenuItem Header="{loc:Loc MenuBar.File.OpenAssetEditorFolder}" Command="{Binding MenuBar.OpenAssetEditorFolderCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.OpenAssetEditorFolder}"/>
+                <MenuItem Header="{loc:Loc MenuBar.File.ClearAssetEditorFolder}" Command="{Binding MenuBar.ClearAssetEditorFolderCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.ClearAssetEditorFolder}"/>
 
                 <Separator/>
 
-                <MenuItem Header="{loc:Loc MenuBar.File.Exit}" Click="ExitMenuItem_Click"/>
+                <MenuItem Header="{loc:Loc MenuBar.File.Exit}" Click="ExitMenuItem_Click"
+                          ToolTip="{loc:MenuToolTip MenuBar.File.Exit}"/>
             </MenuItem>
 
             <MenuItem x:Name="EditMenu" Header="{loc:Loc MenuBar.Edit}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True" SubmenuOpened="EditMenu_SubmenuOpened">
-                <MenuItem Header="{loc:Loc MenuBar.Edit.Undo}" Command="{Binding MenuBar.UndoCommand}"/>
-                <MenuItem Header="{loc:Loc MenuBar.Edit.Redo}" Command="{Binding MenuBar.RedoCommand}"/>
+                <MenuItem Header="{loc:Loc MenuBar.Edit.Undo}" Command="{Binding MenuBar.UndoCommand}"
+                          ToolTip="{Binding MenuBar.UndoToolTip, TargetNullValue={loc:MenuToolTip MenuBar.Edit.Undo}}" ToolTipService.ShowOnDisabled="True"/>
+                <MenuItem Header="{loc:Loc MenuBar.Edit.Redo}" Command="{Binding MenuBar.RedoCommand}"
+                          ToolTip="{Binding MenuBar.RedoToolTip, TargetNullValue={loc:MenuToolTip MenuBar.Edit.Redo}}" ToolTipService.ShowOnDisabled="True"/>
                 <Separator/>
-                <MenuItem Header="{loc:Loc MenuBar.Edit.Copy}" Command="{Binding MenuBar.CopyCommand}"/>
-                <MenuItem Header="{loc:Loc MenuBar.Edit.Paste}" Command="{Binding MenuBar.PasteCommand}"/>
-                <MenuItem Header="{loc:Loc MenuBar.Edit.Delete}" Command="{Binding MenuBar.DeleteCommand}"/>
+                <MenuItem Header="{loc:Loc MenuBar.Edit.Copy}" Command="{Binding MenuBar.CopyCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.Edit.Copy}"/>
+                <MenuItem Header="{loc:Loc MenuBar.Edit.Paste}" Command="{Binding MenuBar.PasteCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.Edit.Paste}"/>
+                <MenuItem Header="{loc:Loc MenuBar.Edit.Delete}" Command="{Binding MenuBar.DeleteCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.Edit.Delete}"/>
             </MenuItem>
 
             <MenuItem x:Name="ViewMenu" Header="{loc:Loc MenuBar.View}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True">
-                <MenuItem x:Name="TogglePackFileExplorerItem" Header="{loc:Loc MenuBar.View.TogglePackFileExplorer}" Command="{Binding TogglePackFileExplorerCommand}"/>
+                <MenuItem x:Name="TogglePackFileExplorerItem" Header="{loc:Loc MenuBar.View.TogglePackFileExplorer}" Command="{Binding TogglePackFileExplorerCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.View.TogglePackFileExplorer}"/>
             </MenuItem>
 
             <MenuItem Header="{loc:Loc MenuBar.Editors}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True" ItemsSource="{Binding MenuBar.Editors}">
@@ -154,6 +184,7 @@
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding IsSectionHeader}" Value="False">
                                 <Setter Property="Command" Value="{Binding OpenEditorCommand}" />
+                                <Setter Property="ToolTip" Value="{Binding ToolTip}"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsSectionHeader}" Value="True">
                                 <Setter Property="Focusable" Value="False" />
@@ -184,45 +215,66 @@
 
             <!-- Plugins' Reports items go first, followed by a rule -->
             <MenuItem x:Name="ReportsMenu" Header="{loc:Loc MenuBar.Reports}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True">
-                <MenuItem Header="{loc:Loc MenuBar.Reports.TouchedFiles}">
-                    <MenuItem Header="{loc:Loc MenuBar.Reports.TouchedFiles.StartRecorder}" Command="{Binding MenuBar.TouchedFileRecorderStartCommand }"/>
-                    <MenuItem Header="{loc:Loc MenuBar.Reports.TouchedFiles.PrintFiles}" Command="{Binding MenuBar.TouchedFileRecorderPrintCommand }"/>
-                    <MenuItem Header="{loc:Loc MenuBar.Reports.TouchedFiles.ExtractToPack}" Command="{Binding MenuBar.TouchedFileRecorderExtractCommand }"/>
-                    <MenuItem Header="{loc:Loc MenuBar.Reports.TouchedFiles.StopRecorder}" Command="{Binding MenuBar.TouchedFileRecorderStopCommand }"/>
+                <MenuItem Header="{loc:Loc MenuBar.Reports.TouchedFiles}"
+                          ToolTip="{loc:MenuToolTip MenuBar.Reports.TouchedFiles}">
+                    <MenuItem Header="{loc:Loc MenuBar.Reports.TouchedFiles.StartRecorder}" Command="{Binding MenuBar.TouchedFileRecorderStartCommand }"
+                              ToolTip="{loc:MenuToolTip MenuBar.Reports.TouchedFiles.StartRecorder}"/>
+                    <MenuItem Header="{loc:Loc MenuBar.Reports.TouchedFiles.PrintFiles}" Command="{Binding MenuBar.TouchedFileRecorderPrintCommand }"
+                              ToolTip="{loc:MenuToolTip MenuBar.Reports.TouchedFiles.PrintFiles}"/>
+                    <MenuItem Header="{loc:Loc MenuBar.Reports.TouchedFiles.ExtractToPack}" Command="{Binding MenuBar.TouchedFileRecorderExtractCommand }"
+                              ToolTip="{loc:MenuToolTip MenuBar.Reports.TouchedFiles.ExtractToPack}"/>
+                    <MenuItem Header="{loc:Loc MenuBar.Reports.TouchedFiles.StopRecorder}" Command="{Binding MenuBar.TouchedFileRecorderStopCommand }"
+                              ToolTip="{loc:MenuToolTip MenuBar.Reports.TouchedFiles.StopRecorder}"/>
                 </MenuItem>
             </MenuItem>
 
             <!-- Menus only plugins add go before Debug -->
             <MenuItem x:Name="DebugMenu" Header="{loc:Loc MenuBar.Debug}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True"
                       Visibility="{Binding MenuBar.IsDebuggerAttached, Converter={StaticResource BoolToVisibility}}">
-                <MenuItem Header="{loc:Loc MenuBar.Debug.ClearConsole}" Command="{Binding MenuBar.ClearConsoleCommand}" />
-                <MenuItem Header="{loc:Loc MenuBar.Debug.PrintScopes}" Command="{Binding MenuBar.PrintScopeCommand}" />
-                <MenuItem Header="{loc:Loc MenuBar.Debug.PrintTrackedGraphicsResources}" Command="{Binding MenuBar.PrintTrackedGraphicsResourcesCommand}" />
+                <MenuItem Header="{loc:Loc MenuBar.Debug.ClearConsole}" Command="{Binding MenuBar.ClearConsoleCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.Debug.ClearConsole}" />
+                <MenuItem Header="{loc:Loc MenuBar.Debug.PrintScopes}" Command="{Binding MenuBar.PrintScopeCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.Debug.PrintScopes}" />
+                <MenuItem Header="{loc:Loc MenuBar.Debug.PrintTrackedGraphicsResources}" Command="{Binding MenuBar.PrintTrackedGraphicsResourcesCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.Debug.PrintTrackedGraphicsResources}" />
             </MenuItem>
 
             <MenuItem x:Name="HelpMenu" Header="{loc:Loc MenuBar.Help}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True">
-                <MenuItem Header="{loc:Loc MenuBar.Help.AssetEditorHelp}" Command="{Binding MenuBar.OpenHelpCommand}"/>
-                <MenuItem Header="{loc:Loc MenuBar.Help.ModdingWiki}" Command="{Binding MenuBar.OpenModdingWikiCommand}"/>
+                <MenuItem Header="{loc:Loc MenuBar.Help.AssetEditorHelp}" Command="{Binding MenuBar.OpenHelpCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.Help.AssetEditorHelp}"/>
+                <MenuItem Header="{loc:Loc MenuBar.Help.ModdingWiki}" Command="{Binding MenuBar.OpenModdingWikiCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.Help.ModdingWiki}"/>
                 <Separator/>
 
-                <MenuItem Header="{loc:Loc MenuBar.Help.VideoTutorials}">
-                    <MenuItem Header="{loc:Loc MenuBar.Help.Tutorial.Basics1}" Command="{Binding MenuBar.OpenAssetEdBasic0TutorialCommand}"/>
-                    <MenuItem Header="{loc:Loc MenuBar.Help.Tutorial.Basics2}" Command="{Binding MenuBar.OpenAssetEdBasic1TutorialCommand}"/>
-                    <MenuItem Header="{loc:Loc MenuBar.Help.Tutorial.SkragReskin}" Command="{Binding MenuBar.OpenSkragTutorialCommand}"/>
-                    <MenuItem Header="{loc:Loc MenuBar.Help.Tutorial.TzarGuardWithGun}" Command="{Binding MenuBar.OpenTzarGuardTutorialCommand}"/>
-                    <MenuItem Header="{loc:Loc MenuBar.Help.Tutorial.KostalynReskin}" Command="{Binding MenuBar.OpenKostalynTutorialCommand}"/>
-                    <MenuItem Header="{loc:Loc MenuBar.Help.Tutorial.RecolouringModels}" Command="{Binding MenuBar.OpenRecolouringModelsTutorialCommand}"/>
-                    <MenuItem Header="{loc:Loc MenuBar.Help.Tutorial.AnimationBasics}" Command="{Binding MenuBar.OpenAnimationBasicsTutorialCommand}"/>
-                    <MenuItem Header="{loc:Loc MenuBar.Help.Tutorial.AnimatedPropsCustomPacks}" Command="{Binding MenuBar.OpenAnimatedPropTutorialCommand}"/>
+                <MenuItem Header="{loc:Loc MenuBar.Help.VideoTutorials}"
+                          ToolTip="{loc:MenuToolTip MenuBar.Help.VideoTutorials}">
+                    <MenuItem Header="{loc:Loc MenuBar.Help.Tutorial.Basics1}" Command="{Binding MenuBar.OpenAssetEdBasic0TutorialCommand}"
+                              ToolTip="{loc:MenuToolTip MenuBar.Help.Tutorial.Basics1}"/>
+                    <MenuItem Header="{loc:Loc MenuBar.Help.Tutorial.Basics2}" Command="{Binding MenuBar.OpenAssetEdBasic1TutorialCommand}"
+                              ToolTip="{loc:MenuToolTip MenuBar.Help.Tutorial.Basics2}"/>
+                    <MenuItem Header="{loc:Loc MenuBar.Help.Tutorial.SkragReskin}" Command="{Binding MenuBar.OpenSkragTutorialCommand}"
+                              ToolTip="{loc:MenuToolTip MenuBar.Help.Tutorial.SkragReskin}"/>
+                    <MenuItem Header="{loc:Loc MenuBar.Help.Tutorial.TzarGuardWithGun}" Command="{Binding MenuBar.OpenTzarGuardTutorialCommand}"
+                              ToolTip="{loc:MenuToolTip MenuBar.Help.Tutorial.TzarGuardWithGun}"/>
+                    <MenuItem Header="{loc:Loc MenuBar.Help.Tutorial.KostalynReskin}" Command="{Binding MenuBar.OpenKostalynTutorialCommand}"
+                              ToolTip="{loc:MenuToolTip MenuBar.Help.Tutorial.KostalynReskin}"/>
+                    <MenuItem Header="{loc:Loc MenuBar.Help.Tutorial.RecolouringModels}" Command="{Binding MenuBar.OpenRecolouringModelsTutorialCommand}"
+                              ToolTip="{loc:MenuToolTip MenuBar.Help.Tutorial.RecolouringModels}"/>
+                    <MenuItem Header="{loc:Loc MenuBar.Help.Tutorial.AnimationBasics}" Command="{Binding MenuBar.OpenAnimationBasicsTutorialCommand}"
+                              ToolTip="{loc:MenuToolTip MenuBar.Help.Tutorial.AnimationBasics}"/>
+                    <MenuItem Header="{loc:Loc MenuBar.Help.Tutorial.AnimatedPropsCustomPacks}" Command="{Binding MenuBar.OpenAnimatedPropTutorialCommand}"
+                              ToolTip="{loc:MenuToolTip MenuBar.Help.Tutorial.AnimatedPropsCustomPacks}"/>
                 </MenuItem>
 
                 <Separator/>
 
-                <MenuItem Header="{loc:Loc MenuBar.Help.Discord}" Command="{Binding MenuBar.OpenDiscordCommand}"/>
+                <MenuItem Header="{loc:Loc MenuBar.Help.Discord}" Command="{Binding MenuBar.OpenDiscordCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.Help.Discord}"/>
 
                 <Separator/>
 
-                <MenuItem Header="{loc:Loc MenuBar.Help.About}" Command="{Binding MenuBar.OpenAboutCommand}"/>
+                <MenuItem Header="{loc:Loc MenuBar.Help.About}" Command="{Binding MenuBar.OpenAboutCommand}"
+                          ToolTip="{loc:MenuToolTip MenuBar.Help.About}"/>
             </MenuItem>
         </Menu>
     </DockPanel>

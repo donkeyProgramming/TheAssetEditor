@@ -7,6 +7,7 @@
   "MenuBar.Reports.DatDump":  "Dat Dump",
   "MenuBar.Reports.GamePacks":  "Paquets du jeu",
   "MenuBar.Reports.Search":  "Search",
+  "MenuBar.Reports.Search.ToolTip":  "Search the contents of game packs for text and list matches in the console.",
 
   "Report.DoneTitle": "Report finished",
   "Report.Done": "The report was written to:\n{0}",

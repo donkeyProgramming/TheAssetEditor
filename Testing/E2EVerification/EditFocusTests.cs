@@ -11,7 +11,7 @@ namespace E2EVerification
         [TestCase(EditArea.FileExplorer)]
         [TestCase(EditArea.PluginPanel)]
         [TestCase(null)]
-        public void Editor_commands_are_only_available_while_the_editor_has_focus(EditArea? area)
+        public void Editor_commands_and_descriptions_are_only_available_while_the_editor_has_focus(EditArea? area)
         {
             using var runner = new AppTestRunner();
             using var scope = runner.ServiceProvider.CreateScope();
@@ -20,6 +20,8 @@ namespace E2EVerification
             var deletion = history.As<IDeleteEditor>();
             history.SetupGet(x => x.CanUndo).Returns(true);
             history.SetupGet(x => x.CanRedo).Returns(true);
+            history.SetupGet(x => x.UndoDescription).Returns("Move mesh");
+            history.SetupGet(x => x.RedoDescription).Returns("Rename mesh");
             clipboard.SetupGet(x => x.CanCopy).Returns(true);
             clipboard.SetupGet(x => x.CanPaste).Returns(true);
             deletion.SetupGet(x => x.CanDelete).Returns(true);
@@ -33,10 +35,14 @@ namespace E2EVerification
 
             menu.UpdateEditItems();
             Assert.That(commands.Select(x => x.CanExecute(null)), Is.All.True);
+            Assert.That(menu.UndoToolTip, Is.EqualTo("Move mesh"));
+            Assert.That(menu.RedoToolTip, Is.EqualTo("Rename mesh"));
 
             focus.Area = area;
             menu.UpdateEditItems();
             Assert.That(commands.Select(x => x.CanExecute(null)), Is.All.False);
+            Assert.That(menu.UndoToolTip, Is.Null);
+            Assert.That(menu.RedoToolTip, Is.Null);
             foreach (var command in commands)
                 command.Execute(null);
 
@@ -49,10 +55,14 @@ namespace E2EVerification
             focus.Area = EditArea.Editor;
             menu.UpdateEditItems();
             Assert.That(commands.Select(x => x.CanExecute(null)), Is.All.True);
+            Assert.That(menu.UndoToolTip, Is.EqualTo("Move mesh"));
+            Assert.That(menu.RedoToolTip, Is.EqualTo("Rename mesh"));
 
             editorManager.Setup(x => x.GetCurrentEditor()).Returns((IEditor?)null);
             menu.UpdateEditItems();
             Assert.That(commands.Select(x => x.CanExecute(null)), Is.All.False);
+            Assert.That(menu.UndoToolTip, Is.Null);
+            Assert.That(menu.RedoToolTip, Is.Null);
         }
     }
 }

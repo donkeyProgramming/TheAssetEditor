@@ -248,16 +248,24 @@
 
                                 <Grid.ContextMenu>
                                     <ContextMenu Opened="TabContextMenu_Opened">
-                                        <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.Close}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseEditorCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}" />
-                                        <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseMultiple}">
-                                            <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseOtherTabs}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseOtherEditorsCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
-                                            <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseAllTabs}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseAllEditorsCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
-                                            <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseTabsToLeft}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseEditorsToLeftCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
-                                            <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseTabsToRight}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseEditorsToRightCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
+                                        <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.Close}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseEditorCommand}"
+                                                  ToolTip="{loc:MenuToolTip MainWindow.TabContextMenu.Close}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}" />
+                                        <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseMultiple}"
+                                                  ToolTip="{loc:MenuToolTip MainWindow.TabContextMenu.CloseMultiple}">
+                                            <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseOtherTabs}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseOtherEditorsCommand}"
+                                                      ToolTip="{loc:MenuToolTip MainWindow.TabContextMenu.CloseOtherTabs}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
+                                            <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseAllTabs}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseAllEditorsCommand}"
+                                                      ToolTip="{loc:MenuToolTip MainWindow.TabContextMenu.CloseAllTabs}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
+                                            <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseTabsToLeft}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseEditorsToLeftCommand}"
+                                                      ToolTip="{loc:MenuToolTip MainWindow.TabContextMenu.CloseTabsToLeft}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
+                                            <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseTabsToRight}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseEditorsToRightCommand}"
+                                                      ToolTip="{loc:MenuToolTip MainWindow.TabContextMenu.CloseTabsToRight}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
                                         </MenuItem>
                                         <Separator/>
-                                        <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.Save}" Command="{Binding Source={StaticResource Proxy}, Path=Data.SaveEditorCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}" ToolTip="{Binding Source={StaticResource Proxy}, Path=Data.NoActiveProjectOrPackToolTip}" ToolTipService.ShowOnDisabled="True"/>
-                                        <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.SaveAs}" Command="{Binding Source={StaticResource Proxy}, Path=Data.SaveEditorAsCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}" ToolTip="{Binding Source={StaticResource Proxy}, Path=Data.NoActiveProjectOrPackToolTip}" ToolTipService.ShowOnDisabled="True"/>
+                                        <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.Save}" Command="{Binding Source={StaticResource Proxy}, Path=Data.SaveEditorCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"
+                                                  ToolTip="{Binding Source={StaticResource Proxy}, Path=Data.NoActiveProjectOrPackToolTip, TargetNullValue={loc:MenuToolTip MainWindow.TabContextMenu.Save}}" ToolTipService.ShowOnDisabled="True"/>
+                                        <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.SaveAs}" Command="{Binding Source={StaticResource Proxy}, Path=Data.SaveEditorAsCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"
+                                                  ToolTip="{Binding Source={StaticResource Proxy}, Path=Data.NoActiveProjectOrPackToolTip, TargetNullValue={loc:MenuToolTip MainWindow.TabContextMenu.SaveAs}}" ToolTipService.ShowOnDisabled="True"/>
                                     </ContextMenu>
                                 </Grid.ContextMenu>
 

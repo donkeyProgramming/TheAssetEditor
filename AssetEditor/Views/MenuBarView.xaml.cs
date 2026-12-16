@@ -62,7 +62,21 @@ namespace AssetEditor.Views
             if (ruleBefore && menu.Items.Count != 0)
                 controls.Add(new Separator());
             foreach (var item in items)
-                controls.Add(item.IsSeparator ? new Separator() : new MenuItem { Header = item.Header, Command = item.Command, InputGestureText = item.ShortcutText ?? string.Empty });
+            {
+                if (item.IsSeparator)
+                {
+                    controls.Add(new Separator());
+                    continue;
+                }
+
+                controls.Add(new MenuItem
+                {
+                    Header = item.Header,
+                    ToolTip = item.ToolTip,
+                    Command = item.Command,
+                    InputGestureText = item.ShortcutText ?? string.Empty
+                });
+            }
             if (ruleAfter)
                 controls.Add(new Separator());
 

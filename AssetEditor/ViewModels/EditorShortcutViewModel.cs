@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.Input;
+﻿using System.Windows.Input;
+using CommunityToolkit.Mvvm.Input;
 using Shared.Core.Commands;
 using Shared.Core.Editors;
 using Shared.Core.Events;
@@ -11,6 +12,7 @@ namespace AssetEditor.ViewModels
         private readonly EditorId _editor;
 
         public string DisplayName { get; set; }
+        public string? ToolTip { get; init; }
         public bool IsSectionHeader => false;
 
         public EditorShortcutViewModel(EditorInfo editorInfo, IUiCommandFactory commandFactory)
@@ -31,14 +33,15 @@ namespace AssetEditor.ViewModels
     }
 
     /// <summary>An item a plugin added to the menu bar, or a separator between its groups.</summary>
-    public class PluginMenuItemViewModel(string header, System.Windows.Input.ICommand? command, System.Windows.Input.KeyGesture? shortcut = null)
+    public class PluginMenuItemViewModel(string header, ICommand? command, KeyGesture? shortcut = null)
     {
         public static PluginMenuItemViewModel Separator { get; } = new(string.Empty, null);
 
         public string Header { get; } = header;
-        public System.Windows.Input.ICommand? Command { get; } = command;
+        public string? ToolTip { get; init; }
+        public ICommand? Command { get; } = command;
         /// <summary>The key that runs it, if it got the one it asked for. The main window binds it.</summary>
-        public System.Windows.Input.KeyGesture? Shortcut { get; } = shortcut;
+        public KeyGesture? Shortcut { get; } = shortcut;
         /// <summary>The shortcut as the menu shows it, or null.</summary>
         public string? ShortcutText => Shortcut == null ? null : MainMenuShortcuts.Text(Shortcut);
         public bool IsSeparator => Command == null;

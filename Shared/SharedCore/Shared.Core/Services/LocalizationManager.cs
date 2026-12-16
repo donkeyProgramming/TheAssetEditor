@@ -129,7 +129,9 @@ namespace Shared.Core.Services
                 strings.TryAdd(key, value);
         }
 
-        public  string Get(string key)
+        public string? GetToolTip(string key) => _strings.GetValueOrDefault($"{key}.ToolTip");
+
+        public string Get(string key)
         {
             if (_strings.TryGetValue(key, out var value))
                 return value;
