@@ -49,6 +49,7 @@ namespace Shared.Core
             services.AddScoped<EditorSaveService>();
             services.AddScoped<EditorUndoRedoService>();
             services.AddScoped<EditorCopyPasteService>();
+            services.AddScoped<EditorDeleteService>();
             services.AddSingleton<PackExportService>();
             services.AddScoped<ScopeToken>();
             services.AddScoped<IScopedLogger, ScopedLogger>();

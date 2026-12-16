@@ -138,6 +138,7 @@
                 <Separator/>
                 <MenuItem Header="{loc:Loc MenuBar.Edit.Copy}" Command="{Binding MenuBar.CopyCommand}"/>
                 <MenuItem Header="{loc:Loc MenuBar.Edit.Paste}" Command="{Binding MenuBar.PasteCommand}"/>
+                <MenuItem Header="{loc:Loc MenuBar.Edit.Delete}" Command="{Binding MenuBar.DeleteCommand}"/>
             </MenuItem>
 
             <MenuItem x:Name="ViewMenu" Header="{loc:Loc MenuBar.View}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True">
