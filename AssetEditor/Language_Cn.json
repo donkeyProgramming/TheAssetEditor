@@ -65,6 +65,7 @@
   "EditorManager.UnsavedChanges": "“{0}”有未保存的更改。不保存直接关闭吗？",
   "EditorManager.ReplaceUnsavedChanges": "“{0}”有未保存的更改。要继续并放弃这些更改吗？",
   "EditorManager.ReloadChangedFile": "“{0}”已在磁盘上被其他程序修改。\n\n要重新加载吗？你在 AssetEditor 中未保存的更改将会丢失。\n\n如果保留这些更改，在 AssetEditor 中保存时会覆盖其他程序的版本。",
+  "EditorManager.ReloadFileSavedInAnotherTab": "你已保存“{0}”，该文件也在另一个标签页中打开，且有未保存的更改。\n\n要重新加载那个标签页吗？其未保存的更改将会丢失。\n\n如果保留这些更改，保存那个标签页时会覆盖你刚刚保存的内容。",
 
   "UpdaterWindow.Title": "更新器",
   "UpdaterWindow.UpdateInfo": "AssetEditor 有新版本可用！\n\n当前版本为 {0}。更新到版本 {1} 以获取以下最新更改。",
@@ -297,6 +298,8 @@
   "EditorOpenFileService.NoEditorForFileTitle": "无法打开文件",
   "EditorOpenFileService.NoEditorForFile": "没有编辑器可以打开 {0}",
   "EditorSaveService.NoActiveProjectOrPack": "没有可保存到的活动项目或 pack。",
+  "EditorSaveService.OverwriteFileTitle": "覆盖文件",
+  "EditorSaveService.OverwriteFile": "此标签页打开的是来自“{1}”的“{0}”，而“{2}”中已有该文件。\n\n要覆盖“{2}”中的文件吗？",
   "Viewport.AnimationFailed": "播放动画时出错，动画已停止。",
   "Viewport.RenderingStopped": "发生错误后已停止绘制。点击以重试。",
 

@@ -1,7 +1,9 @@
 ﻿using Moq;
 using Shared.Core.Editors;
+using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.Services;
 
 namespace Shared.CoreTest.Editors
 {
@@ -46,7 +48,7 @@ namespace Shared.CoreTest.Editors
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetAllEditors()).Returns(tabs.ToList());
             editorManager.Setup(x => x.GetCurrentEditor()).Returns(tabs.ElementAtOrDefault(currentEditor));
-            return new EditorSaveService(editorManager.Object, packFileService.Object);
+            return new EditorSaveService(editorManager.Object, packFileService.Object, new Mock<IGlobalEventHub>().Object, new Mock<IMessageDialogs>().Object, new LocalizationManager());
         }
 
         [Test]

@@ -4,6 +4,7 @@ using System.Windows.Data;
 using System.Windows.Shell;
 using AssetEditor.ViewModels;
 using Shared.Core.Editors;
+using Shared.Ui.Common;
 
 namespace AssetEditor.Views
 {
@@ -73,6 +74,7 @@ namespace AssetEditor.Views
         {
             if (e.OriginalSource == FileMenu && DataContext is MainViewModel { MenuBar: { } menuBar })
             {
+                WpfHelpers.CommitFocusedTextBox(Window.GetWindow(this));
                 menuBar.UpdateSaveItems();
                 menuBar.UpdateCloseEditorItem();
             }
@@ -81,7 +83,10 @@ namespace AssetEditor.Views
         private void EditMenu_SubmenuOpened(object sender, RoutedEventArgs e)
         {
             if (DataContext is MainViewModel { MenuBar: { } menuBar })
+            {
+                WpfHelpers.CommitFocusedTextBox(Window.GetWindow(this));
                 menuBar.UpdateUndoRedoItems();
+            }
         }
 
         // Same path as the title bar's close button, so the unsaved-changes prompt still runs.

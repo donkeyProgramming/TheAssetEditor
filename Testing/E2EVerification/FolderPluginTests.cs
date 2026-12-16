@@ -55,6 +55,14 @@ namespace E2EVerification
             _runner = new AppTestRunner([_pluginsFolder]);
         }
 
+        [TearDown]
+        public void CloseTabs()
+        {
+            var editorManager = _runner.ServiceProvider.GetRequiredService<IEditorManager>();
+            foreach (var editor in editorManager.GetAllEditors().ToList())
+                editorManager.CloseEditor(editor);
+        }
+
         // The plugin DLL stays loaded, and so locked, until the process ends, so this run's folders can't always go now.
         // The next run deletes them
         [OneTimeTearDown]

@@ -63,6 +63,7 @@ namespace AssetEditor.Views
             if (DataContext is not ViewModels.MainViewModel main)
                 return;
 
+            WpfHelpers.CommitFocusedTextBox(this);
             main.SaveEditorCommand.NotifyCanExecuteChanged();
             main.SaveEditorAsCommand.NotifyCanExecuteChanged();
         }
@@ -155,7 +156,7 @@ namespace AssetEditor.Views
                     {
                         // Return HTMAXBUTTON when the mouse is over the maximize/restore button
                         var point = PointFromScreen(new Point(lParam.ToInt32() & 0xFFFF, lParam.ToInt32() >> 16));
-                        if (WindowsTitleMenu.WpfHelpers.GetElementBoundsRelativeToWindow(maximizeRestoreButton, this).Contains(point))
+                        if (WpfHelpers.GetElementBoundsRelativeToWindow(maximizeRestoreButton, this).Contains(point))
                         {
                             handled = true;
                             // Apply hover button style

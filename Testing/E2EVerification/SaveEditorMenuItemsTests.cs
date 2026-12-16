@@ -47,7 +47,7 @@ namespace E2EVerification
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetAllEditors()).Returns(tabs.ToList());
             editorManager.Setup(x => x.GetCurrentEditor()).Returns(tabs.LastOrDefault());
-            return new EditorSaveService(editorManager.Object, runner.PackFileService);
+            return ActivatorUtilities.CreateInstance<EditorSaveService>(runner.ServiceProvider.CreateScope().ServiceProvider, editorManager.Object);
         }
 
         static MenuBarViewModel FileMenu(AppTestRunner runner, EditorSaveService editorSaveService)

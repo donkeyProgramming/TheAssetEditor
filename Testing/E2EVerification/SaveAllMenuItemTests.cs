@@ -47,7 +47,7 @@ namespace E2EVerification
 
             var scope = runner.ServiceProvider.CreateScope();
             var packSaveService = ActivatorUtilities.CreateInstance<PackSaveService>(scope.ServiceProvider, packFileService.Object, dialogs.Object);
-            var menuBar = ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, packFileService.Object, new EditorSaveService(editorManager.Object, packFileService.Object), packSaveService);
+            var menuBar = ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, packFileService.Object, ActivatorUtilities.CreateInstance<EditorSaveService>(scope.ServiceProvider, editorManager.Object, packFileService.Object), packSaveService);
             menuBar.UpdateSaveItems();
             return menuBar;
         }

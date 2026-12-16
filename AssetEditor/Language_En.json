@@ -65,6 +65,7 @@
   "EditorManager.UnsavedChanges": "'{0}' has unsaved changes. Close it without saving?",
   "EditorManager.ReplaceUnsavedChanges": "'{0}' has unsaved changes. Continue and lose them?",
   "EditorManager.ReloadChangedFile": "'{0}' was changed on disk by another program.\n\nReload it? The changes you haven't saved in AssetEditor will be lost.\n\nIf you keep them, saving in AssetEditor writes over the other program's version.",
+  "EditorManager.ReloadFileSavedInAnotherTab": "You saved \"{0}\", which is also open in another tab with unsaved changes.\n\nReload that tab? Its unsaved changes will be lost.\n\nIf you keep them, saving that tab writes over what you just saved.",
 
   "UpdaterWindow.Title": "Updater",
   "UpdaterWindow.UpdateInfo": "A new version of AssetEditor is available!\n\nYour current version is {0}. Update to version {1} to get the latest changes detailed below.",
@@ -297,6 +298,8 @@
   "EditorOpenFileService.NoEditorForFileTitle": "Can't open file",
   "EditorOpenFileService.NoEditorForFile": "No editor can open {0}",
   "EditorSaveService.NoActiveProjectOrPack": "There is no active project or pack to save to.",
+  "EditorSaveService.OverwriteFileTitle": "Overwrite file",
+  "EditorSaveService.OverwriteFile": "This tab has the version of \"{0}\" from \"{1}\" open, and \"{2}\" already has its own.\n\nOverwrite the one in \"{2}\"?",
   "Viewport.AnimationFailed": "The animation could not be played and was stopped.",
   "Viewport.RenderingStopped": "Drawing stopped after an error. Click to try again.",
 

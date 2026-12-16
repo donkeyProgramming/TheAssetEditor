@@ -9,8 +9,8 @@ using Shared.Core.Services;
 
 namespace AssetEditor.Hosting
 {
-    /// <summary>Reloads open editors when another program changed their files, or something else in AE put another file in
-    /// their place. An editor with no unsaved changes reloads
+    /// <summary>Reloads open editors when another program changed their files, another editor saved them, or something else
+    /// in AE put another file in their place. An editor with no unsaved changes reloads
     /// without asking; one with unsaved changes asks first. Editors that can't save (viewers) count as having none.</summary>
     internal class ChangedFileReloader
     {
@@ -38,12 +38,19 @@ namespace AssetEditor.Hosting
             eventHub.Register<PackFileContainerReloadedEvent>(this, OnPackReloaded);
             eventHub.Register<PackFileContainerFilesAddedEvent>(this, OnFilesAdded);
             eventHub.Register<PackFileSavedEvent>(this, e => RememberContent(e.File));
+            eventHub.Register<EditorSavedEvent>(this, OnEditorSaved);
         }
 
         private void OnFilesChangedOnDisk(PackFileContainerFilesChangedOnDiskEvent e)
         {
             var changed = e.ChangedFiles.ToHashSet();
             ReloadEditorsOf(file => changed.Contains(file) ? file : null, "EditorManager.ReloadChangedFile");
+        }
+
+        private void OnEditorSaved(EditorSavedEvent e)
+        {
+            var overwritten = e.OverwrittenFiles.ToHashSet();
+            ReloadEditorsOf(file => overwritten.Contains(file) ? file : null, "EditorManager.ReloadFileSavedInAnotherTab", except: e.Editor);
         }
 
         private void OnFilesAdded(PackFileContainerFilesAddedEvent e)
@@ -63,12 +70,13 @@ namespace AssetEditor.Hosting
         }
 
         // newVersionOf gives the file to load instead of an open one, or null if that one didn't change
-        private void ReloadEditorsOf(Func<PackFile, PackFile?> newVersionOf, string questionKey)
+        private void ReloadEditorsOf(Func<PackFile, PackFile?> newVersionOf, string questionKey, IEditor? except = null)
         {
-            foreach (var editor in _editorManager.AllOpenEditors)
+            foreach (var editor in _editorManager.AllOpenEditors.Where(x => x != except))
             foreach (var file in EditorManager.OpenFilesOf(editor))
             {
-                if (newVersionOf(file) is not { } newFile)
+                var newFile = newVersionOf(file);
+                if (newFile == null)
                     continue;
 
                 var path = _packFileService.GetFullPath(newFile);
