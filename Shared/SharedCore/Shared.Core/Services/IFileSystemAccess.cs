@@ -11,7 +11,7 @@ namespace Shared.Core.Services
         byte[] FileReadAllBytes(string path);
         bool FileExists(string path);
 
-        void FileDelete(string path);
+        void MoveToRecycleBin(string path);
         // Throws when there is already a file there
         void FileMove(string sourceFileName, string destFileName);
         // Replaces a file already there. Fails without touching it if the move can't be made.
@@ -19,7 +19,6 @@ namespace Shared.Core.Services
 
         bool DirectoryExists(string path);
         void DirectoryCreateDirectory(string path);
-        void DirectoryDelete(string path, bool recursive);
         void DirectoryMove(string sourceDirName, string destDirName);
         string[] DirectoryGetFiles(string path, string searchPattern, SearchOption searchOption);
         DirectoryInfo CreateDirectoryInfo(string path);

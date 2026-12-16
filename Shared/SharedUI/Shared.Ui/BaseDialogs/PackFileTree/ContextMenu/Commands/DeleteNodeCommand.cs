@@ -1,5 +1,6 @@
-﻿using Serilog;
+﻿using System.IO;
 using Shared.Core.ErrorHandling;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
@@ -33,8 +34,19 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             if (container == null)
                 return;
 
-            var confirmDelete = standardDialogs.ShowYesNoBox(string.Format(localization.Get("PackFileTree.ConfirmDelete"), _node.Name), localization.Get("PackFileTree.ContextMenu.Delete"));
-            if (confirmDelete == ShowMessageBoxResult.OK)
+            var isProject = container.ContainerType == PackFileContainerType.SystemFolder;
+            var confirmationKey = "PackFileTree.ConfirmDelete";
+            if (isProject)
+                confirmationKey = "PackFileTree.ConfirmRecycle";
+
+            var message = string.Format(localization.Get(confirmationKey), _node.Name);
+            if (standardDialogs.ShowYesNoBox(message, GetDisplayName(_node)) != ShowMessageBoxResult.OK)
+            {
+                _logger.Here().Information($"Delete cancelled for node \"{CommandLoggingHelper.DescribeNode(_node)}\"");
+                return;
+            }
+
+            try
             {
                 if (_node.NodeType == NodeType.File)
                 {
@@ -51,9 +63,11 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
                     packFileService.DeleteFolder(container, _node.GetFullPath());
                 }
             }
-            else
+            catch (IOException exception) when (isProject)
             {
-                _logger.Here().Information($"Delete cancelled for node '{CommandLoggingHelper.DescribeNode(_node)}'");
+                _logger.Here().Error(exception, $"Could not move \"{_node.GetFullPath()}\" to the Recycle Bin");
+                var error = string.Format(localization.Get("PackFileTree.RecycleFailed"), _node.Name);
+                standardDialogs.ShowDialogBox(error, localization.Get("Dialog.ErrorTitle"));
             }
         }
     }

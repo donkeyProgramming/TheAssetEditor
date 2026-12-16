@@ -1,14 +1,11 @@
 ﻿using Moq;
-using Shared.Core.Events;
 using Shared.Core.Games;
-using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.Settings;
 using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
@@ -51,8 +48,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                 .Returns([fileA, fileB]);
             _fileSystemAccess.Setup(x => x.FileExists(It.IsAny<string>()))
                 .Returns((string p) => File.Exists(p));
-            _fileSystemAccess.Setup(x => x.FileDelete(It.IsAny<string>()))
-                .Callback((string p) => File.Delete(p));
             _fileSystemAccess.Setup(x => x.FileMove(It.IsAny<string>(), It.IsAny<string>()))
                 .Callback((string s, string d) => File.Move(s, d, overwrite: true));
 

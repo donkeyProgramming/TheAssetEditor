@@ -1,10 +1,11 @@
-using Test.TestingUtility.TestUtility;
+using System.IO;
 using Moq;
-using Shared.Core.PackFiles;
+using Shared.Core.Games;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
+using Test.TestingUtility.TestUtility;
 
 namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
@@ -33,6 +34,44 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var command = new DeleteNodeCommand(_packFileService, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.IsEnabled(node), Is.True);
+        }
+
+        [TestCase(PackFileContainerType.SystemFolder, "PackFileTree.ConfirmRecycle")]
+        [TestCase(PackFileContainerType.Normal, "PackFileTree.ConfirmDelete")]
+        public void CancellingTheConfirmationLeavesTheFolderAlone(PackFileContainerType type, string confirmation)
+        {
+            var container = CreateContainer();
+            Mock.Get(container).SetupGet(x => x.ContainerType).Returns(type);
+            var node = CreateNodePath(CreateRoot(container), "models", NodeType.Directory);
+            var service = CreatePackFileService(container);
+            var dialogs = new Mock<IStandardDialogs>();
+            dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.Cancel);
+            var command = new DeleteNodeCommand(service.Object, dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
+            command.Configure(node);
+
+            command.Execute();
+
+            dialogs.Verify(x => x.ShowYesNoBox(confirmation, "PackFileTree.ContextMenu.Delete"), Times.Once);
+            service.Verify(x => x.DeleteFolder(container, It.IsAny<string>()), Times.Never);
+        }
+
+        [Test]
+        public void AProjectFolderThatCannotBeRecycledShowsAnErrorWithoutRetrying()
+        {
+            var container = CreateContainer();
+            Mock.Get(container).SetupGet(x => x.ContainerType).Returns(PackFileContainerType.SystemFolder);
+            var node = CreateNodePath(CreateRoot(container), "models", NodeType.Directory);
+            var service = CreatePackFileService(container);
+            service.Setup(x => x.DeleteFolder(container, "models")).Throws(new IOException("locked"));
+            var dialogs = new Mock<IStandardDialogs>();
+            dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.OK);
+            var command = new DeleteNodeCommand(service.Object, dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
+            command.Configure(node);
+
+            command.Execute();
+
+            service.Verify(x => x.DeleteFolder(container, "models"), Times.Once);
+            dialogs.Verify(x => x.ShowDialogBox("PackFileTree.RecycleFailed", "Dialog.ErrorTitle"), Times.Once);
         }
 
         [Test]

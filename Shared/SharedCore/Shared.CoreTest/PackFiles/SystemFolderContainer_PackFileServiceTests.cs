@@ -45,7 +45,7 @@ namespace Shared.CoreTest.PackFiles
                 .Callback((string p, byte[] d) => { Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllBytes(p, d); });
             _fileSystemAccess.Setup(x => x.FileExists(It.IsAny<string>()))
                 .Returns((string p) => File.Exists(p));
-            _fileSystemAccess.Setup(x => x.FileDelete(It.IsAny<string>()))
+            _fileSystemAccess.Setup(x => x.MoveToRecycleBin(It.IsAny<string>()))
                 .Callback((string p) => File.Delete(p));
             _fileSystemAccess.Setup(x => x.FileMove(It.IsAny<string>(), It.IsAny<string>()))
                 .Callback((string s, string d) => { Directory.CreateDirectory(Path.GetDirectoryName(d)!); File.Move(s, d); });
@@ -53,8 +53,6 @@ namespace Shared.CoreTest.PackFiles
                 .Callback((string s, string d) => File.Move(s, d, overwrite: true));
             _fileSystemAccess.Setup(x => x.DirectoryMove(It.IsAny<string>(), It.IsAny<string>()))
                 .Callback((string s, string d) => Directory.Move(s, d));
-            _fileSystemAccess.Setup(x => x.DirectoryDelete(It.IsAny<string>(), It.IsAny<bool>()))
-                .Callback((string p, bool r) => Directory.Delete(p, r));
 
             _mockWatcher = new Mock<IFileSystemWatcher>();
             _eventHub = new Mock<IGlobalEventHub>();
@@ -200,13 +198,13 @@ namespace Shared.CoreTest.PackFiles
         {
             var container = CreateContainer();
             _pfs.AddContainer(container);
-            _fileSystemAccess.Setup(x => x.FileDelete(It.IsAny<string>())).Throws(new IOException("locked"));
-            _fileSystemAccess.Setup(x => x.DirectoryDelete(It.IsAny<string>(), It.IsAny<bool>())).Throws(new IOException("locked"));
+            _fileSystemAccess.Setup(x => x.MoveToRecycleBin(It.IsAny<string>())).Throws(new IOException("locked"));
             _fileSystemAccess.Setup(x => x.FileMove(It.IsAny<string>(), It.IsAny<string>())).Throws(new IOException("locked"));
             var file = container.FindFile(@"data\file.txt")!;
 
             Assert.Throws<IOException>(() => _pfs.DeleteFile(container, file));
             Assert.Throws<IOException>(() => _pfs.DeleteFolder(container, "data"));
+            Assert.That(File.ReadAllText(Path.Combine(_tempDir, "data", "file.txt")), Is.EqualTo("hello"));
             Assert.Throws<IOException>(() => _pfs.MoveFile(container, file, "other"));
 
             Assert.That(container.FindFile(@"data\file.txt"), Is.SameAs(file));

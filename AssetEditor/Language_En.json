@@ -45,6 +45,8 @@
   "PackFileTree.PackReadOnly": "This pack is read-only, so it can't be changed.",
   "PackFileTree.ConfirmClose": "Close this pack?",
   "PackFileTree.ConfirmDelete": "Delete '{0}'?",
+  "PackFileTree.ConfirmRecycle": "Move \"{0}\" to the Recycle Bin?",
+  "PackFileTree.RecycleFailed": "Windows could not move \"{0}\" to the Recycle Bin.",
   "PackFileTree.NoActiveProject": "No active project is selected.",
   "PackFileTree.Exported": "{0} files exported.",
   "PackFileTree.AppNotFound": "'{0}' doesn't exist.",

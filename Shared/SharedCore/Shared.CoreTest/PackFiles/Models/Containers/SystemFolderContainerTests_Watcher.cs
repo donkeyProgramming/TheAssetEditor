@@ -44,7 +44,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                 .Callback((string p, byte[] d) => { Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllBytes(p, d); });
             _fileSystemAccess.Setup(x => x.FileExists(It.IsAny<string>()))
                 .Returns((string p) => File.Exists(p));
-            _fileSystemAccess.Setup(x => x.FileDelete(It.IsAny<string>()))
+            _fileSystemAccess.Setup(x => x.MoveToRecycleBin(It.IsAny<string>()))
                 .Callback((string p) => File.Delete(p));
 
             _mockWatcher = new Mock<IFileSystemWatcher>();
@@ -224,7 +224,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         {
             _fileSystemAccess.Setup(x => x.FileWriteAllBytes(It.IsAny<string>(), It.IsAny<byte[]>()))
                 .Callback((string p, byte[] d) => { File.WriteAllBytes(p, d); _mockWatcher.Raise(w => w.Created += null, new FileSystemEventArgs(change, _tempDir, name)); });
-            _fileSystemAccess.Setup(x => x.FileDelete(It.IsAny<string>()))
+            _fileSystemAccess.Setup(x => x.MoveToRecycleBin(It.IsAny<string>()))
                 .Callback((string p) => { File.Delete(p); _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(change, _tempDir, name)); });
         }
 

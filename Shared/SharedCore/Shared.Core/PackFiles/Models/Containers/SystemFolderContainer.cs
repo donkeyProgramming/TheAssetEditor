@@ -250,9 +250,9 @@ namespace Shared.Core.PackFiles.Models.Containers
             if (key == null)
                 return null;
 
-            var absolutePath = Path.Combine(SystemFilePath!, key);
+            var absolutePath = GetPathToRecycle(key);
             if (_fileSystemAccess.FileExists(absolutePath))
-                _fileSystemAccess.FileDelete(absolutePath);
+                _fileSystemAccess.MoveToRecycleBin(absolutePath);
 
             _fileList.Remove(key);
             return file;
@@ -261,14 +261,12 @@ namespace Shared.Core.PackFiles.Models.Containers
         public List<PackFile> DeleteFolder(string folder)
         {
             var normalizedFolder = PathNormalization.NormalizeFileName(folder);
-            // Guard against empty / root input which would otherwise resolve to the
-            // source folder itself and recursively delete the entire container.
             if (string.IsNullOrWhiteSpace(normalizedFolder) || normalizedFolder.Trim('\\').Length == 0)
                 return [];
-            var absoluteFolderPath = Path.Combine(SystemFilePath!, normalizedFolder);
 
+            var absoluteFolderPath = GetPathToRecycle(normalizedFolder);
             if (_fileSystemAccess.DirectoryExists(absoluteFolderPath))
-                _fileSystemAccess.DirectoryDelete(absoluteFolderPath, true);
+                _fileSystemAccess.MoveToRecycleBin(absoluteFolderPath);
 
             var keysToRemove = _fileList.Keys
                 .Where(k => k.Equals(normalizedFolder, StringComparison.InvariantCultureIgnoreCase)
@@ -279,6 +277,15 @@ namespace Shared.Core.PackFiles.Models.Containers
             foreach (var key in keysToRemove)
                 _fileList.Remove(key);
             return removed;
+        }
+
+        private string GetPathToRecycle(string relativePath)
+        {
+            var parts = relativePath.Split(Path.DirectorySeparatorChar);
+            if (Path.IsPathRooted(relativePath) || parts.Contains(".") || parts.Contains(".."))
+                throw new IOException("Only items inside the project can be moved to the Recycle Bin.");
+
+            return Path.Combine(SystemFilePath!, relativePath);
         }
 
         public void MoveFile(PackFile file, string newFolderPath, bool replace = false)

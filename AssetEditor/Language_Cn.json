@@ -45,6 +45,8 @@
   "PackFileTree.PackReadOnly": "此包为只读，无法更改。",
   "PackFileTree.ConfirmClose": "要关闭此包吗？",
   "PackFileTree.ConfirmDelete": "要删除“{0}”吗？",
+  "PackFileTree.ConfirmRecycle": "要将“{0}”移到回收站吗？",
+  "PackFileTree.RecycleFailed": "Windows 无法将“{0}”移到回收站。",
   "PackFileTree.NoActiveProject": "尚未选择当前项目。",
   "PackFileTree.Exported": "已导出 {0} 个文件。",
   "PackFileTree.AppNotFound": "“{0}”不存在。",

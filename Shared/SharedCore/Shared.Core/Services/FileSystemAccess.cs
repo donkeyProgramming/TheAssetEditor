@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Runtime.InteropServices;
 
 namespace Shared.Core.Services
 {
@@ -24,10 +25,18 @@ namespace Shared.Core.Services
 
         public bool FileExists(string path) => File.Exists(path);
 
-        public void FileDelete(string path)
+        public void MoveToRecycleBin(string path)
         {
-            File.Delete(path);
-            _logger.Here().Information($"Deleted file '{path}'");
+            try
+            {
+                RecycleBin.Move(path);
+            }
+            catch (Exception exception) when (exception is COMException or UnauthorizedAccessException)
+            {
+                throw new IOException($"Could not move \"{path}\" to the Recycle Bin.", exception);
+            }
+
+            _logger.Here().Information($"Moved \"{path}\" to the Recycle Bin");
         }
 
         public void FileMove(string sourceFileName, string destFileName)
@@ -48,12 +57,6 @@ namespace Shared.Core.Services
         {
             Directory.CreateDirectory(path);
             _logger.Here().Information($"Created directory '{path}'");
-        }
-
-        public void DirectoryDelete(string path, bool recursive)
-        {
-            Directory.Delete(path, recursive);
-            _logger.Here().Information($"Deleted directory '{path}' (recursive={recursive})");
         }
 
         public void DirectoryMove(string sourceDirName, string destDirName)
