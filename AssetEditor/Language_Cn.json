@@ -240,6 +240,8 @@
   "MenuBar.Edit": "编辑",
   "MenuBar.Edit.Undo": "撤销",
   "MenuBar.Edit.Redo": "重做",
+  "MenuBar.Edit.Copy": "复制",
+  "MenuBar.Edit.Paste": "粘贴",
 
   "MenuBar.View": "视图",
   "MenuBar.View.TogglePackFileExplorer": "切换 Pack 文件浏览器",

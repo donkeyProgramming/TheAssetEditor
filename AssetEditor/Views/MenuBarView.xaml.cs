@@ -85,7 +85,7 @@ namespace AssetEditor.Views
             if (DataContext is MainViewModel { MenuBar: { } menuBar })
             {
                 WpfHelpers.CommitFocusedTextBox(Window.GetWindow(this));
-                menuBar.UpdateUndoRedoItems();
+                menuBar.UpdateEditItems();
             }
         }
 

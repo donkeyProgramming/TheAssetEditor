@@ -11,7 +11,6 @@ namespace Shared.Core.Editors
     {
         /// <summary>Items go after Save All, before Settings.</summary>
         public const string File = "File";
-        /// <summary>Items go at the end, after Undo and Redo.</summary>
         public const string Edit = "Edit";
         /// <summary>Items go at the end.</summary>
         public const string View = "View";

@@ -234,6 +234,8 @@
     "MenuBar.Edit":  "Edit",
     "MenuBar.Edit.Undo":  "Undo",
     "MenuBar.Edit.Redo":  "Redo",
+    "MenuBar.Edit.Copy":  "Copy",
+    "MenuBar.Edit.Paste":  "Paste",
     "MenuBar.View":  "View",
     "MenuBar.View.TogglePackFileExplorer":  "Toggle File Explorer",
     "MenuBar.Editors":  "Editors",

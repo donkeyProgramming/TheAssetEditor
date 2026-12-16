@@ -32,6 +32,7 @@ namespace AssetEditor.ViewModels
         private readonly EditorOpenFileService _editorOpenFileService;
         private readonly EditorSaveService _editorSaveService;
         private readonly EditorUndoRedoService _editorUndoRedoService;
+        private readonly EditorCopyPasteService _editorCopyPasteService;
         private readonly IPackFileContainerLoader _packFileContainerLoader;
         private readonly IStandardDialogs _standardDialogs;
         private readonly LocalizationManager _localizationManager;
@@ -72,6 +73,7 @@ namespace AssetEditor.ViewModels
             EditorOpenFileService editorOpenFileService,
             EditorSaveService editorSaveService,
             EditorUndoRedoService editorUndoRedoService,
+            EditorCopyPasteService editorCopyPasteService,
             IPackFileContainerLoader packFileContainerLoader,
             IStandardDialogs standardDialogs,
             LocalizationManager localizationManager,
@@ -88,6 +90,7 @@ namespace AssetEditor.ViewModels
             _editorOpenFileService = editorOpenFileService;
             _editorSaveService = editorSaveService;
             _editorUndoRedoService = editorUndoRedoService;
+            _editorCopyPasteService = editorCopyPasteService;
             _packFileContainerLoader = packFileContainerLoader;
             _standardDialogs = standardDialogs;
             _localizationManager = localizationManager;
@@ -231,10 +234,20 @@ namespace AssetEditor.ViewModels
 
         private bool CanRedo() => _editorUndoRedoService.CanRedo;
 
-        public void UpdateUndoRedoItems()
+        [RelayCommand(CanExecute = nameof(CanCopy))] private void Copy() => _editorCopyPasteService.Copy();
+
+        private bool CanCopy() => _editorCopyPasteService.CanCopy;
+
+        [RelayCommand(CanExecute = nameof(CanPaste))] private void Paste() => _editorCopyPasteService.Paste();
+
+        private bool CanPaste() => _editorCopyPasteService.CanPaste;
+
+        public void UpdateEditItems()
         {
             UndoCommand.NotifyCanExecuteChanged();
             RedoCommand.NotifyCanExecuteChanged();
+            CopyCommand.NotifyCanExecuteChanged();
+            PasteCommand.NotifyCanExecuteChanged();
         }
 
         [RelayCommand] private void TouchedFileRecorderStart() => _touchedFilesRecorder.Start();

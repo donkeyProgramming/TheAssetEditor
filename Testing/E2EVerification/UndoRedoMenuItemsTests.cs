@@ -62,7 +62,7 @@ namespace E2EVerification
             menuBar.UndoCommand.CanExecuteChanged += (_, _) => checks.Add("Undo");
             menuBar.RedoCommand.CanExecuteChanged += (_, _) => checks.Add("Redo");
 
-            menuBar.UpdateUndoRedoItems();
+            menuBar.UpdateEditItems();
 
             Assert.That(checks, Is.EqualTo(new[] { "Undo", "Redo" }));
         }

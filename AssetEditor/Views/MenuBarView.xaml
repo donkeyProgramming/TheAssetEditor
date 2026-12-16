@@ -135,6 +135,9 @@
             <MenuItem x:Name="EditMenu" Header="{loc:Loc MenuBar.Edit}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True" SubmenuOpened="EditMenu_SubmenuOpened">
                 <MenuItem Header="{loc:Loc MenuBar.Edit.Undo}" Command="{Binding MenuBar.UndoCommand}"/>
                 <MenuItem Header="{loc:Loc MenuBar.Edit.Redo}" Command="{Binding MenuBar.RedoCommand}"/>
+                <Separator/>
+                <MenuItem Header="{loc:Loc MenuBar.Edit.Copy}" Command="{Binding MenuBar.CopyCommand}"/>
+                <MenuItem Header="{loc:Loc MenuBar.Edit.Paste}" Command="{Binding MenuBar.PasteCommand}"/>
             </MenuItem>
 
             <MenuItem x:Name="ViewMenu" Header="{loc:Loc MenuBar.View}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True">
