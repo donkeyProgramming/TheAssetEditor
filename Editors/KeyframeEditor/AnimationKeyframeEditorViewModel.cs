@@ -761,6 +761,9 @@ namespace Editors.KeyframeEditor
             HasUnsavedChanges = false;
             return true;
         }
+
+        public bool CanSaveAs => _rider.AnimationClip != null;
+
         public bool SaveAs()
         {
             if (!CheckAnimationLoaded())

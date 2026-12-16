@@ -169,6 +169,8 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             return path == null ? SaveAs() : SaveToPath(path);
         }
 
+        public bool CanSaveAs => Bin != null;
+
         /// <summary>The destination folder is fixed (see <see cref="CampaignBinFolder"/>), so this
         /// asks only for a file name. The generic pack-browsing Save dialog can't navigate into a
         /// folder with no files in it yet, which is exactly what a first save into a fresh mod pack

@@ -296,6 +296,7 @@
   "MainWindow.StatusBar.NoBackup": " — no backup",
   "EditorOpenFileService.NoEditorForFileTitle": "Can't open file",
   "EditorOpenFileService.NoEditorForFile": "No editor can open {0}",
+  "EditorSaveService.NoActiveProjectOrPack": "There is no active project or pack to save to.",
   "Viewport.AnimationFailed": "The animation could not be played and was stopped.",
   "Viewport.RenderingStopped": "Drawing stopped after an error. Click to try again.",
 

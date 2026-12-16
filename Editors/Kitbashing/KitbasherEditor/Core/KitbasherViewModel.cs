@@ -157,6 +157,8 @@ namespace Editors.KitbasherEditor.Core
 
         public bool Save() => _uiCommandFactory.Create<SaveCommand>().ExecuteWithResult()?.Status == true;
 
+        public bool CanSaveAs => CurrentFile != null || HasUnsavedChanges;
+
         public bool SaveAs() => _uiCommandFactory.Create<SaveAsCommand>().ExecuteWithResult()?.Status == true;
 
         public bool CanUndo => _commandManager.CanUndo();

@@ -1,6 +1,7 @@
-using System.Reflection;
+﻿using System.Reflection;
 using AssetEditor.Hosting;
 using AssetEditor.Services;
+using AssetEditor.ViewModels;
 using Editors.AnimationFragmentEditor;
 using Editors.AnimationFragmentEditor.AnimationPack;
 using Editors.AnimationMeta;
@@ -22,20 +23,25 @@ using Test.TestingUtility.TestUtility;
 
 namespace E2EVerification
 {
-    // Every editor in the Editors menu opens with no file, as the menu opens it, and the ones added to the menu can then
-    // pick a file with Open.
     public class EditorsMenuTests
     {
         static IEnumerable<EditorId> EditorsInTheMenu() => BuiltInEditors.EditorsMenu();
 
         [TestCaseSource(nameof(EditorsInTheMenu))]
-        public void Opens_with_no_file(EditorId editor)
+        public void Opens_with_no_file_and_nothing_to_save_or_undo(EditorId editor)
         {
             using var runner = new AppTestRunner();
             runner.CreateCaContainer();
+            runner.CreateOutputPack();
             var opened = runner.CommandFactory.Create<OpenEditorCommand>().Execute(editor);
             Assert.That(opened, Is.Not.Null);
             Assert.That(opened.DisplayName, Is.Not.Empty.And.Not.EqualTo("Not set"));
+
+            using var scope = runner.ServiceProvider.CreateScope();
+            var menuBar = scope.ServiceProvider.GetRequiredService<MenuBarViewModel>();
+            Assert.That(runner.ServiceProvider.GetRequiredService<IEditorManager>().GetCurrentEditor(), Is.SameAs(opened));
+            Assert.That((menuBar.SaveCurrentEditorCommand.CanExecute(null), menuBar.SaveCurrentEditorAsCommand.CanExecute(null)), Is.EqualTo((false, false)), "Save and Save As");
+            Assert.That((menuBar.UndoCommand.CanExecute(null), menuBar.RedoCommand.CanExecute(null)), Is.EqualTo((false, false)), "Undo and Redo");
         }
 
         [Test]

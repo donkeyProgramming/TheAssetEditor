@@ -1,4 +1,4 @@
-using System.Text;
+﻿using System.Text;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -61,6 +61,8 @@ namespace Editors.HelloEditor.TextEditor
         // editable pack. SaveOpenFile asks where to save when the tab has no file yet, as one opened from the Editors menu,
         // or when its file was deleted.
         public bool Save() => Store(_saveService.SaveOpenFile(CurrentFile, ".hello", Encoding.UTF8.GetBytes(Text)));
+
+        public bool CanSaveAs => CurrentFile != null || HasUnsavedChanges;
 
         // The File menu's Save As, which AE offers for an ISaveAsEditor. The tab then works on the new file.
         public bool SaveAs() => Store(_saveService.SaveAs(".hello", Encoding.UTF8.GetBytes(Text)));

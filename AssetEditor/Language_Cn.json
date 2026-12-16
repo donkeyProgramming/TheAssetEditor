@@ -296,6 +296,7 @@
   "MainWindow.StatusBar.NoBackup": " — 无备份",
   "EditorOpenFileService.NoEditorForFileTitle": "无法打开文件",
   "EditorOpenFileService.NoEditorForFile": "没有编辑器可以打开 {0}",
+  "EditorSaveService.NoActiveProjectOrPack": "没有可保存到的活动项目或 pack。",
   "Viewport.AnimationFailed": "播放动画时出错，动画已停止。",
   "Viewport.RenderingStopped": "发生错误后已停止绘制。点击以重试。",
 

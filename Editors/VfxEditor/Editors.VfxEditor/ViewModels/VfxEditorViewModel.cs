@@ -858,6 +858,8 @@ namespace Editors.VfxEditor.ViewModels
 
         public bool Save() => Store(_session.Save);
 
+        public bool CanSaveAs => IsLoaded;
+
         public bool SaveAs() => Store(_session.SaveAs);
 
         /// <summary>Picks a file from the loaded packs, the way a tab opened from the Editors menu gets one.</summary>

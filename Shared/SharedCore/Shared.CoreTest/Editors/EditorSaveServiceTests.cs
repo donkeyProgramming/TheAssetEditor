@@ -1,5 +1,7 @@
-using Moq;
+﻿using Moq;
 using Shared.Core.Editors;
+using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
 
 namespace Shared.CoreTest.Editors
 {
@@ -20,6 +22,7 @@ namespace Shared.CoreTest.Editors
 
         class SaveAsEditor(bool saves = true) : SaveableEditor(saves), ISaveAsEditor
         {
+            public bool CanSaveAs { get; set; } = true;
             public int SavesAs { get; private set; }
             public bool SaveAs()
             {
@@ -34,12 +37,16 @@ namespace Shared.CoreTest.Editors
             public void Close() { }
         }
 
-        static EditorSaveService Create(int currentEditor, params IEditor[] tabs)
+        static EditorSaveService Create(int currentEditor, params IEditor[] tabs) => Create(currentEditor, new Mock<IPackFileContainer>().Object, tabs);
+
+        static EditorSaveService Create(int currentEditor, IPackFileContainer? activePack, IEditor[] tabs)
         {
+            var packFileService = new Mock<IPackFileService>();
+            packFileService.Setup(x => x.GetEditablePack()).Returns(activePack);
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetAllEditors()).Returns(tabs.ToList());
             editorManager.Setup(x => x.GetCurrentEditor()).Returns(tabs.ElementAtOrDefault(currentEditor));
-            return new EditorSaveService(editorManager.Object);
+            return new EditorSaveService(editorManager.Object, packFileService.Object);
         }
 
         [Test]
@@ -118,6 +125,17 @@ namespace Shared.CoreTest.Editors
         }
 
         [Test]
+        public void An_editor_with_nothing_open_isnt_saved_as()
+        {
+            var editor = new SaveAsEditor { CanSaveAs = false };
+            var service = Create(0, editor);
+
+            Assert.That(service.CanSaveAs(editor), Is.False);
+            Assert.That(service.SaveCurrentEditorAs(), Is.False);
+            Assert.That(editor.SavesAs, Is.Zero);
+        }
+
+        [Test]
         public void SaveAllEditors_saves_every_tab_with_unsaved_changes_and_only_those()
         {
             var changed = new SaveableEditor { HasUnsavedChanges = true };
@@ -141,6 +159,20 @@ namespace Shared.CoreTest.Editors
             Create(0, failing, next).SaveAllEditors();
 
             Assert.That((failing.Saves, next.Saves), Is.EqualTo((1, 1)));
+        }
+
+        [Test]
+        public void Without_an_active_project_or_pack_nothing_is_saved()
+        {
+            var editor = new SaveAsEditor { HasUnsavedChanges = true };
+            var service = Create(0, null, [editor]);
+
+            Assert.That((service.CanSave(editor), service.CanSaveAs(editor), service.CanSaveAllEditors), Is.EqualTo((false, false, false)));
+            Assert.That((service.SaveCurrentEditor(), service.SaveCurrentEditorAs()), Is.EqualTo((false, false)));
+            service.SaveAllEditors();
+            Assert.That((editor.Saves, editor.SavesAs), Is.EqualTo((0, 0)));
+
+            Assert.That(service.HasUnsavedChanges(editor), Is.True, "closing the tab still asks");
         }
 
         [Test]

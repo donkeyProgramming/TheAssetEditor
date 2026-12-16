@@ -81,7 +81,7 @@ namespace AssetEditor.ViewModels
 
             EditorManager = editorManager;
 
-            eventHub.Register<PackFileContainerSetAsMainEditableEvent>(this, SetStatusBarEditablePackFile);
+            eventHub.Register<PackFileContainerSetAsMainEditableEvent>(this, OnActiveProjectOrPackChanged);
 
             FileTree = packFileBrowserBuilder.Create(ContextMenuType.MainApplication, showCaFiles: true, showFoldersOnly: false);
             FileTree.FileOpen += _editorOpenFileService.OpenFile;
@@ -157,11 +157,13 @@ namespace AssetEditor.ViewModels
 
         [RelayCommand(CanExecute = nameof(CanSaveEditor))] void SaveEditor(IEditor editor) => _editorSaveService.Save(editor);
           
-        bool CanSaveEditor(IEditor editor) => _editorSaveService.HasUnsavedChanges(editor);
+        bool CanSaveEditor(IEditor editor) => _editorSaveService.CanSave(editor);
 
         [RelayCommand(CanExecute = nameof(CanSaveEditorAs))] void SaveEditorAs(IEditor editor) => _editorSaveService.SaveAs(editor);
 
         bool CanSaveEditorAs(IEditor editor) => _editorSaveService.CanSaveAs(editor);
+
+        public string? NoActiveProjectOrPackToolTip => _editorSaveService.HasActiveProjectOrPack ? null : _localizationManager.Get("EditorSaveService.NoActiveProjectOrPack");
 
         [RelayCommand] void CloseOtherEditors(IEditor editor) => EditorManager.CloseOtherEditors(editor);
         [RelayCommand] void CloseAllEditors(IEditor editor) => EditorManager.CloseAllEditors(editor);
@@ -170,6 +172,12 @@ namespace AssetEditor.ViewModels
 
         public bool AllowDrop(IEditor node, IEditor targetNode = default, bool insertAfterTargetNode = default) => true;
         public bool Drop(IEditor node, IEditor targetNode = default, bool insertAfterTargetNode = default) => EditorManager.Drop(node, targetNode, insertAfterTargetNode);
+
+        private void OnActiveProjectOrPackChanged(PackFileContainerSetAsMainEditableEvent e)
+        {
+            SetStatusBarEditablePackFile(e);
+            OnPropertyChanged(nameof(NoActiveProjectOrPackToolTip));
+        }
 
         private void SetStatusBarEditablePackFile(PackFileContainerSetAsMainEditableEvent e)
         {

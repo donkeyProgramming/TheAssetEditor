@@ -120,7 +120,9 @@ namespace Test.HelloEditor
                 .Returns(new SaveDialogResult(true, null, @"hello\new.hello"));
 
             var editor = (HelloTextViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(HelloPlugin.HelloTextEditor);
+            Assert.That(editor.CanSaveAs, Is.False, "nothing to save yet");
             editor.Text = "new file";
+            Assert.That(editor.CanSaveAs, Is.True);
 
             Assert.That(editor.Save(), Is.True);
             Assert.That(runner.PackFileService.FindFile(@"hello\new.hello"), Is.Not.Null);

@@ -1,13 +1,13 @@
-using AssetEditor.ViewModels;
+﻿using AssetEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Shared.Core.Editors;
+using Shared.Core.Events;
+using Shared.Core.PackFiles.Events;
 using Shared.Core.Services;
 
 namespace E2EVerification
 {
-    // File > Save "{tab}" and Save "{tab}" As, and the tab's context menu Save and Save As: what they say, when they are
-    // greyed out and what they save
     public class SaveEditorMenuItemsTests
     {
         class SaveableEditor : ISaveEditor
@@ -26,6 +26,7 @@ namespace E2EVerification
 
         class SaveAsEditor : SaveableEditor, ISaveAsEditor
         {
+            public bool CanSaveAs { get; set; } = true;
             public int SavesAs { get; private set; }
             public bool SaveAs()
             {
@@ -41,12 +42,12 @@ namespace E2EVerification
             public void Close() { }
         }
 
-        static EditorSaveService Tabs(params IEditor[] tabs)
+        static EditorSaveService Tabs(AppTestRunner runner, params IEditor[] tabs)
         {
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetAllEditors()).Returns(tabs.ToList());
             editorManager.Setup(x => x.GetCurrentEditor()).Returns(tabs.LastOrDefault());
-            return new EditorSaveService(editorManager.Object);
+            return new EditorSaveService(editorManager.Object, runner.PackFileService);
         }
 
         static MenuBarViewModel FileMenu(AppTestRunner runner, EditorSaveService editorSaveService)
@@ -62,8 +63,9 @@ namespace E2EVerification
         public void File_menu_names_the_selected_tab_and_is_greyed_out_until_it_has_unsaved_changes()
         {
             using var runner = new AppTestRunner();
+            runner.CreateOutputPack();
             var editor = new SaveableEditor();
-            var menuBar = FileMenu(runner, Tabs(editor));
+            var menuBar = FileMenu(runner, Tabs(runner, editor));
 
             // The underscore is doubled so WPF doesn't take it as the access key
             Assert.That(menuBar.SaveCurrentEditorLabel, Is.EqualTo("Save \"karl__franz.wsmodel\""));
@@ -81,7 +83,8 @@ namespace E2EVerification
         public void File_menu_says_plain_Save_greyed_out_without_a_tab_that_can_be_saved()
         {
             using var runner = new AppTestRunner();
-            foreach (var tabs in new[] { Tabs(), Tabs(new Viewer()) })
+            runner.CreateOutputPack();
+            foreach (var tabs in new[] { Tabs(runner), Tabs(runner, new Viewer()) })
             {
                 var menuBar = FileMenu(runner, tabs);
 
@@ -94,8 +97,9 @@ namespace E2EVerification
         public void File_menu_Save_As_names_the_selected_tab_and_needs_no_unsaved_changes()
         {
             using var runner = new AppTestRunner();
+            runner.CreateOutputPack();
             var editor = new SaveAsEditor();
-            var menuBar = FileMenu(runner, Tabs(editor));
+            var menuBar = FileMenu(runner, Tabs(runner, editor));
 
             Assert.That(menuBar.SaveCurrentEditorAsLabel, Is.EqualTo("Save \"karl__franz.wsmodel\" As"));
             Assert.That(menuBar.SaveCurrentEditorAsCommand.CanExecute(null), Is.True);
@@ -108,7 +112,8 @@ namespace E2EVerification
         public void File_menu_says_plain_Save_As_greyed_out_without_a_tab_that_has_Save_As()
         {
             using var runner = new AppTestRunner();
-            foreach (var tabs in new[] { Tabs(), Tabs(new Viewer()), Tabs(new SaveableEditor { HasUnsavedChanges = true }) })
+            runner.CreateOutputPack();
+            foreach (var tabs in new[] { Tabs(runner), Tabs(runner, new Viewer()), Tabs(runner, new SaveableEditor { HasUnsavedChanges = true }) })
             {
                 var menuBar = FileMenu(runner, tabs);
 
@@ -118,13 +123,57 @@ namespace E2EVerification
         }
 
         [Test]
+        public void Save_As_is_greyed_out_in_both_menus_until_the_tab_has_something_open()
+        {
+            using var runner = new AppTestRunner();
+            runner.CreateOutputPack();
+            var editor = new SaveAsEditor { CanSaveAs = false };
+            var tabs = Tabs(runner, editor);
+            var menuBar = FileMenu(runner, tabs);
+            var main = ActivatorUtilities.CreateInstance<MainViewModel>(runner.ServiceProvider.CreateScope().ServiceProvider, tabs);
+
+            Assert.That((menuBar.SaveCurrentEditorAsCommand.CanExecute(null), main.SaveEditorAsCommand.CanExecute(editor)), Is.EqualTo((false, false)));
+
+            editor.CanSaveAs = true;
+            Assert.That((menuBar.SaveCurrentEditorAsCommand.CanExecute(null), main.SaveEditorAsCommand.CanExecute(editor)), Is.EqualTo((true, true)));
+        }
+
+        [Test]
+        public void Without_an_active_project_or_pack_both_menus_are_greyed_out_and_say_why()
+        {
+            using var runner = new AppTestRunner();
+            var editor = new SaveAsEditor { HasUnsavedChanges = true };
+            var tabs = Tabs(runner, editor);
+            var menuBar = FileMenu(runner, tabs);
+            var scope = runner.ServiceProvider.CreateScope();
+            var main = ActivatorUtilities.CreateInstance<MainViewModel>(scope.ServiceProvider, tabs);
+            var changedProperties = new List<string?>();
+            main.PropertyChanged += (_, e) => changedProperties.Add(e.PropertyName);
+
+            Assert.That((menuBar.SaveCurrentEditorLabel, menuBar.SaveCurrentEditorAsLabel), Is.EqualTo(("Save \"karl__franz.wsmodel\"", "Save \"karl__franz.wsmodel\" As")));
+            Assert.That((menuBar.SaveCurrentEditorCommand.CanExecute(null), menuBar.SaveCurrentEditorAsCommand.CanExecute(null)), Is.EqualTo((false, false)));
+            Assert.That((main.SaveEditorCommand.CanExecute(editor), main.SaveEditorAsCommand.CanExecute(editor)), Is.EqualTo((false, false)));
+            Assert.That(main.NoActiveProjectOrPackToolTip, Is.EqualTo("There is no active project or pack to save to."));
+
+            // This window's scope isn't one the app passes global events on to
+            var pack = runner.CreateOutputPack();
+            scope.ServiceProvider.GetRequiredService<IEventHub>().Publish(new PackFileContainerSetAsMainEditableEvent(pack));
+
+            Assert.That((menuBar.SaveCurrentEditorCommand.CanExecute(null), menuBar.SaveCurrentEditorAsCommand.CanExecute(null)), Is.EqualTo((true, true)));
+            Assert.That((main.SaveEditorCommand.CanExecute(editor), main.SaveEditorAsCommand.CanExecute(editor)), Is.EqualTo((true, true)));
+            Assert.That(main.NoActiveProjectOrPackToolTip, Is.Null);
+            Assert.That(changedProperties, Does.Contain(nameof(MainViewModel.NoActiveProjectOrPackToolTip)));
+        }
+
+        [Test]
         public void Tab_menu_Save_As_saves_the_tab_it_was_opened_on_if_it_has_Save_As()
         {
             using var runner = new AppTestRunner();
+            runner.CreateOutputPack();
             var clicked = new SaveAsEditor();
             var selected = new SaveAsEditor();
             var scope = runner.ServiceProvider.CreateScope();
-            var main = ActivatorUtilities.CreateInstance<MainViewModel>(scope.ServiceProvider, Tabs(clicked, selected));
+            var main = ActivatorUtilities.CreateInstance<MainViewModel>(scope.ServiceProvider, Tabs(runner, clicked, selected));
 
             Assert.That(main.SaveEditorAsCommand.CanExecute(clicked), Is.True);
             Assert.That(main.SaveEditorAsCommand.CanExecute(new SaveableEditor()), Is.False);
@@ -138,10 +187,11 @@ namespace E2EVerification
         public void Tab_menu_saves_the_tab_it_was_opened_on_once_it_has_unsaved_changes()
         {
             using var runner = new AppTestRunner();
+            runner.CreateOutputPack();
             var clicked = new SaveableEditor();
             var selected = new SaveableEditor { HasUnsavedChanges = true };
             var scope = runner.ServiceProvider.CreateScope();
-            var main = ActivatorUtilities.CreateInstance<MainViewModel>(scope.ServiceProvider, Tabs(clicked, selected));
+            var main = ActivatorUtilities.CreateInstance<MainViewModel>(scope.ServiceProvider, Tabs(runner, clicked, selected));
 
             Assert.That(main.SaveEditorCommand.CanExecute(clicked), Is.False);
             Assert.That(main.SaveEditorCommand.CanExecute(new Viewer()), Is.False);

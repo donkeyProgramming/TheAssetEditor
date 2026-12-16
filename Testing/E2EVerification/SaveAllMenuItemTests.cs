@@ -1,4 +1,4 @@
-using AssetEditor.ViewModels;
+﻿using AssetEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Shared.Core.Editors;
@@ -10,7 +10,6 @@ using Shared.Core.Services;
 
 namespace E2EVerification
 {
-    // File > Save All: when it is greyed out, and that it saves every tab with changes before every pack with changes
     public class SaveAllMenuItemTests
     {
         static readonly string PackPath = Path.Combine(Path.GetTempPath(), "my_mod.pack");
@@ -48,7 +47,7 @@ namespace E2EVerification
 
             var scope = runner.ServiceProvider.CreateScope();
             var packSaveService = ActivatorUtilities.CreateInstance<PackSaveService>(scope.ServiceProvider, packFileService.Object, dialogs.Object);
-            var menuBar = ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, packFileService.Object, new EditorSaveService(editorManager.Object), packSaveService);
+            var menuBar = ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, packFileService.Object, new EditorSaveService(editorManager.Object, packFileService.Object), packSaveService);
             menuBar.UpdateSaveItems();
             return menuBar;
         }
@@ -57,6 +56,7 @@ namespace E2EVerification
         {
             var packFileService = new Mock<IPackFileService>();
             packFileService.Setup(x => x.GetUnsavedPacks()).Returns(unsavedPacks.ToList());
+            packFileService.Setup(x => x.GetEditablePack()).Returns(Pack());
             return packFileService;
         }
 
@@ -78,6 +78,17 @@ namespace E2EVerification
             packFileService.Setup(x => x.GetUnsavedPacks()).Returns([Pack()]);
             menuBar.UpdateSaveItems();
             Assert.That(menuBar.SaveAllCommand.CanExecute(null), Is.True);
+        }
+
+        [Test]
+        public void Greyed_out_with_unsaved_tabs_but_no_active_project_or_pack()
+        {
+            using var runner = new AppTestRunner();
+            var packFileService = Packs();
+            packFileService.Setup(x => x.GetEditablePack()).Returns((IPackFileContainer?)null);
+            var menuBar = FileMenu(runner, [new SaveableEditor([]) { HasUnsavedChanges = true }], packFileService);
+
+            Assert.That(menuBar.SaveAllCommand.CanExecute(null), Is.False);
         }
 
         [Test]

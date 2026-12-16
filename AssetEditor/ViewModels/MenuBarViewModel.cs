@@ -128,7 +128,7 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] public partial string SaveCurrentEditorLabel { get; set; } = "";
 
         [RelayCommand(CanExecute = nameof(CanSaveCurrentEditor))] private void SaveCurrentEditor() => _editorSaveService.SaveCurrentEditor();
-        private bool CanSaveCurrentEditor() => _editorSaveService.HasUnsavedChanges(_editorSaveService.CurrentEditor);
+        private bool CanSaveCurrentEditor() => _editorSaveService.CanSave(_editorSaveService.CurrentEditor);
 
         [ObservableProperty] public partial string SaveCurrentEditorAsLabel { get; set; } = "";
 
@@ -160,7 +160,7 @@ namespace AssetEditor.ViewModels
             _packSaveService.SaveAllPacks();
         }
 
-        private bool CanSaveAll() => _editorSaveService.EditorsWithUnsavedChanges.Count > 0 || _packfileService.GetUnsavedPacks().Count > 0;
+        private bool CanSaveAll() => _editorSaveService.CanSaveAllEditors || _packfileService.GetUnsavedPacks().Count > 0;
 
         public void UpdateSaveItems()
         {
@@ -170,7 +170,7 @@ namespace AssetEditor.ViewModels
             else
                 SaveCurrentEditorLabel = _localizationManager.Get("MenuBar.File.Save");
 
-            if (_editorSaveService.CanSaveAs(editor))
+            if (_editorSaveService.HasSaveAs(editor))
                 SaveCurrentEditorAsLabel = string.Format(_localizationManager.Get("MenuBar.File.SaveAs.Named"), WpfHelpers.DuplicateUnderscores(editor!.DisplayName));
             else
                 SaveCurrentEditorAsLabel = _localizationManager.Get("MenuBar.File.SaveAs");
