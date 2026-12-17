@@ -465,7 +465,10 @@ namespace Shared.Core.PackFiles.Serialization
                     false,     // We do not encrypt
                     shouldCompress,
                     fileMetaData.CompressionInfo.IntendedCompressionFormat,
-                    uncompressedSize);
+                    uncompressedSize)
+                {
+                    UncompressedSizePrefix = hasUncompressedSizePrefix
+                };
                 sourceUpdates.Add(new PackFileSourceUpdate(packFile, fileMetaData.FullFileName, newSource));
             }
 

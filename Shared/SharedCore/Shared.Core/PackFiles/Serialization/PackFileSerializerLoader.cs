@@ -124,7 +124,10 @@ namespace Shared.Core.PackFiles.Serialization
                         compressionFormat = FileCompression.GetCompressionFormat(compressionFormatBytes);
                     }
 
-                    var packedFileSource = new PackedFileSource(packedFileSourceParent, offset, size, isEncrypted, isCompressed, compressionFormat, uncompressedSize);
+                    var packedFileSource = new PackedFileSource(packedFileSourceParent, offset, size, isEncrypted, isCompressed, compressionFormat, uncompressedSize)
+                    {
+                        UncompressedSizePrefix = entryVersion < PackFileVersion.PFH6
+                    };
                     var fileContent = new PackFile(packFileName, packedFileSource);
 
                     if (duplicatePackFileResolver.CheckForDuplicates)
