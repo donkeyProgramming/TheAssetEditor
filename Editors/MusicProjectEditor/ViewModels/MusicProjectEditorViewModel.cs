@@ -229,10 +229,7 @@ namespace Editors.MusicProjectEditor.ViewModels
         {
             audioProject.Music ??= new MusicProjectData();
             _audioProject = audioProject;
-            _filePath = filePath;
-
-            DisplayName = Path.GetFileName(filePath);
-            FilePathText = filePath;
+            ShowFilePath(filePath);
             IsProjectLoaded = true;
             RebuildCultures();
             _history.InitializeFromCurrent();
@@ -240,6 +237,13 @@ namespace Editors.MusicProjectEditor.ViewModels
             // Over ten seconds of reading the audio cache, started now so it is done by the time
             // the wizard has been filled in rather than freezing the editor when Add is pressed.
             _ = _musicAudioProjectService.WarmUpAsync();
+        }
+
+        void ShowFilePath(string filePath)
+        {
+            _filePath = filePath;
+            DisplayName = Path.GetFileName(filePath);
+            FilePathText = filePath;
         }
 
         [RelayCommand]
@@ -252,6 +256,7 @@ namespace Editors.MusicProjectEditor.ViewModels
                 return false;
 
             Show(_musicAudioProjectService.CreateNew(), MusicAudioProjectService.ProjectFilePath);
+            CurrentFile = null!;
             _history.MarkUnsaved();
             StatusText = "New music project - add a culture to start";
             return true;
@@ -284,8 +289,12 @@ namespace Editors.MusicProjectEditor.ViewModels
 
             try
             {
+                // The file can have been renamed or moved since it was opened
+                if (CurrentFile != null)
+                    ShowFilePath(_packFileService.TryGetFullPath(CurrentFile) ?? _filePath);
+
                 _audioProjectFileService.Save(_audioProject, Path.GetFileName(_filePath), _filePath);
-                CurrentFile = _packFileService.FindFile(_filePath, _packFileService.GetEditablePack()) ?? CurrentFile;
+                CurrentFile = _packFileService.FindFile(_filePath, _packFileService.GetEditablePack()) ?? CurrentFile!;
                 _history.MarkSaved();
                 StatusText = $"Saved {_filePath}";
                 return true;
