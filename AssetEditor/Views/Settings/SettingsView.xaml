@@ -98,7 +98,7 @@
                                         <TextBox Grid.Column="1"
                                                     Style="{StaticResource HintedTextBox}"
                                                     Text="{Binding Path}"
-                                                    Tag="{loc:Loc SettingsWindow.GameDataPathHint}"
+                                                    Tag="{Binding PathHint}"
                                                     IsReadOnly="True"
                                                     Padding="2.5, 0, 0, 0"/>
                                         <Button Grid.Column="2" Content="..." Command="{Binding BrowseCommand}" Margin="5, 0, 5, 0"/>

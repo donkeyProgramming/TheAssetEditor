@@ -74,6 +74,9 @@ namespace Shared.Core.Games
         public WwiseProjectId WwiseProjectId { get; init; } = WwiseProjectId.Unsupported;
         // Work in progress: only offered in the UI while a debugger is attached, see GetSelectableGames
         public bool IsDebugOnly { get; init; }
+        // The game's folder under steamapps\common, for the example path in Settings. Only set where it was checked
+        // against a Steam install; the others show a hint without an example
+        public string? SteamInstallFolder { get; init; }
 
         public PackFileVersion GetPackFileVersion(PackFileCAType type)
         {
@@ -162,6 +165,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.Warhammer3,
                 DisplayName = "Warhammer III",
+                SteamInstallFolder = "Total War WARHAMMER III",
                 PackFileVersion = PackFileVersion.PFH5,
                 DefaultCompressionFormat = CompressionFormat.Zstd,
                 FileTypeCompressionFormats = new()

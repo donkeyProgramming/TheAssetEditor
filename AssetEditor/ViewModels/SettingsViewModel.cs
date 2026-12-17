@@ -114,6 +114,7 @@ namespace AssetEditor.ViewModels
                     {
                         GameName = $"{gameInformation.DisplayName}",
                         Game = gameInformation.Game,
+                        PathHint = GamePathHint(gameInformation),
                         Path = _settingsService.CurrentSettings.GameDirectories.FirstOrDefault(x => x.Game == gameInformation.Game)?.Path
                     });
             }
@@ -169,6 +170,11 @@ namespace AssetEditor.ViewModels
             _settingsService.Save();
             _standardDialogs.ShowDialogBox(_localizationManager.Get("SettingsWindow.RestartNeeded"), _localizationManager.Get("SettingsWindow.SavedTitle"));
         }
+
+        // Shown in a game's empty folder box: that game's own example path where its Steam folder is known
+        private string GamePathHint(GameInformation game) => game.SteamInstallFolder is { } folder
+            ? string.Format(_localizationManager.Get("SettingsWindow.GameDataPathHint"), game.DisplayName, folder)
+            : string.Format(_localizationManager.Get("SettingsWindow.GameDataPathHintNoExample"), game.DisplayName);
 
         /// <summary>A language as the language list shows it: its name in that language, then its standard tag. The
         /// file codes are AssetEditor's own; "cn" holds Simplified Chinese.</summary>
@@ -248,6 +254,8 @@ namespace AssetEditor.ViewModels
 
         string _path;
         public string Path { get => _path; set => SetAndNotify(ref _path, value); }
+
+        public string PathHint { get; init; } = string.Empty;
 
         public ICommand BrowseCommand { get; set; }
 
