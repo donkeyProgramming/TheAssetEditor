@@ -14,6 +14,9 @@ namespace Editors.HelloEditor.TextEditor
     public partial class HelloTextViewModel : ObservableObject, IFileEditor, INewFileEditor, ISaveAsEditor
     {
         readonly IFileSaveService _saveService;
+        readonly EditorSaveService _editorSaveService;
+        readonly IStandardDialogs _dialogs;
+        readonly LocalizationManager _localization;
         string _savedText = string.Empty;
 
         // The tab's title
@@ -27,11 +30,14 @@ namespace Editors.HelloEditor.TextEditor
         public int WordCount => Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
         public ICommand SaveCommand { get; }
 
-        public HelloTextViewModel(IFileSaveService saveService, LocalizationManager localization)
+        public HelloTextViewModel(IFileSaveService saveService, EditorSaveService editorSaveService, IStandardDialogs dialogs, LocalizationManager localization)
         {
             _saveService = saveService;
+            _editorSaveService = editorSaveService;
+            _dialogs = dialogs;
+            _localization = localization;
             _displayName = localization.Get(EditorNames.LanguageKey(HelloPlugin.HelloTextEditor));
-            SaveCommand = new RelayCommand(() => Save());
+            SaveCommand = new RelayCommand(SaveAsMenuDoes);
         }
 
         partial void OnTextChanged(string value)
@@ -57,7 +63,17 @@ namespace Editors.HelloEditor.TextEditor
             return true;
         }
 
-        // The tab's own Save, and the File menu's Save and Save All, which AE runs through ISaveEditor. Saves into the
+        // The tab's Save button and Ctrl+S. As File > Save does, which asks before replacing the editable pack's own copy of a
+        // file opened from another pack.
+        void SaveAsMenuDoes()
+        {
+            if (_editorSaveService.HasActiveProjectOrPack)
+                _editorSaveService.Save(this);
+            else
+                _dialogs.ShowDialogBox(_localization.Get("Dialog.NoEditablePack"), _localization.Get("Dialog.ErrorTitle"));
+        }
+
+        // The File menu's Save and Save All, which AE runs through ISaveEditor. Saves into the
         // editable pack. SaveOpenFile asks where to save when the tab has no file yet, as one opened from the Editors menu,
         // or when its file was deleted.
         public bool Save() => Store(_saveService.SaveOpenFile(CurrentFile, ".hello", Encoding.UTF8.GetBytes(Text)));

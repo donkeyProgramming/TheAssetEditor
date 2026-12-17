@@ -112,6 +112,19 @@ namespace Test.HelloEditor
         }
 
         [Test]
+        public void Ctrl_S_with_no_editable_pack_says_so()
+        {
+            using var runner = Boot();
+            var editor = (HelloTextViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(HelloPlugin.HelloTextEditor);
+            editor.Text = "new file";
+
+            editor.SaveCommand.Execute(null);
+
+            runner.Dialogs.Verify(x => x.ShowDialogBox("Dialog.NoEditablePack", It.IsAny<string>()), Times.Once);
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+        }
+
+        [Test]
         public void A_tab_from_the_tools_menu_asks_where_to_save()
         {
             using var runner = Boot();
