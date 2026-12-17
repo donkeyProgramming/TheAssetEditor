@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using GameWorld.Core.Test.Vfx;
 using Shared.ByteParsing;
 using Shared.GameFormats.Animation;
@@ -142,9 +142,9 @@ namespace GameWorld.Core.Test.GameFormats
         public void HeaderWordAfterVersion_IsKept()
         {
             var source = CreateAnimation();
-            source.Header.Unknown0_alwaysOne = 0;   // one vanilla v8 bigcat03b idle has 0
+            source.Header.Subversion = 0;   // one vanilla v8 bigcat03b idle has 0
 
-            Assert.That(RoundTrip(source).Header.Unknown0_alwaysOne, Is.EqualTo(0));
+            Assert.That(RoundTrip(source).Header.Subversion, Is.EqualTo(0));
         }
 
         [Test]
@@ -212,7 +212,7 @@ namespace GameWorld.Core.Test.GameFormats
                 Header = new AnimationFile.AnimationHeader
                 {
                     Version = 8,
-                    Unknown0_alwaysOne = 1,
+                    Subversion = 1,
                     FrameRate = 20,
                     SkeletonName = "test_skeleton",
                     FlagVariables = ["flag_a"],

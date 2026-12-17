@@ -27,6 +27,7 @@ public class RigidModelFormatTests
 
     public static IEnumerable<string> PreV8Models => ModelsOfVersion(6, 7);
     public static IEnumerable<string> V8Models => ModelsOfVersion(8);
+    public static IEnumerable<string> V9Models => ModelsOfVersion(9);
 
     // A source that finds nothing runs no cases and passes quietly
     [Test]
@@ -34,6 +35,19 @@ public class RigidModelFormatTests
     {
         Assert.That(PreV8Models, Is.Not.Empty, "v6/v7 models");
         Assert.That(V8Models, Is.Not.Empty, "v8 models");
+        Assert.That(V9Models, Is.Not.Empty, "v9 models");
+    }
+
+    // V9 stores halves like v6/v7, with the W of the full detail LODs a scale, and for the static LODs whatever the
+    // game wrote there. It is not known that the game ignores it, so it has to come back as it was.
+    [TestCaseSource(nameof(V9Models))]
+    public void V9Model_LoadAndSave_IsByteIdentical(string relativePath)
+    {
+        var original = File.ReadAllBytes(Path.Combine(s_dataFolder, relativePath));
+
+        var saved = ModelFactory.Create().Save(ModelFactory.Create().Load(original));
+
+        Assert.That(saved, Is.EqualTo(original));
     }
 
     // Before v8, CA writes positions as plain halves, so every field of a vanilla file can be
@@ -67,6 +81,35 @@ public class RigidModelFormatTests
                 Assert.That(actual.Select(x => x.Colour), Is.EqualTo(expected.Select(x => x.Colour)), $"Lod {lodIndex} mesh {modelIndex} colours");
                 Assert.That(actual.Select(x => x.Uv), Is.EqualTo(expected.Select(x => x.Uv)), $"Lod {lodIndex} mesh {modelIndex} uvs");
             }
+        }
+    }
+
+    // The V9 static LODs (4 and 5) have garbage in the position W (0x0001-0x0014, ~1e-7 as a half). Treating
+    // it as a scale collapsed those LODs to the origin; they must keep the size and place of the full detail LOD.
+    [Test]
+    public void IonV9Model_LowLodsKeepTheirPositions()
+    {
+        var path = Path.Combine(s_dataFolder, "Ion_Pack", "ION_head.rigid_model_v2");
+
+        var file = ModelFactory.Create().Load(File.ReadAllBytes(path));
+
+        static (Vector3 Min, Vector3 Max) Bounds(RmvFile file, int lod)
+        {
+            var positions = file.ModelList[lod].SelectMany(x => x.Mesh.VertexList).Select(x => x.GetPosistionAsVec3()).ToList();
+            return (positions.Aggregate(Vector3.Min), positions.Aggregate(Vector3.Max));
+        }
+
+        var full = Bounds(file, 0);
+        var fullSize = full.Max - full.Min;
+        var fullCentre = (full.Max + full.Min) / 2;
+        TestContext.Out.WriteLine($"lod 0: {full.Min} - {full.Max}");
+        Assert.That(fullSize.Length(), Is.GreaterThan(0.1f));
+        foreach (var lod in new[] { 4, 5 })
+        {
+            var bounds = Bounds(file, lod);
+            TestContext.Out.WriteLine($"lod {lod}: {bounds.Min} - {bounds.Max}");
+            Assert.That((bounds.Max - bounds.Min).Length(), Is.EqualTo(fullSize.Length()).Within(fullSize.Length() * 0.5f), $"lod {lod} size");
+            Assert.That(((bounds.Max + bounds.Min) / 2 - fullCentre).Length(), Is.LessThan(fullSize.Length() * 0.5f), $"lod {lod} centre");
         }
     }
 

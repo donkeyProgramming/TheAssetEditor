@@ -72,7 +72,7 @@ namespace GameWorld.Core.Rendering.Materials
 
         void UpdatedPreferedMaterialBasedOnWsMaterial(Game currentGame, WsModelMaterialFile wsModelMaterial, ref CapabilityMaterialsEnum preferredMaterial)
         {
-            if ((currentGame == Game.Warhammer3 || currentGame == Game.ThreeKingdoms) == false)
+            if (UsesMetalRough(currentGame) == false)
                 return;
 
             var isEmissive = wsModelMaterial.ShaderPath.Contains("emissive", StringComparison.InvariantCultureIgnoreCase);
@@ -94,9 +94,11 @@ namespace GameWorld.Core.Rendering.Materials
             }
         }
 
+        static bool UsesMetalRough(Game currentGame) => currentGame == Game.Warhammer3 || currentGame == Game.ThreeKingdoms || currentGame == Game.FruitOfTheDragon;
+
         CapabilityMaterialsEnum GetDefaultMaterial(Game currentGame)
         {
-            if (currentGame == Game.Warhammer3 || currentGame == Game.ThreeKingdoms)
+            if (UsesMetalRough(currentGame))
                 return CapabilityMaterialsEnum.MetalRoughPbr_Default;
             return CapabilityMaterialsEnum.SpecGlossPbr_Default;
         }
@@ -136,6 +138,7 @@ namespace GameWorld.Core.Rendering.Materials
 
                 case Game.Warhammer3:
                 case Game.ThreeKingdoms:
+                case Game.FruitOfTheDragon:
                     return [CapabilityMaterialsEnum.MetalRoughPbr_Default, CapabilityMaterialsEnum.MetalRoughPbr_Emissive];
                 default:
                     throw new Exception($"Unkown game {currentGame} in {nameof(GetPossibleMaterials)}");

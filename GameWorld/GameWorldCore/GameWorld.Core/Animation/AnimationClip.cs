@@ -100,7 +100,22 @@ namespace GameWorld.Core.Animation
                 DynamicFrames.AddRange(frames);
             }
 
-            PlayTimeInSec = file.Header.AnimationTotalPlayTimeInSec;
+            if (file.Header.AnimationTotalPlayTimeInSec > 0)
+            {
+                PlayTimeInSec = file.Header.AnimationTotalPlayTimeInSec;
+            }
+            else if (file.Header.IonExtension != null && file.Header.IonExtension.PlayTimeInSec > 0)
+            {
+                PlayTimeInSec = file.Header.IonExtension.PlayTimeInSec;
+            }
+            else if (DynamicFrames.Count > 0 && file.Header.FrameRate > 0)
+            {
+                PlayTimeInSec = DynamicFrames.Count / file.Header.FrameRate;
+            }
+            else
+            {
+                PlayTimeInSec = 0;
+            }
         }
 
         // For each file bone, the skeleton bone of the same name ignoring case (-1 if none), so tracks land on their own
@@ -190,7 +205,7 @@ namespace GameWorld.Core.Animation
             output.Header.SkeletonName = skeleton.SkeletonName;
             if (source != null)
             {
-                output.Header.Unknown0_alwaysOne = source.Header.Unknown0_alwaysOne;
+                output.Header.Subversion = source.Header.Subversion;
                 output.Header.UnknownValue_v8 = source.Header.UnknownValue_v8;
                 output.Header.FlagVariables = source.Header.FlagVariables.ToList();
             }
@@ -254,7 +269,7 @@ namespace GameWorld.Core.Animation
             var frames = Enumerable.Range(0, DynamicFrames.Count).Select(i => CreateFrameFromKeyFrame(i, skeleton)).ToList();
 
             // The source's parts are only reused while it describes the same bones
-            var sourceParts = source?.Header.Version == 8 && source.Bones.Select(b => b.Name).SequenceEqual(skeleton.BoneNames) ? source.AnimationParts : null;
+            var sourceParts = source?.Header.Version == 8 && source.Header.IonExtension == null && source.Bones.Select(b => b.Name).SequenceEqual(skeleton.BoneNames) ? source.AnimationParts : null;
 
             // The clip appends the parts' frames in order (a part with only a static frame gives one frame), so while the
             // frame count is unchanged it splits back the same way

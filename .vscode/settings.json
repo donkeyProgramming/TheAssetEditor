@@ -4,5 +4,6 @@
         "dotnet restore": true,
         "Set-Content": true,
         "dotnet sln": true
-    }
+    },
+    "git.ignoreLimitWarning": true
 }

@@ -59,6 +59,11 @@ namespace Editors.TextureImportExport.Importing.Importers.PngToDds.Helpers
             {(Game.ThreeKingdoms, TextureType.MaterialMap), DXGI_FORMAT.BC1_UNORM_SRGB},
             {(Game.ThreeKingdoms, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
             {(Game.ThreeKingdoms, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},
+
+            {(Game.FruitOfTheDragon, TextureType.BaseColour), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.FruitOfTheDragon, TextureType.MaterialMap), DXGI_FORMAT.BC1_UNORM_SRGB},
+            {(Game.FruitOfTheDragon, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
+            {(Game.FruitOfTheDragon, TextureType.Mask), DXGI_FORMAT.BC3_UNORM},
             
             {(Game.RomeRemastered, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
             {(Game.Rome2, TextureType.Normal), DXGI_FORMAT.BC3_UNORM},
