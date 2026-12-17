@@ -156,7 +156,7 @@
                           ToolTip="{loc:MenuToolTip MenuBar.File.Exit}"/>
             </MenuItem>
 
-            <MenuItem x:Name="EditMenu" Header="{loc:Loc MenuBar.Edit}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True" SubmenuOpened="EditMenu_SubmenuOpened">
+            <MenuItem x:Name="EditMenu" Header="{loc:Loc MenuBar.Edit}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True" SubmenuOpened="EditMenu_SubmenuOpened" SubmenuClosed="EditMenu_SubmenuClosed">
                 <MenuItem Header="{loc:Loc MenuBar.Edit.Undo}" Command="{Binding MenuBar.UndoCommand}"
                           ToolTip="{Binding MenuBar.UndoToolTip, TargetNullValue={loc:MenuToolTip MenuBar.Edit.Undo}}" ToolTipService.ShowOnDisabled="True"/>
                 <MenuItem Header="{loc:Loc MenuBar.Edit.Redo}" Command="{Binding MenuBar.RedoCommand}"
@@ -166,7 +166,7 @@
                           ToolTip="{loc:MenuToolTip MenuBar.Edit.Copy}"/>
                 <MenuItem Header="{loc:Loc MenuBar.Edit.Paste}" Command="{Binding MenuBar.PasteCommand}"
                           ToolTip="{loc:MenuToolTip MenuBar.Edit.Paste}"/>
-                <MenuItem Header="{loc:Loc MenuBar.Edit.Delete}" Command="{Binding MenuBar.DeleteCommand}"
+                <MenuItem x:Name="DeleteItem" Header="{loc:Loc MenuBar.Edit.Delete}" Command="{Binding MenuBar.DeleteCommand}"
                           ToolTip="{loc:MenuToolTip MenuBar.Edit.Delete}"/>
             </MenuItem>
 

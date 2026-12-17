@@ -95,7 +95,7 @@
   "MountAnimationCreator.Visualisation.DisplayPreviewSkeleton": "Show the preview's skeleton",
   "MountAnimationCreator.Visualisation.DisplayPreviewSkeleton.ToolTip": "Show the red preview rider's skeleton",
   "MountAnimationCreator.Buttons.CopyRiderAnimationFrames": "Copy the preview for the Keyframe Editor",
-  "MountAnimationCreator.Buttons.CopyRiderAnimationFrames.ToolTip": "Copy every frame of the preview to the clipboard. In the Keyframe Editor, Paste under Copy between Keyframe Editors puts them into the animation open there, to touch them up before saving",
+  "MountAnimationCreator.Buttons.CopyRiderAnimationFrames.ToolTip": "Copy every frame of the preview to the clipboard. In the Keyframe Editor, Edit > Paste puts them into the animation open there, to touch them up before saving",
   "MountAnimationCreator.CopyForKeyframeEditor.NoPreview": "There's no preview to copy yet.",
   "MountAnimationCreator.Buttons.Reset": "Reset",
   "MountAnimationCreator.Buttons.Reset.ToolTip": "Close this tool and open an empty one in its place: no models, animations or settings",

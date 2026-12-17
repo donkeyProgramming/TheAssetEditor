@@ -1,14 +1,11 @@
-﻿using System.Collections.Generic;
-using System.Linq;
-using GameWorld.Core.Animation;
-using Microsoft.Xna.Framework;
+﻿using GameWorld.Core.Animation;
 using Shared.Core.Events;
 
 namespace Editors.KeyframeEditor.Commands
 {
     public class DeleteFrameBoneCommand : IAeUndoCommandCommand
     {
-        public string HintText => "duplicate/add frame";
+        public string HintText => "Delete frame";
 
         public bool IsMutation => true;
 

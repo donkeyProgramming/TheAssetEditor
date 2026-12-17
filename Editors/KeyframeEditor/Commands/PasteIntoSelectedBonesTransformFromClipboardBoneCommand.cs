@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Linq;
-using GameWorld.Core.Animation;
+﻿using GameWorld.Core.Animation;
 using GameWorld.Core.Commands.Bone.Clipboard;
 using Shared.Core.Events;
 
@@ -8,7 +6,7 @@ namespace Editors.KeyframeEditor.Commands
 {
     public class PasteIntoSelectedBonesTransformFromClipboardBoneCommand : IAeUndoCommandCommand
     {
-        public string HintText => "Copy/paste bone transform from clipboard";
+        public string HintText => "Paste into selected bones";
 
         public bool IsMutation => true;
 

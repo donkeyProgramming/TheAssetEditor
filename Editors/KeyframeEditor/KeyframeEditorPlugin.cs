@@ -26,7 +26,6 @@ namespace Editors.KeyframeEditor
             serviceCollection.AddTransient<PasteIntoSelectedBonesTransformBoneCommand>();
             serviceCollection.AddTransient<PasteIntoSelectedBonesTransformFromClipboardBoneCommand>();
             serviceCollection.AddTransient<PasteWholeInRangeTransformFromClipboardBoneCommand>();
-            serviceCollection.AddTransient<PasteWholeTransformBoneCommand>();
             serviceCollection.AddTransient<PasteWholeTransformFromClipboardBoneCommand>();
             serviceCollection.AddTransient<ResetTransformBoneCommand>();
             serviceCollection.AddTransient<SetDurationCommand>();

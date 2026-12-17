@@ -50,15 +50,14 @@
     <ul>
         <li><b>Reset pose</b> - puts the current frame back as it was when the animation was loaded. Not possible on a
         frame you added.</li>
-        <li><b>Undo</b> - undoes the last change.</li>
     </ul>
 
     <h3>Options</h3>
     <ul>
         <li><b>Allow selecting animroot</b> - lets the selection include <code>animroot</code>. Moving it moves the whole
         model, so it is left out by default.</li>
-        <li><b>Go to the next frame after a copy or paste</b> - after <b>Copy pose</b> or any paste, steps to the next
-        frame, so a pose can be pasted over several frames in a row.</li>
+        <li><b>Go to the next frame after a copy or paste</b> - after <b>Copy</b> or any paste, steps to the next frame, so a
+        pose can be pasted over several frames in a row. Copying to the last frame doesn't step.</li>
         <li><b>Reselect the last bones on every frame</b> - when you step to another frame, selects the bones you last
         had selected, with the same gizmo tool.</li>
     </ul>
@@ -75,27 +74,25 @@
     <h2>Copy and paste</h2>
     <p><b>Paste</b> (<b>Position</b>, <b>Rotation</b>) sets which parts of each bone the pastes and the interpolation
     change.</p>
-    <ul>
-        <li><b>Copy pose</b> - copies the current frame's pose.</li>
-        <li><b>Paste pose</b> - pastes the copied pose onto the current frame, every bone.</li>
-        <li><b>Paste into selected bones</b> - pastes the copied pose onto the selected bones only.</li>
-        <li><b>Paste last edited bones</b> - pastes the bones you last moved or rotated, as they are on the frame you
-        edited, onto the current frame. Use it to repeat a fix over several frames.</li>
-    </ul>
-
-    <h3>Copy between Keyframe Editors</h3>
-    <p>These copy through the Windows clipboard, so frames can be pasted into the animation open in another Keyframe
-    Editor tab. The Rider Animation Editor's <b>Copy the preview for the Keyframe Editor</b> puts its frames here too.</p>
+    <p>These are in the <b>Edit</b> menu. They use the Windows clipboard, so frames can also be pasted into the animation open
+    in another Keyframe Editor tab. The Rider Animation Editor's <b>Copy the preview for the Keyframe Editor</b> puts its
+    frames there too.</p>
     <ul>
         <li><b>Copy</b> - copies the current frame. With <b>Copy from the current frame to the last</b> ticked, it copies
-        every frame from the current one to the end.</li>
-        <li><b>Paste</b> - pastes the clipboard's frames from the current frame on.</li>
-        <li><b>Paste into selected bones</b> - the same, into the selected bones only.</li>
-        <li><b>Paste only the paste length</b> and <b>Paste length</b> - paste this many frames instead of every copied
-        frame. <b>This animation</b> sets it to this animation's length, <b>Clipboard</b> to the number of frames on
+        every frame from the current one to the end. A later change to the frame doesn't change what was copied.</li>
+        <li><b>Paste</b> - pastes the copied frame onto the current frame. With <b>Copy from the current frame to the
+        last</b> ticked, it pastes every copied frame from the animation's first frame on, after asking.</li>
+        <li><b>Paste into Selected Bones</b> - the same, into the selected bones only.</li>
+        <li><b>Paste Last Edited Bones</b> - pastes the bones you last moved or rotated, as they are on the frame you
+        edited, onto the current frame. It doesn't use the clipboard. Use it to repeat a fix over several frames.</li>
+    </ul>
+    <p>The <b>Copy and paste</b> section has the options:</p>
+    <ul>
+        <li><b>Paste only the paste length</b> and <b>Paste length</b> - paste this many frames, from the current frame on,
+        instead of every copied frame. <b>This animation</b> sets it to this animation's length, <b>Clipboard</b> to the number of frames on
         the clipboard.</li>
-        <li><b>Don't ask when the skeletons differ</b> and <b>Don't ask when the copy is longer than this animation</b> -
-        paste without the questions the editor otherwise asks in those cases.</li>
+        <li><b>Don't ask when the skeletons differ</b> - pastes without the question the editor otherwise asks when the
+        copied frames come from another skeleton.</li>
     </ul>
 
     <h2>Interpolate between two frames</h2>
@@ -112,9 +109,9 @@
 
     <h2>Saving</h2>
     <ul>
-        <li><b>Save</b> - saves the animation over its own file, in the editable pack. A message first says which
-        <code>.anim</code> version and path it will use.</li>
-        <li><b>Save as</b> - saves the animation as a new file, at a path you choose.</li>
+        <li><b>File &rarr; Save</b> - saves the animation to its own path, in the active project or pack.</li>
+        <li><b>File &rarr; Save As</b> - saves the animation as a new file, at a path you choose. The tab then works on
+        that file.</li>
     </ul>
     <p>Closing the editor, or AssetEditor, with unsaved changes asks first.</p>
 </body>

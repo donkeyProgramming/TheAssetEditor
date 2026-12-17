@@ -1,12 +1,11 @@
-﻿using System.Collections.Generic;
-using GameWorld.Core.Animation;
+﻿using GameWorld.Core.Animation;
 using Shared.Core.Events;
 
 namespace Editors.KeyframeEditor.Commands
 {
     public class PasteIntoSelectedBonesTransformBoneCommand : IAeUndoCommandCommand
     {
-        public string HintText => "Copy/paste bone transform";
+        public string HintText => "Paste last edited bones";
 
         public bool IsMutation => true;
 

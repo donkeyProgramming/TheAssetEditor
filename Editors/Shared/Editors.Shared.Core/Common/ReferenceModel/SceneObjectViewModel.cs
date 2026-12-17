@@ -4,6 +4,7 @@ using GameWorld.Core.Animation;
 using GameWorld.Core.Services;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 
 namespace Editors.Shared.Core.Common.ReferenceModel
@@ -105,6 +106,15 @@ namespace Editors.Shared.Core.Common.ReferenceModel
             var result = _packFileDialogs.DisplayBrowseDialog([".anim"], animationsForSkeleton.Contains);
             if (result.Result == true && result.File != null)
                 FragAndSlotSelection.SetAnimationFile(result.File);
+        }
+
+        /// <summary>The loaded animation was saved to this file, which may not be the one it came from.</summary>
+        public void OnAnimationSaved(PackFile file)
+        {
+            Data.AnimationFile = file;
+            Data.AnimationName.Value = _pfs.GetFullPath(file);
+            FragAndSlotSelection.ShowAnimationFile(file);
+            OnSceneObjectChanged();
         }
 
         public void BrowseMetaFile()

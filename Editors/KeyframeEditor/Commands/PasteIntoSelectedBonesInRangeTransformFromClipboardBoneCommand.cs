@@ -6,7 +6,7 @@ namespace Editors.KeyframeEditor.Commands
 {
     public class PasteIntoSelectedBonesInRangeTransformFromClipboardBoneCommand : IAeUndoCommandCommand
     {
-        public string HintText => "Copy/paste bone transform from clipboard";
+        public string HintText => "Paste into selected bones";
 
         public bool IsMutation => true;
 

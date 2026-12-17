@@ -32,7 +32,7 @@ namespace AssetEditor.ViewModels
         public bool IsSectionHeader => true;
     }
 
-    /// <summary>An item a plugin added to the menu bar, or a separator between its groups.</summary>
+    /// <summary>An item a plugin or the focused editor added to the menu bar, or a separator between a plugin's groups.</summary>
     public class PluginMenuItemViewModel(string header, ICommand? command, KeyGesture? shortcut = null)
     {
         public static PluginMenuItemViewModel Separator { get; } = new(string.Empty, null);

@@ -95,7 +95,7 @@
   "MountAnimationCreator.Visualisation.DisplayPreviewSkeleton": "显示预览的骨架",
   "MountAnimationCreator.Visualisation.DisplayPreviewSkeleton.ToolTip": "显示红色预览骑乘者的骨架",
   "MountAnimationCreator.Buttons.CopyRiderAnimationFrames": "复制预览到关键帧编辑器",
-  "MountAnimationCreator.Buttons.CopyRiderAnimationFrames.ToolTip": "把预览的所有帧复制到剪贴板。在关键帧编辑器的“在关键帧编辑器之间复制”中点“粘贴”，即可把它们放进当前打开的动画，保存前进行修整",
+  "MountAnimationCreator.Buttons.CopyRiderAnimationFrames.ToolTip": "Copy every frame of the preview to the clipboard. In the Keyframe Editor, Edit > Paste puts them into the animation open there, to touch them up before saving",
   "MountAnimationCreator.CopyForKeyframeEditor.NoPreview": "还没有可复制的预览。",
   "MountAnimationCreator.Buttons.Reset": "重置",
   "MountAnimationCreator.Buttons.Reset.ToolTip": "关闭此工具并在原位置打开一个空的：没有模型、动画和设置",

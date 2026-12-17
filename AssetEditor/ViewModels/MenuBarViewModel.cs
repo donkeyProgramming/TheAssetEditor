@@ -34,6 +34,7 @@ namespace AssetEditor.ViewModels
         private readonly EditorUndoRedoService _editorUndoRedoService;
         private readonly EditorCopyPasteService _editorCopyPasteService;
         private readonly EditorDeleteService _editorDeleteService;
+        private readonly EditFocus _editFocus;
         private readonly IPackFileContainerLoader _packFileContainerLoader;
         private readonly IStandardDialogs _standardDialogs;
         private readonly LocalizationManager _localizationManager;
@@ -82,6 +83,7 @@ namespace AssetEditor.ViewModels
             EditorUndoRedoService editorUndoRedoService,
             EditorCopyPasteService editorCopyPasteService,
             EditorDeleteService editorDeleteService,
+            EditFocus editFocus,
             IPackFileContainerLoader packFileContainerLoader,
             IStandardDialogs standardDialogs,
             LocalizationManager localizationManager,
@@ -100,6 +102,7 @@ namespace AssetEditor.ViewModels
             _editorUndoRedoService = editorUndoRedoService;
             _editorCopyPasteService = editorCopyPasteService;
             _editorDeleteService = editorDeleteService;
+            _editFocus = editFocus;
             _packFileContainerLoader = packFileContainerLoader;
             _standardDialogs = standardDialogs;
             _localizationManager = localizationManager;
@@ -378,6 +381,17 @@ namespace AssetEditor.ViewModels
                 });
             }
             return output;
+        }
+
+        /// <summary>The Edit menu items only the focused editor has.</summary>
+        public IReadOnlyList<PluginMenuItemViewModel> GetFocusedEditorEditItems()
+        {
+            if (_editFocus.FocusedEditor is not IEditMenuEditor editor)
+                return [];
+
+            return editor.EditMenuItems
+                .Select(x => new PluginMenuItemViewModel(_localizationManager.Get(x.LanguageKey), x.Command) { ToolTip = _localizationManager.GetToolTip(x.LanguageKey) })
+                .ToList();
         }
 
         /// <summary>Every plugin menu item that has a shortcut, in every menu, for the main window to bind.</summary>

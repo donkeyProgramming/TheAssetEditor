@@ -94,7 +94,7 @@
   "MountAnimationCreator.Visualisation.DisplayPreviewSkeleton":  "Afficher le squelette de l'aperçu",
   "MountAnimationCreator.Visualisation.DisplayPreviewSkeleton.ToolTip":  "Afficher le squelette du cavalier rouge de l'aperçu",
   "MountAnimationCreator.Buttons.CopyRiderAnimationFrames":  "Copier l'aperçu pour l'éditeur d'images clés",
-  "MountAnimationCreator.Buttons.CopyRiderAnimationFrames.ToolTip":  "Copier toutes les images de l'aperçu dans le presse-papiers. Dans l'éditeur d'images clés, Coller sous Copier entre éditeurs d'images clés les met dans l'animation ouverte, pour les retoucher avant d'enregistrer",
+  "MountAnimationCreator.Buttons.CopyRiderAnimationFrames.ToolTip":  "Copy every frame of the preview to the clipboard. In the Keyframe Editor, Edit > Paste puts them into the animation open there, to touch them up before saving",
   "MountAnimationCreator.CopyForKeyframeEditor.NoPreview":  "Il n'y a pas encore d'aperçu à copier.",
   "MountAnimationCreator.Buttons.Reset":  "Réinitialiser",
   "MountAnimationCreator.Buttons.Reset.ToolTip":  "Fermer cet outil et en ouvrir un vide à sa place : sans modèles, animations ni réglages",

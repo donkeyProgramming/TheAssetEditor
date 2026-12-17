@@ -140,40 +140,22 @@
                     <Button Content="{loc:Loc AnimationKeyframeEditor.Buttons.Move}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.Move.ToolTip}" Click="{s:MethodBinding EnterMoveMode}"/>
                     <Button Content="{loc:Loc AnimationKeyframeEditor.Buttons.Rotate}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.Rotate.ToolTip}" Click="{s:MethodBinding EnterRotateMode}"/>
                 </UniformGrid>
-                <UniformGrid Columns="2">
-                    <Button Content="{loc:Loc AnimationKeyframeEditor.Buttons.ResetPose}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.ResetPose.ToolTip}" Click="{s:MethodBinding ResetPose}"/>
-                    <Button Content="{loc:Loc AnimationKeyframeEditor.Buttons.UndoPose}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.UndoPose.ToolTip}" Click="{s:MethodBinding Undo}"/>
-                </UniformGrid>
+                <Button Content="{loc:Loc AnimationKeyframeEditor.Buttons.ResetPose}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.ResetPose.ToolTip}" Click="{s:MethodBinding ResetPose}"/>
             </StackPanel>
         </Expander>
 
-        <!-- Copy and paste within this animation -->
+        <!-- What Edit > Copy and Paste do -->
         <Expander IsEnabled="{Binding HasAnimation.Value}">
             <Expander.Header>
                 <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc AnimationKeyframeEditor.CopyPaste.Header}"/>
             </Expander.Header>
             <StackPanel Margin="10,0,0,0">
+                <TextBlock Style="{StaticResource Info}" Text="{loc:Loc AnimationKeyframeEditor.CopyPaste.Info}"/>
                 <WrapPanel ToolTip="{loc:Loc AnimationKeyframeEditor.PasteOptions.Title.ToolTip}">
                     <Label Content="{loc:Loc AnimationKeyframeEditor.PasteOptions.Title}"/>
                     <CheckBox VerticalAlignment="Center" Content="{loc:Loc AnimationKeyframeEditor.PasteOptions.Position}" IsChecked="{Binding PastePosition.Value, UpdateSourceTrigger=PropertyChanged}"/>
                     <CheckBox VerticalAlignment="Center" Content="{loc:Loc AnimationKeyframeEditor.PasteOptions.Rotation}" IsChecked="{Binding PasteRotation.Value, UpdateSourceTrigger=PropertyChanged}"/>
                 </WrapPanel>
-                <UniformGrid Columns="2">
-                    <Button Content="{loc:Loc AnimationKeyframeEditor.Buttons.CopyPose}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.CopyPose.ToolTip}" Click="{s:MethodBinding CopyCurrentPose}"/>
-                    <Button Content="{loc:Loc AnimationKeyframeEditor.Buttons.PastePose}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.PastePose.ToolTip}" Click="{s:MethodBinding PasteIntoCurrentFrame}"/>
-                    <Button Content="{loc:Loc AnimationKeyframeEditor.Buttons.PastePoseSelectedNodes}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.PastePoseSelectedNodes.ToolTip}" Click="{s:MethodBinding PasteIntoSelectedCurrentNode}"/>
-                    <Button Content="{loc:Loc AnimationKeyframeEditor.Buttons.CopyPastePreviousNodes}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.CopyPastePreviousNodes.ToolTip}" Click="{s:MethodBinding PastePreviousEditedNodesIntoCurrentPose}"/>
-                </UniformGrid>
-            </StackPanel>
-        </Expander>
-
-        <!-- Copy and paste between Keyframe Editors -->
-        <Expander IsEnabled="{Binding HasAnimation.Value}">
-            <Expander.Header>
-                <TextBlock Style="{StaticResource SectionHeader}" Text="{loc:Loc AnimationKeyframeEditor.Clipboard.Header}"/>
-            </Expander.Header>
-            <StackPanel Margin="10,0,0,0">
-                <TextBlock Style="{StaticResource Info}" Text="{loc:Loc AnimationKeyframeEditor.Clipboard.Info}"/>
                 <CheckBox Content="{loc:Loc AnimationKeyframeEditor.RangeCopy.MultipleFrames}" ToolTip="{loc:Loc AnimationKeyframeEditor.RangeCopy.MultipleFrames.ToolTip}" IsChecked="{Binding CopyMoreThanSingleFrame, UpdateSourceTrigger=PropertyChanged}"/>
                 <CheckBox Content="{loc:Loc AnimationKeyframeEditor.RangeCopy.UseFrameRanges}" ToolTip="{loc:Loc AnimationKeyframeEditor.RangeCopy.UseFrameRanges.ToolTip}" IsChecked="{Binding PasteUsingFormBelow, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CopyMoreThanSingleFrame}"/>
                 <Grid IsEnabled="{Binding CopyMoreThanSingleFrame}" ToolTip="{loc:Loc AnimationKeyframeEditor.RangeCopy.PasteLength.ToolTip}">
@@ -189,12 +171,6 @@
                     <Button Grid.Column="3" Content="{loc:Loc AnimationKeyframeEditor.Buttons.FromClipboard}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.FromClipboard.ToolTip}" Click="{s:MethodBinding SetFrameLengthFromClipboard}"/>
                 </Grid>
                 <CheckBox Content="{loc:Loc AnimationKeyframeEditor.RangeCopy.IgnoreDifferentSkeletons}" ToolTip="{loc:Loc AnimationKeyframeEditor.RangeCopy.IgnoreDifferentSkeletons.ToolTip}" IsChecked="{Binding DontWarnDifferentSkeletons.Value, UpdateSourceTrigger=PropertyChanged}"/>
-                <CheckBox Content="{loc:Loc AnimationKeyframeEditor.RangeCopy.IgnoreLongerIncoming}" ToolTip="{loc:Loc AnimationKeyframeEditor.RangeCopy.IgnoreLongerIncoming.ToolTip}" IsChecked="{Binding DontWarnIncomingFramesBigger.Value, UpdateSourceTrigger=PropertyChanged}"/>
-                <UniformGrid Columns="3">
-                    <Button Content="{loc:Loc AnimationKeyframeEditor.Buttons.CopyGlobalClipboard}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.CopyGlobalClipboard.ToolTip}" Click="{s:MethodBinding CopyPoseInRangeToClipboard}"/>
-                    <Button Content="{loc:Loc AnimationKeyframeEditor.Buttons.PasteGlobalClipboard}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.PasteGlobalClipboard.ToolTip}" Click="{s:MethodBinding PastePoseInRangeFromClipboard}"/>
-                    <Button Content="{loc:Loc AnimationKeyframeEditor.Buttons.PasteSelectedGlobalClipboard}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.PasteSelectedGlobalClipboard.ToolTip}" Click="{s:MethodBinding PasteIntoInRangeSelectedCurrentNodeFromClipboard}"/>
-                </UniformGrid>
             </StackPanel>
         </Expander>
 
@@ -240,11 +216,5 @@
                 </UniformGrid>
             </StackPanel>
         </Expander>
-
-        <Separator Margin="0,8,0,4"/>
-        <UniformGrid Columns="2" IsEnabled="{Binding HasAnimation.Value}">
-            <Button Content="{loc:Loc AnimationKeyframeEditor.Buttons.Save}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.Save.ToolTip}" Click="{s:MethodBinding Save}"/>
-            <Button Content="{loc:Loc AnimationKeyframeEditor.Buttons.SaveAs}" ToolTip="{loc:Loc AnimationKeyframeEditor.Buttons.SaveAs.ToolTip}" Click="{s:MethodBinding SaveAs}"/>
-        </UniformGrid>
     </StackPanel>
 </UserControl>

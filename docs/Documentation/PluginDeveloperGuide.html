@@ -206,6 +206,8 @@ scoped, unless something has already registered it. Chain these calls on the res
 <li><code>ISaveableEditor</code> (<code>HasUnsavedChanges</code>): AE asks the user before closing a tab with unsaved changes. AE never saves
   for the editor, so give it its own save button or command. Before the editor itself opens another file or starts a new
   one, ask with <code>UnsavedChangesGuard.MayReplace(this)</code> (inject it): true when there is nothing to lose or the user agrees.</li>
+<li><code>IEditMenuEditor</code> (<code>EditMenuItems</code>): items for the <b>Edit</b> menu that only this editor has. AE shows them after
+  Delete while the editor has focus, and greys each out while its command can't execute.</li>
 <li><code>IAcceptsImportedFile</code> (<code>CanImport</code>, <code>Import</code>): other code, such as IPC, can send a file into an open editor.</li>
 </ul>
 <p>WPF creates the view with its parameterless constructor, not through DI, and sets the view model as its

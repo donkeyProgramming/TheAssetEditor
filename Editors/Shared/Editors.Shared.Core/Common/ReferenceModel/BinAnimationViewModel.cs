@@ -181,8 +181,10 @@ namespace Editors.Shared.Core.Common.ReferenceModel
             _sceneObjectEditor.SetMetaFile(_sceneObject, null, _sceneObject.PersistMetaData);
 
             MetaDataName = null;
-            AnimationFileName = "[" + _pfs.GetPackFileContainer(file)?.Name + "] " + fullPath;
+            ShowAnimationFile(file);
         }
+
+        public void ShowAnimationFile(PackFile file) => AnimationFileName = "[" + _pfs.GetPackFileContainer(file)?.Name + "] " + _pfs.GetFullPath(file);
 
         // A META picked from the packs, or none, in place of the one the slot names. The animation and slot stay.
         public void SetMetaFile(PackFile? file)

@@ -14,6 +14,7 @@ namespace AssetEditor.Views
     public partial class MenuBarView : UserControl
     {
         private bool _pluginItemsAdded;
+        private IReadOnlyList<Control> _focusedEditorItems = [];
 
         public MenuBarView()
         {
@@ -53,10 +54,10 @@ namespace AssetEditor.Views
             }
         }
 
-        private static void InsertGroup(MenuItem menu, int index, IReadOnlyList<PluginMenuItemViewModel> items, bool ruleBefore = false, bool ruleAfter = false)
+        private static IReadOnlyList<Control> InsertGroup(MenuItem menu, int index, IReadOnlyList<PluginMenuItemViewModel> items, bool ruleBefore = false, bool ruleAfter = false)
         {
             if (items.Count == 0)
-                return;
+                return [];
 
             var controls = new List<Control>();
             if (ruleBefore && menu.Items.Count != 0)
@@ -82,6 +83,7 @@ namespace AssetEditor.Views
 
             foreach (var control in controls)
                 menu.Items.Insert(index++, control);
+            return controls;
         }
 
         private void FileMenu_SubmenuOpened(object sender, RoutedEventArgs e)
@@ -100,7 +102,18 @@ namespace AssetEditor.Views
             {
                 WpfHelpers.CommitFocusedTextBox(Window.GetWindow(this));
                 menuBar.UpdateEditItems();
+                RemoveFocusedEditorItems();
+                _focusedEditorItems = InsertGroup(EditMenu, EditMenu.Items.IndexOf(DeleteItem) + 1, menuBar.GetFocusedEditorEditItems(), ruleBefore: true);
             }
+        }
+
+        private void EditMenu_SubmenuClosed(object sender, RoutedEventArgs e) => RemoveFocusedEditorItems();
+
+        private void RemoveFocusedEditorItems()
+        {
+            foreach (var item in _focusedEditorItems)
+                EditMenu.Items.Remove(item);
+            _focusedEditorItems = [];
         }
 
         // Same path as the title bar's close button, so the unsaved-changes prompt still runs.
