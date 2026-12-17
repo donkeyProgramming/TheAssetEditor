@@ -73,5 +73,18 @@ namespace Test.CampaignAnimationSetEditor
 
             Assert.That(_saved, Is.EqualTo(new[] { "campaign/cam_first.anim", SetPath }));
         }
+
+        [Test]
+        public void A_file_that_is_not_a_set_throws_and_leaves_the_open_one()
+        {
+            var open = _editor.CurrentFile;
+            var statuses = _editor.Statuses.ToList();
+
+            Assert.Throws<InvalidDataException>(() => _editor.LoadFile(PackFile.CreateFromBytes("broken.bin", [1, 2, 3])));
+
+            Assert.That(_editor.CurrentFile, Is.SameAs(open));
+            Assert.That(_editor.DisplayName, Is.EqualTo("cam_hu6_gor_axe.bin"));
+            Assert.That(_editor.Statuses, Is.EqualTo(statuses));
+        }
     }
 }

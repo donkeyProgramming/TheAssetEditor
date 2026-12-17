@@ -33,7 +33,6 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
         public PackFile CurrentFile { get; private set; } = null!;
 
         [ObservableProperty] bool _hasUnsavedChanges;
-        [ObservableProperty] string? _loadError;
         [ObservableProperty] CampaignAnimationBin? _bin;
         [ObservableProperty] StatusItemViewModel? _selectedStatus;
 
@@ -130,31 +129,27 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
 
         public void LoadFile(PackFile file)
         {
-            CurrentFile = file;
-            DisplayName = file.Name;
-            LoadError = null;
-            Statuses.Clear();
-            Bin = null;
-            _pendingAnimationWrites = [];
-
+            CampaignAnimationBin bin;
             try
             {
-                var chunk = file.DataSource.ReadDataAsChunk();
-                var bin = CampaignAnimationBinLoader.Load(chunk);
-                foreach (var status in bin.Status)
-                    Statuses.Add(new StatusItemViewModel(status));
-
-                Bin = bin;
-                SelectedStatus = Statuses.FirstOrDefault();
-                _history.InitializeFromCurrent();
+                bin = CampaignAnimationBinLoader.Load(file.DataSource.ReadDataAsChunk());
             }
             catch (Exception e)
             {
-                _logger.Error(e, "Failed to parse campaign animation set {Name}", file.Name);
-                _history.Clear();
-                LoadError = $"This file could not be parsed as a campaign animation set: {e.Message}\n\n" +
-                             "It may use an older/unsupported bin version, or contain a data type this editor does not understand.";
+                throw new InvalidDataException($"This file could not be parsed as a campaign animation set: {e.Message}\n\n" +
+                    "It may use an older/unsupported bin version, or contain a data type this editor does not understand.", e);
             }
+
+            CurrentFile = file;
+            DisplayName = file.Name;
+            Statuses.Clear();
+            foreach (var status in bin.Status)
+                Statuses.Add(new StatusItemViewModel(status));
+
+            Bin = bin;
+            _pendingAnimationWrites = [];
+            SelectedStatus = Statuses.FirstOrDefault();
+            _history.InitializeFromCurrent();
         }
 
         public bool Save()
@@ -258,7 +253,15 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             if (window.ShowDialog() != true || pickerViewModel.SelectedFile == null)
                 return;
 
-            LoadFile(pickerViewModel.SelectedFile.File);
+            try
+            {
+                LoadFile(pickerViewModel.SelectedFile.File);
+            }
+            catch (Exception e)
+            {
+                _logger.Error(e, "Opening {Name} failed", pickerViewModel.SelectedFile.File.Name);
+                _dialogs.ShowExceptionWindow(e, $"{pickerViewModel.SelectedFile.File.Name} was not opened.");
+            }
         }
 
         [RelayCommand]
@@ -344,7 +347,6 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             // animation, so two at the same path are the same clip, the newer one made from it as it is now.
             _pendingAnimationWrites = generateResult.PendingAnimationWrites.UnionBy(_pendingAnimationWrites, x => x.Path, StringComparer.OrdinalIgnoreCase).ToList();
             SelectedStatus = Statuses.FirstOrDefault();
-            LoadError = null;
             if (hadSet)
                 MaybeEdited();
             else

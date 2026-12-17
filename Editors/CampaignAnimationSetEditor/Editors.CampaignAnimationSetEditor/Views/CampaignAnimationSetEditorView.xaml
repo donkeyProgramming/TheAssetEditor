@@ -47,7 +47,6 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
@@ -84,14 +83,8 @@
             </StackPanel>
         </ToolBar>
 
-        <!-- Load error banner -->
-        <Border Grid.Row="1" Background="#FFF3CD" BorderBrush="#FFECB5" BorderThickness="0,0,0,1" Padding="10"
-                Visibility="{Binding LoadError, Converter={StaticResource NullVisibilityConverter}, FallbackValue=Collapsed}">
-            <TextBlock Text="{Binding LoadError}" TextWrapping="Wrap" Foreground="#664D03"/>
-        </Border>
-
         <!-- Main content -->
-        <Grid Grid.Row="2" Visibility="{Binding Bin, Converter={StaticResource NullVisibilityConverter}}">
+        <Grid Grid.Row="1" Visibility="{Binding Bin, Converter={StaticResource NullVisibilityConverter}}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="260"/>
                 <ColumnDefinition Width="5"/>
