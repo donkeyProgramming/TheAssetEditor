@@ -1,6 +1,9 @@
 ﻿using Editors.AnimationMeta;
 using Editors.AnimationMeta.Presentation;
+using Moq;
 using Shared.Core.Commands;
+using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.AnimationMeta.Definitions;
 using Shared.GameFormats.AnimationMeta.Parsing;
 using Test.TestingUtility.Shared;
@@ -293,6 +296,27 @@ namespace Test.AnimationMeta
             Assert.That(editor.PasteActionCommand.CanExecute(null), Is.True);
             editor.PasteActionCommand.Execute(null);
             Assert.That(editor.Tags, Has.Count.EqualTo(open.Tags.Count + 1));
+        }
+
+        [TestCase("gone.anm.meta")]
+        [TestCase("gone.snd.meta")]
+        [TestCase("gone.meta")]
+        public void Saving_a_deleted_file_under_a_new_name_keeps_its_kind(string name)
+        {
+            using var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
+            runner.CreateCaContainer();
+            var outputPackFile = runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), true);
+            var original = runner.PackFileService.FindFile(@"animations/battle/humanoid17/throt_whip_catcher/attacks/hu17_whip_catcher_attack_05.anm.meta")!;
+            var editor = (MetaDataEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(MetaEditorPlugin.MetaEditor);
+            editor.LoadFile(PackFile.CreateFromBytes(name, original.DataSource.ReadData()));
+            runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
+                .Returns(new SaveDialogResult(true, null, @"animations\mod\attack"));
+
+            Assert.That(editor.Save(), Is.True);
+
+            var saved = name.Replace("gone", "attack");
+            Assert.That(editor.DisplayName, Is.EqualTo(saved));
+            Assert.That(runner.PackFileService.FindFile($@"animations\mod\{saved}", outputPackFile), Is.Not.Null);
         }
     }
 }

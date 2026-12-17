@@ -2,6 +2,7 @@
 using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.GameFormats.AnimationMeta.Parsing;
@@ -49,7 +50,7 @@ namespace Editors.AnimationMeta.MetaEditor.Commands
 
             var bytes = _metaDataFileParser.GenerateBytes(controller.MetaDataFileVersion, controller.ParsedFile);
             _logger.Here().Information("Saving");
-            var res = _packFileSaveService.SaveOpenFile(controller.CurrentFile, System.IO.Path.GetExtension(controller.CurrentFile.Name), bytes);
+            var res = _packFileSaveService.SaveOpenFile(controller.CurrentFile, ExtensionOf(controller.CurrentFile), bytes);
             if (res == null)
                 return false;
 
@@ -67,6 +68,10 @@ namespace Editors.AnimationMeta.MetaEditor.Commands
             
             return true;
         }
+
+        // An animation's and a sound's META keep their kind: Path.GetExtension gives ".meta" for both
+        static string ExtensionOf(PackFile file) =>
+            new[] { ".anm.meta", ".snd.meta" }.FirstOrDefault(x => file.Name.EndsWith(x, StringComparison.OrdinalIgnoreCase)) ?? ".meta";
     }
 }
 
