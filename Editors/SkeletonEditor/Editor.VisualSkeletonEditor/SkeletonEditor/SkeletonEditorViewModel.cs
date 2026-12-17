@@ -406,12 +406,13 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             animFile.Header.SkeletonName = SourceSkeletonName;
             var animationBytes = AnimationFile.ConvertToBytes(animFile);
 
-            var result = _packFileSaveService.Save(SkeletonName, animationBytes, false);
+            var result = _packFileSaveService.SaveOpenFile(CurrentFile, ".anim", animationBytes);
             if (result == null)
                 return false;
 
             // The saved file may be a new one in the editable pack, and that is the one to watch from now on
             CurrentFile = result;
+            DisplayName = result.Name;
             SkeletonName = _packFileService.GetFullPath(result);
 
             var invMatrixFile = _techSkeletonNode.Skeleton.CreateInvMatrixFile();

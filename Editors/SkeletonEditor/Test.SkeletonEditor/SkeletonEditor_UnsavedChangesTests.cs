@@ -219,6 +219,24 @@ namespace Test.SkeletonEditor
             }
         }
 
+        [Test]
+        public void Saving_a_deleted_skeleton_asks_where_to_save_it()
+        {
+            var editor = Open();
+            editor.SelectedBone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
+            editor.SelectedBoneName = "renamed";
+            _runner.PackFileService.DeleteFile(_project, ProjectSkeleton);
+            AnswerSaveDialogWith(@"animations\skeletons\kept.anim");
+
+            Assert.That(editor.Save(), Is.True);
+
+            Assert.That(_runner.PackFileService.FindFile(SkeletonPath, _project), Is.Null);
+            Assert.That(_runner.PackFileService.FindFile(@"animations\skeletons\kept.anim", _project), Is.SameAs(editor.CurrentFile));
+        }
+
+        void AnswerSaveDialogWith(string path) =>
+            _runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>())).Returns(new SaveDialogResult(true, null, path));
+
         void Pick(PackFile file) =>
             _runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, file));
 
