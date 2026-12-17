@@ -1,7 +1,9 @@
 using Editors.KeyframeEditor;
+using Editors.KeyframeEditor.Commands;
 using Editors.Shared.Core.Common;
 using Editors.Shared.Core.Common.AnimationPlayer;
 using GameWorld.Core.Commands.Bone;
+using GameWorld.Core.Commands.Bone.Clipboard;
 using GameWorld.Core.Components.Gizmo;
 using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.Components.Selection;
@@ -103,6 +105,43 @@ namespace Test.KeyframeEditor
             Assert.That(editor.HasUnsavedChanges, Is.True);
             controls.SetAnimationNextFrame();
             Assert.That(editor.CurrentFrameNumber.Value, Is.EqualTo("31"));
+        }
+
+        [Test]
+        public void PastingOneOfSeveralFramesChangesOnlyOne()
+        {
+            var (_, editor, _) = OpenOnRider();
+            var clip = editor.Rider.AnimationClip;
+            var skeleton = editor.Rider.Skeleton;
+            const int bone = 7;
+            var several = AnimationClipboardCreator.CreateFrameClipboard(skeleton, clip, 0, clip.DynamicFrames.Count);
+            foreach (var frame in clip.DynamicFrames)
+                frame.Rotation[bone] = new Quaternion(0, 1, 0, 0);
+            var last = clip.DynamicFrames.Count - 1;
+
+            foreach (var target in new[] { 10, last })
+            {
+                Action[] pastes =
+                [
+                    () => editor.CommandFactory.CreateWithBuilder<PasteWholeInRangeTransformFromClipboardBoneCommand>().Configure(x => x.Configure(skeleton, several, clip, target, 1, true, true, true)).BuildAndExecute(),
+                    () => editor.CommandFactory.CreateWithBuilder<PasteIntoSelectedBonesInRangeTransformFromClipboardBoneCommand>().Configure(x => x.Configure(skeleton, several, clip, target, 1, [bone], true, true, true)).BuildAndExecute(),
+                ];
+                foreach (var paste in pastes)
+                {
+                    paste();
+                    var changed = Enumerable.Range(0, clip.DynamicFrames.Count).Where(x => clip.DynamicFrames[x].Rotation[bone] != new Quaternion(0, 1, 0, 0));
+                    Assert.That(changed, Is.EqualTo(new[] { target }));
+                    editor.Undo();
+                }
+            }
+        }
+
+        [Test]
+        public void ThePasteLengthOfThisAnimationIsAllOfItsFrames()
+        {
+            var (_, editor, _) = OpenOnRider();
+            editor.SetFrameLengthMax();
+            Assert.That(editor.FrameNrLength, Is.EqualTo(editor.Rider.AnimationClip.DynamicFrames.Count.ToString()));
         }
 
         [Test]

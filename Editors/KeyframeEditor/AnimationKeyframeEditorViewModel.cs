@@ -687,7 +687,7 @@ namespace Editors.KeyframeEditor
             if (!CheckAnimationLoaded())
                 return;
 
-            FrameNrLength = (_rider.AnimationClip.DynamicFrames.Count - 1).ToString();
+            FrameNrLength = _rider.AnimationClip.DynamicFrames.Count.ToString();
         }
 
         public void SetFrameLengthFromClipboard()
