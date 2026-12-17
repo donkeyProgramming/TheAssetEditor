@@ -99,5 +99,21 @@ namespace E2EVerification
             editor.SelectedItemViewModel.Text = text;
             Assert.That(heard.Last(), Is.False, "typing undone");
         }
+
+        // A set made in an empty tab would have no AnimPack to be saved in
+        [Test]
+        public void New_AnimationSet_is_greyed_out_until_an_AnimPack_is_open()
+        {
+            var animPack = Open().CurrentFile;
+            var editor = (AnimPackViewModel)_runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationFragmentEditorPlugin.AnimationPackEditor);
+            var newAnimationSet = editor.CreateEmptyWarhammer3AnimSetFileActionCommand;
+            var heard = new List<bool>();
+            newAnimationSet.CanExecuteChanged += (_, _) => heard.Add(newAnimationSet.CanExecute(null));
+            Assert.That(newAnimationSet.CanExecute(null), Is.False);
+
+            editor.LoadFile(animPack);
+
+            Assert.That(heard, Is.EqualTo(new[] { true }));
+        }
     }
 }

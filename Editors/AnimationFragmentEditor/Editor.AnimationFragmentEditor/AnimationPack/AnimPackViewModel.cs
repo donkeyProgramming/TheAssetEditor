@@ -43,6 +43,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
         public string DisplayName { get => _displayName; set => SetAndNotify(ref _displayName, value); }
 
         PackFile _packFile;
+        private bool HasOpenAnimPack => _packFile != null;
 
         public FilterCollection<IAnimationPackFile> AnimationPackItems { get; set; }
 
@@ -105,7 +106,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
         [RelayCommand] private void RenameAction() => _uiCommandFactory.Create<RenameSelectedFileCommand>(x => x.Configure(this)).Execute();
         [RelayCommand] private void RemoveAction() => _uiCommandFactory.Create<RemoveSelectedFileCommand>(x => x.Configure(this)).Execute();
         [RelayCommand] private void CopyFullPathAction() => Clipboard.SetText(AnimationPackItems.SelectedItem.FileName);
-        [RelayCommand] private void CreateEmptyWarhammer3AnimSetFileAction() => _uiCommandFactory.Create<CreateEmptyWarhammer3AnimSetFileCommand>(x => x.Configure(this)).Execute();
+        [RelayCommand(CanExecute = nameof(HasOpenAnimPack))] private void CreateEmptyWarhammer3AnimSetFileAction() => _uiCommandFactory.Create<CreateEmptyWarhammer3AnimSetFileCommand>(x => x.Configure(this)).Execute();
         [RelayCommand] private void ExportAnimationSlotsWh3Action() => _uiCommandFactory.Create<ExportAnimationSlotCommand>().Warhammer3();
         [RelayCommand] private void ExportAnimationSlotsWh2Action() => _uiCommandFactory.Create<ExportAnimationSlotCommand>().Warhammer2();
 
@@ -308,6 +309,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
             DisplayName = animPack.FileName;
             RememberSavedFiles();
             _history.InitializeFromCurrent();
+            CreateEmptyWarhammer3AnimSetFileActionCommand.NotifyCanExecuteChanged();
         }
 
         // What each file was when loaded or saved, so files that undo puts back show as unchanged
