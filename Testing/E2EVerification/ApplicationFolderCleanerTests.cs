@@ -21,7 +21,7 @@ namespace E2EVerification
         }
 
         [Test]
-        public void Clear_deletes_everything_but_the_plugins_folder()
+        public void Clear_deletes_everything_but_the_plugins_folder_and_empties_the_cache()
         {
             File.WriteAllText(Path.Combine(_root, "ApplicationSettings.json"), "{}");
             Directory.CreateDirectory(Path.Combine(_root, "Logs"));
@@ -35,7 +35,23 @@ namespace E2EVerification
 
             Assert.That(notDeleted, Is.Empty);
             Assert.That(File.Exists(plugin), Is.True);
-            Assert.That(Directory.EnumerateFileSystemEntries(_root).Select(Path.GetFileName), Is.EqualTo(new[] { "Plugins" }));
+            Assert.That(Directory.EnumerateFileSystemEntries(_root).Select(Path.GetFileName), Is.EquivalentTo(new[] { "Plugins", "Cache" }));
+            Assert.That(Directory.EnumerateFileSystemEntries(Path.Combine(_root, "Cache")), Is.Empty);
+        }
+
+        // The saved plugin list says which plugins were withdrawn, so startup doesn't load them
+        [Test]
+        public void Clear_keeps_the_saved_plugin_list()
+        {
+            var cache = Path.Combine(_root, "Cache");
+            Directory.CreateDirectory(Path.Combine(cache, "Audio"));
+            File.WriteAllText(Path.Combine(cache, "CachedGameFiles.db"), "x");
+            File.WriteAllText(Path.Combine(cache, "plugins.json"), "[]");
+
+            var notDeleted = ApplicationFolderCleaner.Clear(_root);
+
+            Assert.That(notDeleted, Is.Empty);
+            Assert.That(Directory.EnumerateFileSystemEntries(cache).Select(Path.GetFileName), Is.EqualTo(new[] { "plugins.json" }));
         }
 
         [Test]
