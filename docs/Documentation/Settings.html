@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Settings</title>
+    <link rel="stylesheet" href="DocumentationShared.css">
+    <script src="DocumentationShared.js" defer></script>
+</head>
+<body>
+    <h1>Settings</h1>
+
+    <p>
+        Open the settings window from <b>File &gt; Settings</b>. It also opens by itself the first time AssetEditor starts.
+        Hover over a setting to see what it does.
+    </p>
+
+    <p>
+        Click <b>Save</b> to keep your changes. Most of them take effect the next time AssetEditor starts. The camera
+        speeds and detailed logging apply as soon as you save. The <b>Clear</b> buttons on the Storage tab and
+        <b>Clear list</b> on the Pack files tab act straight away, without Save.
+    </p>
+
+    <h2>General</h2>
+    <figure>
+        <img class="doc-image" src="Images\AssetEditor_Settings_General.png" alt="The General tab of the settings window">
+        <figcaption>The General tab, with the Warhammer III data folder set.</figcaption>
+    </figure>
+    <ul>
+        <li><b>Selected language</b> - the language of AssetEditor's menus and windows.</li>
+        <li><b>Theme</b> - dark or light colours.</li>
+        <li><b>Start maximised</b> - opens the main window maximised.</li>
+        <li>
+            <b>Selected game</b> - the game you're modding. Its packs are loaded at startup, new packs are saved in its
+            format, and some tools work differently for it.
+        </li>
+        <li>
+            <b>Check for updates at startup</b> - each time AssetEditor starts, it asks GitHub whether there's a newer
+            version, and offers it. Nothing is installed unless you click <b>Update</b>. See <a href="#updates">Updates</a>.
+        </li>
+        <li>
+            <b>Game Files</b> - each game's <code>data</code> folder, the one that holds its .pack files. Only the selected
+            game's folder is needed. Click <b>...</b> to choose it. An empty box shows an example of where that game's
+            folder usually is.
+        </li>
+    </ul>
+
+    <div class="note">
+        If the selected game or its folder is wrong, parts of AssetEditor won't work as expected.
+    </div>
+
+    <h2>Pack files</h2>
+    <figure>
+        <img class="doc-image" src="Images\AssetEditor_Settings_PackFiles.png" alt="The Pack files tab of the settings window">
+    </figure>
+    <ul>
+        <li>
+            <b>Load game file on startup</b> - loads the selected game's packs when AssetEditor starts, so their files can
+            be browsed and used. Turn it off to start faster.
+        </li>
+        <li><b>Show WEM files</b> - lists the .wem audio files of the game's own packs in the pack tree. There are many.</li>
+        <li>
+            <b>Also edit .pack files directly</b> and <b>Back up a .pack the first time it's saved</b> - see
+            <a href="PackFileHandling.html">PackFile Handling</a>.
+        </li>
+        <li>
+            <b>Recent files to list</b> - how many packs and projects <b>File &gt; Open Recent</b> lists, up to 100.
+            0 lists none. <b>Clear list</b> empties it.
+        </li>
+    </ul>
+
+    <h2>Viewport</h2>
+    <figure>
+        <img class="doc-image" src="Images\AssetEditor_Settings_Viewport.png" alt="The Viewport tab of the settings window">
+    </figure>
+    <ul>
+        <li><b>Render engine background colour</b> - the background of the 3D views.</li>
+        <li><b>Only load Lod0 for reference meshes</b> - a reference mesh added in Kitbash brings only its first LOD, to save memory.</li>
+        <li><b>Grid Size</b> - no editor uses this at the moment.</li>
+        <li><b>Vertex Selection Colour</b> - the colour of selected vertices. Click it to choose another.</li>
+        <li>
+            <b>Zoom speed</b>, <b>Orbit speed</b> and <b>Pan speed</b> - how fast the mouse wheel, Alt + left drag and
+            Alt + right drag move the camera, from 0.1&times; to 5.0&times;. 1.0&times; is the speed AssetEditor always had.
+            See <a href="CameraControl.html">Camera Control</a>.
+        </li>
+        <li><b>Invert zoom direction</b> - scrolling the wheel forward zooms out instead of in.</li>
+    </ul>
+
+    <h2>Storage</h2>
+    <figure>
+        <img class="doc-image" src="Images\AssetEditor_Settings_Storage.png" alt="The Storage tab of the settings window">
+    </figure>
+    <p>
+        AssetEditor keeps its settings, logs, caches and installed plugins in <code>C:\Users\YourUserName\AssetEditor</code>.
+        The Storage tab shows how much space each of its folders takes. <b>Open</b> opens a folder, and <b>Clear</b>
+        deletes what's in it. A file that is in use is left.
+    </p>
+    <ul>
+        <li><b>Cache</b> - indexes built from the game's packs and audio. They're built again when needed, so the next start may take longer.</li>
+        <li><b>Logs</b> - a log file for each time AssetEditor runs. Clear keeps the one being written now.</li>
+        <li><b>Temporary files</b> - files made while AssetEditor works, such as audio for playback.</li>
+        <li><b>Reports</b> - what the Reports menu writes. They can be made again from there.</li>
+    </ul>
+    <p>Under <b>Logs</b>:</p>
+    <ul>
+        <li>
+            <b>Detailed logging</b> - also writes debug messages to the log file. Turn it on before reproducing a problem
+            you're reporting, and attach the newest log file from the Logs folder to the report.
+        </li>
+        <li><b>Keep log files for (days)</b> - older log files are deleted when AssetEditor starts. 0 keeps them all.</li>
+    </ul>
+
+    <h2>Plugins and Plugin settings</h2>
+    <p>
+        The <b>Plugins</b> tab lists the plugins and installs new ones. Plugins that have settings add a
+        <b>Plugin settings</b> tab. See <a href="Plugins.html">Plugins</a>.
+    </p>
+
+    <h2>Reset to defaults</h2>
+    <p>
+        <b>Reset to defaults</b> puts the settings on the General, Pack files, Viewport and Storage tabs back as they were
+        when AssetEditor was installed, after asking. That clears the game folders too, so set the selected game's folder
+        again afterwards. The language, the plugins and their settings, and the recent files are kept. Restart AssetEditor
+        afterwards.
+    </p>
+
+    <h2 id="updates">Updates</h2>
+    <p>
+        When a newer version is out, AssetEditor shows its release notes when it starts, with three choices:
+    </p>
+    <ul>
+        <li><b>Update</b> - closes AssetEditor, installs the new version and starts it again. Your settings are kept.</li>
+        <li><b>Cancel</b> - asks again the next time AssetEditor starts.</li>
+        <li><b>Skip this version</b> - doesn't offer this version again, only a newer one.</li>
+    </ul>
+    <p>
+        To stop checking, turn off <b>Check for updates at startup</b> on the General tab. You can always download a
+        release yourself, as in <a href="Installing.html">Installing</a>.
+    </p>
+</body>
+</html>
