@@ -359,6 +359,8 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
         void ChangeBones(Action change)
         {
             change();
+            // The tree only clears the selection itself when the bone was picked in it, and not by an undo
+            SelectedBone = null;
             RefreshBoneList();
             Edited();
         }

@@ -87,6 +87,24 @@ namespace Test.SkeletonEditor
             Assert.That(editor.SelectedBone, Is.SameAs(bone));
         }
 
+        // Deleting again would take whichever bone now has its number
+        [Test]
+        public void A_bone_deleted_after_an_undo_is_no_longer_selected()
+        {
+            var editor = Open();
+            editor.SelectedBone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
+            editor.SelectedBoneName = "renamed";
+            editor.Undo();
+            Assert.That(editor.SelectedBone?.BoneName, Is.EqualTo("upperleg_left"), "precondition: the undo selected it");
+
+            editor.DeleteBoneAction();
+            Assert.That(editor.SelectedBone, Is.Null);
+
+            var boneCount = CountAll(editor);
+            editor.DeleteBoneAction();
+            Assert.That(CountAll(editor), Is.EqualTo(boneCount));
+        }
+
         static int CountAll(SkeletonEditorViewModel editor)
         {
             var count = 0;
