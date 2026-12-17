@@ -30,6 +30,10 @@ namespace Editors.AnimatioReTarget.Editor.Saving
         SceneObject _target;
         AnimationGenerationSettings _generationSettings;
 
+        // What the generated animation was made from; the source can have something else loaded by the time it is saved
+        string _generatedFromAnimation = "";
+        string _generatedFromSkeleton = "";
+
         public SaveManager(BoneManager boneManager,
             ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper,
             IPackFileService pfs,
@@ -57,6 +61,13 @@ namespace Editors.AnimatioReTarget.Editor.Saving
             _generationSettings = generationSettings;
         }
 
+        /// <summary>Call when a new animation has been generated from the source.</summary>
+        public void OnAnimationGenerated()
+        {
+            _generatedFromAnimation = _source.AnimationName.Value;
+            _generatedFromSkeleton = _source.Skeleton.SkeletonName;
+        }
+
         public void SaveAnimation(bool prompOnConflict = true)
         {
             if (_generated?.AnimationClip == null)
@@ -65,12 +76,11 @@ namespace Editors.AnimatioReTarget.Editor.Saving
                 return;
             }
 
-            var animationName = _source.AnimationName.Value;
-            var sourceFile = Settings.AnimationFormat == 8 ? _pfs.FindFile(animationName) : null;
+            var sourceFile = Settings.AnimationFormat == 8 ? _pfs.FindFile(_generatedFromAnimation) : null;
             var sourceHeader = sourceFile == null ? null : AnimationFile.Create(sourceFile).Header;   // the header alone can run past what GetAnimationHeader peeks
             var animFile = ToOutputFile(_generated.AnimationClip, _generated.Skeleton, sourceHeader);
 
-            _saveService.Save(BuildSourcePathOutput(animationName), AnimationFile.ConvertToBytes(animFile), prompOnConflict);
+            _saveService.Save(BuildSourcePathOutput(_generatedFromAnimation, _generatedFromSkeleton), AnimationFile.ConvertToBytes(animFile), prompOnConflict);
         }
 
         // The retargeted clip is on another skeleton, so only the source's header values carry over to v8 (flags,
@@ -92,9 +102,9 @@ namespace Editors.AnimatioReTarget.Editor.Saving
             return animFile;
         }
 
-        string BuildSourcePathOutput(string sourcePath)
+        string BuildSourcePathOutput(string sourcePath, string sourceSkeletonName)
         {
-            var outputPath = sourcePath.Replace(_source.Skeleton.SkeletonName, _target.Skeleton.SkeletonName);
+            var outputPath = sourcePath.Replace(sourceSkeletonName, _target.Skeleton.SkeletonName);
             var currentFileName = Path.GetFileName(outputPath);
             outputPath = outputPath.Replace(currentFileName, Settings.SavePrefix + currentFileName);
             return SaveUtility.EnsureEnding(outputPath, ".anim");
@@ -247,7 +257,7 @@ namespace Editors.AnimatioReTarget.Editor.Saving
         string BuildBatchOutputPath(BatchAnimationRetargetRequest request, string sourcePath)
         {
             if (request.PathMode == BatchRetargetPathMode.SourcePath)
-                return BuildSourcePathOutput(sourcePath);
+                return BuildSourcePathOutput(sourcePath, _source.Skeleton.SkeletonName);
 
             // Only the folder that holds the .anim is kept, so stand\idle.anim lands in <chosen>\stand\idle.anim
             var containingFolder = Path.GetFileName(Path.GetDirectoryName(sourcePath));

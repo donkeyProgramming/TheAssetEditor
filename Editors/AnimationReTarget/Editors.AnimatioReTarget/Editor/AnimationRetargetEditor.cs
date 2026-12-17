@@ -137,6 +137,7 @@ namespace Editors.AnimatioReTarget.Editor
 
             var newAnimationClip = UpdateAnimation(_source.AnimationClip);
             _sceneObjectEditor.SetAnimationClip(_generated, newAnimationClip, "Generated");
+            SaveManager.OnAnimationGenerated();
             _player.SelectedMainAnimation = _player.PlayerItems.First(x => x.Asset == _generated);
             
         }
