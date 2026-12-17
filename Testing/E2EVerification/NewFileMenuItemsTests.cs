@@ -1,16 +1,10 @@
-using System.Text.Json;
 using AssetEditor.ViewModels;
 using Editors.BmdEditor;
 using Editors.CscEditor;
 using Editors.MusicProjectEditor;
-using Editors.MusicProjectEditor.MusicProject;
-using Editors.MusicProjectEditor.ViewModels;
 using Editors.VfxEditor;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
 using Shared.Core.Editors;
-using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 
 namespace E2EVerification
@@ -19,7 +13,7 @@ namespace E2EVerification
     [Apartment(ApartmentState.STA)]
     public class NewFileMenuItemsTests
     {
-        static IEnumerable<EditorId> EditorsThatStartAnUnsavedFile() => [BmdEditorPlugin.BmdEditor, CscEditorPlugin.CscEditor, VfxEditorPlugin.VfxEditor];
+        static IEnumerable<EditorId> EditorsThatStartAnUnsavedFile() => [BmdEditorPlugin.BmdEditor, CscEditorPlugin.CscEditor, MusicProjectEditorPlugin.MusicProjectEditor, VfxEditorPlugin.VfxEditor];
 
         [Test]
         public void New_lists_the_kinds_of_file_by_name()
@@ -64,48 +58,6 @@ namespace E2EVerification
 
             Assert.That(editorManager.GetAllEditors(), Is.EqualTo(new[] { first, second }));
             Assert.That(editorManager.GetAllEditors().OfType<ISaveEditor>().Select(x => x.HasUnsavedChanges), Is.EqualTo(new[] { true, true }));
-        }
-
-        [TestCase(ShowMessageBoxResult.Cancel)]
-        [TestCase(ShowMessageBoxResult.OK)]
-        public void New_music_project_asks_first_when_the_pack_has_one(ShowMessageBoxResult answer)
-        {
-            using var runner = new AppTestRunner();
-            runner.CreateCaContainer();
-            var mod = runner.CreateOutputPack();
-            AddMusicProject(runner, mod);
-            runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), "New Music Project")).Returns(answer);
-            using var scope = runner.ServiceProvider.CreateScope();
-            var items = scope.ServiceProvider.GetRequiredService<MenuBarViewModel>().NewFileItems;
-            var editorManager = runner.ServiceProvider.GetRequiredService<IEditorManager>();
-            var previous = editorManager.Create(BmdEditorPlugin.BmdEditor);
-            editorManager.Create(VfxEditorPlugin.VfxEditor);
-            editorManager.SetEditorAsCurrent(previous);
-
-            var item = items.Single(x => x.Editor == MusicProjectEditorPlugin.MusicProjectEditor);
-            item.Command.Execute(item.Editor);
-
-            runner.Dialogs.Verify(x => x.ShowYesNoBox(It.IsAny<string>(), "New Music Project"), Times.Once);
-            if (answer == ShowMessageBoxResult.OK)
-            {
-                Assert.That(editorManager.GetAllEditors(), Has.Count.EqualTo(3));
-                var editor = (MusicProjectEditorViewModel)editorManager.GetCurrentEditor()!;
-                Assert.That(editor.HasUnsavedChanges, Is.True);
-            }
-            else
-            {
-                Assert.That(editorManager.GetAllEditors(), Has.Count.EqualTo(2));
-                Assert.That(editorManager.GetCurrentEditor(), Is.SameAs(previous));
-            }
-        }
-
-        static void AddMusicProject(AppTestRunner runner, IPackFileContainer pack)
-        {
-            using var scope = runner.ServiceProvider.CreateScope();
-            var project = scope.ServiceProvider.GetRequiredService<IMusicAudioProjectService>().CreateNew();
-            var path = MusicAudioProjectService.ProjectFilePath;
-            var file = PackFile.CreateFromBytes(Path.GetFileName(path), JsonSerializer.SerializeToUtf8Bytes(project));
-            runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry(Path.GetDirectoryName(path)!, file)]);
         }
     }
 }

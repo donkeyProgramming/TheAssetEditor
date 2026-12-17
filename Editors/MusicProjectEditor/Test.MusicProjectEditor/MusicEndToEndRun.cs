@@ -160,8 +160,8 @@ namespace Test.MusicProjectEditor
                     service.SetAudio(audioProject, actionEvent.Name, [wavPackFilePath]);
             }
 
-            const string filePath = MusicAudioProjectService.ProjectFilePath;
-            provider.GetRequiredService<IAudioProjectFileService>().Save(audioProject, Path.GetFileName(filePath), filePath);
+            const string filePath = MusicDatFixtures.ProjectFilePath;
+            provider.GetRequiredService<IFileSaveService>().Save(filePath, provider.GetRequiredService<IAudioProjectFileService>().SerialiseAudioProject(audioProject), false);
 
             // The editor compiles the cleaned project, not the live one.
             var compiledProject = audioProject.Clean();

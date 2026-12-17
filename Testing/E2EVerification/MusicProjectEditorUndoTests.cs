@@ -7,6 +7,7 @@ using Editors.MusicProjectEditor.ViewModels;
 using Moq;
 using Shared.Core.Editors;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 
 namespace E2EVerification
@@ -26,7 +27,7 @@ namespace E2EVerification
             music.Setup(x => x.RemoveCulture(It.IsAny<MusicProjectFile>(), It.IsAny<MusicCulture>()))
                 .Callback<MusicProjectFile, MusicCulture>((project, culture) => project.Music.Cultures.Remove(culture));
 
-            return new MusicProjectEditorViewModel(Mock.Of<IPackFileService>(), dialogs.Object, new UnsavedChangesGuard(dialogs.Object, new LocalizationManager()), Mock.Of<IPackFileDialogs>(), Mock.Of<IAudioProjectFileService>(), music.Object,
+            return new MusicProjectEditorViewModel(Mock.Of<IPackFileService>(), dialogs.Object, new UnsavedChangesGuard(dialogs.Object, new LocalizationManager()), Mock.Of<IPackFileDialogs>(), Mock.Of<IFileSaveService>(), Mock.Of<IAudioProjectFileService>(), music.Object,
                 Mock.Of<IMusicScriptBuildService>(), Mock.Of<IMusicProjectCompilerService>(), Mock.Of<IMusicVanillaReferenceService>(), Mock.Of<IAudioRepository>(), null!);
         }
 
@@ -34,7 +35,7 @@ namespace E2EVerification
         public void Removing_a_culture_undoes_and_selects_it_again()
         {
             var editor = Create();
-            editor.NewCommand.Execute(null);
+            editor.NewFile();
             Assert.That(editor.HasUnsavedChanges, Is.True, "a new project is unsaved");
             Assert.That(editor.CanUndo, Is.False);
 
