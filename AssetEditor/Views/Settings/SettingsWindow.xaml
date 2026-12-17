@@ -20,7 +20,7 @@
 
         <local:SettingsView Grid.Row="0"/>
         <Button Grid.Row="1" Content="{loc:Loc SettingsWindow.ResetButton}" ToolTip="{loc:Loc SettingsWindow.ResetTooltip}" Padding="8, 0" Margin="8, 10, 2, 2" HorizontalAlignment="Left" VerticalAlignment="Bottom" Click="Reset_Click"/>
-        <Button Grid.Row="1" Content="{loc:Loc SettingsWindow.SaveButton}" Width="75" Margin="2, 10, 8, 2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Command="{Binding SaveCommand}"  Click="Button_Click"/>
+        <Button Grid.Row="1" Content="{loc:Loc SettingsWindow.SaveButton}" ToolTip="{loc:Loc SettingsWindow.SaveTooltip}" Width="75" Margin="2, 10, 8, 2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Command="{Binding SaveCommand}"  Click="Button_Click"/>
     </Grid>
 
 </Window>

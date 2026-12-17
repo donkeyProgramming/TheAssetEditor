@@ -86,7 +86,6 @@
     "SettingsWindow.Title":  "Settings",
     "SettingsWindow.OnlyLoadLod0Tooltip":  "When importing a reference mesh in the Kitbash tool, only import Lod0 in order to save memory.",
     "SettingsWindow.GridSizeTooltip":  "Size of the grid in visual editors",
-    "SettingsWindow.VertexSelectionColourTooltip":  "Hex colour for selected vertices (e.g. #FF7800)",
     "SettingsWindow.GameFiles":  "Game Files",
     "SettingsWindow.PackFiles":  "Pack files",
     "SettingsWindow.EnableDirectPackEditing":  "Also edit .pack files directly",

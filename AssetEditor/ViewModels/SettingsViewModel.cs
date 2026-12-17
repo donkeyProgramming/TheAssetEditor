@@ -229,14 +229,13 @@ namespace AssetEditor.ViewModels
         private void AddStorageFolders()
         {
             string Text(string key) => _localizationManager.Get(key);
-            StorageFolders.Add(new StorageFolderViewModel(Text("SettingsWindow.Folder.Cache"), DirectoryHelper.CacheDirectory, Text("SettingsWindow.Folder.CacheClearTooltip"),
-                () => ApplicationFolderCleaner.ClearCache(DirectoryHelper.CacheDirectory)));
-            StorageFolders.Add(new StorageFolderViewModel(Text("SettingsWindow.Folder.Logs"), DirectoryHelper.LogDirectory, Text("SettingsWindow.Folder.LogsClearTooltip"),
-                () => { Logging.DeleteAllLogs(DirectoryHelper.LogDirectory); return []; }));
-            StorageFolders.Add(new StorageFolderViewModel(Text("SettingsWindow.Folder.Temp"), DirectoryHelper.Temp, Text("SettingsWindow.Folder.TempClearTooltip"),
-                () => ApplicationFolderCleaner.ClearFolder(DirectoryHelper.Temp)));
-            StorageFolders.Add(new StorageFolderViewModel(Text("SettingsWindow.Folder.Reports"), DirectoryHelper.ReportsDirectory, Text("SettingsWindow.Folder.ReportsClearTooltip"),
-                () => ApplicationFolderCleaner.ClearFolder(DirectoryHelper.ReportsDirectory)));
+            StorageFolderViewModel Folder(string key, string path, Func<IReadOnlyList<string>> clear) =>
+                new(Text($"SettingsWindow.Folder.{key}"), Text($"SettingsWindow.Folder.{key}Tooltip"), path, Text($"SettingsWindow.Folder.{key}ClearTooltip"), clear);
+
+            StorageFolders.Add(Folder("Cache", DirectoryHelper.CacheDirectory, () => ApplicationFolderCleaner.ClearCache(DirectoryHelper.CacheDirectory)));
+            StorageFolders.Add(Folder("Logs", DirectoryHelper.LogDirectory, () => { Logging.DeleteAllLogs(DirectoryHelper.LogDirectory); return []; }));
+            StorageFolders.Add(Folder("Temp", DirectoryHelper.Temp, () => ApplicationFolderCleaner.ClearFolder(DirectoryHelper.Temp)));
+            StorageFolders.Add(Folder("Reports", DirectoryHelper.ReportsDirectory, () => ApplicationFolderCleaner.ClearFolder(DirectoryHelper.ReportsDirectory)));
 
             foreach (var folder in StorageFolders)
                 _ = folder.RefreshSizeAsync();

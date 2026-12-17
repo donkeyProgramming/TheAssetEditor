@@ -15,6 +15,7 @@ namespace AssetEditor.ViewModels
         private readonly Func<IReadOnlyList<string>>? _clear;
 
         public string Name { get; }
+        public string Description { get; }
         public string Path { get; }
         public string? ClearToolTip { get; }
         public bool CanClear => _clear != null;
@@ -24,9 +25,10 @@ namespace AssetEditor.ViewModels
 
         /// <param name="clear">Empties the folder and returns the paths it couldn't delete; null for a folder with no
         /// Clear button.</param>
-        public StorageFolderViewModel(string name, string path, string? clearToolTip = null, Func<IReadOnlyList<string>>? clear = null)
+        public StorageFolderViewModel(string name, string description, string path, string? clearToolTip = null, Func<IReadOnlyList<string>>? clear = null)
         {
             Name = name;
+            Description = description;
             Path = path;
             ClearToolTip = clearToolTip;
             _clear = clear;
