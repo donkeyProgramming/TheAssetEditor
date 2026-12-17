@@ -123,6 +123,8 @@ namespace Editors.Shared.Core.Editors.TextEditor
 
         public ITextEditor TextEditor { get; private set; }
 
+        public bool IsReadOnly { get; init; }
+
         public SimpleTextEditorViewModel()
         {
             SaveCommand = new RelayCommand(() => Save());
@@ -133,6 +135,7 @@ namespace Editors.Shared.Core.Editors.TextEditor
         public void SetEditor(ITextEditor theEditor)
         {
             TextEditor = theEditor;
+            TextEditor.SetReadOnly(IsReadOnly);
             TextEditor.ClearUndoStack();
         }
 

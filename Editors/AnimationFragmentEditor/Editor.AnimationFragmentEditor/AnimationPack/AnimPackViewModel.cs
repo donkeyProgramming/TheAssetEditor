@@ -101,6 +101,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
                 NotifyPropertyChanged(nameof(CanRedo));
                 NotifyPropertyChanged(nameof(HasUnsavedChanges));
             };
+            OnItemSelected(null);
         }
 
         [RelayCommand] private void RenameAction() => _uiCommandFactory.Create<RenameSelectedFileCommand>(x => x.Configure(this)).Execute();
@@ -185,7 +186,8 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
 
         bool BeforeItemSelected(IAnimationPackFile item) => ConfirmDropTypedText();
 
-        string GetText(ITextConverter converter, IAnimationPackFile file)
+        // Null when the file can't be shown, as saving a blank text would lose what is in it
+        string? GetText(ITextConverter converter, IAnimationPackFile file)
         {
             try
             {
@@ -195,40 +197,35 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
             {
                 _logger.Here().Error(e, $"Unable to show {file.FileName} as text");
                 _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("Dialog.UnableToOpenFile"), e.Message), _localizationManager.Get("Dialog.ErrorTitle"));
-                return "";
+                return null;
             }
         }
 
-        void OnItemSelected(IAnimationPackFile seletedFile)
+        ITextConverter? CreateConverter(IAnimationPackFile? file) => file switch
         {
-            _activeConverter = null;
-            if (seletedFile is AnimationFragmentFile typedFragment)
-                _activeConverter = new AnimationFragmentFileToXmlConverter(_skeletonAnimationLookUpHelper, _appSettings.CurrentSettings.CurrentGame);
-            else if (seletedFile is AnimationBin typedBin)
-                _activeConverter = new AnimationBinFileToXmlConverter();
-            else if (seletedFile is AnimationBinWh3 wh3Bin)
-                _activeConverter = new AnimationBinWh3FileToXmlConverter(_skeletonAnimationLookUpHelper, _metaDataFileParser, CurrentFile);
+            AnimationFragmentFile => new AnimationFragmentFileToXmlConverter(_skeletonAnimationLookUpHelper, _appSettings.CurrentSettings.CurrentGame),
+            AnimationBin => new AnimationBinFileToXmlConverter(),
+            AnimationBinWh3 => new AnimationBinWh3FileToXmlConverter(_skeletonAnimationLookUpHelper, _metaDataFileParser, CurrentFile),
+            _ => null,
+        };
 
-            if (seletedFile == null || _activeConverter == null || seletedFile.IsUnknownFile)
-            {
-                SelectedItemViewModel = new SimpleTextEditorViewModel();
-                SelectedItemViewModel.SaveCommand = null;
-                SelectedItemViewModel.TextEditor?.ShowLineNumbers(true);
-                SelectedItemViewModel.TextEditor?.SetSyntaxHighlighting("XML");
-                SelectedItemViewModel.Text = "";
-                SelectedItemViewModel.ResetChangeLog();
-            }
-            else
-            {
-                SelectedItemViewModel = new SimpleTextEditorViewModel();
-                SelectedItemViewModel.SaveCommand = new RelayCommand(() => SaveActiveFile());
-                SelectedItemViewModel.TextEditor?.ShowLineNumbers(true);
-                SelectedItemViewModel.TextEditor?.SetSyntaxHighlighting(_activeConverter.GetSyntaxType());
-                SelectedItemViewModel.Text = GetText(_activeConverter, seletedFile);
-                SelectedItemViewModel.ResetChangeLog();
-            }
+        void OnItemSelected(IAnimationPackFile? selectedFile)
+        {
+            _activeConverter = CreateConverter(selectedFile);
+            var text = _activeConverter == null || selectedFile.IsUnknownFile ? null : GetText(_activeConverter, selectedFile);
+            var hasText = text != null;
 
+            SelectedItemViewModel = new SimpleTextEditorViewModel
+            {
+                SaveCommand = hasText ? new RelayCommand(() => SaveActiveFile()) : null,
+                IsReadOnly = !hasText,
+            };
+            SelectedItemViewModel.TextEditor?.ShowLineNumbers(true);
+            SelectedItemViewModel.TextEditor?.SetSyntaxHighlighting(hasText ? _activeConverter.GetSyntaxType() : "XML");
+            SelectedItemViewModel.Text = text ?? "";
+            SelectedItemViewModel.ResetChangeLog();
         }
+
         public void Close() { }
         // Text typed in the selected file but not yet applied counts too, so closing or reloading asks first
         public bool HasUnsavedChanges => _history.HasUnsavedChanges || SelectedItemViewModel?.HasUnsavedChanges == true;

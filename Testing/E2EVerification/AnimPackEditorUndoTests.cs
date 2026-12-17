@@ -1,10 +1,13 @@
 using Editors.AnimationFragmentEditor;
 using Editors.AnimationFragmentEditor.AnimationPack;
+using Editors.Shared.Core.Editors.TextEditor;
+using Moq;
 using Shared.Core.Commands;
 using Shared.Core.Editors;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.AnimationPack;
+using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3;
 using Test.TestingUtility.Shared;
 
@@ -114,6 +117,34 @@ namespace E2EVerification
             editor.LoadFile(animPack);
 
             Assert.That(heard, Is.EqualTo(new[] { true }));
+        }
+
+        [Test]
+        public void Text_can_only_be_typed_in_a_file_that_shows_as_text()
+        {
+            var empty = (AnimPackViewModel)(_runner = new AppTestRunner()).CommandFactory.Create<OpenEditorCommand>().Execute(AnimationFragmentEditorPlugin.AnimationPackEditor);
+            Assert.That(empty.SelectedItemViewModel.IsReadOnly, Is.True, "no AnimPack open");
+            _runner.Dispose();
+
+            var editor = Open();
+            Assert.That(editor.SelectedItemViewModel.IsReadOnly, Is.True, "no file selected");
+
+            var set = editor.AnimationPackItems.PossibleValues[0];
+            editor.AnimationPackItems.SelectedItem = set;
+            Assert.That(editor.SelectedItemViewModel.IsReadOnly, Is.False);
+            Assert.That(editor.SelectedItemViewModel.SaveCommand, Is.Not.Null);
+
+            editor.AnimationPackItems.SelectedItem = new UnknownAnimFile("matched.bin", [1, 2, 3]);
+            Assert.That(editor.SelectedItemViewModel.IsReadOnly, Is.True, "a red file");
+
+            ((AnimationBinWh3)set).TableVersion = 99;
+            editor.AnimationPackItems.SelectedItem = set;
+            Assert.That(editor.SelectedItemViewModel.IsReadOnly, Is.True, "a file that can't be shown");
+            Assert.That(editor.SelectedItemViewModel.SaveCommand, Is.Null);
+
+            var textBox = new Mock<ITextEditor>();
+            editor.SelectedItemViewModel.SetEditor(textBox.Object);
+            textBox.Verify(x => x.SetReadOnly(true), Times.Once);
         }
     }
 }
