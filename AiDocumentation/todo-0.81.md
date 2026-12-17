@@ -15,25 +15,25 @@ What was left for later during the 0.80 release (published 2026-12-14). Tick thi
 
 ## Saving and data
 
-- [ ] A model whose skeleton file is missing gets an empty skeleton name when it's saved.
-- [ ] Kitbash: changes in the material and texture panels don't mark the tab as unsaved, so closing it doesn't ask.
-- [ ] SuperView: saving a META file reloads another pack's version when that pack overrides it.
-- [ ] Saving a `.frg` as text clears each entry's comment and Ignore flag.
-- [ ] Music Project Editor: a project that was renamed while open is saved back to its old path, as a second file.
-- [ ] "Clear AssetEditor Folder" also deletes the saved plugin list.
+- [x] A model whose skeleton file is missing gets an empty skeleton name when it's saved. The name the meshes were loaded with is kept.
+- [x] Kitbash: changes in the material and texture panels don't mark the tab as unsaved, so closing it doesn't ask. The Mesh panel's name, pivot, vertex type and LOD setting had the same problem, and are fixed too.
+- [x] SuperView: saving a META file reloads another pack's version when that pack overrides it.
+- [x] Saving a `.frg` as text clears each entry's comment and Ignore flag. They are now `Comment` and `Ignore` attributes on each entry, written only when set.
+- [x] Music Project Editor: a project that was renamed while open is saved back to its old path, as a second file.
+- [x] "Clear AssetEditor Folder" also deletes the saved plugin list.
 
 ## Plugins
 
-- [ ] Say so at startup when a plugin fails to load. Now it's only marked Failed under Settings > Plugins.
-- [ ] A plugin's 3D component that can't be created stops every 3D editor from opening.
+- [x] Say so at startup when a plugin fails to load. Now it's only marked Failed under Settings > Plugins.
+- [x] A plugin's 3D component that can't be created stops every 3D editor from opening. It's logged and left out.
 
 ## Display and smaller things
 
-- [ ] Pressing `*` on the game packs in the file tree freezes AssetEditor, because it opens about a million files.
-- [ ] Kitbash save dialog: "Num Polygons" shows the number of vertices divided by 3 (`LodGroupNodeViewModel.cs`).
-- [ ] Rename and Delete are listed twice in the file tree's right-click menu.
-- [ ] 3D view: the command message overlaps the statistics.
-- [ ] The first underscore is missing from names in the animation player, batch export and the META fields.
-- [ ] SuperView and other fragment lists name Warhammer II `.frg` slots from 501 up one off. Only the display is wrong.
-- [ ] glTF import refuses 16-bit PNG normal and material maps when converting from Blender's layout.
-- [ ] Compressed PFH6 packs opened under a game that uses PFH5 would be misread. No such packs are known, except Troy's, which work.
+- [x] Pressing `*` on the game packs in the file tree freezes AssetEditor, because it opens about a million files. `*` is ignored on a node with more than 5,000 below it.
+- [x] Kitbash save dialog: "Num Polygons" shows the number of vertices divided by 3 (`LodGroupNodeViewModel.cs`).
+- [x] Rename and Delete are listed twice in the file tree's right-click menu.
+- [x] 3D view: the command message overlaps the statistics. Command and light messages now show at the bottom left.
+- [x] The first underscore is missing from names in the animation player, batch export and the META fields. The Texture Viewer's format (`BC7_UNORM`) too.
+- [x] SuperView and other fragment lists name Warhammer II `.frg` slots from 501 up one off. Only the display is wrong. Each AnimPack is read with the game of the pack it's in.
+- [x] glTF import refuses 16-bit PNG normal and material maps when converting from Blender's layout. Every 16-bit PNG was refused, base colour and masks too; all import now.
+- [x] Compressed PFH6 packs opened under a game that uses PFH5 would be misread. No such packs are known, except Troy's, which work. PFH5 packs under a later game had the same problem; both read by the pack's own version now.
