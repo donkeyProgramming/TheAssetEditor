@@ -37,9 +37,9 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
         [ObservableProperty] CampaignAnimationBin? _bin;
         [ObservableProperty] StatusItemViewModel? _selectedStatus;
 
-        // Frozen locomotion/rider clips computed by the last GenerateFromBattleSet() call, not yet
-        // written to the pack. Committed alongside the .bin itself in SaveToPath() so that
-        // generating a set and then never saving doesn't leave orphaned .anim files behind.
+        // Frozen locomotion/rider clips computed by GenerateFromBattleSet(), not yet written to the
+        // pack. Committed alongside the .bin itself in SaveToPath() so that generating a set and
+        // then never saving doesn't leave orphaned .anim files behind.
         List<CampaignAnimationSetGeneratorService.PendingAnimationWrite> _pendingAnimationWrites = [];
 
         /// <summary>Gates the Save/Save As toolbar buttons - there's nothing to write out until a
@@ -213,13 +213,13 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
                 status.CommitToModel();
             Bin!.Status = Statuses.Select(x => x.Model).ToList();
 
-            // Commit frozen clips from the last Generate() first - the entries written below
-            // reference them by path. See PendingAnimationWrite for why they're held back.
-            // A Generate that was undone leaves clips no entry refers to; those are not written.
+            // Commit frozen clips from Generate() first - the entries written below reference them
+            // by path. See PendingAnimationWrite for why they're held back. A Generate that was
+            // undone leaves clips no entry refers to; those are not written, and kept for a redo.
             var referenced = CampaignAnimationBinLoader.ReadStringTable(CampaignAnimationBinLoader.Write(Bin, "")).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var pending in _pendingAnimationWrites.Where(x => referenced.Contains(x.Path)))
                 _fileSaveService.Save(pending.Path, pending.Bytes, prompOnConflict: false);
-            _pendingAnimationWrites = [];
+            _pendingAnimationWrites.RemoveAll(x => referenced.Contains(x.Path));
 
             var fileNameNoExt = Path.GetFileNameWithoutExtension(path);
             Bin.Reference = fileNameNoExt;
@@ -329,14 +329,20 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
                 return;
             }
 
+            ShowGeneratedSet(generateResult);
+        }
+
+        internal void ShowGeneratedSet(CampaignAnimationSetGeneratorService.GenerateResult generateResult)
+        {
             var hadSet = Bin != null;
             Statuses.Clear();
             foreach (var status in generateResult.Bin.Status)
                 Statuses.Add(new StatusItemViewModel(status));
 
             Bin = generateResult.Bin;
-            // Discards anything pending from a previous unsaved Generate - none of it was written.
-            _pendingAnimationWrites = generateResult.PendingAnimationWrites.ToList();
+            // Undo can bring back an earlier Generate, so its clips stay. A clip's path comes from its battle
+            // animation, so two at the same path are the same clip, the newer one made from it as it is now.
+            _pendingAnimationWrites = generateResult.PendingAnimationWrites.UnionBy(_pendingAnimationWrites, x => x.Path, StringComparer.OrdinalIgnoreCase).ToList();
             SelectedStatus = Statuses.FirstOrDefault();
             LoadError = null;
             if (hadSet)
