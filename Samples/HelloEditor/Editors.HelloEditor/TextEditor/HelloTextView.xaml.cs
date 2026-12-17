@@ -8,6 +8,7 @@ namespace Editors.HelloEditor.TextEditor
         public HelloTextView()
         {
             InitializeComponent();
+            DataContextChanged += (_, _) => (DataContext as HelloTextViewModel)?.SetTextBox(EditedText);
         }
     }
 }

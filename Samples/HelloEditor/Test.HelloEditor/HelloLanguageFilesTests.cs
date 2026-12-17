@@ -49,6 +49,8 @@ namespace Test.HelloEditor
                 MainMenu.LanguageKey(HelloPlugin.Menu),
                 "Hello.Greeting.Title",
                 HelloPlugin.NewFileLanguageKey,
+                "MenuBar.Edit.Hello.InsertGreeting",
+                "MenuBar.Edit.Hello.InsertGreeting.ToolTip",
             };
             keys.AddRange(runner.ServiceProvider.GetRequiredService<MainMenuRegistry>().Get(HelloPlugin.Menu).Select(x => x.LanguageKey));
             keys.AddRange(XamlKeys());

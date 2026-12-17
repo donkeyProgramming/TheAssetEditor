@@ -1,4 +1,6 @@
 using System.Text;
+using System.Windows.Controls;
+using System.Windows.Interop;
 using Editors.HelloEditor;
 using Editors.HelloEditor.Panel;
 using Editors.HelloEditor.SceneEditor;
@@ -174,6 +176,43 @@ namespace Test.HelloEditor
             string Content(string path) => Encoding.UTF8.GetString(runner.PackFileService.FindFile(path)!.DataSource.ReadData());
             Assert.That((Content(@"hello\greeting.hello"), Content(@"hello\copy.hello")), Is.EqualTo(("hi there", "a copy")));
             Assert.That((editor.DisplayName, editor.HasUnsavedChanges), Is.EqualTo(("copy.hello", false)));
+        }
+
+        [Test, Apartment(ApartmentState.STA)]
+        public void The_Edit_menu_works_on_its_text()
+        {
+            using var runner = Boot();
+            runner.ServiceProvider.GetRequiredService<HelloSettings>().Greeting = "hello";
+            var file = PackFile.CreateFromBytes("greeting.hello", Encoding.UTF8.GetBytes("hi there"));
+            var editor = (HelloTextViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(HelloPlugin.HelloTextEditor);
+            editor.LoadFile(file);
+            var insertGreeting = editor.EditMenuItems.Single().Command;
+            Assert.That((editor.CanPaste, insertGreeting.CanExecute(null)), Is.EqualTo((false, false)), "there's no view yet");
+
+            var view = new HelloTextView { DataContext = editor };
+            var textBox = (TextBox)view.FindName("EditedText");
+            // A text box only undoes in a window, which stays hidden
+            using var window = new HwndSource(new HwndSourceParameters { WindowStyle = 0 }) { RootVisual = view };
+            view.UpdateLayout();
+            Assert.That(textBox.Text, Is.EqualTo("hi there"));
+            Assert.That((editor.CanUndo, editor.CanRedo), Is.EqualTo((false, false)), "opening the file can't be undone");
+            Assert.That((editor.CanCopy, editor.CanPaste, editor.CanDelete), Is.EqualTo((false, true, false)), "nothing is selected");
+
+            textBox.Select(0, 2);
+            Assert.That((editor.CanCopy, editor.CanDelete), Is.EqualTo((true, true)));
+            editor.Delete();
+            Assert.That(editor.Text, Is.EqualTo(" there"));
+
+            insertGreeting.Execute(null);
+            Assert.That(editor.Text, Is.EqualTo("hello there"));
+
+            editor.Undo();
+            Assert.That((editor.Text, editor.CanRedo), Is.EqualTo((" there", true)));
+            editor.Redo();
+            Assert.That(editor.Text, Is.EqualTo("hello there"));
+
+            editor.LoadFile(file);
+            Assert.That((textBox.Text, editor.CanUndo), Is.EqualTo(("hi there", false)), "loaded again");
         }
 
         [Test]

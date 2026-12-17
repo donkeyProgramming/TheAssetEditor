@@ -175,6 +175,20 @@ namespace E2EVerification
         }
 
         [Test]
+        public void The_Edit_menu_shows_its_editors_own_item()
+        {
+            _runner.ServiceProvider.GetRequiredService<LocalizationManager>().LoadLanguage("en");
+            using var scope = _runner.ServiceProvider.CreateScope();
+            var menuBar = scope.ServiceProvider.GetRequiredService<MenuBarViewModel>();
+            Assert.That(menuBar.GetFocusedEditorEditItems(), Is.Empty);
+
+            _runner.CommandFactory.Create<OpenEditorCommand>().Execute(HelloTextEditor);
+
+            var item = menuBar.GetFocusedEditorEditItems().Single();
+            Assert.That((item.Header, item.ToolTip), Is.EqualTo(("Insert Greeting", "Insert the greeting from this plugin's settings at the cursor")));
+        }
+
+        [Test]
         public void File_New_File_starts_its_file()
         {
             _runner.CreateCaContainer();
