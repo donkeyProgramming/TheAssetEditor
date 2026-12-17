@@ -129,7 +129,8 @@ namespace AssetEditor
             // The host's startup work, then the plugins', such as the IPC server and the game-files audio cache build
             StartupTasks.RunAll(_serviceProvider);
 
-            _ = CheckVersion(uiCommandFactory);
+            if (settingsService.CurrentSettings.CheckForUpdatesAtStartup)
+                _ = CheckVersion(uiCommandFactory, settingsService.CurrentSettings.SkippedUpdateVersion);
             _ = CheckForRevokedPlugins();
         }
 
@@ -225,13 +226,13 @@ namespace AssetEditor
         }
 
 
-        private static async Task CheckVersion(IUiCommandFactory uiCommandFactory)
+        private static async Task CheckVersion(IUiCommandFactory uiCommandFactory, string? skippedVersion)
         {
             // Nothing awaits this, so an error that got out would go unseen
             try
             {
                 var newerReleases = await VersionChecker.GetNewerReleases();
-                if (newerReleases != null)
+                if (newerReleases != null && !VersionChecker.IsSkipped(newerReleases[0], skippedVersion))
                     uiCommandFactory.Create<OpenUpdaterWindowCommand>(x => x.Configure(newerReleases)).Execute();
             }
             catch (Exception exception)

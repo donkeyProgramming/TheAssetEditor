@@ -73,6 +73,10 @@
   "UpdaterWindow.ReleaseNotes": "更新说明",
   "UpdaterWindow.UpdateButton": "更新",
   "UpdaterWindow.CancelButton": "取消",
+  "UpdaterWindow.SkipVersionButton": "跳过此版本",
+  "UpdaterWindow.SkipVersionTooltip": "不再提示此版本。有更新的版本发布时会再次提示。如需完全停止检查，请在设置中关闭“启动时检查更新”。",
+  "SettingsWindow.CheckForUpdatesAtStartup": "启动时检查更新",
+  "SettingsWindow.CheckForUpdatesAtStartupTooltip": "每次启动时，AssetEditor 会向 GitHub 查询是否有新版本并提示更新。只有点击“更新”才会安装。关闭此项后，请自行查看 GitHub 上的发布页面。",
 
   "KitbashTool.RenderSettings.Title": "渲染设置",
   "KitbashTool.RenderSettings.UseBackfaceCulling": "使用背面剔除",

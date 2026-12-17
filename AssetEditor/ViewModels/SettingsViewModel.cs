@@ -36,6 +36,7 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] private int _visualEditorsGridSize;
         [ObservableProperty] private ColourPickerViewModel _vertexSelectionColour;
         [ObservableProperty] private bool _startMaximised;
+        [ObservableProperty] private bool _checkForUpdatesAtStartup;
         [ObservableProperty] private Game _currentGame;
         [ObservableProperty] private bool _loadCaPacksByDefault;
         [ObservableProperty] private bool _showCAWemFiles;
@@ -74,6 +75,7 @@ namespace AssetEditor.ViewModels
             VertexSelectionColour = new ColourPickerViewModel(_settingsService.CurrentSettings.VertexSelectionColour);
 
             StartMaximised = _settingsService.CurrentSettings.StartMaximised;
+            CheckForUpdatesAtStartup = _settingsService.CurrentSettings.CheckForUpdatesAtStartup;
             var selectableGames = GameInformationDatabase.GetSelectableGames(Debugger.IsAttached).OrderBy(game => game.DisplayName).ToList();
             Games = new ObservableCollection<Game>(selectableGames.Select(game => game.Game));
             CurrentGame = _settingsService.CurrentSettings.CurrentGame;
@@ -112,6 +114,7 @@ namespace AssetEditor.ViewModels
             _settingsService.CurrentSettings.VisualEditorsGridSize = VisualEditorsGridSize;
             _settingsService.CurrentSettings.VertexSelectionColour = VertexSelectionColour.SelectedColour;
             _settingsService.CurrentSettings.StartMaximised = StartMaximised;
+            _settingsService.CurrentSettings.CheckForUpdatesAtStartup = CheckForUpdatesAtStartup;
             _settingsService.CurrentSettings.CurrentGame = CurrentGame;
             _settingsService.CurrentSettings.LoadCaPacksByDefault = LoadCaPacksByDefault;
             _settingsService.CurrentSettings.ShowCAWemFiles = ShowCAWemFiles;

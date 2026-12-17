@@ -73,6 +73,10 @@
   "UpdaterWindow.ReleaseNotes": "Release Notes",
   "UpdaterWindow.UpdateButton": "Update",
   "UpdaterWindow.CancelButton": "Cancel",
+  "UpdaterWindow.SkipVersionButton": "Skip this version",
+  "UpdaterWindow.SkipVersionTooltip": "Don't offer this version again. You'll be asked again when a newer version comes out. To stop checking altogether, turn off Check for updates at startup in Settings.",
+  "SettingsWindow.CheckForUpdatesAtStartup": "Check for updates at startup",
+  "SettingsWindow.CheckForUpdatesAtStartupTooltip": "Each time it starts, AssetEditor asks GitHub whether there's a newer version and offers to update. Nothing is installed unless you click Update. With this off, check the releases page on GitHub yourself.",
 
   "KitbashTool.RenderSettings.Title": "Render settings",
   "KitbashTool.RenderSettings.UseBackfaceCulling": "Use backface culling",

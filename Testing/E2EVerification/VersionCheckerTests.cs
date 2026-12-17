@@ -49,5 +49,16 @@ namespace E2EVerification
             var tags = NewerTags(new Version(0, 80), CreateRelease("v0.80.1"), CreateRelease("v0.80"));
             Assert.That(tags, Is.EqualTo(new[] { "v0.80.1" }));
         }
+
+        [TestCase("v0.81", null, false)]
+        [TestCase("v0.81", "0.81", true)]
+        [TestCase("v0.81", "0.82", true)]
+        [TestCase("v0.82", "0.81", false)]
+        [TestCase("v0.81.1", "0.81", false)]
+        [TestCase("v0.81", "not a version", false)]
+        public void SkippedVersion_HidesThatReleaseUntilANewerOne(string newestTag, string? skipped, bool isSkipped)
+        {
+            Assert.That(VersionChecker.IsSkipped(CreateRelease(newestTag), skipped), Is.EqualTo(isSkipped));
+        }
     }
 }

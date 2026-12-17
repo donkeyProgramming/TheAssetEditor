@@ -78,6 +78,11 @@ namespace AssetEditor.Services
             return false;
         }
 
+        /// <summary>Whether the user skipped this release, or a newer one, in the update window. A skipped version that
+        /// can't be read skips nothing.</summary>
+        public static bool IsSkipped(Release newestRelease, string? skippedVersion) =>
+            Version.TryParse(skippedVersion, out var skipped) && ParseReleaseVersion(newestRelease.TagName) <= skipped;
+
         public static Version ParseReleaseVersion(string tagName)
         {
             var cleanedVersion = tagName.Trim().TrimStart('v', 'V');

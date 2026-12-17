@@ -20,6 +20,12 @@ namespace Shared.Core.Settings
         public ThemeType Theme { get; set; } = ThemeType.DarkTheme;
         public BackgroundColour RenderEngineBackgroundColour { get; set; } = BackgroundColour.DarkGrey;
         public bool StartMaximised { get; set; } = false;
+
+        // Asks GitHub for a newer release at startup and offers it. Nothing is installed unless the user clicks Update
+        public bool CheckForUpdatesAtStartup { get; set; } = true;
+
+        // The release the user chose to skip in the update window, e.g. "0.81". A newer one than it is offered again
+        public string? SkippedUpdateVersion { get; set; }
         public List<GamePathPair> GameDirectories { get; set; } = [];
         // The game specified determines pack file read and write and how tools handle some files.
         public Game CurrentGame { get; set; } = Game.Warhammer3;
