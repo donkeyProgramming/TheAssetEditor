@@ -7,6 +7,7 @@ using Shared.Core.PackFiles.Models;
 
 namespace E2EVerification
 {
+    // .anim and .bone_inv_trans_mats files are shown as text but can't be written from it
     public class UnreadableTextFileTests
     {
         static IEnumerable<TestCaseData> Viewers()
@@ -26,6 +27,15 @@ namespace E2EVerification
             Assert.That(() => runner.CommandFactory.Create<OpenEditorCommand>().Execute(file, viewer), Throws.InvalidOperationException);
 
             Assert.That(runner.ServiceProvider.GetRequiredService<IEditorManager>().GetAllEditors(), Is.Empty);
+        }
+
+        [TestCaseSource(nameof(Viewers))]
+        public void A_viewer_has_nothing_to_save(string name, EditorId viewer)
+        {
+            using var runner = new AppTestRunner();
+            var editor = runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos().Single(x => x.Id == viewer);
+
+            Assert.That(typeof(ISaveEditor).IsAssignableFrom(editor.ViewModel), Is.False);
         }
     }
 }

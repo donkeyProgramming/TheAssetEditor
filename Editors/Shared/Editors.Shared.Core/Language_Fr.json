@@ -63,7 +63,6 @@
   "AnimationPlayer.Column.Player":  "Player",
   "AnimationPlayer.Column.Frames":  "Frames",
   "AnimationPlayer.Column.Animation":  "Animation",
-  "TextEditor.OpenTooltip":  "Open a file from the loaded packs",
   "ImportWindow.Title":  "ImportWindow",
   "ImportWindow.SelectedFile":  "Selected File",
   "ImportWindow.AvailableImporters":  "Available Importers",

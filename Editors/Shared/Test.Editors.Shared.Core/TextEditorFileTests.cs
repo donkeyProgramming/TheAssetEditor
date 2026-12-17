@@ -7,7 +7,6 @@ using Shared.Core.Commands;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.Services;
 using Test.TestingUtility.Shared;
 
 namespace Test.Editors.Shared.Core
@@ -75,20 +74,74 @@ namespace Test.Editors.Shared.Core
         }
 
         [Test]
-        public void Open_FileThatCannotBeRead_KeepsTheOpenFile()
+        public void LoadFile_ThatCannotBeRead_KeepsTheOpenFile()
         {
             var first = Add("a.xml", new MemorySource(Encoding.UTF8.GetBytes("<a/>")));
             var source = new Mock<IDataSource>();
             source.Setup(x => x.ReadData()).Throws(new IOException("the pack is gone"));
             var unreadable = Add("b.xml", source.Object);
-            _runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, unreadable));
             var editor = Open(first);
 
-            Assert.Throws<IOException>(() => editor.OpenCommand.Execute(null));
+            Assert.Throws<IOException>(() => editor.LoadFile(unreadable));
 
             Assert.That(editor.CurrentFile, Is.SameAs(first), "Save must not write a.xml's text to b.xml");
             Assert.That(editor.DisplayName, Is.EqualTo("a.xml"));
             Assert.That(editor.Text, Is.EqualTo("<a/>"));
+        }
+
+        // A tab opened from the Editors menu has no file to save typing to
+        [Test]
+        public void TextEditor_CanOnlyBeEditedCopiedAndSavedAs_OnceAFileIsOpen()
+        {
+            var editor = (TextEditorViewModel<DefaultTextConverter>)_runner.CommandFactory.Create<OpenEditorCommand>().Execute(SharedEditorsPlugin.TextEditor);
+            var isReadOnly = false;
+            var textBox = new Mock<ITextEditor>();
+            textBox.Setup(x => x.SetReadOnly(It.IsAny<bool>())).Callback((bool value) => isReadOnly = value);
+
+            editor.SetEditor(textBox.Object);
+            Assert.That((isReadOnly, editor.CanSaveAs, editor.CanCopy, editor.CanPaste), Is.EqualTo((true, false, false, false)));
+
+            editor.LoadFile(Add("a.xml", new MemorySource(Encoding.UTF8.GetBytes("<a/>"))));
+            Assert.That((isReadOnly, editor.CanSaveAs, editor.CanCopy, editor.CanPaste), Is.EqualTo((false, true, true, true)));
+
+            editor.Copy();
+            textBox.Verify(x => x.Copy(), Times.Once);
+            editor.Paste();
+            textBox.Verify(x => x.Paste(), Times.Once);
+        }
+
+        [Test]
+        public void TextViewer_CanBeCopiedFromButNotPastedInto()
+        {
+            var viewer = new TextViewerViewModel<DefaultTextConverter>(new DefaultTextConverter());
+            var textBox = new Mock<ITextEditor>();
+            viewer.SetEditor(textBox.Object);
+            Assert.That((viewer.CanCopy, viewer.CanPaste), Is.EqualTo((false, false)), "no file");
+
+            viewer.LoadFile(Add("a.xml", new MemorySource(Encoding.UTF8.GetBytes("<a/>"))));
+
+            Assert.That((viewer.CanCopy, viewer.CanPaste), Is.EqualTo((true, false)));
+            textBox.Verify(x => x.SetReadOnly(false), Times.Never);
+        }
+
+        [TestCase("a.xml", @"db\copy", @"db\copy.xml")]
+        [TestCase("a.xml.material", @"db\copy", @"db\copy.xml.material")]
+        public void SaveAs_KeepsTheFileTypeAndFollowsTheNewFile(string name, string typedPath, string savedPath)
+        {
+            var file = Add(name, new MemorySource(Encoding.UTF8.GetBytes("<a/>")));
+            _runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>())).Returns(new SaveDialogResult(true, null, typedPath));
+            var editor = Open(file);
+            editor.Text = "<b/>";
+
+            Assert.That(editor.SaveAs(), Is.True);
+
+            var copy = _runner.PackFileService.FindFile(savedPath, _pack);
+            Assert.That(copy, Is.Not.Null);
+            Assert.That(Encoding.UTF8.GetString(copy!.DataSource.ReadData()), Is.EqualTo("<b/>"));
+            Assert.That(editor.CurrentFile, Is.SameAs(copy));
+            Assert.That(editor.DisplayName, Is.EqualTo(copy.Name));
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+            Assert.That(Encoding.UTF8.GetString(file.DataSource.ReadData()), Is.EqualTo("<a/>"));
         }
     }
 }

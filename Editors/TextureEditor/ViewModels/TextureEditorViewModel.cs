@@ -13,16 +13,6 @@ namespace Editors.TextureEditor.ViewModels
         string _displayName = "Texture Viewer";
         public string DisplayName { get => _displayName; set => SetAndNotify(ref _displayName, value); }
 
-        // A texture picked from the loaded packs, the way a tab opened from the Editors menu gets one
-        public System.Windows.Input.ICommand OpenCommand { get; }
-
-        void Open()
-        {
-            var result = _packFileDialogs.DisplayBrowseDialog([".dds", ".png", ".jpeg"]);
-            if (result.Result && result.File != null)
-                LoadFile(result.File);
-        }
-
         PackFile _packFile;
         public PackFile CurrentFile => _packFile;
 
@@ -33,16 +23,10 @@ namespace Editors.TextureEditor.ViewModels
             set => SetAndNotify(ref _viewModel, value);
         }
 
-
-
-        private readonly IPackFileDialogs _packFileDialogs;
-
-        public TextureEditorViewModel(IPackFileService pfs, TextureBuilder textureBuilder, IPackFileDialogs packFileDialogs)
+        public TextureEditorViewModel(IPackFileService pfs, TextureBuilder textureBuilder)
         {
             _pfs = pfs;
             _textureBuilder = textureBuilder;
-            _packFileDialogs = packFileDialogs;
-            OpenCommand = new CommunityToolkit.Mvvm.Input.RelayCommand(Open);
         }
 
         public void LoadFile(PackFile packFile)

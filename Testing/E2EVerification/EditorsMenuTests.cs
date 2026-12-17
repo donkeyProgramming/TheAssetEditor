@@ -104,12 +104,10 @@ namespace E2EVerification
             using var runner = new AppTestRunner();
             var pack = runner.CreateOutputPack();
             runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("db", PackFile.CreateFromASCII("notes.xml", "<a/>"))]);
-            runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
-                .Returns(() => new BrowseDialogResultFile(true, runner.PackFileService.FindFile(@"db\notes.xml")));
             var editor = (TextEditorViewModel<DefaultTextConverter>)runner.CommandFactory.Create<OpenEditorCommand>().Execute(SharedEditorsPlugin.TextEditor);
             Assert.That(editor.Save(), Is.False, "nothing to save before a file is open");
 
-            editor.OpenCommand.Execute(null);
+            editor.LoadFile(runner.PackFileService.FindFile(@"db\notes.xml")!);
 
             Assert.That(editor.Text, Is.EqualTo("<a/>"));
             Assert.That(editor.DisplayName, Is.EqualTo("notes.xml"));

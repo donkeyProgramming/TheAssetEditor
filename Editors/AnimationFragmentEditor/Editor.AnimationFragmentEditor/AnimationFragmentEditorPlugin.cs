@@ -48,11 +48,11 @@ namespace Editors.AnimationFragmentEditor
                 .AddToEditorsMenu(EditorsMenuSection.Animation);
 
             registrar
-                .AddEditor<TextEditorViewModel<AnimFileToTextConverter>, TextEditorView>(AnimTextEditor, "Animation Text Viewer")
+                .AddEditor<TextViewerViewModel<AnimFileToTextConverter>, TextEditorView>(AnimTextEditor, "Animation Text Viewer")
                 .AddExtension(".anim", EditorPriority.Default);
 
             registrar
-                .AddEditor<TextEditorViewModel<InvMatrixToTextConverter>, TextEditorView>(InvBoneTextEditor, "Inverse Bone Matrix Viewer")
+                .AddEditor<TextViewerViewModel<InvMatrixToTextConverter>, TextEditorView>(InvBoneTextEditor, "Inverse Bone Matrix Viewer")
                 .AddExtension(".bone_inv_trans_mats", EditorPriority.Default);
 
 
@@ -70,10 +70,10 @@ namespace Editors.AnimationFragmentEditor
         private static void RegisterAnimFileViewer(IServiceCollection services)
         {
             services.AddTransient<AnimFileToTextConverter>();
-            services.AddTransient<TextEditorViewModel<AnimFileToTextConverter>>();
+            services.AddTransient<TextViewerViewModel<AnimFileToTextConverter>>();
 
             services.AddTransient<InvMatrixToTextConverter>();
-            services.AddTransient<TextEditorViewModel<InvMatrixToTextConverter>>();
+            services.AddTransient<TextViewerViewModel<InvMatrixToTextConverter>>();
         }
 
         private static void RegisterBatchConverter(IServiceCollection services)

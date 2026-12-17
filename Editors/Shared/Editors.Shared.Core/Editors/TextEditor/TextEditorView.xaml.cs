@@ -1,10 +1,7 @@
-﻿using System;
-using System.Linq;
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
-using Editors.Shared.Core.Editors.TextEditor;
 using ICSharpCode.AvalonEdit.Folding;
 using ICSharpCode.AvalonEdit.Highlighting;
 using ICSharpCode.AvalonEdit.Search;
@@ -13,7 +10,14 @@ namespace Editors.Shared.Core.Editors.TextEditor
 {
     public interface ITextEditor
     {
+        bool CanUndo { get; }
+        bool CanRedo { get; }
+        void Undo();
+        void Redo();
+        void Copy();
+        void Paste();
         void ClearUndoStack();
+        void SetReadOnly(bool value);
         void SetSyntaxHighlighting(string type);
         void ShowLineNumbers(bool value);
         void HightLightText(int lineNumber, int offset, int length);
@@ -41,6 +45,19 @@ namespace Editors.Shared.Core.Editors.TextEditor
             foldingUpdateTimer.Tick += delegate { UpdateFoldings(); };
             foldingUpdateTimer.Start();
         }
+
+        public bool CanUndo => textEditor.CanUndo;
+        public bool CanRedo => textEditor.CanRedo;
+
+        public void Undo() => textEditor.Undo();
+
+        public void Redo() => textEditor.Redo();
+
+        public void Copy() => textEditor.Copy();
+
+        public void Paste() => textEditor.Paste();
+
+        public void SetReadOnly(bool value) => textEditor.IsReadOnly = value;
 
         public void ClearUndoStack()
         {

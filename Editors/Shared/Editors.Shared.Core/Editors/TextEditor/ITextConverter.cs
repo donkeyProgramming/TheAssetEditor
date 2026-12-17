@@ -3,7 +3,16 @@ using Shared.Core.PackFiles;
 
 namespace Editors.Shared.Core.Editors.TextEditor
 {
-    public interface ITextConverter
+    /// <summary>For files that are shown as text but can't be written from it.</summary>
+    public interface IReadOnlyTextConverter
+    {
+        /// <summary>The file as text. Throws if it can't be read; the editor tells the user.</summary>
+        string GetText(byte[] bytes);
+        bool ShouldShowLineNumbers();
+        string GetSyntaxType();
+    }
+
+    public interface ITextConverter : IReadOnlyTextConverter
     {
         public class SaveError
         {
@@ -13,10 +22,6 @@ namespace Editors.Shared.Core.Editors.TextEditor
             public int ErrorLength { get; set; } = 0;
         }
 
-        /// <summary>The file as text. Throws if it can't be read; the editor tells the user.</summary>
-        string GetText(byte[] bytes);
-        bool ShouldShowLineNumbers();
-        string GetSyntaxType();
         bool CanSaveOnError();
         byte[] ToBytes(string text, string filePath, IPackFileService pfs, out SaveError error);
 

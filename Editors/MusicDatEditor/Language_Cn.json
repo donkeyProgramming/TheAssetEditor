@@ -1,8 +1,6 @@
 {
   "MenuBar.Editors.MusicDat_Editor": "音乐脚本查看器",
 
-  "MusicDatEditor.Open": "打开",
-  "MusicDatEditor.OpenAMusicScriptRestrictedTo": "打开音乐脚本。仅限 audio/scripts/，这两个脚本都只存在于该文件夹中。",
   "MusicDatEditor.Functions": "函数",
   "MusicDatEditor.CalledDirectlyByTheGameEngine": "▶ = 由游戏引擎直接调用（脚本内部从不调用）- 已通过交叉比对 campaign_music.dat 和 battle_music.dat 确认",
   "MusicDatEditor.Name": "名称",

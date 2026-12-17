@@ -1,7 +1,5 @@
 {
   "MenuBar.Editors.MusicDat_Editor":  "Music Script Viewer",
-  "MusicDatEditor.Open":  "Open",
-  "MusicDatEditor.OpenAMusicScriptRestrictedTo":  "Open a music script. Restricted to audio/scripts/, the only folder either one lives in.",
   "MusicDatEditor.Functions":  "Functions",
   "MusicDatEditor.CalledDirectlyByTheGameEngine":  "▶ = called directly by the game engine (never called from within the script itself) - confirmed by cross-referencing both campaign_music.dat and battle_music.dat",
   "MusicDatEditor.Name":  "Name",
