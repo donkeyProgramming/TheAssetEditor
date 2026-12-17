@@ -1,5 +1,4 @@
-﻿using System.IO;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Editors.Twui.Editor.ComponentEditor;
 using Editors.Twui.Editor.Rendering;
@@ -49,7 +48,7 @@ namespace Editors.Twui.Editor
             // Throws before anything changes if it can't be read
             ParsedTwuiFile = new ContextBuilder(_packFileService).Create(file);
             CurrentFile = file;
-            DisplayName = "Twui Editor:" + Path.GetFileName(file.Name);
+            DisplayName = file.Name;
 
             ComponentManager.SetFile(ParsedTwuiFile);
             _renderComponent.SetFile(ParsedTwuiFile);

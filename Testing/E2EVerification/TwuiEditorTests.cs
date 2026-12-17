@@ -12,7 +12,7 @@ namespace E2EVerification
     {
         // The open file is how File > Open File finds its tab again, and how the tab closes or reloads with it
         [Test]
-        public void A_loaded_file_is_the_open_one()
+        public void A_loaded_file_is_the_open_one_and_names_the_tab()
         {
             const string name = "dlc25_bog_main.twui.xml";
             using var runner = new AssetEditorTestRunner([new TwuiPlugin()]);
@@ -23,10 +23,12 @@ namespace E2EVerification
 
             editor.LoadFile(file);
             Assert.That(editor.CurrentFile, Is.SameAs(file));
+            Assert.That(editor.DisplayName, Is.EqualTo(name));
             Assert.That(editor.ParsedTwuiFile!.Componenets, Is.Not.Empty);
 
             Assert.Throws<XmlException>(() => editor.LoadFile(PackFile.CreateFromASCII("broken.twui.xml", "not xml")));
             Assert.That(editor.CurrentFile, Is.SameAs(file));
+            Assert.That(editor.DisplayName, Is.EqualTo(name));
         }
     }
 }
