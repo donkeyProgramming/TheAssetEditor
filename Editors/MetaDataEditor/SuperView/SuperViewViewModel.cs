@@ -235,11 +235,11 @@ namespace Editors.SuperView
 
         private void OnFileSaved(ScopedFileSavedEvent evnt)
         {
-            var newFile = _packFileService.FindFile(evnt.NewPath);
+            // Not looked up by its path: another pack can have its own version, which would be found instead
             if (evnt.FileOwner == PersistentMetaEditor)
-                _sceneObjectBuilder.SetMetaFile(_asset.Data, _asset.Data.MetaData, newFile);
+                _sceneObjectBuilder.SetMetaFile(_asset.Data, _asset.Data.MetaData, PersistentMetaEditor.CurrentFile);
             else if (evnt.FileOwner == MetaEditor)
-                _sceneObjectBuilder.SetMetaFile(_asset.Data, newFile, _asset.Data.PersistMetaData);
+                _sceneObjectBuilder.SetMetaFile(_asset.Data, MetaEditor.CurrentFile, _asset.Data.PersistMetaData);
             else
                 throw new Exception($"Unable to determine file owner when reciving a file save event in SuperView. Owner:{evnt.FileOwner}, File:{evnt.NewPath}");
         }
