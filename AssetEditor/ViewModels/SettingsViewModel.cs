@@ -211,7 +211,8 @@ namespace AssetEditor.ViewModels
                 () => { Logging.DeleteAllLogs(DirectoryHelper.LogDirectory); return []; }));
             StorageFolders.Add(new StorageFolderViewModel(Text("SettingsWindow.Folder.Temp"), DirectoryHelper.Temp, Text("SettingsWindow.Folder.TempClearTooltip"),
                 () => ApplicationFolderCleaner.ClearFolder(DirectoryHelper.Temp)));
-            StorageFolders.Add(new StorageFolderViewModel(Text("SettingsWindow.Folder.Reports"), DirectoryHelper.ReportsDirectory));
+            StorageFolders.Add(new StorageFolderViewModel(Text("SettingsWindow.Folder.Reports"), DirectoryHelper.ReportsDirectory, Text("SettingsWindow.Folder.ReportsClearTooltip"),
+                () => ApplicationFolderCleaner.ClearFolder(DirectoryHelper.ReportsDirectory)));
 
             foreach (var folder in StorageFolders)
                 _ = folder.RefreshSizeAsync();

@@ -38,6 +38,7 @@
   "SettingsWindow.Folder.Temp": "临时文件",
   "SettingsWindow.Folder.TempClearTooltip": "删除临时文件，例如为播放生成的音频。正在使用的文件会保留。",
   "SettingsWindow.Folder.Reports": "报告",
+  "SettingsWindow.Folder.ReportsClearTooltip": "删除“报告”菜单生成的报告。可以在该菜单中重新生成。",
   "SettingsWindow.RenderBackground": "渲染背景色",
   "SettingsWindow.OnlyLoadLod0": "仅为参考模型加载 LOD0",
   "SettingsWindow.GridSize": "3D 视窗地面网格大小",

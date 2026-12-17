@@ -38,6 +38,7 @@
   "SettingsWindow.Folder.Temp": "Temporary files",
   "SettingsWindow.Folder.TempClearTooltip": "Deletes temporary files, such as audio made for playback. Files in use are left.",
   "SettingsWindow.Folder.Reports": "Reports",
+  "SettingsWindow.Folder.ReportsClearTooltip": "Deletes the reports the Reports menu has written. They can be made again from there.",
   "SettingsWindow.RenderBackground": "Render engine background colour",
   "SettingsWindow.OnlyLoadLod0": "Only load Lod0 for reference meshes",
   "SettingsWindow.GridSize": "Grid Size",
