@@ -11,6 +11,7 @@ using Shared.Core.Commands;
 using Shared.Core.Editors;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree;
@@ -109,6 +110,21 @@ namespace Test.HelloEditor
             var saved = runner.PackFileService.FindFile(@"hello\greeting.hello")!;
             Assert.That(Encoding.UTF8.GetString(saved.DataSource.ReadData()), Is.EqualTo("hi there again"));
             Assert.That(editor.HasUnsavedChanges, Is.False);
+        }
+
+        [Test]
+        public void A_file_that_cannot_be_read_leaves_the_open_one()
+        {
+            using var runner = Boot();
+            var open = PackFile.CreateFromBytes("greeting.hello", Encoding.UTF8.GetBytes("hi there"));
+            var editor = (HelloTextViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(HelloPlugin.HelloTextEditor);
+            editor.LoadFile(open);
+            var source = new Mock<IDataSource>();
+            source.Setup(x => x.ReadData()).Throws<IOException>();
+
+            Assert.Throws<IOException>(() => editor.LoadFile(new PackFile("other.hello", source.Object)));
+
+            Assert.That((editor.CurrentFile, editor.DisplayName, editor.Text), Is.EqualTo((open, "greeting.hello", "hi there")));
         }
 
         [Test]

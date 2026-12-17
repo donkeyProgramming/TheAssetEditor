@@ -49,9 +49,10 @@ namespace Editors.HelloEditor.TextEditor
         // Called when the user opens a .hello file, and to reload it after another program changed it
         public void LoadFile(PackFile file)
         {
+            // Read first: a file that can't be read must not become the one the open text is saved to
+            _savedText = Encoding.UTF8.GetString(file.DataSource.ReadData());
             CurrentFile = file;
             DisplayName = file.Name;
-            _savedText = Encoding.UTF8.GetString(file.DataSource.ReadData());
             Text = _savedText;
         }
 
