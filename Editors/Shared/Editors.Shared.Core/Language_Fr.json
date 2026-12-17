@@ -15,5 +15,4 @@
   "ReferenceModel.SceneObject.ClearMetaFile.ToolTip":  "N'utiliser aucun fichier meta pour cette animation",
   "ReferenceModel.SceneObject.BrowsePersistMetaFile.ToolTip":  "Choisir n'importe quel fichier .anm.meta comme meta persistant",
   "ReferenceModel.SceneObject.ClearPersistMetaFile.ToolTip":  "N'utiliser aucun fichier meta persistant"
-
 }

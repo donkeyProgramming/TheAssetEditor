@@ -2,7 +2,8 @@
 
 Each plugin keeps its strings in Language_{En,Cn,Fr}.json beside its csproj (Directory.Build.props embeds them), and
 the host keeps the rest in AssetEditor/Language_*.json. This script decides where each key belongs and rewrites every
-language file to match. Run it from anywhere, after merging a branch that added keys to the host files:
+language file to match. A translation left with no keys loses its file, and that language shows the English text.
+Run it from anywhere, after merging a branch that added keys to the host files:
 
     python Tools/split_language_files.py           # rewrite the files
     python Tools/split_language_files.py --check   # only report; exits 1 if any file would change

@@ -6,7 +6,7 @@ A sample plugin to copy when starting a new editor. It has:
 - `TextEditor/`: a file editor for `.hello` files, which opens from the pack tree and from the Tools menu.
 - `SceneEditor/`: a 3D editor built on `EditorHostBase`, with its own 3D component (`HelloCubeComponent`).
 - `Panel/`: a side panel below the pack tree, which the View menu shows and hides.
-- `Language_{En,Cn,Fr}.json`: the plugin's strings.
+- `Language_{En,Cn}.json`: the plugin's strings. There's no French file, so French shows the English text.
 - `Test.HelloEditor/`: tests that boot core plus this plugin only.
 
 The sample is in `AssetEditor.sln`, so CI builds and tests it, but `AssetEditor.csproj` doesn't reference it, so it

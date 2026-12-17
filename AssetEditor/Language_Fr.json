@@ -39,6 +39,4 @@
     "OpenProjectCommand.ProjectSettingsFileMissing":  "Le dossier sélectionné ne contient pas aeproject.json et n’est pas un projet AssetEditor.",
     "MenuBar.Tools.Section.Misc":  "Divers",
     "WindowChrome.Restore":  "Restaurer"
-
-
 }

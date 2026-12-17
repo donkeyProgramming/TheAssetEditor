@@ -589,7 +589,7 @@ if (result.Status == TaskRunStatus.Failed)
 <ul>
 <li>Put <code>Language_En.json</code>, <code>Language_Cn.json</code> and <code>Language_Fr.json</code> beside the plugin's csproj. Each is a flat JSON
   object of key and text. Every key goes in the English file. A key the Chinese or French file leaves out shows
-  its English text, so add only the ones you can translate.</li>
+  its English text, so add only the ones you can translate, and leave out a file you have no translations for.</li>
 <li>Start keys with your editor's name (<code>CscEditor.Save</code>). Also add <code>MenuBar.Tools.&lt;id&gt;</code> for each editor, and
   <code>MenuBar.Tools.Section.&lt;name&gt;</code> for a new Tools section.</li>
 <li>In XAML, add <code>xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"</code> and write

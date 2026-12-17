@@ -13,7 +13,8 @@ namespace Test.HelloEditor
     // strings
     public class HelloLanguageFilesTests
     {
-        static readonly string[] Languages = ["En", "Cn", "Fr"];
+        // The files the sample has. It has no French: a plugin may leave a language out, and French then shows English
+        static readonly string[] Languages = ["En", "Cn"];
 
         static Dictionary<string, string> Read(string language)
         {
