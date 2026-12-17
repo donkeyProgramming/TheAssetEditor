@@ -125,7 +125,6 @@ namespace Editors.KitbasherEditor.Services
             _saveSettings.InitializeLodSettings(rmv.LodHeaders, _kitbashSettings.GetLodSetup(_settingsService.CurrentSettings.CurrentGame));
         }
 
-        // Saving rebuilds the file from the scene as plain weighted meshes, dropping what the scene skipped and any physics data
         // Saving writes the skeleton name of the scene, so a skeleton that could not be loaded leaves the saved model without one
         void WarnAboutMissingSkeleton(string skeletonName, string modelFullPath)
         {
@@ -137,6 +136,7 @@ namespace Editors.KitbasherEditor.Services
             _standardDialogs.ShowDialogBox(message, "Skeleton not loaded");
         }
 
+        // Saving rebuilds the file from the scene as plain weighted meshes, dropping what the scene skipped, any physics data and any special vertex layout
         void WarnAboutMeshesLostOnSave(RmvFile rmv, List<Rmv2LodNode> lodNodes, string modelFullPath)
         {
             var message = BuildLostMeshesMessage(rmv, lodNodes, modelFullPath);
@@ -156,7 +156,11 @@ namespace Editors.KitbasherEditor.Services
                 .Where(entry => Rmv2ModelNodeLoader.CanShowInScene(entry.model) == false)
                 .ToList();
             var physicsCount = loadedMeshes.Count(x => ModelMaterialEnumHelper.HasPhysicsBlock(x.RmvMaterial.MaterialId));
-            if (skippedModels.Count == 0 && physicsCount == 0)
+            var layoutMeshes = rmv.ModelList
+                .SelectMany((lod, lodIndex) => lod.Select((model, meshIndex) => (lodIndex, meshIndex, model)))
+                .Where(entry => Rmv2ModelNodeLoader.CanShowInScene(entry.model) && entry.model.Mesh.VertexLayout != null)
+                .ToList();
+            if (skippedModels.Count == 0 && physicsCount == 0 && layoutMeshes.Count == 0)
                 return null;
 
             var message = $"{Path.GetFileName(modelFullPath)} contains meshes the Kitbash editor can not save:\n";
@@ -182,6 +186,8 @@ namespace Editors.KitbasherEditor.Services
             }
             if (physicsCount > 0)
                 message += $"\n- {physicsCount} cloth, collision or rope mesh(es) will be saved as ordinary weighted meshes without their physics data.";
+            if (layoutMeshes.Count > 0)
+                message += $"\n- {layoutMeshes.Count} mesh(es) with a special vertex layout (LOD/mesh: {string.Join(", ", layoutMeshes.Select(entry => $"{entry.lodIndex}/{entry.meshIndex}"))}) will be saved as ordinary meshes, which changes their vertex format and loses the extra vertex data.";
             message += "\n\nSave under a new name if you need to keep the original.";
 
             return message;

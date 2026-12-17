@@ -640,6 +640,8 @@ namespace Shared.GameFormats.Animation
             Header.Version = newAnimFormat;
             if (Header.IonExtension != null)
             {
+                if (Header.IonExtension.CompatibleSkeletonNames.Count > 0)
+                    Logging.Create<AnimationFile>().Here().Warning($"Converting an ION animation to version {newAnimFormat} drops its compatible skeleton list: {string.Join(", ", Header.IonExtension.CompatibleSkeletonNames)}");
                 Header.AnimationTotalPlayTimeInSec = Header.IonExtension.PlayTimeInSec;
                 Header.IonExtension = null;
             }

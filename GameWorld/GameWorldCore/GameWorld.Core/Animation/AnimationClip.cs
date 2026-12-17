@@ -269,7 +269,7 @@ namespace GameWorld.Core.Animation
             var frames = Enumerable.Range(0, DynamicFrames.Count).Select(i => CreateFrameFromKeyFrame(i, skeleton)).ToList();
 
             // The source's parts are only reused while it describes the same bones
-            var sourceParts = source?.Header.Version == 8 && source.Bones.Select(b => b.Name).SequenceEqual(skeleton.BoneNames) ? source.AnimationParts : null;
+            var sourceParts = source?.Header.Version == 8 && source.Header.IonExtension == null && source.Bones.Select(b => b.Name).SequenceEqual(skeleton.BoneNames) ? source.AnimationParts : null;
 
             // The clip appends the parts' frames in order (a part with only a static frame gives one frame), so while the
             // frame count is unchanged it splits back the same way

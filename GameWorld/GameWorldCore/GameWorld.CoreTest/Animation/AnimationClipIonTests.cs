@@ -1,4 +1,5 @@
 using GameWorld.Core.Animation;
+using Shared.ByteParsing;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.RigidModel.Transforms;
 
@@ -29,6 +30,27 @@ internal class AnimationClipIonTests
         var saved = clip.ConvertToFileFormat(skeleton);
 
         Assert.That(saved.Header.FrameRate, Is.EqualTo(FrameRate));
+    }
+
+    // An ION file's parts are not packed version 8 parts, so they are not reused as the source of a packed version 8 save
+    [Test]
+    public void ConvertToFileFormat_Version8WithIonSource_SavesAPlainVersion8File()
+    {
+        var skeleton = CreateSkeleton();
+        var source = CreateIonFile();
+        var clip = new AnimationClip(source, skeleton);
+
+        var saved = clip.ConvertToFileFormat(skeleton, 8, source: source);
+        var loaded = AnimationFile.Create(new ByteChunk(AnimationFile.ConvertToBytes(saved)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(loaded.Header.Version, Is.EqualTo(8));
+            Assert.That(loaded.Header.IonExtension, Is.Null);
+            Assert.That(loaded.AnimationParts, Has.Count.EqualTo(1));
+            Assert.That(loaded.AnimationParts[0].DynamicFrames, Has.Count.EqualTo(FrameCount));
+            Assert.That(loaded.Header.AnimationTotalPlayTimeInSec, Is.EqualTo(IonPlayTime).Within(0.001f));
+        });
     }
 
     static AnimationFile CreateIonFile()

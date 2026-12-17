@@ -31,7 +31,24 @@ namespace Test.KitbashEditor.Services
         [Test]
         public void ModelTheSceneShowsInFull_HasNoMessage()
         {
-            Assert.That(Message(LoadIonHead()), Is.Null);
+            var model = LoadIonHead();
+            foreach (var mesh in model.ModelList.SelectMany(x => x))
+                mesh.Mesh.VertexLayout = null;
+
+            Assert.That(Message(model), Is.Null);
+        }
+
+        // The V9 static LODs are shown, but a save writes them as ordinary meshes
+        [Test]
+        public void ShownMeshWithAVertexLayout_IsReportedAsChangedOnSave()
+        {
+            var model = LoadIonHead();
+            Assume.That(model.ModelList.SelectMany(x => x).Any(x => x.Mesh.VertexLayout != null), "the model has a vertex layout");
+
+            var message = Message(model);
+
+            Assert.That(message, Does.Contain("special vertex layout"));
+            Assert.That(message, Does.Not.Contain("will be missing"));
         }
 
         // The scene has no vertex type for these, so the mesh is skipped
