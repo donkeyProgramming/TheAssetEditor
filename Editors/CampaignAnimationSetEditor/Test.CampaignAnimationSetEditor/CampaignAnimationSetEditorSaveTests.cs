@@ -75,6 +75,22 @@ namespace Test.CampaignAnimationSetEditor
         }
 
         [Test]
+        public void Saving_under_another_name_shows_it()
+        {
+            _editor.Bin!.Reference = "old_name";
+            var shown = new List<string>();
+            _editor.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(_editor.Bin))
+                    shown.Add(_editor.Bin!.Reference);
+            };
+
+            Assert.That(_editor.Save(), Is.True);
+
+            Assert.That(shown, Is.EqualTo(new[] { "cam_hu6_gor_axe" }));
+        }
+
+        [Test]
         public void A_file_that_is_not_a_set_throws_and_leaves_the_open_one()
         {
             var open = _editor.CurrentFile;

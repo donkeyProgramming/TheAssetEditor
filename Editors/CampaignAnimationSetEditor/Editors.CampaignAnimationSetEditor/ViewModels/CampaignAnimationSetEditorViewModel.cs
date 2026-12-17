@@ -230,6 +230,8 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
 
             CurrentFile = result;
             DisplayName = result.Name;
+            // The toolbar shows the name just given to it
+            OnPropertyChanged(nameof(Bin));
             _history.MarkSaved();
             return true;
         }
