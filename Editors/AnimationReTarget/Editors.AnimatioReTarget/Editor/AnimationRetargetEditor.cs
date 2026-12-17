@@ -8,6 +8,7 @@ using Editors.Shared.Core.Common.AnimationPlayer;
 using Editors.Shared.Core.Common.BaseControl;
 using GameWorld.Core.Animation;
 using Microsoft.Xna.Framework;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.Services;
@@ -31,7 +32,7 @@ namespace Editors.AnimatioReTarget.Editor
         public static string Generated => "Generated";
     }
 
-    public partial class AnimationRetargetEditor : EditorHostBase, IDisposable
+    public partial class AnimationRetargetEditor : EditorHostBase, ISaveEditor, IDisposable
     {
         // private readonly ILogger _logger = Logging.Create<AnimationTransferToolViewModel>();
 
@@ -51,6 +52,7 @@ namespace Editors.AnimatioReTarget.Editor
 
 
         public override Type EditorViewModelType => typeof(EditorView);
+        public bool HasUnsavedChanges => SaveManager.HasUnsavedChanges;
 
         public AnimationRetargetEditor(
             IEditorHostParameters editorHostParameters,
@@ -75,6 +77,11 @@ namespace Editors.AnimatioReTarget.Editor
             _standardDialogs = standardDialogs;
             _eventHub = eventHub;
             _saveManager = saveManager;
+            _saveManager.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(SaveManager.HasUnsavedChanges))
+                    OnPropertyChanged(nameof(HasUnsavedChanges));
+            };
 
             GameWorld.AddComponent(renderingComponent);
 
@@ -115,8 +122,14 @@ namespace Editors.AnimatioReTarget.Editor
             if (e.Owner == _target && e.SkeletonChanged)
                 BoneManager.UpdateTargetSkeleton(_target.SkeletonName.Value);
 
+            // The generated animation goes with its skeleton
+            if (e.Owner == _generated && e.SkeletonChanged)
+                SaveManager.HasUnsavedChanges = false;
+
             Rendering.ComputeOffsets();
         }
+
+        public bool Save() => SaveManager.ShowSaveSettings();
 
         public void LoadData(AnimationToolInput targetInput, AnimationToolInput sourceInput)
         {

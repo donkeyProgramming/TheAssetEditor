@@ -24,6 +24,7 @@ namespace Editors.AnimatioReTarget.Editor.Saving
         private readonly LocalizationManager _loc;
         private readonly IAbstractFormFactory<SaveWindow> _settingsWindowFactory;
         [ObservableProperty] SaveSettings _settings;
+        [ObservableProperty] bool _hasUnsavedChanges;
 
         SceneObject _generated;
         SceneObject _source;
@@ -66,27 +67,33 @@ namespace Editors.AnimatioReTarget.Editor.Saving
         {
             _generatedFromAnimation = _source.AnimationName.Value;
             _generatedFromSkeleton = _source.Skeleton.SkeletonName;
+            HasUnsavedChanges = true;
         }
 
-        public void SaveAnimation(bool prompOnConflict = true)
+        /// <summary>True when it saved, false when there was nothing to save, nowhere to save it, or the user cancelled.</summary>
+        public bool SaveAnimation(bool prompOnConflict = true)
         {
             if (_generated?.AnimationClip == null)
             {
                 _standardDialogs.ShowDialogBox("Generated skeleton not set, or animation not created");
-                return;
+                return false;
             }
 
             if (_pfs.GetEditablePack() == null)
             {
                 _standardDialogs.ShowDialogBox(_loc.Get("AnimationReTarget.Batch.Error.EditablePackRequired"));
-                return;
+                return false;
             }
 
             var sourceFile = Settings.AnimationFormat == 8 ? _pfs.FindFile(_generatedFromAnimation) : null;
             var sourceHeader = sourceFile == null ? null : AnimationFile.Create(sourceFile).Header;   // the header alone can run past what GetAnimationHeader peeks
             var animFile = ToOutputFile(_generated.AnimationClip, _generated.Skeleton, sourceHeader);
 
-            _saveService.Save(BuildSourcePathOutput(_generatedFromAnimation, _generatedFromSkeleton), AnimationFile.ConvertToBytes(animFile), prompOnConflict);
+            if (_saveService.Save(BuildSourcePathOutput(_generatedFromAnimation, _generatedFromSkeleton), AnimationFile.ConvertToBytes(animFile), prompOnConflict) == null)
+                return false;
+
+            HasUnsavedChanges = false;
+            return true;
         }
 
         // The retargeted clip is on another skeleton, so only the source's header values carry over to v8 (flags,
@@ -116,12 +123,16 @@ namespace Editors.AnimatioReTarget.Editor.Saving
             return SaveUtility.EnsureEnding(outputPath, ".anim");
         }
 
-        [RelayCommand] void ShowSaveSettings()
+        /// <summary>The window that saves the generated animation and retargets batches. True when the generated animation was saved.</summary>
+        public bool ShowSaveSettings()
         {
             var window = _settingsWindowFactory.Create();
             window.Initialize(this);
-            window.ShowDialog();
+            return window.ShowDialog() == true;
         }
+
+        // Batches are started in the same window, and need no generated animation
+        [RelayCommand] void BatchRetarget() => ShowSaveSettings();
 
         // Batch retarget, written to the editable pack
 

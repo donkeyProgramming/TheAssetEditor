@@ -1,7 +1,7 @@
 {
   "MenuBar.Editors.AnimationRetarget_Editor":  "Animation ReTarget Tool",
   "AnimationReTarget.Editor.ApplySettings":  "Apply Settings",
-  "AnimationReTarget.Editor.Save":  "Save",
+  "AnimationReTarget.Editor.BatchRetarget":  "Batch Retarget",
   "AnimationReTarget.Editor.OpenBoneMappingWindow":  "Open Bone Mapping Window",
   "AnimationReTarget.Save.Title":  "SaveWindow",
   "AnimationReTarget.Save.SavePrefix":  "Save Prefix",
@@ -16,7 +16,7 @@
   "AnimationReTarget.Batch.Path.SelectedFolderTooltip":  "Each file keeps only the folder that holds it: ...\\stand\\idle.anim is saved as <folder>\\stand\\<prefix>idle.anim",
   "AnimationReTarget.Batch.Browse":  "Browse",
   "AnimationReTarget.Batch.OverwriteExisting":  "Overwrite existing files",
-  "AnimationReTarget.Batch.Start":  "Batch retarget...",
+  "AnimationReTarget.Batch.Start":  "Batch retarget",
   "AnimationReTarget.Batch.Progress":  "Retargeting",
   "AnimationReTarget.Batch.SelectAnimations":  "Select animations to retarget",
   "AnimationReTarget.Batch.Error.SkeletonsRequired":  "Select a source and a target skeleton first.",

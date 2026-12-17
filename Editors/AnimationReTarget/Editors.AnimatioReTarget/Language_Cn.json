@@ -2,7 +2,7 @@
   "MenuBar.Editors.AnimationRetarget_Editor": "动画重定向工具",
 
   "AnimationReTarget.Editor.ApplySettings": "应用设置",
-  "AnimationReTarget.Editor.Save": "保存",
+  "AnimationReTarget.Editor.BatchRetarget": "批量动画重定向",
   "AnimationReTarget.Editor.OpenBoneMappingWindow": "打开骨骼映射窗口",
   "AnimationReTarget.Save.Title": "保存窗口",
   "AnimationReTarget.Save.SavePrefix": "保存前缀",
@@ -17,7 +17,7 @@
   "AnimationReTarget.Batch.Path.SelectedFolderTooltip": "输出时只保留每个 .anim 所在的直接父文件夹：...\\stand\\idle.anim 保存为 <目录>\\stand\\<前缀>idle.anim",
   "AnimationReTarget.Batch.Browse": "浏览",
   "AnimationReTarget.Batch.OverwriteExisting": "覆盖已存在的文件",
-  "AnimationReTarget.Batch.Start": "批量动画重定向...",
+  "AnimationReTarget.Batch.Start": "批量动画重定向",
   "AnimationReTarget.Batch.Progress": "正在重定向",
   "AnimationReTarget.Batch.SelectAnimations": "选择要批量重定向的动画",
   "AnimationReTarget.Batch.Error.SkeletonsRequired": "请先选择源骨架和目标骨架。",
