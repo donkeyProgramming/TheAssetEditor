@@ -1,5 +1,6 @@
 ﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Windows.Input;
@@ -25,7 +26,7 @@ namespace AssetEditor.ViewModels
         private readonly LocalizationManager _localizationManager;
         private readonly IStandardDialogs _standardDialogs;
 
-        public ObservableCollection<string> AvailableLangauges { get; set; } = [];
+        public ObservableCollection<LanguageOption> AvailableLangauges { get; set; } = [];
         public ObservableCollection<ThemeType> AvailableThemes { get; set; } = [];
         public ObservableCollection<BackgroundColour> RenderEngineBackgroundColours { get; set; } = [];
         public ObservableCollection<Game> Games { get; set; } = [];
@@ -77,7 +78,7 @@ namespace AssetEditor.ViewModels
             PluginList = new PluginListViewModel(pluginCatalog, settingsService.CurrentSettings, localizationManager, PluginChanges);
             PluginBrowser = new PluginBrowserViewModel(pluginListService, pluginInstaller, PluginChanges, standardDialogs, localizationManager, new Version(AssetEditorHost.Version));
 
-            AvailableLangauges = new ObservableCollection<string>(_localizationManager.GetPossibleLanguages());
+            AvailableLangauges = new ObservableCollection<LanguageOption>(_localizationManager.GetPossibleLanguages().Select(x => new LanguageOption(x, LanguageName(x))));
             SelectedLanguage = _localizationManager.SelectedLangauge;
 
             AvailableThemes = new ObservableCollection<ThemeType>((ThemeType[])Enum.GetValues(typeof(ThemeType)));
@@ -169,6 +170,23 @@ namespace AssetEditor.ViewModels
             _standardDialogs.ShowDialogBox(_localizationManager.Get("SettingsWindow.RestartNeeded"), _localizationManager.Get("SettingsWindow.SavedTitle"));
         }
 
+        /// <summary>A language as the language list shows it: its name in that language, then its standard tag. The
+        /// file codes are AssetEditor's own; "cn" holds Simplified Chinese.</summary>
+        public static string LanguageName(string code) => code switch
+        {
+            "en" => "English (en)",
+            "cn" => "简体中文 (zh-Hans)",
+            "fr" => "Français (fr)",
+            _ => NativeName(code),
+        };
+
+        // Windows makes up a culture for any well-formed tag, so only the ones it knows are named
+        private static string NativeName(string code)
+        {
+            var culture = CultureInfo.GetCultures(CultureTypes.AllCultures).FirstOrDefault(x => string.Equals(x.Name, code, StringComparison.OrdinalIgnoreCase));
+            return culture == null || culture.Name.Length == 0 ? code : $"{culture.NativeName} ({code})";
+        }
+
         /// <summary>Asks, then resets the settings on every tab but the plugins' and saves them. Returns whether it did,
         /// so the window can close: the values it shows are out of date then.</summary>
         public bool ResetToDefaults()
@@ -218,6 +236,8 @@ namespace AssetEditor.ViewModels
                 _ = folder.RefreshSizeAsync();
         }
     }
+
+    public record LanguageOption(string Code, string Name);
 
     public class GamePathItem : NotifyPropertyChangedImpl
     {
