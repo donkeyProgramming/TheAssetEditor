@@ -1,6 +1,5 @@
 ﻿using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
-using Serilog;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
 
@@ -12,6 +11,7 @@ namespace Editors.KitbasherEditor.Commands
         private readonly SelectionManager _selectionManager;
         
         List<ISceneNode> _itemsToDelete = [];
+        readonly RemovedNodes _removedNodes = new();
         ISelectionState? _oldState;
 
         public string HintText { get => "Delete Object"; }
@@ -39,15 +39,14 @@ namespace Editors.KitbasherEditor.Commands
 
             _logger.Here().Information($"Command info - Items[{string.Join(',', _itemsToDelete.Select(x => x.Name))}]");
             foreach (var item in _itemsToDelete)
-                item.Parent.RemoveObject(item);
+                _removedNodes.Remove(item);
 
             _selectionManager.CreateSelectionSate(GeometrySelectionMode.Object, null);
         }
 
         public void Undo()
         {
-            foreach (var item in _itemsToDelete)
-                item.Parent.AddObject(item);
+            _removedNodes.Restore();
 
             _selectionManager.SetState(_oldState!);
         }

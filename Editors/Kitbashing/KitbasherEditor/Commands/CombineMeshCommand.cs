@@ -1,10 +1,6 @@
-﻿using System.Collections.Generic;
-using System.Linq;
-using Editors.KitbasherEditor.Services;
-using GameWorld.Core.Commands;
+﻿using Editors.KitbasherEditor.Services;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
-using GameWorld.Core.Utility;
 using Shared.Core.Events;
 
 namespace Editors.KitbasherEditor.Commands
@@ -13,6 +9,7 @@ namespace Editors.KitbasherEditor.Commands
     {
         List<ISelectable> _objectsToCombine;
         List<Rmv2MeshNode> _combinedMeshes = new List<Rmv2MeshNode>();
+        readonly RemovedNodes _removedNodes = new();
 
         SelectionManager _selectionManager;
         ISelectionState _originalSelectionState;
@@ -47,7 +44,7 @@ namespace Editors.KitbasherEditor.Commands
 
             // Remove all
             foreach (var item in _objectsToCombine)
-                item.Parent.RemoveObject(item);
+                _removedNodes.Remove(item);
 
             // Add all
             foreach (var item in _combinedMeshes)
@@ -61,11 +58,10 @@ namespace Editors.KitbasherEditor.Commands
 
         public void Undo()
         {
-            foreach (var item in _objectsToCombine)
-                item.Parent.AddObject(item);
-
             foreach (var item in _combinedMeshes)
                 item.Parent.RemoveObject(item);
+
+            _removedNodes.Restore();
 
             _selectionManager.SetState(_originalSelectionState);
         }
