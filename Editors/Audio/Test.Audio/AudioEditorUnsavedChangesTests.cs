@@ -112,6 +112,14 @@ namespace Test.Audio
         }
 
         [Test]
+        public void TheTab_ShowsTheProjectsName()
+        {
+            CreateProject();
+
+            Assert.That(_editor.DisplayName, Is.EqualTo("mine.aproj"));
+        }
+
+        [Test]
         public void ClosingThePackOfTheOpenProject_AsksFirst_AndClosesTheEditor()
         {
             CreateProject();

@@ -38,6 +38,7 @@ namespace Editors.Audio.AudioEditor.Presentation
         private readonly UnsavedChangesGuard _unsavedChanges;
         private readonly IPackFileService _packFileService;
 
+        [ObservableProperty] private string _displayName = "Audio Editor";
         [ObservableProperty] private bool _isAudioProjectLoaded = false;
         [ObservableProperty] private bool _isSettingsBorderVisible = false;
 
@@ -102,8 +103,6 @@ namespace Editors.Audio.AudioEditor.Presentation
         public SettingsViewModel SettingsViewModel { get; }
         public WaveformVisualiserViewModel WaveformVisualiserViewModel { get; }
 
-        public string DisplayName { get; set; } = "Audio Editor";
-
         public bool HasUnsavedChanges
         {
             get
@@ -129,6 +128,7 @@ namespace Editors.Audio.AudioEditor.Presentation
         private void FollowProjectFile(PackFile file)
         {
             CurrentFile = file;
+            DisplayName = file.Name;
             _eventHub.PublishGlobalEvent(new EditorFilesOpenedEvent(this));
         }
 
