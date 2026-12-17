@@ -48,7 +48,8 @@ namespace Editors.TextureImportExport.Importing.Importers.PngToDds
 
         private static PackFile Import(ScratchImage scratchImagePng, TextureType textureType, Game game, string outFileName, bool convertSpecialTexture, float alphaThreshold)
         {
-            using var processedImage = ImageProcessorFactory.CreateImageProcessor(textureType, convertSpecialTexture).Transform(scratchImagePng);
+            using var eightBitImage = ToEightBit(scratchImagePng, game, textureType);
+            using var processedImage = ImageProcessorFactory.CreateImageProcessor(textureType, convertSpecialTexture).Transform(eightBitImage ?? scratchImagePng);
             using var imageWithMips = processedImage.GenerateMipMaps(TEX_FILTER_FLAGS.DEFAULT, 0);
             var ddsFormat = DDSFormatHelper.GetDDSFormat(game, textureType);
             using var ddsImage = imageWithMips.Compress(ddsFormat, TEX_COMPRESS_FLAGS.DEFAULT, alphaThreshold);
@@ -58,6 +59,23 @@ namespace Editors.TextureImportExport.Importing.Importers.PngToDds
             ddsMemStream.Read(ddsBytes, 0, ddsBytes.Length);
 
             return new PackFile(outFileName, new MemorySource(ddsBytes));
+        }
+
+        /// <summary>
+        /// The image in 8 bits per channel, or null if it already is. A 16-bit PNG, as Blender can save, loads with 16
+        /// bits per channel, which the conversions work on in 8. Only the bit depth changes: a colour texture is
+        /// marked sRGB again afterwards rather than converted, as an 8-bit PNG of it is loaded.
+        /// </summary>
+        private static ScratchImage? ToEightBit(ScratchImage image, Game game, TextureType textureType)
+        {
+            var format = image.GetMetadata().Format;
+            if (format is DXGI_FORMAT.R8G8B8A8_UNORM or DXGI_FORMAT.R8G8B8A8_UNORM_SRGB or DXGI_FORMAT.B8G8R8A8_UNORM or DXGI_FORMAT.B8G8R8A8_UNORM_SRGB)
+                return null;
+
+            var converted = image.Convert(DXGI_FORMAT.R8G8B8A8_UNORM, TEX_FILTER_FLAGS.DEFAULT, 0.5f);
+            if (TexHelper.Instance.IsSRGB(DDSFormatHelper.GetDDSFormat(game, textureType)))
+                converted.OverrideFormat(DXGI_FORMAT.R8G8B8A8_UNORM_SRGB);
+            return converted;
         }
     }
 }
