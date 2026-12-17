@@ -38,6 +38,8 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
                 entry.SelectionWeight = new SelectionWeight() { Value = item.SelectionWeight };
                 entry.Unknown = item.Unknown0;
                 entry.WeaponBone = ValueConverterHelper.ConvertIntToBoolArray(item.WeaponBone);
+                entry.Comment = string.IsNullOrEmpty(item.Comment) ? null : item.Comment;
+                entry.Ignore = item.Ignore;
 
                 outputBin.AnimationFragmentEntry.Add(entry);
             }
@@ -59,9 +61,9 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
                     AnimationFile = item.File.Value,
                     MetaDataFile = item.Meta.Value,
                     SoundMetaDataFile = item.Sound.Value,
-                    Comment = "",
+                    Comment = item.Comment ?? "",
                     BlendInTime = item.BlendInTime.Value,
-                    Ignore = false,
+                    Ignore = item.Ignore,
                     SelectionWeight = item.SelectionWeight.Value,
                     Slot = AnimationFragmentFile.SlotsFor(_preferedGame).GetfromValue(item.Slot),
                     Skeleton = animation.Skeleton,

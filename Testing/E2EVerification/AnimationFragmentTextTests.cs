@@ -19,15 +19,32 @@ namespace E2EVerification
         [TestCase(Game.Troy, 600)]
         [TestCase(Game.Troy, 1989)]
         [TestCase(Game.Rome2, 600)]
-        public void Saving_the_text_unchanged_keeps_the_slot_ids(Game game, int slotId)
-        {
-            var fragment = new AnimationFragmentFile("test.frg", null!, game) { Skeletons = new StringArrayTable("humanoid01", "humanoid01") };
-            fragment.Fragments.Add(new AnimationSetEntry
+        public void Saving_the_text_unchanged_keeps_the_slot_ids(Game game, int slotId) =>
+            AssertSavingTheTextUnchangedKeepsTheBytes(game, new AnimationSetEntry
             {
                 Slot = new AnimationSlotType(slotId, "NOT_WRITTEN"),
                 AnimationFile = "animations/test.anim",
                 Skeleton = "humanoid01",
             });
+
+        [TestCase("", false)]
+        [TestCase("kept", false)]
+        [TestCase("", true)]
+        [TestCase("kept & <escaped>", true)]
+        public void Saving_the_text_unchanged_keeps_each_entrys_comment_and_ignore_flag(string comment, bool ignore) =>
+            AssertSavingTheTextUnchangedKeepsTheBytes(Game.Warhammer3, new AnimationSetEntry
+            {
+                Slot = new AnimationSlotType(12, "NOT_WRITTEN"),
+                AnimationFile = "animations/test.anim",
+                Skeleton = "humanoid01",
+                Comment = comment,
+                Ignore = ignore,
+            });
+
+        static void AssertSavingTheTextUnchangedKeepsTheBytes(Game game, AnimationSetEntry entry)
+        {
+            var fragment = new AnimationFragmentFile("test.frg", null!, game) { Skeletons = new StringArrayTable("humanoid01", "humanoid01") };
+            fragment.Fragments.Add(entry);
             var bytes = fragment.ToByteArray();
 
             // Everything the fragment names exists, so saving shows no warnings
