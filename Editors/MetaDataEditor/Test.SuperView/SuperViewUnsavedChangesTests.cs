@@ -126,6 +126,100 @@ namespace Test.SuperView
             Assert.That(InOutput(PersistentPath), Is.False);
         }
 
+        [TestCase(0), Apartment(ApartmentState.STA)]
+        [TestCase(1)]
+        public void SaveAs_SavesTheOpenTabsFile_AndWorksOnItFromThenOn(int tab)
+        {
+            const string newPath = @"animations\mod\new.anm.meta";
+            var (editor, other, oldPath) = tab == 0
+                ? (_superView.PersistentMetaEditor, _superView.MetaEditor, PersistentPath)
+                : (_superView.MetaEditor, _superView.PersistentMetaEditor, AnimationPath);
+            _superView.SelectedTabControllerIndex = tab;
+            DeleteLastTag(editor);
+            var tags = editor.Tags.Count;
+            var othersFile = other.CurrentFile;
+            var namesBefore = (Slots.MetaDataPersistName, Slots.MetaDataName);
+            _runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
+                .Returns(new SaveDialogResult(true, null, newPath));
+
+            Assert.That(_superView.SaveAs(), Is.True);
+
+            Assert.That(InOutput(oldPath), Is.False);
+            Assert.That(editor.CurrentFile, Is.SameAs(_runner.PackFileService.FindFile(newPath, _output)));
+            Assert.That(editor.Tags, Has.Count.EqualTo(tags));
+            Assert.That(other.CurrentFile, Is.SameAs(othersFile));
+            Assert.That(_superView.HasUnsavedChanges, Is.False);
+            Assert.That(_superView.DisplayName, Is.EqualTo("new.anm.meta"));
+            Assert.That((Slots.MetaDataPersistName, Slots.MetaDataName), Is.EqualTo(tab == 0 ? (newPath, namesBefore.MetaDataName) : (namesBefore.MetaDataPersistName, newPath)));
+
+            _superView.Undo();
+            Assert.That(_superView.HasUnsavedChanges, Is.True);
+            Assert.That(_superView.Save(), Is.True);
+            Assert.That(InOutput(oldPath), Is.False);
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        public void SaveAs_OverTheOtherTabsFile_LoadsItAgainThere(int tab)
+        {
+            var (editor, other) = SaveOverTheOtherTabsFile(tab, editOther: false);
+
+            ExpectQuestions(0);
+            Assert.That(other.CurrentFile, Is.SameAs(editor.CurrentFile));
+            Assert.That(other.Tags.Select(x => x.DisplayName), Is.EqualTo(editor.Tags.Select(x => x.DisplayName)));
+            Assert.That(_superView.HasUnsavedChanges, Is.False);
+        }
+
+        [TestCase(ShowMessageBoxResult.Cancel)]
+        [TestCase(ShowMessageBoxResult.OK)]
+        public void SaveAs_OverTheOtherTabsFile_AsksBeforeDroppingItsEdits(ShowMessageBoxResult answer)
+        {
+            Answer(answer);
+
+            var (editor, other) = SaveOverTheOtherTabsFile(tab: 1, editOther: true);
+
+            ExpectQuestions(1);
+            var reloaded = answer == ShowMessageBoxResult.OK;
+            Assert.That(other.HasUnsavedChanges, Is.EqualTo(!reloaded));
+            Assert.That(other.Tags, Has.Count.EqualTo(reloaded ? editor.Tags.Count : 0));
+        }
+
+        (MetaDataEditorViewModel Editor, MetaDataEditorViewModel Other) SaveOverTheOtherTabsFile(int tab, bool editOther)
+        {
+            var (editor, other) = tab == 0 ? (_superView.PersistentMetaEditor, _superView.MetaEditor) : (_superView.MetaEditor, _superView.PersistentMetaEditor);
+            Assert.That(other.Save(), Is.True);
+            if (editOther)
+                DeleteLastTag(other);
+            _superView.SelectedTabControllerIndex = tab;
+            _runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
+                .Returns(new SaveDialogResult(true, null, _runner.PackFileService.GetFullPath(other.CurrentFile)));
+
+            Assert.That(_superView.SaveAs(), Is.True);
+            return (editor, other);
+        }
+
+        [Test]
+        public void SaveAs_IsOnlyForATabWithAMetaFile()
+        {
+            _superView.PersistentMetaEditor.LoadFile(null);
+
+            _superView.SelectedTabControllerIndex = 1;
+            Assert.That(_superView.CanSaveAs, Is.True);
+
+            _superView.SelectedTabControllerIndex = 0;
+            Assert.That(_superView.CanSaveAs, Is.False);
+        }
+
+        [Test]
+        public void TheTabIsNamedAfterTheOpenFile()
+        {
+            _superView.SelectedTabControllerIndex = 0;
+            Assert.That(_superView.DisplayName, Is.EqualTo(System.IO.Path.GetFileName(PersistentPath)));
+
+            _superView.SelectedTabControllerIndex = 1;
+            Assert.That(_superView.DisplayName, Is.EqualTo(System.IO.Path.GetFileName(AnimationPath)));
+        }
+
         [Test]
         public void Save_KeepsTheSavedFileOpen_WhenAnotherPackOverridesIt()
         {

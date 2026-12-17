@@ -21,9 +21,9 @@ namespace Test.SuperView
 
             editor.Tags.Last().IsSelected = true;
             editor.Delete();
-            Assert.That(superView.UndoEditIn3DCommand.CanExecute(null), Is.True);
+            Assert.That(superView.UndoCommand!.CanExecute(null), Is.True);
 
-            superView.UndoEditIn3DCommand.Execute(null);
+            superView.UndoCommand!.Execute(null);
             Assert.That(editor.Tags, Has.Count.EqualTo(count));
             Assert.That(superView.HasUnsavedChanges, Is.False);
             Assert.That((superView.CanUndo, superView.CanRedo), Is.EqualTo((false, true)));

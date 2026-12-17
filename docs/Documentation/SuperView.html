@@ -57,8 +57,6 @@
         META file, with id 1 for one and id 2 for the other. The list offers the ids the META files use.</li>
         <li><b>Select</b>, <b>Move</b> and <b>Rotate</b> - what a click in the 3D view does. See
         <a href="#3d">Editing tags in the 3D view</a>.</li>
-        <li><b>Undo</b> and <b>Redo</b> - undo and redo changes to the open tab's META file: field edits, tags added,
-        deleted, moved or pasted, and moves and turns made in the 3D view.</li>
         <li><b>Focus</b> - centres the camera on the selected tag.</li>
     </ul>
 
@@ -127,8 +125,9 @@
         <li>A <code>SPLASH_ATTACK</code> has two points: click its start or its end to move that point.</li>
     </ul>
     <p>The tag's fields follow the drag.</p>
-    <p><b>Undo</b> and <b>Redo</b> only cover moves and turns made in the 3D view, and only in the open tab's file. The
-    history is cleared when tags are added, deleted, moved or pasted, or the file is loaded again.</p>
+    <p><b>Undo</b> and <b>Redo</b> in the <b>Edit</b> menu (Ctrl+Z, Ctrl+Y) work on the open tab's META file: field edits,
+    tags added, deleted, moved or pasted, and moves and turns made in the 3D view. The history is cleared when another
+    file is loaded.</p>
 
     <h2>Effect preview</h2>
     <p>The <b>Effect preview</b> section holds things the game supplies while a unit plays. They only change the preview,
@@ -160,5 +159,7 @@
     META file this way puts your edited copy in your mod. A file without changes isn't written, so the persistent META,
     which every animation in the bin shares, isn't copied into your mod by accident. Closing SuperView with unsaved
     changes asks first.</p>
+    <p><b>File &rarr; Save As</b> asks where to save the open tab's META file, and that tab then works on the new file. The
+    animation bin still names the old one, so picking the slot again brings that back. SuperView's own tab is named after the META file that is open in it.</p>
 </body>
 </html>

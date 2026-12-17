@@ -23,22 +23,23 @@ using Shared.Ui.Common.Timeline;
 
 namespace Editors.SuperView
 {
-    public partial class SuperViewViewModel : EditorHostBase, ISaveEditor, IMultiFileEditor, IUndoRedoEditor, ICopyPasteEditor, IDeleteEditor
+    public partial class SuperViewViewModel : EditorHostBase, ISaveAsEditor, IMultiFileEditor, IUndoRedoEditor, ICopyPasteEditor, IDeleteEditor
     {
         SceneObjectViewModel _asset;
 
-        private readonly SceneObjectEditor _sceneObjectBuilder;
-        private readonly MetaDataFileParser _metaDataFileParser;
-        private readonly IMetaDataBuilder _metaDataFactory;
         private readonly IPackFileService _packFileService;
         private readonly IEventHub _eventHub;
         private readonly IUiCommandFactory _uiCommandFactory;
+        private readonly SceneObjectEditor _sceneObjectBuilder;
+        private readonly MetaDataFileParser _metaDataFileParser;
+        private readonly IMetaDataBuilder _metaDataFactory;
         private readonly LocalizationManager _localizationManager;
         private readonly CombatMetaDataEditSession _editSession;
         private readonly CombatMetaDataGizmoComponent _gizmo;
         private readonly MetaDataMarkerPickerComponent _markerPicker;
         private readonly IFileSaveService _fileSaveService;
         private readonly IPackFileDialogs _packFileDialogs;
+        private readonly IMessageDialogs _messageDialogs;
         private readonly UnsavedChangesGuard _unsavedChanges;
 
         // Which of a splash attack's points the gizmo is on: the one picked in the viewport, the start when picked in the list.
@@ -110,10 +111,10 @@ namespace Editors.SuperView
             MetaDataMarkerPickerComponent markerPicker,
             IFileSaveService fileSaveService,
             IPackFileDialogs packFileDialogs,
+            IMessageDialogs messageDialogs,
             UnsavedChangesGuard unsavedChanges)
             : base(editorHostParameters)
         {
-            DisplayName = "Super view";
             _packFileService = packFileService;
             _eventHub = eventHub;
             _uiCommandFactory = uiCommandFactory;
@@ -126,7 +127,9 @@ namespace Editors.SuperView
             _markerPicker = markerPicker;
             _fileSaveService = fileSaveService;
             _packFileDialogs = packFileDialogs;
+            _messageDialogs = messageDialogs;
             _unsavedChanges = unsavedChanges;
+            UpdateDisplayName();
 
             // Added to this editor's world only: registered as game components, they would join every editor's.
             GameWorld!.AddComponent(_gizmo);
@@ -183,7 +186,11 @@ namespace Editors.SuperView
         {
             ShowTimelineSelection();
             UpdateEditTarget();
+            UpdateDisplayName();
         }
+
+        // The file that Save As, Undo and Redo work on
+        void UpdateDisplayName() => DisplayName = CurrentEditor?.CurrentFile?.Name ?? "Super view";
 
         partial void OnShowVfxChanged(bool value)
         {
@@ -237,18 +244,41 @@ namespace Editors.SuperView
         {
             // Not looked up by its path: another pack can have its own version, which would be found instead
             if (evnt.FileOwner == PersistentMetaEditor)
+            {
+                DropIfSavedOver(MetaEditor, PersistentMetaEditor.CurrentFile, evnt.NewPath);
                 _sceneObjectBuilder.SetMetaFile(_asset.Data, _asset.Data.MetaData, PersistentMetaEditor.CurrentFile);
+                _asset.FragAndSlotSelection.MetaDataPersistName = evnt.NewPath;
+            }
             else if (evnt.FileOwner == MetaEditor)
+            {
+                DropIfSavedOver(PersistentMetaEditor, MetaEditor.CurrentFile, evnt.NewPath);
                 _sceneObjectBuilder.SetMetaFile(_asset.Data, MetaEditor.CurrentFile, _asset.Data.PersistMetaData);
+                _asset.FragAndSlotSelection.MetaDataName = evnt.NewPath;
+            }
             else
                 throw new Exception($"Unable to determine file owner when reciving a file save event in SuperView. Owner:{evnt.FileOwner}, File:{evnt.NewPath}");
+        }
+
+        // One tab's file can be saved over the one the other tab has open. That tab drops its old version here, so setting
+        // the files loads it again.
+        void DropIfSavedOver(MetaDataEditorViewModel otherTab, PackFile savedFile, string path)
+        {
+            if (otherTab.CurrentFile != savedFile)
+                return;
+            if (otherTab.HasUnsavedChanges)
+            {
+                var message = string.Format(_localizationManager.Get("EditorManager.ReloadFileSavedInAnotherTab"), path);
+                if (_messageDialogs.ShowYesNoBox(message, _localizationManager.Get("EditorManager.ReloadChangedFileTitle")) != ShowMessageBoxResult.OK)
+                    return;
+            }
+            otherTab.LoadFile(null);
         }
 
         void Initialize()
         {
             PersistentMetaEditor = new MetaDataEditorViewModel(_uiCommandFactory, _metaDataFileParser, _eventHub);
             MetaEditor = new MetaDataEditorViewModel(_uiCommandFactory, _metaDataFileParser, _eventHub);
-            // The toolbar's Undo/Redo are the open tab's file's: its field edits and the moves and turns made in the view
+            // Undo and Redo are the open tab's file's: its field edits and the moves and turns made in the view
             PersistentMetaEditor.HistoryChanged += NotifyEditState;
             MetaEditor.HistoryChanged += NotifyEditState;
             
@@ -365,6 +395,7 @@ namespace Editors.SuperView
             RebuildTimeline();
             UpdateEditTarget();
             NotifyMetaFileState();
+            UpdateDisplayName();
             _eventHub.PublishGlobalEvent(new EditorFilesOpenedEvent(this));
         }
 
@@ -546,8 +577,6 @@ namespace Editors.SuperView
             OnPropertyChanged(nameof(CanUndo));
             OnPropertyChanged(nameof(CanRedo));
             OnPropertyChanged(nameof(HasUnsavedChanges));
-            UndoEditIn3DCommand.NotifyCanExecuteChanged();
-            RedoEditIn3DCommand.NotifyCanExecuteChanged();
             FocusSelectedTagCommand.NotifyCanExecuteChanged();
         }
 
@@ -604,9 +633,6 @@ namespace Editors.SuperView
         }
 
         void ClearMarkerSelection() => CurrentEditor.SelectedTag = null;
-
-        [RelayCommand(CanExecute = nameof(CanUndo))] void UndoEditIn3D() => Undo();
-        [RelayCommand(CanExecute = nameof(CanRedo))] void RedoEditIn3D() => Redo();
 
         public void Undo()
         {
@@ -677,6 +703,11 @@ namespace Editors.SuperView
             var res1 = SaveIfChanged(MetaEditor);
             return res0 && res1;
         }
+
+        public bool CanSaveAs => CurrentEditor.CanSaveAs;
+
+        /// <summary>The open tab's META file; the other one keeps its own.</summary>
+        public bool SaveAs() => CurrentEditor.SaveAs();
 
         static bool SaveIfChanged(MetaDataEditorViewModel editor) =>
             editor.CurrentFile == null || editor.ParsedFile == null || !editor.HasUnsavedChanges || editor.Save();
