@@ -12,6 +12,7 @@
     ResizeMode="NoResize"
     WindowStartupLocation="CenterScreen"
     SizeToContent="WidthAndHeight"
+    ContentRendered="Window_OnContentRendered"
     Title="{loc:Loc AboutWindow.Title}">
 
     <StackPanel Margin="20">
