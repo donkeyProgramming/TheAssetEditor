@@ -81,6 +81,7 @@
                 Margin="10, 0, 3, 0"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
+                RenderOptions.BitmapScalingMode="HighQuality"
                 MouseDown="Icon_MouseDown"
                 Source="pack://application:,,,/AssetEditor;component/AssetEditorIcon.png"/>
 
