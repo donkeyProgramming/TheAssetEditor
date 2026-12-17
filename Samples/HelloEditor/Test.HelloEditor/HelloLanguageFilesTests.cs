@@ -22,12 +22,13 @@ namespace Test.HelloEditor
             return JsonSerializer.Deserialize<Dictionary<string, string>>(stream!)!;
         }
 
+        // A translation may leave keys out, as they fall back to English, but can't have one English doesn't
         [Test]
-        public void Every_language_has_the_same_keys()
+        public void Every_translated_key_is_an_english_key()
         {
             var english = Read("En").Keys;
             foreach (var language in Languages)
-                Assert.That(Read(language).Keys, Is.EquivalentTo(english), language);
+                Assert.That(Read(language).Keys.Except(english), Is.Empty, language);
         }
 
         // The editor names, the Tools section, the menu and its items, and every {loc:Loc} in the XAML
