@@ -170,6 +170,12 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
                     <TextBlock Grid.Row="0" Text="{loc:Loc SettingsWindow.Rendering}" Margin="5, 10, 0, 0" FontSize="15"/>
@@ -187,6 +193,30 @@
 
                     <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:Loc SettingsWindow.VertexSelectionColour}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.VertexSelectionColourTooltip}"/>
                     <colourpickerbutton:ColourPickerButtonView Grid.Row="5" Grid.Column="1" DataContext="{Binding VertexSelectionColour}" Width="25" Height="25" Margin="0, 0, 0, 5" HorizontalAlignment="Left"/>
+
+                    <TextBlock Grid.Row="6" Text="{loc:Loc SettingsWindow.Camera}" Margin="5, 10, 0, 0" FontSize="15" ToolTip="{loc:Loc SettingsWindow.CameraTooltip}"/>
+                    <Separator Grid.Row="7" Grid.ColumnSpan="3" Height="1" Margin="5, 5, 10, 10"/>
+
+                    <TextBlock Grid.Row="8" Grid.Column="0" Text="{loc:Loc SettingsWindow.CameraZoomSpeed}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.CameraTooltip}"/>
+                    <StackPanel Grid.Row="8" Grid.Column="1" Orientation="Horizontal" Margin="0, 0, 0, 5">
+                        <Slider Width="150" Minimum="0.1" Maximum="5" TickFrequency="0.1" IsSnapToTickEnabled="True" Value="{Binding CameraZoomSpeed}"/>
+                        <TextBlock Text="{Binding CameraZoomSpeed, StringFormat={}{0:0.0}×}" Margin="8, 0, 0, 0" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="9" Grid.Column="0" Text="{loc:Loc SettingsWindow.CameraOrbitSpeed}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.CameraTooltip}"/>
+                    <StackPanel Grid.Row="9" Grid.Column="1" Orientation="Horizontal" Margin="0, 0, 0, 5">
+                        <Slider Width="150" Minimum="0.1" Maximum="5" TickFrequency="0.1" IsSnapToTickEnabled="True" Value="{Binding CameraOrbitSpeed}"/>
+                        <TextBlock Text="{Binding CameraOrbitSpeed, StringFormat={}{0:0.0}×}" Margin="8, 0, 0, 0" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="10" Grid.Column="0" Text="{loc:Loc SettingsWindow.CameraPanSpeed}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.CameraTooltip}"/>
+                    <StackPanel Grid.Row="10" Grid.Column="1" Orientation="Horizontal" Margin="0, 0, 0, 5">
+                        <Slider Width="150" Minimum="0.1" Maximum="5" TickFrequency="0.1" IsSnapToTickEnabled="True" Value="{Binding CameraPanSpeed}"/>
+                        <TextBlock Text="{Binding CameraPanSpeed, StringFormat={}{0:0.0}×}" Margin="8, 0, 0, 0" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="11" Grid.Column="0" Text="{loc:Loc SettingsWindow.InvertCameraZoom}" Margin="5, 0, 0, 0"/>
+                    <CheckBox Grid.Row="11" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding InvertCameraZoom, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"/>
                 </Grid>
             </ScrollViewer>
         </TabItem>

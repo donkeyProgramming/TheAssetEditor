@@ -44,6 +44,10 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] private bool _onlyLoadLod0ForReferenceMeshes;
         [ObservableProperty] private bool _enableDirectPackEditing;
         [ObservableProperty] private bool _backupPacksOnFirstSave;
+        [ObservableProperty] private double _cameraZoomSpeed;
+        [ObservableProperty] private double _cameraOrbitSpeed;
+        [ObservableProperty] private double _cameraPanSpeed;
+        [ObservableProperty] private bool _invertCameraZoom;
         [ObservableProperty] private int _maxRecentPackFiles;
         [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ClearRecentPackFilesCommand))] private int _recentPackFileCount;
         [ObservableProperty] private bool _detailedLogging;
@@ -93,6 +97,10 @@ namespace AssetEditor.ViewModels
             OnlyLoadLod0ForReferenceMeshes = _settingsService.CurrentSettings.OnlyLoadLod0ForReferenceMeshes;
             EnableDirectPackEditing = _settingsService.CurrentSettings.EnableDirectPackEditing;
             BackupPacksOnFirstSave = _settingsService.CurrentSettings.BackupPacksOnFirstSave;
+            CameraZoomSpeed = _settingsService.CurrentSettings.CameraZoomSpeed;
+            CameraOrbitSpeed = _settingsService.CurrentSettings.CameraOrbitSpeed;
+            CameraPanSpeed = _settingsService.CurrentSettings.CameraPanSpeed;
+            InvertCameraZoom = _settingsService.CurrentSettings.InvertCameraZoom;
             MaxRecentPackFiles = _settingsService.CurrentSettings.MaxRecentPackFiles;
             RecentPackFileCount = _settingsService.CurrentSettings.RecentPackFiles.Count;
             DetailedLogging = _settingsService.CurrentSettings.DetailedLogging;
@@ -139,6 +147,10 @@ namespace AssetEditor.ViewModels
             _settingsService.CurrentSettings.GameDirectories.RemoveAll(x => GameDirectores.Any(item => item.Game == x.Game));
             _settingsService.CurrentSettings.EnableDirectPackEditing = EnableDirectPackEditing;
             _settingsService.CurrentSettings.BackupPacksOnFirstSave = BackupPacksOnFirstSave;
+            _settingsService.CurrentSettings.CameraZoomSpeed = ClampCameraSpeed(CameraZoomSpeed);
+            _settingsService.CurrentSettings.CameraOrbitSpeed = ClampCameraSpeed(CameraOrbitSpeed);
+            _settingsService.CurrentSettings.CameraPanSpeed = ClampCameraSpeed(CameraPanSpeed);
+            _settingsService.CurrentSettings.InvertCameraZoom = InvertCameraZoom;
             _settingsService.CurrentSettings.MaxRecentPackFiles = Math.Clamp(MaxRecentPackFiles, 0, 100);
             _settingsService.TrimRecentPackFiles();
             _settingsService.CurrentSettings.DetailedLogging = DetailedLogging;
@@ -156,6 +168,11 @@ namespace AssetEditor.ViewModels
             _settingsService.Save();
             _standardDialogs.ShowDialogBox(_localizationManager.Get("SettingsWindow.RestartNeeded"), _localizationManager.Get("SettingsWindow.SavedTitle"));
         }
+
+        // The sliders' range, rounded to their 0.1 steps
+        public const double MinCameraSpeed = 0.1, MaxCameraSpeed = 5;
+        private static float ClampCameraSpeed(double speed) =>
+            double.IsFinite(speed) ? (float)Math.Round(Math.Clamp(speed, MinCameraSpeed, MaxCameraSpeed), 1) : 1;
 
         // Straight away, like the folders' Clear buttons, not on Save
         [RelayCommand(CanExecute = nameof(HasRecentPackFiles))]

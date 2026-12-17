@@ -43,6 +43,12 @@ namespace Shared.Core.Settings
         public bool IsFirstTimeStartingApplication { get; set; } = true;
         public bool OnlyLoadLod0ForReferenceMeshes { get; set; } = true;
         public int VisualEditorsGridSize { get; set; } = 10;
+
+        // Multipliers for the 3D view's own Alt + mouse camera, 1 being the original speed
+        public float CameraZoomSpeed { get; set; } = 1;
+        public float CameraOrbitSpeed { get; set; } = 1;
+        public float CameraPanSpeed { get; set; } = 1;
+        public bool InvertCameraZoom { get; set; } = false;
         [JsonConverter(typeof(VertexSelectionColourJsonConverter))]
         public Vector3 VertexSelectionColour { get; set; } = DefaultVertexSelectionColour;
         public string SelectedLangauge { get; set; } = "en";
