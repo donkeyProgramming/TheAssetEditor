@@ -85,7 +85,7 @@
                         <GridViewColumn Header="{loc:Loc AnimationPlayer.Column.Player}" Width="auto">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Label Content="{Binding SlotName.Value, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <Label><TextBlock Text="{Binding SlotName.Value}"/></Label>
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
@@ -99,7 +99,7 @@
                         <GridViewColumn Header="{loc:Loc AnimationPlayer.Column.Animation}" Width="auto">
                             <GridViewColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Label Content="{Binding AnimationName.Value, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <Label><TextBlock Text="{Binding AnimationName.Value}"/></Label>
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
