@@ -717,7 +717,8 @@ why. The full rules for the list are in its
 <h2 id="when-a-plugin-fails">When a plugin fails</h2>
 <ul>
 <li>If a plugin throws while it registers, or reuses a plugin id or editor id, AE removes everything it registered
-  and starts without it. Settings &gt; Plugins shows it as failed, with the reason, and the log has the exception.</li>
+  and starts without it. Once its window is open, AE names each plugin that failed and the first line of why. Settings
+  &gt; Plugins shows it as failed, with the full reason, and the log has the exception.</li>
 <li>A plugin that depends on one that failed, is missing or is turned off isn't loaded.</li>
 <li>Exceptions from viewport navigation callbacks are logged and isolated to that viewport, which falls back to
   native navigation. Other exceptions during plugin use can appear in AE's exception window.</li>
