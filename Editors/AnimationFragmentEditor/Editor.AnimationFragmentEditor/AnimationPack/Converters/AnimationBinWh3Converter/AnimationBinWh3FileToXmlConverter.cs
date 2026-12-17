@@ -397,7 +397,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
 
             var result = true;
 
-            var animPack = AnimationPackSerializer.Load(animpack.DataSource.ReadDataAsChunk(), pfs.GetFullPath(animpack));
+            var animPack = AnimationPackSerializer.Load(animpack, pfs);
             var itemNames = animPack.Files.ToList();
 
             var findMountBinReference = itemNames.Find(x => x.FileName.Contains(mountBinReference));

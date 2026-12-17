@@ -1,5 +1,7 @@
 ﻿using Shared.ByteParsing;
 using Shared.Core.Games;
+using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
 
 namespace Shared.GameFormats.AnimationPack
@@ -64,6 +66,14 @@ namespace Shared.GameFormats.AnimationPack
 
             return new UnknownAnimFileSerializer();
         }
+
+        /// <summary>Loads an AnimPack from the packs, naming its .frg slots by the game of the pack it's in. Warhammer
+        /// II's slot list differs from Troy's from 501 up.</summary>
+        public static AnimationPackFileDatabase Load(PackFile animPack, IPackFileService pfs) =>
+            Load(animPack.DataSource.ReadDataAsChunk(), pfs.GetFullPath(animPack), GameOf(animPack, pfs));
+
+        /// <summary>The game of the pack <paramref name="file"/> is in, or Unknown if it isn't in one.</summary>
+        public static Game GameOf(PackFile file, IPackFileService pfs) => pfs.GetPackFileContainer(file)?.PackFileSettings.Game ?? Game.Unknown;
 
         public static AnimationPackFileDatabase Load(ByteChunk dataChunk, string fullPath, Game preferedGame = Game.Unknown)
         {

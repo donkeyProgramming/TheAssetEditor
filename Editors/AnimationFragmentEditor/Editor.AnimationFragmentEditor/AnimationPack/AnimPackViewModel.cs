@@ -127,7 +127,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
         void ApplySnapshot(byte[] bytes, int selectedIndex)
         {
             SelectedItemViewModel?.ResetChangeLog();
-            var animPack = AnimationPackSerializer.Load(new ByteChunk(bytes), PackPath);
+            var animPack = AnimationPackSerializer.Load(new ByteChunk(bytes), PackPath, AnimationPackSerializer.GameOf(_packFile, _pfs));
             var files = animPack.Files.ToList();
             foreach (var file in files)
                 file.IsChanged.Value = !_savedFiles.TryGetValue(file.FileName, out var saved) || !saved.AsSpan().SequenceEqual(file.ToByteArray());
@@ -287,7 +287,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
         public void LoadFile(PackFile file)
         {
             // Throws before anything changes if it can't be read, so a save can't write the open AnimPack over it
-            var animPack = AnimationPackSerializer.Load(file.DataSource.ReadDataAsChunk(), _pfs.GetFullPath(file));
+            var animPack = AnimationPackSerializer.Load(file, _pfs);
             var itemNames = animPack.Files.ToList();
 
             SelectedItemViewModel?.ResetChangeLog();
