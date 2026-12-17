@@ -29,14 +29,14 @@ namespace Editors.Shared.Core.Editors.TextEditor
         public static ITextConverter.SaveError GenerateError(string wholeText, int lastIndex, string errorMessage)
         {
             var array = wholeText.ToCharArray();
-            var lineCount = 0;
+            var lineNumber = 1;
             for (var strIndex = 0; strIndex < lastIndex; strIndex++)
             {
                 if (array[strIndex] == '\n')
-                    lineCount++;
+                    lineNumber++;
             }
 
-            return new ITextConverter.SaveError() { ErrorLength = 40, ErrorPosition = 0, ErrorLineNumber = lineCount, Text = errorMessage };
+            return new ITextConverter.SaveError() { ErrorLength = 40, ErrorPosition = 0, ErrorLineNumber = lineNumber, Text = errorMessage };
         }
     }
 

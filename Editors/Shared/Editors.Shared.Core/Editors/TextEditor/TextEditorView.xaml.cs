@@ -75,11 +75,16 @@ namespace Editors.Shared.Core.Editors.TextEditor
             textEditor.ShowLineNumbers = value;
         }
 
-        public void HightLightText(int lineNumber, int offset, int length)
+        public void HightLightText(int lineNumber, int offset, int length) => HighlightText(textEditor, lineNumber, offset, length);
+
+        public static void HighlightText(ICSharpCode.AvalonEdit.TextEditor textEditor, int lineNumber, int offset, int length)
         {
-            var line = textEditor.Document.GetLineByNumber(lineNumber);
-            textEditor.Select(line.Offset + offset, length);
-            textEditor.ScrollTo(lineNumber, 0);
+            // An XML error can be after the last character, or on line 0 when there is no text
+            var document = textEditor.Document;
+            var line = document.GetLineByNumber(Math.Clamp(lineNumber, 1, document.LineCount));
+            var start = Math.Clamp(line.Offset + offset, line.Offset, line.EndOffset);
+            textEditor.Select(start, Math.Clamp(length, 0, document.TextLength - start));
+            textEditor.ScrollTo(line.LineNumber, 0);
         }
 
         private void TextEditorView_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)

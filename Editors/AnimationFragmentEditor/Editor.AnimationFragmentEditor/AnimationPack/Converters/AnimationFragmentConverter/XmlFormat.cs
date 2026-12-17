@@ -21,7 +21,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
         public class ValueItem
         {
             [XmlAttribute(AttributeName = "Value")]
-            public string Value { get; set; }
+            public string Value { get; set; } = "";
         }
 
         [XmlRoot(ElementName = "AnimationEntry")]

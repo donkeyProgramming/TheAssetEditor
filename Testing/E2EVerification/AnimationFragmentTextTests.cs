@@ -1,4 +1,5 @@
 using Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFragmentConverter;
+using Editors.Shared.Core.Editors.TextEditor;
 using GameWorld.Core.Services;
 using Moq;
 using Shared.Core.PackFiles;
@@ -41,6 +42,42 @@ namespace E2EVerification
 
             Assert.That(error?.Text, Is.Null);
             Assert.That(saved, Is.EqualTo(bytes));
+        }
+
+        static string Fragment(string blendInTime = "0.5", string weaponBone = "True, False, False, False, False, False") => $"""
+            <Animation skeleton="humanoid01">
+              <AnimationFragmentEntry Slot="STAND">
+                <File Value="animations/test.anim" />
+                <Meta Value="" />
+                <Sound Value="" />
+                <BlendInTime Value="{blendInTime}" />
+                <SelectionWeight Value="1" />
+                <Unknown>0</Unknown>
+                <WeaponBone>{weaponBone}</WeaponBone>
+              </AnimationFragmentEntry>
+            </Animation>
+            """;
+
+        static ITextConverter.SaveError? Error(string text)
+        {
+            var converter = new AnimationFragmentFileToXmlConverter(Mock.Of<ISkeletonAnimationLookUpHelper>(), Game.Warhammer2);
+            converter.ToBytes(text, "test.frg", Mock.Of<IPackFileService>(), out var error);
+            return error;
+        }
+
+        [Test]
+        public void A_value_of_the_wrong_kind_is_an_error_on_its_line()
+        {
+            var error = Error(Fragment(blendInTime: "half"));
+
+            Assert.That(error?.ErrorLineNumber, Is.EqualTo(6));
+            Assert.That(error!.Text, Is.Not.Empty);
+        }
+
+        [Test]
+        public void An_invalid_entry_is_an_error_on_the_line_it_starts()
+        {
+            Assert.That(Error(Fragment(weaponBone: "True"))?.ErrorLineNumber, Is.EqualTo(2));
         }
     }
 }

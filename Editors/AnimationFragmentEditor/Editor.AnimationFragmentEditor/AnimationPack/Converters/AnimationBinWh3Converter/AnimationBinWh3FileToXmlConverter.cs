@@ -180,7 +180,13 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
             {
                 var slot = slotHelper.GetfromValue(animation.Slot);
                 if (slot == null)
+                {
                     errorList.Error(animation.Slot, $"Not a valid animation slot for game");
+                    continue;
+                }
+
+                if (!ValueConverterHelper.ValidateBoolArray(animation.WeaponBone))
+                    errorList.Error(animation.Slot, "WeaponBone has to be six True or False values, separated by commas");
 
                 if (animation.Ref == null || animation.Ref.Count == 0)
                 {
