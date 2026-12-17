@@ -16,14 +16,16 @@ namespace Editors.VfxEditor
         public PackFile? File { get; private set; }
         public VfxDocument? Document { get; private set; }
         public string? LoadError { get; private set; }
-        public bool HasUnsavedChanges { get; private set; }
+
+        // The document's text as last loaded or saved, null for a new effect
+        string? _savedText;
+        public bool HasUnsavedChanges => Document != null && Document.Text != _savedText;
 
         public void Load(PackFile file)
         {
             File = file;
             Document = null;
             LoadError = null;
-            HasUnsavedChanges = false;
             try
             {
                 var document = VfxDocument.Load(file.DataSource.ReadData());
@@ -32,8 +34,8 @@ namespace Editors.VfxEditor
                     LoadError = $"{file.Name} is not an effect: it has no <vfx> and no <vfx_references>. {ReopenHint}";
                     return;
                 }
-                document.Changed += () => HasUnsavedChanges = true;
                 Document = document;
+                _savedText = document.Text;
             }
             catch (VfxParseException e)
             {
@@ -57,8 +59,7 @@ namespace Editors.VfxEditor
             File = null;
             LoadError = null;
             Document = VfxDocument.Load([0xFF, 0xFE, .. Encoding.Unicode.GetBytes(EmptyEffect)]);
-            Document.Changed += () => HasUnsavedChanges = true;
-            HasUnsavedChanges = true;
+            _savedText = null;
         }
 
         /// <summary>The name an EFFECT tag or a reference uses for this file: its path under vfx\ without ".xml".</summary>
@@ -82,7 +83,7 @@ namespace Editors.VfxEditor
             if (saved == null)
                 return false;
             File = saved;
-            HasUnsavedChanges = false;
+            _savedText = Document!.Text;
             return true;
         }
 

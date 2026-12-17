@@ -62,6 +62,22 @@ namespace Test.VfxEditor
         }
 
         [Test]
+        public void Undoing_back_to_the_saved_text_leaves_nothing_unsaved()
+        {
+            _session.Load(File("vfx\\fx.xml"));
+            var document = _session.Document!;
+            document.Apply([document.SetAttribute(Fixtures.Emitter(document), "type", "x")]);
+            document.Undo();
+            Assert.That(_session.HasUnsavedChanges, Is.False);
+
+            document.Redo();
+            _session.Save();
+            Assert.That(_session.HasUnsavedChanges, Is.False);
+            document.Undo();
+            Assert.That(_session.HasUnsavedChanges, Is.True, "the saved file has the edit");
+        }
+
+        [Test]
         public void A_material_and_a_broken_file_open_with_a_reason_and_no_document()
         {
             _session.Load(File("vfx\\materials\\m.xml"));
