@@ -64,7 +64,7 @@ namespace Editors.Shared.Core.Common.ReferenceModel
         public void PreviewSelectedSlot()
         {
             if (FragmentList.SelectedItem != null)
-                _uiCommandFactory.Create<OpenEditorCommand>().ExecuteAsWindow(FragmentList.SelectedItem.PackFileReference.FileName, 800, 900);
+                _uiCommandFactory.Create<OpenEditorCommand>().Execute(FragmentList.SelectedItem.PackFileReference.FileName);
         }
 
 
