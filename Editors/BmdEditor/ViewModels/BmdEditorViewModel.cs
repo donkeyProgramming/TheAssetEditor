@@ -578,10 +578,9 @@ namespace Editors.BmdEditor.ViewModels
 
         private void Refresh()
         {
-            if (CurrentFile != null)
-            {
+            // Reading the file again drops the edits
+            if (CurrentFile != null && _unsavedChanges.MayReplace(this))
                 LoadFile(CurrentFile);
-            }
         }
 
         private void Export()
