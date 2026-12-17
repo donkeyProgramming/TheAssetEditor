@@ -2,6 +2,7 @@
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Shell;
+using System.Windows.Threading;
 using AssetEditor.ViewModels;
 using Shared.Core.Editors;
 using Shared.Ui.Common;
@@ -93,6 +94,7 @@ namespace AssetEditor.Views
                 WpfHelpers.CommitFocusedTextBox(Window.GetWindow(this));
                 menuBar.UpdateSaveItems();
                 menuBar.UpdateCloseEditorItem();
+                UpdateAfterEdits(menuBar.UpdateSaveItems);
             }
         }
 
@@ -102,10 +104,14 @@ namespace AssetEditor.Views
             {
                 WpfHelpers.CommitFocusedTextBox(Window.GetWindow(this));
                 menuBar.UpdateEditItems();
+                UpdateAfterEdits(menuBar.UpdateEditItems);
                 RemoveFocusedEditorItems();
                 _focusedEditorItems = InsertGroup(EditMenu, EditMenu.Items.IndexOf(DeleteItem) + 1, menuBar.GetFocusedEditorEditItems(), ruleBefore: true);
             }
         }
+
+        // An editor with tables only sees a typed value after the menu has taken the focus, as EditWatcher does at Background
+        private void UpdateAfterEdits(Action update) => Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, update);
 
         private void EditMenu_SubmenuClosed(object sender, RoutedEventArgs e) => RemoveFocusedEditorItems();
 
