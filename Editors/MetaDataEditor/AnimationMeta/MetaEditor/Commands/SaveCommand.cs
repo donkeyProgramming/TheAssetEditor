@@ -1,5 +1,4 @@
-﻿using CommunityToolkit.Diagnostics;
-using Editors.AnimationMeta.Presentation;
+﻿using Editors.AnimationMeta.Presentation;
 using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
@@ -31,8 +30,8 @@ namespace Editors.AnimationMeta.MetaEditor.Commands
 
         public bool Execute(MetaDataEditorViewModel controller)
         {
-            Guard.IsNotNull(controller.ParsedFile, $"{nameof(controller.ParsedFile)} - Can not save when no file is loaded");
-            Guard.IsNotNull(controller.CurrentFile, $"{nameof(controller.CurrentFile)} - Can not save when no file is loaded");
+            if (controller.ParsedFile == null || controller.CurrentFile == null)
+                return false;
 
             // Ensure there are no errors
             foreach (var tag in controller.Tags)

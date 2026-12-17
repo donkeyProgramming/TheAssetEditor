@@ -179,6 +179,9 @@ namespace Editors.AnimationMeta.Presentation
             {
                 _notRecording = false;
             }
+            NewActionCommand.NotifyCanExecuteChanged();
+            PasteActionCommand.NotifyCanExecuteChanged();
+            SaveActionCommand.NotifyCanExecuteChanged();
             if (ParsedFile == null)
                 _history.Clear();
             else
@@ -261,14 +264,15 @@ namespace Editors.AnimationMeta.Presentation
                 Edited();
         }
 
+        bool HasFile => ParsedFile != null;
         [RelayCommand] void MoveUpAction() => _uiCommandFactory.Create<MoveEntryCommand>().ExecuteUp(this);
         [RelayCommand] void MoveDownAction() => _uiCommandFactory.Create<MoveEntryCommand>().ExecuteDown(this);
         [RelayCommand] void DeleteAction() => _uiCommandFactory.Create<DeleteEntryCommand>(x => x.Configure(this)).Execute();
-        [RelayCommand] void NewAction() => _uiCommandFactory.Create<NewEntryCommand>(x => x.Configure(this)).Execute();
-        [RelayCommand] void PasteAction() => _uiCommandFactory.Create<CopyPastCommand>().ExecutePaste(this);
+        [RelayCommand(CanExecute = nameof(HasFile))] void NewAction() => _uiCommandFactory.Create<NewEntryCommand>(x => x.Configure(this)).Execute();
+        [RelayCommand(CanExecute = nameof(HasFile))] void PasteAction() => _uiCommandFactory.Create<CopyPastCommand>().ExecutePaste(this);
         [RelayCommand] void CopyAction() => _uiCommandFactory.Create<CopyPastCommand>().ExecuteCopy(this);
         [RelayCommand] void OpenAction() => _uiCommandFactory.Create<OpenMetaFileCommand>().Execute(this);
-        [RelayCommand] void SaveAction() =>_uiCommandFactory.Create<SaveCommand>().Execute(this);
+        [RelayCommand(CanExecute = nameof(HasFile))] void SaveAction() =>_uiCommandFactory.Create<SaveCommand>().Execute(this);
     }
 }
 

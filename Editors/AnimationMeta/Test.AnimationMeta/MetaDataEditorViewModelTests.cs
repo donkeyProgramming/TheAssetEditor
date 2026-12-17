@@ -266,5 +266,33 @@ namespace Test.AnimationMeta
             editor.Tags.Last().Variables[3].ValueAsString = "another";
             Assert.That(editor.Tags[^2].Variables[3].ValueAsString, Is.EqualTo("edited"));
         }
+
+        [Test]
+        public void With_no_file_open_there_is_nothing_to_add_to_or_save()
+        {
+            using var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
+            runner.CreateCaContainer();
+            runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), true);
+            var file = runner.PackFileService.FindFile(@"animations/battle/humanoid17/throt_whip_catcher/attacks/hu17_whip_catcher_attack_05.anm.meta")!;
+            var open = runner.CommandFactory.Create<OpenEditorCommand>().Execute<MetaDataEditorViewModel>(file, MetaEditorPlugin.MetaEditor);
+            open.Tags[4].IsSelected = true;
+            open.CopyActionCommand.Execute(null);
+
+            var editor = (MetaDataEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(MetaEditorPlugin.MetaEditor);
+            var checks = 0;
+            editor.NewActionCommand.CanExecuteChanged += (_, _) => checks++;
+            Assert.That(editor.NewActionCommand.CanExecute(null), Is.False);
+            Assert.That(editor.PasteActionCommand.CanExecute(null), Is.False);
+            Assert.That(editor.SaveActionCommand.CanExecute(null), Is.False);
+            Assert.That(editor.Save(), Is.False);
+
+            editor.LoadFile(file);
+
+            Assert.That(checks, Is.EqualTo(1));
+            Assert.That(editor.NewActionCommand.CanExecute(null), Is.True);
+            Assert.That(editor.PasteActionCommand.CanExecute(null), Is.True);
+            editor.PasteActionCommand.Execute(null);
+            Assert.That(editor.Tags, Has.Count.EqualTo(open.Tags.Count + 1));
+        }
     }
 }
