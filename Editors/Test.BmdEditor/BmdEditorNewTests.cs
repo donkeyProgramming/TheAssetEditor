@@ -53,6 +53,34 @@ namespace Test.BmdEditor
             Assert.That(BmdWriter.Write(BmdElementFactory.CreateEmptyPrefab()), Is.EqualTo(vanilla));
         }
 
+        // The tab works on the new file from then on
+        [Test]
+        public void SaveAs_moves_the_tab_to_the_new_file()
+        {
+            using var runner = new AssetEditorTestRunner([new BmdEditorPlugin()]);
+            runner.CreateOutputPack();
+            var editor = (BmdEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(BmdEditorPlugin.BmdEditor);
+            editor.NewFile();
+            SaveTo(runner, @"prefabs\first.bmd");
+            Assert.That(editor.Save(), Is.True);
+            var first = editor.CurrentFile;
+            var firstBytes = first.DataSource.ReadData();
+
+            editor.AddPointLightCommand.Execute(null);
+            SaveTo(runner, @"prefabs\second.bmd");
+            Assert.That(editor.SaveAs(), Is.True);
+
+            Assert.That(editor.CurrentFile, Is.SameAs(runner.PackFileService.FindFile(@"prefabs\second.bmd")));
+            Assert.That(editor.DisplayName, Is.EqualTo("second.bmd"));
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+
+            editor.AddPointLightCommand.Execute(null);
+            var secondBytes = editor.CurrentFile.DataSource.ReadData();
+            Assert.That(editor.Save(), Is.True);
+            Assert.That(editor.CurrentFile.DataSource.ReadData(), Is.Not.EqualTo(secondBytes));
+            Assert.That(first.DataSource.ReadData(), Is.EqualTo(firstBytes));
+        }
+
         [Test]
         public void Refresh_asks_before_dropping_unsaved_edits()
         {

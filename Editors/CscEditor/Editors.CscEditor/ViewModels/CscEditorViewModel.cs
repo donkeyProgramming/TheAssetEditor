@@ -26,12 +26,11 @@ using Shared.Ui.Common.Timeline;
 
 namespace Editors.CscEditor.ViewModels
 {
-    public class CscEditorViewModel : NotifyPropertyChangedImpl, IFileEditor, INewFileEditor, ISaveEditor, IUndoRedoEditor, IDisposable
+    public class CscEditorViewModel : NotifyPropertyChangedImpl, IFileEditor, INewFileEditor, ISaveAsEditor, IUndoRedoEditor, IDeleteEditor, IDisposable
     {
         readonly ILogger _logger = Logging.Create<CscEditorViewModel>();
         readonly IPackFileService _packFileService;
         readonly IStandardDialogs _dialogs;
-        readonly UnsavedChangesGuard _unsavedChanges;
         readonly IPackFileDialogs _packFileDialogs;
         readonly IEventHub _eventHub;
         readonly CscSceneGraphBuilder _sceneBuilder;
@@ -86,6 +85,7 @@ namespace Editors.CscEditor.ViewModels
         }
 
         public bool HasSelection => SelectedElement != null;
+        public bool CanDelete => HasSelection;
         public bool IsElementSelected => SelectedElement != null;
 
         CscSceneRootViewModel? _selectedSceneRoot;
@@ -177,9 +177,6 @@ namespace Editors.CscEditor.ViewModels
         public ICommand ElementTimelineClickCommand { get; }
 
         // ---- Commands ----
-        public ICommand NewCommand { get; }
-        public ICommand OpenCommand { get; }
-        public ICommand SaveCommand { get; }
         public ICommand UndoCommand { get; }
         public ICommand RedoCommand { get; }
         public ICommand PlayPauseCommand { get; }
@@ -209,7 +206,6 @@ namespace Editors.CscEditor.ViewModels
             IPackFileService packFileService,
             IFileSaveService fileSaveService,
             IStandardDialogs dialogs,
-            UnsavedChangesGuard unsavedChanges,
             IPackFileDialogs packFileDialogs,
             IEventHub eventHub,
             IWpfGame gameWorld,
@@ -223,7 +219,6 @@ namespace Editors.CscEditor.ViewModels
         {
             _packFileService = packFileService;
             _dialogs = dialogs;
-            _unsavedChanges = unsavedChanges;
             _packFileDialogs = packFileDialogs;
             _eventHub = eventHub;
             _sceneBuilder = sceneBuilder;
@@ -251,9 +246,6 @@ namespace Editors.CscEditor.ViewModels
             _eventHub.Register<SelectionChangedEvent>(this, OnScene3dSelectionChanged);
             _context.PropertyChanged += OnPlaybackContextChanged;
 
-            NewCommand = new RelayCommand(() => NewFile());
-            OpenCommand = new RelayCommand(Open);
-            SaveCommand = new RelayCommand(() => Save());
             UndoCommand = new RelayCommand(Undo);
             RedoCommand = new RelayCommand(Redo);
             ElementTimelineClickCommand = new RelayCommand<ITimelineItem>(item =>
@@ -274,7 +266,7 @@ namespace Editors.CscEditor.ViewModels
             FocusSelectedCommand = new RelayCommand(FocusSelected);
             LookThroughCameraCommand = new RelayCommand(LookThroughSelectedCamera);
             ResetViewCommand = new RelayCommand(() => _animation.ClearLookThrough());
-            DeleteSelectedCommand = new RelayCommand(DeleteSelected);
+            DeleteSelectedCommand = new RelayCommand(Delete);
             DetachSelectedCommand = new RelayCommand(() => ReparentElement(SelectedElement, null));
             AddModelCommand = new RelayCommand(AddModel);
             AddVariantModelCommand = new RelayCommand(AddVariantModel);
@@ -345,8 +337,6 @@ namespace Editors.CscEditor.ViewModels
 
         public bool NewFile()
         {
-            if (!_unsavedChanges.MayReplace(this))
-                return false;
             _document.New();
             ShowDocument();
             return true;
@@ -370,34 +360,18 @@ namespace Editors.CscEditor.ViewModels
             RefreshSceneState();
         }
 
-        // A .csc picked from the loaded packs, the way a tab opened from the Editors menu gets one
-        void Open()
-        {
-            if (!_unsavedChanges.MayReplace(this))
-                return;
-            var picked = _packFileDialogs.DisplayBrowseDialog([".csc"]);
-            if (!picked.Result || picked.File == null)
-                return;
+        public bool Save() => Save(_document.Save);
+        public bool CanSaveAs => SceneData != null;
+        public bool SaveAs() => Save(_document.SaveAs);
 
-            try
-            {
-                LoadFile(picked.File);
-            }
-            catch (Exception e)
-            {
-                _logger.Error(e, "Failed to load CSC file {Name}", picked.File.Name);
-                _dialogs.ShowExceptionWindow(e, $"Failed to load '{picked.File.Name}' as a CSC scene.");
-            }
-        }
-
-        public bool Save()
+        bool Save(Func<PackFile?> save)
         {
             if (SceneData == null)
                 return false;
 
             try
             {
-                var result = _document.Save();
+                var result = save();
                 if (result == null)
                     return false;
 
@@ -881,7 +855,7 @@ namespace Editors.CscEditor.ViewModels
             StatusText = $"Added {kind} element [{element.Id}]" + (parent != null ? $" under [{parent.Id}]" : "");
         }
 
-        void DeleteSelected()
+        public void Delete()
         {
             var vm = SelectedElement;
             if (vm == null || SceneData == null || !EnsureStructureEditable())

@@ -57,7 +57,7 @@ namespace E2EVerification
             var second = editorManager.GetCurrentEditor();
 
             Assert.That(editorManager.GetAllEditors(), Is.EqualTo(new[] { first, second }));
-            Assert.That(editorManager.GetAllEditors().OfType<ISaveEditor>().Select(x => x.HasUnsavedChanges), Is.EqualTo(new[] { true, true }));
+            Assert.That(editorManager.GetAllEditors().Cast<ISaveAsEditor>().Select(x => (x.HasUnsavedChanges, x.CanSaveAs)), Is.EqualTo(new[] { (true, true), (true, true) }));
         }
     }
 }

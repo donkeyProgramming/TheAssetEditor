@@ -26,13 +26,7 @@
 
         <!-- Toolbar -->
         <ToolBar Grid.Row="0" Margin="0,0,0,5">
-            <Button Content="{loc:Loc BmdEditor.New}" Command="{Binding NewCommand}" Padding="10,5" ToolTip="{loc:Loc BmdEditor.NewTooltip}"/>
-            <Button Content="{loc:Loc BmdEditor.Open}" Command="{Binding OpenCommand}" Padding="10,5" ToolTip="{loc:Loc BmdEditor.OpenTooltip}"/>
             <Button Content="{loc:Loc BmdEditor.Refresh}" Command="{Binding RefreshCommand}" Padding="10,5"/>
-            <Separator/>
-            <Button Content="{loc:Loc BmdEditor.Save}" Command="{Binding SaveCommand}" Padding="10,5"/>
-            <Button Content="{loc:Loc BmdEditor.Undo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" Padding="10,5" ToolTip="{loc:Loc BmdEditor.UndoTooltip}"/>
-            <Button Content="{loc:Loc BmdEditor.Redo}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" Padding="10,5" ToolTip="{loc:Loc BmdEditor.RedoTooltip}"/>
             <Separator/>
             <Button Content="{loc:Loc BmdEditor.Export}" Command="{Binding ExportCommand}" Padding="10,5"/>
             <Separator/>
@@ -60,7 +54,6 @@
                     <MenuItem Header="{loc:Loc BmdEditor.CompositeScene}" Command="{Binding AddCscCommand}"/>
                 </MenuItem>
             </Menu>
-            <Button Content="{loc:Loc BmdEditor.Delete}" Command="{Binding DeleteSelectedCommand}" IsEnabled="{Binding CanDeleteSelection}" Padding="10,5" ToolTip="{loc:Loc BmdEditor.DeleteTheSelectedElementDelIn}"/>
             <Separator/>
             <Button Command="{Binding GizmoTranslateCommand}" IsEnabled="{Binding HasSelection}" Padding="6,3" ToolTip="{loc:Loc BmdEditor.Move}">
                 <Image Width="20" Height="20" Source="{Binding Source={x:Static resources:IconLibrary.Gizmo_MoveIcon}, UpdateSourceTrigger=PropertyChanged}"/>

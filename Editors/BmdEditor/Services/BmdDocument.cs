@@ -28,6 +28,7 @@ namespace Editors.BmdEditor.Services
         /// <summary>Null for a new BMD that hasn't been saved yet.</summary>
         public PackFile? File { get; private set; }
         public string Name { get; private set; } = NewFileName;
+        string Extension => File == null ? BmdFileNames.BmdExtension : Path.GetExtension(File.Name);
         public BmdFile? Data { get; private set; }
 
         public bool HasUnsavedChanges => _history.HasUnsavedChanges;
@@ -120,11 +121,14 @@ namespace Editors.BmdEditor.Services
 
         /// <summary>Writes the BMD where it came from, as the same kind of file, or asks where a new one goes. Null when
         /// that was cancelled. Throws when the writer can't write the BMD; nothing is saved then.</summary>
-        public PackFile? Save()
+        public PackFile? Save() => Save(bytes => _fileSaveService.SaveOpenFile(File, Extension, bytes));
+
+        /// <summary>As <see cref="Save"/>, but always asks where; the document is that file from then on.</summary>
+        public PackFile? SaveAs() => Save(bytes => _fileSaveService.SaveAs(Extension, bytes));
+
+        PackFile? Save(Func<byte[], PackFile?> save)
         {
-            var bytes = BmdWriter.Write(Data!);
-            var extension = File == null ? BmdFileNames.BmdExtension : Path.GetExtension(File.Name);
-            var saved = _fileSaveService.SaveOpenFile(File, extension, bytes);
+            var saved = save(BmdWriter.Write(Data!));
             if (saved == null)
                 return null;
 

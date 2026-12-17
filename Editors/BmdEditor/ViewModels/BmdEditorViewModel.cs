@@ -12,6 +12,7 @@ using GameWorld.Core.SceneNodes;
 using GameWorld.Core.WpfWindow;
 using Shared.Core.Commands;
 using Shared.Core.Editors;
+using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
@@ -22,7 +23,7 @@ using Shared.Ui.Common;
 
 namespace Editors.BmdEditor.ViewModels
 {
-    public class BmdEditorViewModel : NotifyPropertyChangedImpl, IFileEditor, INewFileEditor, ISaveEditor, IUndoRedoEditor, IDisposable
+    public class BmdEditorViewModel : NotifyPropertyChangedImpl, IFileEditor, INewFileEditor, ISaveAsEditor, IUndoRedoEditor, IDeleteEditor, IDisposable
     {
         private readonly IPackFileService _packFileService;
         private readonly IEditorManager _editorCreator;
@@ -30,7 +31,7 @@ namespace Editors.BmdEditor.ViewModels
         private readonly UnsavedChangesGuard _unsavedChanges;
         private readonly IPackFileDialogs _packFileDialogs;
         private readonly IFileSystemAccess _fileSystemAccess;
-        private readonly Shared.Core.Events.IEventHub _eventHub;
+        private readonly IEventHub _eventHub;
 
         // The open file, its data and its undo history; this view model shows it
         private readonly BmdDocument _document;
@@ -74,9 +75,6 @@ namespace Editors.BmdEditor.ViewModels
 
         public ICommand RefreshCommand { get; }
         public IRelayCommand ExportCommand { get; }
-        public ICommand NewCommand { get; }
-        public ICommand OpenCommand { get; }
-        public ICommand SaveCommand { get; }
         public ICommand UndoCommand { get; }
         public ICommand RedoCommand { get; }
         public bool CanUndo => _document.CanUndo;
@@ -106,12 +104,11 @@ namespace Editors.BmdEditor.ViewModels
             {
                 SetAndNotify(ref _selectedComponent, value);
                 NotifyPropertyChanged(nameof(HasSelection));
-                NotifyPropertyChanged(nameof(CanDeleteSelection));
             }
         }
 
         public bool HasSelection => SelectedComponent != null;
-        public bool CanDeleteSelection => FindInFile(SelectedComponent) != null;
+        public bool CanDelete => FindInFile(SelectedComponent) != null;
 
         private string _componentDetails = "Select a component to view details";
         public string ComponentDetails
@@ -135,7 +132,7 @@ namespace Editors.BmdEditor.ViewModels
             IPackFileDialogs packFileDialogs,
             IFileSystemAccess fileSystemAccess,
             IFileSaveService fileSaveService,
-            Shared.Core.Events.IEventHub eventHub,
+            IEventHub eventHub,
             IWpfGame gameWorld,
             BmdSceneCreator bmdSceneCreator,
             SelectionManager selectionManager,
@@ -163,9 +160,6 @@ namespace Editors.BmdEditor.ViewModels
             RefreshCommand = new RelayCommand(Refresh);
             // The Terry export writes a campaign prefab project, so battle-map .bin BMDs are left out.
             ExportCommand = new RelayCommand(Export, () => CurrentFile != null && BmdFileNames.IsPrefab(CurrentFile.Name));
-            NewCommand = new RelayCommand(() => NewFile());
-            OpenCommand = new RelayCommand(Open);
-            SaveCommand = new RelayCommand(() => Save());
             UndoCommand = new RelayCommand(Undo);
             RedoCommand = new RelayCommand(Redo);
             NavigateToReferencedFileCommand = new RelayCommand<string>(NavigateToReferencedFile);
@@ -183,7 +177,7 @@ namespace Editors.BmdEditor.ViewModels
             AddLightProbeCommand = new RelayCommand(AddLightProbe);
             AddTerrainHoleCommand = new RelayCommand(AddTerrainHole);
             AddCscCommand = new RelayCommand(AddCsc);
-            DeleteSelectedCommand = new RelayCommand(DeleteSelected);
+            DeleteSelectedCommand = new RelayCommand(Delete);
 
             _eventHub.Register<SelectionChangedEvent>(this, OnSelectionChanged);
 
@@ -209,8 +203,6 @@ namespace Editors.BmdEditor.ViewModels
 
         public bool NewFile()
         {
-            if (!_unsavedChanges.MayReplace(this))
-                return false;
             _document.New();
             ShowDocument();
             return true;
@@ -413,7 +405,7 @@ namespace Editors.BmdEditor.ViewModels
             return entry is { } found && found.List.Contains(found.Item) ? entry : null;
         }
 
-        private void DeleteSelected()
+        public void Delete()
         {
             if (FindInFile(SelectedComponent) is not { } entry)
                 return;
@@ -429,32 +421,18 @@ namespace Editors.BmdEditor.ViewModels
             Edited(selectedIndex);
         }
 
-        // A BMD picked from the loaded packs, the way a tab opened from the Editors menu gets one
-        private void Open()
-        {
-            if (!_unsavedChanges.MayReplace(this))
-                return;
-            var picked = _packFileDialogs.DisplayBrowseDialog([BmdFileNames.BmdExtension, BmdFileNames.BinExtension], BmdFileNames.IsBmd);
-            if (!picked.Result || picked.File == null)
-                return;
-            try
-            {
-                LoadFile(picked.File);
-            }
-            catch (Exception e)
-            {
-                _standardDialogs.ShowExceptionWindow(e, $"Failed to load '{picked.File.Name}' as a BMD file.");
-            }
-        }
+        public bool Save() => Save(_document.Save);
+        public bool CanSaveAs => BmdFile != null;
+        public bool SaveAs() => Save(_document.SaveAs);
 
-        public bool Save()
+        private bool Save(Func<PackFile?> save)
         {
             if (BmdFile == null)
                 return false;
 
             try
             {
-                var result = _document.Save();
+                var result = save();
                 if (result == null)
                     return false;
 

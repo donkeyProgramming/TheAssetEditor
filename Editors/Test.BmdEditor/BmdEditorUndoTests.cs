@@ -1,4 +1,6 @@
 using Editors.BmdEditor;
+using Editors.BmdEditor.Elements;
+using Editors.BmdEditor.Services;
 using Editors.BmdEditor.ViewModels;
 using Shared.Core.Commands;
 using Shared.Core.PackFiles;
@@ -13,7 +15,7 @@ namespace Test.BmdEditor
     {
         const string Path = @"prefabs\undo_test.bmd";
 
-        static byte[] EmptyPrefab() => BmdWriter.Write(Editors.BmdEditor.Services.BmdElementFactory.CreateEmptyPrefab());
+        static byte[] EmptyPrefab() => BmdWriter.Write(BmdElementFactory.CreateEmptyPrefab());
 
         AssetEditorTestRunner _runner = null!;
 
@@ -72,11 +74,28 @@ namespace Test.BmdEditor
             var editor = OpenEditor();
             editor.AddPointLightCommand.Execute(null);
             editor.SelectComponent(editor.PointLights.Single());
-            editor.DeleteSelectedCommand.Execute(null);
+            editor.Delete();
             Assert.That(editor.PointLights, Is.Empty);
 
             editor.UndoCommand.Execute(null);
             Assert.That(editor.SelectedComponent, Is.SameAs(editor.PointLights.Single()));
+        }
+
+        [Test]
+        public void Delete_is_only_for_an_element_of_this_file()
+        {
+            var editor = OpenEditor();
+            Assert.That(editor.CanDelete, Is.False);
+
+            editor.AddPointLightCommand.Execute(null);
+            editor.SelectComponent(editor.PointLights.Single());
+            Assert.That(editor.CanDelete, Is.True);
+
+            // As an element of a referenced BMD is: shown here, but not in this file
+            editor.SelectedComponent = new PointLightInfoViewModel(BmdElementFactory.CreatePointLight());
+            Assert.That(editor.CanDelete, Is.False);
+            editor.Delete();
+            Assert.That(editor.PointLights, Has.Count.EqualTo(1));
         }
 
         [Test]
