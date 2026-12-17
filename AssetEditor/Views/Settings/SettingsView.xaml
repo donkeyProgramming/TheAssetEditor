@@ -186,32 +186,65 @@
 
         <TabItem Header="{loc:Loc SettingsWindow.Storage}">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                <Grid Margin="5,0,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="230"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
+                <StackPanel Margin="5,0,0,0">
+                    <TextBlock Text="{loc:Loc SettingsWindow.Folders}" Margin="5, 10, 0, 0" FontSize="15"/>
+                    <Separator Height="1" Margin="5, 5, 10, 10"/>
 
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
+                    <Grid Margin="0, 0, 0, 5">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="230"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{loc:Loc SettingsWindow.AssetEditorFolder}" Margin="5, 0, 0, 0" VerticalAlignment="Center"/>
+                        <TextBlock Grid.Column="1" Text="{Binding ApplicationFolder}" VerticalAlignment="Center" Margin="0, 0, 10, 0"/>
+                        <Button Grid.Column="2" Content="{loc:Loc SettingsWindow.OpenFolder}" Command="{Binding OpenApplicationFolderCommand}" HorizontalAlignment="Left" Padding="8, 2"/>
+                    </Grid>
 
-                    <TextBlock Grid.Row="0" Text="{loc:Loc SettingsWindow.Logs}" Margin="5, 10, 0, 0" FontSize="15"/>
-                    <Separator Grid.Row="1" Grid.ColumnSpan="3" Height="1" Margin="5, 5, 10, 10"/>
+                    <ItemsControl ItemsSource="{Binding StorageFolders}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0, 0, 0, 5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="230"/>
+                                        <ColumnDefinition Width="80"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Name}" ToolTip="{Binding Path}" Margin="5, 0, 0, 0" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Size}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0, 0, 10, 0"/>
+                                    <Button Grid.Column="2" Content="{loc:Loc SettingsWindow.OpenFolder}" Command="{Binding OpenCommand}" ToolTip="{Binding Path}" Padding="8, 2" Margin="0, 0, 5, 0"/>
+                                    <Button Grid.Column="3" Content="{loc:Loc SettingsWindow.ClearFolder}" Command="{Binding ClearCommand}" ToolTip="{Binding ClearToolTip}" Padding="8, 2"
+                                            Visibility="{Binding CanClear, Converter={StaticResource BoolToCollapsedConverter}}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc SettingsWindow.DetailedLogging}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.DetailedLoggingTooltip}"/>
-                    <CheckBox Grid.Row="2" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding DetailedLogging, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" ToolTip="{loc:Loc SettingsWindow.DetailedLoggingTooltip}"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="230"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc SettingsWindow.KeepLogsForDays}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.KeepLogsForDaysTooltip}"/>
-                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding KeepLogsForDays, UpdateSourceTrigger=LostFocus}" MaxLength="4" Width="150" Margin="0, 0, 0, 5" HorizontalAlignment="Left" HorizontalContentAlignment="Right" ToolTip="{loc:Loc SettingsWindow.KeepLogsForDaysTooltip}"/>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
 
-                    <Button Grid.Row="4" Grid.Column="1" Content="{loc:Loc SettingsWindow.OpenLogFolder}" Command="{Binding OpenLogFolderCommand}" HorizontalAlignment="Left" Padding="8, 2" Margin="0, 0, 0, 5"/>
-                </Grid>
+                        <TextBlock Grid.Row="0" Text="{loc:Loc SettingsWindow.Logs}" Margin="5, 10, 0, 0" FontSize="15"/>
+                        <Separator Grid.Row="1" Grid.ColumnSpan="3" Height="1" Margin="5, 5, 10, 10"/>
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc SettingsWindow.DetailedLogging}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.DetailedLoggingTooltip}"/>
+                        <CheckBox Grid.Row="2" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding DetailedLogging, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" ToolTip="{loc:Loc SettingsWindow.DetailedLoggingTooltip}"/>
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc SettingsWindow.KeepLogsForDays}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.KeepLogsForDaysTooltip}"/>
+                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding KeepLogsForDays, UpdateSourceTrigger=LostFocus}" MaxLength="4" Width="150" Margin="0, 0, 0, 5" HorizontalAlignment="Left" HorizontalContentAlignment="Right" ToolTip="{loc:Loc SettingsWindow.KeepLogsForDaysTooltip}"/>
+                    </Grid>
+                </StackPanel>
             </ScrollViewer>
         </TabItem>
 

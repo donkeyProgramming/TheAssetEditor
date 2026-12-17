@@ -65,15 +65,22 @@ namespace Shared.CoreLog
         /// <summary>Deletes the .log files in the folder last written more than <paramref name="keepDays"/> days before
         /// <paramref name="now"/>, except the one this run writes. A file that can't be deleted, such as one another
         /// AssetEditor has open, is left. Returns how many were deleted.</summary>
-        public static int DeleteOldLogs(string logDirectory, int keepDays, DateTime now)
+        public static int DeleteOldLogs(string logDirectory, int keepDays, DateTime now) =>
+            DeleteLogs(logDirectory, (logs, currentLog) => SelectOldLogs(logs, keepDays, now, currentLog));
+
+        /// <summary>Deletes every .log file in the folder except the one this run writes. Returns how many were deleted.</summary>
+        public static int DeleteAllLogs(string logDirectory) =>
+            DeleteLogs(logDirectory, (logs, currentLog) => logs.Select(x => x.Path).Where(x => !string.Equals(x, currentLog, StringComparison.OrdinalIgnoreCase)));
+
+        private static int DeleteLogs(string logDirectory, Func<List<(string Path, DateTime LastWriteTime)>, string?, IEnumerable<string>> select)
         {
-            if (keepDays <= 0 || !Directory.Exists(logDirectory))
+            if (!Directory.Exists(logDirectory))
                 return 0;
 
             var logs = new DirectoryInfo(logDirectory).EnumerateFiles("*.log").Select(x => (x.FullName, x.LastWriteTime)).ToList();
             var currentLog = LogName.Length == 0 ? null : Path.GetFullPath(LogName);
             var deleted = 0;
-            foreach (var path in SelectOldLogs(logs, keepDays, now, currentLog))
+            foreach (var path in select(logs, currentLog))
             {
                 try
                 {

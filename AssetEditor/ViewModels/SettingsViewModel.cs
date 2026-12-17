@@ -47,6 +47,10 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] private bool _detailedLogging;
         [ObservableProperty] private int _keepLogsForDays;
 
+        /// <summary>Settings > Storage's folders, each with its size</summary>
+        public ObservableCollection<StorageFolderViewModel> StorageFolders { get; } = [];
+        public string ApplicationFolder => DirectoryHelper.ApplicationDirectory;
+
         public PluginChangesViewModel PluginChanges { get; }
         public PluginListViewModel PluginList { get; }
         public PluginBrowserViewModel PluginBrowser { get; }
@@ -108,6 +112,8 @@ namespace AssetEditor.ViewModels
                 PluginSettingsPages.Add(page);
             SelectedPluginSettingsPage = PluginSettingsPages.FirstOrDefault();
 
+            AddStorageFolders();
+
         }
 
 
@@ -145,7 +151,22 @@ namespace AssetEditor.ViewModels
             _standardDialogs.ShowDialogBox(_localizationManager.Get("SettingsWindow.RestartNeeded"), _localizationManager.Get("SettingsWindow.SavedTitle"));
         }
 
-        [RelayCommand] private static void OpenLogFolder() => DirectoryHelper.OpenOrFocusFolder(DirectoryHelper.LogDirectory);
+        [RelayCommand] private static void OpenApplicationFolder() => DirectoryHelper.OpenOrFocusFolder(DirectoryHelper.ApplicationDirectory);
+
+        private void AddStorageFolders()
+        {
+            string Text(string key) => _localizationManager.Get(key);
+            StorageFolders.Add(new StorageFolderViewModel(Text("SettingsWindow.Folder.Cache"), DirectoryHelper.CacheDirectory, Text("SettingsWindow.Folder.CacheClearTooltip"),
+                () => ApplicationFolderCleaner.ClearCache(DirectoryHelper.CacheDirectory)));
+            StorageFolders.Add(new StorageFolderViewModel(Text("SettingsWindow.Folder.Logs"), DirectoryHelper.LogDirectory, Text("SettingsWindow.Folder.LogsClearTooltip"),
+                () => { Logging.DeleteAllLogs(DirectoryHelper.LogDirectory); return []; }));
+            StorageFolders.Add(new StorageFolderViewModel(Text("SettingsWindow.Folder.Temp"), DirectoryHelper.Temp, Text("SettingsWindow.Folder.TempClearTooltip"),
+                () => ApplicationFolderCleaner.ClearFolder(DirectoryHelper.Temp)));
+            StorageFolders.Add(new StorageFolderViewModel(Text("SettingsWindow.Folder.Reports"), DirectoryHelper.ReportsDirectory));
+
+            foreach (var folder in StorageFolders)
+                _ = folder.RefreshSizeAsync();
+        }
     }
 
     public class GamePathItem : NotifyPropertyChangedImpl
