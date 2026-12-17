@@ -50,6 +50,9 @@ namespace Editors.MusicProjectEditor.ViewModels
 
         MusicProjectFile? _audioProject;
         string _filePath = MusicAudioProjectService.ProjectFilePath;
+        // The file the project was loaded from or last saved to, null for a new one. Saving follows it if it's renamed or
+        // moved in the meantime.
+        PackFile? _projectFile;
 
         // What each slot is for, read off the game's own scripts the first time it is needed.
         IReadOnlyDictionary<string, string>? _slotTitles;
@@ -210,7 +213,7 @@ namespace Editors.MusicProjectEditor.ViewModels
         {
             var audioProject = _audioProjectFileService.DeserialiseAudioProject<MusicProjectFile>(file);
             CurrentFile = file;
-            Show(audioProject, _packFileService.GetFullPath(file));
+            Show(audioProject, _packFileService.GetFullPath(file), file);
             StatusText = $"{(audioProject.Music?.Cultures.Count ?? 0)} culture(s)";
         }
 
@@ -228,14 +231,12 @@ namespace Editors.MusicProjectEditor.ViewModels
             }
         }
 
-        void Show(MusicProjectFile audioProject, string filePath)
+        void Show(MusicProjectFile audioProject, string filePath, PackFile? projectFile)
         {
             audioProject.Music ??= new MusicProjectData();
             _audioProject = audioProject;
-            _filePath = filePath;
-
-            DisplayName = Path.GetFileName(filePath);
-            FilePathText = filePath;
+            _projectFile = projectFile;
+            SetFilePath(filePath);
             IsProjectLoaded = true;
             RebuildCultures();
             _history.InitializeFromCurrent();
@@ -245,6 +246,13 @@ namespace Editors.MusicProjectEditor.ViewModels
             _ = _musicAudioProjectService.WarmUpAsync();
         }
 
+        void SetFilePath(string filePath)
+        {
+            _filePath = filePath;
+            DisplayName = Path.GetFileName(filePath);
+            FilePathText = filePath;
+        }
+
         [RelayCommand]
         void New()
         {
@@ -252,7 +260,7 @@ namespace Editors.MusicProjectEditor.ViewModels
                     $"Start a new, empty music project? Saving it replaces {_filePath}.", "New Music Project") != ShowMessageBoxResult.OK)
                 return;
 
-            Show(_musicAudioProjectService.CreateNew(), MusicAudioProjectService.ProjectFilePath);
+            Show(_musicAudioProjectService.CreateNew(), MusicAudioProjectService.ProjectFilePath, null);
             _history.MarkUnsaved();
             StatusText = "New music project - add a culture to start";
         }
@@ -282,10 +290,14 @@ namespace Editors.MusicProjectEditor.ViewModels
                 return false;
             }
 
+            if (_projectFile != null && _packFileService.TryGetFullPath(_projectFile) is { } currentPath && currentPath != _filePath)
+                SetFilePath(currentPath);
+
             try
             {
                 _audioProjectFileService.Save(_audioProject, Path.GetFileName(_filePath), _filePath);
-                CurrentFile = _packFileService.FindFile(_filePath, _packFileService.GetEditablePack()) ?? CurrentFile;
+                _projectFile = _packFileService.FindFile(_filePath, _packFileService.GetEditablePack());
+                CurrentFile = _projectFile ?? CurrentFile;
                 _history.MarkSaved();
                 StatusText = $"Saved {_filePath}";
                 return true;
@@ -306,7 +318,7 @@ namespace Editors.MusicProjectEditor.ViewModels
         void AddCulture()
         {
             if (_audioProject == null)
-                Show(_musicAudioProjectService.CreateNew(), MusicAudioProjectService.ProjectFilePath);
+                Show(_musicAudioProjectService.CreateNew(), MusicAudioProjectService.ProjectFilePath, null);
 
             RunWizard(editing: null);
         }

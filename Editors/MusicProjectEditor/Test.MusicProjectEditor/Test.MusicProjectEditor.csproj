@@ -18,6 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Editors.MusicProjectEditor.csproj" />
     <ProjectReference Include="..\..\Audio\Editors.Audio.csproj" />
+    <ProjectReference Include="..\..\..\Testing\Shared\Test.TestingUtility.csproj" />
   </ItemGroup>
 
   <ItemGroup>
