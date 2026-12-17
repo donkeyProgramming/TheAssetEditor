@@ -22,7 +22,7 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
 
             if (_node != null)
             {
-                PolygonCount.Value = _node.GetAllModels(_saveSettings.OnlySaveVisible).Sum(x => x.Geometry.VertexCount() / 3);
+                PolygonCount.Value = _node.GetAllModels(_saveSettings.OnlySaveVisible).Sum(x => x.Geometry.IndexArray.Length / 3);
                 TextureCount.Value = _node.GetAllModels(_saveSettings.OnlySaveVisible).SelectMany(x => x.RmvMaterial.GetAllTextures().Select(x => x.Path)).Distinct().Count();
                 MeshCount.Value = _node.GetAllModels(_saveSettings.OnlySaveVisible).Count();
             }
