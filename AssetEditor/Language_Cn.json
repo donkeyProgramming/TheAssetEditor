@@ -331,6 +331,7 @@
   "AboutWindow.Title": "关于 AssetEditor",
   "AboutWindow.Version": "版本 {0}",
   "AboutWindow.License": "根据 MIT 许可证授权。",
+  "AboutWindow.Mascot": "吉祥物：Asterisk Edar，一个完全原创的角色。© TheAssetEditorGroup",
   "AboutWindow.OpenRepository": "GitHub",
   "AboutWindow.OpenLicense": "许可证",
   "AboutWindow.OpenThirdPartyNotices": "第三方声明",

@@ -331,6 +331,7 @@
   "AboutWindow.Title": "About AssetEditor",
   "AboutWindow.Version": "Version {0}",
   "AboutWindow.License": "Licensed under the MIT License.",
+  "AboutWindow.Mascot": "Mascot: Asterisk Edar, a totally original character. © TheAssetEditorGroup",
   "AboutWindow.OpenRepository": "GitHub",
   "AboutWindow.OpenLicense": "License",
   "AboutWindow.OpenThirdPartyNotices": "Third-party notices",
