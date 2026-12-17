@@ -4,7 +4,6 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Services;
 using Shared.TestUtility;
 using Test.TestingUtility.TestUtility;
 
@@ -62,6 +61,18 @@ namespace Test.VfxEditor
         }
 
         [Test]
+        public void A_material_and_a_broken_file_fail_to_load_with_a_reason_and_keep_the_open_effect()
+        {
+            _session.Load(File("vfx\\fx.xml"));
+            var document = _session.Document;
+
+            Assert.That(() => _session.Load(File("vfx\\materials\\m.xml")), Throws.Exception.Message.Contains("not an effect"));
+            Assert.That(() => _session.Load(File("vfx\\broken.xml")), Throws.Exception.Message.Contains("line 1"));
+
+            Assert.That((_session.File, _session.Document), Is.EqualTo((File("vfx\\fx.xml"), document)));
+        }
+
+        [Test]
         public void Undoing_back_to_the_saved_text_leaves_nothing_unsaved()
         {
             _session.Load(File("vfx\\fx.xml"));
@@ -75,17 +86,6 @@ namespace Test.VfxEditor
             Assert.That(_session.HasUnsavedChanges, Is.False);
             document.Undo();
             Assert.That(_session.HasUnsavedChanges, Is.True, "the saved file has the edit");
-        }
-
-        [Test]
-        public void A_material_and_a_broken_file_open_with_a_reason_and_no_document()
-        {
-            _session.Load(File("vfx\\materials\\m.xml"));
-            Assert.That(_session.Document, Is.Null);
-            Assert.That(_session.LoadError, Does.Contain("not an effect"));
-            _session.Load(File("vfx\\broken.xml"));
-            Assert.That(_session.Document, Is.Null);
-            Assert.That(_session.LoadError, Does.Contain("line 1"));
         }
 
         [Test]

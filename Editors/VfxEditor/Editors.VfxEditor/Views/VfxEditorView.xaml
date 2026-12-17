@@ -101,8 +101,8 @@
         </ToolBar>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Margin="6,3" TextTrimming="CharacterEllipsis"/>
         <Grid>
-            <TextBlock Text="{Binding LoadError}" TextWrapping="Wrap" Margin="12"
-                       Visibility="{Binding HasLoadError, Converter={StaticResource BoolToVis}}"/>
+            <TextBlock Text="{loc:Loc VfxEditor.NoFileOpen}" TextWrapping="Wrap" Margin="12"
+                       Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"/>
             <Grid Visibility="{Binding IsLoaded, Converter={StaticResource BoolToVis}}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="260" MinWidth="150"/>

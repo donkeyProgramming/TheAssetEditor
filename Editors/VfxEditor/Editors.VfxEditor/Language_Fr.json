@@ -22,6 +22,7 @@
   "VfxEditor.OutputRandomMinMaxForEach":  "output,random;min,max for each output, joined by |. min and max are channel numbers from 0; random 1 draws a point between them, 0 uses min.",
   "VfxEditor.New":  "New",
   "VfxEditor.ANewEffectWithNothingIn":  "A new effect with nothing in it yet. Save asks where it goes.",
+  "VfxEditor.NoFileOpen": "No effect is open. File > New File > VFX starts one; File > Open File opens an existing vfx\\*.xml.",
   "VfxEditor.Open":  "Open",
   "VfxEditor.PickAVfxXmlFromThe":  "Pick a vfx\\*.xml from the loaded packs",
   "VfxEditor.Save":  "Save",

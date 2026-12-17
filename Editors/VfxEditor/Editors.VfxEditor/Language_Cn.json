@@ -23,6 +23,7 @@
   "VfxEditor.OutputRandomMinMaxForEach": "每个输出写作 output,random;min,max，用 | 连接。min 和 max 是从 0 开始的通道编号；random 为 1 时在两者之间取一个点，为 0 时使用 min。",
   "VfxEditor.New": "新建",
   "VfxEditor.ANewEffectWithNothingIn": "一个尚无内容的新特效。保存时会询问保存位置。",
+  "VfxEditor.NoFileOpen": "未打开任何特效。使用“文件 > 新建文件 > VFX”新建，或使用“文件 > 打开文件”打开现有的 vfx\\*.xml。",
   "VfxEditor.Open": "打开",
   "VfxEditor.PickAVfxXmlFromThe": "从已加载的 Pack 中选择一个 vfx\\*.xml",
   "VfxEditor.Save": "保存",

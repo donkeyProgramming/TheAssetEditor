@@ -257,17 +257,46 @@ namespace Test.VfxEditor
             Assert.That((info.ShowInEditorsMenu, info.DisplayName), Is.EqualTo((true, "VFX Editor")));
 
             var editor = Open(runner, null);
-            Assert.That((editor.Tree.Count, editor.CurrentFile), Is.EqualTo((0, (PackFile?)null)));
-            Assert.That(editor.LoadError, Does.Contain("Open"));
+            Assert.That((editor.Tree.Count, editor.IsEmpty, editor.CurrentFile), Is.EqualTo((0, true, (PackFile?)null)));
 
             editor.OpenFileCommand.Execute(null);
-            Assert.That((editor.DisplayName, editor.Tree.Count, editor.HasLoadError, editor.CurrentFile), Is.EqualTo(("fx.xml", 5, false, file)));
+            Assert.That((editor.DisplayName, editor.Tree.Count, editor.IsEmpty, editor.CurrentFile), Is.EqualTo(("fx.xml", 5, false, file)));
 
             editor.SelectedNode = editor.Tree[1].Children[0];
             editor.Rows.Single(r => r.Label == "A").Value = "2";
             runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.Cancel);
             editor.OpenFileCommand.Execute(null);
             Assert.That((editor.HasUnsavedChanges, editor.Rows.Single(r => r.Label == "A").Value), Is.EqualTo((true, "2")));
+        }
+
+        [Test]
+        public void A_file_that_cannot_be_read_opens_no_tab()
+        {
+            using var runner = new AssetEditorTestRunner([new VfxEditorPlugin()]);
+            var mod = runner.CreateOutputPack();
+            var file = PackFile.CreateFromBytes("broken.xml", Fixtures.Utf16("<vfx"));
+            runner.PackFileService.AddFilesToPack(mod, [new NewPackFileEntry("vfx", file)]);
+            var editors = runner.ServiceProvider.GetRequiredService<IEditorManager>();
+
+            Assert.That(() => editors.CreateFromFile(file, Editors.VfxEditor.VfxEditorPlugin.VfxEditor), Throws.InvalidOperationException);
+
+            Assert.That(editors.GetAllEditors(), Is.Empty);
+        }
+
+        [Test]
+        public void Opening_a_file_that_cannot_be_read_keeps_the_open_effect()
+        {
+            using var runner = new AssetEditorTestRunner([new VfxEditorPlugin()]);
+            var mod = runner.CreateOutputPack();
+            var broken = PackFile.CreateFromBytes("broken.xml", Fixtures.Utf16("<vfx"));
+            runner.PackFileService.AddFilesToPack(mod, [new NewPackFileEntry("vfx", PackFile.CreateFromBytes("fx.xml", Fixtures.Utf16(Fixtures.Default))), new NewPackFileEntry("vfx", broken)]);
+            var editor = Open(runner);
+            runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, broken));
+
+            editor.OpenFileCommand.Execute(null);
+
+            runner.Dialogs.Verify(x => x.ShowExceptionWindow(It.IsAny<Exception>(), It.IsAny<string>()), Times.Once);
+            Assert.That((editor.DisplayName, editor.Tree.Count), Is.EqualTo(("fx.xml", 5)));
         }
 
         // A model picked as a guide stands where the effect is: at the origin standing still, along the flight when the
