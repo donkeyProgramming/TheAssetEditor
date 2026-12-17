@@ -1,5 +1,4 @@
 {
-  "MenuBar.Tools.MountTool_Editor":  "Rider Animation Editor",
   "MountAnimationCreator.Title":  "Éditeur d'animations de cavalier",
   "MountAnimationCreator.About":  "Ce que fait cet outil",
   "MountAnimationCreator.Intro":  "Crée des ensembles d'animations de cavalier monté. Chargez le cavalier et la monture dans les panneaux Rider et Mount ci-dessus, et choisissez-y leurs ensembles d'animations et leurs slots. Choisir un slot de la monture choisit aussi le slot du cavalier du même nom (RIDER_ et le slot de la monture).",
