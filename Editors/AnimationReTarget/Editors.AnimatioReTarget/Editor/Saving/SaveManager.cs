@@ -76,6 +76,12 @@ namespace Editors.AnimatioReTarget.Editor.Saving
                 return;
             }
 
+            if (_pfs.GetEditablePack() == null)
+            {
+                _standardDialogs.ShowDialogBox(_loc.Get("AnimationReTarget.Batch.Error.EditablePackRequired"));
+                return;
+            }
+
             var sourceFile = Settings.AnimationFormat == 8 ? _pfs.FindFile(_generatedFromAnimation) : null;
             var sourceHeader = sourceFile == null ? null : AnimationFile.Create(sourceFile).Header;   // the header alone can run past what GetAnimationHeader peeks
             var animFile = ToOutputFile(_generated.AnimationClip, _generated.Skeleton, sourceHeader);

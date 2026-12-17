@@ -1,5 +1,6 @@
 using Editors.AnimatioReTarget.Editor;
 using Editors.Shared.Core.Common;
+using Moq;
 using Test.TestingUtility.TestUtility;
 
 namespace Test.AnimatioReTarget
@@ -25,6 +26,17 @@ namespace Test.AnimatioReTarget
             _context.Editor.SaveManager.SaveAnimation();
 
             Assert.That(_context.FindOutput(OutputPath), Is.Not.Null);
+        }
+
+        [Test]
+        public void With_no_editable_pack_it_says_so()
+        {
+            _context.Editor.UpdateAnimation();
+            _context.Runner.PackFileService.SetEditablePack(null);
+
+            _context.Editor.SaveManager.SaveAnimation();
+
+            _context.Runner.Dialogs.Verify(x => x.ShowDialogBox("AnimationReTarget.Batch.Error.EditablePackRequired", It.IsAny<string>()), Times.Once);
         }
 
         SceneObjectEditor SceneObjects => _context.Runner.GetRequiredServiceInCurrentEditorScope<SceneObjectEditor>();
