@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using AnimationEditor.MountAnimationCreator.ViewModels;
 using GameWorld.Core.Animation;
 using GameWorld.Core.Services;
@@ -35,6 +32,8 @@ namespace Editors.RiderAnimationEditor.Services
         readonly IFileSaveService _fileSaveService;
         readonly ISkeletonAnimationLookUpHelper _skeletonLookUp;
         readonly AnimationOutputSettings _output;
+        // Slots often share an animation: one new file per rider and mount animation pair
+        readonly Dictionary<(string Rider, string Mount), string> _made = new(new PathPairComparer());
 
         public RiderSetBatchService(IPackFileService pfs, IFileSaveService fileSaveService, ISkeletonAnimationLookUpHelper skeletonLookUp, AnimationOutputSettings output)
         {
@@ -45,6 +44,9 @@ namespace Editors.RiderAnimationEditor.Services
         }
 
         public static string AnimPackPath(string setName) => $@"animations\database\battle\bin\{setName}.animpack";
+
+        /// <summary>Whether a new animation was saved for this rider animation, played with this mount animation.</summary>
+        public bool HasMade(string riderAnimation, string mountAnimation) => _made.ContainsKey((riderAnimation, mountAnimation));
 
         public ErrorList Process(IAnimationBinGenericFormat riderSet, IAnimationBinGenericFormat mountSet, string newSetName, Func<RiderSlotAnimation, RiderSlotResult> processor)
         {
@@ -58,8 +60,6 @@ namespace Editors.RiderAnimationEditor.Services
             var riderSkeleton = new GameSkeleton(_skeletonLookUp.GetSkeletonFileFromName(riderSet.SkeletonName), null);
             var mountSkeleton = new GameSkeleton(_skeletonLookUp.GetSkeletonFileFromName(mountSet.SkeletonName), null);
             var mountSlots = mountSet.Entries.GroupBy(x => x.SlotName).ToDictionary(x => x.Key, x => x.ToList());
-            // Slots often share an animation: one new file per rider and mount animation pair
-            var made = new Dictionary<(string Rider, string Mount), string>(new PathPairComparer());
             // A rider animation shared with different mount animations is made more than once, under different names
             var madePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -130,7 +130,7 @@ namespace Editors.RiderAnimationEditor.Services
                     }
 
                     // Checked after the processor, which may keep a shared animation in one slot and remake it in another
-                    if (made.TryGetValue((animation.AnimationFile, mountAnimation), out var madeEarlier))
+                    if (_made.TryGetValue((animation.AnimationFile, mountAnimation), out var madeEarlier))
                     {
                         newRef.AnimationFile = madeEarlier;
                         log.Ok(item, $"Uses {madeEarlier}, made for an earlier slot");
@@ -138,7 +138,7 @@ namespace Editors.RiderAnimationEditor.Services
                     }
 
                     newRef.AnimationFile = _output.Save(_pfs, _fileSaveService, _skeletonLookUp, result.Clip, riderSkeleton, animation.AnimationFile, madePaths);
-                    made[(animation.AnimationFile, mountAnimation)] = newRef.AnimationFile;
+                    _made[(animation.AnimationFile, mountAnimation)] = newRef.AnimationFile;
                     log.Ok(item, $"Saved {newRef.AnimationFile}{(string.IsNullOrEmpty(result.Note) ? "" : " (" + result.Note + ")")}");
                 }
             }

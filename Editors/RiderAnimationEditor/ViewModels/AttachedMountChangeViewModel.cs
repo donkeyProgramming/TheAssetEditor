@@ -29,12 +29,12 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
         private readonly LocalizationManager _loc;
 
         AnimationClip _result;
+        bool _canRefitSlot;
         RiderAttachmentConverter _attachPoint;
 
         public AttachPointViewModel AttachPoint { get; }
         public AnimationSettingsViewModel Settings { get; } = new();
 
-        public NotifyAttr<bool> CanSave { get; } = new(false);
         public NotifyAttr<bool> CanRefitSet { get; } = new(false);
         public NotifyAttr<string> SlotStatus { get; } = new("");
         public NotifyAttr<string> SetStatus { get; } = new("");
@@ -42,6 +42,9 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
 
         /// <summary>Set while this tab is showing; the preview belongs to another tab otherwise.</summary>
         public bool IsActive { get; set; }
+
+        /// <summary>The animation in the preview was saved, on its own or with the whole set.</summary>
+        public event Action PreviewSaved;
 
         public AttachedMountChangeViewModel(SceneObject rider, SceneObject mount, SceneObject preview, SceneObjectEditor sceneObjectEditor,
             IStandardDialogs dialogs, IPackFileService pfs, IFileSaveService fileSaveService, ISkeletonAnimationLookUpHelper skeletonLookUp,
@@ -74,7 +77,7 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
             var missing = new List<string>();
             if (_rider.AnimationClip == null || _rider.Skeleton == null) missing.Add(_loc.Get("MountAnimationCreator.Needs.RiderAnimation"));
             if (_mount.AnimationClip == null || _mount.Skeleton == null) missing.Add(_loc.Get("MountAnimationCreator.Needs.MountAnimation"));
-            CanSave.Value = missing.Count == 0;
+            _canRefitSlot = missing.Count == 0;
             SlotStatus.Value = Needs(missing);
 
             var setMissing = new List<string>();
@@ -93,7 +96,7 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
             if (!IsActive)
                 return;
 
-            if (!CanSave.Value)
+            if (!_canRefitSlot)
             {
                 if (_preview.AnimationClip != null)
                     _sceneObjectEditor.SetAnimation(_preview, null);
@@ -142,13 +145,16 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
                 : Matrix.Identity;
         }
 
-        public void SaveSlot()
+        public bool SaveSlot()
         {
             UpdateStates();
-            if (!CanSave.Value || string.IsNullOrWhiteSpace(_rider.AnimationName.Value) || !_output.HasEditablePack(_pfs, _dialogs, _loc))
-                return;
+            if (!_canRefitSlot || string.IsNullOrWhiteSpace(_rider.AnimationName.Value) || !_output.HasEditablePack(_pfs, _dialogs, _loc))
+                return false;
+
             var result = Refit.Apply(_rider.AnimationClip, _mount.AnimationClip, _rider.Skeleton);
             _output.Save(_pfs, _fileSaveService, _skeletonLookUp, result, _rider.Skeleton, _rider.AnimationName.Value);
+            PreviewSaved?.Invoke();
+            return true;
         }
 
         public void RefitSet()
@@ -173,6 +179,8 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
                     return RiderSlotResult.Keep("attached, fits the new mount as it is");
                 return new RiderSlotResult(refit.Apply(slot.Rider, slot.Mount, slot.RiderSkeleton), "");
             });
+            if (IsActive && service.HasMade(_rider.AnimationName.Value, _mount.AnimationName.Value))
+                PreviewSaved?.Invoke();
             _dialogs.ShowErrorViewDialog(_loc.Get("MountAnimationCreator.Batch.ResultTitle"), log, false);
         }
     }

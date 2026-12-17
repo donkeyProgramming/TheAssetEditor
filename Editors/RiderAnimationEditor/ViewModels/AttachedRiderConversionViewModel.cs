@@ -34,13 +34,15 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
 
         public AttachPointViewModel AttachPoint { get; }
         public NotifyAttr<bool> CanConvert { get; } = new(false);
-        public NotifyAttr<bool> CanSave { get; } = new(false);
         public NotifyAttr<bool> CanConvertSet { get; } = new(false);
         public NotifyAttr<string> ConvertStatus { get; } = new("");
         public NotifyAttr<string> ConvertSetStatus { get; } = new("");
 
         /// <summary>Set while this tab is showing; the preview belongs to another tab otherwise.</summary>
         public bool IsActive { get; set; }
+
+        /// <summary>The animation in the preview was saved, on its own or with the whole set.</summary>
+        public event Action PreviewSaved;
 
         public AttachedRiderConversionViewModel(SceneObject rider, SceneObject mount, SceneObject preview, SceneObjectEditor sceneObjectEditor,
             IStandardDialogs dialogs, IPackFileService pfs, IFileSaveService fileSaveService, ISkeletonAnimationLookUpHelper skeletonLookUp,
@@ -130,7 +132,6 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
             _sceneObjectEditor.CopyMeshFromOther(_preview, _rider);
             _sceneObjectEditor.SetAnimationClip(_preview, _converted, toAttached ? "Converted to attached" : "Converted to synchronized");
             OnPreviewFrameChanged(_preview.Player.CurrentFrame);
-            CanSave.Value = true;
         }
 
         // Anything else replacing the preview ends the conversion.
@@ -141,7 +142,6 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
             _converted = null;
             _previewIsAttached = false;
             _preview.Offset = Matrix.Identity;
-            CanSave.Value = false;
         }
 
         // An attached rider is shown where the game puts it: on the attach bone.
@@ -154,11 +154,14 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
                 : Matrix.Identity;
         }
 
-        public void SaveConvertedAnimation()
+        public bool SaveConvertedAnimation()
         {
             if (_converted == null || string.IsNullOrWhiteSpace(_rider.AnimationName.Value) || !_output.HasEditablePack(_pfs, _dialogs, _loc))
-                return;
+                return false;
+
             _output.Save(_pfs, _fileSaveService, _skeletonLookUp, _converted, _rider.Skeleton, _rider.AnimationName.Value);
+            PreviewSaved?.Invoke();
+            return true;
         }
 
         public void ConvertSetToAttached() => ConvertSet(toAttached: true);
@@ -178,6 +181,8 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
 
             var service = new RiderSetBatchService(_pfs, _fileSaveService, _skeletonLookUp, _output);
             var log = service.Process(riderSet, mountSet, name.Text.Trim(), slot => ConvertSlot(slot, toAttached));
+            if (_direction == toAttached && service.HasMade(_rider.AnimationName.Value, _mount.AnimationName.Value))
+                PreviewSaved?.Invoke();
             _dialogs.ShowErrorViewDialog(_loc.Get("MountAnimationCreator.Batch.ResultTitle"), log, false);
         }
 

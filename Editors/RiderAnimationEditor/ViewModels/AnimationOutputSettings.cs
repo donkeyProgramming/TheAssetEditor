@@ -18,6 +18,15 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
         public ObservableCollection<uint> AnimationOutputFormats { get; } = [5, 6, 7];
         public NotifyAttr<uint> SelectedAnimationOutputFormat { get; } = new(7);
 
+        public event Action Changed;
+
+        public AnimationOutputSettings()
+        {
+            SavePrefix.PropertyChanged += (_, _) => Changed?.Invoke();
+            EnsureUniqueFileName.PropertyChanged += (_, _) => Changed?.Invoke();
+            SelectedAnimationOutputFormat.PropertyChanged += (_, _) => Changed?.Invoke();
+        }
+
         /// <summary>Whether there is an editable pack to save to. Tells the user when there isn't.</summary>
         public bool HasEditablePack(IPackFileService pfs, IStandardDialogs dialogs, LocalizationManager loc)
         {

@@ -91,7 +91,7 @@
     <h3>This slot and the whole set</h3>
     <ul>
         <li><b>Update preview</b> - makes the preview again. It also updates by itself.</li>
-        <li><b>Save this slot</b> - saves the picked slot's refitted animation. See <a href="#output">Output</a>.</li>
+        <li><b>File &rarr; Save</b> in the main menu - saves the picked slot's refitted animation. See <a href="#output">Output</a>.</li>
         <li><b>Refit the whole rider set to this mount</b> - asks for a name, then makes a new rider set for the new mount. Every <code>RIDER_</code> animation whose slot the new mount's set has is refitted with these settings and saved. The rest keep their original animation:
             <ul>
                 <li>slots that aren't <code>RIDER_</code> slots, and <code>RIDER_</code> slots whose mount slot the new mount doesn't have</li>
@@ -101,7 +101,7 @@
     </ul>
 
     <div class="note">
-        The pelvis is locked to the vertex on every frame, so the rider's own movement on the saddle is lost. The pelvis keeps its own rotation, with the new saddle's tilt added on top. Because the old saddle's tilt is already in the rider animation, the rotation ends up a few degrees off. Refitting the vanilla Empire set back onto its own horse shows how much this costs: the pelvis loses up to 24 cm of movement in <b>ATTACK_1</b> (rising in the stirrups), 12 cm in <b>CHARGE</b> and 5 cm in <b>RUN_1</b>, and its rotation is 3 to 8 degrees off on average. To touch an animation up, use <b>Copy the preview for the Keyframe Editor</b> (see <a href="#preview">Preview</a>).
+        The pelvis is locked to the vertex on every frame, so the rider's own movement on the saddle is lost. The pelvis keeps its own rotation, with the new saddle's tilt added on top. Because the old saddle's tilt is already in the rider animation, the rotation ends up a few degrees off. Refitting the vanilla Empire set back onto its own horse shows how much this costs: the pelvis loses up to 24 cm of movement in <b>ATTACK_1</b> (rising in the stirrups), 12 cm in <b>CHARGE</b> and 5 cm in <b>RUN_1</b>, and its rotation is 3 to 8 degrees off on average. To touch an animation up, use <b>Edit &rarr; Copy</b> (see <a href="#preview">Preview</a>).
     </div>
 
     <h2 id="attached-mount-change">Attached Mount Change</h2>
@@ -124,7 +124,7 @@
 
     <h3>This slot and the whole set</h3>
     <ul>
-        <li><b>Save this slot</b> - saves the picked slot's animation with these settings applied.</li>
+        <li><b>File &rarr; Save</b> in the main menu - saves the picked slot's animation with these settings applied.</li>
         <li><b>Refit the whole rider set to this mount</b> - asks for a name, then makes a new rider set for the new mount:
             <ul>
                 <li>an attached <code>RIDER_</code> animation whose slot the new mount's set has is saved with these settings, or kept if they change nothing</li>
@@ -134,7 +134,7 @@
         </li>
     </ul>
     <div class="warning">
-        <p>The copied deaths and kills were made for the old mount's height and length. If one looks wrong on the new mount, refit it on its own in the <b>Synchronized Mount Change</b> tab: pick the slot, set a vertex, <b>Save this slot</b>, then point the new set's slot at the saved file in the animation set editor (<b>...</b> next to <b>Fragment</b>).</p>
+        <p>The copied deaths and kills were made for the old mount's height and length. If one looks wrong on the new mount, refit it on its own in the <b>Synchronized Mount Change</b> tab: pick the slot, set a vertex, <b>File &rarr; Save</b>, then point the new set's slot at the saved file in the animation set editor (<b>...</b> next to <b>Fragment</b>).</p>
         <p>Whether the game needs an attached rider animation to be as long as the mount animation hasn't been checked in game. If the riders look right without it, turn <b>Stretch</b> off and the set keeps the original animations.</p>
     </div>
 
@@ -147,7 +147,7 @@
     <h3>This slot</h3>
     <ul>
         <li><b>To attached</b> / <b>To synchronized</b> - converts the picked rider slot's animation against the mount slot's animation. The preview shows the result where the game would put it: an attached result on the attach bone, frame by frame. Slots picked after this are converted the same way, until you switch tabs.</li>
-        <li><b>Save</b> - saves the converted animation.</li>
+        <li><b>File &rarr; Save</b> in the main menu - saves the converted animation.</li>
     </ul>
 
     <h3>Whole set</h3>
@@ -165,6 +165,7 @@
     </div>
 
     <h2 id="output">Output</h2>
+    <p><b>File &rarr; Save</b> saves the animation in the preview. It is available while the preview shows one that isn't saved yet, and the tool asks about it before it closes. Making a whole set saves it too, if the set has a new animation for the picked slots.</p>
     <ul>
         <li><b>Prefix</b> - <b>new_</b> by default. A saved animation goes next to the animation it was made from, with the prefix in front of its name. The name box for a new set also starts with it.</li>
         <li><b>Animation version</b> - the <code>.anim</code> version to save. Warhammer 3 uses 7.</li>
@@ -176,7 +177,7 @@
     <h2 id="preview">Preview</h2>
     <ul>
         <li><b>Show the preview's mesh</b> / <b>Show the preview's skeleton</b> - show or hide the red preview rider.</li>
-        <li><b>Copy the preview for the Keyframe Editor</b> - copies every frame of the preview to the clipboard. In the Keyframe Editor, <b>Edit &rarr; Paste</b> puts them into the animation open there, to touch them up before saving.</li>
+        <li><b>Edit &rarr; Copy</b> in the main menu - copies every frame of the preview to the clipboard. In the Keyframe Editor, <b>Edit &rarr; Paste</b> puts them into the animation open there, to touch them up before saving.</li>
     </ul>
 
     <h2>Reset</h2>

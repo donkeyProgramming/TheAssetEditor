@@ -16,6 +16,7 @@
 
         <local:AttachPointView DataContext="{Binding AttachPoint, Mode=OneTime}"/>
         <TextBlock Style="{DynamicResource Status}" Text="{Binding PreviewStatus.Value, UpdateSourceTrigger=PropertyChanged}"/>
+        <TextBlock Style="{DynamicResource Status}" Text="{Binding SlotStatus.Value, UpdateSourceTrigger=PropertyChanged}"/>
 
         <Expander DataContext="{Binding Settings, Mode=OneTime}">
             <Expander.Header>
@@ -48,16 +49,6 @@
                 <Label Grid.Row="3" Grid.Column="0" Content="{loc:Loc MountAnimationCreator.Settings.RotOffset}" ToolTip="{loc:Loc MountAnimationCreator.AttachedMountChange.RotOffset.ToolTip}"/>
                 <mathviews:Vector3View Grid.Row="3" Grid.Column="1" VerticalContentAlignment="Center" ToolTip="{loc:Loc MountAnimationCreator.AttachedMountChange.RotOffset.ToolTip}" Vector3="{Binding Rotation, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"/>
             </Grid>
-        </Expander>
-
-        <Expander>
-            <Expander.Header>
-                <TextBlock Style="{DynamicResource SectionHeader}" Text="{loc:Loc MountAnimationCreator.ThisSlot}"/>
-            </Expander.Header>
-            <StackPanel Margin="10,0,0,0">
-                <Button Content="{loc:Loc MountAnimationCreator.Buttons.SaveCurrent}" ToolTip="{loc:Loc MountAnimationCreator.Buttons.SaveCurrent.ToolTip}" Click="{s:MethodBinding SaveSlot}" IsEnabled="{Binding CanSave.Value, UpdateSourceTrigger=PropertyChanged}"/>
-                <TextBlock Style="{DynamicResource Status}" Text="{Binding SlotStatus.Value, UpdateSourceTrigger=PropertyChanged}"/>
-            </StackPanel>
         </Expander>
 
         <Expander>

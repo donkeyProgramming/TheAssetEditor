@@ -4,10 +4,12 @@ using Editors.RiderAnimationEditor;
 using Editors.RiderAnimationEditor.Services;
 using Editors.Shared.Core.Common;
 using GameWorld.Core.Animation;
+using GameWorld.Core.Commands.Bone.Clipboard;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using Microsoft.Xna.Framework;
 using Moq;
+using Newtonsoft.Json;
 using Shared.Core.Commands;
 using Shared.Core.Editors;
 using Shared.Core.ErrorHandling;
@@ -117,13 +119,15 @@ namespace Test.RiderAnimationEditor
             Assert.That(preview.AnimationClip.DynamicFrames.Count, Is.EqualTo(opened.Rider.AnimationClip.DynamicFrames.Count));
             Assert.That(preview.AnimationClip.DynamicFrames[5].Rotation, Is.EqualTo(Converter(opened).ToAttached(opened.Rider.AnimationClip).DynamicFrames[5].Rotation));
 
-            converter.SaveConvertedAnimation();
+            Assert.That(opened.Editor.HasUnsavedChanges, Is.True);
+            Assert.That(opened.Editor.Save(), Is.True);
+            Assert.That(opened.Editor.HasUnsavedChanges, Is.False);
             var saved = SavedFiles(opened).Single();
             Assert.That(saved, Does.EndWith("new_" + Path.GetFileName(opened.Rider.AnimationName.Value)));
 
             // The other tab takes the preview back
             opened.Editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.SynchronizedMountChangeTab;
-            Assert.That(converter.CanSave.Value, Is.False);
+            Assert.That(converter.SaveConvertedAnimation(), Is.False, "the conversion went with the preview");
             Assert.That(preview.Offset, Is.EqualTo(Matrix.Identity));
         }
 
@@ -348,12 +352,18 @@ namespace Test.RiderAnimationEditor
                 Assert.That((World(preview.Skeleton, preview.AnimationClip, f, root) - v).Length(), Is.LessThan(0.01f), $"frame {f}");
             }
 
-            opened.Editor.SaveCurrentAnimationAction();
+            Assert.That(opened.Editor.HasUnsavedChanges, Is.True);
+            Assert.That(opened.Editor.Save(), Is.True);
+            Assert.That(opened.Editor.HasUnsavedChanges, Is.False);
             Assert.That(SavedFiles(opened).Single(), Does.EndWith("new_" + Path.GetFileName(opened.Rider.AnimationName.Value)));
 
             // The other tab clears it
+            opened.Editor.CreateMountAnimationAction();
+            Assert.That(opened.Editor.HasUnsavedChanges, Is.True);
             opened.Editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.AttachConversionTab;
             Assert.That(preview.AnimationClip, Is.Null);
+            Assert.That(opened.Editor.HasUnsavedChanges, Is.False);
+            Assert.That(opened.Editor.Save(), Is.False, "there's nothing to save");
         }
 
         [Test]
@@ -384,6 +394,93 @@ namespace Test.RiderAnimationEditor
         }
 
         [Test]
+        public void AttachedMountChange_IsUnsavedUntilItIsSaved()
+        {
+            using var opened = Open(AttachedSet);
+            var editor = opened.Editor;
+            editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.AttachedMountChangeTab;
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+
+            PickMountSlot(opened, "RUN_1");
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+            Assert.That(editor.Save(), Is.True);
+            Assert.That(SavedFiles(opened).Single(), Does.EndWith("new_" + Path.GetFileName(opened.Rider.AnimationName.Value)));
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+
+            // The same animation can be saved again with other output settings
+            editor.Output.SavePrefix.Value = "other_";
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+            Assert.That(editor.Save(), Is.True);
+            Assert.That(SavedFiles(opened), Has.Some.Contains("other_"));
+
+            editor.AttachedMountChange.Settings.Translation.Set(0, 0.1f, 0);
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+        }
+
+        // Each tab's whole set has a new animation for RUN_1, the picked slot
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void MakingASetWithThePickedSlot_SavesIt(int tab)
+        {
+            using var opened = Open(AttachedSet);
+            var editor = opened.Editor;
+            opened.Runner.Dialogs.Setup(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>())).Returns(new TextInputDialogResult(true, "test_riders"));
+            editor.AttachPoint.SetAttachSkeleton(opened.Runner.PackFileService.FindFile(TechSkeleton)!);
+            editor.AttachedMountChange.Settings.Translation.Set(0, 0.05f, 0);
+            editor.SelectedModeTab.Value = tab;
+            PickMountSlot(opened, "RUN_1");
+            PickSaddleVertex(opened);
+            if (tab == MountAnimationCreatorViewModel.AttachConversionTab)
+                editor.AttachedRiders.ConvertRiderToSynchronized();
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+
+            if (tab == MountAnimationCreatorViewModel.SynchronizedMountChangeTab)
+                editor.BatchProcessUsingFragmentsAction();
+            else if (tab == MountAnimationCreatorViewModel.AttachedMountChangeTab)
+                editor.AttachedMountChange.RefitSet();
+            else
+                editor.AttachedRiders.ConvertSetToSynchronized();
+
+            Assert.That(SavedFiles(opened), Does.Contain(RiderSetBatchService.AnimPackPath("test_riders")));
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+        }
+
+        [Test]
+        public void MakingASetThatKeepsThePickedSlot_LeavesThePreviewUnsaved()
+        {
+            using var opened = Open(AttachedSet);
+            var editor = opened.Editor;
+            editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.AttachConversionTab;
+            opened.Runner.Dialogs.Setup(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>())).Returns(new TextInputDialogResult(true, "test_riders"));
+            editor.AttachPoint.SetAttachSkeleton(opened.Runner.PackFileService.FindFile(TechSkeleton)!);
+            PickMountSlot(opened, "RUN_1");
+            editor.AttachedRiders.ConvertRiderToSynchronized();
+
+            editor.AttachedRiders.ConvertSetToAttached();
+
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+        }
+
+        [Test]
+        public void Copy_CopiesEveryFrameOfThePreview()
+        {
+            using var opened = Open(AttachedSet);
+            var editor = opened.Editor;
+            string? copied = null;
+            editor.WriteClipboard = x => copied = x;
+            editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.AttachedMountChangeTab;
+            Assert.That((editor.CanCopy, editor.CanPaste), Is.EqualTo((false, false)));
+
+            PickMountSlot(opened, "RUN_1");
+            Assert.That((editor.CanCopy, editor.CanPaste), Is.EqualTo((true, false)));
+            editor.Copy();
+
+            var frames = JsonConvert.DeserializeObject<BoneTransformClipboardData>(copied!)!.Frames;
+            Assert.That(frames, Has.Count.EqualTo(editor.Preview.AnimationClip.DynamicFrames.Count));
+        }
+
+        [Test]
         public void MakingASet_WithNoEditablePack_SaysSo()
         {
             using var opened = Open(AttachedSet);
@@ -405,6 +502,9 @@ namespace Test.RiderAnimationEditor
         public void Reset_ReplacesTheEditorWithAnEmptyOne()
         {
             using var opened = Open(SynchronizedSet);
+            PickMountSlot(opened, "RUN_1");
+            PickSaddleVertex(opened);
+            Assert.That(opened.Editor.HasUnsavedChanges, Is.True);
             var editors = opened.Runner.ServiceProvider.GetService(typeof(IEditorManager)) as IEditorManager;
             opened.Runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.OK);
             opened.Editor.ResetEditor();
