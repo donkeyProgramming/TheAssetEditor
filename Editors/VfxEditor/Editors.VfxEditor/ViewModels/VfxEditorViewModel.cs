@@ -41,7 +41,7 @@ namespace Editors.VfxEditor.ViewModels
         readonly IPackFileService _packFileService;
         readonly IUiCommandFactory _commands;
         readonly IStandardDialogs _dialogs;
-        readonly UnsavedChangesGuard _unsavedChanges;
+        readonly EditorSaveService _editorSaveService;
         readonly IPackFileDialogs _packFileDialogs;
         readonly IEventHub _eventHub;
         readonly Dictionary<string, ImageSource?> _thumbnails = new(StringComparer.OrdinalIgnoreCase);
@@ -53,7 +53,7 @@ namespace Editors.VfxEditor.ViewModels
         readonly DispatcherTimer _previewTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
         int _shownLines;
 
-        public VfxEditorViewModel(IPackFileService packFileService, IFileSaveService fileSaveService, IStandardDialogs dialogs, UnsavedChangesGuard unsavedChanges, IPackFileDialogs packFileDialogs, IUiCommandFactory commands,
+        public VfxEditorViewModel(IPackFileService packFileService, IFileSaveService fileSaveService, IStandardDialogs dialogs, EditorSaveService editorSaveService, IPackFileDialogs packFileDialogs, IUiCommandFactory commands,
             IWpfGame gameWorld, IComponentInserter componentInserter, VfxVocabularyService vocabularyService, VfxPreviewComponent preview, GridComponent grid,
             IEventHub eventHub, RenderEngineComponent renderEngine, SceneRenderParametersStore sceneParameters)
         {
@@ -68,7 +68,7 @@ namespace Editors.VfxEditor.ViewModels
             _commands = commands;
             _session = new VfxFileSession(packFileService, fileSaveService);
             _dialogs = dialogs;
-            _unsavedChanges = unsavedChanges;
+            _editorSaveService = editorSaveService;
             _packFileDialogs = packFileDialogs;
             Scene = gameWorld;
             componentInserter.Execute();
@@ -148,10 +148,7 @@ namespace Editors.VfxEditor.ViewModels
 
         public void LoadFile(PackFile file)
         {
-            var previous = _session.Document;
             _session.Load(file);
-            if (previous != null)
-                previous.Changed -= OnDocumentChanged;
             Opened(file.Name);
             Status = $"{_session.EffectName} ({_session.Document!.Encoding})";
         }
@@ -624,16 +621,8 @@ namespace Editors.VfxEditor.ViewModels
                 (added.IsSelected, SelectedNode) = (true, added);
         }
 
-        [RelayCommand]
-        void New() => NewFile();
-
         public bool NewFile()
         {
-            FlushPendingEdits?.Invoke();
-            if (!_unsavedChanges.MayReplace(this))
-                return false;
-            if (_session.Document != null)
-                _session.Document.Changed -= OnDocumentChanged;
             _session.New();
             Opened("New effect");
             Status = "A new effect: pick Emitters to add one. Save asks where it goes.";
@@ -854,29 +843,15 @@ namespace Editors.VfxEditor.ViewModels
 
         public bool SaveAs() => Store(_session.SaveAs);
 
-        /// <summary>Picks a file from the loaded packs, the way a tab opened from the Editors menu gets one.</summary>
+        // Ctrl+S. As File > Save does, which asks before replacing the editable pack's own copy.
         [RelayCommand]
-        void OpenFile()
+        void SaveFile()
         {
-            FlushPendingEdits?.Invoke();
-            if (!_unsavedChanges.MayReplace(this))
-                return;
-            var picked = _packFileDialogs.DisplayBrowseDialog([".xml"]);
-            if (!picked.Result || picked.File == null)
-                return;
-            try
-            {
-                LoadFile(picked.File);
-            }
-            catch (Exception e)
-            {
-                _logger.Error(e, "Opening {Name} failed", picked.File.Name);
-                _dialogs.ShowExceptionWindow(e, $"{picked.File.Name} was not opened.");
-            }
+            if (_editorSaveService.HasActiveProjectOrPack)
+                _editorSaveService.Save(this);
+            else
+                Save();   // reports that there is no editable pack
         }
-
-        [RelayCommand] void SaveFile() => Save();
-        [RelayCommand] void SaveFileAs() => SaveAs();
 
         public bool CanUndo => _session.Document?.CanUndo == true;
         public bool CanRedo => _session.Document?.CanRedo == true;
