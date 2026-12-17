@@ -3,7 +3,9 @@ using Editors.MusicProjectEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Shared.Core.Editors;
+using Shared.Core.Events;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 
@@ -69,21 +71,17 @@ namespace E2EVerification
         }
 
         [Test]
-        public void New_asks_before_losing_unsaved_changes()
+        public void Save_as_keeps_the_first_file_and_moves_the_tab_to_the_new_one()
         {
             AnswerSaveDialogWith(@"audio\audio_projects\mine.mproj");
             _editor.Save();
-            var file = _editor.CurrentFile;
 
-            Assert.That(_editor.NewFile(), Is.True);
-            Assert.That(_editor.CurrentFile, Is.Null, "the new project isn't the old one's file");
-            _runner.Dialogs.Verify(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never, "nothing was unsaved");
+            AnswerSaveDialogWith(@"audio\audio_projects\copy.mproj");
+            Assert.That(_editor.SaveAs(), Is.True);
 
-            _runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.Cancel);
-            _editor.LoadFile(file);
-            _editor.NewFile();
-            Assert.That(_editor.NewFile(), Is.False);
-            _runner.Dialogs.Verify(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+            Assert.That(_editor.DisplayName, Is.EqualTo("copy.mproj"));
+            Assert.That(_editor.CurrentFile, Is.SameAs(_runner.PackFileService.FindFile(@"audio\audio_projects\copy.mproj", _mod)));
+            Assert.That(_runner.PackFileService.FindFile(@"audio\audio_projects\mine.mproj", _mod), Is.Not.Null);
         }
 
         [Test]
@@ -99,6 +97,30 @@ namespace E2EVerification
         }
 
         [Test]
+        public void Build_asks_before_replacing_the_packs_own_copy()
+        {
+            const string path = @"audio\audio_projects\mine.mproj";
+            AnswerSaveDialogWith(path);
+            _editor.Save();
+            var ownCopy = _editor.CurrentFile;
+            var ownBytes = ownCopy.DataSource.ReadData();
+
+            var otherMod = _runner.PackFileService.CreateNewPackFileContainer("other", PackFileCAType.MOD);
+            var otherCopy = PackFile.CreateFromBytes("mine.mproj", [.. ownBytes, (byte)' ']);
+            _runner.PackFileService.AddFilesToPack(otherMod, [new NewPackFileEntry(@"audio\audio_projects", otherCopy)]);
+            _editor.LoadFile(otherCopy);
+            _runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.Cancel);
+            var savedFiles = new List<PackFile>();
+            _runner.ServiceProvider.GetRequiredService<IGlobalEventHub>().Register<PackFileSavedEvent>(this, x => savedFiles.Add(x.File));
+
+            _editor.BuildCommand.Execute(null);
+
+            _runner.Dialogs.Verify(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+            Assert.That(savedFiles, Is.Empty);
+            Assert.That(_editor.CurrentFile, Is.SameAs(otherCopy));
+        }
+
+        [Test]
         public void Build_stops_when_the_save_is_cancelled()
         {
             _runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>())).Returns(new SaveDialogResult(false, null, null));
@@ -108,6 +130,17 @@ namespace E2EVerification
             _runner.PackFileDialogs.Verify(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()), Times.Once);
             _runner.Dialogs.Verify(x => x.ShowExceptionWindow(It.IsAny<Exception>(), It.IsAny<string>()), Times.Never);
             Assert.That(_mod.GetFileCount(), Is.Zero);
+        }
+
+        [Test]
+        public void Build_without_an_editable_pack_says_so()
+        {
+            _runner.PackFileService.SetEditablePack(null);
+
+            _editor.BuildCommand.Execute(null);
+
+            _runner.Dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), "Build"), Times.Once);
+            _runner.PackFileDialogs.Verify(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()), Times.Never);
         }
 
         void AnswerSaveDialogWith(string path) =>

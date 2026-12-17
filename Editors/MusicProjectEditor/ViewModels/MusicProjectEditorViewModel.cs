@@ -29,14 +29,14 @@ namespace Editors.MusicProjectEditor.ViewModels
     /// culture wired in, plus the music banks, wems and event data.
     ///
     /// The project is held in memory and only written on Save (Build saves first).</summary>
-    public partial class MusicProjectEditorViewModel : ObservableObject, IFileEditor, INewFileEditor, ISaveEditor, IUndoRedoEditor
+    public partial class MusicProjectEditorViewModel : ObservableObject, IFileEditor, INewFileEditor, ISaveAsEditor, IUndoRedoEditor
     {
         readonly ILogger _logger = Logging.Create<MusicProjectEditorViewModel>();
         readonly IPackFileService _packFileService;
         readonly IStandardDialogs _dialogs;
-        readonly UnsavedChangesGuard _unsavedChanges;
         readonly IPackFileDialogs _packFileDialogs;
         readonly IFileSaveService _packFileSaveService;
+        readonly EditorSaveService _editorSaveService;
         readonly IAudioProjectFileService _audioProjectFileService;
         readonly IMusicAudioProjectService _musicAudioProjectService;
         readonly IMusicScriptBuildService _musicScriptBuildService;
@@ -118,8 +118,8 @@ namespace Editors.MusicProjectEditor.ViewModels
             SelectedEvent is { IsBorrowed: false, CanCarryOwnAudio: true } && (!SelectedEvent.HasTree || SelectedTreeNode != null);
 
         public string EmptyText =>
-            "No music project is open. New starts one; " +
-            $"Open picks an existing {MusicAudioProjectService.FileExtension} file.";
+            "No music project is open. File > New File > Music Project starts one; " +
+            $"File > Open File opens an existing {MusicAudioProjectService.FileExtension} file.";
 
         // The project as JSON before and after each edit, with what was selected
         public record MusicSelection(int CultureIndex, string? EventPrefix, string? EventName, int? TreeNodeId);
@@ -167,9 +167,9 @@ namespace Editors.MusicProjectEditor.ViewModels
         public MusicProjectEditorViewModel(
             IPackFileService packFileService,
             IStandardDialogs dialogs,
-            UnsavedChangesGuard unsavedChanges,
             IPackFileDialogs packFileDialogs,
             IFileSaveService packFileSaveService,
+            EditorSaveService editorSaveService,
             IAudioProjectFileService audioProjectFileService,
             IMusicAudioProjectService musicAudioProjectService,
             IMusicScriptBuildService musicScriptBuildService,
@@ -180,9 +180,9 @@ namespace Editors.MusicProjectEditor.ViewModels
         {
             _packFileService = packFileService;
             _dialogs = dialogs;
-            _unsavedChanges = unsavedChanges;
             _packFileDialogs = packFileDialogs;
             _packFileSaveService = packFileSaveService;
+            _editorSaveService = editorSaveService;
             _audioProjectFileService = audioProjectFileService;
             _musicAudioProjectService = musicAudioProjectService;
             _musicScriptBuildService = musicScriptBuildService;
@@ -208,20 +208,6 @@ namespace Editors.MusicProjectEditor.ViewModels
             StatusText = $"{(audioProject.Music?.Cultures.Count ?? 0)} culture(s)";
         }
 
-        // For a project this editor opens itself, rather than one it was created for
-        void LoadFileOrShowError(PackFile file)
-        {
-            try
-            {
-                LoadFile(file);
-            }
-            catch (Exception e)
-            {
-                _logger.Error(e, "Failed to load music project {Name}", file.Name);
-                _dialogs.ShowExceptionWindow(e, $"Failed to load '{file.Name}' as a music project.");
-            }
-        }
-
         void ShowFile(PackFile file)
         {
             CurrentFile = file;
@@ -242,51 +228,28 @@ namespace Editors.MusicProjectEditor.ViewModels
             _ = _musicAudioProjectService.WarmUpAsync();
         }
 
-        [RelayCommand]
-        void New() => NewFile();
-
         public bool NewFile()
         {
-            if (!_unsavedChanges.MayReplace(this))
-                return false;
-
             Show(_musicAudioProjectService.CreateNew());
-            CurrentFile = null!;
-            DisplayName = "Music Project";
-            FilePathText = "";
             _history.MarkUnsaved();
             StatusText = "New music project - add a culture to start";
             return true;
         }
 
-        [RelayCommand]
-        void Open()
-        {
-            if (!_unsavedChanges.MayReplace(this))
-                return;
+        public bool Save() => Save(bytes => _packFileSaveService.SaveOpenFile(CurrentFile, MusicAudioProjectService.FileExtension, bytes));
 
-            var result = _packFileDialogs.DisplayBrowseDialog([MusicAudioProjectService.FileExtension]);
-            if (result.Result)
-                LoadFileOrShowError(result.File);
-        }
+        public bool CanSaveAs => _audioProject != null;
 
-        [RelayCommand]
-        void SaveProject() => Save();
+        public bool SaveAs() => Save(bytes => _packFileSaveService.SaveAs(MusicAudioProjectService.FileExtension, bytes));
 
-        public bool Save()
+        bool Save(Func<byte[], PackFile?> save)
         {
             if (_audioProject == null)
                 return false;
 
-            if (_packFileService.GetEditablePack() == null)
-            {
-                _dialogs.ShowDialogBox("No editable pack is selected, so the music project has nowhere to be saved.", "Save");
-                return false;
-            }
-
             try
             {
-                var file = _packFileSaveService.SaveOpenFile(CurrentFile, MusicAudioProjectService.FileExtension, _audioProjectFileService.SerialiseAudioProject(_audioProject));
+                var file = save(_audioProjectFileService.SerialiseAudioProject(_audioProject));
                 if (file == null)
                     return false;
 
@@ -445,7 +408,17 @@ namespace Editors.MusicProjectEditor.ViewModels
         [RelayCommand]
         void Build()
         {
-            if (_audioProject == null || !Save())
+            if (_audioProject == null)
+                return;
+
+            if (!_editorSaveService.HasActiveProjectOrPack)
+            {
+                _dialogs.ShowDialogBox("No editable pack is selected, so the music project has nowhere to be saved.", "Build");
+                return;
+            }
+
+            // As File > Save does, which asks before replacing the editable pack's own copy
+            if (!_editorSaveService.Save(this))
                 return;
 
             try

@@ -5,7 +5,6 @@ using Editors.MusicProjectEditor.MusicProject.Compiler;
 using Editors.MusicProjectEditor.MusicProject.Models;
 using Editors.MusicProjectEditor.ViewModels;
 using Moq;
-using Shared.Core.Editors;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
@@ -27,7 +26,7 @@ namespace E2EVerification
             music.Setup(x => x.RemoveCulture(It.IsAny<MusicProjectFile>(), It.IsAny<MusicCulture>()))
                 .Callback<MusicProjectFile, MusicCulture>((project, culture) => project.Music.Cultures.Remove(culture));
 
-            return new MusicProjectEditorViewModel(Mock.Of<IPackFileService>(), dialogs.Object, new UnsavedChangesGuard(dialogs.Object, new LocalizationManager()), Mock.Of<IPackFileDialogs>(), Mock.Of<IFileSaveService>(), Mock.Of<IAudioProjectFileService>(), music.Object,
+            return new MusicProjectEditorViewModel(Mock.Of<IPackFileService>(), dialogs.Object, Mock.Of<IPackFileDialogs>(), Mock.Of<IFileSaveService>(), null!, Mock.Of<IAudioProjectFileService>(), music.Object,
                 Mock.Of<IMusicScriptBuildService>(), Mock.Of<IMusicProjectCompilerService>(), Mock.Of<IMusicVanillaReferenceService>(), Mock.Of<IAudioRepository>(), null!);
         }
 
