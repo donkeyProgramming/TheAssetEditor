@@ -17,8 +17,6 @@ namespace Editors.Shared.Core.Editors.TextEditor
     public class TextEditorViewModel<TextConverter> : NotifyPropertyChangedImpl, ITextEditorViewModel, IFileEditor, ISaveEditor
         where TextConverter : ITextConverter
     {
-        private readonly ILogger _logger = Logging.Create<TextEditorViewModel<TextConverter>>();
-
         public ICommand SaveCommand { get; set; }
         public ICommand OpenCommand { get; }
 
@@ -109,20 +107,10 @@ namespace Editors.Shared.Core.Editors.TextEditor
         void SetCurrentPackFile(PackFile file)
         {
             // Read first: a file that can't be read must not become the one the open text is saved to
-            var data = file.DataSource.ReadData();
+            var text = _converter.GetText(file.DataSource.ReadData());
             _packFile = file;
             DisplayName = file.Name;
-
-            try
-            {
-                _savedText = _converter.GetText(data);
-            }
-            catch (Exception e)
-            {
-                _logger.Here().Error(e, $"Unable to show {file.Name} as text");
-                _dialogs.ShowDialogBox(string.Format(_localizationManager.Get("Dialog.UnableToOpenFile"), e.Message), _localizationManager.Get("Dialog.ErrorTitle"));
-                _savedText = "";
-            }
+            _savedText = text;
             Text = _savedText;
         }
 
