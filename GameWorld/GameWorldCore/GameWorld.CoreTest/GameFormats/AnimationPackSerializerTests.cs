@@ -3,6 +3,7 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
+using Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3;
 
 namespace GameWorld.Core.Test.GameFormats
 {
@@ -29,6 +30,17 @@ namespace GameWorld.Core.Test.GameFormats
             Assert.That(files[0].ToByteArray(), Is.EqualTo(brokenChild));
             Assert.That(files[1].ToByteArray(), Is.EqualTo(otherChild));
             Assert.That(AnimationPackSerializer.ConvertToBytes(loaded), Is.EqualTo(packBytes));
+        }
+
+        [Test]
+        public void ASetCanChangeBetweenThreeKingdomsAndWarhammer3()
+        {
+            static byte[] Set(uint version) => new AnimationBinWh3("set.bin") { TableVersion = version }.ToByteArray();
+            var set = new AnimationBinWh3("set.bin", Set(2));
+
+            set.CreateFromBytes(Set(4));
+
+            Assert.That(set.ToByteArray(), Is.EqualTo(Set(4)));
         }
     }
 }
