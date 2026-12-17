@@ -44,6 +44,13 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             element.ToolTip = content;
         }
 
+        // `*` expands everything below the selected node, which for the game packs is about a million nodes
+        private void TreeView_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Multiply && (sender as TreeView)?.SelectedItem is TreeNode node && node.CanExpandAll == false)
+                e.Handled = true;
+        }
+
         private void TreeView_MouseDown(object sender, MouseButtonEventArgs e)
         {
             if (e.ChangedButton == MouseButton.Left)
