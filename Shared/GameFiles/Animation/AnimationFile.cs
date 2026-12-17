@@ -54,7 +54,7 @@ namespace Shared.GameFormats.Animation
         //   f32 play time
         public class IonHeaderExtension
         {
-            const int ReservedSize = 24;
+            internal const int ReservedSize = 24;
 
             public List<string> CompatibleSkeletonNames { get; set; } = new List<string>();
             public float PlayTimeInSec { get; set; }
@@ -182,7 +182,28 @@ namespace Shared.GameFormats.Animation
 
         public static AnimationHeader GetAnimationHeader(PackFile file)
         {
-            var data = file.DataSource.PeekData(512);   // Skeleton name, flags and the ION extension's skeleton list all vary in size
+            // Skeleton name, flags and the ION extension's skeleton list all vary in size, so the peek can end inside the header
+            const int peekSize = 512;
+            var data = file.DataSource.PeekData(peekSize);
+            var mayBeCutOff = data.Length >= peekSize;
+            if (mayBeCutOff)
+            {
+                try
+                {
+                    var chunk = new ByteChunk(data);
+                    var header = GetAnimationHeader(chunk);
+                    var ionExtensionMayBeCutOff = header.Version == 8 && header.IonExtension == null && chunk.BytesLeft < IonHeaderExtension.ReservedSize;
+                    if (!ionExtensionMayBeCutOff)
+                        return header;
+                }
+                catch (Exception)
+                {
+                    // Ran out of data inside the header, read the whole file below
+                }
+
+                data = file.DataSource.ReadData();
+            }
+
             try
             {
                 return GetAnimationHeader(new ByteChunk(data));
@@ -613,9 +634,15 @@ namespace Shared.GameFormats.Animation
             return frame;
         }
 
+        // An ION file becomes a plain animation of the new version: the extension is dropped and its play time moves to the standard header
         public void ConvertToVersion(uint newAnimFormat, AnimationFile skeleton)
         {
             Header.Version = newAnimFormat;
+            if (Header.IonExtension != null)
+            {
+                Header.AnimationTotalPlayTimeInSec = Header.IonExtension.PlayTimeInSec;
+                Header.IonExtension = null;
+            }
             RemoveOptimizations(skeleton);
         }
 

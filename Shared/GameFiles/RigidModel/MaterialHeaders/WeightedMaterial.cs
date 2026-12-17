@@ -42,6 +42,9 @@ namespace Shared.GameFormats.RigidModel.MaterialHeaders
         /// <summary>Alignment before the pivot, holding stale memory. Kept so a re-save doesn't change it.</summary>
         public byte[] AlignmentPadding { get; set; } = new byte[2];
 
+        /// <summary>The 124 bytes closing the weighted header. Zero in most files, stale memory in ION's V9 ones (the mesh section size). Kept so a re-save doesn't change it.</summary>
+        public byte[] HeaderPadding { get; set; } = new byte[124];
+
         /// <summary>
         /// The block cloth, collision and rope materials have after the weighted header
         /// (<see cref="ModelMaterialEnumHelper.HasPhysicsBlock"/>). Kept as raw bytes; empty for other materials.
@@ -63,6 +66,7 @@ namespace Shared.GameFormats.RigidModel.MaterialHeaders
                 MatrixIndex = MatrixIndex,
                 ParentMatrixIndex = ParentMatrixIndex,
                 AlignmentPadding = AlignmentPadding.ToArray(),
+                HeaderPadding = HeaderPadding.ToArray(),
                 PhysicsBlock = PhysicsBlock.ToArray(),
                 MaterialId = MaterialId,
                 MaterialHint = MaterialHint,
@@ -261,6 +265,7 @@ namespace Shared.GameFormats.RigidModel.MaterialHeaders
                 MatrixIndex = header.MatrixIndex,
                 ParentMatrixIndex = header.ParentMatrixIndex,
                 AlignmentPadding = [header.PaddingByte0, header.PaddingByte1],
+                HeaderPadding = header.PaddingArray,
                 PivotPoint = header.Transform.Pivot.ToVector3(),
                 TextureDirectory = StringSanitizer.FixedString(Encoding.ASCII.GetString(header._textureDir)),
                 OriginalTransform = header.Transform,
@@ -329,7 +334,7 @@ namespace Shared.GameFormats.RigidModel.MaterialHeaders
                 StringParamCount = (uint)typedMaterial.StringParams.Values.Count,
                 Vec4ParamCount = (uint)typedMaterial.Vec4Params.Values.Count,
                 TextureCount = (uint)typedMaterial.TexturesParams.Count,
-                PaddingArray = new byte[124],
+                PaddingArray = typedMaterial.HeaderPadding.Length == 124 ? typedMaterial.HeaderPadding : new byte[124],
             };
 
             using var ms = new MemoryStream();

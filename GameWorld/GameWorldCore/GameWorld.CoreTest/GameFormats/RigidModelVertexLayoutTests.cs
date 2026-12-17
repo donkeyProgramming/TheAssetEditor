@@ -53,7 +53,7 @@ public class RigidModelVertexLayoutTests
     [TestCaseSource(nameof(Layouts))]
     public void Layout_WritesBackWhatItReads(IVertexCreator layout)
     {
-        var extraCount = layout switch { VegetationVertexLayout => 12, TreeBillboardVertexLayout => 4, BowWaveVertexLayout => 5, PositionHalfVertexLayout => 1, _ => 0 };
+        var extraCount = layout switch { VegetationVertexLayout => 12, TreeBillboardVertexLayout => 4, BowWaveVertexLayout => 5, PositionHalfVertexLayout => 1, StaticNoUv2VertexLayout => 3, _ => 0 };
         var bytes = layout.Write(RmvVersionEnum.RMV2_V7, SampleVertex(extraCount));
 
         var read = layout.ReadArray(RmvVersionEnum.RMV2_V7, bytes, 0, bytes.Length, 1)[0];

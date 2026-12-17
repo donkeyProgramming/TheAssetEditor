@@ -24,7 +24,6 @@ namespace Editors.AnimationFragmentEditor.AnimationFilePreviewEditor
                 output.AppendLine($"\t\t FlagValue[{i}]:{animFile.Header.FlagVariables[i]}");
 
             output.AppendLine($"\t AnimationTotalPlayTimeInSec:{animFile.Header.AnimationTotalPlayTimeInSec}");
-            output.AppendLine($"\t Subversion:{animFile.Header.Subversion}");
 
             var ionExtension = animFile.Header.IonExtension;
             if (ionExtension != null)

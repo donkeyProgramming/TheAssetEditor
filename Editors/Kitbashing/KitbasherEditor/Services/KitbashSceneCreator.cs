@@ -112,6 +112,7 @@ namespace Editors.KitbasherEditor.Services
             WarnAboutMeshesLostOnSave(rmv, lodNodes, geometryFullPath);
 
             _kitbasherRootScene.SetSkeletonFromName(rmv.Header.SkeletonName);
+            WarnAboutMissingSkeleton(rmv.Header.SkeletonName, geometryFullPath);
 
             var attachmentPointList = GetAttachmentPointsFromFirstModel(rmv);
             mainNode.SetAttachmentPoints(attachmentPointList, true);
@@ -125,18 +126,38 @@ namespace Editors.KitbasherEditor.Services
         }
 
         // Saving rebuilds the file from the scene as plain weighted meshes, dropping what the scene skipped and any physics data
+        // Saving writes the skeleton name of the scene, so a skeleton that could not be loaded leaves the saved model without one
+        void WarnAboutMissingSkeleton(string skeletonName, string modelFullPath)
+        {
+            if (string.IsNullOrWhiteSpace(skeletonName) || _kitbasherRootScene.Skeleton != null)
+                return;
+
+            var message = $"The skeleton '{skeletonName}' of {Path.GetFileName(modelFullPath)} could not be loaded, so the model is opened without one.\n\nA model saved from here will have no skeleton name, and other tools may refuse to open it.";
+            _logger.Here().Warning(message);
+            _standardDialogs.ShowDialogBox(message, "Skeleton not loaded");
+        }
+
         void WarnAboutMeshesLostOnSave(RmvFile rmv, List<Rmv2LodNode> lodNodes, string modelFullPath)
+        {
+            var message = BuildLostMeshesMessage(rmv, lodNodes, modelFullPath);
+            if (message == null)
+                return;
+
+            _logger.Here().Warning(message);
+            _standardDialogs.ShowDialogBox(message, "Model not fully supported");
+        }
+
+        // Null when the scene shows every mesh of the model and the save keeps all of its data
+        public static string? BuildLostMeshesMessage(RmvFile rmv, IReadOnlyList<Rmv2LodNode> lodNodes, string modelFullPath)
         {
             var loadedMeshes = lodNodes.SelectMany(lodNode => SceneNodeHelper.GetChildrenOfType<Rmv2MeshNode>(lodNode)).ToList();
             var skippedModels = rmv.ModelList
                 .SelectMany((lod, lodIndex) => lod.Select((model, meshIndex) => (lodIndex, meshIndex, model)))
-                .Where(entry =>
-                    entry.model.Material is not WeightedMaterial
-                    || entry.model.Mesh.VertexList.Length == 0)
+                .Where(entry => Rmv2ModelNodeLoader.CanShowInScene(entry.model) == false)
                 .ToList();
             var physicsCount = loadedMeshes.Count(x => ModelMaterialEnumHelper.HasPhysicsBlock(x.RmvMaterial.MaterialId));
             if (skippedModels.Count == 0 && physicsCount == 0)
-                return;
+                return null;
 
             var message = $"{Path.GetFileName(modelFullPath)} contains meshes the Kitbash editor can not save:\n";
             if (skippedModels.Count > 0)
@@ -163,8 +184,7 @@ namespace Editors.KitbasherEditor.Services
                 message += $"\n- {physicsCount} cloth, collision or rope mesh(es) will be saved as ordinary weighted meshes without their physics data.";
             message += "\n\nSave under a new name if you need to keep the original.";
 
-            _logger.Here().Warning(message);
-            _standardDialogs.ShowDialogBox(message, "Model not fully supported");
+            return message;
         }
 
         List<RmvAttachmentPoint> GetAttachmentPointsFromFirstModel(RmvFile file)

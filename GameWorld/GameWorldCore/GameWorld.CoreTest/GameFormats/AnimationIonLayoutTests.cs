@@ -1,4 +1,5 @@
 using Shared.ByteParsing;
+using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.RigidModel.Transforms;
 using static Shared.GameFormats.Animation.AnimationFile;
@@ -45,6 +46,57 @@ public class AnimationIonLayoutTests
 
         Assert.That(loaded.Header.IonExtension, Is.Null);
         Assert.That(AnimationFile.ConvertToBytes(loaded), Is.EqualTo(bytes));
+    }
+
+    // The ION block is only valid under the ION header, so converting drops it and keeps its play time
+    [TestCase(5u)]
+    [TestCase(6u)]
+    [TestCase(7u)]
+    [TestCase(8u)]
+    public void IonAnimation_ConvertedToAnotherVersion_SavesWithoutTheIonExtension(uint version)
+    {
+        var source = IonFile(playTime: 0.5f, compatibleSkeletons: ["skeleton_b"]);
+
+        source.ConvertToVersion(version, source);
+        var bytes = AnimationFile.ConvertToBytes(source);
+        var loaded = AnimationFile.Create(new ByteChunk(bytes));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(loaded.Header.Version, Is.EqualTo(version));
+            Assert.That(loaded.Header.IonExtension, Is.Null);
+            Assert.That(loaded.Header.AnimationTotalPlayTimeInSec, Is.EqualTo(0.5f));
+        });
+    }
+
+    // The skeleton list makes the header as long as the file wants, so the 512 bytes the preview reads can run out
+    [Test]
+    public void GetAnimationHeader_FromPackFile_ReadsAnIonSkeletonListLongerThanTheFirst512Bytes()
+    {
+        var names = Enumerable.Range(0, 20).Select(i => new string((char)('a' + i), 22)).ToArray();
+        var bytes = AnimationFile.ConvertToBytes(IonFile(playTime: 0.5f, compatibleSkeletons: names));
+
+        var header = AnimationFile.GetAnimationHeader(PackFile.CreateFromBytes("long_list.anim", bytes));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(header.IonExtension, Is.Not.Null);
+            Assert.That(header.IonExtension!.CompatibleSkeletonNames, Is.EqualTo(names));
+            Assert.That(header.IonExtension.PlayTimeInSec, Is.EqualTo(0.5f));
+        });
+    }
+
+    // With less than the ION block's zeros left in the first 512 bytes, there is no telling an ION file from a WH3 one
+    [Test]
+    public void GetAnimationHeader_FromPackFile_FindsTheIonExtensionWhenTheHeaderEndsJustBeforeThe512ByteLimit()
+    {
+        var source = IonFile(playTime: 0.5f, compatibleSkeletons: ["skeleton_b"]);
+        source.Header.SkeletonName = new string('s', 512 - 10 - 18);   // 18 bytes of fixed header fields, leaving 10 of the 512
+        var bytes = AnimationFile.ConvertToBytes(source);
+
+        var header = AnimationFile.GetAnimationHeader(PackFile.CreateFromBytes("edge.anim", bytes));
+
+        Assert.That(header.IonExtension, Is.Not.Null);
     }
 
     static AnimationFile IonFile(float playTime, string[] compatibleSkeletons)

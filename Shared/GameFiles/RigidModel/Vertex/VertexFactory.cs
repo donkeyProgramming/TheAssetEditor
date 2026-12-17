@@ -16,6 +16,9 @@ namespace Shared.GameFormats.RigidModel.Vertex
     public class CommonVertex
     {
         public Vector4 Position { get; set; }
+
+        /// <summary>The W the file had on a V9 position, written back as it was. Position.W stays 1 there, as for the other versions. Null when not loaded from V9.</summary>
+        public Half? RawPositionW { get; set; }
         public Vector3 Normal { get; set; }
         public Vector3 BiNormal { get; set; }
         public Vector3 Tangent { get; set; }

@@ -80,6 +80,7 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
                     Tangent = VertexLoadHelper.CreatVector3_FromByte(item.Tangent),
                     Uv = new Vector2((float)item.Uv.X, (float)item.Uv.Y),
                     Colour = VertexLoadHelper.CreateColourFromBytes(item.Colour.X, item.Colour.Y, item.Colour.Z, item.Colour.W),
+                    RawPositionW = rmvVersion == RmvVersionEnum.RMV2_V9 ? item.Position.W : null,
 
                     BoneIndex = [item.BoneIndex.X, item.BoneIndex.Y, item.BoneIndex.Z, item.BoneIndex.W],
                     BoneWeight = [item.BoneWeight.X / 255.0f, item.BoneWeight.Y / 255.0f, item.BoneWeight.Z / 255.0f, item.BoneWeight.W / 255.0f],
@@ -91,7 +92,7 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
             {
                 return new RmvWeighted4ColourVertex()
                 {
-                    Position = VertexLoadHelper.CreatePositionForVersion(vertex.Position, version, isSkinned: true),
+                    Position = VertexLoadHelper.CreatePositionForVersion(vertex.Position, version, isSkinned: true, vertex.RawPositionW),
                     BoneIndex = new ByteVector4()
                     {
                         X = vertex.BoneIndex[0],

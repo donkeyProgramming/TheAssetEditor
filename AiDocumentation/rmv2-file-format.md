@@ -62,7 +62,7 @@ Implementation: `Rmv2LodHeader_V6.cs`.
 
 Implementation: `Rmv2LodHeader_V7_V8.cs`. Newly created headers default the three padding bytes to `125, 136, 174`; existing files preserve their read values.
 
-LOD header selection is performed by `LodHeaderFactory.cs`. It has creators for versions 6, 7, and 8 only.
+LOD header selection is performed by `LodHeaderFactory.cs`. It has creators for versions 6, 7, 8 and 9 (v9 shares the v7/v8 layout).
 
 ### Version 5
 

@@ -9,4 +9,3 @@
 [assembly: InternalsVisibleTo("Test.KitbashEditor")]
 [assembly: InternalsVisibleTo("Test.VfxEditor")]
 [assembly: InternalsVisibleTo("Test.MusicProjectEditor")]
-[assembly: InternalsVisibleTo("FileFormatValidation")]

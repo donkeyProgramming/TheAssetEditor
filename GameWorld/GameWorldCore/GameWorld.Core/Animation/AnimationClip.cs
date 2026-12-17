@@ -104,6 +104,10 @@ namespace GameWorld.Core.Animation
             {
                 PlayTimeInSec = file.Header.AnimationTotalPlayTimeInSec;
             }
+            else if (file.Header.IonExtension != null && file.Header.IonExtension.PlayTimeInSec > 0)
+            {
+                PlayTimeInSec = file.Header.IonExtension.PlayTimeInSec;
+            }
             else if (DynamicFrames.Count > 0 && file.Header.FrameRate > 0)
             {
                 PlayTimeInSec = DynamicFrames.Count / file.Header.FrameRate;

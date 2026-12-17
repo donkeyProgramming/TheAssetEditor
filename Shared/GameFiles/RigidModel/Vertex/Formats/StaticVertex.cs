@@ -37,6 +37,7 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
 
                 Colour = VertexLoadHelper.CreateColourFromBytes(vertexData.RGBA),
 
+                RawPositionW = rmvVersion == RmvVersionEnum.RMV2_V9 ? BitConverter.ToHalf(vertexData.position, 6) : null,
                 BoneIndex = new byte[0],
                 BoneWeight = new float[0]
             };
@@ -49,7 +50,7 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
             if (vertex.WeightCount != 0 || vertex.BoneIndex.Length != 0 || vertex.BoneWeight.Length != 0)
                 throw new Exception($"Unexpected vertex weights for {Type}");
 
-            var half = VertexLoadHelper.CreatePositionForVersion(vertex.Position, rmvVersion, isSkinned: false);
+            var half = VertexLoadHelper.CreatePositionForVersion(vertex.Position, rmvVersion, isSkinned: false, vertex.RawPositionW);
             var position = VertexLoadHelper.CreatePositionVector4(new Vector4((float)half.X, (float)half.Y, (float)half.Z, (float)half.W));
 
             var typedVert = new Data()
