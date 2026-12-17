@@ -551,6 +551,9 @@
             <StatusBarItem>
                 <TextBlock Text="{Binding DisplayName}"/>
             </StatusBarItem>
+            <StatusBarItem>
+                <TextBlock Text="{Binding StatusText}"/>
+            </StatusBarItem>
         </StatusBar>
     </Grid>
 </UserControl>

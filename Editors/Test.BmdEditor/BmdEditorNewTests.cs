@@ -75,6 +75,26 @@ namespace Test.BmdEditor
             Assert.That(editor.HasUnsavedChanges, Is.False);
         }
 
+        [Test]
+        public void The_status_says_what_was_saved()
+        {
+            using var runner = new AssetEditorTestRunner([new BmdEditorPlugin()]);
+            runner.CreateOutputPack();
+            var editor = (BmdEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(BmdEditorPlugin.BmdEditor);
+            editor.NewFile();
+            SaveTo(runner, @"prefabs\my_prefab.bmd");
+            var announced = new List<string>();
+            editor.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(editor.StatusText))
+                    announced.Add(editor.StatusText);
+            };
+
+            Assert.That(editor.Save(), Is.True);
+
+            Assert.That(announced, Is.EqualTo(new[] { "Saved my_prefab.bmd" }));
+        }
+
         static void SaveTo(AssetEditorTestRunner runner, string path) =>
             runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>())).Returns(new SaveDialogResult(true, null, path));
     }

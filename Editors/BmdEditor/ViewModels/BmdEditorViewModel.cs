@@ -38,7 +38,9 @@ namespace Editors.BmdEditor.ViewModels
         private string _displayName = "BMD Editor";
         public string DisplayName { get => _displayName; set => SetAndNotify(ref _displayName, value); }
         public PackFile CurrentFile => _document.File!;
-        public string StatusText { get; set; } = "Ready";
+
+        private string _statusText = "";
+        public string StatusText { get => _statusText; set => SetAndNotify(ref _statusText, value); }
 
         public bool HasUnsavedChanges => _document.HasUnsavedChanges;
 
@@ -218,6 +220,7 @@ namespace Editors.BmdEditor.ViewModels
         private void ShowDocument()
         {
             DisplayName = _document.Name;
+            StatusText = "";
             NotifyPropertyChanged(nameof(BmdFile));
             ExportCommand.NotifyCanExecuteChanged();
             _gizmo.SetTarget(null);
