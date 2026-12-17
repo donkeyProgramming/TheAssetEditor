@@ -9,8 +9,11 @@ namespace Shared.Core.Editors
         /// <summary>False when no editor can open a file with this path</summary>
         bool HasEditorFor(string fullFileName);
 
-        /// <summary>Creates the editor for a file: the preferred one if it can open it, else the only one that can, else
+        /// <summary>The editor to open a file with: the preferred one if it can open it, else the only one that can, else
         /// the one the user picks. Null when there is none, or the user picks none.</summary>
+        EditorInfo? ChooseEditorFor(string fullFileName, EditorId? preferredEditor = null);
+
+        /// <summary>Creates the editor <see cref="ChooseEditorFor"/> gives.</summary>
         IEditor? Create(string fullFileName, EditorId? preferredEditor = null);
         IEditor Create(EditorId editor);
 
@@ -62,6 +65,12 @@ namespace Shared.Core.Editors
 
         public IEditor? Create(string fullFileName, EditorId? preferredEditor = null)
         {
+            var editorInfo = ChooseEditorFor(fullFileName, preferredEditor);
+            return editorInfo == null ? null : CreateEditorInternal(editorInfo.ViewModel);
+        }
+
+        public EditorInfo? ChooseEditorFor(string fullFileName, EditorId? preferredEditor = null)
+        {
             var allEditors = GetAllPossibleEditors(fullFileName);
 
             if (allEditors.Count == 0)
@@ -74,8 +83,7 @@ namespace Shared.Core.Editors
             if (preferred == null && preferredEditor != null)
                 _logger.Here().Warning($"The preferred editor {preferredEditor} can't open {fullFileName}");
 
-            var selected = preferred ?? (allEditors.Count == 1 ? allEditors[0] : _editorSelectorUiProvider.CreateAndShow(allEditors));
-            return selected == null ? null : CreateEditorInternal(selected.ViewModel);
+            return preferred ?? (allEditors.Count == 1 ? allEditors[0] : _editorSelectorUiProvider.CreateAndShow(allEditors));
         }
 
         public bool HasEditorFor(string fullFileName) => GetAllPossibleEditors(fullFileName).Count != 0;

@@ -147,10 +147,16 @@
         The Kitbash Editor is a tool that lets you open Total War models and build new ones by swapping and combining parts from existing units. It works like assembling a custom miniature using pieces from different kits, but inside a digital 3D environment.
     </p>
     <p>
-        To open a model, double-click a <code>.rigid_model_v2</code>, <code>.wsmodel</code> or <code>.variantmeshdefinition</code> in the PackFile explorer, or open <b>Editors &rarr; Kitbash Tool</b> and use <b>File &rarr; Open</b>. Each tab edits one model: opening another from a tab that already has one opens it in a new tab.
+        To open a model, choose <b>File &rarr; Open File</b> or double-click a <code>.rigid_model_v2</code>, <code>.wsmodel</code> or <code>.variantmeshdefinition</code> in the File Explorer. Each Kitbash tab edits one model. If the selected Kitbash tab has nothing in it, such as one you have just opened with <b>Editors &rarr; Kitbash Tool</b>, the model opens there. Otherwise it gets a new tab. Opening a model that is already open takes you back to its tab.
+    </p>
+    <p>
+        Select an object or faces in the 3D view and choose <b>Edit &rarr; Delete</b> or press the Delete key. You can still use <b>Remove</b> in the scene tree's right-click menu. Use <b>Edit &rarr; Undo</b> to undo a deletion. <b>Edit &rarr; Redo</b> is available for changes that Kitbash can redo.
     </p>
     <p>
         Changes to the model mark the tab as unsaved. That includes its meshes, materials and textures, the order of its meshes and which of them are hidden, as a save can leave hidden meshes out. Nothing you do to a reference model counts until you choose <b>Make Editable</b>, as references aren't saved. After a save, the tab follows the file that was saved.
+    </p>
+    <p>
+        Choose <b>File &rarr; Save</b> to save the model to the active project or pack. <b>File &rarr; Save As</b> opens the save settings, where you can choose a new name and location.
     </p>
     <p>
         The save settings can write a mesh file, a WS model or both. At least one of them needs a format other than <b>None</b>.

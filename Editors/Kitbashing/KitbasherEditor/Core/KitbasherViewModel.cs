@@ -18,7 +18,6 @@ using GameWorld.Core.Components;
 using GameWorld.Core.Components.Navigation;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.WpfWindow;
-using Shared.Core.Commands;
 using Shared.Core.Editors;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
@@ -30,9 +29,10 @@ using Shared.Ui.Common;
 namespace Editors.KitbasherEditor.Core
 {
     public partial class KitbasherViewModel : ObservableObject, 
-        IFileEditor,
+        IReusableFileEditor,
         ISaveAsEditor,
         IUndoRedoEditor,
+        IDeleteEditor,
         IDropTarget<PackFile>,
         IAcceptsImportedFile
     {
@@ -114,7 +114,6 @@ namespace Editors.KitbasherEditor.Core
             eventHub.Register<ScopedFileSavedEvent>(this, OnFileSaved);
             eventHub.Register<CommandStackChangedEvent>(this, _ => UpdateHasUnsavedChanges());
             eventHub.Register<CommandStackUndoEvent>(this, _ => UpdateHasUnsavedChanges());
-            eventHub.Register<KitbashOpenModelRequestedEvent>(this, OnOpenModelRequested);
             eventHub.Register<SceneNodeEditedEvent>(this, OnSceneNodeEdited);
             eventHub.Register<SceneObjectVisibilityChangedEvent>(this, OnVisibilityChanged);
             eventHub.Register<PackFileContainerFileRenamedEvent>(this, _ => FollowOpenFile());
@@ -148,15 +147,6 @@ namespace Editors.KitbasherEditor.Core
             }
         }
 
-        // File > Open: a tab with nothing to save yet loads the model; any other opens it in a new tab
-        void OnOpenModelRequested(KitbashOpenModelRequestedEvent request)
-        {
-            if (CanSaveAs == false)
-                LoadFile(request.File);
-            else
-                _uiCommandFactory.Create<OpenEditorCommand>().Execute(request.File, KitbasherPlugin.KitbashEditor);
-        }
-
         public void Close()
         {
             _eventHub.UnRegister(this);
@@ -182,13 +172,22 @@ namespace Editors.KitbasherEditor.Core
 
         public bool CanSaveAs => CurrentFile != null || HasUnsavedChanges;
 
+        // References don't count, and stay when a model is loaded
+        public bool IsEmpty => CanSaveAs == false;
+
         public bool SaveAs() => _uiCommandFactory.Create<SaveAsCommand>().ExecuteWithResult()?.Status == true;
 
         public bool CanUndo => _commandManager.CanUndo();
         public bool CanRedo => _commandManager.CanRedo;
+        public string? UndoDescription => _commandManager.UndoDescription;
+        public string? RedoDescription => _commandManager.RedoDescription;
 
         public void Undo() => _commandManager.Undo();
         public void Redo() => _commandManager.TryRedo();
+
+        public bool CanDelete => MenuBar.DeleteAction.IsActionEnabled.Value;
+
+        public void Delete() => MenuBar.DeleteAction.TriggerAction();
 
         public bool CanImport(PackFile file)
         {

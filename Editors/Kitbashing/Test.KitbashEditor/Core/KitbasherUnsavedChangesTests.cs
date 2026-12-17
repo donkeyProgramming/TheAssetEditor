@@ -535,7 +535,7 @@ namespace Test.KitbashEditor.Core
             var karl = _runner.PackFileService.FindFile(TestFiles.RmvFilePathKarl)!;
             var editor = (KitbasherViewModel)_runner.CommandFactory.Create<OpenEditorCommand>().Execute(KitbasherPlugin.KitbashEditor)!;
 
-            _runner.GetRequiredServiceInCurrentEditorScope<IEventHub>().Publish(new KitbashOpenModelRequestedEvent(karl));
+            _runner.CommandFactory.Create<OpenEditorCommand>().Execute(karl);
 
             Assert.That(_runner.ServiceProvider.GetRequiredService<IEditorManager>().GetAllEditors(), Has.Count.EqualTo(1));
             Assert.That(editor.CurrentFile, Is.SameAs(karl));
@@ -550,7 +550,7 @@ namespace Test.KitbashEditor.Core
             MakeReferenceEditable(editor);
             var meshes = Model.GetMeshesInLod(0, false);
 
-            _runner.GetRequiredServiceInCurrentEditorScope<IEventHub>().Publish(new KitbashOpenModelRequestedEvent(karl));
+            _runner.CommandFactory.Create<OpenEditorCommand>().Execute(karl);
 
             Assert.That(_runner.ServiceProvider.GetRequiredService<IEditorManager>().GetAllEditors(), Has.Count.EqualTo(2));
             Assert.That(editor.CurrentFile, Is.Null);

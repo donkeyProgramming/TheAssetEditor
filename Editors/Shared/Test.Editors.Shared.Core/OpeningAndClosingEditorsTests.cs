@@ -59,6 +59,49 @@ namespace Test.Editors.Shared.Core
         }
 
         [Test]
+        public void OpeningAFile_UsesTheSelectedTab_WhenItIsEmpty()
+        {
+            var empty = _editors.Create(ProbeEditorPlugin.Id);
+
+            var opened = _editors.CreateFromFile(File(@"db\good.probe"), null);
+
+            Assert.That(opened, Is.SameAs(empty));
+            Assert.That(((ProbeEditor)empty).CurrentFile, Is.SameAs(File(@"db\good.probe")));
+            Assert.That(_editors.CurrentEditorsList, Is.EqualTo(new[] { empty }));
+            Assert.That(ProbeEditor.Log, Is.EqualTo(new[] { "created" }));
+
+            // The tab has to know the file's pack now, to close with it
+            _runner.PackFileService.DeleteFile(_mod, File(@"db\good.probe"));
+            Assert.That(_editors.CurrentEditorsList, Is.Empty);
+        }
+
+        [Test]
+        public void OpeningAFile_OpensANewTab_WhenTheSelectedTabHasUnsavedChangesOrIsAnotherKindOfEditor()
+        {
+            var changed = (ProbeEditor)_editors.Create(ProbeEditorPlugin.Id);
+            changed.HasUnsavedChanges = true;
+            var probe = _editors.CreateFromFile(File(@"db\good.probe"), null);
+            Assert.That(_editors.CurrentEditorsList, Is.EqualTo(new[] { changed, probe }));
+
+            var empty = _editors.Create(ProbeEditorPlugin.Id);
+            var text = _editors.CreateFromFile(File(@"db\a.xml"), SharedEditorsPlugin.TextEditor);
+            Assert.That(_editors.CurrentEditorsList, Is.EqualTo(new[] { changed, probe, empty, text }));
+            Assert.That(((ProbeEditor)empty).IsEmpty, Is.True);
+        }
+
+        [Test]
+        public void OpeningAFileThatFailsToLoad_KeepsTheEmptyTab()
+        {
+            var empty = _editors.Create(ProbeEditorPlugin.Id);
+
+            var error = Assert.Throws<InvalidOperationException>(() => _editors.CreateFromFile(File(@"db\broken.probe"), null));
+
+            Assert.That(error!.Message, Does.Contain("broken.probe"));
+            Assert.That(_editors.CurrentEditorsList, Is.EqualTo(new[] { empty }));
+            Assert.That(ProbeEditor.Log, Is.EqualTo(new[] { "created" }));
+        }
+
+        [Test]
         public void OpeningAnOpenFile_InAnotherEditor_OpensASecondTab()
         {
             var text = _editors.CreateFromFile(File(@"db\a.xml"), SharedEditorsPlugin.TextEditor);
@@ -258,7 +301,7 @@ namespace Test.Editors.Shared.Core
     }
 
     // An editor for .probe files (and .xml when asked for by id) that records its lifecycle
-    public class ProbeEditor : IFileEditor, ISaveEditor, IDisposable
+    public class ProbeEditor : IReusableFileEditor, ISaveEditor, IDisposable
     {
         public const string Broken = "broken";
         public static readonly List<string> Log = [];
@@ -267,6 +310,7 @@ namespace Test.Editors.Shared.Core
 
         public string DisplayName { get; set; } = "Probe";
         public PackFile CurrentFile { get; private set; } = null!;
+        public bool IsEmpty => CurrentFile == null && !HasUnsavedChanges;
 
         public void LoadFile(PackFile file)
         {

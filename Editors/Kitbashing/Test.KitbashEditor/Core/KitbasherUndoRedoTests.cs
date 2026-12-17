@@ -1,15 +1,15 @@
+using System.Windows.Input;
 using Editors.KitbasherEditor;
-using Editors.KitbasherEditor.Commands;
 using Editors.KitbasherEditor.Core;
-using Editors.KitbasherEditor.Core.MenuBarViews;
-using Editors.KitbasherEditor.UiCommands;
 using GameWorld.Core.Components;
+using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using Moq;
 using Shared.Core.Commands;
 using Shared.Core.Events;
 using Test.KitbashEditor.LoadAndSave;
 using Test.TestingUtility.Shared;
+using CommandManager = Shared.Core.Events.CommandManager;
 
 namespace Test.KitbashEditor.Core
 {
@@ -31,21 +31,24 @@ namespace Test.KitbashEditor.Core
         [TearDown]
         public void DisposeRunner() => _runner.Dispose();
 
-        bool IsToolbarUndoEnabled => _editor.MenuBar.CustomButtons.Single(x => x.Action is KitbasherMenuItem<UndoCommand>).Action!.IsActionEnabled.Value;
-
         [Test]
-        public void The_toolbars_Undo_is_greyed_out_whenever_there_is_nothing_to_undo()
+        public void Ctrl_Z_undoes_a_mesh_deletion_made_with_the_Delete_key()
         {
-            Assert.That((_editor.CanUndo, IsToolbarUndoEnabled), Is.EqualTo((false, false)));
+            Assert.That(_editor.CanUndo, Is.False);
 
             var mesh = _runner.GetRequiredServiceInCurrentEditorScope<SceneManager>()
                 .GetNodeByName<MainEditableNode>(SpecialNodes.EditableModel)!.GetMeshesInLod(0, false)[0];
-            _runner.GetRequiredServiceInCurrentEditorScope<IUiCommandFactory>()
-                .CreateWithBuilder<DeleteObjectsCommand>().Configure(x => x.Configure([mesh])).BuildAndExecute();
-            Assert.That((_editor.CanUndo, IsToolbarUndoEnabled), Is.EqualTo((true, true)));
+            var selection = new ObjectSelectionState();
+            selection.ModifySelection([mesh], onlyRemove: false);
+            _runner.GetRequiredServiceInCurrentEditorScope<SelectionManager>().SetState(selection);
 
-            _editor.Undo();
-            Assert.That((_editor.CanUndo, IsToolbarUndoEnabled), Is.EqualTo((false, false)));
+            Assert.That(_editor.MenuBar.OnKeyReleased(Key.Delete, Key.None, ModifierKeys.None), Is.True);
+            Assert.That(mesh.Parent.Children, Does.Not.Contain(mesh));
+            Assert.That(_editor.CanUndo, Is.True);
+
+            Assert.That(_editor.MenuBar.OnKeyReleased(Key.Z, Key.None, ModifierKeys.Control), Is.True);
+            Assert.That(mesh.Parent.Children, Does.Contain(mesh));
+            Assert.That(_editor.CanUndo, Is.False);
             Assert.That(_editor.CanRedo, Is.False, "deleting a mesh can't be redone");
         }
 
@@ -57,10 +60,12 @@ namespace Test.KitbashEditor.Core
             _runner.GetRequiredServiceInCurrentEditorScope<CommandManager>().TryRegisterApplied(change.Object, hasChanges: true);
 
             _editor.Undo();
-            Assert.That((_editor.CanUndo, _editor.CanRedo, IsToolbarUndoEnabled), Is.EqualTo((false, true, false)));
+            Assert.That((_editor.CanUndo, _editor.CanRedo), Is.EqualTo((false, true)));
+            Assert.That((_editor.UndoDescription, _editor.RedoDescription), Is.EqualTo(((string?)null, "Move")));
 
             _editor.Redo();
-            Assert.That((_editor.CanUndo, _editor.CanRedo, IsToolbarUndoEnabled), Is.EqualTo((true, false, true)));
+            Assert.That((_editor.CanUndo, _editor.CanRedo), Is.EqualTo((true, false)));
+            Assert.That((_editor.UndoDescription, _editor.RedoDescription), Is.EqualTo(("Move", (string?)null)));
             change.Verify(x => x.Undo(), Times.Once);
             change.Verify(x => x.Redo(), Times.Once);
         }

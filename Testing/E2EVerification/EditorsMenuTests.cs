@@ -1,12 +1,10 @@
 ﻿using System.Reflection;
-using AssetEditor.Hosting;
 using AssetEditor.Services;
 using AssetEditor.ViewModels;
 using Editors.AnimationFragmentEditor;
 using Editors.AnimationFragmentEditor.AnimationPack;
 using Editors.AnimationMeta;
 using Editors.AnimationMeta.Presentation;
-using Editors.KitbasherEditor;
 using Editors.Shared.Core;
 using Editors.Shared.Core.Editors.TextEditor;
 using Editors.Twui;
@@ -98,30 +96,6 @@ namespace E2EVerification
 
             Assert.That(editor.Tags, Has.Count.EqualTo(7), "the tags in that file in Throt.pack");
             Assert.That(editor.DisplayName, Is.EqualTo("hu17_whip_catcher_attack_05.anm.meta"));
-        }
-
-        [Test]
-        public void Kitbash_loads_the_first_model_and_opens_the_next_in_a_new_tab()
-        {
-            using var runner = new AppTestRunner();
-            runner.CreateCaContainer();
-            runner.LoadPackFile(PathHelper.GetDataFile("Karl_and_celestialgeneral.pack"), false);
-            var models = runner.PackFileService.FindAllWithExtention(".rigid_model_v2").Take(2).ToList();
-            Assume.That(models, Has.Count.EqualTo(2));
-            var picks = new Queue<PackFile>(models.Select(x => x.Pack));
-            runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(() => new BrowseDialogResultFile(true, picks.Dequeue()));
-            var editors = (EditorManager)runner.ServiceProvider.GetRequiredService<IEditorManager>();
-            var editor = (Editors.KitbasherEditor.Core.KitbasherViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(KitbasherPlugin.KitbashEditor);
-            var open = runner.GetRequiredServiceInCurrentEditorScope<Editors.KitbasherEditor.UiCommands.OpenModelCommand>();
-
-            open.Execute();
-            Assert.That(editor.CurrentFile, Is.SameAs(models[0].Pack));
-            Assert.That(editor.DisplayName, Is.EqualTo(models[0].Pack.Name));
-            var tabs = editors.CurrentEditorsList.Count;
-
-            open.Execute();
-            Assert.That(editor.CurrentFile, Is.SameAs(models[0].Pack), "the open tab keeps its model");
-            Assert.That(editors.CurrentEditorsList, Has.Count.EqualTo(tabs + 1));
         }
 
         [Test]

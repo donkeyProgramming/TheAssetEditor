@@ -23,8 +23,9 @@ namespace Shared.Core.Editors
                 OpenFile(selection.File);
         }
 
-        /// <summary>Switches to the file's tab if it is open, or opens it in a new one. The user picks the editor when more
-        /// than one can open it, and is told when none can.</summary>
+        /// <summary>Switches to the file's tab if it is open, or opens it in a new one, or in the selected one if that is
+        /// empty and can be reused (<see cref="IReusableFileEditor"/>). The user picks the editor when more than one can open
+        /// it, and is told when none can.</summary>
         public void OpenFile(PackFile file)
         {
             var path = packFileService.GetFullPath(file);

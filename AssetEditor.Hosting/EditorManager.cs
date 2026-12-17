@@ -96,12 +96,23 @@ namespace AssetEditor.Hosting
                 return CurrentEditorsList[openIndex];
             }
 
-            var editorViewModel = _editorDatabase.Create(fullFileName, preferredEditor);
-            if (editorViewModel == null)
+            var editorInfo = _editorDatabase.ChooseEditorFor(fullFileName, preferredEditor);
+            if (editorInfo == null)
             {
                 _logger.Here().Information($"No editor selected");
                 return null;
             }
+
+            var currentEditor = GetCurrentEditor();
+            if (currentEditor is IReusableFileEditor { IsEmpty: true } emptyEditor && currentEditor.GetType() == editorInfo.ViewModel)
+            {
+                _logger.Here().Information($"Opening {fullFileName} in the empty {currentEditor.GetType().Name} tab");
+                LoadFile(emptyEditor, file, fullFileName);
+                RememberOpenedFiles(currentEditor);
+                return currentEditor;
+            }
+
+            var editorViewModel = _editorDatabase.Create(editorInfo.Id);
 
             // Attempt to load the assigned file, if the editor is a fileEditor.
             // TODO: Ensure we can only get here if we have a fileEditor
@@ -136,11 +147,23 @@ namespace AssetEditor.Hosting
         {
             try
             {
+                LoadFile(editor, file, path);
+            }
+            catch
+            {
+                DestroyEditor(editor);
+                throw;
+            }
+        }
+
+        private static void LoadFile(IFileEditor editor, PackFile file, string path)
+        {
+            try
+            {
                 editor.LoadFile(file);
             }
             catch (Exception e)
             {
-                DestroyEditor(editor);
                 throw new InvalidOperationException($"Failed to open '{path}'.", e);
             }
         }

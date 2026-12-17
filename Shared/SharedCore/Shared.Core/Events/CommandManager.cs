@@ -82,6 +82,12 @@ namespace Shared.Core.Events
 
         public bool CanRedo => _redo.Count != 0;
 
+        /// <summary>What the next Undo undoes, or null when there is nothing to undo.</summary>
+        public string? UndoDescription => _commands.TryPeek(out var command) ? command.HintText : null;
+
+        /// <summary>As <see cref="UndoDescription"/>, for Redo.</summary>
+        public string? RedoDescription => _redo.TryPeek(out var command) ? command.HintText : null;
+
         public IAeUndoCommandCommand? LatestMutation => _commands.FirstOrDefault(x => x.IsMutation);
 
         public bool TryRedo()
@@ -172,12 +178,6 @@ namespace Shared.Core.Events
                 _standardDialogs.ShowExceptionWindow(e);
         }
 
-        public string GetUndoHint()
-        {
-            if (!CanUndo())
-                return "No items to undo";
-
-            return _commands.Peek().HintText;
-        }
+        public string GetUndoHint() => UndoDescription ?? "No items to undo";
     }
 }
