@@ -12,6 +12,7 @@ namespace Editors.KitbasherEditor.Commands
         ISceneNode _parent;
         List<ISelectable> _itemsToGroup { get; set; } = new List<ISelectable>();
         readonly RemovedNodes _removedNodes = new();
+        bool _takesFromEditableModel;
 
         public void Configure(ISceneNode parent, List<ISelectable> itemsToGroup)
         {
@@ -20,7 +21,7 @@ namespace Editors.KitbasherEditor.Commands
         }
 
         public string HintText { get => "Group Objects"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => _takesFromEditableModel || SceneNodeHelper.IsPartOfEditableModel(_parent);
 
 
         public GroupObjectsCommand(SelectionManager selectionManager)
@@ -31,6 +32,7 @@ namespace Editors.KitbasherEditor.Commands
         public void Execute()
         {
             _oldState = _selectionManager.GetStateCopy();
+            _takesFromEditableModel = _itemsToGroup.Any(SceneNodeHelper.IsPartOfEditableModel);
             var groupNode = _parent.AddObject(new GroupNode("New Group") { IsUngroupable = true, IsSelectable = true, IsLockable = true });
 
             foreach (var item in _itemsToGroup)
@@ -79,7 +81,7 @@ namespace Editors.KitbasherEditor.Commands
 
 
         public string HintText { get => "Ungroup objects"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => SceneNodeHelper.IsPartOfEditableModel(_parent);
 
         public UnGroupObjectsCommand(SelectionManager selectionManager)
         {
@@ -124,6 +126,7 @@ namespace Editors.KitbasherEditor.Commands
 
         List<ISelectable> _itemsToAdd { get; set; } = new List<ISelectable>();
         readonly RemovedNodes _removedNodes = new();
+        bool _takesFromEditableModel;
 
         public void Configure(GroupNode groupToAddItemsTo, List<ISelectable> itemsToAdd)
         {
@@ -137,12 +140,13 @@ namespace Editors.KitbasherEditor.Commands
         }
 
         public string HintText { get => "Add Objects to group"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => _takesFromEditableModel || SceneNodeHelper.IsPartOfEditableModel(_groupToAddItemsTo);
 
         public void Execute()
         {
             // Create undo state
             _originalSelectionState = _selectionManager.GetStateCopy();
+            _takesFromEditableModel = _itemsToAdd.Any(SceneNodeHelper.IsPartOfEditableModel);
 
             // Add itsms to group
             foreach (var item in _itemsToAdd)

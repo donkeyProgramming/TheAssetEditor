@@ -20,7 +20,17 @@ namespace GameWorld.Core.SceneNodes
         public string Name { get => _name; set => SetAndNotifyWhenChanged(ref _name, value); }
 
         bool _isVisible = true;
-        public bool IsVisible { get => _isVisible; set => SetAndNotify(ref _isVisible, value); }
+        public bool IsVisible
+        {
+            get => _isVisible;
+            set
+            {
+                var hasChanged = _isVisible != value;
+                SetAndNotify(ref _isVisible, value);
+                if (hasChanged)
+                    SceneManager?.TriggerVisibilityChangedEvent(this);
+            }
+        }
 
         bool _isEditable = true;
         public bool IsEditable { get => _isEditable; set => SetAndNotify(ref _isEditable, value); }

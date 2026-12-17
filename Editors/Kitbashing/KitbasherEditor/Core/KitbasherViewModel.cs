@@ -6,16 +6,24 @@ using Editors.KitbasherEditor.Core.Animation;
 using Editors.KitbasherEditor.Core.MenuBarViews;
 using Editors.KitbasherEditor.Core.SceneExplorer;
 using Editors.KitbasherEditor.Core.SceneNodeEditor;
+using Editors.KitbasherEditor.Events;
 using Editors.KitbasherEditor.Events.Handlers;
 using Editors.KitbasherEditor.Interactions;
 using Editors.KitbasherEditor.Services;
+using Editors.KitbasherEditor.Services.SceneSaving;
+using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
+using Editors.KitbasherEditor.Services.SceneSaving.Material;
 using Editors.KitbasherEditor.UiCommands;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Navigation;
+using GameWorld.Core.SceneNodes;
 using GameWorld.Core.WpfWindow;
+using Shared.Core.Commands;
 using Shared.Core.Editors;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
+using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Ui.Common;
 
@@ -28,15 +36,18 @@ namespace Editors.KitbasherEditor.Core
         IDropTarget<PackFile>,
         IAcceptsImportedFile
     {
+        private readonly IEventHub _eventHub;
         private readonly ILogger _logger;
         private readonly KitbashViewDropHandler _dropHandler;
         private readonly KitbashSceneCreator _kitbashSceneCreator;
         private readonly FocusSelectableObjectService _focusSelectableObjectComponent;
         private readonly SkeletonChangedHandler _skeletonChangedHandler;
-        private readonly IEventHub _eventHub;
-        private readonly CommandManager _commandManager;
-
+        private readonly IUiCommandFactory _uiCommandFactory;
         private readonly KitbashInteractionHost _interactionHost;
+        private readonly CommandManager _commandManager;
+        private readonly IPackFileService _packFileService;
+        private readonly GeometrySaveSettings _saveSettings;
+
         public FrameworkElement? ViewportWidget => _interactionHost.ViewportWidget;
         public string? ViewportStatusText => _interactionHost.ViewportStatusText;
 
@@ -50,10 +61,14 @@ namespace Editors.KitbasherEditor.Core
         [ObservableProperty] GridLength _leftColumnWidth = new(0.75, GridUnitType.Star);
         [ObservableProperty] GridLength _rightColumnWidth = new(0.25, GridUnitType.Star);
 
-        PackFile _inputFileReference;
-        public PackFile CurrentFile { get => _inputFileReference; }
+        public PackFile CurrentFile { get; private set; }
 
         private bool _hasUnsavedChanges;
+
+        // The last change on the undo stack when the model was saved, and what has changed since that the stack doesn't hold
+        private IAeUndoCommandCommand? _savedMutation;
+        private bool _hasUnsavedNodeEdits;
+        private readonly HashSet<ISceneNode> _nodesWithChangedVisibility = [];
 
         public KitbasherViewModel(
             IEventHub eventHub,
@@ -70,32 +85,41 @@ namespace Editors.KitbasherEditor.Core
             SceneNodeEditorViewModel sceneNodeEditorView,
             IUiCommandFactory uiCommandFactory,
             KitbashInteractionHost interactionHost,
-            CommandManager commandManager)
+            CommandManager commandManager,
+            IPackFileService packFileService,
+            GeometrySaveSettings saveSettings)
         {
-            _commandManager = commandManager;
-            _uiCommandFactory = uiCommandFactory;
-            _interactionHost = interactionHost;
-            _interactionHost.WidgetChanged += ViewportWidgetChanged;
-            _interactionHost.StatusChanged += ViewportStatusChanged;
+            _eventHub = eventHub;
             _logger = scopedLogger.ForContext<KitbasherViewModel>();
-
+            Scene = gameWorld;
+            MenuBar = menuBarViewModel;
+            Animation = animationControllerViewModel;
+            SceneExplorer = sceneExplorerViewModel;
             _dropHandler = dropHandler;
             _kitbashSceneCreator = kitbashSceneCreator;
             _focusSelectableObjectComponent = focusSelectableObjectComponent;
             _skeletonChangedHandler = skeletonChangedHandler;
-            _eventHub = eventHub;
-            Scene = gameWorld;
-            Animation = animationControllerViewModel;
-            SceneExplorer = sceneExplorerViewModel;
-            MenuBar = menuBarViewModel;
-            MenuBar.InteractionHost = interactionHost;
             SceneNodeEditor = sceneNodeEditorView;
+            _uiCommandFactory = uiCommandFactory;
+            _interactionHost = interactionHost;
+            _commandManager = commandManager;
+            _packFileService = packFileService;
+            _saveSettings = saveSettings;
+
+            MenuBar.InteractionHost = interactionHost;
+            _interactionHost.WidgetChanged += ViewportWidgetChanged;
+            _interactionHost.StatusChanged += ViewportStatusChanged;
             
             // Events
             eventHub.Register<ScopedFileSavedEvent>(this, OnFileSaved);
-            eventHub.Register<CommandStackChangedEvent>(this, OnCommandStackChanged);
-            eventHub.Register<CommandStackUndoEvent>(this, OnCommandUndone);
-            eventHub.Register<UiCommands.KitbashOpenModelRequestedEvent>(this, OnOpenModelRequested);
+            eventHub.Register<CommandStackChangedEvent>(this, _ => UpdateHasUnsavedChanges());
+            eventHub.Register<CommandStackUndoEvent>(this, _ => UpdateHasUnsavedChanges());
+            eventHub.Register<KitbashOpenModelRequestedEvent>(this, OnOpenModelRequested);
+            eventHub.Register<SceneNodeEditedEvent>(this, OnSceneNodeEdited);
+            eventHub.Register<SceneObjectVisibilityChangedEvent>(this, OnVisibilityChanged);
+            eventHub.Register<PackFileContainerFileRenamedEvent>(this, _ => FollowOpenFile());
+            eventHub.Register<PackFileContainerFolderRenamedEvent>(this, _ => FollowOpenFile());
+            eventHub.Register<PackFileContainerFilesAddedEvent>(this, OnFilesAdded);
             skeletonChangedHandler.Subscribe(eventHub);
             
             // Ensure all game components are added to the editor
@@ -109,11 +133,12 @@ namespace Editors.KitbasherEditor.Core
         {
             try
             {
-                _inputFileReference = fileToLoad;
                 _kitbashSceneCreator.CreateFromPackFile(fileToLoad);
                 var shouldFocusScene = string.Equals(Path.GetExtension(fileToLoad.Name), ".variantmeshdefinition", StringComparison.InvariantCultureIgnoreCase) == false;
                 if (shouldFocusScene)
                     _focusSelectableObjectComponent.FocusScene();
+                _nodesWithChangedVisibility.Clear();
+                CurrentFile = fileToLoad;
                 DisplayName = fileToLoad.Name;
             }
             catch (Exception e)
@@ -123,15 +148,13 @@ namespace Editors.KitbasherEditor.Core
             }
         }
 
-        readonly IUiCommandFactory _uiCommandFactory;
-
-        // File > Open: a tab opened from the Editors menu has no model yet and loads it; one that has opens it in a new tab
-        void OnOpenModelRequested(UiCommands.KitbashOpenModelRequestedEvent request)
+        // File > Open: a tab with nothing to save yet loads the model; any other opens it in a new tab
+        void OnOpenModelRequested(KitbashOpenModelRequestedEvent request)
         {
-            if (_inputFileReference == null)
+            if (CanSaveAs == false)
                 LoadFile(request.File);
             else
-                _uiCommandFactory.Create<global::Shared.Core.Commands.OpenEditorCommand>().Execute(request.File, KitbasherPlugin.KitbashEditor);
+                _uiCommandFactory.Create<OpenEditorCommand>().Execute(request.File, KitbasherPlugin.KitbashEditor);
         }
 
         public void Close()
@@ -181,21 +204,81 @@ namespace Editors.KitbasherEditor.Core
 
         void OnFileSaved(ScopedFileSavedEvent notification)
         {
+            _savedMutation = _commandManager.LatestMutation;
+            _hasUnsavedNodeEdits = false;
+            _nodesWithChangedVisibility.Clear();
             HasUnsavedChanges = false;
-            DisplayName = Path.GetFileName(notification.NewPath);
+
+            var savedFile = FindSavedFile(notification.NewPath);
+            if (savedFile == null)
+                return;
+
+            CurrentFile = savedFile;
+            DisplayName = savedFile.Name;
         }
 
-        void OnCommandStackChanged(CommandStackChangedEvent notification)
+        PackFile? FindSavedFile(string meshPath)
         {
-            if (notification.IsMutation)
-                HasUnsavedChanges = true;
+            var editablePack = _packFileService.GetEditablePack();
+            PackFile? mesh = null;
+            if (_saveSettings.GeometryOutputType != GeometryStrategy.None)
+                mesh = _packFileService.FindFile(meshPath, editablePack);
+
+            PackFile? wsModel = null;
+            if (_saveSettings.MaterialOutputType != MaterialStrategy.None)
+                wsModel = _packFileService.FindFile(Path.ChangeExtension(meshPath, ".wsmodel"), editablePack);
+
+            if (string.Equals(CurrentFile?.Extension, ".wsmodel", StringComparison.InvariantCultureIgnoreCase))
+                return wsModel ?? mesh;
+
+            return mesh ?? wsModel;
         }
 
-        // The undone change may already be in the saved file
-        void OnCommandUndone(CommandStackUndoEvent notification)
+        // A moved file comes back as an added one
+        void OnFilesAdded(PackFileContainerFilesAddedEvent notification)
         {
-            if (notification.IsMutation)
-                HasUnsavedChanges = true;
+            if (notification.AddedFiles.Contains(CurrentFile))
+                FollowOpenFile();
         }
+
+        void FollowOpenFile()
+        {
+            if (CurrentFile == null)
+                return;
+
+            var path = _packFileService.TryGetFullPath(CurrentFile);
+            if (path != null)
+                _saveSettings.SaveBeside(path);
+        }
+
+        void OnSceneNodeEdited(SceneNodeEditedEvent notification)
+        {
+            // References aren't saved
+            if (SceneNodeHelper.IsPartOfEditableModel(notification.Node) == false)
+                return;
+
+            _hasUnsavedNodeEdits = true;
+            UpdateHasUnsavedChanges();
+        }
+
+        // A save leaves out hidden meshes and groups. Showing one of the model's LODs only changes the view.
+        void OnVisibilityChanged(SceneObjectVisibilityChangedEvent notification)
+        {
+            if (notification.Node is Rmv2LodNode or Rmv2ModelNode || notification.Node is not (Rmv2MeshNode or GroupNode))
+                return;
+
+            if (_nodesWithChangedVisibility.Remove(notification.Node) == false)
+                _nodesWithChangedVisibility.Add(notification.Node);
+            UpdateHasUnsavedChanges();
+        }
+
+        void UpdateHasUnsavedChanges()
+        {
+            HasUnsavedChanges = _hasUnsavedNodeEdits
+                || _commandManager.LatestMutation != _savedMutation
+                || _nodesWithChangedVisibility.Any(IsInEditableModel);
+        }
+
+        static bool IsInEditableModel(ISceneNode node) => SceneNodeHelper.IsPartOfEditableModel(node) && node.Parent.Children.Contains(node);
     }
 }

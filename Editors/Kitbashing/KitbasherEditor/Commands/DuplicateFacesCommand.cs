@@ -19,7 +19,7 @@ namespace Editors.KitbasherEditor.Commands
         bool _deleteOriginal;
 
         public string HintText { get => "Duplicate Faces"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => SceneNodeHelper.IsPartOfEditableModel(_inputNode);
 
         public DuplicateFacesCommand(SelectionManager selectionManager)
         {

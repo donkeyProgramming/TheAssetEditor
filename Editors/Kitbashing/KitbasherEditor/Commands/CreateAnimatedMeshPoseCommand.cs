@@ -2,9 +2,8 @@
 using GameWorld.Core.Rendering.Geometry;
 using GameWorld.Core.SceneNodes;
 using Microsoft.Xna.Framework;
-using Shared.GameFormats.RigidModel;
-using System.Collections.Generic;
 using Shared.Core.Events;
+using Shared.GameFormats.RigidModel;
 
 namespace Editors.KitbasherEditor.Commands
 {
@@ -17,7 +16,7 @@ namespace Editors.KitbasherEditor.Commands
         bool _convertToStaticFrame;
 
         public string HintText { get => "Created static mesh from animation"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => _meshNodes.Any(SceneNodeHelper.IsPartOfEditableModel);
 
         public void Configure(List<Rmv2MeshNode> meshNodes, AnimationFrame frame, bool convertToStaticFrame = false)
         {

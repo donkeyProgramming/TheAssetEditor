@@ -15,7 +15,7 @@ namespace Editors.KitbasherEditor.Commands
         ISelectionState? _oldState;
 
         public string HintText { get => "Delete Object"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => _itemsToDelete.Any(SceneNodeHelper.IsPartOfEditableModel);
 
         public DeleteObjectsCommand(SelectionManager selectionManager, IScopedLogger scopedLogger)
         {

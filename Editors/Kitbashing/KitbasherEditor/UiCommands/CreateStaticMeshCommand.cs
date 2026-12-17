@@ -1,12 +1,11 @@
 ﻿using Editors.KitbasherEditor.Commands;
-using GameWorld.Core.Commands;
-using GameWorld.Core.Commands.Object;
+using Editors.KitbasherEditor.Core.MenuSystem;
+using Editors.KitbasherEditor.Events;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.Events;
 using Shared.Core.Services;
-using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.UiCommands
 {
@@ -22,15 +21,17 @@ namespace Editors.KitbasherEditor.UiCommands
         private readonly SceneManager _sceneManager;
         private readonly IStandardDialogs _standardDialogs;
         private readonly LocalizationManager _localizationManager;
+        private readonly IEventHub _eventHub;
 
-        public CreateStaticMeshCommand(AnimationsContainerComponent animationsContainerComponent, SelectionManager selectionManager, IUiCommandFactory commandFactory, SceneManager sceneManager, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
+        public CreateStaticMeshCommand(AnimationsContainerComponent animationsContainerComponent, SelectionManager selectionManager, IUiCommandFactory commandFactory, SceneManager sceneManager, IStandardDialogs standardDialogs, LocalizationManager localizationManager, IEventHub eventHub)
         {
-            _standardDialogs = standardDialogs;
-            _localizationManager = localizationManager;
             _animationsContainerComponent = animationsContainerComponent;
             _selectionManager = selectionManager;
             _commandFactory = commandFactory;
             _sceneManager = sceneManager;
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
+            _eventHub = eventHub;
         }
 
         public void Execute()
@@ -68,6 +69,8 @@ namespace Editors.KitbasherEditor.UiCommands
                 .IsUndoable(false)
                 .Configure(x => x.Configure(meshes, frame, true))
                 .BuildAndExecute();
+
+            _eventHub.Publish(new SceneNodeEditedEvent(groupNodeContainer));
         }
     }
 }

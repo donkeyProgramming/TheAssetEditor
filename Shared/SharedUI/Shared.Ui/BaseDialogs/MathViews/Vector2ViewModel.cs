@@ -1,5 +1,4 @@
-﻿using System;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Xna.Framework;
 
 namespace Shared.Ui.BaseDialogs.MathViews
@@ -14,12 +13,13 @@ namespace Shared.Ui.BaseDialogs.MathViews
 
         public Vector2ViewModel(float x = 0, float y = 0, Action<Vector2>? valueChangedCallback = null)
         {
-            _valueChangedCallback = valueChangedCallback;
-
             _x = new(x, OnChildValueChanged);
             _y = new(y, OnChildValueChanged);
 
             Set(x, y);
+
+            // Last, so showing a value doesn't report it as changed
+            _valueChangedCallback = valueChangedCallback;
         }
 
         private void OnChildValueChanged(float _) => _valueChangedCallback?.Invoke(GetAsVector2());

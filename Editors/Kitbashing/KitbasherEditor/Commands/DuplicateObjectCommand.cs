@@ -15,7 +15,7 @@ namespace Editors.KitbasherEditor.Commands
         ISelectionState _oldState;
 
         public string HintText { get => "Duplicate Object"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => _objectsToCopy.Any(SceneNodeHelper.IsPartOfEditableModel);
 
         public void Configure(List<ISceneNode> objectsToCopy)
         {

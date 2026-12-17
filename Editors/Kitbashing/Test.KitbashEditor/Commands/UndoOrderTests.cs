@@ -56,6 +56,7 @@ namespace Test.KitbashEditor.Commands
             _editor.Undo();
             _editor.Undo();
             Assert.That(_lod.Children, Is.EqualTo(original), "one after another");
+            Assert.That(_editor.HasUnsavedChanges, Is.False);
 
             Delete(original[^1]);
             _lod.RemoveObject(original[0]);
@@ -87,12 +88,14 @@ namespace Test.KitbashEditor.Commands
                 _runner.GetRequiredServiceInCurrentEditorScope<SelectionManager>().SetState(new ObjectSelectionState());
                 commandFactory.CreateWithBuilder<T>().Configure(configure).BuildAndExecute();
                 Assert.That(_lod.Children.SequenceEqual(children) && group.Children.SequenceEqual(groupChildren), Is.False, name + " did nothing");
+                Assert.That(_editor.HasUnsavedChanges, Is.True, name);
 
                 _editor.Undo();
                 Assert.That(_lod.Children, Is.EqualTo(children), name);
                 Assert.That(group.Children, Is.EqualTo(groupChildren), name);
                 Assert.That(children.Select(x => x.Parent), Is.All.SameAs(_lod), name);
                 Assert.That(groupChildren.Select(x => x.Parent), Is.All.SameAs(group), name);
+                Assert.That(_editor.HasUnsavedChanges, Is.False, name);
             }
 
             Check<GroupObjectsCommand>("group", x => x.Configure(_lod, [meshes[1], meshes[0]]));

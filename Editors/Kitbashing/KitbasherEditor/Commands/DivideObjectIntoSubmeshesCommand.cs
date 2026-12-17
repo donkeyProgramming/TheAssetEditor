@@ -19,7 +19,7 @@ namespace Editors.KitbasherEditor.Commands
         bool _combineOverlappingVertexes;
 
         public string HintText { get => "Divide Object"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => SceneNodeHelper.IsPartOfEditableModel(_objectToSplit);
 
         public DivideObjectIntoSubmeshesCommand(SelectionManager selectionManager, IScopedLogger scopedLogger)
         {

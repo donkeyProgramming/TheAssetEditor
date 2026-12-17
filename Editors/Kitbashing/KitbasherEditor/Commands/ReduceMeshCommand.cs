@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using Editors.KitbasherEditor.Services.SceneSaving.Lod.MeshDecimatorIntegration;
+﻿using Editors.KitbasherEditor.Services.SceneSaving.Lod.MeshDecimatorIntegration;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Rendering.Geometry;
 using GameWorld.Core.SceneNodes;
@@ -27,7 +26,7 @@ namespace Editors.KitbasherEditor.Commands
         }
 
         public string HintText { get => "Reduce mesh"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => _meshList.Any(SceneNodeHelper.IsPartOfEditableModel);
 
 
         public void Execute()

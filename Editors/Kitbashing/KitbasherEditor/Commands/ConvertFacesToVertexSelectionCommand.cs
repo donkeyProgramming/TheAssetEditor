@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Linq;
-using GameWorld.Core.Components.Selection;
+﻿using GameWorld.Core.Components.Selection;
 using Shared.Core.Events;
 
 namespace Editors.KitbasherEditor.Commands
@@ -11,7 +9,7 @@ namespace Editors.KitbasherEditor.Commands
         FaceSelectionState _originalSelectionState;
 
         public string HintText { get => "Convert Faces To Vertex"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => false;
 
         public ConvertFacesToVertexSelectionCommand(SelectionManager selectionManager)
         {

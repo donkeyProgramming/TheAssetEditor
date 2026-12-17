@@ -1,12 +1,11 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Generic;
+﻿using System.Collections;
 using System.ComponentModel;
-using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Editors.KitbasherEditor.Events;
 using GameWorld.Core.Rendering;
 using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
+using GameWorld.Core.SceneNodes;
 using Shared.Core.Commands;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
@@ -23,19 +22,23 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Shade
         private readonly IPackFileDialogs _packFileDialogs;
         private readonly IStandardDialogs _standardDialogs;
         private readonly LocalizationManager _localizationManager;
+        private readonly IEventHub _eventHub;
+        private readonly Rmv2MeshNode _meshNode;
 
         [ObservableProperty] string _path;
         [ObservableProperty] bool _shouldRenderTexture;
 
-        public ShaderTextureViewModel(TextureInput shaderTextureReference, IPackFileService packFileService, IUiCommandFactory uiCommandFactory, IScopedResourceLibrary resourceLibrary, IPackFileDialogs packFileDialogs, IStandardDialogs standardDialogs, LocalizationManager localizationManager) 
+        public ShaderTextureViewModel(TextureInput shaderTextureReference, IPackFileService packFileService, IUiCommandFactory uiCommandFactory, IScopedResourceLibrary resourceLibrary, IPackFileDialogs packFileDialogs, IStandardDialogs standardDialogs, LocalizationManager localizationManager, IEventHub eventHub, Rmv2MeshNode meshNode)
         {
-            _standardDialogs = standardDialogs;
-            _localizationManager = localizationManager;
             _shaderTextureReference = shaderTextureReference;
             _packFileService = packFileService;
             _uiCommandFactory = uiCommandFactory;
             _resourceLibrary = resourceLibrary;
             _packFileDialogs = packFileDialogs;
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
+            _eventHub = eventHub;
+            _meshNode = meshNode;
             Path = _shaderTextureReference.TexturePath;
             _shouldRenderTexture = _shaderTextureReference.UseTexture;
         }
@@ -47,8 +50,11 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Shade
 
         partial void OnPathChanged(string value)
         {
+            var isEdit = _shaderTextureReference.TexturePath != value;
             _shaderTextureReference.TexturePath = value;
             ValidatePath();
+            if (isEdit)
+                _eventHub.Publish(new SceneNodeEditedEvent(_meshNode));
         }
 
         [RelayCommand]

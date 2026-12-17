@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-
-namespace GameWorld.Core.SceneNodes
+﻿namespace GameWorld.Core.SceneNodes
 {
     public static class SceneNodeHelper
     {
@@ -140,6 +136,18 @@ namespace GameWorld.Core.SceneNodes
 
             // Blank when no model has one, as for a static model
             return output.FirstOrDefault(x => string.IsNullOrWhiteSpace(x) == false) ?? "";
+        }
+
+        // A removed node keeps its parent, so this is also right for one that Undo can bring back
+        public static bool IsPartOfEditableModel(ISceneNode node)
+        {
+            for (var current = node; current != null; current = current.Parent)
+            {
+                if (current is MainEditableNode)
+                    return true;
+            }
+
+            return false;
         }
 
         public static bool AreAllNodesVisible(Rmv2ModelNode searchStart)

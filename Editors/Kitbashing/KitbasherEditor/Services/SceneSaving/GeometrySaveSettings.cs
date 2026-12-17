@@ -1,4 +1,5 @@
-﻿using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
+﻿using System.IO;
+using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
 using Editors.KitbasherEditor.Services.SceneSaving.Lod;
 using Editors.KitbasherEditor.Services.SceneSaving.Material;
 using Shared.Core.Games;
@@ -47,6 +48,8 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
                 _ => MaterialStrategy.None,
             };
         }
+
+        public void SaveBeside(string path) => OutputName = Path.ChangeExtension(path, ".rigid_model_v2");
 
         public void RefreshLodSettings()
         {

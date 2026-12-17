@@ -150,6 +150,9 @@
         To open a model, double-click a <code>.rigid_model_v2</code>, <code>.wsmodel</code> or <code>.variantmeshdefinition</code> in the PackFile explorer, or open <b>Editors &rarr; Kitbash Tool</b> and use <b>File &rarr; Open</b>. Each tab edits one model: opening another from a tab that already has one opens it in a new tab.
     </p>
     <p>
+        Changes to the model mark the tab as unsaved. That includes its meshes, materials and textures, the order of its meshes and which of them are hidden, as a save can leave hidden meshes out. Nothing you do to a reference model counts until you choose <b>Make Editable</b>, as references aren't saved. After a save, the tab follows the file that was saved.
+    </p>
+    <p>
         The save settings can write a mesh file, a WS model or both. At least one of them needs a format other than <b>None</b>.
     </p>
 

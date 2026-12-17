@@ -1,11 +1,8 @@
 ﻿using System.Collections.ObjectModel;
 using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
 using Editors.KitbasherEditor.Commands;
 using Editors.KitbasherEditor.Events;
-using GameWorld.Core.Commands;
-using GameWorld.Core.Commands.Object;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
@@ -181,6 +178,7 @@ namespace Editors.KitbasherEditor.Core.SceneExplorer
         {
             var mainNode = _sceneManager.GetNodeByName<MainEditableNode>(SpecialNodes.EditableModel);
             SceneNodeHelper.MakeNodeEditable(mainNode, _activeNode);
+            _eventHub.Publish(new SceneNodeEditedEvent(mainNode));
         }
 
         void Ungroup()

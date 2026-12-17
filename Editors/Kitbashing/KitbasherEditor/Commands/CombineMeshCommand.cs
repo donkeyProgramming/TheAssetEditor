@@ -26,7 +26,7 @@ namespace Editors.KitbasherEditor.Commands
         }
 
         public string HintText { get => "Combine Objects"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => _objectsToCombine.Any(SceneNodeHelper.IsPartOfEditableModel);
 
 
 
