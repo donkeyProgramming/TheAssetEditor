@@ -12,6 +12,7 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.GameFormats.AnimationPack;
+using Shared.Ui.Common;
 
 namespace Editors.CampaignAnimationSetEditor.ViewModels
 {
@@ -25,7 +26,6 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
         readonly IPackFileService _packFileService;
         readonly IFileSaveService _fileSaveService;
         readonly IStandardDialogs _dialogs;
-        readonly UnsavedChangesGuard _unsavedChanges;
         readonly IPackFileDialogs _packFileDialogs;
         readonly CampaignAnimationSetGeneratorService _generatorService;
 
@@ -41,17 +41,6 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
         // then never saving doesn't leave orphaned .anim files behind.
         List<CampaignAnimationSetGeneratorService.PendingAnimationWrite> _pendingAnimationWrites = [];
 
-        /// <summary>Gates the Save/Save As toolbar buttons - there's nothing to write out until a
-        /// file has been opened or a set has been generated from a battle animation set.</summary>
-        public bool HasOpenFile => Bin != null;
-
-        partial void OnBinChanged(CampaignAnimationBin? value)
-        {
-            OnPropertyChanged(nameof(HasOpenFile));
-            SaveClickedCommand.NotifyCanExecuteChanged();
-            SaveAsClickedCommand.NotifyCanExecuteChanged();
-        }
-
         public ObservableCollection<StatusItemViewModel> Statuses { get; } = [];
 
         // The set as written bytes before and after each edit; the selection is the selected status's index
@@ -63,14 +52,12 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             IPackFileService packFileService,
             IFileSaveService fileSaveService,
             IStandardDialogs dialogs,
-            UnsavedChangesGuard unsavedChanges,
             IPackFileDialogs packFileDialogs,
             CampaignAnimationSetGeneratorService generatorService)
         {
             _packFileService = packFileService;
             _fileSaveService = fileSaveService;
             _dialogs = dialogs;
-            _unsavedChanges = unsavedChanges;
             _packFileDialogs = packFileDialogs;
             _generatorService = generatorService;
 
@@ -114,7 +101,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
         [RelayCommand]
         public void Undo()
         {
-            global::Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
+            WpfHelpers.CommitFocusedTextBox();
             MaybeEdited();
             _history.Undo();
         }
@@ -122,7 +109,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
         [RelayCommand]
         public void Redo()
         {
-            global::Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
+            WpfHelpers.CommitFocusedTextBox();
             MaybeEdited();
             _history.Redo();
         }
@@ -234,36 +221,6 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             OnPropertyChanged(nameof(Bin));
             _history.MarkSaved();
             return true;
-        }
-
-        [RelayCommand(CanExecute = nameof(HasOpenFile))]
-        void SaveClicked() => Save();
-
-        [RelayCommand(CanExecute = nameof(HasOpenFile))]
-        void SaveAsClicked() => SaveAs();
-
-        [RelayCommand]
-        void Open()
-        {
-            if (!_unsavedChanges.MayReplace(this))
-                return;
-
-            // The app's generic pack-browse dialog has no folder scoping and would list every .bin
-            // in the game, so this uses its own picker pre-filtered to CampaignBinFolder.
-            var pickerViewModel = new OpenCampaignBinViewModel(_packFileService, CampaignBinFolder);
-            var window = new OpenCampaignBinWindow { DataContext = pickerViewModel };
-            if (window.ShowDialog() != true || pickerViewModel.SelectedFile == null)
-                return;
-
-            try
-            {
-                LoadFile(pickerViewModel.SelectedFile.File);
-            }
-            catch (Exception e)
-            {
-                _logger.Error(e, "Opening {Name} failed", pickerViewModel.SelectedFile.File.Name);
-                _dialogs.ShowExceptionWindow(e, $"{pickerViewModel.SelectedFile.File.Name} was not opened.");
-            }
         }
 
         [RelayCommand]

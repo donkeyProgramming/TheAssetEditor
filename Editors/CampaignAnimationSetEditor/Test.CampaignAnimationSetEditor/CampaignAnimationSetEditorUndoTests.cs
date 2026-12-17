@@ -1,5 +1,3 @@
-using System.IO;
-using System.Linq;
 using Editors.CampaignAnimationSetEditor.ViewModels;
 using Moq;
 using Shared.Core.PackFiles;
@@ -14,7 +12,7 @@ namespace Test.CampaignAnimationSetEditor
         static CampaignAnimationSetEditorViewModel Open()
         {
             var bytes = File.ReadAllBytes(Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "cam_hu6_gor_axe.bin"));
-            var editor = new CampaignAnimationSetEditorViewModel(Mock.Of<IPackFileService>(), Mock.Of<IFileSaveService>(), Mock.Of<IStandardDialogs>(), null!, Mock.Of<IPackFileDialogs>(), null!);
+            var editor = new CampaignAnimationSetEditorViewModel(Mock.Of<IPackFileService>(), Mock.Of<IFileSaveService>(), Mock.Of<IStandardDialogs>(), Mock.Of<IPackFileDialogs>(), null!);
             editor.LoadFile(PackFile.CreateFromBytes("cam_hu6_gor_axe.bin", bytes));
             return editor;
         }

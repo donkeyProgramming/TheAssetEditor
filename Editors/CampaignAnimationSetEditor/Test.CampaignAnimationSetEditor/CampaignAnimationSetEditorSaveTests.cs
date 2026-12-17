@@ -37,7 +37,7 @@ namespace Test.CampaignAnimationSetEditor
                     return PackFile.CreateFromBytes(Path.GetFileName(path), bytes);
                 });
 
-            _editor = new CampaignAnimationSetEditorViewModel(packFileService.Object, fileSaveService.Object, Mock.Of<IStandardDialogs>(), null!, Mock.Of<IPackFileDialogs>(), null!);
+            _editor = new CampaignAnimationSetEditorViewModel(packFileService.Object, fileSaveService.Object, Mock.Of<IStandardDialogs>(), Mock.Of<IPackFileDialogs>(), null!);
             _editor.LoadFile(PackFile.CreateFromBytes("cam_hu6_gor_axe.bin", _bytes));
         }
 

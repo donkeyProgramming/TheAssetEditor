@@ -26,8 +26,9 @@
     <h2>Opening a set</h2>
     <ul>
         <li>Double-click a <code>.bin</code> under <code>animations/campaign/database</code> in the PackFile explorer.</li>
-        <li>Or open the editor from <b>Editors &rarr; Campaign Animation Set Editor</b>, then select <b>Open</b> to pick a set
-        from the loaded packs, or <b>Generate from Battle Animation Set</b> to make a new one.</li>
+        <li>Or use <b>File &rarr; Open File</b> to pick one from the loaded packs.</li>
+        <li>To make a new one, open the editor from <b>Editors &rarr; Campaign Animation Set Editor</b> and select
+        <b>Generate from Battle Animation Set</b>.</li>
     </ul>
     <p>A file that can't be read shows a message and isn't opened. It may use a version the editor doesn't support.</p>
 
@@ -44,7 +45,7 @@
                 Warhammer 3 rider rigs don't, so this is off by default.</li>
             </ul>
         </li>
-        <li>Check the result, then <b>Save</b>. The editor asks for a file name, starting with
+        <li>Check the result, then <b>File &rarr; Save</b>. The editor asks for a file name, starting with
         <code>cam_</code> and the battle set's name.</li>
     </ol>
     <p>The editor finds riders (a set with a mount) and flyers (a set with <code>FLY_STAND</code>) by itself, and picks
@@ -102,10 +103,11 @@
     <p>For the other columns, such as <b>Weight</b> and <b>Transition to</b>, copy the values from a similar vanilla
     set.</p>
 
-    <p><b>Undo</b> and <b>Redo</b> on the toolbar (Ctrl+Z, Ctrl+Y) undo and redo any change to the set: a cell, a row
+    <p><b>Undo</b> and <b>Redo</b> in the <b>Edit</b> menu (Ctrl+Z, Ctrl+Y) undo and redo any change to the set: a cell, a row
     added or removed, a status added or removed, or a generated set.</p>
 
     <h2>Saving</h2>
+    <p>Both are in the <b>File</b> menu:</p>
     <ul>
         <li><b>Save</b> - saves the set to the editable pack, at the same path. A set that hasn't been saved yet asks for
         a name, like Save As.</li>
@@ -116,7 +118,7 @@
     animation, META and sound files that aren't in the loaded packs, a skeleton that doesn't exist, a missing
     <code>status_normal</code> (the character will T-pose), a missing <code>global</code> status, and no weapon
     docks.</p>
-    <p>Opening another set, or closing the editor, with unsaved changes asks first.</p>
+    <p>Closing the editor with unsaved changes asks first.</p>
 
     <h2>Freeze Animroot in .anim</h2>
     <p><b>Freeze Animroot in .anim</b> works on a single animation, separately from the open set. Pick an
