@@ -66,7 +66,7 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Geometry
                 Header = new RmvFileHeader()
                 {
                     _fileType = Encoding.ASCII.GetBytes("RMV2"),
-                    SkeletonName = skeleton == null ? "" : skeleton.SkeletonName,
+                    SkeletonName = skeleton?.SkeletonName ?? MeshSkeletonName(modelNode, saveSettings.OnlySaveVisible),
                     Version = version,
                     LodCount = lodCount
                 },
@@ -90,6 +90,19 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Geometry
             rmvFile.RecalculateOffsets();
 
             return rmvFile;
+        }
+
+        // With no skeleton loaded, as when the model's skeleton file isn't in the packs, the meshes still carry the
+        // name they were loaded with. Kept when they all agree, so the saved model doesn't lose it.
+        static string MeshSkeletonName(Rmv2ModelNode modelNode, bool onlyVisible)
+        {
+            var names = Enumerable.Range(0, modelNode.Children.Count)
+                .SelectMany(lod => modelNode.GetMeshesInLod(lod, onlyVisible))
+                .Select(x => x.Geometry.SkeletonName)
+                .Where(x => string.IsNullOrWhiteSpace(x) == false)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+            return names.Count == 1 ? names[0] : "";
         }
 
         RmvModel CreateRmvModel(string modelName, Vector3 pivotPoint, CapabilityMaterial capabilityMaterial, MeshObject geometry, GameSkeleton? skeleton, List<RmvAttachmentPoint> attachmentPoints, int animationMatrixOverride, int lodIndex, int meshId)
