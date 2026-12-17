@@ -3,6 +3,7 @@ using Editors.Audio.AudioEditor.Core;
 using Editors.Audio.AudioEditor.Presentation;
 using Editors.Audio.AudioEditor.Presentation.NewAudioProject;
 using Editors.Audio.Shared.AudioProject.Models;
+using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Shared.Core.Commands;
@@ -12,6 +13,7 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
+using Shared.GameFormats.Wwise.Enums;
 using Test.TestingUtility.Shared;
 
 namespace Test.Audio
@@ -117,6 +119,33 @@ namespace Test.Audio
             CreateProject();
 
             Assert.That(_editor.DisplayName, Is.EqualTo("mine.aproj"));
+        }
+
+        IEnumerable<string> ActionEventNames() => _state.AudioProject.SoundBanks.SelectMany(x => x.ActionEvents).Select(x => x.Name);
+
+        void AddActionEvent(uint id, string name)
+        {
+            var soundBank = _state.AudioProject.SoundBanks.First(x => Wh3ActionEventInformation.Contains(x.GameSoundBank));
+            var actionEventType = Wh3ActionEventInformation.GetSoundBankActionEventTypes(soundBank.GameSoundBank).First();
+            soundBank.ActionEvents.Add(new ActionEvent(id, name, [Editors.Audio.Shared.AudioProject.Models.Action.CreatePlay(id + 100, AkBkHircType.Sound, 2, 3)], actionEventType));
+            _editor.MaybeEdited();
+        }
+
+        [Test]
+        public void Undo_AfterTheProjectWasRenamed_KeepsTheSoundBanksOfTheNewName()
+        {
+            var file = CreateProject();
+            AddActionEvent(10, "Play_first");
+            AddActionEvent(11, "Play_second");
+            var soundBanks = _state.AudioProject.SoundBanks.Count;
+
+            _runner.PackFileService.RenameFile(_mod, file, "yours.aproj");
+            Assert.That(_editor.Save(), Is.True);
+            _editor.Undo();
+
+            Assert.That(ActionEventNames(), Is.EqualTo(new[] { "Play_first" }));
+            Assert.That(_state.AudioProject.SoundBanks, Has.Count.EqualTo(soundBanks));
+            Assert.That(_state.AudioProject.SoundBanks.Select(x => x.Name), Has.All.EndsWith("_yours"));
         }
 
         [Test]

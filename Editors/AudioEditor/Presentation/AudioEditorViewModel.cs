@@ -148,6 +148,7 @@ namespace Editors.Audio.AudioEditor.Presentation
             _audioEditorStateService.StoreAudioProjectFilePath(path);
             _audioEditorStateService.StoreAudioProjectFileName(Path.GetFileName(path));
             _audioEditorIntegrityService.EnsureCorrectSoundBankNames(_audioEditorStateService.AudioProject, Path.GetFileNameWithoutExtension(path));
+            ShowProject(AudioProjectExplorerViewModel.SelectedNode?.Name);
         }
 
         // The project as it is saved (clean JSON) before and after each edit, with the selected explorer node's name.
@@ -157,14 +158,26 @@ namespace Editors.Audio.AudioEditor.Presentation
         public bool CanUndo => _history.CanUndo;
         public bool CanRedo => _history.CanRedo;
 
-        private byte[] CaptureSnapshot() => Encoding.UTF8.GetBytes(AudioEditorFileService.ToJson(_audioEditorStateService.AudioProject));
+        // Without the project's name in its SoundBanks, so saving it under another name isn't an edit
+        private byte[] CaptureSnapshot()
+        {
+            var cleanAudioProject = _audioEditorStateService.AudioProject.Clean();
+            _audioEditorIntegrityService.EnsureCorrectSoundBankNames(cleanAudioProject, "snapshot");
+            return Encoding.UTF8.GetBytes(AudioEditorFileService.ToJson(cleanAudioProject));
+        }
 
         private void ApplySnapshot(byte[] bytes, string selectedNodeName)
         {
             var name = Path.GetFileNameWithoutExtension(_audioEditorStateService.AudioProjectFileName);
             var cleanAudioProject = JsonSerializer.Deserialize<AudioProjectFile>(Encoding.UTF8.GetString(bytes));
+            _audioEditorIntegrityService.EnsureCorrectSoundBankNames(cleanAudioProject, name);
             _audioEditorStateService.StoreAudioProject(AudioEditorFileService.CreateWorkingProject(cleanAudioProject, name));
+            ShowProject(selectedNodeName);
+        }
 
+        // Rebuilds the panels without starting a new history
+        private void ShowProject(string selectedNodeName)
+        {
             _applyingSnapshot = true;
             try
             {
@@ -237,6 +250,7 @@ namespace Editors.Audio.AudioEditor.Presentation
 
         public bool Save()
         {
+            MaybeEdited();
             UpdateProjectPath();
             var fileName = _audioEditorStateService.AudioProjectFileName;
             var filePath = _audioEditorStateService.AudioProjectFilePath;
