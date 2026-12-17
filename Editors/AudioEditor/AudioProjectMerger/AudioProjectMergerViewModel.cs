@@ -33,8 +33,7 @@ namespace Editors.Audio.AudioProjectMerger
 
         [RelayCommand] public void MergeAudioProjects()
         {
-            var mergedAudioProjectFileName = $"{MergedAudioProjectName}.aproj";
-            var mergedAudioProjectFilePath = $"{OutputDirectoryPath}\\{mergedAudioProjectFileName}";
+            var mergedAudioProjectFilePath = $"{OutputDirectoryPath}\\{MergedAudioProjectName}.aproj";
             if (!_audioEditorFileService.MayCreateAt(mergedAudioProjectFilePath))
                 return;
 
@@ -48,7 +47,7 @@ namespace Editors.Audio.AudioProjectMerger
 
             AudioProjectFileMerger.Merge(baseAudioProject, mergingAudioProject, baseAudioProjectFileName, mergingAudioProjectFileName);
 
-            _audioEditorFileService.Save(baseAudioProject, mergedAudioProjectFileName, mergedAudioProjectFilePath);
+            _audioEditorFileService.Save(baseAudioProject, mergedAudioProjectFilePath);
 
             CloseWindowAction();
         }

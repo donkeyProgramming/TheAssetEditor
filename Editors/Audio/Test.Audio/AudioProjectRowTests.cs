@@ -7,7 +7,9 @@ using Editors.Audio.AudioEditor.Presentation.AudioProjectViewer;
 using Editors.Audio.AudioEditor.Presentation.NewAudioProject;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.Storage;
+using Moq;
 using Shared.Core.Commands;
+using Shared.Core.PackFiles;
 using Test.TestingUtility.Shared;
 
 namespace Test.Audio
@@ -119,5 +121,40 @@ namespace Test.Audio
             Assert.That((Viewer.IsCopyEnabled, Viewer.IsPasteEnabled), Is.EqualTo((false, false)));
         }
 
-   }
+        [Test]
+        public void Rows_copied_before_saving_under_another_name_can_still_be_pasted()
+        {
+            CopyRows(1);
+            _runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>())).Returns(new SaveDialogResult(true, null, @"audio\audio_projects\copy.aproj"));
+            Assert.That(_editor.SaveAs(), Is.True);
+
+            Select(AudioProjectTreeNodeType.DialogueEvent, SecondEvent);
+            _editor.Paste();
+
+            Assert.That(StatePaths(SecondEvent), Is.EqualTo(new[] { "franz" }));
+        }
+
+        [Test]
+        public void The_edit_menu_copies_pastes_and_deletes_the_selected_rows()
+        {
+            Select(AudioProjectTreeNodeType.DialogueEvent, FirstEvent);
+            Assert.That((_editor.CanCopy, _editor.CanPaste, _editor.CanDelete), Is.EqualTo((false, false, false)), "no row is selected");
+
+            SelectRows(1);
+            Assert.That((_editor.CanCopy, _editor.CanPaste, _editor.CanDelete), Is.EqualTo((true, false, true)));
+            _editor.Copy();
+
+            Select(AudioProjectTreeNodeType.DialogueEvent, SecondEvent);
+            Assert.That((_editor.CanCopy, _editor.CanPaste, _editor.CanDelete), Is.EqualTo((false, true, false)));
+            _editor.Paste();
+            Assert.That(StatePaths(SecondEvent), Is.EqualTo(new[] { "franz" }));
+
+            SelectRows(1);
+            _editor.Delete();
+            Assert.That(StatePaths(SecondEvent), Is.Empty);
+
+            _editor.Undo();
+            Assert.That(StatePaths(SecondEvent), Is.EqualTo(new[] { "franz" }));
+        }
+    }
 }

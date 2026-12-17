@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Editors.Audio.AudioEditor.Events;
@@ -18,14 +19,12 @@ namespace Editors.Audio.AudioEditor.Core
 {
     public interface IAudioEditorFileService
     {
-        bool Save(AudioProjectFile audioProject, string fileName, string filePath);
+        PackFile Save(AudioProjectFile audioProject, string filePath);
         /// <summary>Asked before a new project is written to a path: true when the editable pack has no file there, or
         /// the user agrees to replace it.</summary>
         bool MayCreateAt(string filePath);
-        void Load(AudioProjectFile audioProject, string fileName, string filePath, bool isNotLoadedFromDialog = true);
         /// <summary>Throws when the file can't be loaded.</summary>
         void Load(PackFile file);
-        void LoadFromDialog();
     }
 
     public class AudioEditorFileService(
@@ -51,11 +50,7 @@ namespace Editors.Audio.AudioEditor.Core
         private readonly IStandardDialogs _standardDialogs = standardDialogs;
         private readonly LocalizationManager _localizationManager = localizationManager;
 
-        public bool Save(AudioProjectFile audioProject, string fileName, string filePath)
-        {
-            var packFile = PackFile.CreateFromASCII(fileName, ToJson(audioProject));
-            return _fileSaveService.Save(filePath, packFile.DataSource.ReadData(), false) != null;
-        }
+        public PackFile Save(AudioProjectFile audioProject, string filePath) => _fileSaveService.Save(filePath, Encoding.UTF8.GetBytes(ToJson(audioProject)), false);
 
         public bool MayCreateAt(string filePath)
         {
@@ -85,36 +80,13 @@ namespace Editors.Audio.AudioEditor.Core
             return JsonSerializer.Serialize(audioProject.Clean(), options);
         }
 
-        public void LoadFromDialog()
-        {
-            var result = _audioProjectFileService.LoadFromDialog();
-            if (result != null)
-                Load(result.AudioProject, result.FileName, result.FilePath, false);
-        }
-
         public void Load(PackFile file)
         {
             if (file.Name.Contains(' '))
                 throw new InvalidOperationException(string.Format(_localizationManager.Get("AudioEditor.SpaceInProjectName"), file.Name));
 
-            Load(_audioProjectFileService.DeserialiseAudioProject(file), file.Name, _packFileService.GetFullPath(file), false);
-        }
-
-        public void Load(AudioProjectFile audioProject, string fileName, string filePath, bool isNotLoadedFromDialog = true)
-        {
-            if (fileName.Contains(' '))
-            {
-                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("AudioEditor.SpaceInProjectName"), fileName), _localizationManager.Get("Dialog.ErrorTitle"));
-                return;
-            }
-
-            if (isNotLoadedFromDialog)
-            {
-                var result = _audioProjectFileService.Load(fileName, filePath);
-                audioProject = result.AudioProject;
-            }
-
-            var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(fileName);
+            var audioProject = _audioProjectFileService.DeserialiseAudioProject(file);
+            var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(file.Name);
 
             // We add the Audio Project name as a suffix to all SoundBank names so if the Audio Project name has changed we need to update them
             _audioEditorIntegrityService.EnsureCorrectSoundBankNames(audioProject, fileNameWithoutExtension);
@@ -135,8 +107,8 @@ namespace Editors.Audio.AudioEditor.Core
             _audioEditorIntegrityService.CheckAudioProjectDataIntegrity(dirtyAudioProject, fileNameWithoutExtension);
 
             _audioEditorStateService.StoreAudioProject(dirtyAudioProject);
-            _audioEditorStateService.StoreAudioProjectFileName(fileName);
-            _audioEditorStateService.StoreAudioProjectFilePath(filePath);
+            _audioEditorStateService.StoreAudioProjectFileName(file.Name);
+            _audioEditorStateService.StoreAudioProjectFilePath(_packFileService.GetFullPath(file));
 
             _eventHub.Publish(new AudioProjectLoadedEvent());
         }

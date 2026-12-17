@@ -8,6 +8,8 @@ namespace Shared.Core.PackFiles.Utility
     {
         PackFile? Save(string fullPathWithExtention, byte[] content, bool prompOnConflict);
         PackFile? SaveAs(string extention, byte[] content);
+        /// <summary>Asks where to save, without saving: for a file whose content depends on its name. Null when cancelled.</summary>
+        string? AskForSavePath(string extention);
         /// <summary>Saves the file an editor has open to its own path in the editable pack. Asks where to save when
         /// there is no such path: nothing has been saved yet (null), or the file was deleted since it was opened.</summary>
         PackFile? SaveOpenFile(PackFile? file, string extention, byte[] content);
@@ -48,16 +50,22 @@ namespace Shared.Core.PackFiles.Utility
 
             _logger.Here().Information($"SaveAs requested for extension '{extention}' in '{DescribePack(editablePack)}' ({content.Length} bytes)");
 
+            var selectedFilePath = AskForSavePath(extention);
+            return selectedFilePath == null ? null : Save(selectedFilePath, content, prompOnConflict: false);
+        }
+
+        public string? AskForSavePath(string extention)
+        {
             var saveDialogResult = _packFileDialogs.DisplaySaveDialog(_packFileService, [extention]);
             if (saveDialogResult.Result == false)
             {
-                _logger.Here().Information($"SaveAs cancelled for extension '{extention}' in '{DescribePack(editablePack)}'");
+                _logger.Here().Information($"SaveAs cancelled for extension '{extention}'");
                 return null;
             }
 
             if (string.IsNullOrWhiteSpace(saveDialogResult.SelectedFilePath))
             {
-                _logger.Here().Warning($"SaveAs returned no selected path for extension '{extention}' in '{DescribePack(editablePack)}'");
+                _logger.Here().Warning($"SaveAs returned no selected path for extension '{extention}'");
                 return null;
             }
 
@@ -71,24 +79,7 @@ namespace Shared.Core.PackFiles.Utility
                 return null;
             }
 
-            selectedFilePath = PathNormalization.WithExtension(selectedFilePath, extention);
-            var fileName = Path.GetFileName(selectedFilePath);
-
-            var isExistingFile = _packFileService.FindFile(selectedFilePath, editablePack);
-            if (isExistingFile == null)
-            {
-                _logger.Here().Information($"Creating new pack file '{selectedFilePath}' in '{DescribePack(editablePack)}' ({content.Length} bytes)");
-                var newPackFile = new PackFile(fileName, new MemorySource(content));
-                var directoryPath = GetDirectoryPathOrRoot(selectedFilePath);
-                var item = new NewPackFileEntry(directoryPath, newPackFile);
-                _packFileService.AddFilesToPack(editablePack, [item]);
-
-                return newPackFile;
-            }
-
-            _logger.Here().Information($"Overwriting existing pack file '{selectedFilePath}' in '{DescribePack(editablePack)}' ({content.Length} bytes)");
-            _packFileService.SaveFile(isExistingFile, content);
-            return isExistingFile;
+            return PathNormalization.WithExtension(selectedFilePath, extention);
         }
 
         

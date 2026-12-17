@@ -36,7 +36,7 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioProjectViewer
         [ObservableProperty] public List<DataRow> _selectedRows = [];
         [ObservableProperty] private AudioProjectTreeNode _selectedAudioProjectExplorerNode;
         [ObservableProperty] private bool _isUpdateRowButtonEnabled = false;
-        [ObservableProperty] private bool _isRemoveRowButtonEnabled = false;
+        [ObservableProperty] private bool _isRemoveRowEnabled = false;
         [ObservableProperty] private bool _isCopyEnabled = false;
         [ObservableProperty] private bool _isPasteEnabled = false;
         [ObservableProperty] private bool _isContextMenuPasteVisible = false;
@@ -225,7 +225,7 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioProjectViewer
                 RemoveRow();
         }
 
-        [RelayCommand] public void RemoveRow()
+        public void RemoveRow()
         {
             var rowsToRemove = GetRowsToRemove();
             _uiCommandFactory.Create<RemoveViewerRowsCommand>(x => x.Configure(rowsToRemove)).Execute();
@@ -377,21 +377,21 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioProjectViewer
             if (_audioEditorStateService.SelectedViewerRows == null)
             {
                 IsUpdateRowButtonEnabled = false;
-                IsRemoveRowButtonEnabled = false;
+                IsRemoveRowEnabled = false;
             }
             else if (_audioEditorStateService.SelectedViewerRows.Count == 1)
             {
                 IsUpdateRowButtonEnabled = true;
-                IsRemoveRowButtonEnabled = true;
+                IsRemoveRowEnabled = true;
             }
             else if (_audioEditorStateService.SelectedViewerRows.Count > 1)
-                IsRemoveRowButtonEnabled = true;
+                IsRemoveRowEnabled = true;
         }
 
         public void ResetButtonEnablement()
         {
             IsUpdateRowButtonEnabled = false;
-            IsRemoveRowButtonEnabled = false;
+            IsRemoveRowEnabled = false;
         }
 
         public void ResetContextMenuVisibility()

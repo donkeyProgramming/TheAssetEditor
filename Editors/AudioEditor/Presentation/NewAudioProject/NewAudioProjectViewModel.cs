@@ -96,8 +96,7 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
                 throw new NotImplementedException($"The Audio Editor does not support the selected game.");
 
             var audioProjectFileNameWithoutSpaces = AudioProjectFileName.Replace(" ", "_");
-            var fileName = $"{audioProjectFileNameWithoutSpaces}.aproj";
-            var filePath = $"{AudioProjectDirectory}\\{fileName}";
+            var filePath = $"{AudioProjectDirectory}\\{audioProjectFileNameWithoutSpaces}.aproj";
             var language = Wh3LanguageInformation.GetLanguageAsString(SelectedLanguage);
 
             if (!_audioEditorFileService.MayCreateAt(filePath))
@@ -106,9 +105,7 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
             var audioProject = AudioProjectFile.CreateNew(language, audioProjectFileNameWithoutSpaces);
 
             // The open project stays open until the new one is written
-            if (!_audioEditorFileService.Save(audioProject, fileName, filePath))
-                return;
-            _audioEditorFileService.Load(audioProject, fileName, filePath);
+            _audioEditorFileService.Load(_audioEditorFileService.Save(audioProject, filePath));
             IsCreated = true;
 
             CloseWindowAction();

@@ -18,7 +18,7 @@ using Test.TestingUtility.Shared;
 
 namespace Test.Audio
 {
-    // New and Load ask before they drop the open project's edits, and New before it replaces a project in the pack
+    // New asks before it replaces a project in the pack; saving follows the project's file
     [Apartment(ApartmentState.STA)]
     internal class AudioEditorUnsavedChangesTests
     {
@@ -43,20 +43,6 @@ namespace Test.Audio
         public void DisposeRunner() => _runner.Dispose();
 
         void Answer(ShowMessageBoxResult answer) => _runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(answer);
-
-        [Test]
-        public void Load_WithUnsavedEdits_AsksFirst()
-        {
-            var project = AudioProjectFile.CreateNew("english(uk)", "open");
-            _state.StoreAudioProject(project);
-            Assert.That(_editor.HasUnsavedChanges, Is.True);
-
-            Answer(ShowMessageBoxResult.Cancel);
-            _editor.LoadAudioProject();
-
-            _runner.Dialogs.Verify(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
-            Assert.That(_state.AudioProject, Is.SameAs(project));
-        }
 
         [Test]
         public void New_OntoAnExistingProject_AsksBeforeReplacingIt()
@@ -113,12 +99,70 @@ namespace Test.Audio
             Assert.That(_state.AudioProject.SoundBanks.Select(x => x.Name), Has.All.EndsWith("_yours"));
         }
 
+        void AnswerSaveDialogWith(string path) =>
+            _runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>())).Returns(new SaveDialogResult(true, null, path));
+
         [Test]
-        public void TheTab_ShowsTheProjectsName()
+        public void Save_WithNoProjectOpen_DoesNothing()
+        {
+            Assert.That(_editor.Save(), Is.False);
+            Assert.That(_editor.SaveAs(), Is.False);
+            _runner.PackFileDialogs.VerifyNoOtherCalls();
+        }
+
+        [Test]
+        public void SaveAs_NamesTheSoundBanksAfterTheNewFile_AndKeepsTheFirstOne()
         {
             CreateProject();
+            var before = _mod.FindFile(ProjectPath)!.DataSource.ReadData();
+            AnswerSaveDialogWith(@"audio\audio_projects\copy.aproj");
 
+            Assert.That(_editor.CanSaveAs, Is.True);
+            Assert.That(_editor.SaveAs(), Is.True);
+
+            var copy = _mod.FindFile(@"audio\audio_projects\copy.aproj");
+            Assert.That(_editor.CurrentFile, Is.SameAs(copy));
+            Assert.That(_editor.DisplayName, Is.EqualTo("copy.aproj"));
+            Assert.That(_editor.HasUnsavedChanges, Is.False);
+            Assert.That(_editor.CanUndo, Is.False, "saving under another name isn't an edit");
+            Assert.That(_state.AudioProjectFilePath, Is.EqualTo(@"audio\audio_projects\copy.aproj"));
+            Assert.That(_state.AudioProject.SoundBanks.Select(x => x.Name), Has.All.EndsWith("_copy"));
+            Assert.That(_mod.FindFile(ProjectPath)!.DataSource.ReadData(), Is.EqualTo(before));
+        }
+
+        [Test]
+        public void SaveAs_UnderANameWithSpaces_SavesNothing()
+        {
+            CreateProject();
+            AnswerSaveDialogWith(@"audio\audio_projects\my copy.aproj");
+
+            Assert.That(_editor.SaveAs(), Is.False);
+
+            _runner.Dialogs.Verify(x => x.ShowDialogBox("AudioEditor.SpaceInProjectName", It.IsAny<string>()), Times.Once);
+            Assert.That(_mod.FindFile(@"audio\audio_projects\my copy.aproj"), Is.Null);
             Assert.That(_editor.DisplayName, Is.EqualTo("mine.aproj"));
+        }
+
+        [Test]
+        public void Undo_AfterSavingUnderAnotherName_KeepsTheSoundBanksOfTheNewName()
+        {
+            CreateProject();
+            AddActionEvent(10, "Play_first");
+            AddActionEvent(11, "Play_second");
+            var soundBanks = _state.AudioProject.SoundBanks.Count;
+
+            AnswerSaveDialogWith(@"audio\audio_projects\copy.aproj");
+            Assert.That(_editor.SaveAs(), Is.True);
+            _editor.Undo();
+
+            Assert.That(ActionEventNames(), Is.EqualTo(new[] { "Play_first" }));
+            Assert.That(_state.AudioProject.SoundBanks, Has.Count.EqualTo(soundBanks));
+            Assert.That(_state.AudioProject.SoundBanks.Select(x => x.Name), Has.All.EndsWith("_copy"));
+            Assert.That(_editor.HasUnsavedChanges, Is.True);
+
+            _editor.Redo();
+            Assert.That(ActionEventNames(), Is.EqualTo(new[] { "Play_first", "Play_second" }));
+            Assert.That(_editor.HasUnsavedChanges, Is.False);
         }
 
         IEnumerable<string> ActionEventNames() => _state.AudioProject.SoundBanks.SelectMany(x => x.ActionEvents).Select(x => x.Name);
@@ -161,6 +205,44 @@ namespace Test.Audio
             _runner.Dialogs.Verify(x => x.ShowDialogBox("AudioEditor.SpaceInProjectName", It.IsAny<string>()), Times.Once);
             Assert.That(file.DataSource.ReadData(), Is.EqualTo(before));
             Assert.That(_editor.HasUnsavedChanges, Is.True);
+        }
+
+        [Test]
+        public void TheTab_ShowsTheProjectsName()
+        {
+            CreateProject();
+
+            Assert.That(_editor.DisplayName, Is.EqualTo("mine.aproj"));
+        }
+
+        [Test]
+        public void Compile_OverThePacksOwnCopy_AsksFirst()
+        {
+            var ownCopy = CreateProject();
+            var before = ownCopy.DataSource.ReadData();
+            var otherMod = _runner.CreateEmptyPackFile("other", false);
+            var otherCopy = PackFile.CreateFromBytes("mine.aproj", [.. before, (byte)' ']);
+            _runner.PackFileService.AddFilesToPack(otherMod, [new NewPackFileEntry(@"audio\audio_projects", otherCopy)]);
+            _editor.LoadFile(otherCopy);
+            Answer(ShowMessageBoxResult.Cancel);
+
+            _editor.CompileAudioProject();
+
+            _runner.Dialogs.Verify(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+            Assert.That(_editor.CurrentFile, Is.SameAs(otherCopy));
+            Assert.That(_mod.GetFileCount(), Is.EqualTo(1), "nothing was compiled");
+        }
+
+        [Test]
+        public void Compile_WithNoEditablePack_SaysSo()
+        {
+            CreateProject();
+            _runner.PackFileService.SetEditablePack(null);
+
+            _editor.CompileAudioProject();
+
+            _runner.Dialogs.Verify(x => x.ShowDialogBox("Dialog.NoEditablePack", It.IsAny<string>()), Times.Once);
+            Assert.That(_mod.GetFileCount(), Is.EqualTo(1), "nothing was compiled");
         }
 
         [Test]
