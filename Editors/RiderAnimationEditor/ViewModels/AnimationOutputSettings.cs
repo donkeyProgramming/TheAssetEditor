@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using GameWorld.Core.Animation;
@@ -6,6 +5,7 @@ using GameWorld.Core.Services;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 using Shared.GameFormats.Animation;
 
 namespace AnimationEditor.MountAnimationCreator.ViewModels
@@ -17,6 +17,16 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
         public NotifyAttr<bool> EnsureUniqueFileName { get; } = new(true);
         public ObservableCollection<uint> AnimationOutputFormats { get; } = [5, 6, 7];
         public NotifyAttr<uint> SelectedAnimationOutputFormat { get; } = new(7);
+
+        /// <summary>Whether there is an editable pack to save to. Tells the user when there isn't.</summary>
+        public bool HasEditablePack(IPackFileService pfs, IStandardDialogs dialogs, LocalizationManager loc)
+        {
+            if (pfs.GetEditablePack() != null)
+                return true;
+
+            dialogs.ShowDialogBox(loc.Get("Dialog.NoEditablePack"), loc.Get("Dialog.ErrorTitle"));
+            return false;
+        }
 
         /// <summary>Next to the source, with the prefix, numbered if taken and unique names are on. Paths in
         /// <paramref name="madeThisRun"/> are always numbered past, so a batch never overwrites its own output.</summary>

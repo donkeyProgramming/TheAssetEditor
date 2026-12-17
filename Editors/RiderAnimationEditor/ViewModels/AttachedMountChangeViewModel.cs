@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using AnimationEditor.MountAnimationCreator.Services;
 using Editors.RiderAnimationEditor.Services;
 using Editors.Shared.Core.Common;
@@ -147,7 +145,7 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
         public void SaveSlot()
         {
             UpdateStates();
-            if (!CanSave.Value || string.IsNullOrWhiteSpace(_rider.AnimationName.Value))
+            if (!CanSave.Value || string.IsNullOrWhiteSpace(_rider.AnimationName.Value) || !_output.HasEditablePack(_pfs, _dialogs, _loc))
                 return;
             var result = Refit.Apply(_rider.AnimationClip, _mount.AnimationClip, _rider.Skeleton);
             _output.Save(_pfs, _fileSaveService, _skeletonLookUp, result, _rider.Skeleton, _rider.AnimationName.Value);
@@ -156,7 +154,7 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
         public void RefitSet()
         {
             UpdateStates();
-            if (!CanRefitSet.Value)
+            if (!CanRefitSet.Value || !_output.HasEditablePack(_pfs, _dialogs, _loc))
                 return;
 
             var riderSet = _sets.RiderSet;

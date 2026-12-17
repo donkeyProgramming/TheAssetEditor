@@ -316,7 +316,7 @@ namespace AnimationEditor.MountAnimationCreator
 
         public void SaveCurrentAnimationAction()
         {
-            if (!CanSave.Value)
+            if (!CanSave.Value || !Output.HasEditablePack(_pfs, _standardDialogs, _loc))
                 return;
             var newAnimation = CreateAnimationGenerator().GenerateMountAnimation(_mount.AnimationClip, _rider.AnimationClip);
             Output.Save(_pfs, _fileSaveService, _skeletonAnimationLookUpHelper, newAnimation, _rider.Skeleton, _rider.AnimationName.Value);
@@ -324,7 +324,7 @@ namespace AnimationEditor.MountAnimationCreator
 
         public void BatchProcessUsingFragmentsAction()
         {
-            if (!CanBatchProcess.Value)
+            if (!CanBatchProcess.Value || !Output.HasEditablePack(_pfs, _standardDialogs, _loc))
                 return;
 
             var mountSet = Sets.MountSet;
