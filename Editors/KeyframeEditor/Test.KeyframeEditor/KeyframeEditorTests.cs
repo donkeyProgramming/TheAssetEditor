@@ -175,6 +175,31 @@ namespace Test.KeyframeEditor
             Assert.That(editor.HasUnsavedChanges, Is.True);
         }
 
+        [Test]
+        public void ChangingTheDurationCanBeUndone()
+        {
+            var (_, editor, _) = OpenOnRider();
+            var loaded = editor.Rider.AnimationClip.PlayTimeInSec;
+            var loadedText = editor.FramesDurationInSeconds;
+
+            editor.ResetDuration();
+            Assert.That(editor.HasUnsavedChanges, Is.False, "it has that duration already");
+
+            editor.FramesDurationInSeconds = "2";
+            editor.ApplyDuration();
+            Assert.That(editor.Rider.AnimationClip.PlayTimeInSec, Is.EqualTo(2).Within(0.001f));
+            editor.ResetDuration();
+            Assert.That(editor.Rider.AnimationClip.PlayTimeInSec, Is.EqualTo(loaded).Within(0.001f));
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+
+            editor.Undo();
+            Assert.That(editor.Rider.AnimationClip.PlayTimeInSec, Is.EqualTo(2).Within(0.001f));
+            Assert.That(float.Parse(editor.FramesDurationInSeconds), Is.EqualTo(2).Within(0.001f));
+            editor.Undo();
+            Assert.That(editor.Rider.AnimationClip.PlayTimeInSec, Is.EqualTo(loaded).Within(0.001f));
+            Assert.That(float.Parse(editor.FramesDurationInSeconds), Is.EqualTo(float.Parse(loadedText)).Within(0.001f));
+        }
+
         // The tab's name turns red through this
         [Test]
         public void TheTabHearsAboutUnsavedChanges()

@@ -29,6 +29,7 @@ namespace Editors.KeyframeEditor
             serviceCollection.AddTransient<PasteWholeTransformBoneCommand>();
             serviceCollection.AddTransient<PasteWholeTransformFromClipboardBoneCommand>();
             serviceCollection.AddTransient<ResetTransformBoneCommand>();
+            serviceCollection.AddTransient<SetDurationCommand>();
         }
 
         public override void Register(IPluginRegistrar registrar)

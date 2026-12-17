@@ -518,7 +518,10 @@ namespace Editors.KeyframeEditor
         public void Undo()
         {
             Pause();
+            var duration = _rider.AnimationClip?.PlayTimeInSec;
             _commandExecutor.Undo();
+            if (_rider.AnimationClip?.PlayTimeInSec != duration)
+                FramesDurationInSeconds = _rider.AnimationClip?.PlayTimeInSec.ToString() ?? "";
         }
 
         public void Redo()
@@ -657,9 +660,8 @@ namespace Editors.KeyframeEditor
         public void ResetDuration()
         {
             FramesDurationInSeconds = _originalClip.PlayTimeInSec.ToString();
-            _rider.AnimationClip.PlayTimeInSec = _originalClip.PlayTimeInSec;
+            SetDuration(_originalClip.PlayTimeInSec);
         }
-
 
         public void ApplyDuration()
         {
@@ -671,8 +673,13 @@ namespace Editors.KeyframeEditor
                 return;
             }
 
-            _rider.AnimationClip.PlayTimeInSec = seconds;
-            HasUnsavedChanges = true;
+            SetDuration(seconds);
+        }
+
+        private void SetDuration(float seconds)
+        {
+            if (seconds != _rider.AnimationClip.PlayTimeInSec)
+                _commandFactory.CreateWithBuilder<SetDurationCommand>().Configure(x => x.Configure(_rider.AnimationClip, seconds)).BuildAndExecute();
         }
 
         public void NextFrame()
