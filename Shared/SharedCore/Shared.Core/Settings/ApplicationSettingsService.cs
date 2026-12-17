@@ -26,7 +26,6 @@ namespace Shared.Core.Settings
         public bool LoadCaPacksByDefault { get; set; } = true;
         public bool ShowCAWemFiles { get; set; } = false;
         public bool IsFirstTimeStartingApplication { get; set; } = true;
-        public bool IsDeveloperRun { get; set; } = false;
         public bool OnlyLoadLod0ForReferenceMeshes { get; set; } = true;
         public int VisualEditorsGridSize { get; set; } = 10;
         [JsonConverter(typeof(VertexSelectionColourJsonConverter))]
