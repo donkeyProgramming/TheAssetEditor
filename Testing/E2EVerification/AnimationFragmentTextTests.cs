@@ -2,6 +2,7 @@ using Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFragment
 using Editors.Shared.Core.Editors.TextEditor;
 using GameWorld.Core.Services;
 using Moq;
+using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.Animation;
@@ -31,17 +32,18 @@ namespace E2EVerification
             });
             var bytes = fragment.ToByteArray();
 
-            // Everything the fragment names exists, so saving shows no warnings
             var skeletons = new Mock<ISkeletonAnimationLookUpHelper>();
             skeletons.Setup(x => x.GetSkeletonFileFromName(It.IsAny<string>())).Returns(new AnimationFile());
             var packs = new Mock<IPackFileService>();
             packs.Setup(x => x.FindFile(It.IsAny<string>(), It.IsAny<IPackFileContainer?>())).Returns(PackFile.CreateFromBytes("test.anim", []));
 
-            var converter = new AnimationFragmentFileToXmlConverter(skeletons.Object, game);
+            var problems = new ErrorList();
+            var converter = new AnimationFragmentFileToXmlConverter(skeletons.Object, game, problems);
             var saved = converter.ToBytes(converter.GetText(bytes), "test.frg", packs.Object, out var error);
 
             Assert.That(error?.Text, Is.Null);
             Assert.That(saved, Is.EqualTo(bytes));
+            Assert.That(problems.Errors, Is.Empty, "everything the fragment names exists");
         }
 
         static string Fragment(string blendInTime = "0.5", string weaponBone = "True, False, False, False, False, False") => $"""
@@ -60,7 +62,7 @@ namespace E2EVerification
 
         static ITextConverter.SaveError? Error(string text)
         {
-            var converter = new AnimationFragmentFileToXmlConverter(Mock.Of<ISkeletonAnimationLookUpHelper>(), Game.Warhammer2);
+            var converter = new AnimationFragmentFileToXmlConverter(Mock.Of<ISkeletonAnimationLookUpHelper>(), Game.Warhammer2, new ErrorList());
             converter.ToBytes(text, "test.frg", Mock.Of<IPackFileService>(), out var error);
             return error;
         }

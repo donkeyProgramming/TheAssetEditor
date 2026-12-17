@@ -2,11 +2,11 @@
 using System.IO;
 using Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinWh3Converter;
 using Newtonsoft.Json;
+using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.GameFormats.Animation;
@@ -64,7 +64,7 @@ namespace Editors.AnimationFragmentEditor.Reports
             var animPack = packFileContainer[0].FindFile("animations\\database\\battle\\bin\\animation_tables.animpack");
             var animPackFile = AnimationPackSerializer.Load(animPack.DataSource.ReadDataAsChunk(), _pfs.GetFullPath(animPack));
 
-            var converter = new AnimationBinWh3FileToXmlConverter(null, _metaDataFileParser, null);
+            var converter = new AnimationBinWh3FileToXmlConverter(null, _metaDataFileParser, null, new ErrorList());
             foreach (var animFile in animPackFile.Files)
             {
                 if (animFile is not AnimationBinWh3)

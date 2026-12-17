@@ -35,9 +35,8 @@
     <ul>
         <li><b>File list</b> (left): the files inside the animpack. The box above it filters the list, and takes a regular
         expression. It turns red while the expression isn't valid. A <b>*</b> marks a file with changes that aren't saved
-        into the animpack yet.</li>
-        <li><b>Text</b> (right): the selected file as XML. The save button above the text puts your edits back into the
-        animpack. See <a href="#editing">Editing a set</a>.</li>
+        yet.</li>
+        <li><b>Text</b> (right): the selected file as XML. See <a href="#editing">Editing a set</a>.</li>
     </ul>
     <p>Files shown in red can't be shown as text, for example matched combat files and trigger databases. They are kept
     as they are when the animpack is saved.</p>
@@ -46,13 +45,13 @@
     <h2 id="editing">Editing a set</h2>
     <ol>
         <li>Select the set in the file list.</li>
-        <li>Edit the XML.</li>
-        <li>Select the save button above the text. The text is checked, then put back into the animpack, and the file is
-        marked with a <b>*</b>.</li>
-        <li>Select <b>File &rarr; Save</b> in the main menu to write the animpack. See <a href="#saving">Saving</a>.</li>
+        <li>Edit the XML. The file is marked with a <b>*</b>. You can select other files and edit them too: what you have
+        typed in each one is kept.</li>
+        <li>Select <b>File &rarr; Save</b> in the main menu. The text of every file you changed is checked, and the animpack
+        is written with all of them. See <a href="#saving">Saving</a>.</li>
     </ol>
-    <p>If the text can't be read, the line with the problem is highlighted and a message says what is wrong. Selecting
-    another file with edits that haven't been put back asks first, because they would be lost.</p>
+    <p>If a file's text can't be read, nothing is saved. The file is selected, the problem is highlighted, and a message
+    says what is wrong.</p>
 
     <h3>The XML of a Warhammer 3 set</h3>
     <p>The <b>GeneralBinData</b> section describes the set:</p>
@@ -87,8 +86,8 @@
     <p>The simplest way to make a set is to copy a vanilla set made for the same skeleton and change what you need.</p>
 
     <h3>What is checked</h3>
-    <p>When you put a Warhammer 3 set back into the animpack, it is checked, and a list of what was found is shown.
-    <b>Errors</b> stop it from going back in:</p>
+    <p>When you save, every Warhammer 3 set you changed is checked, and one list shows what was found in all of them.
+    <b>Errors</b> stop the save:</p>
     <ul>
         <li>a TableVersion or TableSubVersion other than the ones above</li>
         <li>a skeleton or locomotion graph that isn't in the loaded packs</li>
@@ -96,7 +95,7 @@
         <li>a slot the game doesn't have</li>
         <li>a WeaponBone that isn't six <code>True</code> or <code>False</code> values</li>
     </ul>
-    <p><b>Warnings</b> don't stop it. They include animation, META and sound files that aren't in the loaded packs or
+    <p><b>Warnings</b> don't. They include animation, META and sound files that aren't in the loaded packs or
     aren't the right kind of file, animation paths with spaces in them (which can make the unit T-pose), animations
     whose version doesn't match the versions in their META files, and rider animations whose version, length or frame
     count doesn't match the mount's animation for the same slot.</p>
@@ -107,13 +106,11 @@
     <code>STAND</code> and <code>ATTACK_1</code>, using vanilla <code>humanoid01</code> sword and shield animations.</p>
 
     <h2 id="saving">Saving</h2>
-    <p><b>Edit &rarr; Undo</b> and <b>Redo</b> (Ctrl+Z, Ctrl+Y) undo and redo changes to the animpack: applying a file's
-    text, renaming or removing a file, and adding a set. While you are typing in a file, Ctrl+Z undoes the typing.
+    <p><b>Edit &rarr; Undo</b> and <b>Redo</b> (Ctrl+Z, Ctrl+Y) undo and redo the typing in the selected file, then
+    changes to the animpack: renaming or removing a file, adding a set, and the text of every file changed by a save.
     <b>Edit &rarr; Copy</b> and <b>Paste</b> work on the selected file's text.</p>
     <p><b>File &rarr; Save</b> in the main menu writes the whole animpack to the active project or pack, at the same path.
-    <b>File &rarr; Save As</b> writes it to a path you choose, and the tab then works on that file. Edits that are still
-    only in the text, and haven't been put back with the save button above it, are not included; the editor asks before
-    saving without them.</p>
+    <b>File &rarr; Save As</b> writes it to a path you choose, and the tab then works on that file.</p>
 
     <h2 id="slots">Slot lists</h2>
     <p><b>File &rarr; Export animation slots (Wh3)</b> and <b>Export animation slots (Wh2)</b> in the editor write every slot the game

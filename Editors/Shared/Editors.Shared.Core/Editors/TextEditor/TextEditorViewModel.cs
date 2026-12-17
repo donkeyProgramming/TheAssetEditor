@@ -1,6 +1,4 @@
 ﻿using System.IO;
-using System.Windows.Input;
-using CommunityToolkit.Mvvm.Input;
 using Shared.Core.Editors;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
@@ -102,9 +100,6 @@ namespace Editors.Shared.Core.Editors.TextEditor
 
     public class SimpleTextEditorViewModel : NotifyPropertyChangedImpl, ITextEditorViewModel
     {
-        ICommand _saveCommand;
-        public ICommand SaveCommand { get => _saveCommand; set => SetAndNotify(ref _saveCommand, value); }
-
         string _text;
         public string Text
         {
@@ -124,13 +119,6 @@ namespace Editors.Shared.Core.Editors.TextEditor
         public ITextEditor TextEditor { get; private set; }
 
         public bool IsReadOnly { get; init; }
-
-        public SimpleTextEditorViewModel()
-        {
-            SaveCommand = new RelayCommand(() => Save());
-        }
-
-        public bool Save() { return true; }
 
         public void SetEditor(ITextEditor theEditor)
         {

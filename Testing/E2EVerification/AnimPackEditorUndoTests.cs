@@ -4,8 +4,10 @@ using Editors.Shared.Core.Editors.TextEditor;
 using Moq;
 using Shared.Core.Commands;
 using Shared.Core.Editors;
+using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
+using Shared.GameFormats.Animation;
 using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3;
@@ -31,11 +33,13 @@ namespace E2EVerification
         [TearDown]
         public void DisposeRunner() => _runner.Dispose();
 
-        AnimPackViewModel Open()
+        AnimPackViewModel Open() => Open("first_set", "second_set");
+
+        AnimPackViewModel Open(params string[] sets)
         {
             var pack = new AnimationPackFileDatabase("animations/database/battle/bin/undo_test.animpack");
-            pack.AddFile(Set("first_set"));
-            pack.AddFile(Set("second_set"));
+            foreach (var set in sets)
+                pack.AddFile(Set(set));
 
             var runner = _runner = new AppTestRunner();
             var output = runner.CreateOutputPack();
@@ -120,6 +124,241 @@ namespace E2EVerification
             Assert.That(heard.Last(), Is.False, "typing undone");
         }
 
+        static AnimationBinWh3 SetNamed(AnimPackViewModel editor, string name) =>
+            (AnimationBinWh3)editor.AnimationPackItems.PossibleValues.Single(x => x.FileName.EndsWith($"{name}.bin"));
+
+        static void Type(AnimPackViewModel editor, IAnimationPackFile file, string oldText, string newText)
+        {
+            editor.AnimationPackItems.SelectedItem = file;
+            Assert.That(editor.SelectedItemViewModel.Text, Does.Contain(oldText));
+            editor.SelectedItemViewModel.Text = editor.SelectedItemViewModel.Text.Replace(oldText, newText);
+        }
+
+        static void TypeMount(AnimPackViewModel editor, string name, string mount) => Type(editor, SetNamed(editor, name), "<MountBin />", $"<MountBin>{mount}</MountBin>");
+
+        Dictionary<string, AnimationBinWh3> SavedSets(AnimPackViewModel editor) =>
+            AnimationPackSerializer.Load(editor.CurrentFile.DataSource.ReadDataAsChunk(), "saved.animpack").Files.Cast<AnimationBinWh3>().ToDictionary(x => x.Name);
+
+        // With the skeleton and graph that a set is refused without
+        AnimPackViewModel OpenForSaving()
+        {
+            var editor = Open("first_set", "second_set", "third_set");
+            var skeleton = new AnimationFile { Bones = [] };
+            skeleton.Header.Version = 7;
+            skeleton.Header.SkeletonName = "humanoid01";
+            skeleton.AnimationParts.Add(new AnimationFile.AnimationPart());
+            _runner.PackFileService.AddFilesToPack(_runner.PackFileService.GetEditablePack()!,
+            [
+                new NewPackFileEntry("animations/skeletons", PackFile.CreateFromBytes("humanoid01.anim", AnimationFile.ConvertToBytes(skeleton))),
+                new NewPackFileEntry("animations/locomotion_graphs", PackFile.CreateFromBytes("entity_locomotion_graph.xml", [1])),
+            ]);
+            return editor;
+        }
+
+        [Test]
+        public void One_save_writes_what_is_typed_in_every_file()
+        {
+            var editor = OpenForSaving();
+            var untouched = SetNamed(editor, "third_set").ToByteArray();
+
+            TypeMount(editor, "first_set", "horse");
+            TypeMount(editor, "second_set", "wolf");
+            editor.AnimationPackItems.SelectedItem = SetNamed(editor, "third_set");
+
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+            Assert.That(editor.AnimationPackItems.PossibleValues.Select(x => x.IsChanged.Value), Is.EqualTo(new[] { true, true, false }));
+            editor.AnimationPackItems.SelectedItem = SetNamed(editor, "first_set");
+            Assert.That(editor.SelectedItemViewModel.Text, Does.Contain("<MountBin>horse</MountBin>"), "picking another file keeps what was typed");
+
+            Assert.That(editor.Save(), Is.True);
+
+            var saved = SavedSets(editor);
+            Assert.That((saved["first_set"].MountBin, saved["second_set"].MountBin), Is.EqualTo(("horse", "wolf")));
+            Assert.That(saved["third_set"].ToByteArray(), Is.EqualTo(untouched));
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+            Assert.That(editor.AnimationPackItems.PossibleValues.Any(x => x.IsChanged.Value), Is.False);
+            _runner.Dialogs.Verify(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+
+            editor.Undo();
+            Assert.That(editor.AnimationPackItems.PossibleValues.Cast<AnimationBinWh3>().Select(x => x.MountBin), Is.All.Empty, "one step for the whole save");
+            Assert.That(editor.SelectedItemViewModel.Text, Does.Contain("<MountBin />"));
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+            Assert.That(editor.CanUndo, Is.False);
+
+            editor.Redo();
+            Assert.That(SetNamed(editor, "second_set").MountBin, Is.EqualTo("wolf"));
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+        }
+
+        [Test]
+        public void An_error_in_one_file_selects_it_and_saves_nothing()
+        {
+            var editor = OpenForSaving();
+            var before = editor.CurrentFile.DataSource.ReadData();
+            TypeMount(editor, "first_set", "horse");
+            Type(editor, SetNamed(editor, "second_set"), "</Bin>", "");
+            editor.AnimationPackItems.Filter = "first_set";
+            editor.AnimationPackItems.SelectedItem = SetNamed(editor, "first_set");
+
+            Assert.That(editor.Save(), Is.False);
+
+            Assert.That(editor.AnimationPackItems.SelectedItem, Is.SameAs(SetNamed(editor, "second_set")));
+            Assert.That(editor.AnimationPackItems.Values, Does.Contain(editor.AnimationPackItems.SelectedItem), "the filter no longer hides it");
+            Assert.That(editor.CurrentFile.DataSource.ReadData(), Is.EqualTo(before));
+            Assert.That(SetNamed(editor, "first_set").MountBin, Is.Empty);
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+            _runner.Dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+
+            editor.AnimationPackItems.SelectedItem = SetNamed(editor, "first_set");
+            Assert.That(editor.SelectedItemViewModel.Text, Does.Contain("horse"));
+        }
+
+        [Test]
+        public void A_cancelled_save_leaves_everything_as_it_was_typed()
+        {
+            var editor = OpenForSaving();
+            TypeMount(editor, "first_set", "horse");
+            TypeMount(editor, "second_set", "wolf");
+            _runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>())).Returns(new SaveDialogResult(false, null, null));
+
+            Assert.That(editor.SaveAs(), Is.False);
+
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+            Assert.That(editor.CanUndo, Is.False, "no step was recorded");
+            Assert.That(editor.AnimationPackItems.PossibleValues.Cast<AnimationBinWh3>().Select(x => x.MountBin), Is.All.Empty);
+            foreach (var (name, mount) in new[] { ("first_set", "horse"), ("second_set", "wolf") })
+            {
+                editor.AnimationPackItems.SelectedItem = SetNamed(editor, name);
+                Assert.That(editor.SelectedItemViewModel.Text, Does.Contain(mount));
+            }
+        }
+
+        [Test]
+        public void Typed_text_stays_with_its_file_through_undo_and_redo()
+        {
+            var editor = OpenForSaving();
+            var (first, second, third) = (SetNamed(editor, "first_set"), SetNamed(editor, "second_set"), SetNamed(editor, "third_set"));
+            TypeMount(editor, "second_set", "wolf");
+            TypeMount(editor, "third_set", "bear");
+
+            // What Rename does after asking for the name, which opens a window
+            editor.AnimationPackItems.SelectedItem = third;
+            third.FileName = "animations/database/battle/bin/renamed.bin";
+            editor.PackEdited();
+            editor.AnimationPackItems.SelectedItem = first;
+            editor.RemoveActionCommand.Execute(null);
+            editor.AnimationPackItems.SelectedItem = second;
+            editor.RemoveActionCommand.Execute(null);
+            Assert.That(editor.AnimationPackItems.PossibleValues, Is.EqualTo(new[] { third }));
+
+            void AssertTyped(IAnimationPackFile file, string mount)
+            {
+                editor.AnimationPackItems.SelectedItem = file;
+                Assert.That(editor.SelectedItemViewModel.Text, Does.Contain($"<MountBin>{mount}</MountBin>"));
+                Assert.That(file.IsChanged.Value, Is.True);
+            }
+
+            AssertTyped(third, "bear");
+            editor.Undo();
+            AssertTyped(second, "wolf");
+            editor.Undo();
+            editor.Undo();
+            Assert.That(editor.AnimationPackItems.PossibleValues, Is.EqualTo(new[] { first, second, third }));
+            Assert.That(third.FileName, Does.EndWith("third_set.bin"));
+            Assert.That(first.IsChanged.Value, Is.False);
+            AssertTyped(third, "bear");
+
+            editor.Redo();
+            Assert.That(third.FileName, Does.EndWith("renamed.bin"));
+            AssertTyped(third, "bear");
+            editor.Redo();
+            editor.Redo();
+            Assert.That(editor.AnimationPackItems.PossibleValues, Is.EqualTo(new[] { third }));
+        }
+
+        [Test]
+        public void Text_typed_in_a_removed_file_isnt_saved_or_unsaved()
+        {
+            var editor = OpenForSaving();
+            Type(editor, SetNamed(editor, "first_set"), "</Bin>", "");
+            editor.RemoveActionCommand.Execute(null);
+
+            Assert.That(editor.Save(), Is.True);
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+            Assert.That(SavedSets(editor).Keys, Is.EqualTo(new[] { "second_set", "third_set" }));
+        }
+
+        [Test]
+        public void Typing_after_a_save_is_kept_when_the_save_is_undone()
+        {
+            var editor = OpenForSaving();
+            TypeMount(editor, "first_set", "horse");
+            Assert.That(editor.Save(), Is.True);
+            Type(editor, SetNamed(editor, "first_set"), "horse", "donkey");
+
+            editor.Undo();
+
+            Assert.That(SetNamed(editor, "first_set").MountBin, Is.Empty);
+            Assert.That(editor.SelectedItemViewModel.Text, Does.Contain("donkey"));
+            Assert.That(editor.Save(), Is.True);
+            Assert.That(SavedSets(editor)["first_set"].MountBin, Is.EqualTo("donkey"));
+        }
+
+        [Test]
+        public void Undo_and_redo_take_the_typing_before_the_AnimPacks_own_steps()
+        {
+            var editor = Open();
+            editor.AnimationPackItems.SelectedItem = editor.AnimationPackItems.PossibleValues[0];
+            editor.RemoveActionCommand.Execute(null);
+            editor.AnimationPackItems.SelectedItem = editor.AnimationPackItems.PossibleValues[0];
+            var (canUndo, canRedo) = (true, false);
+            var textBox = new Mock<ITextEditor>();
+            textBox.Setup(x => x.CanUndo).Returns(() => canUndo);
+            textBox.Setup(x => x.CanRedo).Returns(() => canRedo);
+            editor.SelectedItemViewModel.SetEditor(textBox.Object);
+
+            editor.Undo();
+            textBox.Verify(x => x.Undo(), Times.Once);
+            Assert.That(editor.AnimationPackItems.PossibleValues, Has.Count.EqualTo(1));
+
+            (canUndo, canRedo) = (false, true);
+            editor.Redo();
+            textBox.Verify(x => x.Redo(), Times.Once);
+
+            canRedo = false;
+            editor.Undo();
+            textBox.Verify(x => x.Undo(), Times.Once);
+            Assert.That(editor.AnimationPackItems.PossibleValues, Has.Count.EqualTo(2));
+        }
+
+        [Test]
+        public void One_window_lists_what_a_save_found_in_every_file()
+        {
+            var editor = OpenForSaving();
+            ErrorList? shown = null;
+            _runner.Dialogs.Setup(x => x.ShowErrorViewDialog(It.IsAny<string>(), It.IsAny<ErrorList>(), false)).Callback((string _, ErrorList problems, bool _) => shown = problems);
+            foreach (var name in new[] { "first_set", "second_set" })
+                Type(editor, SetNamed(editor, name), "</GeneralBinData>", "</GeneralBinData><Animation Slot=\"STAND\" WeaponBone=\"True, False, False, False, False, False\" />");
+
+            Assert.That(editor.Save(), Is.True);
+
+            _runner.Dialogs.Verify(x => x.ShowErrorViewDialog(It.IsAny<string>(), It.IsAny<ErrorList>(), false), Times.Once);
+            Assert.That(shown!.Errors.Select(x => x.ItemName), Is.EqualTo(new[] { "first_set.bin: STAND", "second_set.bin: STAND" }), "a slot with no animations");
+        }
+
+        [TestCase("WeaponBone=\"True\" Slot=\"STAND\"")]
+        [TestCase("Slot=\"STAND\"")]
+        [TestCase("WeaponBone=\"True, False, False, False, False, False\"")]
+        public void An_animation_with_a_missing_or_wrong_value_is_refused(string attributes)
+        {
+            var editor = OpenForSaving();
+            Type(editor, SetNamed(editor, "first_set"), "</GeneralBinData>", $"</GeneralBinData><Animation {attributes}><Instance /></Animation>");
+
+            Assert.That(editor.Save(), Is.False);
+
+            _runner.Dialogs.Verify(x => x.ShowErrorViewDialog(It.IsAny<string>(), It.Is<ErrorList>(y => y.Errors.Any(z => z.IsError)), false), Times.Once);
+        }
+
         [Test]
         public void Copy_and_paste_work_on_the_selected_files_text()
         {
@@ -181,7 +420,6 @@ namespace E2EVerification
             var set = editor.AnimationPackItems.PossibleValues[0];
             editor.AnimationPackItems.SelectedItem = set;
             Assert.That(editor.SelectedItemViewModel.IsReadOnly, Is.False);
-            Assert.That(editor.SelectedItemViewModel.SaveCommand, Is.Not.Null);
 
             editor.AnimationPackItems.SelectedItem = new UnknownAnimFile("matched.bin", [1, 2, 3]);
             Assert.That(editor.SelectedItemViewModel.IsReadOnly, Is.True, "a red file");
@@ -189,7 +427,6 @@ namespace E2EVerification
             ((AnimationBinWh3)set).TableVersion = 99;
             editor.AnimationPackItems.SelectedItem = set;
             Assert.That(editor.SelectedItemViewModel.IsReadOnly, Is.True, "a file that can't be shown");
-            Assert.That(editor.SelectedItemViewModel.SaveCommand, Is.Null);
 
             var textBox = new Mock<ITextEditor>();
             editor.SelectedItemViewModel.SetEditor(textBox.Object);

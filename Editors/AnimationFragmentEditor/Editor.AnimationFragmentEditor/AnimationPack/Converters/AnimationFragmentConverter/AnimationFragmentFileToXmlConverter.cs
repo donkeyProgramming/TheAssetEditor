@@ -1,5 +1,6 @@
 ﻿using Editors.Shared.Core.Editors.TextEditor;
 using GameWorld.Core.Services;
+using Shared.Core.ErrorHandling;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.GameFormats.AnimationPack;
@@ -11,14 +12,16 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
     {
         readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
         readonly Game _preferedGame;
+        readonly ErrorList _problems;
 
-        public AnimationFragmentFileToXmlConverter(ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, Game preferedGame)
+        public AnimationFragmentFileToXmlConverter(ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, Game preferedGame, ErrorList problems)
         {
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
             _preferedGame = preferedGame;
+            _problems = problems;
         }
 
-        protected override ITextConverter.SaveError Validate(Animation xmlAnimation, string text, IPackFileService pfs, string filepath) => Validator.Validate(_skeletonAnimationLookUpHelper, xmlAnimation, text, pfs, filepath, _preferedGame);
+        protected override ITextConverter.SaveError Validate(Animation xmlAnimation, string text, IPackFileService pfs, string filepath) => Validator.Validate(_skeletonAnimationLookUpHelper, xmlAnimation, text, pfs, filepath, _preferedGame, _problems);
       
         protected override Animation ConvertBinaryToXml(byte[] bytes)
         {
