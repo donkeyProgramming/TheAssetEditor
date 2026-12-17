@@ -5,7 +5,6 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:Shared.Ui.BaseDialogs.ColourPickerButton" 
              xmlns:colorpicker="clr-namespace:ColorPicker;assembly=ColorPicker" 
-             xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
              mc:Ignorable="d" 
              d:DesignHeight="450" d:DesignWidth="800">
     <UserControl.Resources>
@@ -22,12 +21,6 @@
                                                 UseHintColor="True" HintColor="Transparent"
                                                 SelectedColor="{Binding PickedColor, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                 ShowFractionalPart="False"
-                                                ShowAlpha="false" >
-        <i:Interaction.Triggers>
-            <i:EventTrigger EventName="ColorChanged">
-                <i:InvokeCommandAction Command="{Binding HandleColourChangedCommand}" />
-            </i:EventTrigger>
-        </i:Interaction.Triggers>
-    </colorpicker:PortableColorPicker>
+                                                ShowAlpha="false" />
 
 </UserControl>
