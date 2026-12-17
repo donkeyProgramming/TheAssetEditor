@@ -74,8 +74,8 @@ namespace Shared.Core.Games
         public WwiseProjectId WwiseProjectId { get; init; } = WwiseProjectId.Unsupported;
         // Work in progress: only offered in the UI while a debugger is attached, see GetSelectableGames
         public bool IsDebugOnly { get; init; }
-        // The game's folder under steamapps\common, for the example path in Settings. Only set where it was checked
-        // against a Steam install; the others show a hint without an example
+        // The game's folder under steamapps\common, for the example path in Settings. A game without one gets a hint
+        // without an example
         public string? SteamInstallFolder { get; init; }
 
         public PackFileVersion GetPackFileVersion(PackFileCAType type)
@@ -106,6 +106,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.Rome2,
                 DisplayName = "Rome II",
+                SteamInstallFolder = "Total War Rome II",
                 PackFileVersion = PackFileVersion.PFH4,
                 EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement
             };
@@ -114,6 +115,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.Attila,
                 DisplayName = "Attila",
+                SteamInstallFolder = "Total War Attila",
                 PackFileVersion = PackFileVersion.PFH4,
                 EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement,
                 BankGeneratorVersion = BankGeneratorVersion.Attila
@@ -123,6 +125,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.Warhammer,
                 DisplayName = "Warhammer",
+                SteamInstallFolder = "Total War WARHAMMER",
                 PackFileVersion = PackFileVersion.PFH4,
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement
             };
@@ -131,6 +134,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.Warhammer2,
                 DisplayName = "Warhammer II",
+                SteamInstallFolder = "Total War WARHAMMER II",
                 PackFileVersion = PackFileVersion.PFH5,
                 FileTypeCompressionFormats = new() { [CompressionFormat.Lzma1] = [".bin"] },
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement
@@ -140,6 +144,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.ThronesOfBritannia,
                 DisplayName = "Thrones of Britannia",
+                SteamInstallFolder = "Total War Saga Thrones of Britannia",
                 PackFileVersion = PackFileVersion.PFH4,
                 EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement
             };
@@ -148,6 +153,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.ThreeKingdoms,
                 DisplayName = "Three Kingdoms",
+                SteamInstallFolder = "Total War THREE KINGDOMS",
                 PackFileVersion = PackFileVersion.PFH5
             };
 
@@ -155,6 +161,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.Troy,
                 DisplayName = "Troy",
+                SteamInstallFolder = "Total War Saga TROY",
                 PackFileVersion = PackFileVersion.PFH5,
                 // Mod packs are PFH6 in Troy per RPFM
                 ModPackFileVersion = PackFileVersion.PFH6,
@@ -219,6 +226,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.Pharaoh,
                 DisplayName = "Pharaoh",
+                SteamInstallFolder = "Total War PHARAOH",
                 PackFileVersion = PackFileVersion.PFH5,
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement
             };
@@ -227,6 +235,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.PharaohDynasties,
                 DisplayName = "Pharaoh Dynasties",
+                SteamInstallFolder = "Total War PHARAOH DYNASTIES",
                 PackFileVersion = PackFileVersion.PFH5,
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
                 WwiseProjectId = WwiseProjectId.PharaohDynasties
