@@ -23,6 +23,7 @@ using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.Services;
 
 namespace Editors.Audio.AudioEditor.Presentation
 {
@@ -37,6 +38,8 @@ namespace Editors.Audio.AudioEditor.Presentation
         private readonly IShortcutService _shortcutService;
         private readonly UnsavedChangesGuard _unsavedChanges;
         private readonly IPackFileService _packFileService;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
 
         [ObservableProperty] private string _displayName = "Audio Editor";
         [ObservableProperty] private bool _isAudioProjectLoaded = false;
@@ -56,6 +59,8 @@ namespace Editors.Audio.AudioEditor.Presentation
             IShortcutService shortcutService,
             UnsavedChangesGuard unsavedChanges,
             IPackFileService packFileService,
+            IStandardDialogs standardDialogs,
+            LocalizationManager localizationManager,
             AudioProjectExplorerViewModel audioProjectExplorerViewModel,
             AudioFilesExplorerViewModel audioFilesExplorerViewModel,
             AudioProjectEditorViewModel audioProjectEditorViewModel,
@@ -72,6 +77,8 @@ namespace Editors.Audio.AudioEditor.Presentation
             _shortcutService = shortcutService;
             _unsavedChanges = unsavedChanges;
             _packFileService = packFileService;
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
 
             AudioProjectExplorerViewModel = audioProjectExplorerViewModel;
             AudioFilesExplorerViewModel = audioFilesExplorerViewModel;
@@ -250,6 +257,13 @@ namespace Editors.Audio.AudioEditor.Presentation
 
         public bool Save()
         {
+            // It couldn't be opened again
+            if (CurrentFile != null && CurrentFile.Name.Contains(' '))
+            {
+                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("AudioEditor.SpaceInProjectName"), CurrentFile.Name), _localizationManager.Get("Dialog.ErrorTitle"));
+                return false;
+            }
+
             MaybeEdited();
             UpdateProjectPath();
             var fileName = _audioEditorStateService.AudioProjectFileName;

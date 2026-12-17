@@ -149,6 +149,21 @@ namespace Test.Audio
         }
 
         [Test]
+        public void Save_AfterARenameToANameWithSpaces_SavesNothing()
+        {
+            var file = CreateProject();
+            _runner.PackFileService.RenameFile(_mod, file, "my project.aproj");
+            AddActionEvent(10, "Play_first");
+            var before = file.DataSource.ReadData();
+
+            Assert.That(_editor.Save(), Is.False);
+
+            _runner.Dialogs.Verify(x => x.ShowDialogBox("AudioEditor.SpaceInProjectName", It.IsAny<string>()), Times.Once);
+            Assert.That(file.DataSource.ReadData(), Is.EqualTo(before));
+            Assert.That(_editor.HasUnsavedChanges, Is.True);
+        }
+
+        [Test]
         public void ClosingThePackOfTheOpenProject_AsksFirst_AndClosesTheEditor()
         {
             CreateProject();
