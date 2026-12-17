@@ -169,6 +169,37 @@ namespace Shared.CoreTest.Settings
         }
 
         [Test]
+        public void ResetToDefaults_ResetsTheSettingsAndGameFolders_KeepsLanguagePluginsAndRecentPacks()
+        {
+            var settings = new ApplicationSettingsService();
+            var current = settings.CurrentSettings;
+            current.Theme = ThemeType.LightTheme;
+            current.CameraZoomSpeed = 3;
+            current.KeepLogsForDays = 0;
+            current.GameDirectories.Add(new ApplicationSettings.GamePathPair(Game.Warhammer3, @"C:\Games\WH3\data"));
+            current.SelectedLangauge = "cn";
+            current.DisabledPlugins.Add("some.plugin");
+            current.IsFirstTimeStartingApplication = false;
+            settings.AddRecentlyOpenedPackFile("a.pack", PackFileContainerType.Normal, false);
+
+            settings.ResetToDefaults();
+
+            var defaults = new ApplicationSettings();
+            Assert.Multiple(() =>
+            {
+                Assert.That(settings.CurrentSettings, Is.SameAs(current));
+                Assert.That(current.Theme, Is.EqualTo(defaults.Theme));
+                Assert.That(current.CameraZoomSpeed, Is.EqualTo(defaults.CameraZoomSpeed));
+                Assert.That(current.KeepLogsForDays, Is.EqualTo(defaults.KeepLogsForDays));
+                Assert.That(current.GameDirectories, Is.Empty);
+                Assert.That(current.SelectedLangauge, Is.EqualTo("cn"));
+                Assert.That(current.DisabledPlugins, Is.EqualTo(new[] { "some.plugin" }));
+                Assert.That(current.IsFirstTimeStartingApplication, Is.False);
+                Assert.That(current.RecentPackFiles.Select(x => x.Path), Is.EqualTo(new[] { "a.pack" }));
+            });
+        }
+
+        [Test]
         public void RecentPacks_KeepTheNewestUpToTheMaximum()
         {
             var settings = new ApplicationSettingsService();

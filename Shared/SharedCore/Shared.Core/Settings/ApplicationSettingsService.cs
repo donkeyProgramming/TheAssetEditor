@@ -225,6 +225,33 @@ namespace Shared.Core.Settings
             TrimRecentPackFiles();
         }
 
+        // What Reset to defaults keeps: the language, the plugins' settings and on/off state, and what isn't on the
+        // settings window. Unknown fields, which a newer version wrote, are kept too.
+        static readonly HashSet<string> s_keptOnReset =
+        [
+            nameof(ApplicationSettings.SelectedLangauge),
+            nameof(ApplicationSettings.Plugins),
+            nameof(ApplicationSettings.DisabledPlugins),
+            nameof(ApplicationSettings.HiddenPanels),
+            nameof(ApplicationSettings.RecentPackFiles),
+            nameof(ApplicationSettings.SkippedUpdateVersion),
+            nameof(ApplicationSettings.IsFirstTimeStartingApplication),
+            nameof(ApplicationSettings.OtherFields),
+        ];
+
+        /// <summary>Settings > Reset to defaults: every other setting, the game folders included, goes back to its
+        /// default. The settings object stays the same one, so what holds it sees the change.</summary>
+        public void ResetToDefaults()
+        {
+            var defaults = new ApplicationSettings();
+            foreach (var property in typeof(ApplicationSettings).GetProperties())
+            {
+                if (property.CanWrite && !s_keptOnReset.Contains(property.Name))
+                    property.SetValue(CurrentSettings, property.GetValue(defaults));
+            }
+            TrimRecentPackFiles();
+        }
+
         /// <summary>Drops the oldest recent packs past <see cref="ApplicationSettings.MaxRecentPackFiles"/>.</summary>
         public void TrimRecentPackFiles()
         {

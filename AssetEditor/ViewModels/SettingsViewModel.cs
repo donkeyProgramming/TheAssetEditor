@@ -169,6 +169,21 @@ namespace AssetEditor.ViewModels
             _standardDialogs.ShowDialogBox(_localizationManager.Get("SettingsWindow.RestartNeeded"), _localizationManager.Get("SettingsWindow.SavedTitle"));
         }
 
+        /// <summary>Asks, then resets the settings on every tab but the plugins' and saves them. Returns whether it did,
+        /// so the window can close: the values it shows are out of date then.</summary>
+        public bool ResetToDefaults()
+        {
+            var answer = _standardDialogs.ShowYesNoBox(_localizationManager.Get("SettingsWindow.ResetQuestion"), _localizationManager.Get("SettingsWindow.ResetButton"));
+            if (answer != ShowMessageBoxResult.OK)
+                return false;
+
+            _settingsService.ResetToDefaults();
+            _settingsService.Save();
+            Logging.SetFileLevel(_settingsService.CurrentSettings.DetailedLogging ? LogEventLevel.Debug : LogEventLevel.Information);
+            _standardDialogs.ShowDialogBox(_localizationManager.Get("SettingsWindow.RestartNeeded"), _localizationManager.Get("SettingsWindow.SavedTitle"));
+            return true;
+        }
+
         // The sliders' range, rounded to their 0.1 steps
         public const double MinCameraSpeed = 0.1, MaxCameraSpeed = 5;
         private static float ClampCameraSpeed(double speed) =>
