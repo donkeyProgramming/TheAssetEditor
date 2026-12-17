@@ -10,10 +10,6 @@
   "AnimationBatchExporter.Messages.CannotBatchActivePackfile": "注意：无法批量处理当前 Pack 文件",
 
   "AnimationPack.Menu.File": "_文件",
-  "AnimationPack.Menu.Open": "打开",
-  "AnimationPack.Menu.Save": "保存",
-  "AnimationPack.Menu.Undo": "撤销",
-  "AnimationPack.Menu.Redo": "重做",
   "AnimationPack.Menu.NewAnimationSetWh3Or3k": "新建动画集 (Wh3/3K)",
   "AnimationPack.Menu.ExportAnimationSlotsWh3": "导出动画槽位 (Wh3)",
   "AnimationPack.Menu.ExportAnimationSlotsWh2": "导出动画槽位 (Wh2)",
@@ -27,7 +23,6 @@
 
   "AnimPackEditor.LoseTypedText": "所选文件中有尚未应用的文本，继续将丢失这些文本。要继续吗？",
   "AnimPackEditor.SaveWithoutTypedText": "所选文件中有尚未应用的文本，这些文本不会被保存。仍要保存 AnimPack 吗？",
-  "AnimPackEditor.NoFileOpen": "请先打开一个 AnimPack；当前没有可保存的文件。",
   "AnimPackEditor.FileExists": "{0} 已存在。请使用其他名称。",
   "AnimationBatchExporter.ConfirmReplaceTitle": "替换文件",
   "AnimationBatchExporter.ConfirmReplace": "可编辑 Pack 中与转换后文件同名的文件将被替换。要继续吗？",

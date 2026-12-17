@@ -44,6 +44,23 @@ namespace E2EVerification
             return runner.CommandFactory.Create<OpenEditorCommand>().Execute<AnimPackViewModel>(file, AnimationFragmentEditorPlugin.AnimationPackEditor);
         }
 
+        // A set made in an empty tab would have no AnimPack to be saved in
+        [Test]
+        public void New_AnimationSet_is_greyed_out_until_an_AnimPack_is_open()
+        {
+            var animPack = Open().CurrentFile;
+            var editor = (AnimPackViewModel)_runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationFragmentEditorPlugin.AnimationPackEditor);
+            var newAnimationSet = editor.CreateEmptyWarhammer3AnimSetFileActionCommand;
+            var heard = new List<bool>();
+            newAnimationSet.CanExecuteChanged += (_, _) => heard.Add(newAnimationSet.CanExecute(null));
+            Assert.That(newAnimationSet.CanExecute(null), Is.False);
+
+            editor.LoadFile(animPack);
+
+            Assert.That(heard, Is.EqualTo(new[] { true }));
+            Assert.That(editor.CanSaveAs, Is.True);
+        }
+
         // Saving after the error would write the open AnimPack over the file that couldn't be read
         [Test]
         public void A_file_that_cant_be_read_leaves_the_open_one_as_it_was()
@@ -103,20 +120,52 @@ namespace E2EVerification
             Assert.That(heard.Last(), Is.False, "typing undone");
         }
 
-        // A set made in an empty tab would have no AnimPack to be saved in
         [Test]
-        public void New_AnimationSet_is_greyed_out_until_an_AnimPack_is_open()
+        public void Copy_and_paste_work_on_the_selected_files_text()
         {
-            var animPack = Open().CurrentFile;
-            var editor = (AnimPackViewModel)_runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationFragmentEditorPlugin.AnimationPackEditor);
-            var newAnimationSet = editor.CreateEmptyWarhammer3AnimSetFileActionCommand;
-            var heard = new List<bool>();
-            newAnimationSet.CanExecuteChanged += (_, _) => heard.Add(newAnimationSet.CanExecute(null));
-            Assert.That(newAnimationSet.CanExecute(null), Is.False);
+            var editor = Open();
+            var textBox = new Mock<ITextEditor>();
+            Assert.That((editor.CanCopy, editor.CanPaste), Is.EqualTo((false, false)), "no file selected");
 
-            editor.LoadFile(animPack);
+            editor.AnimationPackItems.SelectedItem = editor.AnimationPackItems.PossibleValues[0];
+            editor.SelectedItemViewModel.SetEditor(textBox.Object);
+            Assert.That((editor.CanCopy, editor.CanPaste), Is.EqualTo((true, true)));
 
-            Assert.That(heard, Is.EqualTo(new[] { true }));
+            editor.Copy();
+            textBox.Verify(x => x.Copy(), Times.Once);
+            editor.Paste();
+            textBox.Verify(x => x.Paste(), Times.Once);
+
+            editor.AnimationPackItems.SelectedItem = null;
+            editor.SelectedItemViewModel.SetEditor(textBox.Object);
+            Assert.That((editor.CanCopy, editor.CanPaste), Is.EqualTo((false, false)), "the empty text box shows no file");
+        }
+
+        [Test]
+        public void The_tab_follows_save_as_and_a_rename()
+        {
+            var editor = Open();
+            var original = editor.CurrentFile;
+            var originalBytes = original.DataSource.ReadData();
+            Assert.That(editor.DisplayName, Is.EqualTo("undo_test.animpack"));
+            _runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>())).Returns(new SaveDialogResult(true, null, @"animations\mine.animpack"));
+
+            editor.AnimationPackItems.SelectedItem = editor.AnimationPackItems.PossibleValues[0];
+            editor.RemoveActionCommand.Execute(null);
+            Assert.That(editor.SaveAs(), Is.True);
+            Assert.That(editor.DisplayName, Is.EqualTo("mine.animpack"));
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+
+            var project = _runner.PackFileService.GetEditablePack()!;
+            _runner.PackFileService.RenameFile(project, editor.CurrentFile, "renamed.animpack");
+            Assert.That(editor.DisplayName, Is.EqualTo("renamed.animpack"));
+
+            editor.UndoCommand.Execute(null);
+            Assert.That(editor.Save(), Is.True);
+            var saved = _runner.PackFileService.FindFile(@"animations\renamed.animpack", project)!;
+            Assert.That(AnimationPackSerializer.Load(saved.DataSource.ReadDataAsChunk(), "renamed.animpack").Files.Count(), Is.EqualTo(2), "Save writes the new file");
+            Assert.That(_runner.PackFileService.FindFile(@"animations\mine.animpack", project), Is.Null);
+            Assert.That(original.DataSource.ReadData(), Is.EqualTo(originalBytes), "and not the one it was made from");
         }
 
         [Test]

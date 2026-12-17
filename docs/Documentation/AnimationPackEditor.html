@@ -23,8 +23,7 @@
     <h2>Opening an animpack</h2>
     <ul>
         <li>Double-click an <code>.animpack</code> in the PackFile explorer.</li>
-        <li>Or open the editor from <b>Editors &rarr; Animation Pack Editor</b> and use <b>File &rarr; Open</b> in the
-        editor to pick an animpack from the loaded packs.</li>
+        <li>Or use <b>File &rarr; Open File</b> in the main menu to pick an animpack from the loaded packs.</li>
         <li>Or select <b>Open</b> next to <b>Fragment</b> in SuperView or another animation tool. It opens the animpack
         that holds the selected set in a tab, or goes to its tab if it is already open.</li>
         <li>To start a new one, use <b>File &rarr; New AnimPack (Warhammer III)</b> or <b>New AnimPack (Three Kingdoms)</b>
@@ -50,7 +49,7 @@
         <li>Edit the XML.</li>
         <li>Select the save button above the text. The text is checked, then put back into the animpack, and the file is
         marked with a <b>*</b>.</li>
-        <li>Select <b>File &rarr; Save</b> in the editor to write the animpack. See <a href="#saving">Saving</a>.</li>
+        <li>Select <b>File &rarr; Save</b> in the main menu to write the animpack. See <a href="#saving">Saving</a>.</li>
     </ol>
     <p>If the text can't be read, the line with the problem is highlighted and a message says what is wrong. Selecting
     another file with edits that haven't been put back asks first, because they would be lost.</p>
@@ -102,19 +101,21 @@
     count doesn't match the mount's animation for the same slot.</p>
 
     <h2>Adding a new set</h2>
-    <p><b>File &rarr; New AnimationSet (Wh3/3K)</b> asks for a name and adds
-    <code>animations/database/battle/bin/&lt;name&gt;.bin</code> to the animpack. It holds two slots to start from,
+    <p><b>File &rarr; New AnimationSet (Wh3/3K)</b> in the editor asks for a name and adds
+    <code>animations/database/battle/bin/&lt;name&gt;.bin</code> to the open animpack. It holds two slots to start from,
     <code>STAND</code> and <code>ATTACK_1</code>, using vanilla <code>humanoid01</code> sword and shield animations.</p>
 
     <h2 id="saving">Saving</h2>
-    <p><b>File &rarr; Undo</b> and <b>Redo</b> (Ctrl+Z, Ctrl+Y) undo and redo changes to the animpack: applying a file's
-    text, renaming or removing a file, and adding a set. While you are typing in a file, Ctrl+Z undoes the typing.</p>
-    <p><b>File &rarr; Save</b> in the editor writes the whole animpack to the editable pack, at the same path. Edits that
-    are still only in the text, and haven't been put back with the save button above it, are not included; the editor
-    asks before saving without them.</p>
+    <p><b>Edit &rarr; Undo</b> and <b>Redo</b> (Ctrl+Z, Ctrl+Y) undo and redo changes to the animpack: applying a file's
+    text, renaming or removing a file, and adding a set. While you are typing in a file, Ctrl+Z undoes the typing.
+    <b>Edit &rarr; Copy</b> and <b>Paste</b> work on the selected file's text.</p>
+    <p><b>File &rarr; Save</b> in the main menu writes the whole animpack to the active project or pack, at the same path.
+    <b>File &rarr; Save As</b> writes it to a path you choose, and the tab then works on that file. Edits that are still
+    only in the text, and haven't been put back with the save button above it, are not included; the editor asks before
+    saving without them.</p>
 
     <h2 id="slots">Slot lists</h2>
-    <p><b>File &rarr; Export animation slots (Wh3)</b> and <b>Export animation slots (Wh2)</b> write every slot the game
+    <p><b>File &rarr; Export animation slots (Wh3)</b> and <b>Export animation slots (Wh2)</b> in the editor write every slot the game
     has, with its id, to a text file you choose.</p>
 
     <h2>Other games</h2>

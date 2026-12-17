@@ -2,7 +2,6 @@
 using AssetEditor.Services;
 using AssetEditor.ViewModels;
 using Editors.AnimationFragmentEditor;
-using Editors.AnimationFragmentEditor.AnimationPack;
 using Editors.AnimationMeta;
 using Editors.AnimationMeta.Presentation;
 using Editors.Shared.Core;
@@ -15,7 +14,6 @@ using Shared.Core.Editors;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
-using Shared.GameFormats.AnimationPack;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
 
@@ -111,23 +109,6 @@ namespace E2EVerification
 
             Assert.That(editor.Text, Is.EqualTo("<a/>"));
             Assert.That(editor.DisplayName, Is.EqualTo("notes.xml"));
-        }
-
-        [Test]
-        public void Animation_pack_editor_opens_a_file()
-        {
-            using var runner = new AppTestRunner();
-            var pack = runner.CreateOutputPack();
-            var animPack = new AnimationPackFileDatabase(@"animations\database\battle\bin\test.animpack");
-            runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry(@"animations\database\battle\bin", PackFile.CreateFromBytes("test.animpack", AnimationPackSerializer.ConvertToBytes(animPack)))]);
-            runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
-                .Returns(() => new BrowseDialogResultFile(true, runner.PackFileService.FindFile(@"animations\database\battle\bin\test.animpack")));
-            var editor = (AnimPackViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(AnimationFragmentEditorPlugin.AnimationPackEditor);
-
-            editor.OpenActionCommand.Execute(null);
-
-            Assert.That(editor.CurrentFile, Is.Not.Null);
-            Assert.That(editor.DisplayName, Does.EndWith("test.animpack"));
         }
     }
 }

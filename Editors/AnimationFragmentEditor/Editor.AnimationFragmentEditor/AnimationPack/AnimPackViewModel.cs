@@ -24,7 +24,7 @@ using Shared.Ui.Common;
 
 namespace Editors.AnimationFragmentEditor.AnimationPack
 {
-    public partial class AnimPackViewModel : NotifyPropertyChangedImpl, ISaveEditor, IFileEditor, IUndoRedoEditor
+    public partial class AnimPackViewModel : NotifyPropertyChangedImpl, ISaveAsEditor, IFileEditor, IUndoRedoEditor, ICopyPasteEditor
     {
         private readonly ILogger _logger = Logging.Create<AnimPackViewModel>();
         private readonly IUiCommandFactory _uiCommandFactory;
@@ -34,9 +34,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
         private readonly ApplicationSettingsService _appSettings;
         private readonly IFileSaveService _packFileSaveService;
         private readonly MetaDataFileParser _metaDataFileParser;
-        private readonly IPackFileDialogs _packFileDialogs;
         private readonly IStandardDialogs _standardDialogs;
-        private readonly UnsavedChangesGuard _unsavedChanges;
         private readonly LocalizationManager _localizationManager;
 
         string _displayName = "Animation Pack Editor";
@@ -74,21 +72,18 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
             ApplicationSettingsService appSettings, 
             IFileSaveService packFileSaveService,
             MetaDataFileParser metaDataFileParser,
-            IPackFileDialogs packFileDialogs,
             IStandardDialogs standardDialogs,
-            UnsavedChangesGuard unsavedChanges,
             LocalizationManager localizationManager)
         {
-            _standardDialogs = standardDialogs;
-            _unsavedChanges = unsavedChanges;
-            _localizationManager = localizationManager;
-            _packFileDialogs = packFileDialogs;
             _uiCommandFactory = uiCommandFactory;
             _pfs = pfs;
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
             _appSettings = appSettings;
             _packFileSaveService = packFileSaveService;
             _metaDataFileParser = metaDataFileParser;
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
+
             AnimationPackItems = new FilterCollection<IAnimationPackFile>(new List<IAnimationPackFile>(), OnItemSelected, BeforeItemSelected)
             {
                 SearchFilter = (value, rx) => { return rx.Match(value.FileName).Success; }
@@ -111,19 +106,6 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
         [RelayCommand(CanExecute = nameof(HasOpenAnimPack))] private void CreateEmptyWarhammer3AnimSetFileAction() => _uiCommandFactory.Create<CreateEmptyWarhammer3AnimSetFileCommand>(x => x.Configure(this)).Execute();
         [RelayCommand] private void ExportAnimationSlotsWh3Action() => _uiCommandFactory.Create<ExportAnimationSlotCommand>().Warhammer3();
         [RelayCommand] private void ExportAnimationSlotsWh2Action() => _uiCommandFactory.Create<ExportAnimationSlotCommand>().Warhammer2();
-
-        [RelayCommand] private void SaveAction() => Save();
-
-        // An .animpack picked from the loaded packs, the way a tab opened from the Editors menu gets one
-        [RelayCommand]
-        private void OpenAction()
-        {
-            if (!_unsavedChanges.MayReplace(this))
-                return;
-            var result = _packFileDialogs.DisplayBrowseDialog([".animpack"]);
-            if (result.Result && result.File != null)
-                LoadFile(result.File);
-        }
 
         // The whole AnimPack as written bytes before and after each change to it (applying a file's text, rename,
         // remove, new set); the selection is the selected file's index. Text typed in the selected file has the text
@@ -185,6 +167,14 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
                 _history.Redo();
         }
 
+        private bool IsShowingText => SelectedItemViewModel.TextEditor != null && !SelectedItemViewModel.IsReadOnly;
+        public bool CanCopy => IsShowingText;
+        public bool CanPaste => IsShowingText;
+
+        public void Copy() => SelectedItemViewModel.TextEditor.Copy();
+
+        public void Paste() => SelectedItemViewModel.TextEditor.Paste();
+
         bool BeforeItemSelected(IAnimationPackFile item) => ConfirmDropTypedText();
 
         // Null when the file can't be shown, as saving a blank text would lose what is in it
@@ -237,11 +227,8 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
  
         public bool SaveActiveFile()
         {
-            if (_packFile == null)
-            {
-                _standardDialogs.ShowDialogBox(_localizationManager.Get("AnimPackEditor.NoFileOpen"), _localizationManager.Get("Dialog.ErrorTitle"));
+            if (!HasOpenAnimPack)
                 return false;
-            }
       
             var fileName = AnimationPackItems.SelectedItem.FileName;
             var bytes = _activeConverter.ToBytes(SelectedItemViewModel.Text, fileName, _pfs, out var error);
@@ -264,13 +251,16 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
         }
 
 
-        public bool Save()
+        public bool Save() => Save(bytes => _packFileSaveService.SaveOpenFile(_packFile, ".animpack", bytes));
+
+        public bool CanSaveAs => HasOpenAnimPack;
+
+        public bool SaveAs() => Save(bytes => _packFileSaveService.SaveAs(".animpack", bytes));
+
+        bool Save(Func<byte[], PackFile?> save)
         {
-            if (_packFile == null)
-            {
-                _standardDialogs.ShowDialogBox(_localizationManager.Get("AnimPackEditor.NoFileOpen"), _localizationManager.Get("Dialog.ErrorTitle"));
+            if (!HasOpenAnimPack)
                 return false;
-            }
 
             if (SelectedItemViewModel != null && SelectedItemViewModel.HasUnsavedChanges)
             {
@@ -278,14 +268,14 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
                     return false;
             }
 
-            var newAnimPack = BuildPack();
-
-            var result = _packFileSaveService.SaveOpenFile(_packFile, ".animpack", AnimationPackSerializer.ConvertToBytes(newAnimPack));
+            var result = save(AnimationPackSerializer.ConvertToBytes(BuildPack()));
             if (result == null)
                 return false;
 
             _packFile = result;
-            DisplayName = PackPath;
+            DisplayName = result.Name;
+            // It checks the selected file against the AnimPack's
+            _activeConverter = CreateConverter(AnimationPackItems.SelectedItem);
             _history.MarkSaved();
             RememberSavedFiles();
             foreach (var file in AnimationPackItems.PossibleValues)
@@ -305,7 +295,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
             AnimationPackItems.SelectedItem = null;
             _packFile = file;
             AnimationPackItems.UpdatePossibleValues(itemNames);
-            DisplayName = animPack.FileName;
+            DisplayName = file.Name;
             RememberSavedFiles();
             _history.InitializeFromCurrent();
             CreateEmptyWarhammer3AnimSetFileActionCommand.NotifyCanExecuteChanged();
