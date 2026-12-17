@@ -51,15 +51,16 @@ namespace Shared.Core.Editors
             return SaveAndReport(editor, saveAs.SaveAs);
         }
 
-        private bool MayOverwriteProjectsCopy(IEditor editor)
+        private bool MayOverwriteProjectsCopy(IEditor editor) => editor is not IHasOpenFiles hasFiles || hasFiles.FilesToSave.All(MayOverwriteProjectsCopy);
+
+        private bool MayOverwriteProjectsCopy(PackFile file)
         {
-            var file = (editor as IFileEditor)?.CurrentFile;
-            var openedFrom = file == null ? null : packFileService.GetPackFileContainer(file);
+            var openedFrom = packFileService.GetPackFileContainer(file);
             var saveTo = packFileService.GetEditablePack();
             if (openedFrom == null || saveTo == null || openedFrom == saveTo)
                 return true;
 
-            var path = packFileService.GetFullPath(file!);
+            var path = packFileService.GetFullPath(file);
             if (packFileService.FindFile(path, saveTo) == null)
                 return true;
 

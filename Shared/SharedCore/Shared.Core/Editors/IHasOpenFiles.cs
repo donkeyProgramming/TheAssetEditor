@@ -8,5 +8,8 @@ namespace Shared.Core.Editors
     public interface IHasOpenFiles : IEditor
     {
         IEnumerable<PackFile> OpenFiles { get; }
+
+        /// <summary>The open files Save would write. AE asks before one of them replaces the project's own copy.</summary>
+        IEnumerable<PackFile> FilesToSave => OpenFiles;
     }
 }

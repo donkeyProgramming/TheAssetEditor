@@ -7,6 +7,7 @@ using Moq;
 using Shared.Core.Editors;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
 using Shared.GameFormats.AnimationPack;
 using Test.TestingUtility.Shared;
@@ -91,6 +92,30 @@ namespace Test.SuperView
             Assert.That(InOutput(AnimationPath), Is.True);
             Assert.That(InOutput(PersistentPath), Is.False);
             Assert.That(_superView.HasUnsavedChanges, Is.False);
+        }
+
+        // Both META files come from the game, and the project has its own copy of each
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Save_AsksBeforeOverwritingTheProjects_OnlyForTheFileThatChanged(bool overwrite)
+        {
+            foreach (var path in new[] { AnimationPath, PersistentPath })
+            {
+                var game = _runner.PackFileService.FindFile(path)!;
+                _runner.PackFileService.AddFilesToPack(_output, [new NewPackFileEntry(System.IO.Path.GetDirectoryName(path)!, new PackFile(game.Name, new MemorySource(game.DataSource.ReadData())))]);
+            }
+            var projects = _runner.PackFileService.FindFile(AnimationPath, _output)!;
+            var bytes = projects.DataSource.ReadData();
+            _superView.MetaEditor.Tags[0].Variables.Single(x => x.FieldName == "Start Time").ValueAsString = "0.5";
+            Answer(overwrite ? ShowMessageBoxResult.OK : ShowMessageBoxResult.Cancel);
+            _runner.Dialogs.Invocations.Clear();
+
+            using var scope = _runner.ServiceProvider.CreateScope();
+            Assert.That(scope.ServiceProvider.GetRequiredService<EditorSaveService>().Save(_superView), Is.EqualTo(overwrite));
+
+            ExpectQuestions(1);
+            Assert.That(_runner.PackFileService.FindFile(AnimationPath, _output)!.DataSource.ReadData().SequenceEqual(bytes), Is.EqualTo(!overwrite));
+            Assert.That(_superView.HasUnsavedChanges, Is.EqualTo(!overwrite));
         }
 
         [Test]

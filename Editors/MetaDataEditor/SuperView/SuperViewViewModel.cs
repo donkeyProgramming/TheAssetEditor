@@ -367,6 +367,9 @@ namespace Editors.SuperView
 
         public IEnumerable<PackFile> OpenFiles => new[] { PersistentMetaEditor?.CurrentFile, MetaEditor?.CurrentFile }.OfType<PackFile>().Distinct();
 
+        // Save leaves an unchanged file alone
+        public IEnumerable<PackFile> FilesToSave => new[] { PersistentMetaEditor, MetaEditor }.Where(x => x.HasUnsavedChanges).Select(x => x.CurrentFile).OfType<PackFile>().Distinct();
+
         public void ReloadFile(PackFile file, PackFile newFile)
         {
             // Throws before anything is dropped if it can't be read
