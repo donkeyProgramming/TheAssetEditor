@@ -17,6 +17,9 @@ namespace Shared.Core.Settings
         internal static readonly Vector3 DefaultVertexSelectionColour = new(1.0f, 0.47f, 0.0f);
 
         public ObservableCollection<RecentPackFileInfo> RecentPackFiles { get; set; } = [];
+
+        // How many packs and projects File > Open Recent lists. 0 lists none
+        public int MaxRecentPackFiles { get; set; } = 15;
         public ThemeType Theme { get; set; } = ThemeType.DarkTheme;
         public BackgroundColour RenderEngineBackgroundColour { get; set; } = BackgroundColour.DarkGrey;
         public bool StartMaximised { get; set; } = false;
@@ -213,8 +216,14 @@ namespace Shared.Core.Settings
                 recentPackFiles.Remove(existing);
 
             recentPackFiles.Add(newEntry);
+            TrimRecentPackFiles();
+        }
 
-            if (recentPackFiles.Count > 15)
+        /// <summary>Drops the oldest recent packs past <see cref="ApplicationSettings.MaxRecentPackFiles"/>.</summary>
+        public void TrimRecentPackFiles()
+        {
+            var recentPackFiles = CurrentSettings.RecentPackFiles;
+            while (recentPackFiles.Count > Math.Max(0, CurrentSettings.MaxRecentPackFiles))
                 recentPackFiles.RemoveAt(0);
         }
 

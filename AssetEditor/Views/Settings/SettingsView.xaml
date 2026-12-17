@@ -127,6 +127,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
                     <TextBlock Grid.Row="0" Text="{loc:Loc SettingsWindow.PackFiles}" Margin="5, 10, 0, 0" FontSize="15"/>
@@ -143,6 +144,12 @@
 
                     <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:Loc SettingsWindow.BackupPacksOnFirstSave}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.BackupPacksOnFirstSaveTooltip}"/>
                     <CheckBox Grid.Row="5" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding BackupPacksOnFirstSave, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" IsEnabled="{Binding EnableDirectPackEditing}" ToolTip="{loc:Loc SettingsWindow.BackupPacksOnFirstSaveTooltip}"/>
+
+                    <TextBlock Grid.Row="6" Grid.Column="0" Text="{loc:Loc SettingsWindow.MaxRecentPackFiles}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.MaxRecentPackFilesTooltip}"/>
+                    <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Margin="0, 0, 0, 5">
+                        <TextBox Text="{Binding MaxRecentPackFiles, UpdateSourceTrigger=LostFocus}" MaxLength="3" Width="150" HorizontalContentAlignment="Right" ToolTip="{loc:Loc SettingsWindow.MaxRecentPackFilesTooltip}"/>
+                        <Button Content="{loc:Loc SettingsWindow.ClearRecentPackFiles}" Command="{Binding ClearRecentPackFilesCommand}" Padding="8, 0" Margin="5, 0, 0, 0"/>
+                    </StackPanel>
                 </Grid>
             </ScrollViewer>
         </TabItem>

@@ -167,5 +167,32 @@ namespace Shared.CoreTest.Settings
             Assert.That(settings.CurrentSettings.CurrentGame, Is.EqualTo(new ApplicationSettings().CurrentGame));
             Assert.That(settings.CurrentSettings.StartMaximised, Is.True);
         }
+
+        [Test]
+        public void RecentPacks_KeepTheNewestUpToTheMaximum()
+        {
+            var settings = new ApplicationSettingsService();
+            settings.CurrentSettings.MaxRecentPackFiles = 2;
+
+            foreach (var name in new[] { "a", "b", "c" })
+                settings.AddRecentlyOpenedPackFile(name, PackFileContainerType.Normal, false);
+
+            Assert.That(settings.CurrentSettings.RecentPackFiles.Select(x => x.Path), Is.EqualTo(new[] { "b", "c" }));
+        }
+
+        [TestCase(1, new[] { "c" })]
+        [TestCase(0, new string[0])]
+        [TestCase(-3, new string[0])]
+        public void LoweringTheMaximum_DropsTheOldestOnTrim(int max, string[] expected)
+        {
+            var settings = new ApplicationSettingsService();
+            foreach (var name in new[] { "a", "b", "c" })
+                settings.AddRecentlyOpenedPackFile(name, PackFileContainerType.Normal, false);
+
+            settings.CurrentSettings.MaxRecentPackFiles = max;
+            settings.TrimRecentPackFiles();
+
+            Assert.That(settings.CurrentSettings.RecentPackFiles.Select(x => x.Path), Is.EqualTo(expected));
+        }
     }
 }

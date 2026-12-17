@@ -44,6 +44,8 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] private bool _onlyLoadLod0ForReferenceMeshes;
         [ObservableProperty] private bool _enableDirectPackEditing;
         [ObservableProperty] private bool _backupPacksOnFirstSave;
+        [ObservableProperty] private int _maxRecentPackFiles;
+        [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(ClearRecentPackFilesCommand))] private int _recentPackFileCount;
         [ObservableProperty] private bool _detailedLogging;
         [ObservableProperty] private int _keepLogsForDays;
 
@@ -91,6 +93,8 @@ namespace AssetEditor.ViewModels
             OnlyLoadLod0ForReferenceMeshes = _settingsService.CurrentSettings.OnlyLoadLod0ForReferenceMeshes;
             EnableDirectPackEditing = _settingsService.CurrentSettings.EnableDirectPackEditing;
             BackupPacksOnFirstSave = _settingsService.CurrentSettings.BackupPacksOnFirstSave;
+            MaxRecentPackFiles = _settingsService.CurrentSettings.MaxRecentPackFiles;
+            RecentPackFileCount = _settingsService.CurrentSettings.RecentPackFiles.Count;
             DetailedLogging = _settingsService.CurrentSettings.DetailedLogging;
             KeepLogsForDays = _settingsService.CurrentSettings.KeepLogsForDays;
 
@@ -135,6 +139,8 @@ namespace AssetEditor.ViewModels
             _settingsService.CurrentSettings.GameDirectories.RemoveAll(x => GameDirectores.Any(item => item.Game == x.Game));
             _settingsService.CurrentSettings.EnableDirectPackEditing = EnableDirectPackEditing;
             _settingsService.CurrentSettings.BackupPacksOnFirstSave = BackupPacksOnFirstSave;
+            _settingsService.CurrentSettings.MaxRecentPackFiles = Math.Clamp(MaxRecentPackFiles, 0, 100);
+            _settingsService.TrimRecentPackFiles();
             _settingsService.CurrentSettings.DetailedLogging = DetailedLogging;
             _settingsService.CurrentSettings.KeepLogsForDays = Math.Max(0, KeepLogsForDays);
             // Takes effect now, unlike most settings, so a problem can be reproduced without restarting
@@ -150,6 +156,17 @@ namespace AssetEditor.ViewModels
             _settingsService.Save();
             _standardDialogs.ShowDialogBox(_localizationManager.Get("SettingsWindow.RestartNeeded"), _localizationManager.Get("SettingsWindow.SavedTitle"));
         }
+
+        // Straight away, like the folders' Clear buttons, not on Save
+        [RelayCommand(CanExecute = nameof(HasRecentPackFiles))]
+        private void ClearRecentPackFiles()
+        {
+            _settingsService.CurrentSettings.RecentPackFiles.Clear();
+            _settingsService.Save();
+            RecentPackFileCount = 0;
+        }
+
+        private bool HasRecentPackFiles() => RecentPackFileCount > 0;
 
         [RelayCommand] private static void OpenApplicationFolder() => DirectoryHelper.OpenOrFocusFolder(DirectoryHelper.ApplicationDirectory);
 
