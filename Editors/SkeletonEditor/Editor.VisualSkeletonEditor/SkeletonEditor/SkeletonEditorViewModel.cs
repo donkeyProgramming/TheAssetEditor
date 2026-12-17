@@ -14,10 +14,11 @@ using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.GameFormats.Animation;
 using Shared.Ui.BaseDialogs.MathViews;
+using Shared.Ui.Common;
 
 namespace Editor.VisualSkeletonEditor.SkeletonEditor
 {
-    public partial class SkeletonEditorViewModel : EditorHostBase, IFileEditor, ISaveEditor, IUndoRedoEditor, IBoneGizmoTarget
+    public partial class SkeletonEditorViewModel : EditorHostBase, IFileEditor, ISaveAsEditor, IUndoRedoEditor, ICopyPasteEditor, IDeleteEditor, IBoneGizmoTarget
     {
         SceneObject _techSkeletonNode;
 
@@ -27,7 +28,6 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
         private readonly IPackFileDialogs _packFileDialogs;
         private readonly IFileSaveService _packFileSaveService;
         private readonly BoneGizmoComponent _gizmo;
-        private readonly UnsavedChangesGuard _unsavedChanges;
 
         [ObservableProperty] string _skeletonName = "";
         [ObservableProperty] string _refMeshName = "";
@@ -60,7 +60,6 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
         // The source skeleton name and the bones as bytes before and after each edit; the selection is the bone index
         readonly SnapshotEditHistory<int> _history;
-        private readonly LocalizationManager _localizationManager;
         bool _applyingSnapshot;
         public bool CanUndo => _history.CanUndo;
         public bool CanRedo => _history.CanRedo;
@@ -74,14 +73,9 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             IStandardDialogs packFileUiProvider,
             IPackFileDialogs packFileDialogs,
             IFileSaveService packFileSaveService,
-            LocalizationManager localizationManager,
-            BoneGizmoComponent gizmo,
-            UnsavedChangesGuard unsavedChanges)
+            BoneGizmoComponent gizmo)
             : base(editorHostParameters)
         {
-            _unsavedChanges = unsavedChanges;
-            _gizmo = gizmo;
-            _localizationManager = localizationManager;
             DisplayName = "Skeleton Editor";
 
             _packFileService = pfs;
@@ -89,6 +83,7 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             _packFileUiProvider = packFileUiProvider;
             _packFileDialogs = packFileDialogs;
             _packFileSaveService = packFileSaveService;
+            _gizmo = gizmo;
             _selectedBoneRotationOffset = new Vector3ViewModel(0, 0, 0, x=> HandleTranslationChanged());
             _selectedBoneTranslationOffset = new Vector3ViewModel(0, 0, 0, x => HandleTranslationChanged());
 
@@ -160,7 +155,7 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
             var skeletonPath = _packFileService.GetFullPath(file);
             CurrentFile = file;
-            DisplayName = Path.GetFileName(skeletonPath);
+            DisplayName = file.Name;
 
             SelectedBone = null;
             SkeletonName = skeletonPath;
@@ -356,8 +351,6 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
         public void DuplicateBoneAction() => ChangeBones(() => BoneManipulator.Duplicate(SelectedBone, _techSkeletonNode.Skeleton));
 
-        public void DeleteBoneAction() => ChangeBones(() => BoneManipulator.Delete(SelectedBone, _techSkeletonNode.Skeleton));
-
         // Every bone action that changes the skeleton adds or removes bones
         void ChangeBones(Action change)
         {
@@ -368,29 +361,20 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             Edited();
         }
 
-        public void CopyBoneAction()
-        {
-            if (SelectedBone == null)
-            {
-                _packFileUiProvider.ShowDialogBox(_localizationManager.Get("SkeletonEditor.NoBoneSelected"), _localizationManager.Get("Dialog.ErrorTitle"));
-                return;
-            }
+        public bool CanCopy => SelectedBone != null;
+        public bool CanPaste => SelectedBone != null && _copyPasteManager.GetPasteObject<BoneCopyPasteItem>() != null;
+        public bool CanDelete => SelectedBone != null;
+        public void Copy() => BoneManipulator.Copy(_copyPasteManager, SelectedBone, _techSkeletonNode.Skeleton);
+        public void Paste() => ChangeBones(() => BoneManipulator.Paste(_copyPasteManager, SelectedBone, _techSkeletonNode.Skeleton));
+        public void Delete() => ChangeBones(() => BoneManipulator.Delete(SelectedBone, _techSkeletonNode.Skeleton));
 
-            BoneManipulator.Copy(_copyPasteManager, SelectedBone, _techSkeletonNode.Skeleton);
-        }
+        public bool Save() => Save(bytes => _packFileSaveService.SaveOpenFile(CurrentFile, ".anim", bytes));
 
-        public void PasteBoneAction()
-        {
-            ChangeBones(() =>
-            {
-                if (!BoneManipulator.Paste(_copyPasteManager, SelectedBone, _techSkeletonNode.Skeleton))
-                    _packFileUiProvider.ShowDialogBox(_localizationManager.Get("SkeletonEditor.NothingToPaste"), _localizationManager.Get("Dialog.ErrorTitle"));
-            });
-        }
+        public bool CanSaveAs => _techSkeletonNode.Skeleton != null;
 
-        public void SaveSkeletonAction() => Save();
+        public bool SaveAs() => Save(bytes => _packFileSaveService.SaveAs(".anim", bytes));
 
-        public bool Save()
+        bool Save(Func<byte[], PackFile?> save)
         {
             if (_techSkeletonNode.Skeleton == null)
                 return false;
@@ -405,8 +389,10 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             var animFile = skeletonClip.ConvertToFileFormat(_techSkeletonNode.Skeleton);
             animFile.Header.SkeletonName = SourceSkeletonName;
             var animationBytes = AnimationFile.ConvertToBytes(animFile);
+            // Made before either file is written, so a skeleton it can't be made for doesn't save half of it
+            var invMatrixBytes = _techSkeletonNode.Skeleton.CreateInvMatrixFile().GetBytes();
 
-            var result = _packFileSaveService.SaveOpenFile(CurrentFile, ".anim", animationBytes);
+            var result = save(animationBytes);
             if (result == null)
                 return false;
 
@@ -415,9 +401,8 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             DisplayName = result.Name;
             SkeletonName = _packFileService.GetFullPath(result);
 
-            var invMatrixFile = _techSkeletonNode.Skeleton.CreateInvMatrixFile();
             var invMatrixPath = Path.ChangeExtension(SkeletonName, ".bone_inv_trans_mats");
-            if (_packFileSaveService.Save(invMatrixPath, invMatrixFile.GetBytes(), false) == null)
+            if (_packFileSaveService.Save(invMatrixPath, invMatrixBytes, false) == null)
                 return false;
 
             _history.MarkSaved();
@@ -465,33 +450,14 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
         public void Undo()
         {
-            Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
+            WpfHelpers.CommitFocusedTextBox();
             _history.Undo();
         }
 
         public void Redo()
         {
-            Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
+            WpfHelpers.CommitFocusedTextBox();
             _history.Redo();
-        }
-
-        public void LoadSkeletonAction()
-        {
-            if (!_unsavedChanges.MayReplace(this))
-                return;
-
-            var result = _packFileDialogs.DisplayBrowseDialog([".anim"]);
-            if (!result.Result || result.File == null)
-                return;
-
-            try
-            {
-                LoadFile(result.File);
-            }
-            catch (Exception e)
-            {
-                _packFileUiProvider.ShowDialogBox($"Unable to load skeleton '{_packFileService.GetFullPath(result.File)}'\n\n" + e.Message);
-            }
         }
 
         public void LoadRefMeshAction()

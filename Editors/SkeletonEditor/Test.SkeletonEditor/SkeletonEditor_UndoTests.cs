@@ -49,7 +49,7 @@ namespace Test.SkeletonEditor
             var editor = Open();
             var boneCount = CountAll(editor);
             editor.SelectedBone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
-            editor.DeleteBoneAction();
+            editor.Delete();
             Assert.That(SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones), Is.Null);
 
             editor.UndoCommand.Execute(null);
@@ -74,19 +74,6 @@ namespace Test.SkeletonEditor
             Assert.That(editor.SelectedBoneTranslationOffset.Z.Value, Is.EqualTo(before).Within(1e-4));
         }
 
-        [Test]
-        public void Copying_a_bone_leaves_the_list_as_it_was()
-        {
-            var editor = Open();
-            var bone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
-            editor.SelectedBone = bone;
-
-            editor.CopyBoneAction();
-
-            Assert.That(SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones), Is.SameAs(bone));
-            Assert.That(editor.SelectedBone, Is.SameAs(bone));
-        }
-
         // Deleting again would take whichever bone now has its number
         [Test]
         public void A_bone_deleted_after_an_undo_is_no_longer_selected()
@@ -97,11 +84,60 @@ namespace Test.SkeletonEditor
             editor.Undo();
             Assert.That(editor.SelectedBone?.BoneName, Is.EqualTo("upperleg_left"), "precondition: the undo selected it");
 
-            editor.DeleteBoneAction();
+            editor.Delete();
             Assert.That(editor.SelectedBone, Is.Null);
 
             var boneCount = CountAll(editor);
-            editor.DeleteBoneAction();
+            editor.Delete();
+            Assert.That(CountAll(editor), Is.EqualTo(boneCount));
+        }
+
+        [Test]
+        public void Copying_a_bone_leaves_the_list_as_it_was()
+        {
+            var editor = Open();
+            var bone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
+            editor.SelectedBone = bone;
+
+            editor.Copy();
+
+            Assert.That(SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones), Is.SameAs(bone));
+            Assert.That(editor.SelectedBone, Is.SameAs(bone));
+        }
+
+        [Test]
+        public void Copy_and_Delete_need_a_selected_bone_and_Paste_a_copied_one_too()
+        {
+            var editor = Open();
+            Assert.That((editor.CanCopy, editor.CanPaste, editor.CanDelete), Is.EqualTo((false, false, false)));
+
+            editor.SelectedBone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
+            Assert.That((editor.CanCopy, editor.CanPaste, editor.CanDelete), Is.EqualTo((true, false, true)));
+
+            editor.Copy();
+            Assert.That(editor.CanPaste, Is.True);
+            editor.SelectedBone = null;
+            Assert.That(editor.CanPaste, Is.False);
+        }
+
+        [Test]
+        public void Paste_adds_the_copied_bone_and_those_under_it_to_the_selected_one()
+        {
+            var editor = Open();
+            var boneCount = CountAll(editor);
+            var copied = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
+            var copiedCount = SkeletonToolHelpers.CountWithDescendants(copied);
+            editor.SelectedBone = copied;
+            editor.Copy();
+            editor.SelectedBone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_right", editor.Bones);
+
+            editor.Paste();
+
+            Assert.That(CountAll(editor), Is.EqualTo(boneCount + copiedCount));
+            var target = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_right", editor.Bones);
+            Assert.That(SkeletonToolHelpers.CountWithDescendants(SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", target.Children)), Is.EqualTo(copiedCount));
+
+            editor.Undo();
             Assert.That(CountAll(editor), Is.EqualTo(boneCount));
         }
 
