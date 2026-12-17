@@ -7,11 +7,11 @@ What was left for later during the 0.80 release (published 2026-12-14). Tick thi
 - [ ] **PR #415, more model and animation formats (Ole).** Open points are in the [review comment](https://github.com/donkeyProgramming/TheAssetEditor/pull/415#issuecomment-7681003592).
 - [ ] **Show ION in the game lists again.** 0.80 hides it unless a debugger is attached. Undo that (25d5b2ac2) when #415 is ready.
 - [x] **New program icon.** The hand-drawn, transparent `AssetEditorIcon.png` replaced the old one, and `AssetEditorIcon.ico` is rebuilt from it with every size from 16 to 256 pixels.
-- [ ] **Remove the `Samples` folder.** The sample plugin belongs in the [template repo](https://github.com/TheAssetEditorGroup/TheAssetEditor-PluginTemplate). First:
-  - [ ] Bring the template up to date. Only the copy in `Samples` shows the panel, the settings view, the Count files command, the keyboard shortcut, and the pack tree icon, tooltip and Create menu entry.
-  - [ ] Give `Testing/E2EVerification/FolderPluginTests.cs` another plugin to load. It uses the sample to test loading plugins from a folder.
-  - [ ] Change the plugin developer guide, which says to copy `Samples/HelloEditor` for a built-in editor.
-  - [ ] Take both projects out of `AssetEditor.sln`, and the reference out of `Test.E2EVerification.csproj`.
+- [x] **Remove the `Samples` folder.** The sample plugin belongs in the [template repo](https://github.com/TheAssetEditorGroup/TheAssetEditor-PluginTemplate). First:
+  - [x] Bring the template up to date. Only the copy in `Samples` shows the panel, the settings view, the Count files command, the keyboard shortcut, and the pack tree icon, tooltip and Create menu entry. Done as version 1.2.0 on the template's `sample-catch-up` branch, which still has to be pushed, merged and released.
+  - [x] Give `Testing/E2EVerification/FolderPluginTests.cs` another plugin to load. It uses the sample to test loading plugins from a folder. It now loads `Testing/FolderTestPlugin`.
+  - [x] Change the plugin developer guide, which says to copy `Samples/HelloEditor` for a built-in editor.
+  - [x] Take both projects out of `AssetEditor.sln`, and the reference out of `Test.E2EVerification.csproj`.
 
 ## Saving and data
 
