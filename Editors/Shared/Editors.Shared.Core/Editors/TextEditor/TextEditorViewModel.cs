@@ -112,11 +112,15 @@ namespace Editors.Shared.Core.Editors.TextEditor
             set
             {
                 SetAndNotify(ref _text, value);
-                _textChanged = true;
+                HasUnsavedChanges = _text != _savedText;
             }
         }
 
-        bool _textChanged = false;
+        // The text at the last ResetChangeLog
+        string _savedText;
+        bool _hasUnsavedChanges;
+        public bool HasUnsavedChanges { get => _hasUnsavedChanges; private set => SetAndNotify(ref _hasUnsavedChanges, value); }
+
         public ITextEditor TextEditor { get; private set; }
 
         public SimpleTextEditorViewModel()
@@ -132,14 +136,10 @@ namespace Editors.Shared.Core.Editors.TextEditor
             TextEditor.ClearUndoStack();
         }
 
-        public bool HasUnsavedChanges()
-        {
-            return _textChanged;
-        }
-
         public void ResetChangeLog()
         {
-            _textChanged = false;
+            _savedText = _text;
+            HasUnsavedChanges = false;
             TextEditor?.ClearUndoStack();
         }
     }

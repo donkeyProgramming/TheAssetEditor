@@ -1,6 +1,7 @@
 using Editors.AnimationFragmentEditor;
 using Editors.AnimationFragmentEditor.AnimationPack;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.AnimationPack;
@@ -76,6 +77,27 @@ namespace E2EVerification
             editor.RedoCommand.Execute(null);
             Assert.That(editor.AnimationPackItems.PossibleValues, Has.Count.EqualTo(1));
             Assert.That(editor.HasUnsavedChanges, Is.True);
+        }
+
+        // The tab's name turns red through this
+        [Test]
+        public void The_tab_hears_about_typed_text()
+        {
+            var editor = Open();
+            editor.AnimationPackItems.SelectedItem = editor.AnimationPackItems.PossibleValues[0];
+            var text = editor.SelectedItemViewModel.Text;
+            var heard = new List<bool>();
+            editor.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ISaveEditor.HasUnsavedChanges))
+                    heard.Add(editor.HasUnsavedChanges);
+            };
+
+            editor.SelectedItemViewModel.Text = text + " ";
+            Assert.That(heard.Last(), Is.True);
+
+            editor.SelectedItemViewModel.Text = text;
+            Assert.That(heard.Last(), Is.False, "typing undone");
         }
     }
 }

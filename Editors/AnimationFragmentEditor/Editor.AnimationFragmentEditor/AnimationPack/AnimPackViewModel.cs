@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System.ComponentModel;
+using System.Windows;
 using CommunityToolkit.Mvvm.Input;
 using Editors.AnimationFragmentEditor.AnimationPack.Commands;
 using Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinConverter;
@@ -46,7 +47,25 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
         public FilterCollection<IAnimationPackFile> AnimationPackItems { get; set; }
 
         SimpleTextEditorViewModel _selectedItemViewModel;
-        public SimpleTextEditorViewModel SelectedItemViewModel { get => _selectedItemViewModel; set => SetAndNotify(ref _selectedItemViewModel, value); }
+        public SimpleTextEditorViewModel SelectedItemViewModel
+        {
+            get => _selectedItemViewModel;
+            set
+            {
+                if (_selectedItemViewModel != null)
+                    _selectedItemViewModel.PropertyChanged -= OnTextEditorPropertyChanged;
+                SetAndNotify(ref _selectedItemViewModel, value);
+                if (_selectedItemViewModel != null)
+                    _selectedItemViewModel.PropertyChanged += OnTextEditorPropertyChanged;
+                NotifyPropertyChanged(nameof(HasUnsavedChanges));
+            }
+        }
+
+        void OnTextEditorPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(SimpleTextEditorViewModel.HasUnsavedChanges))
+                NotifyPropertyChanged(nameof(HasUnsavedChanges));
+        }
 
         public AnimPackViewModel(IUiCommandFactory uiCommandFactory, 
             IPackFileService pfs, 
@@ -146,7 +165,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
         }
 
         bool ConfirmDropTypedText() =>
-            SelectedItemViewModel == null || !SelectedItemViewModel.HasUnsavedChanges() ||
+            SelectedItemViewModel == null || !SelectedItemViewModel.HasUnsavedChanges ||
             _standardDialogs.ShowYesNoBox(_localizationManager.Get("AnimPackEditor.LoseTypedText"), _localizationManager.Get("EditorManager.UnsavedChangesTitle")) == ShowMessageBoxResult.OK;
 
         [RelayCommand]
@@ -211,7 +230,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
         }
         public void Close() { }
         // Text typed in the selected file but not yet applied counts too, so closing or reloading asks first
-        public bool HasUnsavedChanges => _history.HasUnsavedChanges || SelectedItemViewModel?.HasUnsavedChanges() == true;
+        public bool HasUnsavedChanges => _history.HasUnsavedChanges || SelectedItemViewModel?.HasUnsavedChanges == true;
 
         public PackFile CurrentFile => _packFile;
 
@@ -253,7 +272,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
                 return false;
             }
 
-            if (SelectedItemViewModel != null && SelectedItemViewModel.HasUnsavedChanges())
+            if (SelectedItemViewModel != null && SelectedItemViewModel.HasUnsavedChanges)
             {
                 if (_standardDialogs.ShowYesNoBox(_localizationManager.Get("AnimPackEditor.SaveWithoutTypedText"), _localizationManager.Get("EditorManager.UnsavedChangesTitle")) != ShowMessageBoxResult.OK)
                     return false;
