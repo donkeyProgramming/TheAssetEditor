@@ -12,10 +12,12 @@ using AssetEditor.ViewModels;
 using AssetEditor.Views;
 using CommunityToolkit.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Serilog.Events;
 using Shared.Core.DevConfig;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
 using Shared.Core.Games;
+using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Utility;
@@ -95,6 +97,11 @@ namespace AssetEditor
             settingsService.Load();
             if (settingsService.HasResetUnreadableSettings)
                 MessageBox.Show("Your settings couldn't be read, so they have been reset to the defaults.", "Settings reset");
+
+            // The log was started before the settings were read
+            Logging.SetFileLevel(settingsService.CurrentSettings.DetailedLogging ? LogEventLevel.Debug : LogEventLevel.Information);
+            var keepLogsForDays = settingsService.CurrentSettings.KeepLogsForDays;
+            _ = Task.Run(() => Logging.DeleteOldLogs(DirectoryHelper.LogDirectory, keepLogsForDays, DateTime.Now));
 
             // Auto-detect system language for first-time users
             if (settingsService.CurrentSettings.IsFirstTimeStartingApplication)

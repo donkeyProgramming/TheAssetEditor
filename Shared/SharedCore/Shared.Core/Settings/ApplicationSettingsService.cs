@@ -26,6 +26,12 @@ namespace Shared.Core.Settings
 
         // The release the user chose to skip in the update window, e.g. "0.81". A newer one than it is offered again
         public string? SkippedUpdateVersion { get; set; }
+
+        // Debug messages in the log file too, for a bug report
+        public bool DetailedLogging { get; set; } = false;
+
+        // Log files older than this are deleted at startup. 0 keeps them all
+        public int KeepLogsForDays { get; set; } = 30;
         public List<GamePathPair> GameDirectories { get; set; } = [];
         // The game specified determines pack file read and write and how tools handle some files.
         public Game CurrentGame { get; set; } = Game.Warhammer3;

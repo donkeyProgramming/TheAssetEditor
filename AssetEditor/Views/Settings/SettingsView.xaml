@@ -184,6 +184,37 @@
             </ScrollViewer>
         </TabItem>
 
+        <TabItem Header="{loc:Loc SettingsWindow.Storage}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid Margin="5,0,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="230"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="{loc:Loc SettingsWindow.Logs}" Margin="5, 10, 0, 0" FontSize="15"/>
+                    <Separator Grid.Row="1" Grid.ColumnSpan="3" Height="1" Margin="5, 5, 10, 10"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc SettingsWindow.DetailedLogging}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.DetailedLoggingTooltip}"/>
+                    <CheckBox Grid.Row="2" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding DetailedLogging, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" ToolTip="{loc:Loc SettingsWindow.DetailedLoggingTooltip}"/>
+
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc SettingsWindow.KeepLogsForDays}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.KeepLogsForDaysTooltip}"/>
+                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding KeepLogsForDays, UpdateSourceTrigger=LostFocus}" MaxLength="4" Width="150" Margin="0, 0, 0, 5" HorizontalAlignment="Left" HorizontalContentAlignment="Right" ToolTip="{loc:Loc SettingsWindow.KeepLogsForDaysTooltip}"/>
+
+                    <Button Grid.Row="4" Grid.Column="1" Content="{loc:Loc SettingsWindow.OpenLogFolder}" Command="{Binding OpenLogFolderCommand}" HorizontalAlignment="Left" Padding="8, 2" Margin="0, 0, 0, 5"/>
+                </Grid>
+            </ScrollViewer>
+        </TabItem>
+
         <TabItem Header="{loc:Loc SettingsWindow.Plugins}">
             <Grid Margin="5,0,0,0">
                 <Grid.Resources>

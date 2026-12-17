@@ -8,6 +8,7 @@ using AssetEditor.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Xna.Framework;
+using Serilog.Events;
 using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.Plugins;
@@ -43,6 +44,8 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] private bool _onlyLoadLod0ForReferenceMeshes;
         [ObservableProperty] private bool _enableDirectPackEditing;
         [ObservableProperty] private bool _backupPacksOnFirstSave;
+        [ObservableProperty] private bool _detailedLogging;
+        [ObservableProperty] private int _keepLogsForDays;
 
         public PluginChangesViewModel PluginChanges { get; }
         public PluginListViewModel PluginList { get; }
@@ -84,6 +87,8 @@ namespace AssetEditor.ViewModels
             OnlyLoadLod0ForReferenceMeshes = _settingsService.CurrentSettings.OnlyLoadLod0ForReferenceMeshes;
             EnableDirectPackEditing = _settingsService.CurrentSettings.EnableDirectPackEditing;
             BackupPacksOnFirstSave = _settingsService.CurrentSettings.BackupPacksOnFirstSave;
+            DetailedLogging = _settingsService.CurrentSettings.DetailedLogging;
+            KeepLogsForDays = _settingsService.CurrentSettings.KeepLogsForDays;
 
             foreach (var gameInformation in selectableGames)
             {
@@ -124,6 +129,10 @@ namespace AssetEditor.ViewModels
             _settingsService.CurrentSettings.GameDirectories.RemoveAll(x => GameDirectores.Any(item => item.Game == x.Game));
             _settingsService.CurrentSettings.EnableDirectPackEditing = EnableDirectPackEditing;
             _settingsService.CurrentSettings.BackupPacksOnFirstSave = BackupPacksOnFirstSave;
+            _settingsService.CurrentSettings.DetailedLogging = DetailedLogging;
+            _settingsService.CurrentSettings.KeepLogsForDays = Math.Max(0, KeepLogsForDays);
+            // Takes effect now, unlike most settings, so a problem can be reproduced without restarting
+            Logging.SetFileLevel(DetailedLogging ? LogEventLevel.Debug : LogEventLevel.Information);
             PluginList.ApplyTo(_settingsService.CurrentSettings);
             foreach (var page in PluginSettingsPages)
                 page.Apply(_settingsService);
@@ -135,6 +144,8 @@ namespace AssetEditor.ViewModels
             _settingsService.Save();
             _standardDialogs.ShowDialogBox(_localizationManager.Get("SettingsWindow.RestartNeeded"), _localizationManager.Get("SettingsWindow.SavedTitle"));
         }
+
+        [RelayCommand] private static void OpenLogFolder() => DirectoryHelper.OpenOrFocusFolder(DirectoryHelper.LogDirectory);
     }
 
     public class GamePathItem : NotifyPropertyChangedImpl
