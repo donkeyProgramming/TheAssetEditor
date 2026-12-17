@@ -54,6 +54,12 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
                 return new SaveResult(false, null, null, null, null);
             }
 
+            if (settings.HasOutput == false)
+            {
+                _standardDialogs.ShowDialogBox(_localizationManager.Get("KitbasherTool.NoOutputFormat"), _localizationManager.Get("Dialog.ErrorTitle"));
+                return new SaveResult(false, null, null, null, null);
+            }
+
             var outputPath = settings.OutputName;
             _lodStrategyProvider.GetStrategy(settings.LodGenerationMethod).Generate(mainNode, settings.LodSettingsPerLod);
 

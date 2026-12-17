@@ -23,7 +23,7 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
 
         protected SaveResult? Save(bool forceShowDialog)
         {
-            if (_settings.IsUserInitialized == false || forceShowDialog || _settings.DisplayDialogOnNextSave)
+            if (forceShowDialog || _settings.NeedsDialog)
             {
                 var window = _saveWindowFactory.Create();
                 window.Initialize(_settings);

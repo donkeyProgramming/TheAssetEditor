@@ -83,6 +83,28 @@ namespace Test.KitbashEditor.SceneSaving
         }
 
         [Test]
+        public void A_save_with_both_formats_set_to_None_fails_and_leaves_the_tab_unsaved()
+        {
+            using var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
+            runner.CreateCaContainer();
+            runner.LoadPackFile(TestFiles.KarlPackFile, true, loadAsGamePack: true);
+            var editor = OpenKarl(runner, out var saveSettings);
+            Assert.That(saveSettings.NeedsDialog, Is.False);
+
+            saveSettings.MaterialOutputType = MaterialStrategy.None;
+            Assert.That(saveSettings.NeedsDialog, Is.False);
+            saveSettings.GeometryOutputType = GeometryStrategy.None;
+            Assert.That(saveSettings.NeedsDialog, Is.True, "the save window has to open, so that a format can be chosen");
+
+            editor.HasUnsavedChanges = true;
+            var mainNode = runner.GetRequiredServiceInCurrentEditorScope<SceneManager>().GetNodeByName<MainEditableNode>(SpecialNodes.EditableModel)!;
+            var result = runner.GetRequiredServiceInCurrentEditorScope<SaveService>().Save(mainNode, saveSettings);
+
+            Assert.That(result.Status, Is.False);
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+        }
+
+        [Test]
         public void The_shared_Save_reports_whether_the_toolbars_Save_saved()
         {
             var saveService = new Mock<IFileSaveService>();

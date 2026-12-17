@@ -214,6 +214,7 @@
 
   "KitbasherTool.AnimationNeeded": "Play an animation first: this tool uses the pose it shows.",
   "KitbasherTool.NothingToSave": "There is no model to save. Open one, or make a reference mesh editable first.",
+  "KitbasherTool.NoOutputFormat": "Both formats are set to None, so nothing would be saved. Choose a mesh format, a WS model format or both.",
   "KitbasherTool.NoMeshSelected": "No mesh is selected.",
   "KitbasherTool.QuickExport.Failed": "The export failed:\n{0}",
   "KitbasherTool.SaveFailed": "The model couldn't be saved:\n{0}",

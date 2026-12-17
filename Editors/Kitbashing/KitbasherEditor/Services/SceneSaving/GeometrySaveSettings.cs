@@ -25,6 +25,9 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
         public bool DisplayDialogOnNextSave { get; set; } = true;
         public bool RegenerateMaterials { get; set; } = false;  // For the next save only, never remembered
 
+        public bool HasOutput => GeometryOutputType != GeometryStrategy.None || MaterialOutputType != MaterialStrategy.None;
+        public bool NeedsDialog => IsUserInitialized == false || DisplayDialogOnNextSave || HasOutput == false;
+
         public GeometrySaveSettings(ApplicationSettingsService applicationSettingsService)
         {
             _applicationSettingsService = applicationSettingsService;

@@ -230,6 +230,7 @@
 
   "KitbasherTool.AnimationNeeded": "请先播放动画：此工具使用动画当前显示的姿势。",
   "KitbasherTool.NothingToSave": "没有可保存的模型。请先打开一个模型，或将参考网格设为可编辑。",
+  "KitbasherTool.NoOutputFormat": "两种格式都设置为 None，因此不会保存任何内容。请选择网格格式、WS 模型格式，或两者都选。",
   "KitbasherTool.NoMeshSelected": "未选择网格。",
   "KitbasherTool.QuickExport.Failed": "导出失败：\n{0}",
   "KitbasherTool.SaveFailed": "无法保存模型：\n{0}",
