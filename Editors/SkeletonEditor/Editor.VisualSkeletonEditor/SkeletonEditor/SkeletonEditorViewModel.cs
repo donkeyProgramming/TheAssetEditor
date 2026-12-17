@@ -330,6 +330,9 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
 
         public void BakeSkeletonAction()
         {
+            if (_techSkeletonNode.Skeleton == null)
+                return;
+
             _techSkeletonNode.Skeleton.BakeScaleIntoSkeleton();
             Edited();
         }

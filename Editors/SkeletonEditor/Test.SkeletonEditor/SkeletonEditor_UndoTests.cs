@@ -105,6 +105,16 @@ namespace Test.SkeletonEditor
             Assert.That(CountAll(editor), Is.EqualTo(boneCount));
         }
 
+        [Test]
+        public void Baking_with_no_skeleton_open_does_nothing()
+        {
+            _runner = new AssetEditorTestRunner([new SkeletonEditorPlugin()]);
+            var editor = (SkeletonEditorViewModel)_runner.CommandFactory.Create<OpenEditorCommand>().Execute(SkeletonEditorPlugin.SkeletonEditor);
+
+            Assert.That(() => editor.BakeSkeletonAction(), Throws.Nothing);
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+        }
+
         static int CountAll(SkeletonEditorViewModel editor)
         {
             var count = 0;
