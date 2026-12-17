@@ -227,6 +227,8 @@
   "SettingsWindow.Plugins.Browse.Revoked": "它已从插件列表中撤回：{0}",
   "PluginRevoked.Title": "插件已撤回",
   "PluginRevoked.Message": "以下插件已从插件列表中撤回，下次启动时将不再加载：\n\n{0}\n\n你可以在“设置 > 插件”中移除它们。",
+  "PluginLoadFailed.Title": "插件未加载",
+  "PluginLoadFailed.Message": "以下插件无法加载：\n\n{0}\n\n详情请见“设置 > 插件”，也可以在那里将其关闭。",
   "MainWindow.SafeMode": "安全模式：未加载你的插件",
   "MainWindow.SafeMode.ToolTip": "AssetEditor 是在按住 Shift 或使用 --no-plugins 的情况下启动的，因此没有加载你安装的任何插件。关闭后正常启动即可加载它们。",
   "SettingsWindow.Plugins.Browse.AlsoNeeds": "{0} 还需要以下插件，请一并安装：{1}",
