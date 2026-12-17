@@ -20,7 +20,9 @@
     either in a list or by dragging their markers in the 3D view. Use it to make a new attack hit at the right moment, put
     a VFX on a weapon, or find out why an effect doesn't show.</p>
     <p>Double-clicking a <code>.meta</code>, <code>.anm.meta</code> or <code>.snd.meta</code> file in the PackFile explorer
-    opens the same tag editor on its own, without the 3D view. It is described in <a href="#tags">Editing tags</a>.</p>
+    opens the same tag editor on its own, without the 3D view. It is described in <a href="#tags">Editing tags</a>. Its
+    <b>Save</b> and <b>Save As</b> are in the <b>File</b> menu, and its <b>Undo</b>, <b>Redo</b>, <b>Copy</b>,
+    <b>Paste</b> and <b>Delete</b> in the <b>Edit</b> menu.</p>
 
     <h2>Before you start</h2>
     <ul>
@@ -62,7 +64,7 @@
 
     <h2>The Persistent and Animation tabs</h2>
     <p>Each META file has its own tab: <b>Persistent</b> for the bin's persistent META, <b>Animation</b> for the slot's
-    META. Each tab is a full tag editor, described below, with its own <b>Save</b> button.</p>
+    META. Each tab is a full tag editor, described below.</p>
     <p>The persistent tags are used with every slot, unless the slot's META has a <code>DISABLE_PERSISTENT</code> tag.
     <code>DISABLE_PERSISTENT_VFX</code> drops only the persistent <code>EFFECT</code> tags. SuperView draws what the game
     would use.</p>
@@ -84,13 +86,15 @@
     </ul>
     <p>The buttons under the list:</p>
     <ul>
-        <li><b>New</b> - opens a list of every tag type AssetEditor knows, one entry per version, such as
+        <li><b>New Entry</b> - opens a list of every tag type AssetEditor knows, one entry per version, such as
         <code>EFFECT_11</code>. Double-click one to add it, with default values, at the end of the list.</li>
-        <li><b>Delete</b> - deletes the selected tags.</li>
         <li><b>Up</b> and <b>Down</b> - move the selected tags up or down the list.</li>
+    </ul>
+    <p>In the <b>Edit</b> menu:</p>
+    <ul>
         <li><b>Copy</b> and <b>Paste</b> - copy the selected tags, and paste them at the end of the list. You can paste
         into another tab or another META file.</li>
-        <li><b>Save</b> - saves the file. See <a href="#saving">Saving</a>.</li>
+        <li><b>Delete</b> - deletes the selected tags.</li>
     </ul>
     <p>Ctrl-click or Shift-click selects several tags. Delete, Up, Down and Copy work on all of them.</p>
 
@@ -152,9 +156,9 @@
     </ul>
 
     <h2 id="saving">Saving</h2>
-    <p><b>Save</b> writes that tab's file to the editable pack, at the same path. Saving a vanilla META file this way puts
-    your edited copy in your mod.</p>
-    <p>Save only the tab you changed. The persistent META is shared by every animation in the bin, so saving it without
-    changes puts an unchanged copy of the vanilla file in your mod. Closing SuperView with unsaved changes asks first.</p>
+    <p><b>File &rarr; Save</b> writes the META files you changed to the editable pack, at the same paths. Saving a vanilla
+    META file this way puts your edited copy in your mod. A file without changes isn't written, so the persistent META,
+    which every animation in the bin shares, isn't copied into your mod by accident. Closing SuperView with unsaved
+    changes asks first.</p>
 </body>
 </html>

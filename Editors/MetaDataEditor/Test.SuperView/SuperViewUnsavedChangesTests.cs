@@ -38,7 +38,7 @@ namespace Test.SuperView
         public void DeletingATag_IsAnUnsavedChange()
         {
             _superView.MetaEditor.Tags.Last().IsSelected = true;
-            _superView.MetaEditor.DeleteActionCommand.Execute(null);
+            _superView.MetaEditor.Delete();
 
             Assert.That(_superView.MetaEditor.HasUnsavedChanges, Is.True);
             Assert.That(_superView.PersistentMetaEditor.HasUnsavedChanges, Is.False);
@@ -50,8 +50,8 @@ namespace Test.SuperView
         {
             var editor = _superView.PersistentMetaEditor;
             editor.Tags[0].IsSelected = true;
-            editor.CopyActionCommand.Execute(null);
-            editor.PasteActionCommand.Execute(null);
+            editor.Copy();
+            editor.Paste();
             Assert.That(editor.HasUnsavedChanges, Is.True, "paste");
 
             editor.HasUnsavedChanges = false;
@@ -126,15 +126,6 @@ namespace Test.SuperView
             Assert.That(InOutput(PersistentPath), Is.False);
         }
 
-        // A tab's own Save button still writes its file, changed or not.
-        [Test]
-        public void ATabsSaveButton_WritesItsFile()
-        {
-            _superView.PersistentMetaEditor.SaveActionCommand.Execute(null);
-            Assert.That(InOutput(PersistentPath), Is.True);
-            Assert.That(InOutput(AnimationPath), Is.False);
-        }
-
         BinAnimationViewModel Slots => _superView.SceneObjects[0].FragAndSlotSelection;
         AnimationBinEntryGenericFormat Slot(string name) => Slots.FragmentSlotList.PossibleValues.First(x => x.SlotName == name);
 
@@ -144,7 +135,7 @@ namespace Test.SuperView
         static void DeleteLastTag(MetaDataEditorViewModel editor)
         {
             editor.Tags.Last().IsSelected = true;
-            editor.DeleteActionCommand.Execute(null);
+            editor.Delete();
         }
 
         [Test]
@@ -200,7 +191,7 @@ namespace Test.SuperView
         [TestCase(ShowMessageBoxResult.OK)]
         public void AMetaFileReplacedInItsPack_IsLoadedAgain_AfterAskingAboutEdits(ShowMessageBoxResult answer)
         {
-            _superView.MetaEditor.SaveActionCommand.Execute(null);
+            _superView.MetaEditor.Save();
             var old = _superView.MetaEditor.CurrentFile;
             var tags = _superView.MetaEditor.Tags.Count;
             var persistent = _superView.PersistentMetaEditor.CurrentFile;
@@ -221,8 +212,8 @@ namespace Test.SuperView
         [Test]
         public void DeletingAMetaFile_KeepsTheSuperViewOpen_AndClosingItsPackDoesNot()
         {
-            _superView.MetaEditor.SaveActionCommand.Execute(null);
-            _superView.PersistentMetaEditor.SaveActionCommand.Execute(null);
+            _superView.MetaEditor.Save();
+            _superView.PersistentMetaEditor.Save();
             var editors = _runner.ServiceProvider.GetRequiredService<IEditorManager>();
 
             _runner.PackFileService.DeleteFile(_output, _superView.MetaEditor.CurrentFile);

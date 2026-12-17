@@ -26,7 +26,6 @@ namespace Editors.AnimationMeta
             serviceCollection.AddTransient<MoveEntryCommand>();
             serviceCollection.AddTransient<NewEntryCommand>();
             serviceCollection.AddTransient<SaveCommand>();
-            serviceCollection.AddTransient<OpenMetaFileCommand>();
 
             RegisterAllAsInterface<IDeveloperConfiguration>(serviceCollection, ServiceLifetime.Transient);
         }

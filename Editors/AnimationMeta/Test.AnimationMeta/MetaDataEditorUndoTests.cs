@@ -92,7 +92,7 @@ namespace Test.AnimationMeta
             editor.SelectedTag = editor.Tags[2];
             editor.Tags[2].IsSelected = true;
 
-            editor.DeleteActionCommand.Execute(null);
+            editor.Delete();
             Assert.That(editor.Tags, Has.Count.EqualTo(count - 1));
 
             editor.UndoCommand.Execute(null);

@@ -23,7 +23,7 @@ using Shared.Ui.Common.Timeline;
 
 namespace Editors.SuperView
 {
-    public partial class SuperViewViewModel : EditorHostBase, ISaveEditor, IMultiFileEditor, IUndoRedoEditor
+    public partial class SuperViewViewModel : EditorHostBase, ISaveEditor, IMultiFileEditor, IUndoRedoEditor, ICopyPasteEditor, IDeleteEditor
     {
         SceneObjectViewModel _asset;
 
@@ -72,6 +72,9 @@ namespace Editors.SuperView
         public bool CanRotateSelectedIn3D => _editSession.CanRotate;
         public bool CanUndo => CurrentEditor?.CanUndo == true;
         public bool CanRedo => CurrentEditor?.CanRedo == true;
+        public bool CanCopy => CurrentEditor?.CanCopy == true;
+        public bool CanPaste => CurrentEditor?.CanPaste == true;
+        public bool CanDelete => CurrentEditor?.CanDelete == true;
 
         // What is wrong in the two META files, for the list under them; picking one opens its tag.
         public ObservableCollection<MetaDataProblem> Problems { get; } = [];
@@ -243,8 +246,8 @@ namespace Editors.SuperView
 
         void Initialize()
         {
-            PersistentMetaEditor = new MetaDataEditorViewModel(_uiCommandFactory, _metaDataFileParser, _eventHub) { IsStandalone = false };
-            MetaEditor = new MetaDataEditorViewModel(_uiCommandFactory, _metaDataFileParser, _eventHub) { IsStandalone = false };
+            PersistentMetaEditor = new MetaDataEditorViewModel(_uiCommandFactory, _metaDataFileParser, _eventHub);
+            MetaEditor = new MetaDataEditorViewModel(_uiCommandFactory, _metaDataFileParser, _eventHub);
             // The toolbar's Undo/Redo are the open tab's file's: its field edits and the moves and turns made in the view
             PersistentMetaEditor.HistoryChanged += NotifyEditState;
             MetaEditor.HistoryChanged += NotifyEditState;
@@ -617,7 +620,25 @@ namespace Editors.SuperView
                 CurrentEditor?.Redo();
         }
 
-        // Undo or redo replaces the file's tags, so during a move or turn in the view it only cancels the drag
+        public void Copy()
+        {
+            if (!CancelActiveDrag())
+                CurrentEditor?.Copy();
+        }
+
+        public void Paste()
+        {
+            if (!CancelActiveDrag())
+                CurrentEditor?.Paste();
+        }
+
+        public void Delete()
+        {
+            if (!CancelActiveDrag())
+                CurrentEditor?.Delete();
+        }
+
+        // These work on the file's tags, so during a move or turn in the view they only cancel the drag
         bool CancelActiveDrag()
         {
             if (!_editSession.IsGestureActive)

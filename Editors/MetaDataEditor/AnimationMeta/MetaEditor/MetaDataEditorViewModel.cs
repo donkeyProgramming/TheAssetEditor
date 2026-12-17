@@ -7,10 +7,11 @@ using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.AnimationMeta.Parsing;
+using Shared.Ui.Common;
 
 namespace Editors.AnimationMeta.Presentation
 {
-    public partial class MetaDataEditorViewModel : ObservableObject, ISaveEditor, IFileEditor, IUndoRedoEditor
+    public partial class MetaDataEditorViewModel : ObservableObject, ISaveAsEditor, IFileEditor, IUndoRedoEditor, ICopyPasteEditor, IDeleteEditor
     {
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly MetaDataFileParser _metaDataFileParser;
@@ -37,9 +38,6 @@ namespace Editors.AnimationMeta.Presentation
         public bool CanUndo => _history.CanUndo;
         public bool CanRedo => _history.CanRedo;
         public event Action? HistoryChanged;
-
-        /// <summary>False where a host has its own Undo/Redo and picks the file itself (SuperView)</summary>
-        [ObservableProperty] bool _isStandalone = true;
 
         public bool HasUnsavedChanges
         {
@@ -140,14 +138,14 @@ namespace Editors.AnimationMeta.Presentation
         [RelayCommand]
         public void Undo()
         {
-            global::Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
+            WpfHelpers.CommitFocusedTextBox();
             _history.Undo();
         }
 
         [RelayCommand]
         public void Redo()
         {
-            global::Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
+            WpfHelpers.CommitFocusedTextBox();
             _history.Redo();
         }
 
@@ -162,7 +160,9 @@ namespace Editors.AnimationMeta.Presentation
             _eventHub.Publish(new SelecteMetaDataAttributeChangedEvent());
         }
 
-        public bool Save() => _uiCommandFactory.Create<SaveCommand>().Execute(this);
+        public bool Save() => _uiCommandFactory.Create<SaveCommand>().Save(this);
+        public bool CanSaveAs => CurrentFile != null;
+        public bool SaveAs() => _uiCommandFactory.Create<SaveCommand>().SaveAs(this);
         public void Close() { }
 
         public void LoadFile(PackFile? file)
@@ -180,8 +180,6 @@ namespace Editors.AnimationMeta.Presentation
                 _notRecording = false;
             }
             NewActionCommand.NotifyCanExecuteChanged();
-            PasteActionCommand.NotifyCanExecuteChanged();
-            SaveActionCommand.NotifyCanExecuteChanged();
             if (ParsedFile == null)
                 _history.Clear();
             else
@@ -264,15 +262,18 @@ namespace Editors.AnimationMeta.Presentation
                 Edited();
         }
 
-        bool HasFile => ParsedFile != null;
         [RelayCommand] void MoveUpAction() => _uiCommandFactory.Create<MoveEntryCommand>().ExecuteUp(this);
         [RelayCommand] void MoveDownAction() => _uiCommandFactory.Create<MoveEntryCommand>().ExecuteDown(this);
-        [RelayCommand] void DeleteAction() => _uiCommandFactory.Create<DeleteEntryCommand>(x => x.Configure(this)).Execute();
+
+        bool HasFile => ParsedFile != null;
         [RelayCommand(CanExecute = nameof(HasFile))] void NewAction() => _uiCommandFactory.Create<NewEntryCommand>(x => x.Configure(this)).Execute();
-        [RelayCommand(CanExecute = nameof(HasFile))] void PasteAction() => _uiCommandFactory.Create<CopyPastCommand>().ExecutePaste(this);
-        [RelayCommand] void CopyAction() => _uiCommandFactory.Create<CopyPastCommand>().ExecuteCopy(this);
-        [RelayCommand] void OpenAction() => _uiCommandFactory.Create<OpenMetaFileCommand>().Execute(this);
-        [RelayCommand(CanExecute = nameof(HasFile))] void SaveAction() =>_uiCommandFactory.Create<SaveCommand>().Execute(this);
+
+        public bool CanCopy => Tags.Any(x => x.IsSelected);
+        public bool CanPaste => _uiCommandFactory.Create<CopyPastCommand>().CanPaste(this);
+        public bool CanDelete => Tags.Any(x => x.IsSelected);
+        public void Copy() => _uiCommandFactory.Create<CopyPastCommand>().ExecuteCopy(this);
+        public void Paste() => _uiCommandFactory.Create<CopyPastCommand>().ExecutePaste(this);
+        public void Delete() => _uiCommandFactory.Create<DeleteEntryCommand>(x => x.Configure(this)).Execute();
     }
 }
 

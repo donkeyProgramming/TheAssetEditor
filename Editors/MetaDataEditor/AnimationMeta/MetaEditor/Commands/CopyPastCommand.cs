@@ -51,18 +51,18 @@ namespace Editors.AnimationMeta.MetaEditor.Commands
             _copyPasteManager.SetCopyItem(copyPastItem);
         }
 
+        public bool CanPaste(MetaDataEditorViewModel controller) =>
+            controller.ParsedFile != null && _copyPasteManager.GetPasteObject<MetaDataTagCopyItem>() != null;
+
         public void ExecutePaste(MetaDataEditorViewModel controller)
         {
-            if (controller.ParsedFile == null)
+            var pastObject = _copyPasteManager.GetPasteObject<MetaDataTagCopyItem>();
+            if (controller.ParsedFile == null || pastObject == null)
                 return;
 
-            var pastObject = _copyPasteManager.GetPasteObject<MetaDataTagCopyItem>();
-            if (pastObject != null)
-            {
-                // A copy for each paste, or editing one pasted entry would change them all
-                foreach (var item in pastObject.Items)
-                    controller.ParsedFile.Attributes.Add(ReflectionHelper.CreateShallowCopy(item)!);
-            }
+            // A copy for each paste, or editing one pasted entry would change them all
+            foreach (var item in pastObject.Items)
+                controller.ParsedFile.Attributes.Add(ReflectionHelper.CreateShallowCopy(item)!);
 
             controller.UpdateView();
         }

@@ -49,7 +49,7 @@ namespace Test.SuperView
         static void DeleteLastTag(MetaDataEditorViewModel editor)
         {
             editor.Tags.Last().IsSelected = true;
-            editor.DeleteActionCommand.Execute(null);
+            editor.Delete();
         }
 
         [Test]

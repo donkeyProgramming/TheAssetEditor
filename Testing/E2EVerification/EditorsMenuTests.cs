@@ -8,13 +8,11 @@ using Editors.Shared.Core;
 using Editors.Shared.Core.Editors.TextEditor;
 using Editors.Twui;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
 using Shared.Core.Commands;
 using Shared.Core.Editors;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
-using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
 
 namespace E2EVerification
@@ -73,24 +71,16 @@ namespace E2EVerification
             Assert.That(unnamed, Is.Empty);
         }
 
-        static AssetEditorTestRunner RunnerPicking(string path)
-        {
-            var runner = new AppTestRunner();
-            runner.CreateCaContainer();
-            runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), true);
-            runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>()))
-                .Returns(() => new BrowseDialogResultFile(true, runner.PackFileService.FindFile(path)));
-            return runner;
-        }
-
         [Test]
         public void Meta_editor_opens_a_file()
         {
             const string path = @"animations/battle/humanoid17/throt_whip_catcher/attacks/hu17_whip_catcher_attack_05.anm.meta";
-            using var runner = RunnerPicking(path);
+            using var runner = new AppTestRunner();
+            runner.CreateCaContainer();
+            runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), true);
             var editor = (MetaDataEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(MetaEditorPlugin.MetaEditor);
 
-            editor.OpenActionCommand.Execute(null);
+            editor.LoadFile(runner.PackFileService.FindFile(path)!);
 
             Assert.That(editor.Tags, Has.Count.EqualTo(7), "the tags in that file in Throt.pack");
             Assert.That(editor.DisplayName, Is.EqualTo("hu17_whip_catcher_attack_05.anm.meta"));
