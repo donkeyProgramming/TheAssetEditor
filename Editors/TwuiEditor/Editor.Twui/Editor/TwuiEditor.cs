@@ -15,6 +15,7 @@ namespace Editors.Twui.Editor
     {
         private readonly IEventHub _eventHub;
         private readonly TwuiRenderComponent _renderComponent;
+        private readonly IPackFileService _packFileService;
 
         [ObservableProperty] string _displayName = "Twui Editor";
 
@@ -24,7 +25,6 @@ namespace Editors.Twui.Editor
         [ObservableProperty] public partial string HierarchyFilter { get; set; } = "";
         [ObservableProperty] ComponentManger _componentManager;
         [ObservableProperty] IWpfGame _scene;
-        private readonly IPackFileService _packFileService;
 
         public TwuiEditor(IEventHub eventHub, ComponentManger componentEditor, TwuiRenderComponent renderComponent, IWpfGame wpfGame, IPackFileService packFileService)
         {
@@ -46,10 +46,10 @@ namespace Editors.Twui.Editor
             if (file == CurrentFile)
                 return;
 
+            // Throws before anything changes if it can't be read
+            ParsedTwuiFile = new ContextBuilder(_packFileService).Create(file);
+            CurrentFile = file;
             DisplayName = "Twui Editor:" + Path.GetFileName(file.Name);
-
-            var contextBuilder = new ContextBuilder(_packFileService);
-            ParsedTwuiFile = contextBuilder.Create(file);
 
             ComponentManager.SetFile(ParsedTwuiFile);
             _renderComponent.SetFile(ParsedTwuiFile);
