@@ -74,6 +74,19 @@ namespace Test.SkeletonEditor
             Assert.That(editor.SelectedBoneTranslationOffset.Z.Value, Is.EqualTo(before).Within(1e-4));
         }
 
+        [Test]
+        public void Copying_a_bone_leaves_the_list_as_it_was()
+        {
+            var editor = Open();
+            var bone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
+            editor.SelectedBone = bone;
+
+            editor.CopyBoneAction();
+
+            Assert.That(SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones), Is.SameAs(bone));
+            Assert.That(editor.SelectedBone, Is.SameAs(bone));
+        }
+
         static int CountAll(SkeletonEditorViewModel editor)
         {
             var count = 0;

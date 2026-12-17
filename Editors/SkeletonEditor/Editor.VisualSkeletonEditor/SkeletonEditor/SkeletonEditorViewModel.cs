@@ -372,7 +372,6 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             }
 
             BoneManipulator.Copy(_copyPasteManager, SelectedBone, _techSkeletonNode.Skeleton);
-            RefreshBoneList();
         }
 
         public void PasteBoneAction()
