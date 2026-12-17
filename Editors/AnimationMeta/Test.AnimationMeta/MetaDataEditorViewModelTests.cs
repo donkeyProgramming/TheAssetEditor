@@ -245,5 +245,26 @@ namespace Test.AnimationMeta
             Assert.That(pastedSplashAttack.AoeShape, Is.EqualTo(editedAoeShape));
             Assert.That(pastedSplashAttack.EndPosition.X, Is.EqualTo(editedEndPositionX));
         }
+
+        [Test]
+        public void Each_paste_adds_entries_of_its_own()
+        {
+            using var runner = new AssetEditorTestRunner([new MetaEditorPlugin()]);
+            runner.CreateCaContainer();
+            runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), true);
+            var file = runner.PackFileService.FindFile(@"animations/battle/humanoid17/throt_whip_catcher/attacks/hu17_whip_catcher_attack_05.anm.meta")!;
+            var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute<MetaDataEditorViewModel>(file, MetaEditorPlugin.MetaEditor);
+            var copied = editor.Tags[4].Variables[3].ValueAsString;
+            editor.Tags[4].IsSelected = true;
+            editor.CopyActionCommand.Execute(null);
+
+            editor.PasteActionCommand.Execute(null);
+            editor.Tags.Last().Variables[3].ValueAsString = "edited";
+            editor.PasteActionCommand.Execute(null);
+
+            Assert.That(editor.Tags.Last().Variables[3].ValueAsString, Is.EqualTo(copied), "pasted after the edit");
+            editor.Tags.Last().Variables[3].ValueAsString = "another";
+            Assert.That(editor.Tags[^2].Variables[3].ValueAsString, Is.EqualTo("edited"));
+        }
     }
 }

@@ -58,7 +58,11 @@ namespace Editors.AnimationMeta.MetaEditor.Commands
 
             var pastObject = _copyPasteManager.GetPasteObject<MetaDataTagCopyItem>();
             if (pastObject != null)
-                controller.ParsedFile.Attributes.AddRange(pastObject.Items);
+            {
+                // A copy for each paste, or editing one pasted entry would change them all
+                foreach (var item in pastObject.Items)
+                    controller.ParsedFile.Attributes.Add(ReflectionHelper.CreateShallowCopy(item)!);
+            }
 
             controller.UpdateView();
         }
