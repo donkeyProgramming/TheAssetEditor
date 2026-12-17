@@ -1,7 +1,10 @@
 using System.IO;
 using Editors.KitbasherEditor;
+using Editors.KitbasherEditor.ChildEditors.SaveDialog;
+using Editors.KitbasherEditor.Services.SceneSaving;
 using Moq;
 using Shared.Core.Commands;
+using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.GameFormats.RigidModel;
 using Test.KitbashEditor.LoadAndSave;
@@ -9,11 +12,11 @@ using Test.TestingUtility.Shared;
 
 namespace Test.KitbashEditor.Services
 {
-    // Saving writes the skeleton the scene has, so a model whose skeleton can't be loaded would lose its skeleton name unnoticed
+    // A model whose skeleton can't be loaded opens without one, says so, and still saves with the skeleton name its meshes have
     public class UnreadableSkeletonTests
     {
         [Test]
-        public void ModelWithAnUnreadableSkeleton_ShowsAWarningNamingTheSkeleton()
+        public void ModelWithAnUnreadableSkeleton_ShowsAWarningAndKeepsTheNameOnSave()
         {
             var modelPath = TestFiles.RomePack_MeshHelmet;
             var sourceFile = Path.Combine(TestFiles.RomePackFileFolder, modelPath.Replace('/', '\\'));
@@ -39,6 +42,13 @@ namespace Test.KitbashEditor.Services
                 runner.CommandFactory.Create<OpenEditorCommand>().Execute(modelPath);
 
                 runner.Dialogs.Verify(x => x.ShowDialogBox(It.Is<string>(message => message.Contains(skeletonName)), It.IsAny<string>()), Times.Once);
+
+                var saveSettings = runner.GetRequiredServiceInCurrentEditorScope<GeometrySaveSettings>();
+                saveSettings.IsUserInitialized = true;
+                saveSettings.DisplayDialogOnNextSave = false;
+                var saveResult = runner.GetRequiredServiceInCurrentEditorScope<IUiCommandFactory>().Create<SaveCommand>().ExecuteWithResult();
+
+                Assert.That(saveResult?.GeneratedMesh?.Header.SkeletonName, Is.EqualTo(skeletonName));
             }
             finally
             {

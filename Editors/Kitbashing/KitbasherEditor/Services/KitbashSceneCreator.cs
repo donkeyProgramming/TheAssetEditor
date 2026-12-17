@@ -130,13 +130,14 @@ namespace Editors.KitbasherEditor.Services
             _saveSettings.InitializeLodSettings(rmv.LodHeaders, rememberedLodSetup);
         }
 
-        // Saving writes the skeleton name of the scene, so a skeleton that could not be loaded leaves the saved model without one
+        // Without its skeleton the model shows no animation and can't be posed. Saving still keeps the skeleton name, which
+        // NodeToRmvSaveHelper takes from the meshes.
         void WarnAboutMissingSkeleton(string skeletonName, string modelFullPath)
         {
             if (string.IsNullOrWhiteSpace(skeletonName) || _kitbasherRootScene.Skeleton != null)
                 return;
 
-            var message = $"The skeleton '{skeletonName}' of {Path.GetFileName(modelFullPath)} could not be loaded, so the model is opened without one.\n\nA model saved from here will have no skeleton name, and other tools may refuse to open it.";
+            var message = $"The skeleton '{skeletonName}' of {Path.GetFileName(modelFullPath)} could not be loaded, so the model is opened without one.\n\nSaving keeps the skeleton name.";
             _logger.Here().Warning(message);
             _standardDialogs.ShowDialogBox(message, "Skeleton not loaded");
         }
