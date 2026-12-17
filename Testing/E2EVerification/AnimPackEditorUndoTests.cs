@@ -146,5 +146,20 @@ namespace E2EVerification
             editor.SelectedItemViewModel.SetEditor(textBox.Object);
             textBox.Verify(x => x.SetReadOnly(true), Times.Once);
         }
+
+        [Test]
+        public void Copy_full_path_is_greyed_out_until_a_file_is_selected()
+        {
+            var editor = Open();
+            var copyFullPath = editor.CopyFullPathActionCommand;
+            var heard = new List<bool>();
+            copyFullPath.CanExecuteChanged += (_, _) => heard.Add(copyFullPath.CanExecute(null));
+            Assert.That(copyFullPath.CanExecute(null), Is.False);
+
+            editor.AnimationPackItems.SelectedItem = editor.AnimationPackItems.PossibleValues[0];
+            editor.AnimationPackItems.SelectedItem = null;
+
+            Assert.That(heard, Is.EqualTo(new[] { true, false }));
+        }
     }
 }

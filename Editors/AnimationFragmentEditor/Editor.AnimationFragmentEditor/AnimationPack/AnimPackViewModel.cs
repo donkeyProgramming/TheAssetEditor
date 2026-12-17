@@ -106,7 +106,8 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
 
         [RelayCommand] private void RenameAction() => _uiCommandFactory.Create<RenameSelectedFileCommand>(x => x.Configure(this)).Execute();
         [RelayCommand] private void RemoveAction() => _uiCommandFactory.Create<RemoveSelectedFileCommand>(x => x.Configure(this)).Execute();
-        [RelayCommand] private void CopyFullPathAction() => Clipboard.SetText(AnimationPackItems.SelectedItem.FileName);
+        private bool HasSelectedFile => AnimationPackItems.SelectedItem != null;
+        [RelayCommand(CanExecute = nameof(HasSelectedFile))] private void CopyFullPathAction() => Clipboard.SetText(AnimationPackItems.SelectedItem.FileName);
         [RelayCommand(CanExecute = nameof(HasOpenAnimPack))] private void CreateEmptyWarhammer3AnimSetFileAction() => _uiCommandFactory.Create<CreateEmptyWarhammer3AnimSetFileCommand>(x => x.Configure(this)).Execute();
         [RelayCommand] private void ExportAnimationSlotsWh3Action() => _uiCommandFactory.Create<ExportAnimationSlotCommand>().Warhammer3();
         [RelayCommand] private void ExportAnimationSlotsWh2Action() => _uiCommandFactory.Create<ExportAnimationSlotCommand>().Warhammer2();
@@ -224,6 +225,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
             SelectedItemViewModel.TextEditor?.SetSyntaxHighlighting(hasText ? _activeConverter.GetSyntaxType() : "XML");
             SelectedItemViewModel.Text = text ?? "";
             SelectedItemViewModel.ResetChangeLog();
+            CopyFullPathActionCommand.NotifyCanExecuteChanged();
         }
 
         public void Close() { }
