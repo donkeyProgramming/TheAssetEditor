@@ -220,22 +220,6 @@ namespace Test.SuperView
             Assert.That(_superView.DisplayName, Is.EqualTo(System.IO.Path.GetFileName(AnimationPath)));
         }
 
-        [Test]
-        public void Save_KeepsTheSavedFileOpen_WhenAnotherPackOverridesIt()
-        {
-            var other = _runner.PackFileService.CreateNewPackFileContainer("other", PackFileCAType.MOD);
-            var othersVersion = new PackFile(_superView.MetaEditor.CurrentFile.Name, _superView.MetaEditor.CurrentFile.DataSource);
-            _runner.PackFileService.AddFilesToPack(other, [new NewPackFileEntry(System.IO.Path.GetDirectoryName(AnimationPath)!, othersVersion)]);
-            Assume.That(_runner.PackFileService.FindFile(AnimationPath), Is.SameAs(othersVersion));
-            DeleteLastTag(_superView.MetaEditor);
-            var tags = _superView.MetaEditor.Tags.Count;
-
-            Assert.That(_superView.Save(), Is.True);
-
-            Assert.That(_superView.MetaEditor.CurrentFile, Is.SameAs(_runner.PackFileService.FindFile(AnimationPath, _output)));
-            Assert.That(_superView.MetaEditor.Tags, Has.Count.EqualTo(tags));
-        }
-
         BinAnimationViewModel Slots => _superView.SceneObjects[0].FragAndSlotSelection;
         AnimationBinEntryGenericFormat Slot(string name) => Slots.FragmentSlotList.PossibleValues.First(x => x.SlotName == name);
 

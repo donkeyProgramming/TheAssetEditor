@@ -242,7 +242,8 @@ namespace Editors.SuperView
 
         private void OnFileSaved(ScopedFileSavedEvent evnt)
         {
-            // Not looked up by its path: another pack can have its own version, which would be found instead
+            // The file that was written, in the editable pack. Looking its path up in all the packs could find another
+            // pack's copy that overrides it.
             if (evnt.FileOwner == PersistentMetaEditor)
             {
                 DropIfSavedOver(MetaEditor, PersistentMetaEditor.CurrentFile, evnt.NewPath);

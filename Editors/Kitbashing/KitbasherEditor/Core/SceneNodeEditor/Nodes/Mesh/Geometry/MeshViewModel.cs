@@ -66,7 +66,7 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Geometry
                 return;
 
             apply(newValue);
-            _eventHub.Publish(new SceneNodeEditedEvent(_meshNode));
+            _eventHub.Publish(new KitbashPanelEditedEvent(_meshNode));
         }
         
 

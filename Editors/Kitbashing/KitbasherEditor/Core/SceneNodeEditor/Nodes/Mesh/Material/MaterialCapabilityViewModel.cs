@@ -11,7 +11,7 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material
         protected void Edit(Action change)
         {
             change();
-            eventHub.Publish(new SceneNodeEditedEvent(meshNode));
+            eventHub.Publish(new KitbashPanelEditedEvent(meshNode));
         }
     }
 }

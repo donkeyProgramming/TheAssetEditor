@@ -135,7 +135,7 @@ namespace Editors.Shared.Core.Common.ReferenceModel
                         continue;
                 }
 
-                var animPackFile = AnimationPackSerializer.Load(animPack.DataSource.ReadDataAsChunk(), _pfs.GetFullPath(animPack));
+                var animPackFile = AnimationPackSerializer.Load(animPack, _pfs);
                 var fragments = animPackFile.GetGenericAnimationSets(skeletonName);
                 foreach (var fragment in fragments)
                     outputFragments.Add(fragment);

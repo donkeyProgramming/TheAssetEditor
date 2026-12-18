@@ -22,6 +22,12 @@ namespace AssetEditor.Views.Settings
             Close();
         }
 
+        private void Reset_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is ViewModels.SettingsViewModel viewModel && viewModel.ResetToDefaults())
+                Close();
+        }
+
         private void Window_OnContentRendered(object sender, EventArgs e)
         {
             // The window opens sized to the General tab. Keep that size, so switching to the Plugins tab doesn't resize it:

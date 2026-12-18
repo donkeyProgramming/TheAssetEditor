@@ -83,7 +83,7 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.MainEditable
             {
                 _mainNode.SetAttachmentPoints([], true);
                 AttachmentPointList = CreateAttachmentPointList(_mainNode.AttachmentPoints);
-                _eventHub.Publish(new SceneNodeEditedEvent(_mainNode));
+                _eventHub.Publish(new KitbashPanelEditedEvent(_mainNode));
             }
         }
 
@@ -97,7 +97,7 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.MainEditable
             var previousSkeletonName = _kitbasherRootScene.Skeleton?.SkeletonName;
             _kitbasherRootScene.SetSkeletonFromName(cleanSkeletonName);
             if (_kitbasherRootScene.Skeleton?.SkeletonName != previousSkeletonName)
-                _eventHub.Publish(new SceneNodeEditedEvent(_mainNode));
+                _eventHub.Publish(new KitbashPanelEditedEvent(_mainNode));
 
             // Changing the skeleton can cause the current attachment points to be invalid. 
             // If we change skeleton, reset the list

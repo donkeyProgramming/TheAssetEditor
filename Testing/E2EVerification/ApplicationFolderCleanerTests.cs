@@ -21,7 +21,7 @@ namespace E2EVerification
         }
 
         [Test]
-        public void Clear_deletes_everything_but_the_plugins_folder()
+        public void Clear_deletes_everything_but_the_plugins_folder_and_empties_the_cache()
         {
             File.WriteAllText(Path.Combine(_root, "ApplicationSettings.json"), "{}");
             Directory.CreateDirectory(Path.Combine(_root, "Logs"));
@@ -35,7 +35,23 @@ namespace E2EVerification
 
             Assert.That(notDeleted, Is.Empty);
             Assert.That(File.Exists(plugin), Is.True);
-            Assert.That(Directory.EnumerateFileSystemEntries(_root).Select(Path.GetFileName), Is.EqualTo(new[] { "Plugins" }));
+            Assert.That(Directory.EnumerateFileSystemEntries(_root).Select(Path.GetFileName), Is.EquivalentTo(new[] { "Plugins", "Cache" }));
+            Assert.That(Directory.EnumerateFileSystemEntries(Path.Combine(_root, "Cache")), Is.Empty);
+        }
+
+        // The saved plugin list says which plugins were withdrawn, so startup doesn't load them
+        [Test]
+        public void Clear_keeps_the_saved_plugin_list()
+        {
+            var cache = Path.Combine(_root, "Cache");
+            Directory.CreateDirectory(Path.Combine(cache, "Audio"));
+            File.WriteAllText(Path.Combine(cache, "CachedGameFiles.db"), "x");
+            File.WriteAllText(Path.Combine(cache, "plugins.json"), "[]");
+
+            var notDeleted = ApplicationFolderCleaner.Clear(_root);
+
+            Assert.That(notDeleted, Is.Empty);
+            Assert.That(Directory.EnumerateFileSystemEntries(cache).Select(Path.GetFileName), Is.EqualTo(new[] { "plugins.json" }));
         }
 
         [Test]
@@ -76,6 +92,40 @@ namespace E2EVerification
         {
             Assert.That(ApplicationFolderCleaner.Clear(Path.Combine(_root, "missing")), Is.Empty);
             Assert.That(ApplicationFolderCleaner.ClearCache(Path.Combine(_root, "missing")), Is.Empty);
+            Assert.That(ApplicationFolderCleaner.ClearFolder(Path.Combine(_root, "missing")), Is.Empty);
+            Assert.That(ApplicationFolderCleaner.FolderSize(Path.Combine(_root, "missing")), Is.Zero);
+        }
+
+        [Test]
+        public void ClearFolder_empties_the_folder_but_keeps_it()
+        {
+            Directory.CreateDirectory(Path.Combine(_root, "Audio"));
+            File.WriteAllText(Path.Combine(_root, "Audio", "a.wav"), "x");
+            File.WriteAllText(Path.Combine(_root, "b.tmp"), "x");
+
+            Assert.That(ApplicationFolderCleaner.ClearFolder(_root), Is.Empty);
+            Assert.That(Directory.Exists(_root), Is.True);
+            Assert.That(Directory.EnumerateFileSystemEntries(_root), Is.Empty);
+        }
+
+        [Test]
+        public void FolderSize_counts_the_files_in_subfolders_too()
+        {
+            Directory.CreateDirectory(Path.Combine(_root, "Sub"));
+            File.WriteAllBytes(Path.Combine(_root, "a.bin"), new byte[3]);
+            File.WriteAllBytes(Path.Combine(_root, "Sub", "b.bin"), new byte[5]);
+
+            Assert.That(ApplicationFolderCleaner.FolderSize(_root), Is.EqualTo(8));
+        }
+
+        [TestCase(0L, "0 B")]
+        [TestCase(1023L, "1023 B")]
+        [TestCase(2048L, "2 KB")]
+        [TestCase(750L * 1024 * 1024, "750.0 MB")]
+        [TestCase(2_297_000_000L, "2.1 GB")]
+        public void Sizes_are_shown_in_the_largest_whole_unit(long bytes, string expected)
+        {
+            Assert.That(AssetEditor.ViewModels.StorageFolderViewModel.FormatSize(bytes), Is.EqualTo(expected));
         }
     }
 }

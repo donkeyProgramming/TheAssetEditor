@@ -107,6 +107,12 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             return EnumerateFileNodesDepthFirst().ToList();
         }
 
+        /// <summary>The most nodes `*` (expand everything below) opens. The game packs hold about a million, which
+        /// freezes AssetEditor while their rows are made.</summary>
+        public const int MaxNodesToExpandAll = 5000;
+
+        public bool CanExpandAll => EnumerateAllNodesDepthFirst().Skip(1).Take(MaxNodesToExpandAll + 1).Count() <= MaxNodesToExpandAll;
+
         public IEnumerable<TreeNode> EnumerateAllNodesDepthFirst()
         {
             var stack = new Stack<TreeNode>();

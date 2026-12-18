@@ -34,13 +34,56 @@ namespace Shared.GameFormats.Animation
         public class AnimationHeader
         {
             public uint Version { get; set; }
-            public uint Unknown0_alwaysOne { get; set; } = 1;
+            public uint Subversion { get; set; } = 1;
             public float FrameRate { get; set; } = 20;
             public string SkeletonName { get; set; }
             public uint FlagCount { get; set; } = 0;
             public List<string> FlagVariables { get; set; } = new List<string>();
             public float AnimationTotalPlayTimeInSec { get; set; }
             public uint UnknownValue_v8 { get; set; } = 6;   // 6 in every vanilla v8 file
+
+            // Set for ION version 8 files, null for everything else
+            public IonHeaderExtension? IonExtension { get; set; }
+        }
+
+        // ION writes version 8 too, but with an extra block between the standard header and the bone table and a
+        // version 7 style body (int32 mapping tables, static frame, dynamic frames). The standard header's flag count
+        // and play time are 0 in these files; the play time is stored here instead.
+        //   24 bytes, always zero
+        //   u32 count, count * string
+        //   f32 play time
+        public class IonHeaderExtension
+        {
+            internal const int ReservedSize = 24;
+
+            public List<string> CompatibleSkeletonNames { get; set; } = new List<string>();
+            public float PlayTimeInSec { get; set; }
+
+            // WH3 version 8 has the bone count right after the header, and a non-zero play time. ION has zeros.
+            public static bool IsPresent(ByteChunk chunk)
+            {
+                return chunk.BytesLeft >= ReservedSize && chunk.Buffer.AsSpan(chunk.Index, ReservedSize).IndexOfAnyExcept((byte)0) < 0;
+            }
+
+            public static IonHeaderExtension Read(ByteChunk chunk)
+            {
+                chunk.Advance(ReservedSize);
+                var output = new IonHeaderExtension();
+                var count = chunk.ReadUInt32();
+                for (var i = 0; i < count; i++)
+                    output.CompatibleSkeletonNames.Add(chunk.ReadString());
+                output.PlayTimeInSec = chunk.ReadSingle();
+                return output;
+            }
+
+            public void Write(BinaryWriter writer)
+            {
+                writer.Write(new byte[ReservedSize]);
+                writer.Write((uint)CompatibleSkeletonNames.Count);
+                foreach (var name in CompatibleSkeletonNames)
+                    writer.Write(ByteParsers.String.WriteCaString(name));
+                writer.Write(PlayTimeInSec);
+            }
         }
 
         public enum AnimationBoneMappingType
@@ -139,7 +182,28 @@ namespace Shared.GameFormats.Animation
 
         public static AnimationHeader GetAnimationHeader(PackFile file)
         {
-            var data = file.DataSource.PeekData(100);
+            // Skeleton name, flags and the ION extension's skeleton list all vary in size, so the peek can end inside the header
+            const int peekSize = 512;
+            var data = file.DataSource.PeekData(peekSize);
+            var mayBeCutOff = data.Length >= peekSize;
+            if (mayBeCutOff)
+            {
+                try
+                {
+                    var chunk = new ByteChunk(data);
+                    var header = GetAnimationHeader(chunk);
+                    var ionExtensionMayBeCutOff = header.Version == 8 && header.IonExtension == null && chunk.BytesLeft < IonHeaderExtension.ReservedSize;
+                    if (!ionExtensionMayBeCutOff)
+                        return header;
+                }
+                catch (Exception)
+                {
+                    // Ran out of data inside the header, read the whole file below
+                }
+
+                data = file.DataSource.ReadData();
+            }
+
             try
             {
                 return GetAnimationHeader(new ByteChunk(data));
@@ -166,7 +230,7 @@ namespace Shared.GameFormats.Animation
 
             var header = new AnimationHeader();
             header.Version = chunk.ReadUInt32();
-            header.Unknown0_alwaysOne = chunk.ReadUInt32();        // Some type of type?
+            header.Subversion = chunk.ReadUInt32();        // Some type of type?
             header.FrameRate = chunk.ReadSingle();
             header.SkeletonName = chunk.ReadString();
 
@@ -182,6 +246,9 @@ namespace Shared.GameFormats.Animation
             var isSupportedAnimationFile = header.Version == 4 || header.Version == 5 || header.Version == 6 || header.Version == 7 || header.Version == 8;
             if (!isSupportedAnimationFile)
                 throw new Exception($"Unsuported animation format: {header.Version}");
+
+            if (header.Version == 8 && IonHeaderExtension.IsPresent(chunk))
+                header.IonExtension = IonHeaderExtension.Read(chunk);
 
             return header;
         }
@@ -215,7 +282,7 @@ namespace Shared.GameFormats.Animation
                 };
             }
 
-            if (output.Header.Version == 8)
+            if (UsesPackedBody(output.Header))
             {
                 output.Header.UnknownValue_v8 = chunk.ReadUInt32();
                 output.AnimationParts = LoadAnimationParts_v8(chunk, boneCount);
@@ -231,6 +298,9 @@ namespace Shared.GameFormats.Animation
             return output;
         }
 
+
+        // Version 8 has two bodies: the packed one (WH3) and the version 7 one that ION uses
+        static bool UsesPackedBody(AnimationHeader header) => header.Version == 8 && header.IonExtension == null;
 
         static List<AnimationPart> LoadAnimationParts_Default(ByteChunk chunk, uint boneCount, uint animationVersion)
         {
@@ -249,7 +319,7 @@ namespace Shared.GameFormats.Animation
             }
 
             // A single static frame - Can be inverse, a pose or empty. Not sure? Hand animations are stored here
-            if (animationVersion == 7)
+            if (animationVersion >= 7)
             {
                 var staticPosCount = chunk.ReadUInt32();
                 var staticRotCount = chunk.ReadUInt32();
@@ -427,15 +497,15 @@ namespace Shared.GameFormats.Animation
 
         static byte[] ConvertToBytesInvernal(AnimationFile input)
         {
-            if (input.Header.Version != 8 && input.AnimationParts.Count != 1)
-                throw new Exception("Animations before version 8 must contain exactly one part.");
+            if (!UsesPackedBody(input.Header) && input.AnimationParts.Count != 1)
+                throw new Exception("Animations that are not packed version 8 must contain exactly one part.");
 
             using var memoryStream = new MemoryStream();
             using var writer = new BinaryWriter(memoryStream);
 
             // Header
             writer.Write(input.Header.Version);
-            writer.Write(input.Header.Unknown0_alwaysOne);
+            writer.Write(input.Header.Subversion);
             writer.Write(input.Header.FrameRate);
             writer.Write((short)input.Header.SkeletonName.Length);
             for (var i = 0; i < input.Header.SkeletonName.Length; i++)
@@ -450,6 +520,7 @@ namespace Shared.GameFormats.Animation
             }
 
             writer.Write(input.Header.AnimationTotalPlayTimeInSec);
+            input.Header.IonExtension?.Write(writer);
 
             //Body - Bones
             writer.Write((uint)input.Bones.Length);
@@ -462,7 +533,7 @@ namespace Shared.GameFormats.Animation
                 writer.Write(bone.ParentId);
             }
 
-            if (input.Header.Version == 8)
+            if (UsesPackedBody(input.Header))
             {
                 AnimationFileV8Writer.Write(writer, input);
                 return memoryStream.ToArray();
@@ -478,7 +549,7 @@ namespace Shared.GameFormats.Animation
                     writer.Write(animationPart.RotationMappings[i].FileWriteValue);
 
                 // Static frame
-                if (input.Header.Version == 7)
+                if (input.Header.Version >= 7)
                 {
                     if (animationPart.StaticFrame != null)
                     {
@@ -563,9 +634,17 @@ namespace Shared.GameFormats.Animation
             return frame;
         }
 
+        // An ION file becomes a plain animation of the new version: the extension is dropped and its play time moves to the standard header
         public void ConvertToVersion(uint newAnimFormat, AnimationFile skeleton)
         {
             Header.Version = newAnimFormat;
+            if (Header.IonExtension != null)
+            {
+                if (Header.IonExtension.CompatibleSkeletonNames.Count > 0)
+                    Logging.Create<AnimationFile>().Here().Warning($"Converting an ION animation to version {newAnimFormat} drops its compatible skeleton list: {string.Join(", ", Header.IonExtension.CompatibleSkeletonNames)}");
+                Header.AnimationTotalPlayTimeInSec = Header.IonExtension.PlayTimeInSec;
+                Header.IonExtension = null;
+            }
             RemoveOptimizations(skeleton);
         }
 

@@ -490,6 +490,23 @@ namespace E2EVerification
             Assert.DoesNotThrow(() => render.Render2DObjects(device, null!));
         }
 
+        // The frame rate is at the top left, with the scene statistics on the line below it
+        [Test]
+        public void CommandMessagesAreDrawnBelowTheSceneStatistics()
+        {
+            var editor = Open();
+            var render = Get<RenderEngineComponent>(editor);
+            // The test device is 20 pixels square
+            var viewport = new Microsoft.Xna.Framework.Graphics.Viewport(0, 0, 800, 600);
+            const string message = "Command added: Move";
+
+            var position = ScreenText.MessagePosition(render, viewport, message);
+
+            var statisticsBottom = 25 + render.DefaultFont.LineSpacing;
+            Assert.That(position.Y, Is.GreaterThanOrEqualTo(statisticsBottom));
+            Assert.That(position.Y + render.DefaultFont.MeasureString(message).Y, Is.LessThanOrEqualTo(viewport.Height));
+        }
+
         [Test]
         public void TextFilteringCachesGlyphsPerFontAndPreservesLineBreaks()
         {

@@ -114,7 +114,7 @@ namespace Editors.KitbasherEditor.Core
             eventHub.Register<ScopedFileSavedEvent>(this, OnFileSaved);
             eventHub.Register<CommandStackChangedEvent>(this, _ => UpdateHasUnsavedChanges());
             eventHub.Register<CommandStackUndoEvent>(this, _ => UpdateHasUnsavedChanges());
-            eventHub.Register<SceneNodeEditedEvent>(this, OnSceneNodeEdited);
+            eventHub.Register<KitbashPanelEditedEvent>(this, OnPanelEdited);
             eventHub.Register<SceneObjectVisibilityChangedEvent>(this, OnVisibilityChanged);
             eventHub.Register<PackFileContainerFileRenamedEvent>(this, _ => FollowOpenFile());
             eventHub.Register<PackFileContainerFolderRenamedEvent>(this, _ => FollowOpenFile());
@@ -250,7 +250,7 @@ namespace Editors.KitbasherEditor.Core
                 _saveSettings.SaveBeside(path);
         }
 
-        void OnSceneNodeEdited(SceneNodeEditedEvent notification)
+        void OnPanelEdited(KitbashPanelEditedEvent notification)
         {
             // References aren't saved
             if (SceneNodeHelper.IsPartOfEditableModel(notification.Node) == false)

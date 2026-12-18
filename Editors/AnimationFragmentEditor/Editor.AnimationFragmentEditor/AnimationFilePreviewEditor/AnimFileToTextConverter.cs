@@ -14,7 +14,7 @@ namespace Editors.AnimationFragmentEditor.AnimationFilePreviewEditor
 
             output.AppendLine($"Header:");
             output.AppendLine($"\t Version:{animFile.Header.Version}");
-            output.AppendLine($"\t Unknown0_alwaysOne:{animFile.Header.Unknown0_alwaysOne}");
+            output.AppendLine($"\t Subversion:{animFile.Header.Subversion}");
             output.AppendLine($"\t FrameRate:{animFile.Header.FrameRate}");
             output.AppendLine($"\t SkeletonName:{animFile.Header.SkeletonName}");
             output.AppendLine($"\t Unknown_V8_AlwaysSix:{animFile.Header.UnknownValue_v8}");
@@ -23,6 +23,17 @@ namespace Editors.AnimationFragmentEditor.AnimationFilePreviewEditor
                 output.AppendLine($"\t\t FlagValue[{i}]:{animFile.Header.FlagVariables[i]}");
 
             output.AppendLine($"\t AnimationTotalPlayTimeInSec:{animFile.Header.AnimationTotalPlayTimeInSec}");
+
+            var ionExtension = animFile.Header.IonExtension;
+            if (ionExtension != null)
+            {
+                output.AppendLine($"\t IonHeader:");
+                output.AppendLine($"\t\t ReservedBytes:24 (all zero)");
+                output.AppendLine($"\t\t CompatibleSkeletons:{ionExtension.CompatibleSkeletonNames.Count}");
+                for (int i = 0; i < ionExtension.CompatibleSkeletonNames.Count; i++)
+                    output.AppendLine($"\t\t\t [{i}]:{ionExtension.CompatibleSkeletonNames[i]}");
+                output.AppendLine($"\t\t PlayTimeInSec:{ionExtension.PlayTimeInSec}");
+            }
 
             output.AppendLine("");
             output.AppendLine($"Bones:{animFile.Bones.Length}");

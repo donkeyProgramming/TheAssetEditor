@@ -22,7 +22,7 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
             for (var i = 0; i < vertexCount; i++)
             {
                 output[i] = new CommonVertex { BoneIndex = [], BoneWeight = [], Normal = Vector3.UnitY, Tangent = Vector3.UnitX, BiNormal = Vector3.UnitZ };
-                Read(reader, output[i]);
+                Read(reader, output[i], rmvVersion);
             }
             return output;
         }
@@ -38,24 +38,39 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
             return bytes;
         }
 
-        protected abstract void Read(BinaryReader reader, CommonVertex vertex);
+        protected abstract void Read(BinaryReader reader, CommonVertex vertex, RmvVersionEnum version);
         protected abstract void Write(BinaryWriter writer, CommonVertex vertex, RmvVersionEnum version);
 
         protected static float ReadHalf(BinaryReader reader) => (float)reader.ReadHalf();
         protected static void WriteHalf(BinaryWriter writer, float value) => writer.Write(HalfConversion.FromFloat(value));
         protected static float[] ReadHalfs(BinaryReader reader, int count) => Enumerable.Range(0, count).Select(_ => ReadHalf(reader)).ToArray();
 
-        // A half4 position whose W is the precision scale every other half position uses
-        protected static Vector4 ReadScaledPosition(BinaryReader reader)
+        // A half4 position. Up to V8, W is the precision scale every other half position uses (0 when unused).
+        // V9 stores plain XYZ, like the weighted and static readers: W is not a scale there, and ION's V9 static
+        // LODs keep small integers in it (0x0000-0x0014, about 1e-7 as a half) that would collapse the mesh to the origin.
+        protected static Vector4 ReadScaledPosition(BinaryReader reader, RmvVersionEnum version) => ReadScaledPosition(reader, version, out _);
+
+        protected static Vector4 ReadScaledPosition(BinaryReader reader, RmvVersionEnum version, out Half? rawV9W)
         {
             var v = ReadHalfs(reader, 4);
-            var scale = v[3] != 0 ? v[3] : 1;
+
+            if (version == RmvVersionEnum.RMV2_V9)
+            {
+                rawV9W = (Half)v[3];
+                return new Vector4(v[0], v[1], v[2], 1);
+            }
+
+            rawV9W = null;
+            var scale = v[3];
+            if (scale == 0)
+                scale = 1;
+
             return new Vector4(v[0] * scale, v[1] * scale, v[2] * scale, 1);
         }
 
-        protected static void WriteScaledPosition(BinaryWriter writer, Vector4 position, RmvVersionEnum version)
+        protected static void WriteScaledPosition(BinaryWriter writer, Vector4 position, RmvVersionEnum version, Half? rawV9W = null)
         {
-            var half = VertexLoadHelper.CreatePositionForVersion(position, version, isSkinned: false);
+            var half = VertexLoadHelper.CreatePositionForVersion(position, version, isSkinned: false, rawV9W);
             writer.Write(half.X);
             writer.Write(half.Y);
             writer.Write(half.Z);
@@ -80,6 +95,21 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
         protected static Vector3 ReadByteDirection(BinaryReader reader) => VertexLoadHelper.CreatVector3_FromByte(new Transforms.ByteVector4 { X = reader.ReadByte(), Y = reader.ReadByte(), Z = reader.ReadByte(), W = reader.ReadByte() });
         protected static void WriteByteDirection(BinaryWriter writer, Vector3 value) => writer.Write(VertexLoadHelper.CreateNormalVector3(value));
 
+        // For a direction whose fourth byte is not always zero, which has to come back as it was
+        protected static Vector3 ReadByteDirection(BinaryReader reader, out byte fourthByte)
+        {
+            var bytes = new Transforms.ByteVector4 { X = reader.ReadByte(), Y = reader.ReadByte(), Z = reader.ReadByte(), W = reader.ReadByte() };
+            fourthByte = bytes.W;
+            return VertexLoadHelper.CreatVector3_FromByte(bytes);
+        }
+
+        protected static void WriteByteDirection(BinaryWriter writer, Vector3 value, byte fourthByte)
+        {
+            var bytes = VertexLoadHelper.CreateNormalVector3(value);
+            bytes[3] = fourthByte;
+            writer.Write(bytes);
+        }
+
         protected static float[] Extra(CommonVertex vertex, int count) => vertex.Extra.Length == count ? vertex.Extra : new float[count];
     }
 
@@ -93,7 +123,7 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
         public override string Name => "Sway";
         protected override int Stride => 20;
 
-        protected override void Read(BinaryReader reader, CommonVertex vertex)
+        protected override void Read(BinaryReader reader, CommonVertex vertex, RmvVersionEnum version)
         {
             var position = ReadHalfs(reader, 4);
             var normal = ReadHalfs(reader, 4);
@@ -122,10 +152,10 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
         public override string Name => "Vegetation";
         protected override int Stride => 60;
 
-        protected override void Read(BinaryReader reader, CommonVertex vertex)
+        protected override void Read(BinaryReader reader, CommonVertex vertex, RmvVersionEnum version)
         {
             var pivot = ReadHalfs(reader, 4);
-            vertex.Position = ReadScaledPosition(reader);
+            vertex.Position = ReadScaledPosition(reader, version);
             vertex.Normal = ReadHalfDirection(reader);
             vertex.Tangent = ReadHalfDirection(reader);
             vertex.BiNormal = ReadHalfDirection(reader);
@@ -155,9 +185,9 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
         public override string Name => "Grass";
         protected override int Stride => 28;
 
-        protected override void Read(BinaryReader reader, CommonVertex vertex)
+        protected override void Read(BinaryReader reader, CommonVertex vertex, RmvVersionEnum version)
         {
-            vertex.Position = ReadScaledPosition(reader);
+            vertex.Position = ReadScaledPosition(reader, version);
             vertex.Uv = new Vector2(reader.ReadSingle(), reader.ReadSingle());
             vertex.Normal = ReadByteDirection(reader);
             vertex.Tangent = ReadByteDirection(reader);
@@ -184,7 +214,7 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
         public override string Name => "PositionHalf";
         protected override int Stride => 8;
 
-        protected override void Read(BinaryReader reader, CommonVertex vertex)
+        protected override void Read(BinaryReader reader, CommonVertex vertex, RmvVersionEnum version)
         {
             var v = ReadHalfs(reader, 4);
             vertex.Position = new Vector4(v[0], v[1], v[2], 1);
@@ -208,9 +238,9 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
         public override string Name => "TreeBillboard";
         protected override int Stride => 28;
 
-        protected override void Read(BinaryReader reader, CommonVertex vertex)
+        protected override void Read(BinaryReader reader, CommonVertex vertex, RmvVersionEnum version)
         {
-            vertex.Position = ReadScaledPosition(reader);
+            vertex.Position = ReadScaledPosition(reader, version);
             vertex.Normal = ReadHalfDirection(reader);
             vertex.Uv = new Vector2(ReadHalf(reader), ReadHalf(reader));
             vertex.Extra = ReadHalfs(reader, 4);
@@ -235,9 +265,9 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
         public override string Name => "PositionUv";
         protected override int Stride => 12;
 
-        protected override void Read(BinaryReader reader, CommonVertex vertex)
+        protected override void Read(BinaryReader reader, CommonVertex vertex, RmvVersionEnum version)
         {
-            vertex.Position = ReadScaledPosition(reader);
+            vertex.Position = ReadScaledPosition(reader, version);
             vertex.Uv = new Vector2(ReadHalf(reader), ReadHalf(reader));
         }
 
@@ -263,23 +293,26 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
 
         static Vector3 SwapXZ(Vector3 v) => new(v.Z, v.Y, v.X);
 
-        protected override void Read(BinaryReader reader, CommonVertex vertex)
+        protected override void Read(BinaryReader reader, CommonVertex vertex, RmvVersionEnum version)
         {
-            vertex.Position = ReadScaledPosition(reader);
+            vertex.Position = ReadScaledPosition(reader, version, out var rawV9W);
+            vertex.RawPositionW = rawV9W;
             vertex.Uv = new Vector2(ReadHalf(reader), ReadHalf(reader));
-            vertex.Normal = SwapXZ(ReadByteDirection(reader));
-            vertex.Tangent = SwapXZ(ReadByteDirection(reader));
-            vertex.BiNormal = SwapXZ(ReadByteDirection(reader));
+            vertex.Normal = SwapXZ(ReadByteDirection(reader, out var normalFourthByte));
+            vertex.Tangent = SwapXZ(ReadByteDirection(reader, out var tangentFourthByte));
+            vertex.BiNormal = SwapXZ(ReadByteDirection(reader, out var biNormalFourthByte));
             vertex.Colour = VertexLoadHelper.CreateColourFromBytes(reader.ReadBytes(4));
+            vertex.Extra = [normalFourthByte, tangentFourthByte, biNormalFourthByte];
         }
 
         protected override void Write(BinaryWriter writer, CommonVertex vertex, RmvVersionEnum version)
         {
-            WriteScaledPosition(writer, vertex.Position, version);
+            WriteScaledPosition(writer, vertex.Position, version, vertex.RawPositionW);
             WriteHalf(writer, vertex.Uv.X); WriteHalf(writer, vertex.Uv.Y);
-            WriteByteDirection(writer, SwapXZ(vertex.Normal));
-            WriteByteDirection(writer, SwapXZ(vertex.Tangent));
-            WriteByteDirection(writer, SwapXZ(vertex.BiNormal));
+            var fourthBytes = Extra(vertex, 3);
+            WriteByteDirection(writer, SwapXZ(vertex.Normal), (byte)fourthBytes[0]);
+            WriteByteDirection(writer, SwapXZ(vertex.Tangent), (byte)fourthBytes[1]);
+            WriteByteDirection(writer, SwapXZ(vertex.BiNormal), (byte)fourthBytes[2]);
             var colour = VertexLoadHelper.CreateColourBytes(vertex.Colour);
             writer.Write([colour.X, colour.Y, colour.Z, colour.W]);
         }
@@ -295,9 +328,9 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
         public override string Name => "BowWave";
         protected override int Stride => 24;
 
-        protected override void Read(BinaryReader reader, CommonVertex vertex)
+        protected override void Read(BinaryReader reader, CommonVertex vertex, RmvVersionEnum version)
         {
-            vertex.Position = ReadScaledPosition(reader);
+            vertex.Position = ReadScaledPosition(reader, version);
             var secondPosition = ReadHalfs(reader, 4);
             vertex.Uv = new Vector2(ReadHalf(reader), ReadHalf(reader));
             vertex.Extra = [.. secondPosition, reader.ReadSingle()];

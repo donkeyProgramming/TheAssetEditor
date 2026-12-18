@@ -233,6 +233,37 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             Assert.That(() => source.ReadData(), Throws.Exception);
         }
 
+        // Whether compressed data starts with its uncompressed size depends on the pack's version, not the game's:
+        // a PFH6 pack opened as Warhammer II (PFH5) has none, a PFH5 pack opened as a PFH8 game has one
+        [TestCase(PackFileVersion.PFH6, Game.Warhammer2)]
+        [TestCase(PackFileVersion.PFH5, Game.FruitOfTheDragon)]
+        public void ReadData_FollowsThePacksOwnVersion_UnderAGameOfAnother(PackFileVersion version, Game openedAs)
+        {
+            var content = new string('A', 5000);
+            var writtenAs = new GameInformation
+            {
+                Game = Game.Warhammer3,
+                DisplayName = "Test game",
+                PackFileVersion = version,
+                DefaultCompressionFormat = CompressionFormat.Lz4,
+            };
+            var container = PackFileServiceTestHelper.CreatePackFile("test", "test.pack", version);
+            container.AddOrUpdateFile("file.txt", PackFile.CreateFromASCII("file.txt", content));
+            using var written = new MemoryStream();
+            using (var writer = new BinaryWriter(written, Encoding.UTF8, leaveOpen: true))
+                Shared.Core.PackFiles.Serialization.PackFileSerializerWriter.SaveToByteArray("test.pack", container, writer, writtenAs);
+            var path = Path.Combine(_dir, "other-version.pack");
+            File.WriteAllBytes(path, written.ToArray());
+
+            using var stream = File.OpenRead(path);
+            using var reader = new BinaryReader(stream);
+            var loaded = Shared.Core.PackFiles.Serialization.PackFileSerializerLoader.Load(path, stream.Length, reader, new CaPackDuplicateFileResolver(), openedAs);
+
+            var source = (PackedFileSource)loaded.FindFile("file.txt")!.DataSource;
+            Assert.That(source.IsCompressed, Is.True);
+            Assert.That(Encoding.ASCII.GetString(source.ReadData()), Is.EqualTo(content));
+        }
+
         internal static PackFileContainer LoadFromDisk(string packPath, bool trackChanges = true) =>
             PackFileServiceTestHelper.LoadPack(packPath, trackChanges);
 

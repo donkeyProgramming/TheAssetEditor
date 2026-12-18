@@ -43,7 +43,7 @@ namespace Editors.KitbasherEditor.UiCommands
                     child.Parent.RemoveObject(child);
 
                 if (itemsToDelete.Count != 0)
-                    _eventHub.Publish(new SceneNodeEditedEvent(rootNode));
+                    _eventHub.Publish(new KitbashPanelEditedEvent(rootNode));
             }
         }
     }

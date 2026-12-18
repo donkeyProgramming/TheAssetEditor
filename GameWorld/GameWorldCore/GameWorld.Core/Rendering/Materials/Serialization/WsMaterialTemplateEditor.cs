@@ -24,9 +24,11 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
             // Default - metal rough games
             new (Game.Warhammer3,       CapabilityMaterialsEnum.MetalRoughPbr_Default,   "Resources.WsModelTemplates.MaterialTemplate_wh3_default.xml"),
             new (Game.ThreeKingdoms,    CapabilityMaterialsEnum.MetalRoughPbr_Default,   "Resources.WsModelTemplates.MaterialTemplate_wh3_default.xml"),
+            new (Game.FruitOfTheDragon, CapabilityMaterialsEnum.MetalRoughPbr_Default,   "Resources.WsModelTemplates.MaterialTemplate_wh3_default.xml"),
 
             // Emissive 
-            new (Game.Warhammer3,       CapabilityMaterialsEnum.MetalRoughPbr_Emissive,  "Resources.WsModelTemplates.MaterialTemplate_wh3_emissive.xml")
+            new (Game.Warhammer3,       CapabilityMaterialsEnum.MetalRoughPbr_Emissive,  "Resources.WsModelTemplates.MaterialTemplate_wh3_emissive.xml"),
+            new (Game.FruitOfTheDragon, CapabilityMaterialsEnum.MetalRoughPbr_Emissive,  "Resources.WsModelTemplates.MaterialTemplate_wh3_emissive.xml")
         ];
 
         public Game GameHint { get; private set; }

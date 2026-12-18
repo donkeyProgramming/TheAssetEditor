@@ -10,6 +10,7 @@ namespace Shared.GameFormats.RigidModel
         RMV2_V6 = 6,
         RMV2_V7 = 7,
         RMV2_V8 = 8,
+        RMV2_V9 = 9,
     }
 
     public class RmvFile
@@ -17,6 +18,8 @@ namespace Shared.GameFormats.RigidModel
         public RmvFileHeader Header { get; set; }
         public RmvLodHeader[] LodHeaders { get; set; }
         public RmvModel[][] ModelList { get; set; }
+
+        public byte[]? ExtendedHeaderData { get; set; }
 
         public RmvFile() { }
 
@@ -30,7 +33,9 @@ namespace Shared.GameFormats.RigidModel
 
             var lodHeaderSize = LodHeaderFactory.Create().GetHeaderSize(Header.Version);
 
-            var headerOffset = (uint)(ByteHelper.GetSize<RmvFileHeader>() + lodHeaderSize * Header.LodCount);
+            var headerOffset = Header.Version == RmvVersionEnum.RMV2_V9
+                ? 428u + (uint)(lodHeaderSize * Header.LodCount)
+                : (uint)(ByteHelper.GetSize<RmvFileHeader>() + lodHeaderSize * Header.LodCount);
             uint modelOffset = 0;
             for (var lodIndex = 0; lodIndex < Header.LodCount; lodIndex++)
             {

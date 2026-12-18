@@ -120,6 +120,24 @@ internal class AnimationClipBoneMappingTests
             Is.EqualTo(new[] { new Vector3(1, 2, 3), new Vector3(2, 4, 6) }));
     }
 
+    [Test]
+    public void Constructor_ZeroDurationUsesFrameRate()
+    {
+        var file = CreateFile("root");
+        file.Header.AnimationTotalPlayTimeInSec = 0;
+        file.Header.FrameRate = 30;
+        file.AnimationParts[0].DynamicFrames.Add(file.AnimationParts[0].DynamicFrames[0]);
+
+        var skeleton = new GameSkeleton(CreateFile("root"), new AnimationPlayer());
+        var clip = new AnimationClip(file, skeleton);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(clip.MicrosecondsPerFrame, Is.GreaterThan(0));
+            Assert.That(clip.PlayTimeInSec, Is.EqualTo(2 / 30.0f).Within(0.0001f));
+        });
+    }
+
     private static AnimationFile CreateFile(params string[] names)
     {
         var file = new AnimationFile

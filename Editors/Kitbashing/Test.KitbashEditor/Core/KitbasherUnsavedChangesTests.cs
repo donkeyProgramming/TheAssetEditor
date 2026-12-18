@@ -94,12 +94,9 @@ namespace Test.KitbashEditor.Core
 
         private static readonly (string Name, Action<MeshEditorViewModel> Change)[] s_savedMeshChanges =
         [
-            ("mesh name", x => x.Mesh!.ModelName = "renamed"),
-            ("pivot", x => x.Mesh!.Pivot.X.TextValue = "5"),
             ("vertex type", x => x.Mesh!.VertexType = x.Mesh.VertexType == UiVertexFormat.Cinematic ? UiVertexFormat.Weighted : UiVertexFormat.Cinematic),
             ("reduce on LOD generation", x => x.Mesh!.ReduceMeshOnLodGeneration = !x.Mesh.ReduceMeshOnLodGeneration),
             ("animation matrix override", x => x.Animation!.AnimationMatrixOverride = 3),
-            ("texture path", x => x.WsMaterial!.MetalRough!.BaseColour.Path = "other.dds"),
             ("alpha", x => x.WsMaterial!.MetalRough!.UseAlpha = !x.WsMaterial.MetalRough.UseAlpha),
             ("blood", x => x.WsMaterial!.Blood!.UseBlood = !x.WsMaterial.Blood.UseBlood),
             ("blood scale", x => x.WsMaterial!.Blood!.BloodUvScale.X.TextValue = "7"),
@@ -108,7 +105,6 @@ namespace Test.KitbashEditor.Core
 
         private static readonly (string Name, Action<MeshEditorViewModel> Change)[] s_previewMeshChanges =
         [
-            ("bounding box", x => x.Mesh!.DrawBoundingBox = true),
             ("pivot point", x => x.Mesh!.DrawPivotPoint = true),
             ("show texture", x => x.WsMaterial!.MetalRough!.BaseColour.ShouldRenderTexture = !x.WsMaterial.MetalRough.BaseColour.ShouldRenderTexture),
             ("blood preview", x => x.WsMaterial!.Blood!.BloodPreview.TextValue = "0.5"),

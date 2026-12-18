@@ -92,9 +92,19 @@
             </ItemsControl>
         </ScrollViewer>
 
-        <StackPanel 
+        <Button
             Grid.Row="3"
-            Orientation="Horizontal" 
+            HorizontalAlignment="Left"
+            Content="{Localisation:Loc UpdaterWindow.SkipVersionButton}"
+            ToolTip="{Localisation:Loc UpdaterWindow.SkipVersionTooltip}"
+            Padding="10, 0"
+            Height="25"
+            Margin="0, 10, 0, 0"
+            Command="{Binding SkipVersionCommand}"/>
+
+        <StackPanel
+            Grid.Row="3"
+            Orientation="Horizontal"
             HorizontalAlignment="Right" 
             Margin="10, 10, 0, 0">
 

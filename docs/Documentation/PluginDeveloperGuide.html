@@ -39,16 +39,20 @@ user turn plugins off.</p>
   release on your own schedule.</li>
 </ul>
 <h2 id="quick-start-a-plugin-in-your-own-repo">Quick start: a plugin in your own repo</h2>
-<p>Make a repo from the <a href="https://github.com/TheAssetEditorGroup/TheAssetEditor-PluginTemplate">plugin template</a>, which is the
-HelloEditor sample with AE as a submodule. Its README covers setting it up, trying it, making it yours, publishing a
+<p>Make a repo from the <a href="https://github.com/TheAssetEditorGroup/TheAssetEditor-PluginTemplate">plugin template</a>, which is a
+sample plugin, HelloEditor, with AE as a submodule. Where this guide mentions the sample, it means that one. Its README covers setting it up, trying it, making it yours, publishing a
 release, getting it listed, and moving it to a new AE. The rest of this guide applies to it too, except that paths such as
 <code>Editors/Plugin.props</code> are in the <code>TheAssetEditor</code> submodule. Before you get it listed, read
 <a href="#what-a-listed-plugin-must-not-do">What a listed plugin must not do</a>.</p>
 <h2 id="quick-start-a-plugin-in-aes-repo">Quick start: a plugin in AE's repo</h2>
 <ol>
-<li>Copy <code>Samples/HelloEditor</code> to <code>Editors/&lt;Name&gt;/</code> and rename it: the folders, the projects (<code>Editors.&lt;Name&gt;</code> and
-    <code>Test.&lt;Name&gt;</code>), the namespaces, the plugin class and <code>PluginId</code>. The sample registers a text editor for <code>.hello</code>
-    files, a 3D editor, a menu item, settings and a startup task. Delete the parts you don't need.</li>
+<li>Copy the <code>HelloEditor</code> and <code>Test.HelloEditor</code> folders from the
+    <a href="https://github.com/TheAssetEditorGroup/TheAssetEditor-PluginTemplate">plugin template</a> into <code>Editors/&lt;Name&gt;/</code> and rename
+    them: the folders, the projects (<code>Editors.&lt;Name&gt;</code> and <code>Test.&lt;Name&gt;</code>), the namespaces, the plugin class and
+    <code>PluginId</code>. In both <code>.csproj</code> files, replace <code>$(AssetEditorDir)</code> with <code>..\..\..\</code>, the way back to
+    AE's repo root. The sample registers a text editor for <code>.hello</code> files, a 3D editor, a menu with a keyboard shortcut,
+    a command behind the progress window, a side panel, settings with their own page, a startup task, and an icon, tooltip
+    and Create menu entry for <code>.hello</code> files in the pack tree. Delete the parts you don't need.</li>
 <li>Add both projects to <code>AssetEditor.sln</code> (<code>dotnet sln add</code>).</li>
 <li>
 <p>To make it a built-in plugin, add a line at the end of the <code>PluginReference</code> list in <code>AssetEditor/AssetEditor.csproj</code>:</p>
@@ -603,8 +607,8 @@ if (result.Status == TaskRunStatus.Failed)
 <p>Every piece of text the user sees comes from a language file. Each plugin has its own.</p>
 <ul>
 <li>Put <code>Language_En.json</code>, <code>Language_Cn.json</code> and <code>Language_Fr.json</code> beside the plugin's csproj. Each is a flat JSON
-  object of key and text. Put every key in all three. Translate the Chinese if you can; the French file holds
-  English text for now.</li>
+  object of key and text. Every key goes in the English file. A key the Chinese or French file leaves out shows
+  its English text, so add only the ones you can translate, and leave out a file you have no translations for.</li>
 <li>Start keys with your editor's name (<code>CscEditor.Save</code>). Also add <code>MenuBar.Tools.&lt;id&gt;</code> for each editor, and
   <code>MenuBar.Tools.Section.&lt;name&gt;</code> for a new Tools section.</li>
 <li>In XAML, add <code>xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"</code> and write
@@ -674,7 +678,7 @@ var editor = runner.CommandFactory.Create&lt;OpenEditorCommand&gt;().Execute(Csc
 </tr>
 <tr>
 <td><code>LanguageFilesTests</code>, <code>MainMenuItemsTests</code></td>
-<td>Every key is in all three languages, defined once, and every key the code uses exists</td>
+<td>Every translated key is also in English, each key is defined once, and every key the code uses exists</td>
 </tr>
 </tbody>
 </table>

@@ -178,7 +178,7 @@ namespace Editors.KitbasherEditor.Core.SceneExplorer
         {
             var mainNode = _sceneManager.GetNodeByName<MainEditableNode>(SpecialNodes.EditableModel);
             SceneNodeHelper.MakeNodeEditable(mainNode, _activeNode);
-            _eventHub.Publish(new SceneNodeEditedEvent(mainNode));
+            _eventHub.Publish(new KitbashPanelEditedEvent(mainNode));
         }
 
         void Ungroup()

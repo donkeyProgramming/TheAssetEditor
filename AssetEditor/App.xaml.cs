@@ -12,10 +12,12 @@ using AssetEditor.ViewModels;
 using AssetEditor.Views;
 using CommunityToolkit.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Serilog.Events;
 using Shared.Core.DevConfig;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
 using Shared.Core.Games;
+using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Utility;
@@ -96,6 +98,11 @@ namespace AssetEditor
             if (settingsService.HasResetUnreadableSettings)
                 MessageBox.Show("Your settings couldn't be read, so they have been reset to the defaults.", "Settings reset");
 
+            // The log was started before the settings were read
+            Logging.SetFileLevel(settingsService.CurrentSettings.DetailedLogging ? LogEventLevel.Debug : LogEventLevel.Information);
+            var keepLogsForDays = settingsService.CurrentSettings.KeepLogsForDays;
+            _ = Task.Run(() => Logging.DeleteOldLogs(DirectoryHelper.LogDirectory, keepLogsForDays, DateTime.Now));
+
             // Auto-detect system language for first-time users
             if (settingsService.CurrentSettings.IsFirstTimeStartingApplication)
             {
@@ -128,8 +135,10 @@ namespace AssetEditor
 
             // The host's startup work, then the plugins', such as the IPC server and the game-files audio cache build
             StartupTasks.RunAll(_serviceProvider);
+            ShowPluginFailures();
 
-            _ = CheckVersion(uiCommandFactory);
+            if (settingsService.CurrentSettings.CheckForUpdatesAtStartup)
+                _ = CheckVersion(uiCommandFactory, settingsService.CurrentSettings.SkippedUpdateVersion);
             _ = CheckForRevokedPlugins();
         }
 
@@ -225,19 +234,31 @@ namespace AssetEditor
         }
 
 
-        private static async Task CheckVersion(IUiCommandFactory uiCommandFactory)
+        private static async Task CheckVersion(IUiCommandFactory uiCommandFactory, string? skippedVersion)
         {
             // Nothing awaits this, so an error that got out would go unseen
             try
             {
                 var newerReleases = await VersionChecker.GetNewerReleases();
-                if (newerReleases != null)
+                if (newerReleases != null && !VersionChecker.IsSkipped(newerReleases[0], skippedVersion))
                     uiCommandFactory.Create<OpenUpdaterWindowCommand>(x => x.Configure(newerReleases)).Execute();
             }
             catch (Exception exception)
             {
                 Logging.Create<App>().Here().Error(exception, "Checking for a newer version failed");
             }
+        }
+
+        // Said once the window is up, so it's in front of it. Settings > Plugins has the full error.
+        private void ShowPluginFailures()
+        {
+            var lines = PluginFailureNotice.FailedPluginLines(_serviceProvider!.GetRequiredService<PluginCatalog>());
+            if (lines == null)
+                return;
+
+            var localization = _serviceProvider!.GetRequiredService<LocalizationManager>();
+            _serviceProvider!.GetRequiredService<IStandardDialogs>()
+                .ShowDialogBox(string.Format(localization.Get("PluginLoadFailed.Message"), lines), localization.Get("PluginLoadFailed.Title"));
         }
 
         // A plugin withdrawn since the list was last downloaded is loaded now. It isn't loaded from the next start, and the

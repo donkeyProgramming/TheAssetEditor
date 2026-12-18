@@ -29,7 +29,7 @@ namespace Editors.KitbasherEditor.UiCommands
             var rootNode = _sceneManager.GetNodeByName<MainEditableNode>(SpecialNodes.EditableModel);
             var lod0 = rootNode.GetLodNodes().FirstOrDefault();
             if (lod0 != null && _objectEditor.SortMeshes(lod0))
-                _eventHub.Publish(new SceneNodeEditedEvent(lod0));
+                _eventHub.Publish(new KitbashPanelEditedEvent(lod0));
         }
     }
 }

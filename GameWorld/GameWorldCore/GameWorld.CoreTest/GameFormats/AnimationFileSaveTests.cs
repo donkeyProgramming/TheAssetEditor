@@ -1,4 +1,4 @@
-using Shared.ByteParsing;
+﻿using Shared.ByteParsing;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.RigidModel.Transforms;
 
@@ -10,7 +10,7 @@ namespace GameWorld.Core.Test.GameFormats
         {
             var file = new AnimationFile();
             file.Header.Version = version;
-            file.Header.Unknown0_alwaysOne = 1;
+            file.Header.Subversion = 1;
             file.Header.FrameRate = 20;
             file.Header.SkeletonName = "test_skeleton";
             file.Header.FlagVariables.AddRange(flags);

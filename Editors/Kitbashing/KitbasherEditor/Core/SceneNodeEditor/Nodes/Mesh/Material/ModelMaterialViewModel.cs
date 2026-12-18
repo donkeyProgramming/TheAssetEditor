@@ -79,7 +79,7 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material
             AdvanceRvmMaterial = CreateCapabilityView<AdvancedMaterialCapability, AdvancedRmvMaterialViewModel>(material, (cap) => new AdvancedRmvMaterialViewModel(cap, _uiCommandFactory, _packFileService, _resourceLibrary, _packFileDialogs, _standardDialogs, _localizationManager, _eventHub, _currentNode));
             Blood = CreateCapabilityView<BloodCapability, BloodViewModel>(material, (cap) => new BloodViewModel(cap, _uiCommandFactory, _packFileService, _resourceLibrary, _packFileDialogs, _standardDialogs, _localizationManager, _eventHub, _currentNode));
             Emissive = CreateCapabilityView<EmissiveCapability, EmissiveViewModel>(material, (cap) => new EmissiveViewModel(cap, _uiCommandFactory, _packFileService, _resourceLibrary, _packFileDialogs, _standardDialogs, _localizationManager, _eventHub, _currentNode));
-            Tint = CreateCapabilityView<TintCapability, TintViewModel>(material, (cap) => new TintViewModel(cap));
+            Tint = CreateCapabilityView<TintCapability, TintViewModel>(material, (cap) => new TintViewModel(cap, _eventHub, _currentNode));
         }
 
         partial void OnCurrentMaterialTypeChanged(CapabilityMaterialsEnum? oldValue, CapabilityMaterialsEnum? newValue)
@@ -90,7 +90,7 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material
 
             var newMaterial = _materialFactory.ChangeMaterial(_currentNode.Material, newValue.Value);
             _currentNode.Material = newMaterial;
-            _eventHub.Publish(new SceneNodeEditedEvent(_currentNode));
+            _eventHub.Publish(new KitbashPanelEditedEvent(_currentNode));
 
             // Hack to refresh selection and re-render the UI with the new material type selected
             var oldState = _selectionManager.GetStateCopy();

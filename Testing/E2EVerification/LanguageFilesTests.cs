@@ -36,8 +36,10 @@ namespace E2EVerification
 
         static IEnumerable<string> OwnerNames() => Owners().Select(x => x.Owner);
 
+        // A translation may leave keys out, or be missing altogether, since LocalizationManager falls back to English,
+        // but can't have a key English doesn't, which would be a typo or a key left behind after a rename
         [TestCaseSource(nameof(OwnerNames))]
-        public void Every_language_has_the_same_keys(string owner)
+        public void Every_translated_key_is_an_english_key(string owner)
         {
             var read = Owners().Single(x => x.Owner == owner).Read;
             var english = read("En");
@@ -50,9 +52,7 @@ namespace E2EVerification
                     continue;
                 }
 
-                Assert.That(other, Is.Not.Null, $"{owner} has no {language} language file");
-                Assert.That(other!.Keys.Except(english.Keys), Is.Empty, $"keys in {owner}'s {language} file but not its English one");
-                Assert.That(english.Keys.Except(other.Keys), Is.Empty, $"keys in {owner}'s English file but not its {language} one");
+                Assert.That((other ?? []).Keys.Except(english.Keys), Is.Empty, $"keys in {owner}'s {language} file but not its English one");
             }
         }
 

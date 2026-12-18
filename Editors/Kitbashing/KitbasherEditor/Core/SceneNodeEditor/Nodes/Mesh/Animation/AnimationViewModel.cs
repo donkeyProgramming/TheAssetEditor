@@ -104,7 +104,7 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Animation
                 return;
 
             _meshNode.AnimationMatrixOverride = value;
-            _eventHub.Publish(new SceneNodeEditedEvent(_meshNode));
+            _eventHub.Publish(new KitbashPanelEditedEvent(_meshNode));
         }
 
         public void Dispose()

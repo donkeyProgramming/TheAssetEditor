@@ -107,7 +107,8 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes
         {
             _id = data.ReadInt32();
             _slot = data.ReadInt32();
-            Slot = AnimationFragmentFile.SlotsFor(preferedGame).GetFromId(_slot);
+            // An id past the end of the game's list keeps its number, so the file still loads and saves as it was
+            Slot = AnimationFragmentFile.SlotsFor(preferedGame).TryGetFromId(_slot) ?? new AnimationSlotType(_slot, $"UNKNOWN_SLOT_{_slot}");
 
             AnimationFile = data.ReadString();
             MetaDataFile = data.ReadString();

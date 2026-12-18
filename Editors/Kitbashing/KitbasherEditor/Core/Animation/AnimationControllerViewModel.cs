@@ -19,6 +19,7 @@ namespace Editors.KitbasherEditor.Core.Animation
     public class AnimationControllerViewModel : NotifyPropertyChangedImpl, IDisposable
     {
         private readonly IPackFileService _packFileService;
+        private readonly Serilog.ILogger _logger = Logging.Create<AnimationControllerViewModel>();
 
         PackFile _skeletonPackFile;
         PackFile Animation;
@@ -150,8 +151,17 @@ namespace Editors.KitbasherEditor.Core.Animation
                     HeaderText = "No skeleton";
                 else
                 {
-                    HeaderText = _skeletonPackFile.Name + " - No Animation";
-                    AnimationsForCurrentSkeleton = _skeletonAnimationLookUpHelper.GetAnimationsForSkeleton(Path.GetFileNameWithoutExtension(_skeletonPackFile.Name));
+                    try
+                    {
+                        HeaderText = _skeletonPackFile.Name + " - No Animation";
+                        AnimationsForCurrentSkeleton = _skeletonAnimationLookUpHelper.GetAnimationsForSkeleton(Path.GetFileNameWithoutExtension(_skeletonPackFile.Name));
+                    }
+                    catch (Exception ex)
+                    {
+                        AnimationsForCurrentSkeleton = new ObservableCollection<AnimationReference>();
+                        HeaderText = _skeletonPackFile.Name + " - Animations could not be loaded";
+                        _logger.Here().Warning($"Unable to load animations for skeleton '{selectedSkeletonPath}'. {ex.Message}");
+                    }
                 }
             }
 
@@ -175,15 +185,28 @@ namespace Editors.KitbasherEditor.Core.Animation
             var isAnimationDataPresent = Animation != null && skeleton != null;
             if (isAnimationDataPresent)
             {
-                var animFile = AnimationFile.Create(Animation);
-                var animClip = new AnimationClip(animFile, skeleton);
+                try
+                {
+                    var animFile = AnimationFile.Create(Animation);
+                    var animClip = new AnimationClip(animFile, skeleton);
 
-                _player.SetAnimation(animClip, skeleton, true);
-                if (_player.IsPlaying && _player.IsEnabled)
-                    _player.Play();
+                    _player.SetAnimation(animClip, skeleton, true);
+                    if (_player.IsPlaying && _player.IsEnabled)
+                        _player.Play();
 
-                MaxFrames = _player.FrameCount();
-                CurrentFrame = 0;
+                    MaxFrames = _player.FrameCount();
+                    CurrentFrame = 0;
+                }
+                catch (Exception ex)
+                {
+                    _player.SetAnimation(null, skeleton, true);
+                    MaxFrames = 0;
+                    CurrentFrame = 0;
+                    HeaderText = _skeletonPackFile != null
+                        ? _skeletonPackFile.Name + " - Animation could not be loaded"
+                        : "No Skeleton - Animation could not be loaded";
+                    _logger.Here().Warning($"Unable to load animation '{Animation?.Name}'; continuing without that animation. {ex.Message}");
+                }
             }
         }
 
@@ -193,13 +216,23 @@ namespace Editors.KitbasherEditor.Core.Animation
             var isAnimationDataPresent = Animation != null && skeleton != null;
             if (isEnabled && isAnimationDataPresent)
             {
-                var animFile = AnimationFile.Create(Animation);
-                var animClip = new AnimationClip(animFile, skeleton);
+                try
+                {
+                    var animFile = AnimationFile.Create(Animation);
+                    var animClip = new AnimationClip(animFile, skeleton);
 
-                MaxFrames = animClip.DynamicFrames.Count;
-                CurrentFrame = 0;
+                    MaxFrames = animClip.DynamicFrames.Count;
+                    CurrentFrame = 0;
 
-                _player.SetAnimation(animClip, skeleton, true);
+                    _player.SetAnimation(animClip, skeleton, true);
+                }
+                catch (Exception ex)
+                {
+                    _player.SetAnimation(null, skeleton, true);
+                    MaxFrames = 0;
+                    CurrentFrame = 0;
+                    _logger.Here().Warning($"Unable to load animation '{Animation?.Name}' while enabling the controller; continuing without that animation. {ex.Message}");
+                }
             }
             else
             {

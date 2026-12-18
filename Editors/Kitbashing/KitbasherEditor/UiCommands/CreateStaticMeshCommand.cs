@@ -70,7 +70,7 @@ namespace Editors.KitbasherEditor.UiCommands
                 .Configure(x => x.Configure(meshes, frame, true))
                 .BuildAndExecute();
 
-            _eventHub.Publish(new SceneNodeEditedEvent(groupNodeContainer));
+            _eventHub.Publish(new KitbashPanelEditedEvent(groupNodeContainer));
         }
     }
 }

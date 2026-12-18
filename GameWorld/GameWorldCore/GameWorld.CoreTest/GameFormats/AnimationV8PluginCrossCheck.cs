@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using GameWorld.Core.Test.Vfx;
 using Shared.ByteParsing;
@@ -54,7 +54,7 @@ namespace GameWorld.Core.Test.GameFormats
             Pick("ranged translations", 4, f => f.AnimationParts.Any(p => p.V8Packing!.TranslationBitRate.Contains((sbyte)3)));
             Pick("ranged rotations", 4, f => f.AnimationParts.Any(p => p.V8Packing!.RotationBitRate.Contains((sbyte)4)));
             Pick("range table longer than needed", 3, f => f.AnimationParts.Any(LongTable));
-            Pick("header word not 1", 3, f => f.Header.Unknown0_alwaysOne != 1);
+            Pick("header word not 1", 3, f => f.Header.Subversion != 1);
             Pick("unknown_v8 not 6", 3, f => f.Header.UnknownValue_v8 != 6);
             var random = new Random(8);
             foreach (var x in all.Where(x => !picked.ContainsKey(x.Path)).OrderBy(_ => random.Next()).Take(10))

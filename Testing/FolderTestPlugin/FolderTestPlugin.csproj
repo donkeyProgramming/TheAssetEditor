@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- A plugin for FolderPluginTests (E2E) to load from a folder, as a user's installed plugin would be. Not part of
+         the app, and not copied to DevPlugins. For a plugin to copy when starting a new one, see the template repo,
+         TheAssetEditorGroup/TheAssetEditor-PluginTemplate. -->
+    <PropertyGroup>
+        <TargetFramework>net10.0-windows</TargetFramework>
+        <UseWPF>true</UseWPF>
+        <Nullable>enable</Nullable>
+        <PluginId>folder-test</PluginId>
+        <PluginName>Folder Test Plugin</PluginName>
+        <CopyToDevPlugins>false</CopyToDevPlugins>
+    </PropertyGroup>
+    <Import Project="..\..\Editors\Plugin.props" />
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Shared\SharedCore\Shared.Core\Shared.Core.csproj" />
+        <ProjectReference Include="..\..\GameWorld\GameWorldCore\GameWorld.Core\GameWorld.Core.csproj" />
+        <ProjectReference Include="..\..\Editors\Shared\Editors.Shared.Core\Editors.Shared.Core.csproj" />
+    </ItemGroup>
+
+</Project>

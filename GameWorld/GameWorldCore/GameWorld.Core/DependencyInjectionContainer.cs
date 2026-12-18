@@ -71,6 +71,7 @@ namespace GameWorld.Core
         void RegisterComponents(IServiceCollection serviceCollection)
         {
             serviceCollection.AddScoped<ComponentInserter>();
+            serviceCollection.AddSingleton(new GameComponentRegistrations(serviceCollection));
             serviceCollection.AddScoped<IComponentInserter>(x => x.GetRequiredService<ComponentInserter>());
             serviceCollection.AddScoped<IScopeOwnerAware>(x => x.GetRequiredService<ComponentInserter>());
             RegisterGameComponent<CommandStackRenderer>(serviceCollection);

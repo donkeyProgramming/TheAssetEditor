@@ -70,5 +70,14 @@ namespace Test.GameWorld.Core.WsMaterialTemplate
             Assert.That(result, Is.EqualTo("testMesh_weighted4_alpha_off.xml.material"));
         }
 
+        [TestCase(CapabilityMaterialsEnum.MetalRoughPbr_Default)]
+        [TestCase(CapabilityMaterialsEnum.MetalRoughPbr_Emissive)]
+        public void FruitOfTheDragon_HasATemplateForEveryMetalRoughMaterial(CapabilityMaterialsEnum type)
+        {
+            var material = new CapabilityMaterialMock(type);
+
+            Assert.DoesNotThrow(() => new WsMaterialTemplateEditor(material, Game.FruitOfTheDragon));
+        }
+
     }
 }

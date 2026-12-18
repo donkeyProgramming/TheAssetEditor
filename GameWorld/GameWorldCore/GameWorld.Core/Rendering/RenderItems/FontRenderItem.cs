@@ -3,6 +3,18 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace GameWorld.Core.Rendering.RenderItems
 {
+    internal static class ScreenText
+    {
+        /// <summary>Where a short-lived message goes: the bottom left corner. The top left has the frame rate and the
+        /// scene statistics, the top right the axis gizmo and the bottom right the graphics resource counts.</summary>
+        public static Vector2 MessagePosition(ISpriteResources sprites, Viewport viewport, string text)
+        {
+            var font = sprites.DefaultFont;
+            var size = font.MeasureString(font.GetSupportedText(text));
+            return new Vector2(5, viewport.Height - size.Y - 5);
+        }
+    }
+
     internal class FontRenderItem : IRenderItem
     {
         private readonly ISpriteResources _sprites;

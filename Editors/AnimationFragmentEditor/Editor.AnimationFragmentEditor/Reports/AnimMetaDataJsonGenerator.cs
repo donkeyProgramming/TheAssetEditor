@@ -62,7 +62,7 @@ namespace Editors.AnimationFragmentEditor.Reports
             //dump animationTable
             var packFileContainer = _pfs.GetActiveGamePackFileContainers();
             var animPack = packFileContainer[0].FindFile("animations\\database\\battle\\bin\\animation_tables.animpack");
-            var animPackFile = AnimationPackSerializer.Load(animPack.DataSource.ReadDataAsChunk(), _pfs.GetFullPath(animPack));
+            var animPackFile = AnimationPackSerializer.Load(animPack, _pfs);
 
             var converter = new AnimationBinWh3FileToXmlConverter(null, _metaDataFileParser, null, new ErrorList());
             foreach (var animFile in animPackFile.Files)

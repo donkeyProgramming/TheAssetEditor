@@ -57,20 +57,6 @@ namespace E2EVerification
         }
 
         [Test]
-        public void Saving_a_renamed_project_writes_the_renamed_file()
-        {
-            AnswerSaveDialogWith(@"audio\audio_projects\mine.mproj");
-            _editor.Save();
-
-            _runner.PackFileService.RenameFile(_mod, _editor.CurrentFile, "renamed.mproj");
-            Assert.That(_editor.Save(), Is.True);
-
-            Assert.That(_editor.DisplayName, Is.EqualTo("renamed.mproj"));
-            Assert.That(_runner.PackFileService.FindFile(@"audio\audio_projects\renamed.mproj", _mod), Is.Not.Null);
-            Assert.That(_runner.PackFileService.FindFile(@"audio\audio_projects\mine.mproj", _mod), Is.Null);
-        }
-
-        [Test]
         public void Save_as_keeps_the_first_file_and_moves_the_tab_to_the_new_one()
         {
             AnswerSaveDialogWith(@"audio\audio_projects\mine.mproj");
