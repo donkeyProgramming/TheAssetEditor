@@ -20,8 +20,8 @@ AE in its <code>TheAssetEditor</code> submodule, so it can only use what that ve
 <li>From 0.80, the first release with plugins, anything added for plugins after a release is marked <strong>New in
   0.NN</strong> where it's described. If your submodule is older than that, move it first: in your repo, run
   <strong>Actions &gt; Update AssetEditor</strong>.</li>
-<li>Everything without a marker is in 0.80, but 0.81 renamed some of it. This guide uses the new names, and
-  <a href="#moving-a-plugin-from-080-to-081">Moving a plugin from 0.80 to 0.81</a> lists the old ones.</li>
+<li>Everything without a marker is in 0.80, but 0.82 renamed some of it. This guide uses the new names, and
+  <a href="#moving-a-plugin-to-082">Moving a plugin to 0.82</a> lists the old ones.</li>
 </ul>
 <h2 id="what-a-plugin-is">What a plugin is</h2>
 <p>A plugin is a .NET assembly that contains one plugin class. That class registers everything the plugin adds to AE:
@@ -202,12 +202,12 @@ scoped, unless something has already registered it. Chain these calls on the res
   pack is closed, and opens the file again in a new editor when something else changes it. It asks first if there are
   unsaved changes or the pack is being closed.</li>
 <li><code>IReusableFileEditor</code> (<code>IsEmpty</code>): an <code>IFileEditor</code> whose tab takes the next file of its kind that is opened,
-  instead of that file getting a new tab, while the tab is selected and has nothing in it. Kitbash is one. <strong>New in 0.81.</strong></li>
+  instead of that file getting a new tab, while the tab is selected and has nothing in it. Kitbash is one. <strong>New in 0.82.</strong></li>
 <li><code>IMultiFileEditor</code> (<code>OpenFiles</code>, <code>ReloadFile</code>): for an editor that opens files itself, has several open, or shows more
   than its file, as Super View does. It closes with the pack of any of its files, after asking, and stays open when one
   is deleted. AE calls <code>ReloadFile</code> when one changes. Publish the global <code>EditorFilesOpenedEvent</code> after opening files.
   If Save doesn't always write every open file, return the ones it would write from <code>FilesToSave</code>, so AE only
-  asks about those before it replaces the project's copies. <strong><code>FilesToSave</code> is new in 0.81.</strong></li>
+  asks about those before it replaces the project's copies. <strong><code>FilesToSave</code> is new in 0.82.</strong></li>
 <li><code>ISaveEditor</code> (<code>HasUnsavedChanges</code>, <code>Save</code>): AE asks the user before closing a tab with unsaved changes, and
   saves the editor from the File menu. Before the editor itself opens another file or starts a new one, ask with
   <code>UnsavedChangesGuard.MayReplace(this)</code> (inject it): true when there is nothing to lose or the user agrees.</li>
@@ -227,7 +227,7 @@ is used only when that key is missing.</p>
 editor with no file, and <code>Execute(file, preferredEditor)</code> opens a file in that editor without asking the user.</p>
 <p><code>EditorEnums</code> is obsolete and will be removed. Use the <code>EditorId</code> fields on the plugin classes instead.</p>
 <h3 id="the-file-and-edit-menus">The File and Edit menus</h3>
-<p><strong>New in 0.81.</strong> AE has one set of menu items for what most editors do, and runs them on the open
+<p><strong>New in 0.82.</strong> AE has one set of menu items for what most editors do, and runs them on the open
 editor through these interfaces. Implement the ones that suit your editor, and leave out Save, Undo and similar buttons
 of its own. An item is greyed out for an editor that doesn't have its interface.</p>
 <table>
@@ -453,7 +453,7 @@ action you pass. The second argument is the language key for the item's text.</p
 <p>To give an item a tooltip, add <code>.ToolTip</code> to its language key in your language files. For example,
 <code>MenuBar.Reports.Search.ToolTip</code> supplies the tooltip for <code>MenuBar.Reports.Search</code>.
 Leave the key out if the item needs no tooltip. The same convention applies to entries in Editors and File &gt; New File.
-<strong>New in 0.81.</strong></p>
+<strong>New in 0.82.</strong></p>
 <p>Items appear in registration order, with a separator between groups. Where they go depends on the menu:</p>
 <table>
 <thead>
@@ -469,7 +469,7 @@ Leave the key out if the item needs no tooltip. The same convention applies to e
 </tr>
 <tr>
 <td><code>MainMenu.Edit</code></td>
-<td>At the end. <strong>New in 0.81.</strong> For items that only one editor has, use <a href="#the-file-and-edit-menus"><code>IEditMenuEditor</code></a> instead.</td>
+<td>At the end. <strong>New in 0.82.</strong> For items that only one editor has, use <a href="#the-file-and-edit-menus"><code>IEditMenuEditor</code></a> instead.</td>
 </tr>
 <tr>
 <td><code>MainMenu.View</code></td>
@@ -549,7 +549,7 @@ public void Register(PackFileContextMenuRegistry registry) =&gt;
 </code></pre>
 <p>If your command adds, deletes, moves or renames files, make it one step in File Explorer's <b>Undo</b>: take a
 <code>FileExplorerHistory</code> in the constructor and make the changes through <code>IPackFileService</code> while a
-recording is open. Files replaced meanwhile are kept, so Undo can put them back. <strong>New in 0.81.</strong></p>
+recording is open. Files replaced meanwhile are kept, so Undo can put them back. <strong>New in 0.82.</strong></p>
 <pre><code class="language-csharp">using (history.Record($&quot;Convert \&quot;{node.Name}\&quot;&quot;))
     packFileService.AddFilesToPack(container, newFiles);
 </code></pre>
@@ -853,14 +853,14 @@ why. The full rules for the list are in its
 <li>A plugin must not become a second asset in an AE release, or a release of its own in AE's repo: the updater requires
   exactly one asset per release.</li>
 </ul>
-<h3 id="moving-a-plugin-from-080-to-081">Moving a plugin from 0.80 to 0.81</h3>
-<p>0.81 moved saving, undo and similar work from each editor into AE's own menus, and calls everything an editor that was
+<h3 id="moving-a-plugin-to-082">Moving a plugin to 0.82</h3>
+<p>0.82 moved saving, undo and similar work from each editor into AE's own menus, and calls everything an editor that was
 called a tool before. A plugin with an editor has to be changed and rebuilt. These names changed:</p>
 <table>
 <thead>
 <tr>
-<th>0.80</th>
-<th>0.81</th>
+<th>0.80 and 0.81</th>
+<th>0.82</th>
 </tr>
 </thead>
 <tbody>
