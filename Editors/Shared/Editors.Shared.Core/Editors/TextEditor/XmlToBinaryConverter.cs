@@ -1,7 +1,6 @@
 ﻿using System.IO;
 using System.Xml;
 using System.Xml.Serialization;
-using Editors.Shared.Core.Editors.TextEditor;
 using Shared.Core.ErrorHandling.Exceptions;
 using Shared.Core.PackFiles;
 
@@ -63,6 +62,8 @@ namespace Editors.Shared.Core.Editors.TextEditor
                 var inner = ExceptionHelper.GetInnerMostException(e);
                 if (inner is XmlException xmlException)
                     error = new ITextConverter.SaveError() { Text = xmlException.Message, ErrorLineNumber = xmlException.LineNumber, ErrorPosition = xmlException.LinePosition, ErrorLength = 0 };
+                else if (inner is FormatException or OverflowException && reader is IXmlLineInfo position) // A value of the wrong kind, such as a word for a number
+                    error = new ITextConverter.SaveError() { Text = inner.Message, ErrorLineNumber = position.LineNumber, ErrorPosition = position.LinePosition, ErrorLength = 0 };
                 else
                     throw;
   

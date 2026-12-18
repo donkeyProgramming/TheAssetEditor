@@ -236,6 +236,20 @@ namespace Shared.CoreTest.PackFiles.Utility
         }
 
         [Test]
+        public void CreateFromPackFile_TroyModPackUnderAnotherGame_SaysWhichGameToSelect()
+        {
+            var path = Path.Combine(_tempGameDir, "troy.pack");
+            var troy = GameInformationDatabase.GetGameById(Game.Troy);
+            var pack = PackFileContainer.CreatePackFile("troy", Game.Troy, null, troy.GetPackFileVersion(PackFileCAType.MOD));
+            pack.Header.ByteMask = (int)PackFileCAType.MOD;
+            pack.AddOrUpdateFile("a.txt", new PackFile("a.txt", new MemorySource([1, 2, 3])));
+            pack.SaveToDisk(path, false, troy);
+
+            var error = Assert.Throws<GameMismatchException>(() => CreateLoader().CreateFromPackFile(PackFileContainerType.Normal, path, false));
+            Assert.That(error!.Message, Does.Contain("Select Troy"));
+        }
+
+        [Test]
         public void LoadAllCaFiles_WaitCursorActive_DuringBuild()
         {
             var waitCursorCreated = false;

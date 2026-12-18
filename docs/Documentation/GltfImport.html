@@ -83,6 +83,8 @@
         vertices lost how much.</li>
         <li>The game has no true transparency. If any material uses glTF's BLEND mode, no materials or textures are
         imported; the rest of the file still is.</li>
+        <li>glTF has no place for the faction colour mask. If the mod or the game already has a mask where the import would
+        put one, the model uses that and it isn't replaced. Otherwise it gets a blank one, without faction colours.</li>
     </ul>
 </body>
 </html>

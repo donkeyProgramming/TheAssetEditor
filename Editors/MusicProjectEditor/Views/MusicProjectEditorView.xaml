@@ -21,16 +21,6 @@
 
         <!-- Toolbar -->
         <DockPanel Grid.Row="0" Margin="6">
-            <Button DockPanel.Dock="Left" Content="{loc:Loc MusicProjectEditor.New}" Command="{Binding NewCommand}" Padding="12,3" Margin="0,0,6,0"
-                    ToolTip="{loc:Loc MusicProjectEditor.StartANewEmptyMusicProject}"/>
-            <Button DockPanel.Dock="Left" Content="{loc:Loc MusicProjectEditor.Open}" Command="{Binding OpenCommand}" Padding="12,3" Margin="0,0,6,0"
-                    ToolTip="{loc:Loc MusicProjectEditor.OpenAMusicProjectFromThe}"/>
-            <Button DockPanel.Dock="Left" Content="{loc:Loc MusicProjectEditor.Save}" Command="{Binding SaveProjectCommand}" Padding="12,3" Margin="0,0,6,0"
-                    IsEnabled="{Binding IsProjectLoaded}"/>
-            <Button DockPanel.Dock="Left" Content="{loc:Loc MusicProjectEditor.Undo}" Command="{Binding UndoCommand}" Padding="12,3" Margin="0,0,6,0"
-                    IsEnabled="{Binding CanUndo}" ToolTip="{loc:Loc MusicProjectEditor.UndoTooltip}"/>
-            <Button DockPanel.Dock="Left" Content="{loc:Loc MusicProjectEditor.Redo}" Command="{Binding RedoCommand}" Padding="12,3" Margin="0,0,6,0"
-                    IsEnabled="{Binding CanRedo}" ToolTip="{loc:Loc MusicProjectEditor.RedoTooltip}"/>
             <Button DockPanel.Dock="Left" Content="{loc:Loc MusicProjectEditor.Build}" Command="{Binding BuildCommand}" Padding="12,3" Margin="0,0,10,0"
                     IsEnabled="{Binding IsProjectLoaded}" FontWeight="Bold"
                     ToolTip="{loc:Loc MusicProjectEditor.SaveThenRebuildBattleMusicDat}"/>
@@ -41,7 +31,7 @@
 
         <TextBlock Grid.Row="1" Text="{Binding EmptyText}" TextWrapping="Wrap" Margin="12" Opacity="0.75">
             <TextBlock.Style>
-                <Style TargetType="TextBlock">
+                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding IsProjectLoaded}" Value="True">
                             <Setter Property="Visibility" Value="Collapsed"/>

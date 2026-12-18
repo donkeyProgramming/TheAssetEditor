@@ -1,18 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.PackFiles;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
+using Shared.Ui.BaseDialogs.EditorSelector;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
-using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 using Shared.Ui.BaseDialogs.StandardDialog;
 using Shared.Ui.BaseDialogs.StandardDialog.LongRunningTask;
-using Shared.Ui.BaseDialogs.ToolSelector;
 using Shared.Ui.Common;
 
 namespace Shared.Ui
@@ -33,11 +30,11 @@ namespace Shared.Ui
             services.AddScoped<IStandardDialogs, StandardDialogs>();
             services.AddScoped<IPackFileDialogs, PackFileDialogs>();
             services.AddSingleton<ILongRunningTaskRunner, LongRunningTaskRunner>();
-            services.AddTransient<IToolSelectorUiProvider, ToolSelectorUiProvider>();
+            services.AddTransient<IEditorSelectorUiProvider, EditorSelectorUiProvider>();
             services.AddScoped<PackFileTreeViewFactory>();
             services.AddSingleton<PackFileIconLookup>();
             // Scoped, so a plugin's provider may be any lifetime
-            services.AddScoped<PackFileTooltipService>();
+            services.AddScoped(provider => new PackFileTooltipService(GetPluginServices<IPackFileTooltipProvider>(provider)));
 
             // Context menu
             services.AddSingleton(provider =>
@@ -46,8 +43,17 @@ namespace Shared.Ui
                 RegisterPackFileContextMenuItems(registry);
                 RegisterNewFileTemplates(registry, provider.GetServices<NewFileTemplate>());
 
-                foreach (var registration in provider.GetServices<IPackFileContextMenuRegistration>())
-                    registration.Register(registry);
+                foreach (var registration in GetPluginServices<IPackFileContextMenuRegistration>(provider))
+                {
+                    try
+                    {
+                        registration.Register(registry);
+                    }
+                    catch (Exception e)
+                    {
+                        Logging.CreateStatic(typeof(DependencyInjectionContainer)).Here().Error(e, $"The pack tree menu items of {registration.GetType().FullName} couldn't be added");
+                    }
+                }
 
                 return registry;
             });
@@ -78,6 +84,21 @@ namespace Shared.Ui
         }
 
         // Each plugin template is an item under Create, after Create Folder, in registration order
+        // The main window has the pack tree in it, so a plugin whose service can't be built must not stop the tree from being
+        // made. The container builds them all or none, so then the tree goes without any.
+        private static IReadOnlyList<T> GetPluginServices<T>(IServiceProvider provider)
+        {
+            try
+            {
+                return [.. provider.GetServices<T>()];
+            }
+            catch (Exception e)
+            {
+                Logging.CreateStatic(typeof(DependencyInjectionContainer)).Here().Error(e, $"One of the {typeof(T).Name}s couldn't be built, so none of them is used");
+                return [];
+            }
+        }
+
         private static void RegisterNewFileTemplates(PackFileContextMenuRegistry registry, IEnumerable<NewFileTemplate> templates)
         {
             var priority = 100;
@@ -102,9 +123,8 @@ namespace Shared.Ui
             registry.RegisterPackFileContextMenuItem<ImportFileCommand>(ContextMenuType.MainApplication, path: "Import", priority: 0, ContextMenuCluster.FolderOperation);
             registry.RegisterPackFileContextMenuItem<ImportDirectoryCommand>(ContextMenuType.MainApplication, path: "Import", priority: 10, ContextMenuCluster.FolderOperation);
             registry.RegisterPackFileContextMenuItem<CreateFolderCommand>(ContextMenuType.MainApplication, path: "Create", priority: 30, ContextMenuCluster.FolderOperation);
-            registry.RegisterPackFileContextMenuItem<RenameNodeCommand>(ContextMenuType.MainApplication, path: "", priority: 40, ContextMenuCluster.FolderOperation);
-            registry.RegisterPackFileContextMenuItem<DeleteNodeCommand>(ContextMenuType.MainApplication, path: "", priority: 50, ContextMenuCluster.FolderOperation);
 
+            // Rename and Delete take files and folders, so they are added once, here, for both
             registry.RegisterPackFileContextMenuItem<DuplicateFileCommand>(ContextMenuType.MainApplication, path: "", priority: 0, ContextMenuCluster.FileOperation);
             registry.RegisterPackFileContextMenuItem<RenameNodeCommand>(ContextMenuType.MainApplication, path: "", priority: 10, ContextMenuCluster.FileOperation);
             registry.RegisterPackFileContextMenuItem<DeleteNodeCommand>(ContextMenuType.MainApplication, path: "", priority: 20, ContextMenuCluster.FileOperation);

@@ -1,21 +1,15 @@
 #nullable disable
-using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
+using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Factories;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
-using Shared.Core.Misc;
-using Shared.GameFormats.Wwise;
-using Shared.GameFormats.Wwise.Enums;
 using Editors.MusicProjectEditor.GameInformation;
 using Editors.MusicProjectEditor.MusicProject.Factories;
 using Editors.MusicProjectEditor.MusicProject.Models;
-using Editors.MusicProjectEditor.Wwise.Generators;
-using Editors.Audio.Shared.AudioProject;
+using Shared.GameFormats.Wwise;
+using Shared.GameFormats.Wwise.Enums;
 
 namespace Editors.MusicProjectEditor.MusicProject
 {
@@ -100,9 +94,6 @@ namespace Editors.MusicProjectEditor.MusicProject
         /// <summary>Its own extension rather than .aproj, so the Audio Editor - which is for
         /// Dialogue Events and plain Action Events - never offers to open it.</summary>
         public const string FileExtension = ".mproj";
-
-        public const string ProjectFolder = @"audio\audio_projects";
-        public const string ProjectFilePath = $@"{ProjectFolder}\{ProjectName}{FileExtension}";
 
         private readonly IActionEventFactory _actionEventFactory = actionEventFactory;
         private readonly IMusicHierarchyFactory _musicHierarchyFactory = musicHierarchyFactory;

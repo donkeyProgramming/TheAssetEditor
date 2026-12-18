@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.History;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
@@ -8,7 +9,7 @@ using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class ImportFileCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, IFileSystemAccess fileSystemAccess, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
+    public class ImportFileCommand(IPackFileService packFileService, FileExplorerHistory history, IStandardDialogs standardDialogs, IFileSystemAccess fileSystemAccess, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<ImportFileCommand>();
 
@@ -38,18 +39,27 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             if (dialogResult.Result)
             {
                 var parentPath = _node.GetFullPath();
-                var files = dialogResult.FilePaths;
-                _logger.Here().Information($"Importing {files.Count} file(s) into '{CommandLoggingHelper.DescribeNode(_node)}'");
-                var targetPaths = files.Select(x => string.IsNullOrEmpty(parentPath) ? Path.GetFileName(x) : $"{parentPath}\\{Path.GetFileName(x)}");
-                if (ReplaceFilesQuestion.MayReplace(container, targetPaths, standardDialogs, localization) == false)
+                string GetTargetPath(string filePath) => string.IsNullOrEmpty(parentPath) ? Path.GetFileName(filePath) : $"{parentPath}\\{Path.GetFileName(filePath)}";
+                var files = ProjectSettingsFileNotice.LeaveOut(container, dialogResult.FilePaths, GetTargetPath, standardDialogs, localization);
+                if (files.Count == 0)
                     return;
 
-                foreach (var file in files)
+                _logger.Here().Information($"Importing {files.Count} file(s) into '{CommandLoggingHelper.DescribeNode(_node)}'");
+                if (ReplaceFilesQuestion.MayReplace(container, files.Select(GetTargetPath), standardDialogs, localization) == false)
+                    return;
+
+                var description = files.Count == 1
+                    ? string.Format(localization.Get("PackFileTree.Undo.Import"), Path.GetFileName(files[0]))
+                    : string.Format(localization.Get("PackFileTree.Undo.ImportFiles"), files.Count);
+                using (history.Record(description, parentPath))
                 {
-                    var fileName = Path.GetFileName(file);
-                    var importedFile = new PackFile(fileName, new MemorySource(fileSystemAccess.FileReadAllBytes(file)));
-                    var item = new NewPackFileEntry(parentPath, importedFile);
-                    packFileService.AddFilesToPack(container, [item]);
+                    foreach (var file in files)
+                    {
+                        var fileName = Path.GetFileName(file);
+                        var importedFile = new PackFile(fileName, new MemorySource(fileSystemAccess.FileReadAllBytes(file)));
+                        var item = new NewPackFileEntry(parentPath, importedFile);
+                        packFileService.AddFilesToPack(container, [item]);
+                    }
                 }
 
                 _logger.Here().Information($"Imported {files.Count} file(s) into '{CommandLoggingHelper.DescribeNode(_node)}'");
@@ -60,7 +70,4 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             }
         }
     }
-
-
-
 }

@@ -12,6 +12,7 @@ namespace Test.MusicProjectEditor
     internal static class MusicDatFixtures
     {
         public const string ScriptFolder = @"audio\scripts";
+        public const string ProjectFilePath = @"audio\audio_projects\music.mproj";
 
         // PublicationOnly: a failed read isn't cached, so one failure doesn't fail every later test with it
         static readonly Lazy<Dictionary<string, byte[]>> Scripts = new(ReadFromInstall, LazyThreadSafetyMode.PublicationOnly);

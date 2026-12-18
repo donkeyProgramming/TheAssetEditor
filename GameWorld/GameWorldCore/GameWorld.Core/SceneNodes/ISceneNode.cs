@@ -22,6 +22,7 @@ namespace GameWorld.Core.SceneNodes
 
 
         T AddObject<T>(T item) where T : ISceneNode;
+        void InsertObject(int index, ISceneNode item);
         void OnNodeAdded();
 
         ISceneNode RemoveObject(ISceneNode item);

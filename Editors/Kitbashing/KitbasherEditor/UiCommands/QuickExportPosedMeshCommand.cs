@@ -1,14 +1,13 @@
-﻿using System.IO;
-using Editors.KitbasherEditor.Commands;
+﻿using Editors.KitbasherEditor.Commands;
 using Editors.Shared.Core.ImportExport;
-using GameWorld.Core.Commands.Object;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using Editors.KitbasherEditor.Services.SceneSaving;
-using Shared.Core.Events;
+using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
+using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel;
 using Editors.KitbasherEditor.Core.MenuSystem;
 
@@ -23,10 +22,9 @@ namespace Editors.KitbasherEditor.UiCommands
 
         private readonly AnimationsContainerComponent _animationsContainerComponent;
         private readonly SelectionManager _selectionManager;
-        private readonly IUiCommandFactory _commandFactory;
         private readonly SceneManager _sceneManager;
-        private readonly SaveService _saveService;
-        private readonly GeometrySaveSettings _saveSettings;
+        private readonly NodeToRmvSaveHelper _nodeToRmvSaveHelper;
+        private readonly ApplicationSettingsService _applicationSettingsService;
         private readonly IExportFileContextMenuHelper _exportFileContextMenuHelper;
         private readonly IStandardDialogs _standardDialogs;
         private readonly LocalizationManager _localizationManager;
@@ -34,10 +32,9 @@ namespace Editors.KitbasherEditor.UiCommands
         public QuickExportPosedMeshCommand(
             AnimationsContainerComponent animationsContainerComponent,
             SelectionManager selectionManager,
-            IUiCommandFactory commandFactory,
             SceneManager sceneManager,
-            SaveService saveService,
-            GeometrySaveSettings saveSettings,
+            NodeToRmvSaveHelper nodeToRmvSaveHelper,
+            ApplicationSettingsService applicationSettingsService,
             IExportFileContextMenuHelper exportFileContextMenuHelper,
             IStandardDialogs standardDialogs,
             LocalizationManager localizationManager)
@@ -46,10 +43,9 @@ namespace Editors.KitbasherEditor.UiCommands
             _localizationManager = localizationManager;
             _animationsContainerComponent = animationsContainerComponent;
             _selectionManager = selectionManager;
-            _commandFactory = commandFactory;
             _sceneManager = sceneManager;
-            _saveService = saveService;
-            _saveSettings = saveSettings;
+            _nodeToRmvSaveHelper = nodeToRmvSaveHelper;
+            _applicationSettingsService = applicationSettingsService;
             _exportFileContextMenuHelper = exportFileContextMenuHelper;
         }
 
@@ -86,137 +82,44 @@ namespace Editors.KitbasherEditor.UiCommands
                     return;
                 }
 
-                // Step 1: Create a posed static mesh (same as CreateStaticMeshCommand)
+                // Everything below works on copies outside the scene: the model, its save settings and the pack stay as they are
                 var meshes = new List<Rmv2MeshNode>();
-                var groupNodeContainer = new GroupNode("posedMesh_Export");
-                var root = _sceneManager.GetNodeByName<MainEditableNode>(SpecialNodes.EditableModel);
-                var lod0 = root.GetLodNodes()[0];
-                lod0.AddObject(groupNodeContainer);
-
-                // Hide originals while we create posed copies so they are not included in the save
-                var originalVisibility = new Dictionary<Rmv2MeshNode, bool>();
-                foreach (var meshNode in selectedMeshNodes)
-                {
-                    originalVisibility[meshNode] = meshNode.IsVisible;
-                    meshNode.IsVisible = false;
-
-                    var cpy = SceneNodeHelper.CloneNode(meshNode) as Rmv2MeshNode;
-                    if (cpy != null)
-                    {
-                        cpy.IsVisible = true;
-                        groupNodeContainer.AddObject(cpy);
-                        meshes.Add(cpy);
-                    }
-                }
-
-                // Step 2: Pose the meshes at the current animation frame
-                _commandFactory.CreateWithBuilder<CreateAnimatedMeshPoseCommand>()
-                    .IsUndoable(false)
-                    .Configure(x => x.Configure(meshes, frame, true))
-                    .BuildAndExecute();
-
-                // Step 3: Save the posed mesh to a temporary file
-                var tempPath = Path.Combine(Path.GetTempPath(), $"posed_{Guid.NewGuid():N}.rigid_model_v2");
-
-                // Update save settings with temp path
-                _saveSettings.OutputName = tempPath;
-
-                // Temporarily replace LOD children so only the posed group is saved
-                var lodNodes = root.GetLodNodes();
-                var originalLodChildren = new Dictionary<Rmv2LodNode, List<ISceneNode>>();
-                foreach (var lod in lodNodes)
-                {
-                    originalLodChildren[lod] = new List<ISceneNode>(lod.Children);
-                    lod.Children.Clear();
-                }
-
-                // Add posed group to lod0 for saving
-                if (lodNodes.Count > 0)
-                    lodNodes[0].AddObject(groupNodeContainer);
-
-                var saveResult = _saveService.Save(root, _saveSettings);
-                if (saveResult is null || saveResult.Status == false)
-                {
-                    // Restore LOD children before returning
-                    foreach (var kv in originalLodChildren)
-                    {
-                        var lod = kv.Key;
-                        var list = kv.Value;
-                        lod.Children.Clear();
-                        foreach (var child in list)
-                            lod.AddObject(child);
-                    }
-
-                    _standardDialogs.ShowDialogBox(_localizationManager.Get("KitbasherTool.QuickExport.SaveFailed"), _localizationManager.Get("Dialog.ErrorTitle"));
-                    return;
-                }
-
-                // Step 4: Create a PackFile from the temporary file and export
                 try
                 {
-                    // If the save returned an in-memory RmvFile, serialize that; otherwise read the file bytes
-                    byte[] fileBytes;
-                    if (saveResult.GeneratedMesh != null)
+                    var lod = new Rmv2LodNode("Lod 0", 0);
+                    var model = new Rmv2ModelNode("posedMesh_Export");
+                    model.AddObject(lod);
+                    foreach (var meshNode in selectedMeshNodes)
                     {
-                        // Serialize RmvFile to bytes
-                        fileBytes = ModelFactory.Create().Save(saveResult.GeneratedMesh);
-                    }
-                    else if (!string.IsNullOrWhiteSpace(saveResult.GeneratedMeshPath) && File.Exists(saveResult.GeneratedMeshPath))
-                    {
-                        fileBytes = File.ReadAllBytes(saveResult.GeneratedMeshPath);
-                    }
-                    else
-                    {
-                        // Fallback: try reading tempPath if it exists
-                        if (File.Exists(tempPath))
-                            fileBytes = File.ReadAllBytes(tempPath);
-                        else
-                        {
-                            _standardDialogs.ShowDialogBox(_localizationManager.Get("KitbasherTool.QuickExport.SaveFailed"), _localizationManager.Get("Dialog.ErrorTitle"));
-                            return;
-                        }
+                        var copy = SceneNodeHelper.CloneNode(meshNode);
+                        copy.Name = meshNode.Name;
+                        meshes.Add(copy);
+                        lod.AddObject(copy);
                     }
 
-                    var posedPackFile = PackFile.CreateFromBytes(Path.GetFileName(tempPath), fileBytes);
+                    var poseCommand = new CreateAnimatedMeshPoseCommand();
+                    poseCommand.Configure(meshes, frame, true);
+                    poseCommand.Execute();
 
-                    _exportFileContextMenuHelper.ShowDialog(posedPackFile);
+                    var mainNode = _sceneManager.GetNodeByName<MainEditableNode>(SpecialNodes.EditableModel);
+                    var settings = new GeometrySaveSettings(_applicationSettingsService)
+                    {
+                        NumberOfLodsToGenerate = 1,
+                        OnlySaveVisible = false,
+                        AttachmentPoints = mainNode.AttachmentPoints,
+                    };
+                    settings.RefreshLodSettings();
 
-                    // Clean up temp file after export dialog closes
-                    try
-                    {
-                        if (File.Exists(tempPath))
-                            File.Delete(tempPath);
-                    }
-                    catch
-                    {
-                        // Ignore cleanup errors
-                    }
-                    finally
-                    {
-                        // Restore original visibility and remove the temporary posed group
-                        foreach (var kv in originalVisibility)
-                        {
-                            kv.Key.IsVisible = kv.Value;
-                        }
+                    var version = settings.GeometryOutputType == GeometryStrategy.Rmv6 ? RmvVersionEnum.RMV2_V6 : RmvVersionEnum.RMV2_V7;
+                    var rmvFile = _nodeToRmvSaveHelper.Generate(model, version, mainNode.SkeletonNode.Skeleton, settings);
+                    var fileBytes = ModelFactory.Create().Save(rmvFile);
 
-                        // Remove posed group from scene
-                        var parent = groupNodeContainer.Parent;
-                        if (parent != null)
-                            parent.RemoveObject(groupNodeContainer);
-                        // Restore original LOD children
-                        foreach (var kv in originalLodChildren)
-                        {
-                            var lod = kv.Key;
-                            var list = kv.Value;
-                            lod.Children.Clear();
-                            foreach (var child in list)
-                                lod.AddObject(child);
-                        }
-                    }
+                    _exportFileContextMenuHelper.ShowDialog(PackFile.CreateFromBytes($"posed_{Guid.NewGuid():N}.rigid_model_v2", fileBytes));
                 }
-                catch (Exception ex)
+                finally
                 {
-                    _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("KitbasherTool.QuickExport.Failed"), ex.Message), _localizationManager.Get("Dialog.ErrorTitle"));
+                    foreach (var mesh in meshes)
+                        mesh.Geometry.RemoveGraphicsCardResources();
                 }
             }
             catch (Exception ex)

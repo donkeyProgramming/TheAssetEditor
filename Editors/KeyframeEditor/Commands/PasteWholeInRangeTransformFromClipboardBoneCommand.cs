@@ -1,7 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using GameWorld.Core.Animation;
+﻿using GameWorld.Core.Animation;
 using GameWorld.Core.Commands.Bone.Clipboard;
 using Shared.Core.Events;
 
@@ -9,7 +6,7 @@ namespace Editors.KeyframeEditor.Commands
 {
     public class PasteWholeInRangeTransformFromClipboardBoneCommand : IAeUndoCommandCommand
     {
-        public string HintText => "Copy/paste bone transform from clipboard";
+        public string HintText => "Paste";
 
         public bool IsMutation => true;
 
@@ -61,7 +58,7 @@ namespace Editors.KeyframeEditor.Commands
 
             foreach (var frame in _fromFrame.Frames)
             {
-                if (frameNr > copyFramesEnds) break;
+                if (frameNr >= copyFramesEnds) break;
 
                 foreach (var bone in _fromFrame.Frames[frame.Key].BoneIdToPosition)
                 {

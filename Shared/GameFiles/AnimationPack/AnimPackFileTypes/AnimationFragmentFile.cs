@@ -9,7 +9,8 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes
     [DebuggerDisplay("AnimationFragmentFile - {FileName}")]
     public class AnimationFragmentFile : IAnimationPackFile
     {
-        Game _preferedGame = Game.Warhammer2;
+        /// <summary>The game whose slot list names this file's slots.</summary>
+        public Game Game { get; }
 
         public string FileName { get; set; }
         public AnimationPackFileDatabase Parent { get; set; }
@@ -27,9 +28,17 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes
         public AnimationFragmentFile(string fileName, byte[] bytes, Game preferedGame)
         {
             FileName = fileName;
+            Game = preferedGame;
             if (bytes != null)
                 CreateFromBytes(bytes);
         }
+
+        /// <summary>
+        /// The slot table of a game's fragments. Reading and saving must use the same one: Troy's lacks a slot Warhammer 2's
+        /// has, so every later id is one off in the other.
+        /// </summary>
+        public static BaseAnimationSlotHelper SlotsFor(Game game) =>
+            AnimationSlots.For(game is Game.Troy or Game.Unknown ? Game.Troy : Game.Warhammer2);
 
         public void CreateFromBytes(byte[] bytes)
         {
@@ -42,7 +51,7 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes
 
             Fragments.Clear();
             for (var i = 0; i < numFragItems; i++)
-                Fragments.Add(new AnimationSetEntry(data, _preferedGame));
+                Fragments.Add(new AnimationSetEntry(data, Game));
         }
 
         public byte[] ToByteArray()
@@ -99,11 +108,8 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes
         {
             _id = data.ReadInt32();
             _slot = data.ReadInt32();
-
-            if (preferedGame == Game.Troy)
-                Slot = AnimationSlots.For(Game.Warhammer2).GetFromId(_slot);
-            else
-                Slot = AnimationSlots.For(Game.Troy).GetFromId(_slot);
+            // An id past the end of the game's list keeps its number, so the file still loads and saves as it was
+            Slot = AnimationFragmentFile.SlotsFor(preferedGame).TryGetFromId(_slot) ?? new AnimationSlotType(_slot, $"UNKNOWN_SLOT_{_slot}");
 
             AnimationFile = data.ReadString();
             MetaDataFile = data.ReadString();

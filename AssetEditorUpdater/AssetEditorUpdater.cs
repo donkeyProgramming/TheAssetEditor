@@ -104,7 +104,11 @@ namespace AssetEditorUpdater
             {
                 var gitHubClient = new GitHubClient(new ProductHeaderValue("AssetEditor"));
                 var releases = await gitHubClient.Repository.Release.GetAll(GitHubOwner, GitHubRepository);
-                return releases.Count > 0 ? releases[0] : null;
+
+                // Newest stable release: pre-releases (betas), drafts and tags that aren't a plain
+                // version number are never installed. Keep this in step with VersionChecker in AssetEditor,
+                // which decides whether the update prompt appears at all.
+                return releases.FirstOrDefault(release => !release.Prerelease && !release.Draft && TryParseReleaseVersion(release.TagName, out _));
             }
             catch (ApiException exception)
             {
@@ -134,6 +138,12 @@ namespace AssetEditorUpdater
         {
             var cleanedVersion = tagName.Trim().TrimStart('v', 'V');
             return new Version(cleanedVersion);
+        }
+
+        private static bool TryParseReleaseVersion(string tagName, out Version? version)
+        {
+            var cleanedVersion = tagName.Trim().TrimStart('v', 'V');
+            return Version.TryParse(cleanedVersion, out version);
         }
 
         private static ReleaseAsset GetAsset(Release latestRelease)

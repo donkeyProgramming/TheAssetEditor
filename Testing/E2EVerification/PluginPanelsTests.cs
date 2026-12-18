@@ -2,8 +2,8 @@ using System.Windows;
 using System.Windows.Controls;
 using AssetEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
 
 namespace E2EVerification
 {

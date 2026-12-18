@@ -1,8 +1,8 @@
 using Editors.MusicDatEditor.ViewModels;
 using Editors.MusicDatEditor.Views;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 
 [assembly: AssetEditorPlugin(typeof(Editors.MusicDatEditor.MusicDatEditorPlugin))]
 
@@ -31,7 +31,7 @@ namespace Editors.MusicDatEditor
                 .AddExtension(".dat", EditorPriority.High)
                 .ValidForFoldersContaining("campaign_music.dat")
                 .ValidForFoldersContaining("battle_music.dat")
-                .AddToToolsMenu(ToolsMenuSection.Audio);
+                .AddToEditorsMenu(EditorsMenuSection.Audio);
         }
     }
 }

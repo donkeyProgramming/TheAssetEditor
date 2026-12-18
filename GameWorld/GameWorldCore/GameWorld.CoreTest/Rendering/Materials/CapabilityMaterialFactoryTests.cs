@@ -99,6 +99,40 @@ namespace GameWorld.Core.Test.Rendering.Materials
             Assert.That(emissiveCapability, Is.Not.Null);
         }
 
+        // ION uses the same metal rough materials as WH3
+        [Test]
+        public void Create_FromRmv_Ion_Default()
+        {
+            var rmvMaterial = RmvMaterialHelper
+                .Create(ModelMaterialEnum.weighted)
+                .AssignMaterials([TextureType.Normal, TextureType.MaterialMap]);
+
+            var appSettings = new ApplicationSettingsService(Game.FruitOfTheDragon);
+            var abstractMaterialFactory = new CapabilityMaterialFactory(appSettings, null);
+            var material = abstractMaterialFactory.Create(rmvMaterial, null);
+
+            Assert.That(material, Is.TypeOf<Core.Rendering.Materials.Shaders.MetalRough.DefaultMaterial>());
+        }
+
+        [Test]
+        public void Create_FromWs_Ion_Emissive()
+        {
+            var rmvMaterial = RmvMaterialHelper
+                .Create(ModelMaterialEnum.weighted);
+
+            var wsMaterial = new WsModelMaterialFile()
+            {
+                Name = "ion_body_01_weighted4_alpha_off.xml",
+                ShaderPath = "shaders/weighted4_character_emissive.xml.shader",
+            };
+
+            var appSettings = new ApplicationSettingsService(Game.FruitOfTheDragon);
+            var abstractMaterialFactory = new CapabilityMaterialFactory(appSettings, null);
+            var material = abstractMaterialFactory.Create(rmvMaterial, wsMaterial);
+
+            Assert.That(material, Is.TypeOf<Core.Rendering.Materials.Shaders.MetalRough.EmissiveMaterial>());
+        }
+
         [Test]
         public void Create_FromRmv_Rome_Default()
         {

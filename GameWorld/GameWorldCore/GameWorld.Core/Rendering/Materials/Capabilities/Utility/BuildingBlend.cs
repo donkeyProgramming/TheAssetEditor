@@ -39,7 +39,7 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities.Utility
             };
         }
 
-        /// <summary>Whether the textures are still one layer of the lists. Once one is edited, a save writes a material without lists.</summary>
+        /// <summary>Whether the textures are in use and one layer of the lists. They aren't when no vertex of the mesh names a layer.</summary>
         public bool Holds(TextureInput baseColour, TextureInput materialMap, TextureInput normal)
         {
             if (baseColour.UseTexture == false || materialMap.UseTexture == false || normal.UseTexture == false)
@@ -70,15 +70,6 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities.Utility
             effect.Parameters["Blend_NoiseTiling"].SetValue(NoiseTiling);
             effect.Parameters["Blend_Pow"].SetValue(Pow);
             return true;
-        }
-
-        public bool IsSameAs(BuildingBlend? other)
-        {
-            return other != null
-                && BaseColours.SequenceEqual(other.BaseColours)
-                && MaterialMaps.SequenceEqual(other.MaterialMaps)
-                && Normals.SequenceEqual(other.Normals)
-                && (Noise, Dirt, Multiplier, NoiseTiling, Pow) == (other.Noise, other.Dirt, other.Multiplier, other.NoiseTiling, other.Pow);
         }
     }
 }

@@ -6,9 +6,8 @@ using AssetEditor.Hosting.Plugins;
 using AssetEditor.Services;
 using Editors.Twui;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
-using Test.TestingUtility.Shared;
 
 namespace E2EVerification
 {

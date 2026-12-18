@@ -35,8 +35,7 @@
             <CheckBox  Grid.Row="0" Grid.Column="0" IsChecked="{Binding ShowSkeleton, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"/>
             <Label     Grid.Row="0" Grid.Column="1" Content="{loc:Loc SkeletonEditor.Labels.Skeleton}"/>
             <Label     Grid.Row="0" Grid.Column="2" Content=":"/>
-            <TextBlock Grid.Row="0" Grid.Column="3" Text="{Binding SkeletonName, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center"/>
-            <Button    Grid.Row="0" Grid.Column="4" Content="{loc:Loc SkeletonEditor.Buttons.Load}" Click="{s:MethodBinding LoadSkeletonAction}" Margin="1"/>
+            <TextBlock Grid.Row="0" Grid.Column="3" Grid.ColumnSpan="2" Text="{Binding SkeletonName, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center"/>
 
             <CheckBox  Grid.Row="1" Grid.Column="0" IsChecked="{Binding ShowRefMesh, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"/>
             <Label     Grid.Row="1" Grid.Column="1" Content="{loc:Loc SkeletonEditor.Labels.RefMesh}"/>
@@ -52,7 +51,7 @@
             </b:Interaction.Behaviors>
 
             <TreeView.ItemContainerStyle>
-                <Style TargetType="{x:Type TreeViewItem}">
+                <Style TargetType="{x:Type TreeViewItem}" BasedOn="{StaticResource {x:Type TreeViewItem}}">
                     <Setter Property="IsExpanded" Value="True" />
                 </Style>
             </TreeView.ItemContainerStyle>
@@ -69,18 +68,12 @@
 
         <Grid DockPanel.Dock="Top" Margin="5,0,5,0">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="0.33*"/>
-                <ColumnDefinition Width="0.33*"/>
-                <ColumnDefinition Width="0.33*"/>
-                <ColumnDefinition Width="0.33*"/>
-                <ColumnDefinition Width="0.33*"/>
+                <ColumnDefinition/>
+                <ColumnDefinition/>
             </Grid.ColumnDefinitions>
 
             <Button Grid.Column="0" Content="{loc:Loc SkeletonEditor.Buttons.New}"  Click="{s:MethodBinding CreateBoneAction}" Margin="0,0,2,0"/>
-            <Button Grid.Column="1" Content="{loc:Loc SkeletonEditor.Buttons.Duplicate}"  Click="{s:MethodBinding DuplicateBoneAction}"  Margin="2,0,2,0"/>
-            <Button Grid.Column="2" Content="{loc:Loc SkeletonEditor.Buttons.Delete}"  Click="{s:MethodBinding DeleteBoneAction}" Margin="2,0,0,0"/>
-            <Button Grid.Column="3" Content="{loc:Loc SkeletonEditor.Buttons.Copy}"  Click="{s:MethodBinding CopyBoneAction}" Margin="2,0,0,0"/>
-            <Button Grid.Column="4" Content="{loc:Loc SkeletonEditor.Buttons.Paste}"  Click="{s:MethodBinding PasteBoneAction}" Margin="2,0,0,0"/>
+            <Button Grid.Column="1" Content="{loc:Loc SkeletonEditor.Buttons.Duplicate}"  Click="{s:MethodBinding DuplicateBoneAction}"  Margin="2,0,0,0"/>
         </Grid>
 
         <GroupBox DockPanel.Dock="Top" Margin="5" Header="{loc:Loc SkeletonEditor.SettingsGroupHeader}">
@@ -144,6 +137,7 @@
                     <RowDefinition Height="auto"/>
                     <RowDefinition Height="auto"/>
                     <RowDefinition Height="auto"/>
+                    <RowDefinition Height="auto"/>
                 </Grid.RowDefinitions>
 
                 <Label Grid.Row="0"   Grid.Column="0" Content="{loc:Loc SkeletonEditor.SelectedBone.Name}"/>
@@ -183,11 +177,5 @@
            
             </Grid>
         </GroupBox>
-
-        <UniformGrid DockPanel.Dock="Top" Rows="1" Margin="5,5,5,0">
-            <Button Content="{loc:Loc SkeletonEditor.Buttons.Undo}" ToolTip="{loc:Loc SkeletonEditor.Buttons.UndoTooltip}" Click="{s:MethodBinding UndoAction}" IsEnabled="{Binding CanUndo}" Margin="0,0,2,0"/>
-            <Button Content="{loc:Loc SkeletonEditor.Buttons.Redo}" ToolTip="{loc:Loc SkeletonEditor.Buttons.RedoTooltip}" Click="{s:MethodBinding RedoAction}" IsEnabled="{Binding CanRedo}" Margin="2,0,0,0"/>
-        </UniformGrid>
-        <Button DockPanel.Dock="Top" Margin="5" Content="{loc:Loc SkeletonEditor.Buttons.Save}" Click="{s:MethodBinding SaveSkeletonAction}"/>
     </DockPanel>
 </UserControl>

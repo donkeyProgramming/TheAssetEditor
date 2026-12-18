@@ -27,6 +27,8 @@ namespace Shared.Core.PackFiles.Events
     public enum FileRemovalReason { Deleted, Moved, RemovedOnDisk }
     // One file got a new name in the same folder. A FilesUpdated event for the file follows it.
     public record PackFileContainerFileRenamedEvent(IPackFileContainer Container, PackFile File, string OldPath, string NewPath) : PackFileContainerManipulationEvent;
+    // Only the file trees have an empty folder, so the container hasn't changed
+    public record PackFileContainerFolderAddedEvent(IPackFileContainer Container, string Folder);
     // RemovedFiles are the files that were in it
     public record PackFileContainerFolderRemovedEvent(IPackFileContainer Container, string Folder, List<PackFile> RemovedFiles) : PackFileContainerManipulationEvent;
     public record PackFileContainerFolderRenamedEvent(IPackFileContainer Container, string OldNodePath, string NewNodePath) : PackFileContainerManipulationEvent;

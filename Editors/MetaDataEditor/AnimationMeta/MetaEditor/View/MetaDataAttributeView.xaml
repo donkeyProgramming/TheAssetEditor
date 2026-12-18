@@ -54,7 +54,7 @@
                                                 DockPanel.Dock="Left" Margin="-5" Foreground="Red" 
                                                 Visibility="{Binding IsValid, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource InvBoolToHiddenConverter}}"/>
                                 <Border BorderThickness="0.5" Margin="3" BorderBrush="DarkGray" DockPanel.Dock="Bottom"/>
-                                <Label  FontWeight="bold"  Content="{Binding FieldName, UpdateSourceTrigger=PropertyChanged}" Width ="{StaticResource labelWidth}" />
+                                <Label FontWeight="bold" Width ="{StaticResource labelWidth}"><TextBlock Text="{Binding FieldName}"/></Label>
                                 <Label FontWeight="bold"  Content=":"/>
                                 <TextBox Text="{Binding ValueAsString, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"  VerticalContentAlignment="Center" IsReadOnly="{Binding IsReadOnly}"/>
                         
@@ -75,7 +75,7 @@
                                          DockPanel.Dock="Left" Margin="-5" Foreground="Red" 
                                          Visibility="{Binding IsValid, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource InvBoolToHiddenConverter}}"/>
                                 <Border BorderThickness="0.5" Margin="3" BorderBrush="DarkGray" DockPanel.Dock="Bottom"/>
-                                <Label  FontWeight="bold"  Content="{Binding FieldName, UpdateSourceTrigger=PropertyChanged}" Width ="{StaticResource labelWidth}" />
+                                <Label FontWeight="bold" Width ="{StaticResource labelWidth}"><TextBlock Text="{Binding FieldName}"/></Label>
                                 <Label FontWeight="bold"  Content=":"/>
                                 <mathviews:Vector3View VerticalContentAlignment="Center" Vector3="{Binding Value, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" MinWidth="300" MaxWidth="300" HorizontalAlignment="Left"/>
                             </DockPanel>
@@ -95,7 +95,7 @@
                                      DockPanel.Dock="Left" Margin="-5" Foreground="Red" 
                                      Visibility="{Binding IsValid, UpdateSourceTrigger=PropertyChanged, Converter={StaticResource InvBoolToHiddenConverter}}"/>
                                 <Border BorderThickness="0.5" Margin="3" BorderBrush="DarkGray" DockPanel.Dock="Bottom"/>
-                                <Label  FontWeight="bold"  Content="{Binding FieldName, UpdateSourceTrigger=PropertyChanged}" Width ="{StaticResource labelWidth}" />
+                                <Label FontWeight="bold" Width ="{StaticResource labelWidth}"><TextBlock Text="{Binding FieldName}"/></Label>
                                 <Label FontWeight="bold"  Content=":"/>
                                 <mathviews:Vector3View VerticalContentAlignment="Center" Vector3="{Binding Value, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" MinWidth="300" MaxWidth="300" HorizontalAlignment="Left"/>
                             </DockPanel>

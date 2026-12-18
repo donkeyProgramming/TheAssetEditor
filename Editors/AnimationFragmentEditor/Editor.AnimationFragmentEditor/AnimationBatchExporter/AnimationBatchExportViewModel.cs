@@ -1,21 +1,20 @@
 ﻿using System.Collections.ObjectModel;
 using System.IO;
 using GameWorld.Core.Services;
+using Shared.Core.Editors;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.Animation;
 using Shared.Ui.BaseDialogs.ErrorListDialog;
 using Shared.Ui.Common;
 
 namespace Editors.AnimationFragmentEditor.AnimationBatchExporter
 {
-    public class AnimationBatchExportViewModel : IEditorInterface
+    public class AnimationBatchExportViewModel : IEditor
     {
         private readonly ILogger _logger = Logging.Create<AnimationBatchExportViewModel>();
         private readonly IPackFileService _pfs;

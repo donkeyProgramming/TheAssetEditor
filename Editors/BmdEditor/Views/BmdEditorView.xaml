@@ -26,13 +26,7 @@
 
         <!-- Toolbar -->
         <ToolBar Grid.Row="0" Margin="0,0,0,5">
-            <Button Content="{loc:Loc BmdEditor.New}" Command="{Binding NewCommand}" Padding="10,5" ToolTip="{loc:Loc BmdEditor.NewTooltip}"/>
-            <Button Content="{loc:Loc BmdEditor.Open}" Command="{Binding OpenCommand}" Padding="10,5" ToolTip="{loc:Loc BmdEditor.OpenTooltip}"/>
             <Button Content="{loc:Loc BmdEditor.Refresh}" Command="{Binding RefreshCommand}" Padding="10,5"/>
-            <Separator/>
-            <Button Content="{loc:Loc BmdEditor.Save}" Command="{Binding SaveCommand}" Padding="10,5"/>
-            <Button Content="{loc:Loc BmdEditor.Undo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" Padding="10,5" ToolTip="{loc:Loc BmdEditor.UndoTooltip}"/>
-            <Button Content="{loc:Loc BmdEditor.Redo}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" Padding="10,5" ToolTip="{loc:Loc BmdEditor.RedoTooltip}"/>
             <Separator/>
             <Button Content="{loc:Loc BmdEditor.Export}" Command="{Binding ExportCommand}" Padding="10,5"/>
             <Separator/>
@@ -60,7 +54,6 @@
                     <MenuItem Header="{loc:Loc BmdEditor.CompositeScene}" Command="{Binding AddCscCommand}"/>
                 </MenuItem>
             </Menu>
-            <Button Content="{loc:Loc BmdEditor.Delete}" Command="{Binding DeleteSelectedCommand}" IsEnabled="{Binding CanDeleteSelection}" Padding="10,5" ToolTip="{loc:Loc BmdEditor.DeleteTheSelectedElementDelIn}"/>
             <Separator/>
             <Button Command="{Binding GizmoTranslateCommand}" IsEnabled="{Binding HasSelection}" Padding="6,3" ToolTip="{loc:Loc BmdEditor.Move}">
                 <Image Width="20" Height="20" Source="{Binding Source={x:Static resources:IconLibrary.Gizmo_MoveIcon}, UpdateSourceTrigger=PropertyChanged}"/>
@@ -144,7 +137,7 @@
                         </DataTemplate>
                     </TreeView.Resources>
                     <TreeView.ItemContainerStyle>
-                        <Style TargetType="{x:Type TreeViewItem}">
+                        <Style TargetType="{x:Type TreeViewItem}" BasedOn="{StaticResource {x:Type TreeViewItem}}">
                             <Setter Property="IsExpanded" Value="True"/>
                             <Style.Triggers>
                                 <Trigger Property="IsSelected" Value="True">
@@ -174,7 +167,7 @@
                             <DataTemplate DataType="{x:Type elements:PropInfoViewModel}">
                                 <StackPanel>
                                     <TextBlock Text="{loc:Loc BmdEditor.ModelPath}" FontWeight="Bold"/>
-                                    <TextBox Text="{Binding Prop.Rmv2Path}" TextWrapping="Wrap" LostFocus="AuxField_LostFocus" Margin="0,0,0,5"/>
+                                    <TextBox Text="{Binding Prop.Rmv2Path, NotifyOnSourceUpdated=True}" TextWrapping="Wrap" SourceUpdated="AuxField_SourceUpdated" Margin="0,0,0,5"/>
 
                                     <TextBlock Text="{loc:Loc BmdEditor.Transform}" FontWeight="Bold" Margin="0,4,0,0"/>
                                     <UniformGrid Columns="6">
@@ -213,14 +206,14 @@
                                     </UniformGrid>
 
                                     <TextBlock Text="{loc:Loc BmdEditor.HeightMode}" FontWeight="Bold" Margin="0,8,0,0"/>
-                                    <TextBox Text="{Binding Prop.HeightMode}" LostFocus="AuxField_LostFocus"/>
+                                    <TextBox Text="{Binding Prop.HeightMode, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                 </StackPanel>
                             </DataTemplate>
 
                             <DataTemplate DataType="{x:Type elements:VfxInfoViewModel}">
                                 <StackPanel>
                                     <TextBlock Text="{loc:Loc BmdEditor.VFXPath}" FontWeight="Bold"/>
-                                    <TextBox Text="{Binding Vfx.VfxString}" TextWrapping="Wrap" LostFocus="AuxField_LostFocus" Margin="0,0,0,5"/>
+                                    <TextBox Text="{Binding Vfx.VfxString, NotifyOnSourceUpdated=True}" TextWrapping="Wrap" SourceUpdated="AuxField_SourceUpdated" Margin="0,0,0,5"/>
 
                                     <TextBlock Text="{loc:Loc BmdEditor.Transform}" FontWeight="Bold" Margin="0,4,0,0"/>
                                     <UniformGrid Columns="6">
@@ -247,11 +240,11 @@
                                             <RowDefinition/>
                                         </Grid.RowDefinitions>
                                         <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc BmdEditor.EmissionRate}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Vfx.EmissionRate, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Vfx.EmissionRate, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                         <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Loc BmdEditor.InstanceName}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Vfx.InstanceName}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Vfx.InstanceName, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                         <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc BmdEditor.ParentId}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Vfx.ParentId}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Vfx.ParentId, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                     </Grid>
 
                                     <CheckBox Content="{loc:Loc BmdEditor.Autoplay}" IsChecked="{Binding Vfx.Autoplay}" Click="AuxField_Click" Margin="0,8,0,0"/>
@@ -288,25 +281,25 @@
                                             <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
                                         </Grid.RowDefinitions>
                                         <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc BmdEditor.Radius}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Light.Radius, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Light.Radius, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                         <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Loc BmdEditor.ColorRGB}" Margin="0,0,5,0"/>
                                         <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
-                                            <TextBox Width="50" Text="{Binding Light.Red, StringFormat=0.##}" LostFocus="AuxField_LostFocus"/>
-                                            <TextBox Width="50" Text="{Binding Light.Green, StringFormat=0.##}" LostFocus="AuxField_LostFocus"/>
-                                            <TextBox Width="50" Text="{Binding Light.Blue, StringFormat=0.##}" LostFocus="AuxField_LostFocus"/>
+                                            <TextBox Width="50" Text="{Binding Light.Red, StringFormat=0.##, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
+                                            <TextBox Width="50" Text="{Binding Light.Green, StringFormat=0.##, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
+                                            <TextBox Width="50" Text="{Binding Light.Blue, StringFormat=0.##, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                         </StackPanel>
                                         <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc BmdEditor.ColorScale}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Light.ColorScale, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Light.ColorScale, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                         <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc BmdEditor.AnimationType}" Margin="0,0,5,0"/>
                                         <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{Binding AnimationTypeNames}" SelectedItem="{Binding AnimationTypeName}"/>
                                         <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:Loc BmdEditor.AnimSpeed1}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Light.AnimationSpeedScale1, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Light.AnimationSpeedScale1, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                         <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:Loc BmdEditor.AnimSpeed2}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Light.AnimationSpeedScale2, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Light.AnimationSpeedScale2, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                         <TextBlock Grid.Row="6" Grid.Column="0" Text="{loc:Loc BmdEditor.ColorMin}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding Light.ColorMin, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding Light.ColorMin, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                         <TextBlock Grid.Row="7" Grid.Column="0" Text="{loc:Loc BmdEditor.RandomOffset}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding Light.RandomOffset, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding Light.RandomOffset, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                     </Grid>
 
                                     <CheckBox Content="{loc:Loc BmdEditor.LightProbeOnly}" IsChecked="{Binding Light.LightProbeOnly}" Click="AuxField_Click" Margin="0,8,0,0"/>
@@ -343,19 +336,19 @@
                                             <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
                                         </Grid.RowDefinitions>
                                         <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc BmdEditor.Length}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Light.Length, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Light.Length, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                         <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Loc BmdEditor.InnerAngleRad}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Light.InnerAngleRadians, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Light.InnerAngleRadians, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                         <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc BmdEditor.OuterAngleRad}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Light.OuterAngleRadians, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Light.OuterAngleRadians, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                         <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc BmdEditor.ColorRGB}" Margin="0,0,5,0"/>
                                         <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal">
-                                            <TextBox Width="50" Text="{Binding Light.IntensityRed, StringFormat=0.##}" LostFocus="AuxField_LostFocus"/>
-                                            <TextBox Width="50" Text="{Binding Light.IntensityGreen, StringFormat=0.##}" LostFocus="AuxField_LostFocus"/>
-                                            <TextBox Width="50" Text="{Binding Light.IntensityBlue, StringFormat=0.##}" LostFocus="AuxField_LostFocus"/>
+                                            <TextBox Width="50" Text="{Binding Light.IntensityRed, StringFormat=0.##, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
+                                            <TextBox Width="50" Text="{Binding Light.IntensityGreen, StringFormat=0.##, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
+                                            <TextBox Width="50" Text="{Binding Light.IntensityBlue, StringFormat=0.##, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                         </StackPanel>
                                         <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:Loc BmdEditor.Falloff}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Light.Falloff, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Light.Falloff, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                     </Grid>
 
                                     <CheckBox Content="{loc:Loc BmdEditor.Volumetric}" IsChecked="{Binding Light.Volumetric}" Click="AuxField_Click" Margin="0,8,0,0"/>
@@ -373,10 +366,10 @@
                             <DataTemplate DataType="{x:Type elements:SoundInfoViewModel}">
                                 <StackPanel>
                                     <TextBlock Text="{loc:Loc BmdEditor.SoundEvent}" FontWeight="Bold"/>
-                                    <TextBox Text="{Binding Sound.SoundString}" TextWrapping="Wrap" LostFocus="AuxField_LostFocus" Margin="0,0,0,5"/>
+                                    <TextBox Text="{Binding Sound.SoundString, NotifyOnSourceUpdated=True}" TextWrapping="Wrap" SourceUpdated="AuxField_SourceUpdated" Margin="0,0,0,5"/>
 
                                     <TextBlock Text="{loc:Loc BmdEditor.Type}" FontWeight="Bold"/>
-                                    <ComboBox IsEditable="True" ItemsSource="{Binding TypeNames}" Text="{Binding Sound.TypeString, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" LostFocus="AuxField_LostFocus" SelectionChanged="AuxField_SelectionChanged"/>
+                                    <ComboBox IsEditable="True" ItemsSource="{Binding TypeNames}" Text="{Binding Sound.TypeString, Mode=TwoWay, UpdateSourceTrigger=LostFocus, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated" SelectionChanged="AuxField_SelectionChanged"/>
 
                                     <TextBlock Text="{loc:Loc BmdEditor.Properties}" FontWeight="Bold" Margin="0,8,0,0"/>
                                     <Grid>
@@ -388,9 +381,9 @@
                                             <RowDefinition/><RowDefinition/>
                                         </Grid.RowDefinitions>
                                         <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc BmdEditor.InnerRadius}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Sound.InnerRadius, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Sound.InnerRadius, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                         <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Loc BmdEditor.OuterRadius}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Sound.OuterRadius, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Sound.OuterRadius, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                     </Grid>
 
                                     <TextBlock Text="{loc:Loc BmdEditor.PointsRigidMoveViaGizmoOr}" FontWeight="Bold" Margin="0,8,0,0" TextWrapping="Wrap"/>
@@ -399,9 +392,9 @@
                                             <DataTemplate>
                                                 <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
                                                     <TextBlock Text="{Binding Index}" Width="20"/>
-                                                    <TextBox Width="55" Text="{Binding X, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
-                                                    <TextBox Width="55" Text="{Binding Y, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
-                                                    <TextBox Width="55" Text="{Binding Z, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
+                                                    <TextBox Width="55" Text="{Binding X, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
+                                                    <TextBox Width="55" Text="{Binding Y, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
+                                                    <TextBox Width="55" Text="{Binding Z, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                                 </StackPanel>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -412,7 +405,7 @@
                             <DataTemplate DataType="{x:Type elements:PolyMeshInfoViewModel}">
                                 <StackPanel>
                                     <TextBlock Text="{loc:Loc BmdEditor.Material}" FontWeight="Bold"/>
-                                    <TextBox Text="{Binding Mesh.MaterialString}" TextWrapping="Wrap" LostFocus="AuxField_LostFocus" Margin="0,0,0,5"/>
+                                    <TextBox Text="{Binding Mesh.MaterialString, NotifyOnSourceUpdated=True}" TextWrapping="Wrap" SourceUpdated="AuxField_SourceUpdated" Margin="0,0,0,5"/>
                                     <TextBlock Text="{Binding Description}" TextWrapping="Wrap" Margin="0,0,0,5"/>
 
                                     <TextBlock Text="{loc:Loc BmdEditor.Transform}" FontWeight="Bold"/>
@@ -460,9 +453,9 @@
                                             <RowDefinition/><RowDefinition/>
                                         </Grid.RowDefinitions>
                                         <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc BmdEditor.InnerRadius}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Probe.InnerRadius, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Probe.InnerRadius, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                         <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Loc BmdEditor.OuterRadius}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Probe.OuterRadius, StringFormat=0.###}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Probe.OuterRadius, StringFormat=0.###, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                     </Grid>
 
                                     <CheckBox Content="{loc:Loc BmdEditor.Primary}" IsChecked="{Binding Probe.Primary}" Click="AuxField_Click" Margin="0,8,0,0"/>
@@ -497,7 +490,7 @@
                             <DataTemplate DataType="{x:Type elements:CscInfoViewModel}">
                                 <StackPanel>
                                     <TextBlock Text="{loc:Loc BmdEditor.SceneFile}" FontWeight="Bold"/>
-                                    <TextBox Text="{Binding Csc.SceneFile}" TextWrapping="Wrap" LostFocus="AuxField_LostFocus" Margin="0,0,0,5"/>
+                                    <TextBox Text="{Binding Csc.SceneFile, NotifyOnSourceUpdated=True}" TextWrapping="Wrap" SourceUpdated="AuxField_SourceUpdated" Margin="0,0,0,5"/>
 
                                     <TextBlock Text="{loc:Loc BmdEditor.Transform}" FontWeight="Bold"/>
                                     <UniformGrid Columns="6">
@@ -522,9 +515,9 @@
                                             <RowDefinition/><RowDefinition/>
                                         </Grid.RowDefinitions>
                                         <TextBlock Grid.Row="0" Grid.Column="0" Text="{loc:Loc BmdEditor.ScriptId}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Csc.ScriptId}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding Csc.ScriptId, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                         <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Loc BmdEditor.ParentScriptId}" Margin="0,0,5,0"/>
-                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Csc.ParentScriptId}" LostFocus="AuxField_LostFocus"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Csc.ParentScriptId, NotifyOnSourceUpdated=True}" SourceUpdated="AuxField_SourceUpdated"/>
                                     </Grid>
 
                                     <UniformGrid Columns="2" Margin="0,8,0,0">
@@ -550,6 +543,9 @@
         <StatusBar Grid.Row="2">
             <StatusBarItem>
                 <TextBlock Text="{Binding DisplayName}"/>
+            </StatusBarItem>
+            <StatusBarItem>
+                <TextBlock Text="{Binding StatusText}"/>
             </StatusBarItem>
         </StatusBar>
     </Grid>

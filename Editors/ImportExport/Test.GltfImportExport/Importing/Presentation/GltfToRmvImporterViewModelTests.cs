@@ -3,6 +3,7 @@ using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
 using Editors.GltfImportExport.Importing.Presentation.RmvToGltf;
 using Editors.Shared.Core.ImportExport.Importing;
 using Shared.Core.Games;
+using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
@@ -153,7 +154,9 @@ public class GltfToRmvImporterViewModelTests
         var importer = new TestImporter(expected);
         var viewModel = new ImporterCoreViewModel(
             [importer],
-            new ApplicationSettingsService(Game.Warhammer3));
+            new ApplicationSettingsService(Game.Warhammer3),
+            PackFileServiceTestHelper.CreateHistory(PackFileServiceTestHelper.Create()),
+            new LocalizationManager());
         var inputPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.glb");
         try
         {
@@ -174,12 +177,45 @@ public class GltfToRmvImporterViewModelTests
     }
 
     [Test]
+    public async Task ImportAsync_IsOneStepToUndo()
+    {
+        var packFileService = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
+        var pack = packFileService.AddContainer(PackFileServiceTestHelper.CreatePackFile("test"))!;
+        var history = PackFileServiceTestHelper.CreateHistory(packFileService);
+        var importer = new TestImporter(ImportResult.Success([]), () =>
+        {
+            packFileService.AddFilesToPack(pack, [new NewPackFileEntry("models", PackFile.CreateFromASCII("a.rigid_model_v2", ""))]);
+            packFileService.AddFilesToPack(pack, [new NewPackFileEntry("models\\tex", PackFile.CreateFromASCII("a.dds", ""))]);
+        });
+        var viewModel = new ImporterCoreViewModel([importer], new ApplicationSettingsService(Game.Warhammer3), history, new LocalizationManager());
+        var inputPath = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.glb");
+        try
+        {
+            File.WriteAllBytes(inputPath, []);
+            viewModel.Initialize(pack, "models", inputPath);
+
+            await viewModel.ImportAsync();
+            Assert.That(pack.GetFileCount(), Is.EqualTo(2));
+
+            history.Undo();
+            Assert.That(pack.GetFileCount(), Is.Zero);
+            Assert.That(history.CanUndo, Is.False);
+        }
+        finally
+        {
+            File.Delete(inputPath);
+        }
+    }
+
+    [Test]
     public async Task ImportAsync_CancelCommandStopsCancellationAwareImporter()
     {
         var importer = new CancellationAwareImporter();
         var viewModel = new ImporterCoreViewModel(
             [importer],
-            new ApplicationSettingsService(Game.Warhammer3));
+            new ApplicationSettingsService(Game.Warhammer3),
+            PackFileServiceTestHelper.CreateHistory(PackFileServiceTestHelper.Create()),
+            new LocalizationManager());
         var inputPath = Path.Combine(
             Path.GetTempPath(),
             $"{Guid.NewGuid():N}.glb");
@@ -270,7 +306,7 @@ public class GltfToRmvImporterViewModelTests
         });
     }
 
-    private sealed class TestImporter(ImportResult result) : IImporterViewModel
+    private sealed class TestImporter(ImportResult result, Action? import = null) : IImporterViewModel
     {
         public string DisplayName => "test";
         public string OutputExtension => ".rigid_model_v2";
@@ -282,7 +318,11 @@ public class GltfToRmvImporterViewModelTests
             IPackFileContainer packFileContainer,
             Game game,
             IProgress<TaskProgress>? progress,
-            CancellationToken cancellationToken) => result;
+            CancellationToken cancellationToken)
+        {
+            import?.Invoke();
+            return result;
+        }
 
         public ImportSupportEnum CanImportFile(PackFile file) =>
             ImportSupportEnum.HighPriority;

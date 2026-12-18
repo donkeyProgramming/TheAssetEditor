@@ -1,13 +1,13 @@
-﻿using Serilog;
-using Shared.Core.ErrorHandling;
+﻿using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.History;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class RenameNodeCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
+    public class RenameNodeCommand(IPackFileService packFileService, FileExplorerHistory history, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<RenameNodeCommand>();
 
@@ -46,6 +46,9 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             return isTaken;
         }
 
+        private IDisposable RecordRename(string newName) =>
+            history.Record(string.Format(localization.Get("PackFileTree.Undo.Rename"), _node.Name, newName));
+
         public void Execute()
         {
             var container = NodePack.FindEditable(_node, standardDialogs, localization, _logger);
@@ -64,7 +67,8 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 
                     // The tree names the node when it hears of the rename
                     _logger.Here().Information($"Renaming directory '{currentPath}' to '{newFolderName}'");
-                    packFileService.RenameDirectory(container, currentPath, newFolderName);
+                    using (RecordRename(newFolderName))
+                        packFileService.RenameDirectory(container, currentPath, newFolderName);
                 }
                 else
                 {
@@ -84,7 +88,8 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
                         return;
 
                     _logger.Here().Information($"Renaming file '{currentPath}' to '{newFileName}'");
-                    packFileService.RenameFile(container, packFile, newFileName);
+                    using (RecordRename(newFileName))
+                        packFileService.RenameFile(container, packFile, newFileName);
                 }
                 else
                 {

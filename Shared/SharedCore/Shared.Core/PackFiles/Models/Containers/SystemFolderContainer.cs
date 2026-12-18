@@ -26,6 +26,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         // The pack this project was last written to, and its temp file. One inside the project folder is AE's own write, not
         // a change to the project.
         private readonly HashSet<string> _outputPaths = new(StringComparer.OrdinalIgnoreCase);
+        private SavedFiles _builtFiles;
         private bool _disposed = false;
 
         public string Name { get; set; }
@@ -70,6 +71,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             Name = Path.GetFileName(folderPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
 
             ScanFolder();
+            _builtFiles = new SavedFiles(_fileList);
             StartWatching();
         }
 
@@ -80,7 +82,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             {
                 var relativePath = Path.GetRelativePath(SystemFilePath!, absolutePath);
                 var normalizedPath = PathNormalization.NormalizeFileName(relativePath);
-                if (IsProjectSettingsFilePath(normalizedPath) || PackFileSettings.IsExcluded(normalizedPath))
+                if (IsProjectSettingsFile(normalizedPath) || PackFileSettings.IsExcluded(normalizedPath))
                     continue;
 
                 try
@@ -100,8 +102,11 @@ namespace Shared.Core.PackFiles.Models.Containers
         private string GetProjectSettingsFilePath() => Path.Combine(SystemFilePath!, ProjectSettingsFileName);
         private string GetLegacyProjectSettingsFilePath() => Path.Combine(SystemFilePath!, LegacyProjectSettingsFileName);
 
-        private static bool IsProjectSettingsFilePath(string normalizedRelativePath)
+        /// <summary>The file at the top of a project's folder that AE keeps the project's settings in. It is not one of the
+        /// project's files.</summary>
+        public static bool IsProjectSettingsFile(string relativePath)
         {
+            var normalizedRelativePath = PathNormalization.NormalizeFileName(relativePath);
             return string.Equals(
                 normalizedRelativePath,
                 PathNormalization.NormalizeFileName(ProjectSettingsFileName),
@@ -244,41 +249,104 @@ namespace Shared.Core.PackFiles.Models.Containers
             return added;
         }
 
-        public PackFile? DeleteFile(PackFile file)
+        public RemovedItem? DeleteFile(PackFile file)
         {
             var key = _fileList.FirstOrDefault(x => ReferenceEquals(x.Value, file)).Key;
             if (key == null)
                 return null;
 
-            var absolutePath = Path.Combine(SystemFilePath!, key);
+            RecycledItem? recycledItem = null;
+            var absolutePath = GetPathToRecycle(key);
             if (_fileSystemAccess.FileExists(absolutePath))
-                _fileSystemAccess.FileDelete(absolutePath);
+                recycledItem = _fileSystemAccess.MoveToRecycleBin(absolutePath);
 
             _fileList.Remove(key);
-            return file;
+            return new RemovedItem(key, new Dictionary<string, PackFile> { [key] = file }, recycledItem);
         }
 
-        public List<PackFile> DeleteFolder(string folder)
+        public RemovedItem DeleteFolder(string folder)
         {
             var normalizedFolder = PathNormalization.NormalizeFileName(folder);
-            // Guard against empty / root input which would otherwise resolve to the
-            // source folder itself and recursively delete the entire container.
             if (string.IsNullOrWhiteSpace(normalizedFolder) || normalizedFolder.Trim('\\').Length == 0)
-                return [];
-            var absoluteFolderPath = Path.Combine(SystemFilePath!, normalizedFolder);
+                return new RemovedItem(string.Empty, new Dictionary<string, PackFile>());
 
+            RecycledItem? recycledItem = null;
+            var absoluteFolderPath = GetPathToRecycle(normalizedFolder);
             if (_fileSystemAccess.DirectoryExists(absoluteFolderPath))
-                _fileSystemAccess.DirectoryDelete(absoluteFolderPath, true);
+                recycledItem = _fileSystemAccess.MoveToRecycleBin(absoluteFolderPath);
 
             var keysToRemove = _fileList.Keys
                 .Where(k => k.Equals(normalizedFolder, StringComparison.InvariantCultureIgnoreCase)
                          || k.StartsWith(normalizedFolder + "\\", StringComparison.InvariantCultureIgnoreCase))
                 .ToList();
 
-            var removed = keysToRemove.Select(x => _fileList[x]).ToList();
+            var removed = keysToRemove.ToDictionary(x => x, x => _fileList[x]);
             foreach (var key in keysToRemove)
                 _fileList.Remove(key);
-            return removed;
+            return new RemovedItem(folder, removed, recycledItem);
+        }
+
+        public bool CanRestore(RemovedItem item)
+        {
+            // Another program had already deleted the files when AE did, or the folder was only in the file tree
+            if (item.RecycledItem == null)
+                return item.Files.Count == 0;
+
+            return _fileSystemAccess.FileExists(item.RecycledItem.Path) || _fileSystemAccess.DirectoryExists(item.RecycledItem.Path);
+        }
+
+        public void Restore(RemovedItem item)
+        {
+            if (item.RecycledItem != null)
+            {
+                var directory = Path.GetDirectoryName(item.RecycledItem.OriginalPath)!;
+                if (!_fileSystemAccess.DirectoryExists(directory))
+                    _fileSystemAccess.DirectoryCreateDirectory(directory);
+
+                _fileSystemAccess.RestoreFromRecycleBin(item.RecycledItem);
+            }
+
+            foreach (var (path, file) in item.Files)
+            {
+                var absolutePath = Path.Combine(SystemFilePath!, path);
+                if (!_fileSystemAccess.FileExists(absolutePath))
+                    continue;
+
+                file.DataSource = new FileSystemSource(absolutePath);
+                _fileList[path] = file;
+            }
+        }
+
+        public bool HasFileOrFolder(string path)
+        {
+            var absolutePath = Path.Combine(SystemFilePath!, path);
+            return ContainsFile(path) || _fileSystemAccess.FileExists(absolutePath) || _fileSystemAccess.DirectoryExists(absolutePath);
+        }
+
+        public bool HasUntrackedFiles(string folder)
+        {
+            var absolutePath = Path.Combine(SystemFilePath!, folder);
+            return _fileSystemAccess.DirectoryExists(absolutePath)
+                && _fileSystemAccess.DirectoryGetFiles(absolutePath, "*.*", SearchOption.AllDirectories).Any(x => !ContainsFile(Path.GetRelativePath(SystemFilePath!, x)));
+        }
+
+        public bool HasFilesInUse(string path)
+        {
+            var absolutePath = Path.Combine(SystemFilePath!, path);
+            if (ContainsFile(path))
+                return _fileSystemAccess.IsFileInUse(absolutePath);
+
+            return _fileSystemAccess.DirectoryExists(absolutePath)
+                && _fileSystemAccess.DirectoryGetFiles(absolutePath, "*.*", SearchOption.AllDirectories).Any(_fileSystemAccess.IsFileInUse);
+        }
+
+        private string GetPathToRecycle(string relativePath)
+        {
+            var parts = relativePath.Split(Path.DirectorySeparatorChar);
+            if (Path.IsPathRooted(relativePath) || parts.Contains(".") || parts.Contains(".."))
+                throw new IOException("Only items inside the project can be moved to the Recycle Bin.");
+
+            return Path.Combine(SystemFilePath!, relativePath);
         }
 
         public void MoveFile(PackFile file, string newFolderPath, bool replace = false)
@@ -407,7 +475,10 @@ namespace Shared.Core.PackFiles.Models.Containers
                 SaveUtility.CreateFileBackup(path);
 
             // Build a transient PackFileContainer with in-memory data for serialization
-            var transientContainer = PackFileContainer.CreatePackFile(Name, effectiveGameInformation.Game, path);
+            var packFileVersion = effectiveGameInformation.GetPackFileVersion(PackFileSettings.PackFileType);
+            var transientContainer = PackFileContainer.CreatePackFile(Name, effectiveGameInformation.Game, path, packFileVersion);
+            transientContainer.Header.ByteMask = (int)PackFileSettings.PackFileType;
+            transientContainer.Header.DependantFiles = [.. PackFileSettings.DependantFiles];
             transientContainer.PackFileSettings.IgnoredFilesWhenSerializing = new ObservableCollection<string>(PackFileSettings.IgnoredFilesWhenSerializing);
             transientContainer.PackFileSettings.EnablePackFileCorruptionDetection = PackFileSettings.EnablePackFileCorruptionDetection;
 
@@ -434,7 +505,14 @@ namespace Shared.Core.PackFiles.Models.Containers
             _outputPaths.Add(tempFullPath);
             SaveUtility.WriteThroughTempFile(path,
                 writer => PackFileSerializerWriter.SaveToByteArray(path, transientContainer, writer, effectiveGameInformation));
+            _builtFiles = new SavedFiles(_fileList);
         }
+
+        public bool IsChanged(string filePath) => !IsOutputPath(Path.Combine(SystemFilePath!, filePath)) && _builtFiles.IsChanged(PathNormalization.NormalizeFileName(filePath), FindFile(filePath));
+
+        public List<string> GetChangedPaths() => _builtFiles.GetChangedPaths(_fileList).Where(x => !IsOutputPath(Path.Combine(SystemFilePath!, x))).ToList();
+
+        private bool IsOutputPath(string absolutePath) => _outputPaths.Contains(Path.GetFullPath(absolutePath));
 
         private void ValidateSaveLocation(string path)
         {
@@ -601,7 +679,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         // without reporting a change
         private bool IsOwnOutput(string absolutePath)
         {
-            if (!_outputPaths.Contains(Path.GetFullPath(absolutePath)))
+            if (!IsOutputPath(absolutePath))
                 return false;
             if (FindFile(Path.GetRelativePath(SystemFilePath!, absolutePath)) is { } file)
                 RefreshIfChangedOnDisk(file, absolutePath, []);
@@ -635,7 +713,7 @@ namespace Shared.Core.PackFiles.Models.Containers
 
             var relativePath = Path.GetRelativePath(SystemFilePath!, absolutePath);
             var normalizedPath = PathNormalization.NormalizeFileName(relativePath);
-            if (IsProjectSettingsFilePath(normalizedPath))
+            if (IsProjectSettingsFile(normalizedPath))
                 return;
 
             // Already tracked: the file was replaced (git and many tools delete or rename over a file instead of writing into it).
@@ -675,7 +753,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 return;
 
             var normalizedPath = PathNormalization.NormalizeFileName(relativePath);
-            if (IsProjectSettingsFilePath(normalizedPath))
+            if (IsProjectSettingsFile(normalizedPath))
                 return;
 
             if (_fileList.TryGetValue(normalizedPath, out var file))
@@ -709,7 +787,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         {
             var relativePath = Path.GetRelativePath(SystemFilePath!, absolutePath);
             var normalizedPath = PathNormalization.NormalizeFileName(relativePath);
-            if (IsProjectSettingsFilePath(normalizedPath))
+            if (IsProjectSettingsFile(normalizedPath))
                 return;
 
             // A file that is back on disk by the time the batch runs was replaced, not deleted: git restore, checkout and

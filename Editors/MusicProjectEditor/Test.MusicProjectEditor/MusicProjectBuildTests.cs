@@ -7,9 +7,9 @@ using Editors.MusicProjectEditor.MusicProject.Compiler;
 using Editors.MusicProjectEditor.MusicProject.Models;
 using Editors.MusicProjectEditor.MusicProject.Script;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Utility;
 using Shared.GameFormats.MusicDat;
 
 namespace Test.MusicProjectEditor
@@ -114,7 +114,7 @@ namespace Test.MusicProjectEditor
             var playAction = Editors.Audio.Shared.AudioProject.Models.Action.CreatePlay(1, global::Shared.GameFormats.Wwise.Enums.AkBkHircType.Sound, 2, 3);
             audioProject.SoundBanks[0].ActionEvents.Add(new ActionEvent(10, "Play_dialogue", [playAction], Wh3ActionEventType.BattleAbilities));
 
-            _provider.GetRequiredService<IAudioProjectFileService>().Save(audioProject, Path.GetFileName(filePath), filePath);
+            _provider.GetRequiredService<IFileSaveService>().Save(filePath, _provider.GetRequiredService<IAudioProjectFileService>().SerialiseAudioProject(audioProject), false);
             var json = System.Text.Encoding.UTF8.GetString(_packFileService.FindFile(filePath)!.DataSource.ReadData());
 
             Assert.Multiple(() =>
@@ -136,7 +136,7 @@ namespace Test.MusicProjectEditor
             audioProject.Music.Cultures.Add(new MusicCulture { SubcultureKey = "test_culture" });
 
             var reloaded = SaveAndReload(audioProject);
-            var json = System.Text.Encoding.UTF8.GetString(_packFileService.FindFile(MusicAudioProjectService.ProjectFilePath)!.DataSource.ReadData());
+            var json = System.Text.Encoding.UTF8.GetString(_packFileService.FindFile(MusicDatFixtures.ProjectFilePath)!.DataSource.ReadData());
 
             Assert.Multiple(() =>
             {
@@ -342,9 +342,9 @@ namespace Test.MusicProjectEditor
 
         MusicProjectFile SaveAndReload(MusicProjectFile audioProject)
         {
-            const string filePath = MusicAudioProjectService.ProjectFilePath;
+            const string filePath = MusicDatFixtures.ProjectFilePath;
             var fileService = _provider.GetRequiredService<IAudioProjectFileService>();
-            fileService.Save(audioProject, Path.GetFileName(filePath), filePath);
+            _provider.GetRequiredService<IFileSaveService>().Save(filePath, fileService.SerialiseAudioProject(audioProject), false);
             return fileService.DeserialiseAudioProject<MusicProjectFile>(_packFileService.FindFile(filePath));
         }
 

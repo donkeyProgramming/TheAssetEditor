@@ -17,14 +17,14 @@ using GameWorld.Core.Rendering;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Vfx;
 using GameWorld.Core.WpfWindow;
-using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Xna.Framework.Graphics;
 using Moq;
 using Shared.Core.Commands;
-using Shared.Core.Services;
+using Shared.Core.Editors;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.ToolCreation;
+using Shared.Core.Services;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
 using Vector3 = Microsoft.Xna.Framework.Vector3;
@@ -73,6 +73,29 @@ namespace Test.VfxEditor
                 .Replace("\"A\" quality=\"0\" value=\"1\"", "\"A\" quality=\"0\" value=\"2\"")
                 .Replace("\"A\" quality=\"1\" value=\"1\"", "\"A\" quality=\"1\" value=\"2\"")));
             Assert.That(editor.HasUnsavedChanges, Is.False);
+        }
+
+        [Test]
+        public void Undo_and_redo_are_available_only_when_there_is_something_to_undo_or_redo()
+        {
+            using var runner = new AssetEditorTestRunner([new VfxEditorPlugin()]);
+            var source = runner.CreateEmptyPackFile("source", false);
+            runner.PackFileService.AddFilesToPack(source, [new NewPackFileEntry("vfx", PackFile.CreateFromBytes("fx.xml", Fixtures.Utf16(Fixtures.Default)))]);
+            var editor = Open(runner);
+            var notified = new List<string?>();
+            editor.PropertyChanged += (_, e) => notified.Add(e.PropertyName);
+            Assert.That((editor.CanUndo, editor.CanRedo), Is.EqualTo((false, false)));
+
+            editor.SelectedNode = editor.Tree[1].Children[0];
+            editor.Rows.Single(r => r.Label == "A").Value = "2";
+            Assert.That((editor.CanUndo, editor.CanRedo), Is.EqualTo((true, false)));
+            Assert.That(notified, Is.SupersetOf(new[] { nameof(editor.CanUndo), nameof(editor.CanRedo) }), "the toolbar's buttons follow it");
+
+            editor.Undo();
+            Assert.That((editor.CanUndo, editor.CanRedo), Is.EqualTo((false, true)));
+
+            editor.Redo();
+            Assert.That((editor.CanUndo, editor.CanRedo), Is.EqualTo((true, false)));
         }
 
         // A text box writes its value when it loses focus, and the toolbar takes no focus from it (a ToolBar is a focus
@@ -217,34 +240,65 @@ namespace Test.VfxEditor
             Assert.That(editor.Status, Does.Contain("High"));
         }
 
-        // Opened from Tools, the tab has no file: it says so, and Open picks one from the packs, asking first when the
-        // open file has edits that are not saved.
+        // Opened from the Editors menu, the tab has no file and says so
         [Test]
-        public void The_tools_menu_opens_the_editor_and_open_picks_a_file_from_the_packs()
+        public void The_editors_menu_opens_the_editor_empty()
         {
             using var runner = new AssetEditorTestRunner([new VfxEditorPlugin()]);
             var source = runner.CreateEmptyPackFile("source", false);
             runner.PackFileService.AddFilesToPack(source, [new NewPackFileEntry("vfx", PackFile.CreateFromBytes("fx.xml", Fixtures.Utf16(Fixtures.Default)))]);
             runner.CreateOutputPack();
             var file = runner.PackFileService.FindFile("vfx\\fx.xml")!;
-            runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, file));
 
             var database = (IEditorDatabase)runner.ServiceProvider.GetService(typeof(IEditorDatabase))!;
             var info = database.GetEditorInfos().Single(x => x.Id == Editors.VfxEditor.VfxEditorPlugin.VfxEditor);
-            Assert.That((info.ShowInToolsMenu, info.DisplayName), Is.EqualTo((true, "VFX Editor")));
+            Assert.That((info.ShowInEditorsMenu, info.DisplayName), Is.EqualTo((true, "VFX Editor")));
 
             var editor = Open(runner, null);
-            Assert.That((editor.Tree.Count, editor.CurrentFile), Is.EqualTo((0, (PackFile?)null)));
-            Assert.That(editor.LoadError, Does.Contain("Open"));
+            Assert.That((editor.Tree.Count, editor.IsEmpty, editor.CurrentFile), Is.EqualTo((0, true, (PackFile?)null)));
 
-            editor.OpenFileCommand.Execute(null);
-            Assert.That((editor.DisplayName, editor.Tree.Count, editor.HasLoadError, editor.CurrentFile), Is.EqualTo(("fx.xml", 5, false, file)));
+            editor.LoadFile(file);
+            Assert.That((editor.DisplayName, editor.Tree.Count, editor.IsEmpty, editor.CurrentFile), Is.EqualTo(("fx.xml", 5, false, file)));
+        }
 
+        [Test]
+        public void A_file_that_cannot_be_read_opens_no_tab()
+        {
+            using var runner = new AssetEditorTestRunner([new VfxEditorPlugin()]);
+            var mod = runner.CreateOutputPack();
+            var file = PackFile.CreateFromBytes("broken.xml", Fixtures.Utf16("<vfx"));
+            runner.PackFileService.AddFilesToPack(mod, [new NewPackFileEntry("vfx", file)]);
+            var editors = runner.ServiceProvider.GetRequiredService<IEditorManager>();
+
+            Assert.That(() => editors.CreateFromFile(file, Editors.VfxEditor.VfxEditorPlugin.VfxEditor), Throws.InvalidOperationException);
+
+            Assert.That(editors.GetAllEditors(), Is.Empty);
+        }
+
+        [TestCase(ShowMessageBoxResult.Cancel)]
+        [TestCase(ShowMessageBoxResult.OK)]
+        public void Ctrl_S_asks_before_replacing_the_packs_own_copy(ShowMessageBoxResult answer)
+        {
+            using var runner = new AssetEditorTestRunner([new VfxEditorPlugin()]);
+            var mod = runner.CreateOutputPack();
+            var ownCopy = PackFile.CreateFromBytes("fx.xml", Fixtures.Utf16(Fixtures.Default));
+            runner.PackFileService.AddFilesToPack(mod, [new NewPackFileEntry("vfx", ownCopy)]);
+            var before = ownCopy.DataSource.ReadData();
+            var source = runner.CreateEmptyPackFile("source", false);
+            var otherCopy = PackFile.CreateFromBytes("fx.xml", Fixtures.Utf16(Fixtures.Default));
+            runner.PackFileService.AddFilesToPack(source, [new NewPackFileEntry("vfx", otherCopy)]);
+            var editor = Open(runner, null);
+            editor.LoadFile(otherCopy);
             editor.SelectedNode = editor.Tree[1].Children[0];
             editor.Rows.Single(r => r.Label == "A").Value = "2";
-            runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.Cancel);
-            editor.OpenFileCommand.Execute(null);
-            Assert.That((editor.HasUnsavedChanges, editor.Rows.Single(r => r.Label == "A").Value), Is.EqualTo((true, "2")));
+            runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(answer);
+
+            editor.SaveFileCommand.Execute(null);
+
+            runner.Dialogs.Verify(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+            var isReplaced = answer == ShowMessageBoxResult.OK;
+            Assert.That(ownCopy.DataSource.ReadData().SequenceEqual(before), Is.EqualTo(!isReplaced));
+            Assert.That(editor.HasUnsavedChanges, Is.EqualTo(!isReplaced));
         }
 
         // A model picked as a guide stands where the effect is: at the origin standing still, along the flight when the
@@ -415,7 +469,7 @@ namespace Test.VfxEditor
             var output = runner.CreateOutputPack();
             var editor = Open(runner, path: null);
 
-            editor.NewFileCommand.Execute(null);
+            editor.NewFile();
             Assert.That((editor.IsLoaded, editor.HasUnsavedChanges, editor.CurrentFile), Is.EqualTo((true, true, (PackFile?)null)));
             editor.SelectedNode = editor.Tree[1];
             editor.NewEmitterId = "puff";

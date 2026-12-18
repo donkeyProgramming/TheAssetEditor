@@ -1,5 +1,8 @@
 using System.Text;
 using Shared.Core.Games;
+using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Models.Containers;
+using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
 using Shared.TestUtility;
@@ -38,6 +41,33 @@ namespace Shared.CoreTest.PackFiles.Serialization
                 writer.Write(data);
             writer.Flush();
             return pack.ToArray();
+        }
+
+        // It would otherwise load as one nameless file of several hundred MB
+        [TestCase(Game.Warhammer3)]
+        [TestCase(Game.Pharaoh)]
+        public void Load_TroyModPack_UnderAnotherGame_IsRefused(Game activeGame)
+        {
+            var path = Path.Combine(Path.GetTempPath(), $"troy_test_{Guid.NewGuid():N}.pack");
+            var troy = GameInformationDatabase.GetGameById(Game.Troy);
+            var pack = PackFileContainer.CreatePackFile("troy", Game.Troy, null, troy.GetPackFileVersion(PackFileCAType.MOD));
+            pack.Header.ByteMask = (int)PackFileCAType.MOD;
+            pack.AddOrUpdateFile(@"db\test\file.bin", new PackFile("file.bin", new MemorySource([1, 2, 3])));
+            pack.SaveToDisk(path, false, troy);
+            try
+            {
+                using var stream = File.OpenRead(path);
+                var error = Assert.Throws<GameMismatchException>(() => PackFileSerializerLoader.Load(path, stream.Length, new BinaryReader(stream), new RecordingDuplicateFileResolver(), activeGame));
+                Assert.That(error!.Message, Does.Contain("Troy"));
+
+                stream.Position = 0;
+                var underTroy = PackFileSerializerLoader.Load(path, stream.Length, new BinaryReader(stream), new RecordingDuplicateFileResolver(), Game.Troy);
+                Assert.That(underTroy.FileList.Keys, Is.EqualTo(new[] { @"db\test\file.bin" }));
+            }
+            finally
+            {
+                File.Delete(path);
+            }
         }
 
         [Test]

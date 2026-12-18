@@ -1,17 +1,17 @@
 using System.Text;
 using AssetEditor.Hosting;
 using Editors.Shared.Core;
+using Editors.Shared.Core.Editors.TextEditor;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.Events;
+using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
-using Editors.Shared.Core.Editors.TextEditor;
 using Test.TestingUtility.Shared;
 
 namespace Test.Editors.Shared.Core

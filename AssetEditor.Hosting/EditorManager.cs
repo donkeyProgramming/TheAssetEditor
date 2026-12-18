@@ -2,13 +2,12 @@
 using System.Windows;
 using System.Windows.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Shared.Core.Editors;
 using Shared.Core.Events;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 
 namespace AssetEditor.Hosting
 {
@@ -29,10 +28,10 @@ namespace AssetEditor.Hosting
         private readonly Dictionary<PackFile, IPackFileContainer> _openFileContainers = [];
 
         // Editors opened in a window instead of a tab
-        private readonly Dictionary<IEditorInterface, Window> _editorWindows = [];
+        private readonly Dictionary<IEditor, Window> _editorWindows = [];
 
         // The tabs
-        public ObservableCollection<IEditorInterface> CurrentEditorsList { get; set; } = [];
+        public ObservableCollection<IEditor> CurrentEditorsList { get; set; } = [];
         [ObservableProperty] private int _selectedEditorIndex = -1;
 
         public EditorManager(IGlobalEventHub eventHub, IPackFileService packFileService, IEditorDatabase editorDatabase, LocalizationManager localizationManager, IMessageDialogs messageDialogs, UnsavedChangesGuard unsavedChanges)
@@ -54,13 +53,14 @@ namespace AssetEditor.Hosting
             eventHub.Register<EditorFilesOpenedEvent>(this, x => RememberOpenedFiles(x.Editor));
         }
 
-        public IList<IEditorInterface> GetAllEditors() => CurrentEditorsList;
+        public IList<IEditor> GetAllEditors() => CurrentEditorsList;
 
         // Tabs and windows, as a copy, so editors can close while it is read
-        internal List<IEditorInterface> AllOpenEditors => [.. CurrentEditorsList, .. _editorWindows.Keys];
-        public int GetCurrentEditor() => SelectedEditorIndex;
+        internal List<IEditor> AllOpenEditors => [.. CurrentEditorsList, .. _editorWindows.Keys];
 
-        public void SetEditorAsCurrent(IEditorInterface editor)
+        public IEditor? GetCurrentEditor() => CurrentEditorsList.ElementAtOrDefault(SelectedEditorIndex);
+
+        public void SetEditorAsCurrent(IEditor editor)
         {
             var index = CurrentEditorsList.IndexOf(editor);
             if (index >= 0)
@@ -71,14 +71,12 @@ namespace AssetEditor.Hosting
         {
             _logger.Here().Information($"Setting new active editor from {oldValue} to {newValue}");
 
-            if (newValue >= 0 && newValue < CurrentEditorsList.Count)
-            {
-                var editor = CurrentEditorsList[newValue];
+            var editor = GetCurrentEditor();
+            if (editor != null)
                 _logger.Here().Information($"Setting active editor to '{editor.DisplayName}' ({editor.GetType().Name})");
-            }
         }
 
-        public IEditorInterface CreateFromFile(PackFile file, EditorId? preferredEditor)
+        public IEditor CreateFromFile(PackFile file, EditorId? preferredEditor)
         {
             if (file == null)
             {
@@ -98,12 +96,23 @@ namespace AssetEditor.Hosting
                 return CurrentEditorsList[openIndex];
             }
 
-            var editorViewModel = _editorDatabase.Create(fullFileName, preferredEditor);
-            if (editorViewModel == null)
+            var editorInfo = _editorDatabase.ChooseEditorFor(fullFileName, preferredEditor);
+            if (editorInfo == null)
             {
                 _logger.Here().Information($"No editor selected");
                 return null;
             }
+
+            var currentEditor = GetCurrentEditor();
+            if (currentEditor is IReusableFileEditor { IsEmpty: true } emptyEditor && currentEditor.GetType() == editorInfo.ViewModel)
+            {
+                _logger.Here().Information($"Opening {fullFileName} in the empty {currentEditor.GetType().Name} tab");
+                LoadFile(emptyEditor, file, fullFileName);
+                RememberOpenedFiles(currentEditor);
+                return currentEditor;
+            }
+
+            var editorViewModel = _editorDatabase.Create(editorInfo.Id);
 
             // Attempt to load the assigned file, if the editor is a fileEditor.
             // TODO: Ensure we can only get here if we have a fileEditor
@@ -111,7 +120,7 @@ namespace AssetEditor.Hosting
             {
                 // Open the file
                 _logger.Here().Information($"Opening {fullFileName} with {editorViewModel?.GetType().Name}");
-                LoadFileOrDestroy(editorViewModel, fileEditor, file, fullFileName);
+                LoadFileOrDestroy(fileEditor, file, fullFileName);
             }
 
             InsertEditorIntoTab(editorViewModel);
@@ -120,7 +129,7 @@ namespace AssetEditor.Hosting
         }
 
         // Once the editor is in a tab or window
-        internal void RememberOpenedFiles(IEditorInterface editor)
+        internal void RememberOpenedFiles(IEditor editor)
         {
             foreach (var file in OpenFilesOf(editor))
             {
@@ -129,20 +138,32 @@ namespace AssetEditor.Hosting
             }
         }
 
-        // A copy, as what is done with them can change them. An editor opened from the Tools menu may have none yet.
-        internal static List<PackFile> OpenFilesOf(IEditorInterface editor) => editor is IHasOpenFiles hasFiles ? [.. hasFiles.OpenFiles] : [];
+        // A copy, as what is done with them can change them. An editor opened from the Editors menu may have none yet.
+        internal static List<PackFile> OpenFilesOf(IEditor editor) => editor is IHasOpenFiles hasFiles ? [.. hasFiles.OpenFiles] : [];
 
         // An editor that can't load its file never gets a tab, so nothing would close it later. Its error goes on to the
         // caller, and from the UI to the exception window.
-        private void LoadFileOrDestroy(IEditorInterface editor, IFileEditor fileEditor, PackFile file, string path)
+        private void LoadFileOrDestroy(IFileEditor editor, PackFile file, string path)
         {
             try
             {
-                fileEditor.LoadFile(file);
+                LoadFile(editor, file, path);
+            }
+            catch
+            {
+                DestroyEditor(editor);
+                throw;
+            }
+        }
+
+        private static void LoadFile(IFileEditor editor, PackFile file, string path)
+        {
+            try
+            {
+                editor.LoadFile(file);
             }
             catch (Exception e)
             {
-                DestroyEditor(editor);
                 throw new InvalidOperationException($"Failed to open '{path}'.", e);
             }
         }
@@ -161,7 +182,7 @@ namespace AssetEditor.Hosting
             return -1;
         }
 
-        public IEditorInterface Create(EditorId editor, Action<IEditorInterface>? onInitializeCallback = null)
+        public IEditor Create(EditorId editor, Action<IEditor>? onInitializeCallback = null)
         {
             var editorViewModel = _editorDatabase.Create(editor);
             try
@@ -188,7 +209,7 @@ namespace AssetEditor.Hosting
                 return null;
 
             if (editorViewModel is IFileEditor fileEditor)
-                LoadFileOrDestroy(editorViewModel, fileEditor, packFile, fullFileName);
+                LoadFileOrDestroy(fileEditor, packFile, fullFileName);
 
             var newWindow = new Window
             {
@@ -218,9 +239,9 @@ namespace AssetEditor.Hosting
         }
 
         // Null once its editor was closed without asking
-        private IEditorInterface? EditorIn(Window window) => _editorWindows.FirstOrDefault(x => x.Value == window).Key;
+        private IEditor? EditorIn(Window window) => _editorWindows.FirstOrDefault(x => x.Value == window).Key;
 
-        private void CloseWithoutAsking(IEditorInterface editor)
+        private void CloseWithoutAsking(IEditor editor)
         {
             if (_editorWindows.Remove(editor, out var window))
                 window.Close();
@@ -229,10 +250,10 @@ namespace AssetEditor.Hosting
             DestroyEditor(editor);
         }
 
-        private Control? CreateView(IEditorInterface editor) =>
+        private Control? CreateView(IEditor editor) =>
             Activator.CreateInstance(_editorDatabase.GetViewTypeFromViewModel(editor.GetType())) as Control;
 
-        void InsertEditorIntoTab(IEditorInterface editorView)
+        void InsertEditorIntoTab(IEditor editorView)
         {
             _logger.Here().Information($"Editor created: '{editorView.DisplayName}' ({editorView.GetType().Name})");
             CurrentEditorsList.Add(editorView);
@@ -257,7 +278,7 @@ namespace AssetEditor.Hosting
                 CloseWithoutAsking(editor);
         }
 
-        private List<IEditorInterface> EditorsWithFilesOf(IPackFileContainer container) =>
+        private List<IEditor> EditorsWithFilesOf(IPackFileContainer container) =>
             AllOpenEditors.Where(x => OpenFilesOf(x).Any(file => ContainerOf(file) == container)).ToList();
 
         // --- Open files deleted or renamed in AE ---
@@ -283,7 +304,7 @@ namespace AssetEditor.Hosting
                 if (editor is not IFileEditor { CurrentFile: { } file } || !isDeleted(file))
                     continue;
 
-                if (editor is ISaveableEditor { HasUnsavedChanges: true })
+                if (editor is ISaveEditor { HasUnsavedChanges: true })
                     _logger.Here().Information($"'{file.Name}' was deleted; its editor has unsaved changes and stays open");
                 else
                     CloseWithoutAsking(editor);
@@ -316,7 +337,7 @@ namespace AssetEditor.Hosting
 
         // Puts an editor in another one's tab or window and closes the old one. False, closing the replacement, if the
         // old one is gone.
-        internal bool ReplaceEditor(IEditorInterface editor, IEditorInterface replacement)
+        internal bool ReplaceEditor(IEditor editor, IEditor replacement)
         {
             if (_editorWindows.Remove(editor, out var window))
             {
@@ -350,7 +371,7 @@ namespace AssetEditor.Hosting
         // The one teardown of an editor, in tabs or windows: Close() while its scope is still alive, then unregister it
         // from the global hub, then dispose the scope, which disposes the editor and everything scoped with it. Each
         // step runs even if an earlier one throws, so one failing editor doesn't stop the rest from closing.
-        internal void DestroyEditor(IEditorInterface editor)
+        internal void DestroyEditor(IEditor editor)
         {
             _logger.Here().Information($"Editor destroyed: '{editor.DisplayName}' ({editor.GetType().Name})");
             try
@@ -386,62 +407,62 @@ namespace AssetEditor.Hosting
         private void OnForceShutdownEditor(ForceShutdownEvent e)
         {
             _logger.Here().Warning($"Attempting to force shutdown editor {e.EditorHandle.DisplayName}");
-            CloseTool(e.EditorHandle);
+            CloseEditor(e.EditorHandle);
         }
 
-        public void CloseTool(IEditorInterface tool)
+        public void CloseEditor(IEditor editor)
         {
             // The window asks and tears down
-            if (_editorWindows.TryGetValue(tool, out var window))
+            if (_editorWindows.TryGetValue(editor, out var window))
             {
                 window.Close();
                 return;
             }
 
             // Already closed, e.g. a second close request for the same tab
-            if (!CurrentEditorsList.Contains(tool))
+            if (!CurrentEditorsList.Contains(editor))
             {
-                _logger.Here().Warning($"Asked to close '{tool.DisplayName}' ({tool.GetType().Name}), which is not open");
+                _logger.Here().Warning($"Asked to close '{editor.DisplayName}' ({editor.GetType().Name}), which is not open");
                 return;
             }
 
-            if (_unsavedChanges.MayClose(tool))
-                CloseWithoutAsking(tool);
+            if (_unsavedChanges.MayClose(editor))
+                CloseWithoutAsking(editor);
         }
 
-        public void CloseOtherTools(IEditorInterface tool)
+        public void CloseOtherEditors(IEditor editor)
         {
             foreach (var editorViewModel in CurrentEditorsList.ToList())
             {
-                if (editorViewModel != tool)
-                    CloseTool(editorViewModel);
+                if (editorViewModel != editor)
+                    CloseEditor(editorViewModel);
             }
         }
 
-        public void CloseAllTools(IEditorInterface tool)
+        public void CloseAllEditors(IEditor editor)
         {
             foreach (var editorViewModel in CurrentEditorsList.ToList())
-                CloseTool(editorViewModel);
+                CloseEditor(editorViewModel);
         }
 
-        public void CloseToolsToLeft(IEditorInterface tool)
+        public void CloseEditorsToLeft(IEditor editor)
         {
-            var index = CurrentEditorsList.IndexOf(tool);
+            var index = CurrentEditorsList.IndexOf(editor);
             for (var i = index - 1; i >= 0; i--)
-                CloseTool(CurrentEditorsList[i]);
+                CloseEditor(CurrentEditorsList[i]);
         }
 
-        public void CloseToolsToRight(IEditorInterface tool)
+        public void CloseEditorsToRight(IEditor editor)
         {
-            var index = CurrentEditorsList.IndexOf(tool);
+            var index = CurrentEditorsList.IndexOf(editor);
             for (var i = CurrentEditorsList.Count - 1; i > index; i--)
-                CloseTool(CurrentEditorsList[i]);
+                CloseEditor(CurrentEditorsList[i]);
         }
 
-        public bool HasUnsavedChanges() => AllOpenEditors.OfType<ISaveableEditor>().Any(x => x.HasUnsavedChanges);
+        public bool HasUnsavedChanges() => AllOpenEditors.OfType<ISaveEditor>().Any(x => x.HasUnsavedChanges);
 
         // Move to a drop handler 
-        public bool Drop(IEditorInterface node, IEditorInterface targetNode = default, bool insertAfterTargetNode = default)
+        public bool Drop(IEditor node, IEditor targetNode = default, bool insertAfterTargetNode = default)
         {
             var nodeIndex = CurrentEditorsList.IndexOf(node);
             var targetNodeIndex = CurrentEditorsList.IndexOf(targetNode);

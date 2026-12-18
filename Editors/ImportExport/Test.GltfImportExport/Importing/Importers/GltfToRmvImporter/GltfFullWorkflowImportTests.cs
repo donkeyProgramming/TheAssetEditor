@@ -2,15 +2,11 @@
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
 using Editors.GltfImportExport.Importing.Presentation.RmvToGltf;
 using Editors.Shared.Core.ImportExport.Importing;
-using GameWorld.Core.Services;
-using Moq;
 using Shared.Core.Games;
-using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
-using Shared.Core.Settings;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.Transforms;
@@ -568,7 +564,9 @@ public class GltfFullWorkflowImportTests
             CreateImporter(destination));
         var windowViewModel = new ImporterCoreViewModel(
             [importerViewModel],
-            PackFileServiceTestHelper.CreateSettings());
+            PackFileServiceTestHelper.CreateSettings(),
+            PackFileServiceTestHelper.CreateHistory(PackFileServiceTestHelper.Create()),
+            new LocalizationManager());
 
         windowViewModel.Initialize(destination, "models", glbPath);
 

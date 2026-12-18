@@ -1,9 +1,10 @@
-using Test.TestingUtility.TestUtility;
 using Moq;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
-using Shared.Ui.BaseDialogs.PackFileTree;
+using Shared.TestUtility;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
+using Test.TestingUtility.TestUtility;
 
 namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
@@ -55,6 +56,28 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 
             // Assert
             Assert.That(viewModel.Files.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Execute_AsksAboutUnsavedChangesOnlyWhenThereAreAny()
+        {
+            var container = PackFileServiceTestHelper.CreatePackFile("modfile", "c:\\mymod.pack");
+            container.AddOrUpdateFile("file.txt", PackFile.CreateFromASCII("file.txt", "content"));
+            container.TrackChangesOnDisk();
+            _packFileService.AddContainer(container);
+            var dialogs = new Mock<IStandardDialogs>();
+            dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.Cancel);
+            var command = new ClosePackContainerFileCommand(_packFileService, dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
+            command.Configure(PackFileBrowser().Files.First());
+
+            command.Execute();
+            dialogs.Verify(x => x.ShowYesNoBox("PackFileTree.ConfirmClose", It.IsAny<string>()), Times.Once);
+
+            _packFileService.SetEditablePack(container);
+            _packFileService.SaveFile(container.FindFile("file.txt")!, [1]);
+            command.Execute();
+            dialogs.Verify(x => x.ShowYesNoBox("EditorManager.UnsavedChanges", It.IsAny<string>()), Times.Once);
+            Assert.That(_packFileService.GetAllPackfileContainers(), Does.Contain(container));
         }
     }
 }

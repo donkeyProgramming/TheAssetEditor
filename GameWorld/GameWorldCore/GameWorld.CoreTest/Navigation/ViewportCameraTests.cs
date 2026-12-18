@@ -7,6 +7,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Moq;
+using Shared.Core.Settings;
 
 namespace GameWorld.Core.Test.Navigation
 {
@@ -53,6 +54,71 @@ namespace GameWorld.Core.Test.Navigation
             controller.Update(mouse.Object, keyboard.Object);
             Assert.That(camera.LookAt, Is.EqualTo(Vector3.Zero));
             Assert.That(camera.Zoom, Is.EqualTo(10));
+        }
+
+        // The original speeds give 9.4 for one wheel step back and 0.76 yaw for a 4 px drag; see the test above
+        [TestCase(1f, false, 9.4f)]
+        [TestCase(2f, false, 8.8f)]
+        [TestCase(1f, true, 10.6f)]
+        [TestCase(5f, true, 13f)]
+        public void ZoomSpeedAndInvert_ScaleAndFlipTheWheel(float speed, bool invert, float expectedZoom)
+        {
+            var settings = new ApplicationSettingsService();
+            settings.CurrentSettings.CameraZoomSpeed = speed;
+            settings.CurrentSettings.InvertCameraZoom = invert;
+            using var camera = new ArcBallCamera(Mock.Of<IDeviceResolver>());
+            var mouse = new Mock<IMouseComponent>();
+            mouse.Setup(value => value.DeletaScrollWheel()).Returns(-120);
+            var controller = new CameraController(camera, mouse.Object, Mock.Of<IKeyboardComponent>(), new ViewportNavigationState(), settings);
+
+            controller.Update(mouse.Object, Mock.Of<IKeyboardComponent>());
+
+            Assert.That(camera.Zoom, Is.EqualTo(expectedZoom).Within(0.001));
+        }
+
+        // The slider stops at 5, but the settings file can be edited by hand
+        [Test]
+        public void AFastZoomStep_NeverReachesZero()
+        {
+            var settings = new ApplicationSettingsService();
+            settings.CurrentSettings.CameraZoomSpeed = 10;
+            using var camera = new ArcBallCamera(Mock.Of<IDeviceResolver>());
+            var mouse = new Mock<IMouseComponent>();
+            mouse.Setup(value => value.DeletaScrollWheel()).Returns(-250);
+            var controller = new CameraController(camera, mouse.Object, Mock.Of<IKeyboardComponent>(), new ViewportNavigationState(), settings);
+
+            controller.Update(mouse.Object, Mock.Of<IKeyboardComponent>());
+
+            Assert.That(camera.Zoom, Is.EqualTo(1).Within(0.001));
+        }
+
+        [Test]
+        public void OrbitAndPanSpeed_ScaleTheDrag()
+        {
+            var settings = new ApplicationSettingsService();
+            settings.CurrentSettings.CameraOrbitSpeed = 2;
+            settings.CurrentSettings.CameraPanSpeed = 3;
+            using var camera = new ArcBallCamera(Mock.Of<IDeviceResolver>());
+            using var reference = new ArcBallCamera(Mock.Of<IDeviceResolver>());
+            var mouse = new Mock<IMouseComponent>();
+            mouse.SetupProperty(value => value.MouseOwner);
+            mouse.Setup(value => value.IsMouseOwner(It.IsAny<IGameComponent>())).Returns(true);
+            mouse.Setup(value => value.DeltaPosition()).Returns(new Vector2(4, 0));
+            var keyboard = new Mock<IKeyboardComponent>();
+            keyboard.Setup(value => value.IsKeyDown(Keys.LeftAlt)).Returns(true);
+            var controller = new CameraController(camera, mouse.Object, keyboard.Object, new ViewportNavigationState(), settings);
+            var original = new CameraController(reference, mouse.Object, keyboard.Object, new ViewportNavigationState());
+
+            mouse.Setup(value => value.IsMouseButtonDown(MouseButton.Left)).Returns(true);
+            controller.Update(mouse.Object, keyboard.Object);
+            Assert.That(camera.Yaw, Is.EqualTo(0.72f).Within(0.001));
+
+            mouse.Setup(value => value.IsMouseButtonDown(MouseButton.Left)).Returns(false);
+            mouse.Setup(value => value.IsMouseButtonDown(MouseButton.Right)).Returns(true);
+            reference.Yaw = camera.Yaw;
+            controller.Update(mouse.Object, keyboard.Object);
+            original.Update(mouse.Object, keyboard.Object);
+            Assert.That(camera.LookAt.Length(), Is.EqualTo(reference.LookAt.Length() * 3).Within(0.001));
         }
 
         [TestCase(-1)]

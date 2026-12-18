@@ -1,7 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.Settings;
+using Shared.Core.Editors;
 using Shared.Core.Events;
-using Shared.Core.ToolCreation;
+using Shared.Core.Settings;
 
 namespace Shared.Core.Plugins
 {
@@ -9,8 +9,8 @@ namespace Shared.Core.Plugins
     {
         /// <summary>Adds an editor, and registers <typeparamref name="TViewModel"/> as scoped unless it's already
         /// registered, by this plugin or one registered before it.</summary>
-        /// <param name="displayName">The English name. MenuBar.Tools.&lt;id&gt; translates it.</param>
-        EditorInfoBuilder AddEditor<TViewModel, TView>(EditorId id, string displayName) where TViewModel : class, IEditorInterface;
+        /// <param name="displayName">The English name. MenuBar.Editors.&lt;id&gt; translates it.</param>
+        EditorInfoBuilder AddEditor<TViewModel, TView>(EditorId id, string displayName) where TViewModel : class, IEditor;
 
         /// <summary>Gives the plugin its own section of ApplicationSettings.json, keyed by its id. Inject
         /// <typeparamref name="TSettings"/> to read and change it, and save with
@@ -87,7 +87,7 @@ namespace Shared.Core.Plugins
         public IReadOnlyList<FileIconRegistration> FileIcons => _fileIcons;
         public IReadOnlyList<NewFileTemplate> NewFileTemplates => _newFileTemplates;
 
-        public EditorInfoBuilder AddEditor<TViewModel, TView>(EditorId id, string displayName) where TViewModel : class, IEditorInterface
+        public EditorInfoBuilder AddEditor<TViewModel, TView>(EditorId id, string displayName) where TViewModel : class, IEditor
         {
             if (services.Any(x => x.ServiceType == typeof(TViewModel) && !x.IsKeyedService) == false)
                 services.AddScoped<TViewModel>();

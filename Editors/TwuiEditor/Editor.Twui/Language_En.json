@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.Twui_Editor": "Twui Editor",
+  "MenuBar.Editors.Twui_Editor": "Twui Editor",
 
   "TwuiEditor.HierarchyView.Filter": "Filter",
   "TwuiEditor.HierarchyView.SearchPlaceholder": "Search...",

@@ -1,9 +1,10 @@
-﻿using Test.TestingUtility.TestUtility;
+﻿using System.IO;
 using Moq;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
+using Test.TestingUtility.TestUtility;
 
 namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
@@ -18,7 +19,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var root = viewModel.Files.First();
             var dirNode = root.Children.First(x => x.NodeType == NodeType.Directory);
 
-            var command = new ImportFileCommand(_packFileService, new Mock<IStandardDialogs>().Object, new Mock<IFileSystemAccess>().Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new ImportFileCommand(_packFileService, _history, new Mock<IStandardDialogs>().Object, new Mock<IFileSystemAccess>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.ShouldAdd(dirNode), Is.True);
         }
@@ -30,7 +31,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var root = viewModel.Files.First();
 
-            var command = new ImportFileCommand(_packFileService, new Mock<IStandardDialogs>().Object, new Mock<IFileSystemAccess>().Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new ImportFileCommand(_packFileService, _history, new Mock<IStandardDialogs>().Object, new Mock<IFileSystemAccess>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.IsEnabled(root), Is.True);
         }
@@ -49,7 +50,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var fileSystem = new Mock<IFileSystemAccess>();
 
             // Act
-            var command = new ImportFileCommand(_packFileService, dialogs.Object, fileSystem.Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new ImportFileCommand(_packFileService, _history, dialogs.Object, fileSystem.Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(root);
 
             command.Execute();
@@ -76,7 +77,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             fileSystem.Setup(x => x.FileReadAllBytes(filePath)).Returns(fileBytes);
 
             // Act
-            var command = new ImportFileCommand(_packFileService, dialogs.Object, fileSystem.Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new ImportFileCommand(_packFileService, _history, dialogs.Object, fileSystem.Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(root);
 
             command.Execute();
@@ -85,6 +86,24 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             fileSystem.Verify(x => x.FileReadAllBytes(filePath), Times.Once);
             var importedFile = container.FindFile("file.txt");
             Assert.That(importedFile, Is.Not.Null);
+        }
+
+        [Test]
+        public void SeveralFiles_AreOneStepToUndo()
+        {
+            var container = AddPackFiles(false, "modfile", "c:\\mymod.pack", ["folder\\existing.txt"]);
+            var node = TreeNodeHelper.FindNode(PackFileBrowser(), container, "folder");
+            var dialogs = new Mock<IStandardDialogs>();
+            dialogs.Setup(x => x.ShowSystemOpenFileDialog(It.IsAny<bool>(), It.IsAny<string>())).Returns(new SystemOpenFileDialogResult(true, ["c:\\temp\\a.txt", "c:\\temp\\b.txt"]));
+            var command = new ImportFileCommand(_packFileService, _history, dialogs.Object, new Mock<IFileSystemAccess>().Object, new LocalizationManager(), MockScopedLogger.Create());
+            command.Configure(node);
+            command.Execute();
+            Assert.That(container.GetFileCount(), Is.EqualTo(3));
+
+            _history.Undo();
+
+            Assert.That(container.GetAllFiles().Keys, Is.EqualTo(new[] { "folder\\existing.txt" }));
+            Assert.That(_history.CanUndo, Is.False);
         }
 
         [TestCase(ShowMessageBoxResult.Cancel, "content")]
@@ -99,11 +118,34 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var fileSystem = new Mock<IFileSystemAccess>();
             fileSystem.Setup(x => x.FileReadAllBytes(It.IsAny<string>())).Returns("new"u8.ToArray());
 
-            var command = new ImportFileCommand(_packFileService, dialogs.Object, fileSystem.Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new ImportFileCommand(_packFileService, _history, dialogs.Object, fileSystem.Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(node);
             command.Execute();
 
             Assert.That(System.Text.Encoding.UTF8.GetString(container.FindFile("folder\\file.txt")!.DataSource.ReadData()), Is.EqualTo(expected));
+
+            _history.Undo();
+            Assert.That(System.Text.Encoding.UTF8.GetString(container.FindFile("folder\\file.txt")!.DataSource.ReadData()), Is.EqualTo("content"));
+        }
+
+        [Test]
+        public void AFileNamedAsTheProjectsSettings_IsLeftOut()
+        {
+            using var folder = new TemporaryProjectFolder();
+            using var project = folder.Open();
+            _packFileService.AddContainer(project);
+            var dialogs = new Mock<IStandardDialogs>();
+            dialogs.Setup(x => x.ShowSystemOpenFileDialog(It.IsAny<bool>(), It.IsAny<string>())).Returns(new SystemOpenFileDialogResult(true, ["c:\\temp\\aeproject.json", "c:\\temp\\a.txt"]));
+            var fileSystem = new Mock<IFileSystemAccess>();
+            fileSystem.Setup(x => x.FileReadAllBytes(It.IsAny<string>())).Returns("new"u8.ToArray());
+
+            var command = new ImportFileCommand(_packFileService, _history, dialogs.Object, fileSystem.Object, new LocalizationManager(), MockScopedLogger.Create());
+            command.Configure(PackFileBrowser().Files.Single());
+            command.Execute();
+
+            Assert.That(project.GetAllFiles().Keys, Is.EqualTo(new[] { "a.txt" }));
+            Assert.That(File.ReadAllText(folder.SettingsPath), Does.Not.Contain("new"));
+            dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
         }
     }
 }

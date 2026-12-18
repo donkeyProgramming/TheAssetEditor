@@ -1,16 +1,16 @@
 ﻿using System.Security.Cryptography;
-using Shared.Core.Games;
+using Shared.Core.Editors;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 
 namespace AssetEditor.Hosting
 {
-    /// <summary>Reloads open editors when another program changed their files, or something else in AE put another file in
-    /// their place. An editor with no unsaved changes reloads
+    /// <summary>Reloads open editors when another program changed their files, another editor saved them, or something else
+    /// in AE put another file in their place. An editor with no unsaved changes reloads
     /// without asking; one with unsaved changes asks first. Editors that can't save (viewers) count as having none.</summary>
     internal class ChangedFileReloader
     {
@@ -38,12 +38,19 @@ namespace AssetEditor.Hosting
             eventHub.Register<PackFileContainerReloadedEvent>(this, OnPackReloaded);
             eventHub.Register<PackFileContainerFilesAddedEvent>(this, OnFilesAdded);
             eventHub.Register<PackFileSavedEvent>(this, e => RememberContent(e.File));
+            eventHub.Register<EditorSavedEvent>(this, OnEditorSaved);
         }
 
         private void OnFilesChangedOnDisk(PackFileContainerFilesChangedOnDiskEvent e)
         {
             var changed = e.ChangedFiles.ToHashSet();
             ReloadEditorsOf(file => changed.Contains(file) ? file : null, "EditorManager.ReloadChangedFile");
+        }
+
+        private void OnEditorSaved(EditorSavedEvent e)
+        {
+            var overwritten = e.OverwrittenFiles.ToHashSet();
+            ReloadEditorsOf(file => overwritten.Contains(file) ? file : null, "EditorManager.ReloadFileSavedInAnotherTab", except: e.Editor);
         }
 
         private void OnFilesAdded(PackFileContainerFilesAddedEvent e)
@@ -63,16 +70,17 @@ namespace AssetEditor.Hosting
         }
 
         // newVersionOf gives the file to load instead of an open one, or null if that one didn't change
-        private void ReloadEditorsOf(Func<PackFile, PackFile?> newVersionOf, string questionKey)
+        private void ReloadEditorsOf(Func<PackFile, PackFile?> newVersionOf, string questionKey, IEditor? except = null)
         {
-            foreach (var editor in _editorManager.AllOpenEditors)
+            foreach (var editor in _editorManager.AllOpenEditors.Where(x => x != except))
             foreach (var file in EditorManager.OpenFilesOf(editor))
             {
-                if (newVersionOf(file) is not { } newFile)
+                var newFile = newVersionOf(file);
+                if (newFile == null)
                     continue;
 
                 var path = _packFileService.GetFullPath(newFile);
-                if (editor is ISaveableEditor { HasUnsavedChanges: true })
+                if (editor is ISaveEditor { HasUnsavedChanges: true })
                 {
                     var message = string.Format(_localizationManager.Get(questionKey), path);
                     if (_messageDialogs.ShowYesNoBox(message, _localizationManager.Get("EditorManager.ReloadChangedFileTitle")) != ShowMessageBoxResult.OK)
@@ -84,17 +92,17 @@ namespace AssetEditor.Hosting
                 }
 
                 if (editor is IMultiFileEditor multiFileEditor)
-                    ReloadIn(editor, multiFileEditor, file, newFile, path);
+                    ReloadIn(multiFileEditor, file, newFile, path);
                 else
                     Reload(editor, newFile, path);
             }
         }
 
-        private void ReloadIn(IEditorInterface editor, IMultiFileEditor files, PackFile file, PackFile newFile, string path)
+        private void ReloadIn(IMultiFileEditor editor, PackFile file, PackFile newFile, string path)
         {
             try
             {
-                files.ReloadFile(file, newFile);
+                editor.ReloadFile(file, newFile);
             }
             catch (Exception ex)
             {
@@ -108,7 +116,7 @@ namespace AssetEditor.Hosting
 
         // Opens the file in a new editor of the same kind in the same tab or window, so no editor has to support loading twice.
         // If the new one fails to load, the old one stays.
-        private void Reload(IEditorInterface editor, PackFile file, string path)
+        private void Reload(IEditor editor, PackFile file, string path)
         {
             var editorInfo = _editorDatabase.GetEditorInfos().FirstOrDefault(x => x.ViewModel == editor.GetType());
             if (editorInfo == null)
@@ -117,7 +125,7 @@ namespace AssetEditor.Hosting
                 return;
             }
 
-            IEditorInterface? replacement = null;
+            IEditor? replacement = null;
             try
             {
                 replacement = _editorDatabase.Create(editorInfo.Id);

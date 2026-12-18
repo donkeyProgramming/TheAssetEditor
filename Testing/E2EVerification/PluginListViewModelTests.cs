@@ -1,8 +1,8 @@
 using AssetEditor.ViewModels;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
 
 namespace E2EVerification
 {
@@ -174,7 +174,7 @@ namespace E2EVerification
         [Test]
         public void The_details_say_where_a_plugin_shows_up_and_how_it_relates_to_others()
         {
-            var editor = new EditorInfo(new EditorId("Hello_Editor"), "Hello Editor", typeof(object), typeof(object)) { ShowInToolsMenu = true, ToolsMenuSection = ToolsMenuSection.Audio };
+            var editor = new EditorInfo(new EditorId("Hello_Editor"), "Hello Editor", typeof(object), typeof(object)) { ShowInEditorsMenu = true, EditorsMenuSection = EditorsMenuSection.Audio };
             editor.Extensions.Add(new EditorInfo.ExtensionInfo(".hello", EditorPriority.Default));
             editor.FolderRules.Add(@"hello\");
             var menuItem = new MainMenuItemRegistration { Menu = MainMenu.Reports, Group = "", LanguageKey = "SettingsWindow.Plugins", CommandType = typeof(object), Execute = _ => { } };
@@ -185,7 +185,7 @@ namespace E2EVerification
             var details = list.Plugins.Single(x => x.Id == "hello");
             Assert.That(details.Description, Is.EqualTo("Says hello"));
             Assert.That(details.Author, Is.EqualTo("Someone"));
-            Assert.That(details.Location, Is.EqualTo($"Tools > Audio > Hello Editor{Environment.NewLine}Reports > Plugins"));
+            Assert.That(details.Location, Is.EqualTo($"Editors > Audio > Hello Editor{Environment.NewLine}Reports > Plugins"));
             Assert.That(details.FileTypes, Is.EqualTo(@".hello (hello\)"));
             Assert.That(details.DependsOn, Is.EqualTo("Kitbash"));
             Assert.That(list.Plugins.Single(x => x.Id == "kitbash").NeededBy, Is.EqualTo("Hello Editor"));

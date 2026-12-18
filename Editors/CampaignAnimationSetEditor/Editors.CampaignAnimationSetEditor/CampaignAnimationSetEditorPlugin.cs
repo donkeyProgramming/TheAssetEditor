@@ -2,8 +2,8 @@ using Editors.CampaignAnimationSetEditor.Services;
 using Editors.CampaignAnimationSetEditor.ViewModels;
 using Editors.CampaignAnimationSetEditor.Views;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 
 [assembly: AssetEditorPlugin(typeof(Editors.CampaignAnimationSetEditor.CampaignAnimationSetEditorPlugin))]
 
@@ -34,7 +34,7 @@ namespace Editors.CampaignAnimationSetEditor
                 .AddEditor<CampaignAnimationSetEditorViewModel, CampaignAnimationSetEditorView>(CampaignAnimationSetEditor, "Campaign Animation Set Editor")
                 .AddExtension(".bin", EditorPriority.High)
                 .ValidForFoldersContaining(@"animations\campaign\database")
-                .AddToToolsMenu(ToolsMenuSection.Animation);
+                .AddToEditorsMenu(EditorsMenuSection.Animation);
         }
     }
 }

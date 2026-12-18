@@ -1,12 +1,12 @@
-﻿using Serilog;
-using Shared.Core.ErrorHandling;
+﻿using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.History;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class CopyToEditablePackCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
+    public class CopyToEditablePackCommand(IPackFileService packFileService, FileExplorerHistory history, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<CopyToEditablePackCommand>();
 
@@ -40,11 +40,15 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             if (container == null)
                 return;
 
-            var files = _node.GetAllChildFileNodes();
+            var files = ProjectSettingsFileNotice.LeaveOut(editablePack, _node.GetAllChildFileNodes(), x => x.GetFullPath(), standardDialogs, localization);
+            if (files.Count == 0)
+                return;
+
             if (ReplaceFilesQuestion.MayReplace(editablePack, files.Select(x => x.GetFullPath()), standardDialogs, localization) == false)
                 return;
 
             using (standardDialogs.ShowWaitCursor())
+            using (history.Record(string.Format(localization.Get("PackFileTree.Undo.Copy"), _node.Name)))
             {
                 _logger.Here().Information($"Copying {files.Count} file(s) from '{CommandLoggingHelper.DescribeNode(_node)}' to editable pack '{CommandLoggingHelper.DescribePack(editablePack)}'");
                 foreach (var file in files)

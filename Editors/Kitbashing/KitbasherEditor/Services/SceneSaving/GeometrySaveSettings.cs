@@ -1,4 +1,5 @@
-﻿using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
+﻿using System.IO;
+using Editors.KitbasherEditor.Services.SceneSaving.Geometry;
 using Editors.KitbasherEditor.Services.SceneSaving.Lod;
 using Editors.KitbasherEditor.Services.SceneSaving.Material;
 using Shared.Core.Games;
@@ -25,12 +26,15 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
         public bool DisplayDialogOnNextSave { get; set; } = true;
         public bool RegenerateMaterials { get; set; } = false;  // For the next save only, never remembered
 
+        public bool HasOutput => GeometryOutputType != GeometryStrategy.None || MaterialOutputType != MaterialStrategy.None;
+        public bool NeedsDialog => IsUserInitialized == false || DisplayDialogOnNextSave || HasOutput == false;
+
         public GeometrySaveSettings(ApplicationSettingsService applicationSettingsService)
         {
             _applicationSettingsService = applicationSettingsService;
 
             Game[] rmv7Games = [
-                Game.Warhammer3, Game.ThreeKingdoms,    // Actually rmv8, but not supported by tool for now
+                Game.Warhammer3, Game.ThreeKingdoms,    // Actually rmv8, but not supported by AE for now
                 Game.Pharaoh, Game.PharaohDynasties, Game.Troy, Game.Warhammer2, Game.Warhammer];
 
             if (rmv7Games.Contains(_applicationSettingsService.CurrentSettings.CurrentGame) == false)
@@ -44,6 +48,8 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
                 _ => MaterialStrategy.None,
             };
         }
+
+        public void SaveBeside(string path) => OutputName = Path.ChangeExtension(path, ".rigid_model_v2");
 
         public void RefreshLodSettings()
         {
@@ -69,6 +75,21 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
                 rememberedSetup.ApplyTo(this);
             else
                 InitializeLodSettingsFromModel(lodHeaders);
+        }
+
+        /// <summary>Gives the settings the model's LOD count, which saving without generating LODs needs. Settings that
+        /// already have it are left as they are.</summary>
+        public void MatchLodCount(int lodCount)
+        {
+            if (NumberOfLodsToGenerate == lodCount)
+                return;
+            if (_modelLodHeaders?.Length == lodCount)
+            {
+                InitializeLodSettingsFromModel(_modelLodHeaders);
+                return;
+            }
+            NumberOfLodsToGenerate = lodCount;
+            RefreshLodSettings();
         }
 
         /// <summary>What the LOD settings are with nothing remembered: from the loaded model, or generated when there is none.</summary>

@@ -72,6 +72,11 @@ namespace Shared.Core.Games
         public EncryptionKeystream EncryptionKeystream { get; init; } = EncryptionKeystream.None;
         public BankGeneratorVersion BankGeneratorVersion { get; init; } = BankGeneratorVersion.Unsupported;
         public WwiseProjectId WwiseProjectId { get; init; } = WwiseProjectId.Unsupported;
+        // Work in progress: only offered in the UI while a debugger is attached, see GetSelectableGames
+        public bool IsDebugOnly { get; init; }
+        // The game's folder under steamapps\common, for the example path in Settings. A game without one gets a hint
+        // without an example
+        public string? SteamInstallFolder { get; init; }
 
         public PackFileVersion GetPackFileVersion(PackFileCAType type)
         {
@@ -101,6 +106,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.Rome2,
                 DisplayName = "Rome II",
+                SteamInstallFolder = "Total War Rome II",
                 PackFileVersion = PackFileVersion.PFH4,
                 EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement
             };
@@ -109,6 +115,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.Attila,
                 DisplayName = "Attila",
+                SteamInstallFolder = "Total War Attila",
                 PackFileVersion = PackFileVersion.PFH4,
                 EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement,
                 BankGeneratorVersion = BankGeneratorVersion.Attila
@@ -118,6 +125,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.Warhammer,
                 DisplayName = "Warhammer",
+                SteamInstallFolder = "Total War WARHAMMER",
                 PackFileVersion = PackFileVersion.PFH4,
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement
             };
@@ -126,6 +134,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.Warhammer2,
                 DisplayName = "Warhammer II",
+                SteamInstallFolder = "Total War WARHAMMER II",
                 PackFileVersion = PackFileVersion.PFH5,
                 FileTypeCompressionFormats = new() { [CompressionFormat.Lzma1] = [".bin"] },
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement
@@ -135,6 +144,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.ThronesOfBritannia,
                 DisplayName = "Thrones of Britannia",
+                SteamInstallFolder = "Total War Saga Thrones of Britannia",
                 PackFileVersion = PackFileVersion.PFH4,
                 EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement
             };
@@ -143,6 +153,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.ThreeKingdoms,
                 DisplayName = "Three Kingdoms",
+                SteamInstallFolder = "Total War THREE KINGDOMS",
                 PackFileVersion = PackFileVersion.PFH5
             };
 
@@ -150,6 +161,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.Troy,
                 DisplayName = "Troy",
+                SteamInstallFolder = "Total War Saga TROY",
                 PackFileVersion = PackFileVersion.PFH5,
                 // Mod packs are PFH6 in Troy per RPFM
                 ModPackFileVersion = PackFileVersion.PFH6,
@@ -160,6 +172,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.Warhammer3,
                 DisplayName = "Warhammer III",
+                SteamInstallFolder = "Total War WARHAMMER III",
                 PackFileVersion = PackFileVersion.PFH5,
                 DefaultCompressionFormat = CompressionFormat.Zstd,
                 FileTypeCompressionFormats = new()
@@ -213,6 +226,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.Pharaoh,
                 DisplayName = "Pharaoh",
+                SteamInstallFolder = "Total War PHARAOH",
                 PackFileVersion = PackFileVersion.PFH5,
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement
             };
@@ -221,6 +235,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.PharaohDynasties,
                 DisplayName = "Pharaoh Dynasties",
+                SteamInstallFolder = "Total War PHARAOH DYNASTIES",
                 PackFileVersion = PackFileVersion.PFH5,
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
                 WwiseProjectId = WwiseProjectId.PharaohDynasties
@@ -230,6 +245,7 @@ namespace Shared.Core.Games
             {
                 Game = Game.FruitOfTheDragon,
                 DisplayName = "Fruit of the Dragon",
+                IsDebugOnly = true,
                 PackFileVersion = PackFileVersion.PFH8,
                 DefaultCompressionFormat = CompressionFormat.Lz4,
                 EncryptionKeystream = EncryptionKeystream.None,
@@ -253,6 +269,9 @@ namespace Shared.Core.Games
             };
         }
 
+        /// <summary>The games to offer in menus and settings. <see cref="Games"/> also holds the ones that are still being worked on.</summary>
+        public static IEnumerable<GameInformation> GetSelectableGames(bool isDebugging) => Games.Values.Where(game => isDebugging || game.IsDebugOnly == false);
+
         public static GameInformation GetGameById(Game game)
         {
             if (game != Game.Unknown && Games.TryGetValue(game, out var information))
@@ -268,7 +287,7 @@ namespace Shared.Core.Games
             if (recordedGame == Game.Unknown || !Games.TryGetValue(recordedGame, out var recordedGameInformation))
                 throw new InvalidOperationException($"The pack or project has no supported game recorded ({recordedGame}).");
             if (recordedGame != intendedGame.Game)
-                throw new InvalidOperationException($"This pack or project is configured for {recordedGameInformation.DisplayName}, but the active game is {intendedGame.DisplayName}. Select the matching game and restart the application.");
+                throw new GameMismatchException($"This pack or project is configured for {recordedGameInformation.DisplayName}, but the active game is {intendedGame.DisplayName}. Select the matching game and restart the application.");
         }
 
         public static string GetEnumAsString(Game game)

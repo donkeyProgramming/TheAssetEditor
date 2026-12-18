@@ -56,9 +56,23 @@
     <h3>Editing a project</h3>
     <p>
         Files inside a packfile can be draged and dropped into new locations. New folder can be created by right clicking on a folder and selecting "Create new folder".
-        Its possible to import files from disk by right clicking on a folder and selecting "Import file". This will import the file into the packfile in the same location as the folder. If a file with the same name already exists, it will be overwritten.
-        Right clicking on a file or folder in the packfile explorer will open a context menu with options to delete or rename.
-        If a folder in a different packfile is selected, the user can right click and pick "Copy to main pack". This will copy the file or folder to the same location in the main pack. If a file with the same name already exists, it will be overwritten.
+        Its possible to import files from disk by right clicking on a folder and selecting "Import file". This will import the file into the packfile in the same location as the folder. If a file with the same name already exists, AssetEditor asks before replacing it.
+        Right-click a file or folder in File Explorer to rename or delete it.
+        Delete doesn't ask first, as <b>Edit &rarr; Undo</b> brings the item back.
+        In a project, Delete moves the file or the whole folder to the Windows Recycle Bin. You can also restore it from there.
+        If Windows cannot recycle the item, AssetEditor shows an error and leaves it in place.
+        When editing a pack directly, Delete removes the item from the pack without using the Recycle Bin.
+        If a folder in a different packfile is selected, the user can right click and pick "Copy to main pack". This will copy the file or folder to the same location in the main pack. If a file with the same name already exists, AssetEditor asks before replacing it.
+
+        <br />
+
+        While File Explorer has focus, <b>Undo</b> and <b>Redo</b> in the <b>Edit</b> menu undo and redo what you did in it: creating, duplicating, importing, copying, moving, renaming and deleting files and folders.
+        Everything one action did is undone together, and a file that an import, copy or move replaced comes back too. Rest the mouse on either item to see what it will undo or redo.
+        Undo never replaces a file. Undo and Redo are greyed out while they can't be done: the path is taken, a new folder has other files in it by now, or another program has one of the files open.
+        An action whose files are gone, for example because you emptied the Recycle Bin, is skipped.
+        If a project is on a drive without a Recycle Bin, a replaced file is overwritten and Undo can't bring it back.
+        There is one history for every open project and pack, and it is lost when AssetEditor closes. Closing a project or pack drops its steps, and so does saving or reloading a pack. Building a project's pack doesn't.
+        Saving a file in an editor isn't part of this history; use the editor's own Undo.
 
         <br />
 
@@ -76,7 +90,7 @@
     <p>
         When a packfile is edited, the name of the packfile is marked with an asterisk and the name changes to red.
         When a project is saved, a new packfile is generated on disk. The packfile will be saved in the same location as the project folder, with the same name as the project folder. If a packfile with the same name already exists, it will be overwritten.</br>
-        When a packfile is saved, the asterisk is removed and the name changes back to black.<br />
+        When a packfile is saved, or every change to it is undone, the asterisk is removed and the name changes back to black.<br />
     </p>
     <img src="Images\AssetEditor_packfilewithchanges.png">
 
@@ -89,8 +103,8 @@
     </p>
     <p>
         Edits stay in AssetEditor until you save the pack (File &rarr; Save active pack or project, or right-click the pack &rarr; Save).
-        Files you didn't edit are written back exactly as they were stored. A pack AssetEditor can't write back safely
-        (encrypted, PFH6, an extended header, or the same file path listed twice) opens read-only, with a message saying why.
+        The active game's rules decide which files are stored compressed, and that goes for files you didn't edit too. What is in them stays the same. A pack AssetEditor can't write back safely
+        (encrypted, or the same file path listed twice) opens read-only, with a message saying why.
     </p>
 
     <h3>Working alongside RPFM</h3>
@@ -120,6 +134,10 @@
         A project is a normal folder, so any git tool works on it: run <code>git init</code> in the project folder, or add it in GitHub Desktop or TortoiseGit.
         AssetEditor leaves the <code>.git</code> folder out of the project, so it doesn't show in the packfile explorer and isn't put into the generated packfile.
         This is set by <code>ExcludedPaths</code> in the project's <code>aeproject.json</code>, which is <code>[".git"]</code> unless you change it.
+    </p>
+    <p>
+        A project made from a packfile keeps the pack's type (such as a movie pack) and the packs it depends on, and puts both in the generated packfile.
+        They are <code>PackFileType</code> and <code>DependantFiles</code> in <code>aeproject.json</code>. Other projects make a mod pack with no dependencies.
     </p>
     <p>
         Restoring or switching files with git while AssetEditor is running is fine: files git restores stay in the project, and editors that have them open reload them as described above.

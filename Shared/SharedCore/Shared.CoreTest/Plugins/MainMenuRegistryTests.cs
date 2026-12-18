@@ -1,8 +1,8 @@
 using System.Windows.Input;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 
 namespace Shared.CoreTest.Plugins
 {

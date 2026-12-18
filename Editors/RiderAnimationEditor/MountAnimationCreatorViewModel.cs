@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using AnimationEditor.MountAnimationCreator.Services;
+﻿using AnimationEditor.MountAnimationCreator.Services;
 using AnimationEditor.MountAnimationCreator.ViewModels;
 using Editors.RiderAnimationEditor;
 using Editors.RiderAnimationEditor.Services;
@@ -17,7 +13,7 @@ using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
 using Microsoft.Xna.Framework;
 using Newtonsoft.Json;
-using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
@@ -25,8 +21,6 @@ using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
-using Shared.GameFormats.AnimationPack;
 using Shared.Ui.Common;
 using Clipboard = System.Windows.Clipboard;
 
@@ -44,7 +38,7 @@ namespace AnimationEditor.MountAnimationCreator
     /// rider set made for one mount onto another by gluing a rider bone to a vertex of the new mount. Attached Mount
     /// Change tab: moves an attached rider set onto another mount. Synchronized ↔ Attached tab: converts between the two.
     /// </summary>
-    public class MountAnimationCreatorViewModel : EditorHostBase, IDisposable
+    public class MountAnimationCreatorViewModel : EditorHostBase, ISaveEditor, ICopyPasteEditor, IDisposable
     {
         public override Type EditorViewModelType => typeof(EditorView);
         private readonly IFileSaveService _fileSaveService;
@@ -77,9 +71,18 @@ namespace AnimationEditor.MountAnimationCreator
 
         public NotifyAttr<bool> CanPreview { get; set; } = new NotifyAttr<bool>(false);
         public NotifyAttr<bool> CanBatchProcess { get; set; } = new NotifyAttr<bool>(false);
-        public NotifyAttr<bool> CanSave { get; set; } = new NotifyAttr<bool>(false);
         public NotifyAttr<string> PreviewStatus { get; } = new("");
         public NotifyAttr<string> BatchStatus { get; } = new("");
+
+        bool _hasUnsavedChanges;
+        /// <summary>The preview shows an animation that hasn't been saved with the current output settings.</summary>
+        public bool HasUnsavedChanges { get => _hasUnsavedChanges; private set => SetProperty(ref _hasUnsavedChanges, value); }
+
+        public bool CanCopy => _newAnimation.AnimationClip != null;
+        public bool CanPaste => false;
+
+        // Tests swap this, so that they leave the user's clipboard alone
+        internal Action<string> WriteClipboard { get; set; } = Clipboard.SetText;
 
         public NotifyAttr<bool> DisplayGeneratedSkeleton { get; set; }
         public NotifyAttr<bool> DisplayGeneratedMesh { get; set; }
@@ -173,13 +176,25 @@ namespace AnimationEditor.MountAnimationCreator
             _rider.SkeletonChanged += RiderSkeletonChanges;
             _rider.AnimationChanged += TryReGenerateAnimation;
 
+            _newAnimation.AnimationChanged += OnPreviewChanged;
+            Output.Changed += OnOutputChanged;
+
             AttachPoint = new AttachPointViewModel(_standardDialogs, _packFileDialogs, _pfs, _loc);
             AttachedMountChange = new AttachedMountChangeViewModel(rider, mount, newAnimation, _sceneObjectEditor, _standardDialogs, _pfs, _fileSaveService, _skeletonAnimationLookUpHelper, Output, Sets, AttachPoint, _loc);
             AttachedRiders = new AttachedRiderConversionViewModel(rider, mount, newAnimation, _sceneObjectEditor, _standardDialogs, _pfs, _fileSaveService, _skeletonAnimationLookUpHelper, Output, Sets, AttachPoint, _loc);
+            AttachedMountChange.PreviewSaved += OnPreviewSaved;
+            AttachedRiders.PreviewSaved += OnPreviewSaved;
 
             MountSkeletonChanged(_mount.Skeleton);
             RiderSkeletonChanges(_rider.Skeleton);
         }
+
+        void OnPreviewChanged(AnimationClip clip) => HasUnsavedChanges = clip != null;
+
+        // The same animation can be saved again under another name or version
+        void OnOutputChanged() => HasUnsavedChanges = _newAnimation.AnimationClip != null;
+
+        void OnPreviewSaved() => HasUnsavedChanges = false;
 
         // The tabs share the preview rider, each filling it with its own result
         void OnModeTabChanged(int tab)
@@ -253,7 +268,6 @@ namespace AnimationEditor.MountAnimationCreator
             if (SelectedRiderBone.SelectedItem == null) missing.Add(_loc.Get("MountAnimationCreator.Needs.RiderBone"));
             if (_mountVertexes.Count == 0) missing.Add(_loc.Get("MountAnimationCreator.Needs.MountVertex"));
             CanPreview.Value = missing.Count == 0;
-            CanSave.Value = missing.Count == 0;
             PreviewStatus.Value = Needs(missing);
 
             var batchMissing = new List<string>();
@@ -307,8 +321,8 @@ namespace AnimationEditor.MountAnimationCreator
             return new MountAnimationGeneratorService(AnimationSettings, _mountVertexOwner, _mountVertexes.First(), SelectedRiderBone.SelectedItem.BoneIndex, _rider, _mount);
         }
 
-        /// <summary>Starts over with an empty tool, in the same tab position.</summary>
-        public void ResetTool()
+        /// <summary>Starts over with an empty editor, in the same tab position.</summary>
+        public void ResetEditor()
         {
             var answer = _standardDialogs.ShowYesNoBox(_loc.Get("MountAnimationCreator.Reset.Confirm"), _loc.Get("MountAnimationCreator.Buttons.Reset"));
             if (answer != ShowMessageBoxResult.OK)
@@ -316,21 +330,35 @@ namespace AnimationEditor.MountAnimationCreator
 
             var fresh = _editorManager.Create(RiderAnimationEditorPlugin.MountToolEditor);
             _editorManager.Drop(fresh, this, true);
-            _editorManager.CloseTool(this);
+            HasUnsavedChanges = false;   // already asked
+            _editorManager.CloseEditor(this);
             _editorManager.SetEditorAsCurrent(fresh);
         }
 
-        public void SaveCurrentAnimationAction()
+        /// <summary>Saves the animation made by the selected tab.</summary>
+        public bool Save()
         {
-            if (!CanSave.Value)
-                return;
+            if (SelectedModeTab.Value == AttachedMountChangeTab)
+                return AttachedMountChange.SaveSlot();
+            if (SelectedModeTab.Value == AttachConversionTab)
+                return AttachedRiders.SaveConvertedAnimation();
+            return SaveSlot();
+        }
+
+        bool SaveSlot()
+        {
+            if (!CanPreview.Value || !Output.HasEditablePack(_pfs, _standardDialogs, _loc))
+                return false;
+
             var newAnimation = CreateAnimationGenerator().GenerateMountAnimation(_mount.AnimationClip, _rider.AnimationClip);
             Output.Save(_pfs, _fileSaveService, _skeletonAnimationLookUpHelper, newAnimation, _rider.Skeleton, _rider.AnimationName.Value);
+            OnPreviewSaved();
+            return true;
         }
 
         public void BatchProcessUsingFragmentsAction()
         {
-            if (!CanBatchProcess.Value)
+            if (!CanBatchProcess.Value || !Output.HasEditablePack(_pfs, _standardDialogs, _loc))
                 return;
 
             var mountSet = Sets.MountSet;
@@ -345,27 +373,31 @@ namespace AnimationEditor.MountAnimationCreator
                 MountAnimationGeneratorService.IsCopyOnlyAnimation(slot.RiderSlot)
                     ? RiderSlotResult.Keep("plays the same on any mount")
                     : new RiderSlotResult(generator.GenerateMountAnimation(slot.Mount, slot.Rider), ""));
+            if (service.HasMade(_rider.AnimationName.Value, _mount.AnimationName.Value))
+                OnPreviewSaved();
             _standardDialogs.ShowErrorViewDialog(_loc.Get("MountAnimationCreator.Batch.ResultTitle"), log, false);
         }
 
         /// <summary>Copies every frame of the preview to the clipboard, in the Keyframe Editor's format.</summary>
-        public void CopyAnimation()
+        public void Copy()
         {
-            if (_newAnimation.AnimationClip == null)
-            {
-                _standardDialogs.ShowDialogBox(_loc.Get("MountAnimationCreator.CopyForKeyframeEditor.NoPreview"), _loc.Get("MountAnimationCreator.Buttons.CopyRiderAnimationFrames"));
+            if (!CanCopy)
                 return;
-            }
 
             _newAnimation.Player.Pause();
             var endFrame = _newAnimation.AnimationClip.DynamicFrames.Count;
             var jsonText = JsonConvert.SerializeObject(AnimationClipboardCreator.CreateFrameClipboard(_newAnimation.Skeleton, _newAnimation.AnimationClip, 0, endFrame));
-            Clipboard.SetText(jsonText);
+            WriteClipboard(jsonText);
         }
+
+        public void Paste() { }
 
         public void Dispose()
         {
             _eventHub.UnRegister(this);
+
+            if (_newAnimation != null)
+                _newAnimation.AnimationChanged -= OnPreviewChanged;
 
             if (_mount != null)
             {

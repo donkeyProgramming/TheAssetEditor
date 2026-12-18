@@ -9,11 +9,11 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
     public class Instance
     {
         [XmlAttribute(AttributeName = "File")]
-        public string File { get; set; }
+        public string File { get; set; } = "";
         [XmlAttribute(AttributeName = "Meta")]
-        public string Meta { get; set; }
+        public string Meta { get; set; } = "";
         [XmlAttribute(AttributeName = "Sound")]
-        public string Sound { get; set; }
+        public string Sound { get; set; } = "";
     }
 
     [XmlRoot(ElementName = "Animation")]
@@ -22,13 +22,13 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
         [XmlElement(ElementName = "Instance")]
         public List<Instance> Ref { get; set; } = new List<Instance>();
         [XmlAttribute(AttributeName = "Slot")]
-        public string Slot { get; set; }
+        public string Slot { get; set; } = "";
         [XmlAttribute(AttributeName = "BlendId")]
         public float BlendId { get; set; }
         [XmlAttribute(AttributeName = "SelectionWeight")]
         public float BlendOut { get; set; }
         [XmlAttribute(AttributeName = "WeaponBone")]
-        public string WeaponBone { get; set; }
+        public string WeaponBone { get; set; } = "";
         [XmlAttribute(AttributeName = "Unk")]
         public bool Unk { get; set; }
     }
@@ -40,10 +40,10 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
         public uint TableVersion { get; set; }
         public uint TableSubVersion { get; set; }
 
-        public string Name { get; set; }
-        public string MountBin { get; set; }
-        public string SkeletonName { get; set; }
-        public string LocomotionGraph { get; set; }
+        public string Name { get; set; } = "";
+        public string MountBin { get; set; } = "";
+        public string SkeletonName { get; set; } = "";
+        public string LocomotionGraph { get; set; } = "";
         public short UnknownValue1_RelatedToFlight { get; set; }
     }
 

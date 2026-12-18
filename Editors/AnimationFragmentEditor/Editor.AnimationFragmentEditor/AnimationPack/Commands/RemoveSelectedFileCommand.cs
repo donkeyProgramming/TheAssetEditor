@@ -13,10 +13,10 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Commands
 
         public void Execute()
         {
-            var selectedIndex = _editor.AnimationPackItems.PossibleValues.IndexOf(_editor.AnimationPackItems.SelectedItem);
-            _editor.AnimationPackItems.PossibleValues.Remove(_editor.AnimationPackItems.SelectedItem);
+            var selectedFile = _editor.AnimationPackItems.SelectedItem;
+            _editor.AnimationPackItems.PossibleValues.Remove(selectedFile);
             _editor.AnimationPackItems.RefreshFilter();
-            _editor.PackEdited(selectedIndex);
+            _editor.PackEdited(selectedFile);
         }
     }
 

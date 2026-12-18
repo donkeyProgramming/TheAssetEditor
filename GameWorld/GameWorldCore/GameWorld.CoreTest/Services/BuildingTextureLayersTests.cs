@@ -1,11 +1,17 @@
+using GameWorld.Core.Rendering.Materials;
 using GameWorld.Core.Rendering.Materials.Capabilities;
+using GameWorld.Core.Rendering.Materials.Shaders;
+using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
 using GameWorld.Core.Test.TestUtility;
 using Microsoft.Xna.Framework;
+using Game = Shared.Core.Games.Game;
+using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.Types;
 using Shared.GameFormats.RigidModel.Vertex;
 using Shared.GameFormats.WsModel;
+using Test.TestingUtility.TestUtility;
 
 namespace GameWorld.Core.Test.Services
 {
@@ -66,21 +72,54 @@ namespace GameWorld.Core.Test.Services
             Assert.That(material.Textures.Keys, Is.EquivalentTo(new[] { TextureType.Mask }));
         }
 
-        [Test]
-        public void EditingATexture_StopsTheBlend()
+        // As the scene loader does. The (10, 0, 255) vertices show plaster, the (0, 0, 255) ones stone.
+        static Rmv2MeshNode CreateNode((byte, byte, byte) colour, string materialPath = "materials/building.xml.material")
         {
             var wsMaterial = CreateMaterial();
-            var model = CreateModel("tex/stone_diffuse.dds", (10, 0, 255));
+            var model = CreateModel("tex/none_diffuse.dds", colour);
             BuildingTextureLayers.PickTextures(wsMaterial, model);
-            var capability = new MetalRoughCapability();
-            capability.Initialize(wsMaterial, model.Material);
-            var edited = (MetalRoughCapability)capability.Clone();
-            edited.BaseColour.TexturePath = "tex/roof_base_colour.dds";
+            var material = new CapabilityMaterialFactory(new ApplicationSettingsService(Game.Warhammer3), null!).Create(model.Material, wsMaterial);
+            material.RememberLoadedFrom(materialPath, UiVertexFormat.Static);
 
-            Assert.That(capability.BuildingBlend!.Holds(capability.BaseColour, capability.MaterialMap, capability.NormalMap), Is.True);
-            Assert.That(edited.BuildingBlend!.Holds(edited.BaseColour, edited.MaterialMap, edited.NormalMap), Is.False);
-            Assert.That(capability.AreEqual(capability.Clone()).Result, Is.True);
-            Assert.That(capability.AreEqual(edited).Result, Is.False);
+            var mesh = MeshTestHelper.CreateTriangleMesh();
+            mesh.ChangeVertexType(UiVertexFormat.Static);
+            return new Rmv2MeshNode(mesh, model.Material, material, null!);
+        }
+
+        static bool IsBlended(Rmv2MeshNode node) => node.Material.KeepsBuildingBlend(node.Geometry.VertexFormat);
+
+        static readonly (string Name, Action<CapabilityMaterial> Edit, Action<CapabilityMaterial> Undo)[] s_edits =
+        [
+            ("alpha", x => x.GetCapability<MetalRoughCapability>().UseAlpha ^= true, x => x.GetCapability<MetalRoughCapability>().UseAlpha ^= true),
+            ("mask", x => x.GetCapability<MetalRoughCapability>().Mask.TexturePath = "tex/other_mask.dds", x => x.GetCapability<MetalRoughCapability>().Mask.TexturePath = "tex/one_mask.dds"),
+            ("texture", x => x.GetCapability<MetalRoughCapability>().BaseColour.TexturePath = "tex/roof_base_colour.dds", x => x.GetCapability<MetalRoughCapability>().BaseColour.TexturePath = "tex/plaster_base_colour.dds"),
+            ("blood", x => x.GetCapability<BloodCapability>().UseBlood ^= true, x => x.GetCapability<BloodCapability>().UseBlood ^= true),
+        ];
+
+        [Test]
+        public void AnEditTheSaveWouldWrite_StopsTheBlendUntilItIsUndone([Range(0, 3)] int editIndex)
+        {
+            var (name, edit, undo) = s_edits[editIndex];
+            var node = CreateNode((10, 0, 255));
+            Assert.That(IsBlended(node), Is.True);
+
+            edit(node.Material);
+            Assert.That(IsBlended(node), Is.False, name);
+
+            undo(node.Material);
+            Assert.That(IsBlended(node), Is.True, name);
+        }
+
+        [Test]
+        public void MakingTheMeshSkinned_StopsTheBlendUntilItIsStaticAgain()
+        {
+            var node = CreateNode((10, 0, 255));
+
+            node.Geometry.ChangeVertexType(UiVertexFormat.Weighted);
+            Assert.That(IsBlended(node), Is.False);
+
+            node.Geometry.ChangeVertexType(UiVertexFormat.Static);
+            Assert.That(IsBlended(node), Is.True);
         }
     }
 }

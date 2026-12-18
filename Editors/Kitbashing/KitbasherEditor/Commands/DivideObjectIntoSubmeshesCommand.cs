@@ -1,7 +1,6 @@
 ﻿using Editors.KitbasherEditor.Services;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
-using GameWorld.Core.Services;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
 
@@ -12,6 +11,7 @@ namespace Editors.KitbasherEditor.Commands
         readonly ILogger _logger;
 
         private readonly List<GroupNode> _newGroupNodes = [];
+        private readonly RemovedNodes _removedNodes = new();
         private readonly SelectionManager _selectionManager;
 
         ISelectionState _originalSelectionState;
@@ -19,7 +19,7 @@ namespace Editors.KitbasherEditor.Commands
         bool _combineOverlappingVertexes;
 
         public string HintText { get => "Divide Object"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => SceneNodeHelper.IsPartOfEditableModel(_objectToSplit);
 
         public DivideObjectIntoSubmeshesCommand(SelectionManager selectionManager, IScopedLogger scopedLogger)
         {
@@ -79,7 +79,7 @@ namespace Editors.KitbasherEditor.Commands
                 currentGroupNode.AddObject(meshNode);
             }
 
-            _objectToSplit.Parent.RemoveObject(_objectToSplit as SceneNode);
+            _removedNodes.Remove(_objectToSplit);
 
             var newState = (ObjectSelectionState)_selectionManager.CreateSelectionSate(GeometrySelectionMode.Object, null);
             if (_newGroupNodes.Count == 1)
@@ -91,7 +91,7 @@ namespace Editors.KitbasherEditor.Commands
             foreach (var item in _newGroupNodes)
                 item.Parent.RemoveObject(item);
 
-            _objectToSplit.Parent.AddObject(_objectToSplit as SceneNode);
+            _removedNodes.Restore();
 
             _selectionManager.SetState(_originalSelectionState);
         }

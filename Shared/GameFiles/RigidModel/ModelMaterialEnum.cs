@@ -78,7 +78,15 @@
 
         public static UiVertexFormat GetToolVertexFormat(VertexFormat format)
         {
-            return format switch
+            if (TryGetToolVertexFormat(format, out var toolFormat))
+                return toolFormat;
+            throw new Exception("Unknown vertex type");
+        }
+
+        /// <summary>False for formats the tool has no vertex type for (Sway, Rome 2's tree and water layouts).</summary>
+        public static bool TryGetToolVertexFormat(VertexFormat format, out UiVertexFormat toolFormat)
+        {
+            UiVertexFormat? result = format switch
             {
                 VertexFormat.Static => UiVertexFormat.Static,
                 VertexFormat.Collision_Format => UiVertexFormat.Static,
@@ -87,8 +95,12 @@
                 VertexFormat.Position16_bit => UiVertexFormat.Static,
                 VertexFormat.CustomTerrain => UiVertexFormat.Static,
                 VertexFormat.CustomTerrain2 => UiVertexFormat.Static,
-                _ => throw new Exception("Unknown vertex type")
+                VertexFormat.RMV2_V9_Static => UiVertexFormat.Static,
+                _ => null
             };
+
+            toolFormat = result ?? UiVertexFormat.Unknown;
+            return result != null;
         }
     }
 
@@ -112,6 +124,7 @@
         // Unnamed ids CA writes, resolved to a layout by stride (see VertexFactory.ResolveLayout)
         Rome2Tree = 7,      // tree billboards (stride 28) and tree cards (stride 12)
         Rome2Water = 8,     // water planes, stride 12
+        RMV2_V9_Static = 9, // ION V9 static layout; 28-byte stride without a second UV
         Sway = 12,          // Warhammer's wind-swayed props, stride 20
 
         CustomTerrain2 = 13,

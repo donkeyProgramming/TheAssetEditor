@@ -5,7 +5,7 @@ using Shared.Core.Services;
 namespace Shared.Core.Events
 {
     public record CommandStackChangedEvent(string HintText, bool IsMutation);
-    public record CommandStackUndoEvent(string HintText);
+    public record CommandStackUndoEvent(string HintText, bool IsMutation);
     public record CommandReplayFailedEvent(string Operation, string HintText, string Reason);
 
     /// <summary>A command whose committed result can be applied again after Undo.</summary>
@@ -82,6 +82,14 @@ namespace Shared.Core.Events
 
         public bool CanRedo => _redo.Count != 0;
 
+        /// <summary>What the next Undo undoes, or null when there is nothing to undo.</summary>
+        public string? UndoDescription => _commands.TryPeek(out var command) ? command.HintText : null;
+
+        /// <summary>As <see cref="UndoDescription"/>, for Redo.</summary>
+        public string? RedoDescription => _redo.TryPeek(out var command) ? command.HintText : null;
+
+        public IAeUndoCommandCommand? LatestMutation => _commands.FirstOrDefault(x => x.IsMutation);
+
         public bool TryRedo()
         {
             if (_replaying || !_redo.TryPeek(out var command) || !TryReplay(command, "Redo", command.Redo))
@@ -126,7 +134,7 @@ namespace Shared.Core.Events
                 }
             }
 
-            _eventHub.Publish(new CommandStackUndoEvent(GetUndoHint()));
+            _eventHub.Publish(new CommandStackUndoEvent(GetUndoHint(), command.IsMutation));
             return succeeded;
         }
 
@@ -163,18 +171,13 @@ namespace Shared.Core.Events
         // Posted to the UI thread's dispatcher: a command run on another thread has one that never runs.
         private void ShowError(Exception e)
         {
-            if (Application.Current?.Dispatcher is { } dispatcher)
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher != null)
                 dispatcher.BeginInvoke(() => _standardDialogs.ShowExceptionWindow(e));
             else
                 _standardDialogs.ShowExceptionWindow(e);
         }
 
-        public string GetUndoHint()
-        {
-            if (!CanUndo())
-                return "No items to undo";
-
-            return _commands.Peek().HintText;
-        }
+        public string GetUndoHint() => UndoDescription ?? "No items to undo";
     }
 }

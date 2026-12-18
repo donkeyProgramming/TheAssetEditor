@@ -2,8 +2,8 @@ using Editors.CscEditor.Services;
 using Editors.CscEditor.ViewModels;
 using Editors.CscEditor.Views;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 
 [assembly: AssetEditorPlugin(typeof(Editors.CscEditor.CscEditorPlugin))]
 
@@ -33,7 +33,7 @@ namespace Editors.CscEditor
             registrar
                 .AddEditor<CscEditorViewModel, CscEditorView>(CscEditor, "Composite Scene Editor")
                 .AddExtension(".csc", EditorPriority.Default)
-                .AddToToolsMenu(ToolsMenuSection.Misc)
+                .AddToEditorsMenu(EditorsMenuSection.Misc)
                 .AddGameComponent<CscAnimationComponent>()
                 .AddGameComponent<CscGizmoComponent>();
         }

@@ -2,7 +2,6 @@
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.Services;
 using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
@@ -17,6 +16,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         protected bool IsSystemFolderContainer => _containerType == typeof(SystemFolderContainer);
 
         private string? _tempDir;
+        private string? _recycleBin;
 
         public static readonly (string RelativePath, string FileName, long Offset, long Size, bool IsEncrypted, bool IsCompressed, CompressionFormat CompressionFormat, uint UncompressedSize)[] TestFiles =
         [
@@ -67,7 +67,9 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                     File.WriteAllBytes(absolutePath, content);
                 }
 
-                _container = PackFileServiceTestHelper.OpenProject(_tempDir, new FileSystemAccess());
+                _recycleBin = _tempDir + "_bin";
+                Directory.CreateDirectory(_recycleBin);
+                _container = PackFileServiceTestHelper.OpenProject(_tempDir, FileSystemTestHelper.CreateWithRecycleBin(_recycleBin).Object);
             }
             else
             {
@@ -89,6 +91,8 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             if (_tempDir != null && Directory.Exists(_tempDir))
                 Directory.Delete(_tempDir, true);
+            if (_recycleBin != null && Directory.Exists(_recycleBin))
+                Directory.Delete(_recycleBin, true);
         }
 
         protected void IgnoreIfNotCached(string scenario)

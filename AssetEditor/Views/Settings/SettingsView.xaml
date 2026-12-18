@@ -26,8 +26,6 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
                     <Grid Grid.Row="0">
@@ -45,89 +43,41 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
                         <TextBlock Grid.Row="0" Text="{loc:Loc SettingsWindow.Application}" Margin="5, 10, 0, 0" FontSize="15"/>
                         <Separator Grid.Row="1" Grid.ColumnSpan="3" Height="1" Margin="5, 5, 10, 10"/>
 
-                        <TextBlock Grid.Row="2" Text="{loc:Loc SettingsWindow.SelectedLanguage}" Margin="5, 0, 0, 0"/>
-                        <ComboBox Grid.Row="2" Grid.Column="1" Margin="0, 0, 0, 5" SelectedItem="{Binding SelectedLanguage, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" 
-                                  ItemsSource="{Binding AvailableLangauges}"/>
+                        <TextBlock Grid.Row="2" Text="{loc:Loc SettingsWindow.SelectedLanguage}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.SelectedLanguageTooltip}"/>
+                        <ComboBox Grid.Row="2" Grid.Column="1" Margin="0, 0, 0, 5" SelectedValue="{Binding SelectedLanguage, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                  ItemsSource="{Binding AvailableLangauges}" DisplayMemberPath="Name" SelectedValuePath="Code" ToolTip="{loc:Loc SettingsWindow.SelectedLanguageTooltip}"/>
 
-                        <TextBlock Grid.Row="3" Text="{loc:Loc SettingsWindow.Theme}" Margin="5, 0, 0, 0"/>
-                        <ComboBox Grid.Row="3" Grid.Column="1" Margin="0, 0, 0, 5" SelectedItem="{Binding CurrentTheme, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" 
-                                  ItemsSource="{Binding AvailableThemes}" ItemTemplate="{StaticResource SettingsEnumConverterTemplate}"/>
+                        <TextBlock Grid.Row="3" Text="{loc:Loc SettingsWindow.Theme}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.ThemeTooltip}"/>
+                        <ComboBox Grid.Row="3" Grid.Column="1" Margin="0, 0, 0, 5" SelectedItem="{Binding CurrentTheme, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                  ItemsSource="{Binding AvailableThemes}" ItemTemplate="{StaticResource SettingsEnumConverterTemplate}" ToolTip="{loc:Loc SettingsWindow.ThemeTooltip}"/>
 
-                        <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:Loc SettingsWindow.StartMaximised}" Margin="5, 0, 0, 0"/>
-                        <CheckBox Grid.Row="4" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding StartMaximised, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"/>
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:Loc SettingsWindow.StartMaximised}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.StartMaximisedTooltip}"/>
+                        <CheckBox Grid.Row="4" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding StartMaximised, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" ToolTip="{loc:Loc SettingsWindow.StartMaximisedTooltip}"/>
 
-                        <TextBlock Grid.Row="5" Grid.Column="0"  Text="{loc:Loc SettingsWindow.SelectedGame}" Margin="5, 0, 0, 0"/>
-                        <ComboBox Grid.Row="5" Grid.Column="1" Width="150" Margin="0, 0, 0, 5" SelectedItem="{Binding CurrentGame, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" 
-                                  ItemsSource="{Binding Games}" ItemTemplate="{StaticResource SettingsEnumConverterTemplate}"/>
+                        <TextBlock Grid.Row="5" Grid.Column="0"  Text="{loc:Loc SettingsWindow.SelectedGame}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.SelectedGameTooltip}"/>
+                        <ComboBox Grid.Row="5" Grid.Column="1" Width="150" Margin="0, 0, 0, 5" SelectedItem="{Binding CurrentGame, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                  ItemsSource="{Binding Games}" ItemTemplate="{StaticResource SettingsEnumConverterTemplate}" ToolTip="{loc:Loc SettingsWindow.SelectedGameTooltip}"/>
 
-                        <TextBlock Grid.Row="6" Grid.Column="0" Text="{loc:Loc SettingsWindow.LoadGameFileOnStartup}" Margin="5, 0, 0, 0"/>
-                        <CheckBox Grid.Row="6" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding LoadCaPacksByDefault, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"/>
-
-                        <TextBlock Grid.Row="7" Grid.Column="0" Text="{loc:Loc SettingsWindow.ShowCaWems}" Margin="5, 0, 0, 0"/>
-                        <CheckBox Grid.Row="7" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding ShowCAWemFiles, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"/>
-
+                        <TextBlock Grid.Row="6" Grid.Column="0" Text="{loc:Loc SettingsWindow.CheckForUpdatesAtStartup}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.CheckForUpdatesAtStartupTooltip}"/>
+                        <CheckBox Grid.Row="6" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding CheckForUpdatesAtStartup, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" ToolTip="{loc:Loc SettingsWindow.CheckForUpdatesAtStartupTooltip}"/>
                     </Grid>
-
-
 
                     <Grid Grid.Row="1">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="230"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <TextBlock Grid.Row="0" Text="{loc:Loc SettingsWindow.Rendering}" Margin="5, 10, 0, 0" FontSize="15"/>
-                        <Separator Grid.Row="1" Grid.ColumnSpan="3" Height="1" Margin="5, 5, 10, 10"/>
-
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc SettingsWindow.RenderBackground}" Margin="5, 0, 0, 0"/>
-                        <ComboBox Grid.Row="2" Grid.Column="1" Margin="0, 0, 0, 5" SelectedItem="{Binding CurrentRenderEngineBackgroundColour, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" 
-                                  ItemsSource="{Binding RenderEngineBackgroundColours}" ItemTemplate="{StaticResource SettingsEnumConverterTemplate}"/>
-
-                        <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc SettingsWindow.OnlyLoadLod0}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.OnlyLoadLod0Tooltip}"/>
-                        <CheckBox Grid.Row="3" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding OnlyLoadLod0ForReferenceMeshes, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" />
-
-                        <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:Loc SettingsWindow.GridSize}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.GridSizeTooltip}"/>
-                        <TextBox  Grid.Row="4" Grid.Column="1" Text="{Binding VisualEditorsGridSize, UpdateSourceTrigger=LostFocus}" MaxLength="4" Width="150" Margin="0, 0, 0, 5" HorizontalAlignment="Left" HorizontalContentAlignment="Right"/>
-
-                        <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:Loc SettingsWindow.VertexSelectionColour}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.VertexSelectionColourTooltip}"/>
-                        <colourpickerbutton:ColourPickerButtonView Grid.Row="5" Grid.Column="1" DataContext="{Binding VertexSelectionColour}" Width="25" Height="25" Margin="0, 0, 0, 5" HorizontalAlignment="Left"/>
-
-
-
-                    </Grid>
-
-                    <Grid Grid.Row="2">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
-                        <TextBlock Grid.Row="0" Text="{loc:Loc SettingsWindow.GameFiles}" Margin="5, 10, 0, 0" FontSize="15"/>
+                        <TextBlock Grid.Row="0" Text="{loc:Loc SettingsWindow.GameFiles}" Margin="5, 10, 0, 0" FontSize="15" ToolTip="{loc:Loc SettingsWindow.GameFolderTooltip}"/>
                         <Separator Grid.Row="1" Height="1" Margin="5, 5, 10, 10"/>
 
-                        <ItemsControl Grid.Row="5" ItemsSource="{Binding GameDirectores}" >
+                        <ItemsControl Grid.Row="2" ItemsSource="{Binding GameDirectores}" >
                             <ItemsControl.ItemContainerStyle>
                                 <Style TargetType="ContentPresenter">
                                     <Setter Property="VerticalAlignment" Value="Stretch" />
@@ -144,21 +94,172 @@
                                             <ColumnDefinition Width="40"/>
                                         </Grid.ColumnDefinitions>
 
-                                        <TextBlock Grid.Column="0" Text="{Binding GameName}" Margin="5, 0, 0, 0"/>
+                                        <TextBlock Grid.Column="0" Text="{Binding GameName}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.GameFolderTooltip}"/>
                                         <TextBox Grid.Column="1"
-                                                    Style="{StaticResource HintedTextBox}"                                     
-                                                    Text="{Binding Path}" 
-                                                    Tag="{loc:Loc SettingsWindow.GameDataPathHint}"
+                                                    Style="{StaticResource HintedTextBox}"
+                                                    Text="{Binding Path}"
+                                                    Tag="{Binding PathHint}"
                                                     IsReadOnly="True"
+                                                    ToolTip="{Binding PathHint}"
                                                     Padding="2.5, 0, 0, 0"/>
-                                        <Button Grid.Column="2" Content="..." Command="{Binding BrowseCommand}" Margin="5, 0, 5, 0"/>
+                                        <Button Grid.Column="2" Content="..." Command="{Binding BrowseCommand}" Margin="5, 0, 5, 0" ToolTip="{loc:Loc SettingsWindow.GameFolderBrowseTooltip}"/>
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </Grid>
+                </Grid>
+            </ScrollViewer>
+        </TabItem>
 
-                    <Grid Grid.Row="3">
+        <TabItem Header="{loc:Loc SettingsWindow.PackFiles}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid Margin="5,0,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="230"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="{loc:Loc SettingsWindow.PackFiles}" Margin="5, 10, 0, 0" FontSize="15"/>
+                    <Separator Grid.Row="1" Grid.ColumnSpan="3" Height="1" Margin="5, 5, 10, 10"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc SettingsWindow.LoadGameFileOnStartup}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.LoadGameFileOnStartupTooltip}"/>
+                    <CheckBox Grid.Row="2" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding LoadCaPacksByDefault, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" ToolTip="{loc:Loc SettingsWindow.LoadGameFileOnStartupTooltip}"/>
+
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc SettingsWindow.ShowCaWems}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.ShowCaWemsTooltip}"/>
+                    <CheckBox Grid.Row="3" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding ShowCAWemFiles, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" ToolTip="{loc:Loc SettingsWindow.ShowCaWemsTooltip}"/>
+
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:Loc SettingsWindow.EnableDirectPackEditing}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.EnableDirectPackEditingTooltip}"/>
+                    <CheckBox Grid.Row="4" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding EnableDirectPackEditing, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" ToolTip="{loc:Loc SettingsWindow.EnableDirectPackEditingTooltip}"/>
+
+                    <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:Loc SettingsWindow.BackupPacksOnFirstSave}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.BackupPacksOnFirstSaveTooltip}"/>
+                    <CheckBox Grid.Row="5" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding BackupPacksOnFirstSave, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" IsEnabled="{Binding EnableDirectPackEditing}" ToolTip="{loc:Loc SettingsWindow.BackupPacksOnFirstSaveTooltip}"/>
+
+                    <TextBlock Grid.Row="6" Grid.Column="0" Text="{loc:Loc SettingsWindow.MaxRecentPackFiles}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.MaxRecentPackFilesTooltip}"/>
+                    <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal" Margin="0, 0, 0, 5">
+                        <TextBox Text="{Binding MaxRecentPackFiles, UpdateSourceTrigger=LostFocus}" MaxLength="3" Width="150" HorizontalContentAlignment="Right" ToolTip="{loc:Loc SettingsWindow.MaxRecentPackFilesTooltip}"/>
+                        <Button Content="{loc:Loc SettingsWindow.ClearRecentPackFiles}" Command="{Binding ClearRecentPackFilesCommand}" Padding="8, 0" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.ClearRecentPackFilesTooltip}"/>
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="{loc:Loc SettingsWindow.Viewport}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid Margin="5,0,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="230"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="{loc:Loc SettingsWindow.Rendering}" Margin="5, 10, 0, 0" FontSize="15"/>
+                    <Separator Grid.Row="1" Grid.ColumnSpan="3" Height="1" Margin="5, 5, 10, 10"/>
+
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc SettingsWindow.RenderBackground}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.RenderBackgroundTooltip}"/>
+                    <ComboBox Grid.Row="2" Grid.Column="1" Margin="0, 0, 0, 5" SelectedItem="{Binding CurrentRenderEngineBackgroundColour, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                              ItemsSource="{Binding RenderEngineBackgroundColours}" ItemTemplate="{StaticResource SettingsEnumConverterTemplate}" ToolTip="{loc:Loc SettingsWindow.RenderBackgroundTooltip}"/>
+
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc SettingsWindow.OnlyLoadLod0}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.OnlyLoadLod0Tooltip}"/>
+                    <CheckBox Grid.Row="3" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding OnlyLoadLod0ForReferenceMeshes, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" ToolTip="{loc:Loc SettingsWindow.OnlyLoadLod0Tooltip}"/>
+
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:Loc SettingsWindow.GridSize}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.GridSizeTooltip}"/>
+                    <TextBox  Grid.Row="4" Grid.Column="1" Text="{Binding VisualEditorsGridSize, UpdateSourceTrigger=LostFocus}" MaxLength="4" Width="150" Margin="0, 0, 0, 5" HorizontalAlignment="Left" HorizontalContentAlignment="Right" ToolTip="{loc:Loc SettingsWindow.GridSizeTooltip}"/>
+
+                    <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:Loc SettingsWindow.VertexSelectionColour}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.VertexSelectionColourTooltip}"/>
+                    <colourpickerbutton:ColourPickerButtonView Grid.Row="5" Grid.Column="1" DataContext="{Binding VertexSelectionColour}" Width="25" Height="25" Margin="0, 0, 0, 5" HorizontalAlignment="Left" ToolTip="{loc:Loc SettingsWindow.VertexSelectionColourTooltip}"/>
+
+                    <TextBlock Grid.Row="6" Text="{loc:Loc SettingsWindow.Camera}" Margin="5, 10, 0, 0" FontSize="15" ToolTip="{loc:Loc SettingsWindow.CameraTooltip}"/>
+                    <Separator Grid.Row="7" Grid.ColumnSpan="3" Height="1" Margin="5, 5, 10, 10"/>
+
+                    <TextBlock Grid.Row="8" Grid.Column="0" Text="{loc:Loc SettingsWindow.CameraZoomSpeed}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.CameraZoomSpeedTooltip}"/>
+                    <StackPanel Grid.Row="8" Grid.Column="1" Orientation="Horizontal" Margin="0, 0, 0, 5">
+                        <Slider Width="150" Minimum="0.1" Maximum="5" TickFrequency="0.1" IsSnapToTickEnabled="True" Value="{Binding CameraZoomSpeed}" ToolTip="{loc:Loc SettingsWindow.CameraZoomSpeedTooltip}"/>
+                        <TextBlock Text="{Binding CameraZoomSpeed, StringFormat={}{0:0.0}×}" Margin="8, 0, 0, 0" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="9" Grid.Column="0" Text="{loc:Loc SettingsWindow.CameraOrbitSpeed}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.CameraOrbitSpeedTooltip}"/>
+                    <StackPanel Grid.Row="9" Grid.Column="1" Orientation="Horizontal" Margin="0, 0, 0, 5">
+                        <Slider Width="150" Minimum="0.1" Maximum="5" TickFrequency="0.1" IsSnapToTickEnabled="True" Value="{Binding CameraOrbitSpeed}" ToolTip="{loc:Loc SettingsWindow.CameraOrbitSpeedTooltip}"/>
+                        <TextBlock Text="{Binding CameraOrbitSpeed, StringFormat={}{0:0.0}×}" Margin="8, 0, 0, 0" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="10" Grid.Column="0" Text="{loc:Loc SettingsWindow.CameraPanSpeed}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.CameraPanSpeedTooltip}"/>
+                    <StackPanel Grid.Row="10" Grid.Column="1" Orientation="Horizontal" Margin="0, 0, 0, 5">
+                        <Slider Width="150" Minimum="0.1" Maximum="5" TickFrequency="0.1" IsSnapToTickEnabled="True" Value="{Binding CameraPanSpeed}" ToolTip="{loc:Loc SettingsWindow.CameraPanSpeedTooltip}"/>
+                        <TextBlock Text="{Binding CameraPanSpeed, StringFormat={}{0:0.0}×}" Margin="8, 0, 0, 0" VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="11" Grid.Column="0" Text="{loc:Loc SettingsWindow.InvertCameraZoom}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.InvertCameraZoomTooltip}"/>
+                    <CheckBox Grid.Row="11" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding InvertCameraZoom, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" ToolTip="{loc:Loc SettingsWindow.InvertCameraZoomTooltip}"/>
+                </Grid>
+            </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="{loc:Loc SettingsWindow.Storage}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="5,0,0,0">
+                    <TextBlock Text="{loc:Loc SettingsWindow.Folders}" Margin="5, 10, 0, 0" FontSize="15"/>
+                    <Separator Height="1" Margin="5, 5, 10, 10"/>
+
+                    <Grid Margin="0, 0, 0, 5">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="230"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" Text="{loc:Loc SettingsWindow.AssetEditorFolder}" Margin="5, 0, 0, 0" VerticalAlignment="Center" ToolTip="{loc:Loc SettingsWindow.AssetEditorFolderTooltip}"/>
+                        <TextBlock Grid.Column="1" Text="{Binding ApplicationFolder}" VerticalAlignment="Center" Margin="0, 0, 10, 0" ToolTip="{loc:Loc SettingsWindow.AssetEditorFolderTooltip}"/>
+                        <Button Grid.Column="2" Content="{loc:Loc SettingsWindow.OpenFolder}" Command="{Binding OpenApplicationFolderCommand}" HorizontalAlignment="Left" Padding="8, 2" ToolTip="{Binding ApplicationFolder}"/>
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding StorageFolders}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0, 0, 0, 5">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="230"/>
+                                        <ColumnDefinition Width="80"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Name}" ToolTip="{Binding Description}" Margin="5, 0, 0, 0" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Size}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0, 0, 10, 0" ToolTip="{Binding Description}"/>
+                                    <Button Grid.Column="2" Content="{loc:Loc SettingsWindow.OpenFolder}" Command="{Binding OpenCommand}" ToolTip="{Binding Path}" Padding="8, 2" Margin="0, 0, 5, 0"/>
+                                    <Button Grid.Column="3" Content="{loc:Loc SettingsWindow.ClearFolder}" Command="{Binding ClearCommand}" ToolTip="{Binding ClearToolTip}" Padding="8, 2"
+                                            Visibility="{Binding CanClear, Converter={StaticResource BoolToCollapsedConverter}}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="230"/>
                             <ColumnDefinition Width="Auto"/>
@@ -172,16 +273,16 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <TextBlock Grid.Row="0" Text="{loc:Loc SettingsWindow.PackFiles}" Margin="5, 10, 0, 0" FontSize="15"/>
+                        <TextBlock Grid.Row="0" Text="{loc:Loc SettingsWindow.Logs}" Margin="5, 10, 0, 0" FontSize="15"/>
                         <Separator Grid.Row="1" Grid.ColumnSpan="3" Height="1" Margin="5, 5, 10, 10"/>
 
-                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc SettingsWindow.EnableDirectPackEditing}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.EnableDirectPackEditingTooltip}"/>
-                        <CheckBox Grid.Row="2" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding EnableDirectPackEditing, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" ToolTip="{loc:Loc SettingsWindow.EnableDirectPackEditingTooltip}"/>
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc SettingsWindow.DetailedLogging}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.DetailedLoggingTooltip}"/>
+                        <CheckBox Grid.Row="2" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding DetailedLogging, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" ToolTip="{loc:Loc SettingsWindow.DetailedLoggingTooltip}"/>
 
-                        <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc SettingsWindow.BackupPacksOnFirstSave}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.BackupPacksOnFirstSaveTooltip}"/>
-                        <CheckBox Grid.Row="3" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding BackupPacksOnFirstSave, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" IsEnabled="{Binding EnableDirectPackEditing}" ToolTip="{loc:Loc SettingsWindow.BackupPacksOnFirstSaveTooltip}"/>
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc SettingsWindow.KeepLogsForDays}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.KeepLogsForDaysTooltip}"/>
+                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding KeepLogsForDays, UpdateSourceTrigger=LostFocus}" MaxLength="4" Width="150" Margin="0, 0, 0, 5" HorizontalAlignment="Left" HorizontalContentAlignment="Right" ToolTip="{loc:Loc SettingsWindow.KeepLogsForDaysTooltip}"/>
                     </Grid>
-                </Grid>
+                </StackPanel>
             </ScrollViewer>
         </TabItem>
 
@@ -231,10 +332,10 @@
                                       HeadersVisibility="Column" GridLinesVisibility="None" SelectionMode="Single"
                                       Margin="5">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="{loc:Loc SettingsWindow.Plugins.Enabled}" Width="Auto" SortMemberPath="IsEnabled">
+                                    <DataGridTemplateColumn Width="Auto" SortMemberPath="IsEnabled"><DataGridTemplateColumn.Header><TextBlock Text="{loc:Loc SettingsWindow.Plugins.Enabled}" ToolTip="{loc:Loc SettingsWindow.Plugins.EnabledHeaderTooltip}"/></DataGridTemplateColumn.Header>
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanToggle}"
+                                                <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanToggle}" ToolTip="{loc:Loc SettingsWindow.Plugins.EnabledTooltip}"
                                                           HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0, 2, 0, 0"/>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
@@ -247,14 +348,14 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
                                     <DataGridTextColumn Header="{loc:Loc SettingsWindow.Plugins.Version}" Binding="{Binding Version}" Width="60"/>
-                                    <DataGridTemplateColumn Header="{loc:Loc SettingsWindow.Plugins.Source}" Width="90" SortMemberPath="Source">
+                                    <DataGridTemplateColumn Width="90" SortMemberPath="Source"><DataGridTemplateColumn.Header><TextBlock Text="{loc:Loc SettingsWindow.Plugins.Source}" ToolTip="{loc:Loc SettingsWindow.Plugins.SourceTooltip}"/></DataGridTemplateColumn.Header>
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <TextBlock Text="{Binding Source}" ToolTip="{Binding SourceToolTip}" TextTrimming="CharacterEllipsis" Margin="2"/>
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="{loc:Loc SettingsWindow.Plugins.Status}" Binding="{Binding Status}" Width="75"/>
+                                    <DataGridTextColumn Binding="{Binding Status}" Width="75"><DataGridTextColumn.Header><TextBlock Text="{loc:Loc SettingsWindow.Plugins.Status}" ToolTip="{loc:Loc SettingsWindow.Plugins.StatusTooltip}"/></DataGridTextColumn.Header></DataGridTextColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
 
@@ -269,12 +370,12 @@
 
                                         <Grid Style="{StaticResource PluginDetailRow}" Visibility="{Binding Location, Converter={StaticResource NullToVisibilityConverter}}">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.Location}"/>
+                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.Location}" ToolTip="{loc:Loc SettingsWindow.Plugins.LocationTooltip}"/>
                                             <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding Location}"/>
                                         </Grid>
                                         <Grid Style="{StaticResource PluginDetailRow}" Visibility="{Binding FileTypes, Converter={StaticResource NullToVisibilityConverter}}">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.FileTypes}"/>
+                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.FileTypes}" ToolTip="{loc:Loc SettingsWindow.Plugins.FileTypesTooltip}"/>
                                             <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding FileTypes}"/>
                                         </Grid>
                                         <Grid Style="{StaticResource PluginDetailRow}" Visibility="{Binding Author, Converter={StaticResource NullToVisibilityConverter}}">
@@ -289,27 +390,27 @@
                                         </Grid>
                                         <Grid Style="{StaticResource PluginDetailRow}" Visibility="{Binding Record.BuiltForVersion, Converter={StaticResource NullToVisibilityConverter}}">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.BuiltFor}"/>
+                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.BuiltFor}" ToolTip="{loc:Loc SettingsWindow.Plugins.BuiltForTooltip}"/>
                                             <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding BuiltForVersion}"/>
                                         </Grid>
                                         <Grid Style="{StaticResource PluginDetailRow}" Visibility="{Binding DependsOn, Converter={StaticResource NullToVisibilityConverter}}">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.DependsOn}"/>
+                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.DependsOn}" ToolTip="{loc:Loc SettingsWindow.Plugins.DependsOnTooltip}"/>
                                             <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding DependsOn}"/>
                                         </Grid>
                                         <Grid Style="{StaticResource PluginDetailRow}" Visibility="{Binding NeededBy, Converter={StaticResource NullToVisibilityConverter}}">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.NeededBy}"/>
+                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.NeededBy}" ToolTip="{loc:Loc SettingsWindow.Plugins.NeededByTooltip}"/>
                                             <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding NeededBy}"/>
                                         </Grid>
                                         <Grid Style="{StaticResource PluginDetailRow}">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.Folder}"/>
+                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.Folder}" ToolTip="{loc:Loc SettingsWindow.Plugins.FolderTooltip}"/>
                                             <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding FolderText}"/>
                                         </Grid>
                                         <Grid Style="{StaticResource PluginDetailRow}">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.Status}"/>
+                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.Status}" ToolTip="{loc:Loc SettingsWindow.Plugins.StatusTooltip}"/>
                                             <StackPanel Grid.Column="1">
                                                 <TextBlock Text="{Binding Status}" TextWrapping="Wrap"/>
                                                 <TextBlock Text="{Binding Details}" TextWrapping="Wrap" Foreground="{DynamicResource ABrush.Foreground.Deeper}"
@@ -320,10 +421,10 @@
                                         <WrapPanel Margin="0, 8, 0, 0">
                                             <Button Content="{loc:Loc SettingsWindow.Plugins.Documentation}" Command="{Binding OpenHelpPageCommand}" Padding="8, 2" Margin="0, 0, 6, 0"
                                                     ToolTip="{Binding HelpPage}" Visibility="{Binding HasHelpPage, Converter={StaticResource BoolToCollapsedConverter}}"/>
-                                            <Button Content="{loc:Loc SettingsWindow.Plugins.OpenFolder}" Command="{Binding OpenFolderCommand}" Padding="8, 2" Margin="0, 0, 6, 0"
+                                            <Button Content="{loc:Loc SettingsWindow.Plugins.OpenFolder}" Command="{Binding OpenFolderCommand}" Padding="8, 2" Margin="0, 0, 6, 0" ToolTip="{Binding FolderText}"
                                                     Visibility="{Binding HasFolder, Converter={StaticResource BoolToCollapsedConverter}}"/>
                                             <Button Content="{loc:Loc SettingsWindow.Plugins.Browse.Remove}" Padding="8, 2"
-                                                    DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Command="{Binding RemoveSelectedCommand}"
+                                                    DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" Command="{Binding RemoveSelectedCommand}" ToolTip="{loc:Loc SettingsWindow.Plugins.Browse.RemoveTooltip}"
                                                     Visibility="{Binding CanRemoveSelected, Converter={StaticResource BoolToCollapsedConverter}}"/>
                                         </WrapPanel>
                                     </StackPanel>
@@ -349,10 +450,10 @@
                             </Grid.ColumnDefinitions>
 
                             <DockPanel Grid.Row="0" Grid.ColumnSpan="2" Margin="5, 5, 5, 0">
-                                <Button DockPanel.Dock="Right" Content="{loc:Loc SettingsWindow.Plugins.Browse.InstallFromFile}" Command="{Binding InstallFromFileCommand}" Padding="8, 2" Margin="6, 0, 0, 0"/>
-                                <Button DockPanel.Dock="Right" Content="{loc:Loc SettingsWindow.Plugins.Browse.Refresh}" Command="{Binding RefreshCommand}" Padding="8, 2" Margin="6, 0, 0, 0"/>
+                                <Button DockPanel.Dock="Right" Content="{loc:Loc SettingsWindow.Plugins.Browse.InstallFromFile}" Command="{Binding InstallFromFileCommand}" Padding="8, 2" Margin="6, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.Plugins.Browse.InstallFromFileTooltip}"/>
+                                <Button DockPanel.Dock="Right" Content="{loc:Loc SettingsWindow.Plugins.Browse.Refresh}" Command="{Binding RefreshCommand}" Padding="8, 2" Margin="6, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.Plugins.Browse.RefreshTooltip}"/>
                                 <TextBlock DockPanel.Dock="Left" Text="{loc:Loc SettingsWindow.Plugins.Browse.Search}" VerticalAlignment="Center" Margin="0, 0, 6, 0"/>
-                                <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"/>
+                                <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center" ToolTip="{loc:Loc SettingsWindow.Plugins.Browse.SearchTooltip}"/>
                             </DockPanel>
 
                             <DataGrid Grid.Row="1" Grid.Column="0" ItemsSource="{Binding Plugins}" SelectedItem="{Binding SelectedPlugin, Mode=TwoWay}"
@@ -376,8 +477,8 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
                                     <DataGridTextColumn Header="{loc:Loc SettingsWindow.Plugins.Version}" Binding="{Binding Version}" Width="60"/>
-                                    <DataGridTextColumn Header="{loc:Loc SettingsWindow.Plugins.BuiltFor}" Binding="{Binding BuiltFor}" Width="65"/>
-                                    <DataGridTextColumn Header="{loc:Loc SettingsWindow.Plugins.Status}" Binding="{Binding Status}" Width="110"/>
+                                    <DataGridTextColumn Binding="{Binding BuiltFor}" Width="65"><DataGridTextColumn.Header><TextBlock Text="{loc:Loc SettingsWindow.Plugins.BuiltFor}" ToolTip="{loc:Loc SettingsWindow.Plugins.BuiltForTooltip}"/></DataGridTextColumn.Header></DataGridTextColumn>
+                                    <DataGridTextColumn Binding="{Binding Status}" Width="110"><DataGridTextColumn.Header><TextBlock Text="{loc:Loc SettingsWindow.Plugins.Status}" ToolTip="{loc:Loc SettingsWindow.Plugins.StatusTooltip}"/></DataGridTextColumn.Header></DataGridTextColumn>
                                 </DataGrid.Columns>
                             </DataGrid>
 
@@ -401,27 +502,27 @@
                                         </Grid>
                                         <Grid Style="{StaticResource PluginDetailRow}">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.BuiltFor}"/>
+                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.BuiltFor}" ToolTip="{loc:Loc SettingsWindow.Plugins.BuiltForTooltip}"/>
                                             <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding BuiltFor}"/>
                                         </Grid>
                                         <Grid Style="{StaticResource PluginDetailRow}">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.Browse.Published}"/>
+                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.Browse.Published}" ToolTip="{loc:Loc SettingsWindow.Plugins.Browse.PublishedTooltip}"/>
                                             <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding Published}"/>
                                         </Grid>
                                         <Grid Style="{StaticResource PluginDetailRow}" Visibility="{Binding DependsOn, Converter={StaticResource NullToVisibilityConverter}}">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.DependsOn}"/>
+                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.DependsOn}" ToolTip="{loc:Loc SettingsWindow.Plugins.DependsOnTooltip}"/>
                                             <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding DependsOn}"/>
                                         </Grid>
                                         <Grid Style="{StaticResource PluginDetailRow}" Visibility="{Binding InstalledVersion, Converter={StaticResource NullToVisibilityConverter}}">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.Browse.InstalledVersion}"/>
+                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.Browse.InstalledVersion}" ToolTip="{loc:Loc SettingsWindow.Plugins.Browse.InstalledVersionTooltip}"/>
                                             <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding InstalledVersion}"/>
                                         </Grid>
                                         <Grid Style="{StaticResource PluginDetailRow}">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" SharedSizeGroup="Label"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.Status}"/>
+                                            <TextBlock Style="{StaticResource PluginDetailLabel}" Text="{loc:Loc SettingsWindow.Plugins.Status}" ToolTip="{loc:Loc SettingsWindow.Plugins.StatusTooltip}"/>
                                             <TextBlock Style="{StaticResource PluginDetailValue}" Text="{Binding Status}"/>
                                         </Grid>
 
@@ -436,9 +537,9 @@
                                                     <Setter Property="CommandParameter" Value="{Binding}"/>
                                                 </Style>
                                             </WrapPanel.Resources>
-                                            <Button Content="{Binding InstallText}" Command="{Binding DataContext.InstallCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                            <Button Content="{Binding InstallText}" Command="{Binding DataContext.InstallCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" ToolTip="{loc:Loc SettingsWindow.Plugins.Browse.InstallTooltip}"
                                                     Visibility="{Binding CanInstall, Converter={StaticResource BoolToCollapsedConverter}}"/>
-                                            <Button Content="{loc:Loc SettingsWindow.Plugins.Browse.Remove}" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                            <Button Content="{loc:Loc SettingsWindow.Plugins.Browse.Remove}" Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}" ToolTip="{loc:Loc SettingsWindow.Plugins.Browse.RemoveTooltip}"
                                                     Visibility="{Binding CanRemove, Converter={StaticResource BoolToCollapsedConverter}}"/>
                                             <Button Content="{loc:Loc SettingsWindow.Plugins.Browse.OpenRepo}" Command="{Binding DataContext.OpenRepoCommand, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
                                                     ToolTip="{Binding Plugin.Repo}"/>
@@ -465,7 +566,7 @@
                                     <DataTemplate>
                                         <StackPanel Orientation="Horizontal" Margin="10, 0, 0, 3">
                                             <TextBlock Text="{Binding Text}" VerticalAlignment="Center" Margin="0, 0, 8, 0"/>
-                                            <Button Content="{loc:Loc SettingsWindow.Plugins.Changes.Cancel}" Padding="6, 0" CommandParameter="{Binding}"
+                                            <Button Content="{loc:Loc SettingsWindow.Plugins.Changes.Cancel}" Padding="6, 0" CommandParameter="{Binding}" ToolTip="{loc:Loc SettingsWindow.Plugins.Changes.CancelTooltip}"
                                                     Command="{Binding DataContext.CancelCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
                                         </StackPanel>
                                     </DataTemplate>

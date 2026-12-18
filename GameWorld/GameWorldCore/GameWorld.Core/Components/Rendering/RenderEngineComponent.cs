@@ -429,7 +429,7 @@ namespace GameWorld.Core.Components.Rendering
 
             CommonSpriteBatch = _graphicsResourceCreator.DisposeTracked(CommonSpriteBatch);
 
-            _bloomFilter.Dispose();
+            _bloomFilter?.Dispose();
             _addLight.Dispose();
             _normalRenderTarget = _graphicsResourceCreator.DisposeTracked(_normalRenderTarget);
             _emissiveRenderTarget = _graphicsResourceCreator.DisposeTracked(_emissiveRenderTarget);

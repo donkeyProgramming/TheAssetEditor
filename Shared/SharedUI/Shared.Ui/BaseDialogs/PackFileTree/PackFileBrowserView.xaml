@@ -72,7 +72,7 @@
         <TreeView x:Name="tvParameters" AllowDrop="True" Grid.Row="2" Margin="0, 2.5, 0, 5" behaviors:TreeViewExtension.SelectItemOnRightClick="True" 
                   ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding Path=Files, UpdateSourceTrigger=PropertyChanged}" 
                   VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Standard" VirtualizingPanel.IsVirtualizingWhenGrouping="True"
-                  ScrollViewer.CanContentScroll="True"
+                  ScrollViewer.CanContentScroll="True" PreviewMouseLeftButtonUp="TreeView_MouseUp" PreviewKeyDown="TreeView_PreviewKeyDown"
                   BorderBrush="Transparent" Background="Transparent">
 
             <TreeView.Resources>

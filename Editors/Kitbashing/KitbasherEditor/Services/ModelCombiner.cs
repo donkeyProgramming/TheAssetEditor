@@ -1,8 +1,8 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
-using GameWorld.Core.Rendering.Materials.Shaders;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.ErrorHandling;
+using Shared.Core.PackFiles.Utility;
 using Shared.GameFormats.RigidModel;
 
 namespace Editors.KitbasherEditor.Services
@@ -104,7 +104,7 @@ namespace Editors.KitbasherEditor.Services
 
         static bool CanCombine(Rmv2MeshNode meshA, Rmv2MeshNode meshB, out string? errorMessage)
         {
-            if (AreMaterialsEqual(meshA.Name, meshA.Material, meshB.Material, meshB.Name, out var textureErrorMsg) == false)
+            if (AreMaterialsEqual(meshA, meshB, out var textureErrorMsg) == false)
             {
                 errorMessage = "Material - " + textureErrorMsg;
                 return false;
@@ -120,17 +120,30 @@ namespace Editors.KitbasherEditor.Services
             return true;
         }
 
-        static bool AreMaterialsEqual(string meshNameA, CapabilityMaterial materialA, CapabilityMaterial materialB, string meshNameB, out string? errorMessage)
+        static bool AreMaterialsEqual(Rmv2MeshNode meshA, Rmv2MeshNode meshB, out string? errorMessage)
         {
-            var res = materialA.AreEqual(materialB);
+            var res = CompareMaterials(meshA, meshB);
             if (res.Result == false)
             {
-                errorMessage = $"Comparing material for mesh {meshNameA} against {meshNameB} : {res.Message}";
+                errorMessage = $"Comparing material for mesh {meshA.Name} against {meshB.Name} : {res.Message}";
                 return false;
             }
 
             errorMessage = null;
             return true;
+        }
+
+        static (bool Result, string Message) CompareMaterials(Rmv2MeshNode meshA, Rmv2MeshNode meshB)
+        {
+            var isBlendedA = meshA.Material.KeepsBuildingBlend(meshA.Geometry.VertexFormat);
+            var isBlendedB = meshB.Material.KeepsBuildingBlend(meshB.Geometry.VertexFormat);
+            if (isBlendedA == false && isBlendedB == false)
+                return meshA.Material.AreEqual(meshB.Material);
+
+            // The vertices pick from the file's texture lists, so the one texture picked to show for each mesh doesn't matter
+            var isSameFile = isBlendedA && isBlendedB
+                && PathNormalization.NormalizeFileName(meshA.Material.LoadedFrom!.Path) == PathNormalization.NormalizeFileName(meshB.Material.LoadedFrom!.Path);
+            return isSameFile ? (true, "") : (false, "Texture lists - Different values");
         }
     }
 }

@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.History;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
@@ -8,7 +9,7 @@ using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class DuplicateFileCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
+    public class DuplicateFileCommand(IPackFileService packFileService, FileExplorerHistory history, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<DuplicateFileCommand>();
 
@@ -76,7 +77,8 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             var packFile = new PackFile(newName, new MemorySource(bytes));
 
             var fileEntry = new NewPackFileEntry(path, packFile);
-            packFileService.AddFilesToPack(editablePack, [fileEntry]);
+            using (history.Record(string.Format(localization.Get("PackFileTree.Undo.Duplicate"), item.Name)))
+                packFileService.AddFilesToPack(editablePack, [fileEntry]);
             _logger.Here().Information($"Duplicated file '{parentPath}' as '{duplicatePath}' in editable pack '{CommandLoggingHelper.DescribePack(editablePack)}'");
         }
     }

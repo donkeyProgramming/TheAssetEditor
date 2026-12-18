@@ -10,6 +10,7 @@ using Editors.KitbasherEditor.Services.SceneSaving.Material;
 using GameWorld.Core.Components;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.PackFiles;
+using Shared.Core.Services;
 using Shared.Core.Settings;
 
 namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
@@ -22,6 +23,7 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
         private readonly IPackFileDialogs _packFileDialogs;
         private readonly KitbashSettings _kitbashSettings;
         private readonly ApplicationSettingsService _applicationSettingsService;
+        private readonly LocalizationManager _localizationManager;
         private GeometrySaveSettings? _saveSettings;
 
         [ObservableProperty] ObservableCollection<LodGroupNodeViewModel> _lodNodes = [];
@@ -31,23 +33,27 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
         [ObservableProperty] List<int> _possibleLodNumbers  = [1,2,3,4,5];
 
         [ObservableProperty] string _outputPath;
-        [ObservableProperty] ComboBoxItem<GeometryStrategy> _selectedMeshStrategy;
-        [ObservableProperty] ComboBoxItem<MaterialStrategy> _selectedWsModelStrategy;
+        [ObservableProperty][NotifyPropertyChangedFor(nameof(CanSave), nameof(CantSaveToolTip))] ComboBoxItem<GeometryStrategy> _selectedMeshStrategy;
+        [ObservableProperty][NotifyPropertyChangedFor(nameof(CanSave), nameof(CantSaveToolTip))] ComboBoxItem<MaterialStrategy> _selectedWsModelStrategy;
         [ObservableProperty] ComboBoxItem<LodStrategy> _selectedLodStrategy;
         [ObservableProperty] bool _onlySaveVisible = false;
         [ObservableProperty] bool _displayDialogOnNextSave = true;
         [ObservableProperty] bool _regenerateMaterials = false;
         [ObservableProperty] int _numberOfLodsToGenerate;
 
+        public bool CanSave => SelectedMeshStrategy?.Value != GeometryStrategy.None || SelectedWsModelStrategy?.Value != MaterialStrategy.None;
+        public string? CantSaveToolTip => CanSave ? null : _localizationManager.Get("KitbasherTool.NoOutputFormat");
+
         public SaveDialogViewModel(SceneManager sceneManager, SaveService saveService, IPackFileService pfs, IPackFileDialogs packFileDialogs,
-            KitbashSettings kitbashSettings, ApplicationSettingsService applicationSettingsService)
+            KitbashSettings kitbashSettings, ApplicationSettingsService applicationSettingsService, LocalizationManager localizationManager)
         {
-            _kitbashSettings = kitbashSettings;
-            _applicationSettingsService = applicationSettingsService;
             _sceneManager = sceneManager;
             _saveService = saveService;
             _pfs = pfs;
             _packFileDialogs = packFileDialogs;
+            _kitbashSettings = kitbashSettings;
+            _applicationSettingsService = applicationSettingsService;
+            _localizationManager = localizationManager;
             MeshStrategies = _saveService.GetGeometryStrategies().Select(x => new ComboBoxItem<GeometryStrategy>(x.StrategyId, x.Name, x.Description)).ToList();
             WsStrategies = _saveService.GetMaterialStrategies().Select(x => new ComboBoxItem<MaterialStrategy>(x.StrategyId, x.Name, x.Description)).ToList();
             LodStrategies = _saveService.GetLodStrategies().Select(x => new ComboBoxItem<LodStrategy>(x.StrategyId, x.Name, x.Description)).ToList();
@@ -75,15 +81,13 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
             OutputPath = _saveSettings.OutputName;
             SelectedMeshStrategy= MeshStrategies.First(x => x.Value == _saveSettings.GeometryOutputType);
             SelectedWsModelStrategy= WsStrategies.First(x => x.Value == _saveSettings.MaterialOutputType);
+            _isShowingSettings = true;
             SelectedLodStrategy = LodStrategies.First(x => x.Value == _saveSettings.LodGenerationMethod);
+            _isShowingSettings = false;
             OnlySaveVisible = _saveSettings.OnlySaveVisible;
             DisplayDialogOnNextSave = _saveSettings.DisplayDialogOnNextSave;
             RegenerateMaterials = _saveSettings.RegenerateMaterials;
-            _isShowingSettings = true;
-            NumberOfLodsToGenerate = _saveSettings.NumberOfLodsToGenerate;
-            _isShowingSettings = false;
-
-            BuildLodOverview(_saveSettings);
+            ShowLodSettings(_saveSettings);
         }
 
         partial void OnNumberOfLodsToGenerateChanged(int value) 
@@ -95,6 +99,27 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
             _saveSettings.NumberOfLodsToGenerate = value;
             _saveSettings.RefreshLodSettings();
             BuildLodOverview(_saveSettings);
+        }
+
+        // The model's LODs are kept, so the grid has to show as many
+        partial void OnSelectedLodStrategyChanged(ComboBoxItem<LodStrategy> value)
+        {
+            if (_saveSettings == null || _isShowingSettings || value.Value != LodStrategy.NoLodGeneration)
+                return;
+            var lodCount = _sceneManager.GetNodeByName<MainEditableNode>(SpecialNodes.EditableModel).GetLodNodes().Count;
+            if (lodCount == 0)
+                return;
+
+            _saveSettings.MatchLodCount(lodCount);
+            ShowLodSettings(_saveSettings);
+        }
+
+        void ShowLodSettings(GeometrySaveSettings saveSettings)
+        {
+            _isShowingSettings = true;
+            NumberOfLodsToGenerate = saveSettings.NumberOfLodsToGenerate;
+            _isShowingSettings = false;
+            BuildLodOverview(saveSettings);
         }
 
         void BuildLodOverview(GeometrySaveSettings saveSettings)
@@ -130,7 +155,8 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
             // The defaults for the next model saved for this game
             var game = _applicationSettingsService.CurrentSettings.CurrentGame;
             _kitbashSettings.RememberDefaults(_saveSettings, game);
-            if (_lodSetupIsDefaults == false)
+            // With the model's LODs kept, the grid is that model's own and no setup for the next one
+            if (_lodSetupIsDefaults == false && _saveSettings.LodGenerationMethod != LodStrategy.NoLodGeneration)
                 _kitbashSettings.RememberLodSetup(_saveSettings, game);
             _applicationSettingsService.Save();
         }
@@ -144,10 +170,7 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
             _applicationSettingsService.Save();
 
             _saveSettings.ResetLodSettingsToDefaults();
-            _isShowingSettings = true;
-            NumberOfLodsToGenerate = _saveSettings.NumberOfLodsToGenerate;
-            _isShowingSettings = false;
-            BuildLodOverview(_saveSettings);
+            ShowLodSettings(_saveSettings);
             _lodSetupIsDefaults = true;
         }
 

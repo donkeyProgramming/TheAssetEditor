@@ -36,9 +36,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         // it was opened or reloaded) is the first one, the one that keeps a backup.
         private (string Path, PackFileStamp? Stamp)? _lastSave;
 
-        // Deletions, renames and moves since the last save or reload. The files keep reading from this
-        // pack, so GetUnsavedFiles can't see them.
-        private bool _hasUnsavedLayoutChanges;
+        private SavedFiles _savedFiles = new([]);
 
         protected PackFileContainer(string name, Game game, PackFileVersion version)
         {
@@ -54,24 +52,22 @@ namespace Shared.Core.PackFiles.Models.Containers
             PackFileSettings.Save();
         }
 
-        // Notes the size and write time of each pack the files are read from, so reading or saving
-        // fails with a clear error once another program (e.g. RPFM) rewrites it, instead of reading stale offsets
+        // Notes the files as the pack on disk has them, and the size and write time of each pack they are read from, so
+        // reading or saving fails with a clear error once another program (e.g. RPFM) rewrites it, instead of reading stale offsets
         internal void TrackChangesOnDisk()
         {
+            _savedFiles = new SavedFiles(FileList);
             foreach (var parent in GetPackedFileSourceParents())
                 parent.ExpectedStamp = PackFileStamp.Read(parent.FilePath);
         }
 
         internal bool HasChangedOnDisk() => GetPackedFileSourceParents().Any(x => x.HasChangedOnDisk);
 
-        // Files whose content isn't read from this pack's file: edited, added or copied in AE since the last save
-        internal List<PackFile> GetUnsavedFiles()
-        {
-            var isReadFromThisPack = CreateIsReadFromThisPack();
-            return FileList.Values.Where(x => isReadFromThisPack(x) == false).ToList();
-        }
+        public bool IsChanged(string filePath) => _savedFiles.IsChanged(PathNormalization.NormalizeFileName(filePath), FindFile(filePath));
 
-        internal bool HasUnsavedChanges() => _hasUnsavedLayoutChanges || GetUnsavedFiles().Count > 0;
+        public List<string> GetChangedPaths() => _savedFiles.GetChangedPaths(FileList);
+
+        internal bool HasUnsavedChanges() => GetChangedPaths().Count > 0;
 
         private Func<PackFile, bool> CreateIsReadFromThisPack()
         {
@@ -128,10 +124,11 @@ namespace Shared.Core.PackFiles.Models.Containers
             Header = fresh.Header;
             OriginalLoadByteSize = fresh.OriginalLoadByteSize;
             TrackChangesOnDisk();
+            // The unsaved edits that were kept still count as changes
+            _savedFiles = new SavedFiles(fresh.FileList);
 
             // The other program's version is now the one to keep on the next save
             _lastSave = null;
-            _hasUnsavedLayoutChanges = false;
 
             return unsaved.Select(x => x.Value).ToList();
         }
@@ -235,20 +232,18 @@ namespace Shared.Core.PackFiles.Models.Containers
             return newFiles.Select(x => x.PackFile).ToList();
         }
 
-        public virtual PackFile? DeleteFile(PackFile file)
+        public virtual RemovedItem? DeleteFile(PackFile file)
         {
             var key = FileList.FirstOrDefault(x => x.Value == file).Key;
             if (key == null)
                 return null;
             FileList.Remove(key);
-            _hasUnsavedLayoutChanges = true;
-            return file;
+            return new RemovedItem(key, new Dictionary<string, PackFile> { [key] = file });
         }
 
-        public virtual List<PackFile> DeleteFolder(string folder)
+        public virtual RemovedItem DeleteFolder(string folder)
         {
-            var filesToDelete = new List<string>();
-            var deletedFiles = new List<PackFile>();
+            var deletedFiles = new Dictionary<string, PackFile>();
             foreach (var file in FileList)
             {
                 var directory = Path.GetDirectoryName(file.Key);
@@ -258,17 +253,32 @@ namespace Shared.Core.PackFiles.Models.Containers
                 if (directory.Equals(folder, StringComparison.InvariantCultureIgnoreCase)
                     || directory.StartsWith(folder + Path.DirectorySeparatorChar, StringComparison.InvariantCultureIgnoreCase))
                 {
-                    filesToDelete.Add(file.Key);
-                    deletedFiles.Add(file.Value);
+                    deletedFiles.Add(file.Key, file.Value);
                 }
             }
 
-            foreach (var item in filesToDelete)
-                FileList.Remove(item);
-            if (filesToDelete.Count > 0)
-                _hasUnsavedLayoutChanges = true;
-            return deletedFiles;
+            foreach (var path in deletedFiles.Keys)
+                FileList.Remove(path);
+            return new RemovedItem(folder, deletedFiles);
         }
+
+        public virtual bool CanRestore(RemovedItem item) => true;
+
+        public virtual void Restore(RemovedItem item)
+        {
+            foreach (var (path, file) in item.Files)
+                FileList[path] = file;
+        }
+
+        public virtual bool HasFileOrFolder(string path)
+        {
+            var folderPrefix = PathNormalization.NormalizeFileName(path) + Path.DirectorySeparatorChar;
+            return ContainsFile(path) || FileList.Keys.Any(x => x.StartsWith(folderPrefix, StringComparison.OrdinalIgnoreCase));
+        }
+
+        public virtual bool HasUntrackedFiles(string folder) => false;
+
+        public virtual bool HasFilesInUse(string path) => false;
 
         public virtual PackFile? FindFile(string path)
         {
@@ -294,7 +304,6 @@ namespace Shared.Core.PackFiles.Models.Containers
             var key = FileList.FirstOrDefault(x => x.Value == file).Key;
             FileList.Remove(key);
             FileList[newFullPath] = file;
-            _hasUnsavedLayoutChanges = true;
         }
 
         public virtual string RenameDirectory(string currentNodeName, string newName)
@@ -323,8 +332,6 @@ namespace Shared.Core.PackFiles.Models.Containers
 
                 FileList[newPath.ToLower()] = file;
             }
-            if (files.Count > 0)
-                _hasUnsavedLayoutChanges = true;
 
             return newNodePath;
         }
@@ -338,7 +345,6 @@ namespace Shared.Core.PackFiles.Models.Containers
             file.Name = newName;
             var newPath = BuildPackPath(dir, file.Name);
             FileList[newPath] = file;
-            _hasUnsavedLayoutChanges = true;
         }
 
         public virtual void SaveFileData(PackFile file, byte[] data)
@@ -408,7 +414,6 @@ namespace Shared.Core.PackFiles.Models.Containers
             SystemFilePath = path;
             OriginalLoadByteSize = new FileInfo(path).Length;
             _lastSave = (Path.GetFullPath(path), PackFileStamp.Read(path));
-            _hasUnsavedLayoutChanges = false;
 
             _logger.Here().Information("SaveToDisk completed");
         }

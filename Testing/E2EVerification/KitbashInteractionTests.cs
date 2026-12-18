@@ -1,4 +1,3 @@
-using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -10,7 +9,6 @@ using Editors.KitbasherEditor.Interactions;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Gizmo;
 using GameWorld.Core.Components.Input;
-using GameWorld.Core.Components.Navigation;
 using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Rendering;
@@ -29,9 +27,9 @@ using Serilog;
 using Serilog.Core;
 using Serilog.Events;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Test.TestingUtility.Shared;
 using Keyboard = System.Windows.Input.Keyboard;
@@ -492,6 +490,23 @@ namespace E2EVerification
             Assert.DoesNotThrow(() => render.Render2DObjects(device, null!));
         }
 
+        // The frame rate is at the top left, with the scene statistics on the line below it
+        [Test]
+        public void CommandMessagesAreDrawnBelowTheSceneStatistics()
+        {
+            var editor = Open();
+            var render = Get<RenderEngineComponent>(editor);
+            // The test device is 20 pixels square
+            var viewport = new Microsoft.Xna.Framework.Graphics.Viewport(0, 0, 800, 600);
+            const string message = "Command added: Move";
+
+            var position = ScreenText.MessagePosition(render, viewport, message);
+
+            var statisticsBottom = 25 + render.DefaultFont.LineSpacing;
+            Assert.That(position.Y, Is.GreaterThanOrEqualTo(statisticsBottom));
+            Assert.That(position.Y + render.DefaultFont.MeasureString(message).Y, Is.LessThanOrEqualTo(viewport.Height));
+        }
+
         [Test]
         public void TextFilteringCachesGlyphsPerFontAndPreservesLineBreaks()
         {
@@ -516,7 +531,7 @@ namespace E2EVerification
             }
         }
 
-        private Rmv2MeshNode AddTestMesh(IEditorInterface editor)
+        private Rmv2MeshNode AddTestMesh(IEditor editor)
         {
             var geometry = new MeshObject(Mock.Of<IGraphicsCardGeometry>(), "")
             {
@@ -539,8 +554,8 @@ namespace E2EVerification
                 throw new InvalidOperationException("test overlay failure");
         }
 
-        private IEditorInterface Open() => _runner.CommandFactory.Create<OpenEditorCommand>().Execute(KitbasherPlugin.KitbashEditor);
-        private T Get<T>(IEditorInterface editor) where T : notnull => _runner.ScopeRepository.GetRequiredService<T>(editor);
+        private IEditor Open() => _runner.CommandFactory.Create<OpenEditorCommand>().Execute(KitbasherPlugin.KitbashEditor);
+        private T Get<T>(IEditor editor) where T : notnull => _runner.ScopeRepository.GetRequiredService<T>(editor);
 
         private sealed class InteractionPlugin(Config[] configs) : AssetEditorPlugin
         {

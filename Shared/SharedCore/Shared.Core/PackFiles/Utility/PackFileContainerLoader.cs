@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Reflection;
+using System.Runtime.ExceptionServices;
 using System.Text;
 using System.Windows;
 using System.Windows.Threading;
@@ -285,7 +286,17 @@ namespace Shared.Core.PackFiles.Utility
 
             using (_messageDialogs.ShowWaitCursor())
             {
-                var container = LoadPackFilesFromDisk(createdPackFileName, fullPackFilePaths, duplicateFileResolver, game);
+                PackFileContainer container;
+                try
+                {
+                    container = LoadPackFilesFromDisk(createdPackFileName, fullPackFilePaths, duplicateFileResolver, game);
+                }
+                catch (AggregateException exception) when (exception.InnerExceptions.Count == 1)
+                {
+                    // The packs are read in parallel, which wraps what went wrong
+                    ExceptionDispatchInfo.Throw(exception.InnerExceptions[0]);
+                    throw;
+                }
                 container.Name = createdPackFileName;
                 container.IsReadOnly = loadAsReadOnly;
                 container.SystemFilePath = packFileSystemPath;

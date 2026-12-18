@@ -54,4 +54,22 @@ internal class AnimationPlaybackErrorTests
         Assert.That(player.AnimationClip, Is.Null);
         dialogs.Verify(x => x.ShowExceptionWindow(It.Is<Exception>(e => e.Message == "rule failed"), It.IsAny<string>()), Times.Once);
     }
+
+    [Test]
+    public void CurrentFrameWithZeroDuration_DoesNotDivideByZero()
+    {
+        var player = new AnimationPlayer { IsEnabled = true };
+        var skeleton = CreateSkeleton(player);
+        var clip = new AnimationClip
+        {
+            PlayTimeInSec = 0,
+        };
+
+        Assert.DoesNotThrow(() =>
+        {
+            player.SetAnimation(clip, skeleton, allowAnimationsFromDifferentSkeletons: true);
+            player.CurrentFrame = 1;
+        });
+        Assert.That(player.FrameCount(), Is.EqualTo(0));
+    }
 }

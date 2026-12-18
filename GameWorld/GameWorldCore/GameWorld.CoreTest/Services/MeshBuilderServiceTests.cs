@@ -125,15 +125,47 @@ namespace GameWorld.Core.Test.Services
         }
 
         [Test]
-        public void VertexColours_AreClearedWhenAStaticMeshBecomesSkinned()
+        public void VertexColours_AreSavedAsZeroWhileAStaticMeshIsSkinned()
         {
-            var mesh = MeshTestHelper.CreateTriangleMesh();
-            mesh.ChangeVertexType(UiVertexFormat.Static, false);
-            mesh.VertexArray[0].Colour = Vector4.One;
+            var mesh = CreateStaticMeshWithColours();
 
             mesh.ChangeVertexType(UiVertexFormat.Weighted);
+            Assert.That(GetSavedColours(mesh.Clone()), Is.All.EqualTo(Vector4.Zero));
 
-            Assert.That(mesh.VertexArray[0].Colour, Is.EqualTo(Vector4.Zero));
+            mesh.ChangeVertexType(UiVertexFormat.Static);
+            Assert.That(GetSavedColours(mesh), Is.All.EqualTo(Vector4.One));
+        }
+
+        [Test]
+        public void VertexColours_OfAStaticMeshMadeSkinned_AreClearedWhenItIsMergedWithASkinnedOne([Values] bool skinnedFirst)
+        {
+            var wasStatic = CreateStaticMeshWithColours();
+            wasStatic.ChangeVertexType(UiVertexFormat.Weighted);
+            var skinned = CreateWeightedTriangleMesh();
+            for (var i = 0; i < skinned.VertexArray.Length; i++)
+                skinned.VertexArray[i].Colour = new Vector4(0.5f);
+            var (target, other) = skinnedFirst ? (skinned, wasStatic) : (wasStatic, skinned);
+            var skinnedStart = skinnedFirst ? 0 : wasStatic.VertexCount();
+            var skinnedCount = skinned.VertexCount();
+
+            target.Merge([other]);
+
+            var expected = Enumerable.Range(0, target.VertexCount()).Select(i => i >= skinnedStart && i < skinnedStart + skinnedCount ? new Vector4(0.5f) : Vector4.Zero);
+            Assert.That(target.HasColoursOfStaticMesh, Is.False);
+            Assert.That(target.VertexArray.Select(x => x.Colour), Is.EqualTo(expected));
+            Assert.That(wasStatic == target || wasStatic.VertexArray.All(x => x.Colour == Vector4.One), "the merged-in mesh is left alone");
+        }
+
+        static IEnumerable<Vector4> GetSavedColours(MeshObject mesh)
+            => new MeshBuilderService(new TestGeometryGraphicsContextFactory()).CreateRmvMeshFromGeometry(mesh, 0, 0, "test_mesh").VertexList.Select(x => x.Colour);
+
+        static MeshObject CreateStaticMeshWithColours()
+        {
+            var mesh = CreateWeightedTriangleMesh();
+            mesh.ChangeVertexType(UiVertexFormat.Static);
+            for (var i = 0; i < mesh.VertexArray.Length; i++)
+                mesh.VertexArray[i].Colour = Vector4.One;
+            return mesh;
         }
 
         static MeshObject CreateWeightedTriangleMesh()

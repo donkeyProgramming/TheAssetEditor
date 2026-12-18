@@ -22,10 +22,10 @@
     <h2>Opening a skeleton</h2>
     <ul>
         <li>Double-click a skeleton <code>.anim</code> under <code>animations/skeletons</code> or in a <code>tech</code>
-        folder in the PackFile explorer. The <b>Tool Selector</b> asks which editor to use: <b>VisualSkeletonEditor</b>
+        folder in the PackFile explorer. The <b>Editor Selector</b> asks which editor to use: <b>VisualSkeletonEditor</b>
         is first in the list and already selected, so select <b>Open</b>. (<b>XML_Anim_Editor</b> shows the file as
         text instead.)</li>
-        <li>Or open the tool from <b>Tools &rarr; Skeleton Tool</b> and select <b>Load</b> next to <b>Skeleton</b>.</li>
+        <li>Or pick one with <b>File &rarr; Open File</b>.</li>
     </ul>
     <p><b>Load</b> next to <b>Ref Mesh</b> adds a model (<code>.variantmeshdefinition</code>, <code>.wsmodel</code> or
     <code>.rigid_model_v2</code>), so you can see the bones against it. The check boxes show or hide the skeleton and the
@@ -34,13 +34,16 @@
     <h2>The bone list</h2>
     <p>The tree lists every bone with its index. Selecting a bone highlights it in the 3D view. The buttons under it:</p>
     <ul>
-        <li><b>New</b> - adds a new bone as a child of the selected bone.</li>
+        <li><b>New Bone</b> - adds a new bone as a child of the selected bone.</li>
         <li><b>Duplicate</b> - adds a copy of the selected bone under the same parent, named with <code>_cpy</code> at the
         end. The root bone can't be duplicated.</li>
-        <li><b>Delete</b> - deletes the selected bone and every bone under it. The other bones keep their order.</li>
+    </ul>
+    <p>In the <b>Edit</b> menu:</p>
+    <ul>
         <li><b>Copy</b> and <b>Paste</b> - copy the selected bone, then paste it, with every bone under it, as a child of
         the bone selected when you paste. You can paste into another skeleton open in another tab. The pasted bone is put
         at the new parent's position and keeps its rotation.</li>
+        <li><b>Delete</b> - deletes the selected bone and every bone under it. The other bones keep their order.</li>
     </ul>
 
     <h2>Editing the selected bone</h2>
@@ -57,7 +60,7 @@
         <b>Select</b> hides the handles. On a tech skeleton, which is drawn mirrored, the Z handle points the other way
         from the bone's drawn Z axis.</li>
     </ul>
-    <p><b>Undo</b> and <b>Redo</b> above <b>Save</b> (Ctrl+Z and Ctrl+Y while the panel has focus) undo and redo any change
+    <p><b>Undo</b> and <b>Redo</b> in the <b>Edit</b> menu (Ctrl+Z and Ctrl+Y while the panel has focus) undo and redo any change
     to the skeleton: renames, moves, scale, bake, and new, duplicated, pasted or deleted bones.</p>
 
     <h2>Settings</h2>
@@ -74,8 +77,9 @@
     </ul>
 
     <h2>Saving</h2>
-    <p><b>Save</b> writes the skeleton <code>.anim</code> to the editable pack, at the path it was loaded from, and a new
-    <code>.bone_inv_trans_mats</code> next to it. If a bone is scaled, it asks you to bake the scale first.</p>
+    <p><b>File &rarr; Save</b> writes the skeleton <code>.anim</code> to the editable pack, at the path it was loaded from,
+    and a new <code>.bone_inv_trans_mats</code> next to it. <b>Save As</b> writes both under another name and carries on with
+    those files. If a bone is scaled, it asks you to bake the scale first.</p>
     <div class="warning">
         Models skinned to a skeleton, and animations made for it, refer to its bones by index. New bones are always
         added at the end of the list, which leaves the existing indices alone. Deleting a bone moves every bone after it

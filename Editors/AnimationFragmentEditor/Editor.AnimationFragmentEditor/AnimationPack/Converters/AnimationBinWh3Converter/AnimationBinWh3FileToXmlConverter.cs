@@ -9,7 +9,6 @@ using Shared.GameFormats.AnimationMeta.Definitions;
 using Shared.GameFormats.AnimationMeta.Parsing;
 using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3;
-using Shared.Ui.BaseDialogs.ErrorListDialog;
 
 namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinWh3Converter
 {
@@ -22,12 +21,14 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
         private readonly Dictionary<string, uint> _animationsVersionFoundInPersistenceMeta = [];
 
         private readonly PackFile _animPackToValidate;
+        private readonly ErrorList _problems;
 
-        public AnimationBinWh3FileToXmlConverter(ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, MetaDataFileParser metaDataTagDeSerializer, PackFile animPackToValidate)
+        public AnimationBinWh3FileToXmlConverter(ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, MetaDataFileParser metaDataTagDeSerializer, PackFile animPackToValidate, ErrorList problems)
         {
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
             _metaDataTagDeSerializer = metaDataTagDeSerializer;
             _animPackToValidate = animPackToValidate;
+            _problems = problems;
         }
 
         protected override string CleanUpXml(string xmlText)
@@ -180,7 +181,13 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
             {
                 var slot = slotHelper.GetfromValue(animation.Slot);
                 if (slot == null)
+                {
                     errorList.Error(animation.Slot, $"Not a valid animation slot for game");
+                    continue;
+                }
+
+                if (!ValueConverterHelper.ValidateBoolArray(animation.WeaponBone))
+                    errorList.Error(animation.Slot, "WeaponBone has to be six True or False values, separated by commas");
 
                 if (animation.Ref == null || animation.Ref.Count == 0)
                 {
@@ -218,8 +225,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
                 }
             }
 
-            if (errorList.Errors.Count != 0)
-                ErrorListWindow.ShowDialog("Errors", errorList, false);
+            _problems.Errors.AddRange(errorList.Errors);
 
             var hasCriticalError = errorList.Errors.Where(x => x.IsError).Any();
             if (hasCriticalError)
@@ -397,7 +403,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinW
 
             var result = true;
 
-            var animPack = AnimationPackSerializer.Load(animpack.DataSource.ReadDataAsChunk(), pfs.GetFullPath(animpack));
+            var animPack = AnimationPackSerializer.Load(animpack, pfs);
             var itemNames = animPack.Files.ToList();
 
             var findMountBinReference = itemNames.Find(x => x.FileName.Contains(mountBinReference));

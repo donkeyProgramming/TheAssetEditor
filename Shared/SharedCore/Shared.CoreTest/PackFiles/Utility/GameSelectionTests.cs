@@ -92,7 +92,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         {
             var settings = new PackFileSettings();
             settings.Game = Game.Warhammer3;
-            Assert.Throws<InvalidOperationException>(() => GameInformationDatabase.ValidateGame(GameInformationDatabase.GetGameById(Game.Warhammer2), settings.Game));
+            Assert.Throws<GameMismatchException>(() => GameInformationDatabase.ValidateGame(GameInformationDatabase.GetGameById(Game.Warhammer2), settings.Game));
             Assert.That(settings.Game, Is.EqualTo(Game.Warhammer3));
         }
 
@@ -130,7 +130,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             var service = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false, settingsService: new ApplicationSettingsService(Game.Warhammer3));
             var container = PackFileContainer.CreatePackFile("test", Game.Warhammer2);
 
-            Assert.Throws<InvalidOperationException>(() => service.AddContainer(container));
+            Assert.Throws<GameMismatchException>(() => service.AddContainer(container));
             Assert.That(service.GetAllPackfileContainers(), Is.Empty);
             Assert.That(container.PackFileSettings.Game, Is.EqualTo(Game.Warhammer2));
         }
@@ -215,7 +215,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             var service = PackFileServiceTestHelper.Create(settingsService: new ApplicationSettingsService(Game.Warhammer3));
             var source = PackFileContainer.CreatePackFile("source", Game.Attila);
             var destination = PackFileContainer.CreatePackFile("destination", Game.Warhammer2);
-            Assert.Throws<InvalidOperationException>(() => service.CopyFileFromOtherPackFile(source, "unused.txt", destination));
+            Assert.Throws<GameMismatchException>(() => service.CopyFileFromOtherPackFile(source, "unused.txt", destination));
             Assert.That(destination.GetAllFiles(), Is.Empty);
         }
 
@@ -271,9 +271,9 @@ namespace Shared.CoreTest.PackFiles.Utility
 
                 settings.CurrentSettings.CurrentGame = Game.Warhammer2;
 
-                Assert.Throws<InvalidOperationException>(() => service.SaveFile(file, "changed"u8.ToArray()));
-                Assert.Throws<InvalidOperationException>(() => service.ReloadPackContainer(pack));
-                Assert.Throws<InvalidOperationException>(() => service.SavePackContainer(pack, path, createBackup: false));
+                Assert.Throws<GameMismatchException>(() => service.SaveFile(file, "changed"u8.ToArray()));
+                Assert.Throws<GameMismatchException>(() => service.ReloadPackContainer(pack));
+                Assert.Throws<GameMismatchException>(() => service.SavePackContainer(pack, path, createBackup: false));
                 Assert.That(file.DataSource.ReadData(), Is.EqualTo("original"u8.ToArray()));
                 Assert.That(File.ReadAllBytes(path), Is.EqualTo(originalBytes));
                 Assert.That(pack.PackFileSettings.Game, Is.EqualTo(Game.Warhammer3));
@@ -359,7 +359,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             var watcher = new Mock<IFileSystemWatcher>();
             var factory = new SystemFolderContainerFactory(fileSystem.Object, () => watcher.Object, new ApplicationSettingsService(Game.Warhammer3), new FailingMessageDialogs(), new LocalizationManager());
 
-            Assert.Throws<InvalidOperationException>(() => factory.Create(@"c:\project"));
+            Assert.Catch<InvalidOperationException>(() => factory.Create(@"c:\project"));
             fileSystem.Verify(x => x.FileWriteAllBytes(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Never);
             watcher.Verify(x => x.Dispose(), Times.Once);
         }

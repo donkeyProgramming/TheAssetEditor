@@ -82,7 +82,7 @@ namespace GameWorld.Core.Rendering.Geometry
                     BiNormal = x.BiNormal,
                     Tangent = x.Tangent,
 
-                    Colour = x.Colour,
+                    Colour = geometry.HasColoursOfStaticMesh ? Vector4.Zero : x.Colour,
                     Uv = x.TextureCoordinate,
                     Uv1 = x.TextureCoordinate1,
 

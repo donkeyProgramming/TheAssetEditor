@@ -16,18 +16,19 @@ using Editors.Audio.AudioEditor.Presentation.AudioProjectExplorer;
 using Editors.Audio.AudioEditor.Presentation.AudioProjectViewer;
 using Editors.Audio.AudioEditor.Presentation.Settings;
 using Editors.Audio.AudioProjectCompiler;
-using Editors.Audio.WaveformVisualiser.Presentation;
-using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Models;
-using Shared.Core.Misc;
+using Editors.Audio.WaveformVisualiser.Presentation;
+using Shared.Core.Editors;
 using Shared.Core.Events;
+using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.ToolCreation;
+using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 
 namespace Editors.Audio.AudioEditor.Presentation
 {
-    public partial class AudioEditorViewModel : ObservableObject, IEditorInterface, ISaveableEditor, IMultiFileEditor
+    public partial class AudioEditorViewModel : ObservableObject, IFileEditor, INewFileEditor, ISaveAsEditor, IUndoRedoEditor, ICopyPasteEditor, IDeleteEditor
     {
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly IEventHub _eventHub;
@@ -36,18 +37,19 @@ namespace Editors.Audio.AudioEditor.Presentation
         private readonly IAudioProjectCompilerService _audioProjectCompilerService;
         private readonly IAudioEditorIntegrityService _audioEditorIntegrityService;
         private readonly IShortcutService _shortcutService;
-        private readonly UnsavedChangesGuard _unsavedChanges;
         private readonly IPackFileService _packFileService;
+        private readonly IFileSaveService _fileSaveService;
+        private readonly EditorSaveService _editorSaveService;
+        private readonly IStandardDialogs _standardDialogs;
+        private readonly LocalizationManager _localizationManager;
 
+        [ObservableProperty] private string _displayName = "Audio Editor";
         [ObservableProperty] private bool _isAudioProjectLoaded = false;
         [ObservableProperty] private bool _isSettingsBorderVisible = false;
 
         // The project as it was last loaded or saved. Edits are spread over many commands and windows, so instead of
         // flagging each one, the project is compared with this.
         private string _savedAudioProjectJson;
-
-        // The open project's .aproj. Kept, and not only its path, as it can be renamed or moved while it is open.
-        private PackFile _projectFile;
 
         public AudioEditorViewModel(
             IUiCommandFactory uiCommandFactory,
@@ -57,8 +59,11 @@ namespace Editors.Audio.AudioEditor.Presentation
             IAudioProjectCompilerService audioProjectCompilerService,
             IAudioEditorIntegrityService audioEditorIntegrityService,
             IShortcutService shortcutService,
-            UnsavedChangesGuard unsavedChanges,
             IPackFileService packFileService,
+            IFileSaveService fileSaveService,
+            EditorSaveService editorSaveService,
+            IStandardDialogs standardDialogs,
+            LocalizationManager localizationManager,
             AudioProjectExplorerViewModel audioProjectExplorerViewModel,
             AudioFilesExplorerViewModel audioFilesExplorerViewModel,
             AudioProjectEditorViewModel audioProjectEditorViewModel,
@@ -73,8 +78,11 @@ namespace Editors.Audio.AudioEditor.Presentation
             _audioProjectCompilerService = audioProjectCompilerService;
             _audioEditorIntegrityService = audioEditorIntegrityService;
             _shortcutService = shortcutService;
-            _unsavedChanges = unsavedChanges;
             _packFileService = packFileService;
+            _fileSaveService = fileSaveService;
+            _editorSaveService = editorSaveService;
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
 
             AudioProjectExplorerViewModel = audioProjectExplorerViewModel;
             AudioFilesExplorerViewModel = audioFilesExplorerViewModel;
@@ -106,8 +114,6 @@ namespace Editors.Audio.AudioEditor.Presentation
         public SettingsViewModel SettingsViewModel { get; }
         public WaveformVisualiserViewModel WaveformVisualiserViewModel { get; }
 
-        public string DisplayName { get; set; } = "Audio Editor";
-
         public bool HasUnsavedChanges
         {
             get
@@ -115,7 +121,6 @@ namespace Editors.Audio.AudioEditor.Presentation
                 var audioProject = _audioEditorStateService.AudioProject;
                 return audioProject != null && AudioEditorFileService.ToJson(audioProject) != _savedAudioProjectJson;
             }
-            set { }
         }
 
         private void OnAudioProjectLoaded(AudioProjectLoadedEvent e)
@@ -128,30 +133,32 @@ namespace Editors.Audio.AudioEditor.Presentation
             FollowProjectFile(_packFileService.FindFile(_audioEditorStateService.AudioProjectFilePath));
         }
 
-        public IEnumerable<PackFile> OpenFiles => _projectFile == null ? [] : [_projectFile];
+        /// <summary>The open project's .aproj. Kept, and not only its path, as it can be renamed or moved while it is open.</summary>
+        public PackFile CurrentFile { get; private set; }
 
         private void FollowProjectFile(PackFile file)
         {
-            _projectFile = file;
+            CurrentFile = file;
+            DisplayName = file.Name;
             _eventHub.PublishGlobalEvent(new EditorFilesOpenedEvent(this));
         }
 
-        public void ReloadFile(PackFile file, PackFile newFile)
+        public void LoadFile(PackFile file)
         {
-            UpdateProjectPath();
-            _audioEditorFileService.Load(null, _audioEditorStateService.AudioProjectFileName, _audioEditorStateService.AudioProjectFilePath);
+            _audioEditorFileService.Load(file);
+            FollowProjectFile(file);
         }
 
-        // The project is saved where its file is now. The SoundBanks are named after the project, as when it is loaded.
-        // A deleted project keeps its last path, and saving writes it again.
-        private void UpdateProjectPath()
+        // Once the project is saved under another path. The SoundBanks are named after the project, as when it is loaded.
+        private void SetProjectPath(string path)
         {
-            if (_projectFile == null || _packFileService.TryGetFullPath(_projectFile) is not { } path || path == _audioEditorStateService.AudioProjectFilePath)
+            if (path == _audioEditorStateService.AudioProjectFilePath)
                 return;
 
             _audioEditorStateService.StoreAudioProjectFilePath(path);
             _audioEditorStateService.StoreAudioProjectFileName(Path.GetFileName(path));
             _audioEditorIntegrityService.EnsureCorrectSoundBankNames(_audioEditorStateService.AudioProject, Path.GetFileNameWithoutExtension(path));
+            ShowProject(AudioProjectExplorerViewModel.SelectedNode?.Name);
         }
 
         // The project as it is saved (clean JSON) before and after each edit, with the selected explorer node's name.
@@ -161,14 +168,26 @@ namespace Editors.Audio.AudioEditor.Presentation
         public bool CanUndo => _history.CanUndo;
         public bool CanRedo => _history.CanRedo;
 
-        private byte[] CaptureSnapshot() => Encoding.UTF8.GetBytes(AudioEditorFileService.ToJson(_audioEditorStateService.AudioProject));
+        // Without the project's name in its SoundBanks, so saving it under another name isn't an edit
+        private byte[] CaptureSnapshot()
+        {
+            var cleanAudioProject = _audioEditorStateService.AudioProject.Clean();
+            _audioEditorIntegrityService.EnsureCorrectSoundBankNames(cleanAudioProject, "snapshot");
+            return Encoding.UTF8.GetBytes(AudioEditorFileService.ToJson(cleanAudioProject));
+        }
 
         private void ApplySnapshot(byte[] bytes, string selectedNodeName)
         {
             var name = Path.GetFileNameWithoutExtension(_audioEditorStateService.AudioProjectFileName);
             var cleanAudioProject = JsonSerializer.Deserialize<AudioProjectFile>(Encoding.UTF8.GetString(bytes));
+            _audioEditorIntegrityService.EnsureCorrectSoundBankNames(cleanAudioProject, name);
             _audioEditorStateService.StoreAudioProject(AudioEditorFileService.CreateWorkingProject(cleanAudioProject, name));
+            ShowProject(selectedNodeName);
+        }
 
+        // Rebuilds the panels without starting a new history
+        private void ShowProject(string selectedNodeName)
+        {
             _applyingSnapshot = true;
             try
             {
@@ -207,17 +226,25 @@ namespace Editors.Audio.AudioEditor.Presentation
             OnPropertyChanged(nameof(HasUnsavedChanges));
         }
 
-        [RelayCommand] public void Undo()
+        public void Undo()
         {
             MaybeEdited();
             _history.Undo();
         }
 
-        [RelayCommand] public void Redo()
+        public void Redo()
         {
             MaybeEdited();
             _history.Redo();
         }
+
+        public bool CanCopy => AudioProjectViewerViewModel.IsCopyEnabled;
+        public bool CanPaste => AudioProjectViewerViewModel.IsPasteEnabled;
+        public bool CanDelete => AudioProjectViewerViewModel.IsRemoveRowEnabled;
+
+        public void Copy() => AudioProjectViewerViewModel.CopyRows();
+        public void Paste() => AudioProjectViewerViewModel.PasteRows();
+        public void Delete() => AudioProjectViewerViewModel.RemoveRow();
 
         private void MarkSaved()
         {
@@ -233,37 +260,57 @@ namespace Editors.Audio.AudioEditor.Presentation
                 IsSettingsBorderVisible = false;
         }
 
-        [RelayCommand] public void NewAudioProject()
-        {
-            if (_unsavedChanges.MayReplace(this))
-                _uiCommandFactory.Create<OpenNewAudioProjectWindowCommand>().Execute();
-        }
+        public bool NewFile() => _uiCommandFactory.Create<OpenNewAudioProjectWindowCommand>().Execute();
 
-        [RelayCommand] public void SaveAudioProject() => Save();
-
+        // Where the project's file is now. Asks when it was deleted.
         public bool Save()
         {
-            UpdateProjectPath();
-            var fileName = _audioEditorStateService.AudioProjectFileName;
-            var filePath = _audioEditorStateService.AudioProjectFilePath;
-            if (!_audioEditorFileService.Save(_audioEditorStateService.AudioProject, fileName, filePath))
+            var path = CurrentFile == null ? null : _packFileService.TryGetFullPath(CurrentFile);
+            return path == null ? SaveAs() : Save(path);
+        }
+
+        public bool CanSaveAs => _audioEditorStateService.AudioProject != null;
+
+        public bool SaveAs()
+        {
+            if (_audioEditorStateService.AudioProject == null)
                 return false;
 
-            FollowProjectFile(_packFileService.FindFile(filePath, _packFileService.GetEditablePack()));
+            var path = _fileSaveService.AskForSavePath(".aproj");
+            return path != null && Save(path);
+        }
+
+        private bool Save(string path)
+        {
+            var fileName = Path.GetFileName(path);
+            if (fileName.Contains(' '))
+            {
+                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("AudioEditor.SpaceInProjectName"), fileName), _localizationManager.Get("Dialog.ErrorTitle"));
+                return false;
+            }
+
+            MaybeEdited();
+            SetProjectPath(path);
+            FollowProjectFile(_audioEditorFileService.Save(_audioEditorStateService.AudioProject, path));
             MarkSaved();
             return true;
         }
 
-        [RelayCommand] public void LoadAudioProject()
+        // For the editor's own commands that save. As File > Save does, which asks before replacing the editable pack's own copy.
+        private bool SaveFirst()
         {
-            if (_unsavedChanges.MayReplace(this))
-                _audioEditorFileService.LoadFromDialog();
+            if (_editorSaveService.HasActiveProjectOrPack)
+                return _editorSaveService.Save(this);
+
+            _standardDialogs.ShowDialogBox(_localizationManager.Get("Dialog.NoEditablePack"), _localizationManager.Get("Dialog.ErrorTitle"));
+            return false;
         }
 
         [RelayCommand] public void CompileAudioProject()
         {
-            if (!Save())
+            if (!SaveFirst())
                 return;
+
             var cleanAudioProject = _audioEditorStateService.AudioProject.Clean();
             var fileName = _audioEditorStateService.AudioProjectFileName;
             var filePath = _audioEditorStateService.AudioProjectFilePath;
@@ -279,7 +326,8 @@ namespace Editors.Audio.AudioEditor.Presentation
         [RelayCommand] public void RefreshSourceIds()
         {
             _audioEditorIntegrityService.RefreshSourceIds(_audioEditorStateService.AudioProject);
-            SaveAudioProject();
+            MaybeEdited();
+            SaveFirst();
         }
 
         public void OnPreviewKeyDown(KeyEventArgs e, bool isTextInputFocussed, bool isSettingsAudioFilesListViewFocussed)
@@ -303,7 +351,7 @@ namespace Editors.Audio.AudioEditor.Presentation
 
         public void Close()
         {
-            _projectFile = null;
+            CurrentFile = null;
             _audioEditorStateService.Reset();
         }
     }

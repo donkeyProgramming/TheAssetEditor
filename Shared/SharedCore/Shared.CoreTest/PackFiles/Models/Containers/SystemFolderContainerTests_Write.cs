@@ -40,14 +40,19 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                 .Callback((string p, byte[] d) => { Directory.CreateDirectory(Path.GetDirectoryName(p)!); File.WriteAllBytes(p, d); });
             _fileSystemAccess.Setup(x => x.FileExists(It.IsAny<string>()))
                 .Returns((string p) => File.Exists(p));
-            _fileSystemAccess.Setup(x => x.FileDelete(It.IsAny<string>()))
-                .Callback((string p) => File.Delete(p));
+            _fileSystemAccess.Setup(x => x.MoveToRecycleBin(It.IsAny<string>()))
+                .Callback((string path) =>
+                {
+                    var destination = Path.Combine(_tempDir, "recycled");
+                    if (Directory.Exists(path))
+                        Directory.Move(path, destination);
+                    else
+                        File.Move(path, destination);
+                });
             _fileSystemAccess.Setup(x => x.FileMove(It.IsAny<string>(), It.IsAny<string>()))
                 .Callback((string s, string d) => { Directory.CreateDirectory(Path.GetDirectoryName(d)!); File.Move(s, d); });
             _fileSystemAccess.Setup(x => x.DirectoryMove(It.IsAny<string>(), It.IsAny<string>()))
                 .Callback((string s, string d) => Directory.Move(s, d));
-            _fileSystemAccess.Setup(x => x.DirectoryDelete(It.IsAny<string>(), It.IsAny<bool>()))
-                .Callback((string p, bool r) => Directory.Delete(p, r));
 
             _container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess.Object);
         }
@@ -121,7 +126,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         }
 
         [Test]
-        public void DeleteFile_RemovesFromDiskAndFileList()
+        public void DeleteFile_RecyclesTheFileAndRemovesItFromTheProject()
         {
             var seedFile = _container.FindFile(@"existing\seed.txt");
             Assert.That(seedFile, Is.Not.Null);
@@ -129,6 +134,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var result = _container.DeleteFile(seedFile!);
 
             Assert.That(result, Is.Not.Null);
+            Assert.That(File.ReadAllText(Path.Combine(_tempDir, "recycled")), Is.EqualTo("seed content"));
             Assert.That(_container.ContainsFile(@"existing\seed.txt"), Is.False);
             Assert.That(File.Exists(Path.Combine(_tempDir, "existing", "seed.txt")), Is.False);
         }
@@ -142,7 +148,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         }
 
         [Test]
-        public void DeleteFolder_RemovesRecursively()
+        public void DeleteFolder_RecyclesTheWholeFolderInOneOperation()
         {
             // Add more files in a folder
             var data = "x"u8.ToArray();
@@ -151,9 +157,23 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             _container.DeleteFolder("todelete");
 
+            _fileSystemAccess.Verify(x => x.MoveToRecycleBin(Path.Combine(_tempDir, "todelete")), Times.Once);
+            Assert.That(File.ReadAllText(Path.Combine(_tempDir, "recycled", "a.txt")), Is.EqualTo("x"));
+            Assert.That(File.ReadAllText(Path.Combine(_tempDir, "recycled", "sub", "b.txt")), Is.EqualTo("x"));
+
             Assert.That(_container.ContainsFile(@"todelete\a.txt"), Is.False);
             Assert.That(_container.ContainsFile(@"todelete\sub\b.txt"), Is.False);
             Assert.That(Directory.Exists(Path.Combine(_tempDir, "todelete")), Is.False);
+        }
+
+        [TestCase(".")]
+        [TestCase("..")]
+        [TestCase(@"existing\..")]
+        [TestCase(@"..\another project")]
+        public void DeleteFolder_RejectsPathsOutsideTheProjectOrAtItsRoot(string path)
+        {
+            Assert.Throws<IOException>(() => _container.DeleteFolder(path));
+            _fileSystemAccess.Verify(x => x.MoveToRecycleBin(It.IsAny<string>()), Times.Never);
         }
 
         [Test]

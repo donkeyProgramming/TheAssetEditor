@@ -130,6 +130,22 @@ namespace Shared.CoreTest.PackFiles.Models
             Assert.That(loaded!.Game, Is.EqualTo(Game.Warhammer2));
         }
 
+        // Projects saved before the pack's type and dependencies were kept
+        [TestCase("""{"Game":"Warhammer3"}""")]
+        [TestCase("""{"Game":"Warhammer3","DependantFiles":null}""")]
+        public void Load_WithoutAPackTypeOrDependencies_IsAModPackWithNone(string json)
+        {
+            var fileSystem = new Mock<IFileSystemAccess>();
+            fileSystem.Setup(x => x.FileReadAllBytes(@"c:\project\aeproject.json"))
+                .Returns(Encoding.UTF8.GetBytes(json));
+
+            var loaded = PackFileSettings.Load(@"c:\project\aeproject.json", fileSystem.Object);
+
+            Assert.That(loaded, Is.Not.Null);
+            Assert.That(loaded!.PackFileType, Is.EqualTo(PackFileCAType.MOD));
+            Assert.That(loaded.DependantFiles, Is.Empty);
+        }
+
         [Test]
         public void ApplySerializedSettings_NormalizesIgnoredFiles()
         {

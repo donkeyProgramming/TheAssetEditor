@@ -4,17 +4,15 @@ using Editors.KitbasherEditor.ChildEditors.MeshFitter;
 using Editors.KitbasherEditor.ChildEditors.PhotoStudio;
 using Editors.KitbasherEditor.ChildEditors.PinTool.UiCommands;
 using Editors.KitbasherEditor.ChildEditors.ReRiggingTool;
-using Editors.KitbasherEditor.ChildEditors.SaveDialog;
 using Editors.KitbasherEditor.ChildEditors.VertexDebugger;
 using Editors.KitbasherEditor.Core.MenuBarViews.Helpers;
-using Editors.KitbasherEditor.UiCommands;
+using Editors.KitbasherEditor.Core.MenuSystem;
 using Editors.KitbasherEditor.Interactions;
+using Editors.KitbasherEditor.UiCommands;
 using GameWorld.Core.Components.Selection;
-using GameWorld.Core.Services;
 using Shared.Core.Events;
 using Shared.Core.Services;
 using Shared.EmbeddedResources;
-using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.Core.MenuBarViews
 {
@@ -24,22 +22,21 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
         public ObservableCollection<MenuBarButton> CustomButtons { get; set; } = new ObservableCollection<MenuBarButton>();
         public ObservableCollection<MenuBarButton> SidebarButtons { get; set; } = new ObservableCollection<MenuBarButton>();
         public TransformToolViewModel TransformTool { get; set; }
+        internal MenuAction DeleteAction => GetMenuAction<DeleteObjectCommand>();
         internal KitbashInteractionHost? InteractionHost { get; set; }
 
-        private readonly IUiCommandFactory _uiCommandFactory;
-        private readonly global::Shared.Core.Events.CommandManager _commandExecutor;
         private readonly MenuItemVisibilityRuleEngine _menuItemVisibilityRuleEngine;
-        private readonly ActionHotkeyHandler _hotKeyHandler = new ActionHotkeyHandler();
+        private readonly IUiCommandFactory _uiCommandFactory;
         private readonly LocalizationManager _localizationManager;
+        private readonly ActionHotkeyHandler _hotKeyHandler = new ActionHotkeyHandler();
         private readonly Dictionary<Type, MenuAction> _uiCommands = new();
 
-        public MenuBarViewModel(global::Shared.Core.Events.CommandManager commandExecutor, IEventHub eventHub, MenuItemVisibilityRuleEngine menuItemVisibilityRuleEngine, TransformToolViewModel transformToolViewModel, IUiCommandFactory uiCommandFactory, LocalizationManager localizationManager)
+        public MenuBarViewModel(IEventHub eventHub, MenuItemVisibilityRuleEngine menuItemVisibilityRuleEngine, TransformToolViewModel transformToolViewModel, IUiCommandFactory uiCommandFactory, LocalizationManager localizationManager)
         {
-            _commandExecutor = commandExecutor;
             _menuItemVisibilityRuleEngine = menuItemVisibilityRuleEngine;
+            TransformTool = transformToolViewModel;
             _uiCommandFactory = uiCommandFactory;
             _localizationManager = localizationManager;
-            TransformTool = transformToolViewModel;
 
             RegisterActions();
             RegisterHotkeys();
@@ -47,15 +44,11 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
             SidebarButtons = CreateVerticalButtons();
             MenuItems = CreateToolbarMenu();
 
-            eventHub.Register<CommandStackChangedEvent>(this, OnUndoStackChanged);
             eventHub.Register<SelectionChangedEvent>(this, OnSelectionChanged);
         }
 
         void RegisterActions()
         {
-            RegisterUiCommand<OpenModelCommand>();
-            RegisterUiCommand<SaveCommand>();
-            RegisterUiCommand<SaveAsCommand>();
             RegisterUiCommand<QuickExportPosedMeshCommand>();
 
             RegisterUiCommand<BrowseForReferenceCommand>();
@@ -90,6 +83,7 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
             RegisterUiCommand<MergeObjectsCommand>();
             RegisterUiCommand<DuplicateObjectCommand>();
             RegisterUiCommand<DeleteObjectCommand>();
+            DeleteAction.IsActionEnabled.Value = false;
             RegisterUiCommand<CreateStaticMeshCommand>();
 
             RegisterUiCommand<ReduceMeshCommand>();
@@ -109,10 +103,6 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
             var builder = new ToolbarBuilder(_uiCommands);
 
             var fileToolbar = builder.CreateRootToolBar(_localizationManager.Get("KitbashTool.Menu.File"));
-            builder.CreateToolBarItem<OpenModelCommand>(fileToolbar, _localizationManager.Get("KitbashTool.Menu.Open"));
-            builder.CreateToolBarSeparator(fileToolbar);
-            builder.CreateToolBarItem<SaveCommand>(fileToolbar, _localizationManager.Get("KitbashTool.Menu.Save"));
-            builder.CreateToolBarItem<SaveAsCommand>(fileToolbar, _localizationManager.Get("KitbashTool.Menu.SaveAs"));
             builder.CreateToolBarItem<QuickExportPosedMeshCommand>(fileToolbar, _localizationManager.Get("KitbashTool.Menu.AdvancedExport"));
             builder.CreateToolBarSeparator(fileToolbar);
             builder.CreateToolBarItem<BrowseForReferenceCommand>(fileToolbar, _localizationManager.Get("KitbashTool.Menu.ImportReference"));
@@ -147,16 +137,13 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
             var builder = new ButtonBuilder(_uiCommands);
 
             // General
-            builder.CreateButton<SaveCommand>(IconLibrary.SaveFileIcon);
             builder.CreateButton<BrowseForReferenceCommand>(IconLibrary.OpenReferenceMeshIcon);
-            builder.CreateButton<UndoCommand>(IconLibrary.UndoIcon);
             builder.CreateButtonSeparator();
 
             // Object buttons
             builder.CreateButton<DivideSubMeshCommand>(IconLibrary.DivideIntoSubMeshIcon, ButtonVisibilityRule.ObjectMode);
             builder.CreateButton<MergeObjectsCommand>(IconLibrary.MergeMeshIcon, ButtonVisibilityRule.ObjectMode);
             builder.CreateButton<DuplicateObjectCommand>(IconLibrary.DuplicateIcon, ButtonVisibilityRule.ObjectMode);
-            builder.CreateButton<DeleteObjectCommand>(IconLibrary.DeleteIcon, ButtonVisibilityRule.ObjectMode);
             builder.CreateButton<CreateStaticMeshCommand>(IconLibrary.FreezeAnimationIcon, ButtonVisibilityRule.ObjectMode);
             builder.CreateButtonSeparator();
             builder.CreateButton<ReduceMeshCommand>(IconLibrary.ReduceMeshIcon, ButtonVisibilityRule.ObjectMode);
@@ -171,7 +158,6 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
             builder.CreateButton<ExpandFaceSelectionCommand>(IconLibrary.GrowSelectionIcon, ButtonVisibilityRule.FaceMode);
             builder.CreateButton<DivideSubMeshCommand>(IconLibrary.DivideIntoSubMeshIcon, ButtonVisibilityRule.FaceMode);
             builder.CreateButton<DuplicateObjectCommand>(IconLibrary.DuplicateIcon, ButtonVisibilityRule.FaceMode);
-            builder.CreateButton<DeleteObjectCommand>(IconLibrary.DeleteIcon, ButtonVisibilityRule.FaceMode);
 
             // Vertex buttons
             builder.CreateButton<OpenVertexDebuggerCommand>(IconLibrary.VertexDebuggerIcon, ButtonVisibilityRule.VertexMode);
@@ -230,14 +216,6 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
 
         }
 
-        void OnUndoStackChanged(CommandStackChangedEvent notification)
-        {
-            var undoAction = GetMenuAction<UndoCommand>();
-
-            undoAction.ToolTip = notification.HintText;
-            undoAction.IsActionEnabled.Value = _commandExecutor.CanUndo();
-        }
-
         void OnSelectionChanged(SelectionChangedEvent notification)
         {
             var state = notification.NewState;
@@ -270,7 +248,7 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
 
         MenuAction GetMenuAction<T>() where T : ITransientKitbasherUiCommand
         {
-            return _uiCommands.First(x => x.Key == typeof(T)).Value;
+            return _uiCommands[typeof(T)];
         }
     }
 }

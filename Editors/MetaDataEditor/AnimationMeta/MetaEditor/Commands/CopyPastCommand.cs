@@ -1,5 +1,4 @@
-﻿using CommunityToolkit.Diagnostics;
-using Editors.AnimationMeta.Presentation;
+﻿using Editors.AnimationMeta.Presentation;
 using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.Services;
@@ -52,13 +51,18 @@ namespace Editors.AnimationMeta.MetaEditor.Commands
             _copyPasteManager.SetCopyItem(copyPastItem);
         }
 
+        public bool CanPaste(MetaDataEditorViewModel controller) =>
+            controller.ParsedFile != null && _copyPasteManager.GetPasteObject<MetaDataTagCopyItem>() != null;
+
         public void ExecutePaste(MetaDataEditorViewModel controller)
         {
-            Guard.IsNotNull(controller.ParsedFile, $"{nameof(controller.ParsedFile)} - Can not paste when no file is loaded");
-
             var pastObject = _copyPasteManager.GetPasteObject<MetaDataTagCopyItem>();
-            if (pastObject != null)
-                controller.ParsedFile.Attributes.AddRange(pastObject.Items);
+            if (controller.ParsedFile == null || pastObject == null)
+                return;
+
+            // A copy for each paste, or editing one pasted entry would change them all
+            foreach (var item in pastObject.Items)
+                controller.ParsedFile.Attributes.Add(ReflectionHelper.CreateShallowCopy(item)!);
 
             controller.UpdateView();
         }

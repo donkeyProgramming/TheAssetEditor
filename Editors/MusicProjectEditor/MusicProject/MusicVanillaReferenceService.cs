@@ -1,18 +1,12 @@
 #nullable disable
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Editors.Audio.Shared.Wwise.HircExploration;
+using Editors.MusicProjectEditor.GameInformation;
 using Shared.GameFormats.Wwise;
 using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
 using Shared.GameFormats.Wwise.Hirc.V136;
 using Shared.GameFormats.Wwise.Wem.V132;
-using Editors.MusicProjectEditor.GameInformation;
-using Editors.MusicProjectEditor.MusicProject.Models;
-using Editors.Audio.Shared.AudioProject;
 
 namespace Editors.MusicProjectEditor.MusicProject
 {
@@ -80,7 +74,7 @@ namespace Editors.MusicProjectEditor.MusicProject
         // Looking hircs up one id at a time is a database query each, which made indexing the battle
         // theme or the fragments take eight seconds. The types this walks are fetched whole instead,
         // once - Sounds included, which the music project service has already fetched by the time
-        // the tool asks.
+        // the editor asks.
         private Dictionary<uint, HircItem> _vanillaMusicHircsById;
 
         private sealed record IndexedClip(uint SourceId, string Where, double? DurationMs);

@@ -45,7 +45,7 @@ namespace Shared.Core.PackFiles.Utility
                 if (count % ProgressInterval == 0)
                     _logger.Here().Information($"Exported {count}/{files.Count} files ({count * 100 / files.Count}%)");
             }
-            return count;
+            return files.Count;
         }
 
         private static bool IsUnderPath(string filePath, string path) =>

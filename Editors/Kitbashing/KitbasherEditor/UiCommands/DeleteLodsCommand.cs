@@ -1,6 +1,8 @@
-﻿using GameWorld.Core.Components;
+﻿using Editors.KitbasherEditor.Core.MenuSystem;
+using Editors.KitbasherEditor.Events;
+using GameWorld.Core.Components;
 using GameWorld.Core.SceneNodes;
-using Editors.KitbasherEditor.Core.MenuSystem;
+using Shared.Core.Events;
 
 namespace Editors.KitbasherEditor.UiCommands
 {
@@ -12,10 +14,12 @@ namespace Editors.KitbasherEditor.UiCommands
 
 
         private readonly SceneManager _sceneManager;
+        private readonly IEventHub _eventHub;
 
-        public DeleteLodsCommand(SceneManager sceneManager)
+        public DeleteLodsCommand(SceneManager sceneManager, IEventHub eventHub)
         {
             _sceneManager = sceneManager;
+            _eventHub = eventHub;
         }
 
         public void Execute()
@@ -37,6 +41,9 @@ namespace Editors.KitbasherEditor.UiCommands
 
                 foreach (var child in itemsToDelete)
                     child.Parent.RemoveObject(child);
+
+                if (itemsToDelete.Count != 0)
+                    _eventHub.Publish(new KitbashPanelEditedEvent(rootNode));
             }
         }
     }

@@ -2,6 +2,7 @@
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
@@ -41,10 +42,15 @@ namespace Editors.Reports.DeepSearch
         public List<string> DeepSearch(string searchStr, bool caseSensetive)
         {
             _logger.Here().Information($"Searching for : '{searchStr}'");
-            var packFiles = _packFileService.GetActiveGamePackFileContainers();
+            var packFiles = _packFileService.GetActiveGamePackFileContainers().ToList();
 
             var filesWithResult = new List<KeyValuePair<string, string>>();
-            var files = packFiles.SelectMany(x => x.GetAllFiles().Select(x => (x.Value.DataSource as PackedFileSource).Parent.FilePath)).Distinct().ToList();
+            // The game's packs are loaded as one, so each is read from disk. Projects and other packs are searched as they are
+            // loaded, with their unsaved changes.
+            var files = packFiles.Where(x => x.IsCaPackFile).SelectMany(x => x.GetAllFiles().Values.Select(file => file.DataSource))
+                .OfType<PackedFileSource>().Select(x => x.Parent.FilePath).Distinct().ToList();
+            foreach (var container in packFiles.Where(x => x.IsCaPackFile == false))
+                SearchLoadedFiles(container, searchStr, filesWithResult);
 
             var indexLock = new object();
             var currentPackFileIndex = 0;
@@ -103,6 +109,37 @@ namespace Editors.Reports.DeepSearch
                 _logger.Here().Information($"\t\t'{item.Key}' in '{item.Value}'");
 
             return filesWithResult.Select(x => x.Value).ToList();
+        }
+
+        private void SearchLoadedFiles(IPackFileContainer container, string searchStr, List<KeyValuePair<string, string>> filesWithResult)
+        {
+            var containerPath = container.SystemFilePath ?? container.Name;
+            var files = container.GetAllFiles();
+            _logger.Here().Information($"Searching through {containerPath} {files.Count} files");
+
+            Parallel.ForEach(files, file =>
+            {
+                byte[] bytes;
+                try
+                {
+                    bytes = file.Value.DataSource.ReadData();
+                }
+                catch (Exception e)
+                {
+                    // Such as a project's file another program just deleted: search the rest
+                    _logger.Here().Warning(e, $"Skipping '{file.Key}' in '{containerPath}', which can't be read");
+                    return;
+                }
+
+                if (Encoding.ASCII.GetString(bytes).Contains(searchStr, StringComparison.InvariantCultureIgnoreCase) == false)
+                    return;
+
+                _logger.Here().Information($"Found result in '{file.Key}' in '{containerPath}'");
+                lock (filesWithResult)
+                {
+                    filesWithResult.Add(new KeyValuePair<string, string>(file.Key, containerPath));
+                }
+            });
         }
     }
 }

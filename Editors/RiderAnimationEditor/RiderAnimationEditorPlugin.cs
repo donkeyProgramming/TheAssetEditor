@@ -2,8 +2,8 @@
 using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 
 [assembly: AssetEditorPlugin(typeof(Editors.RiderAnimationEditor.RiderAnimationEditorPlugin))]
 
@@ -26,7 +26,7 @@ namespace Editors.RiderAnimationEditor
         {
             registrar
                 .AddEditor<MountAnimationCreatorViewModel, EditorHostView>(MountToolEditor, "Rider Animation Editor")
-                .AddToToolsMenu(ToolsMenuSection.Animation);
+                .AddToEditorsMenu(EditorsMenuSection.Animation);
         }
     }
 }

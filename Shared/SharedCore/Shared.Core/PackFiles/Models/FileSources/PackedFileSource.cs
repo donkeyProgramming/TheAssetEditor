@@ -51,9 +51,13 @@ namespace Shared.Core.PackFiles.Models.FileSources
 
         // In PFH5 files (and Troy PFH6 entries which for some reason are in the PFH5 format), compressed data
         // starts with its 4 byte uncompressed size. In PFH6, 7, and 8 files the uncompressed size is in the
-        // pack's index instead, so the compressed data starts straight away. This uses the game's pack version,
-        // which is PFH5 for Troy, so Troy's PFH6 mod packs correctly have the prefix.
-        private bool HasUncompressedSizePrefix => GameInformationDatabase.GetGameById(Parent.Game).PackFileVersion < PackFileVersion.PFH6;
+        // pack's index instead, so the compressed data starts straight away.
+        // Reading and writing a pack set this from the pack's own entries, so a pack of another version than the
+        // game's reads right. A source made without it, as from the CA pack cache, goes by the game's pack version:
+        // CA packs are always in their game's version, which is PFH5 for Troy.
+        public bool? UncompressedSizePrefix { get; init; }
+
+        private bool HasUncompressedSizePrefix => UncompressedSizePrefix ?? GameInformationDatabase.GetGameById(Parent.Game).PackFileVersion < PackFileVersion.PFH6;
 
         public PackedFileSource(
             PackedFileSourceParent parent,

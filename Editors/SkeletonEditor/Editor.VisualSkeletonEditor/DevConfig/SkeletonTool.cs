@@ -1,10 +1,10 @@
 ﻿using CommunityToolkit.Diagnostics;
 using Shared.Core.DevConfig;
+using Shared.Core.Editors;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
 using Shared.EmbeddedResources;
 
 namespace Editor.VisualSkeletonEditor.DevConfig

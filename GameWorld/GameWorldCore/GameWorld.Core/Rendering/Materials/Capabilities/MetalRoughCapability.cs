@@ -20,7 +20,8 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities
         /// <summary>Set for a building material that holds lists of textures; the ones above are then one pick from each list.</summary>
         public BuildingBlend? BuildingBlend { get; set; }
 
-        bool IsBlended => BuildingBlend != null && BuildingBlend.Holds(BaseColour, MaterialMap, NormalMap);
+        /// <summary>Set by the mesh before each draw. See CapabilityMaterial.KeepsBuildingBlend.</summary>
+        public bool ApplyBuildingBlend { get; set; } = true;
 
         public override void Apply(Effect effect, IScopedResourceLibrary resourceLibrary)
         {
@@ -28,7 +29,8 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities
             MaterialMap.Apply(effect, resourceLibrary);
             NormalMap.Apply(effect, resourceLibrary);
             Mask.Apply(effect, resourceLibrary);
-            effect.Parameters["CapabilityFlag_ApplyBuildingBlend"].SetValue(IsBlended && BuildingBlend!.Apply(effect, resourceLibrary));
+            effect.Parameters["CapabilityFlag_ApplyBuildingBlend"].SetValue(
+                ApplyBuildingBlend && BuildingBlend != null && BuildingBlend.Holds(BaseColour, MaterialMap, NormalMap) && BuildingBlend.Apply(effect, resourceLibrary));
 
             base.Apply(effect, resourceLibrary);
         }
@@ -59,12 +61,6 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities
         {
             if (otherCap is not MetalRoughCapability typedCap)
                 throw new System.Exception($"Comparing {GetType} against {otherCap?.GetType()}");
-
-            // Which texture was picked doesn't matter between two meshes drawn from the same lists
-            if (IsBlended && typedCap.IsBlended && BuildingBlend!.IsSameAs(typedCap.BuildingBlend))
-                return CompareHelper.Compare(Mask, typedCap.Mask, nameof(Mask), out var maskRes) ? base.AreEqual(otherCap) : maskRes;
-            if (IsBlended || typedCap.IsBlended)
-                return (false, "Texture lists - Different values");
 
             if (!CompareHelper.Compare(BaseColour, typedCap.BaseColour, nameof(BaseColour), out var res0))
                 return res0;

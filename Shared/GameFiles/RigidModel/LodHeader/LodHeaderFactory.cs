@@ -11,6 +11,7 @@
             _lodHeaderCreators[RmvVersionEnum.RMV2_V6] = new Rmv2LodHeader_V6_Creator();
             _lodHeaderCreators[RmvVersionEnum.RMV2_V7] = new Rmv2LodHeader_V7_V8_Creator();
             _lodHeaderCreators[RmvVersionEnum.RMV2_V8] = new Rmv2LodHeader_V7_V8_Creator();
+            _lodHeaderCreators[RmvVersionEnum.RMV2_V9] = new Rmv2LodHeader_V7_V8_Creator();
         }
 
         public RmvLodHeader[] LoadLodHeaders(byte[] data, int offset, RmvVersionEnum version, uint lodCount, out uint bytesRead)

@@ -1,13 +1,10 @@
 using System.Collections.ObjectModel;
-using System.IO;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Editors.Audio.Shared.Explorer;
-using Shared.Core.PackFiles;
+using Shared.Core.Editors;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.MusicDat;
 
 namespace Editors.MusicDatEditor.ViewModels
@@ -21,14 +18,8 @@ namespace Editors.MusicDatEditor.ViewModels
     /// Read-only throughout. The scripts are never edited by hand: the Music Project Editor
     /// rebuilds both from the game's own copies with every culture its project holds, so any
     /// edit made to them directly would be lost on the next build.</summary>
-    public partial class MusicDatEditorViewModel : ObservableObject, IEditorInterface, IFileEditor
+    public partial class MusicDatEditorViewModel : ObservableObject, IFileEditor
     {
-        const string RestrictedToFolder = @"audio\scripts";
-
-        readonly ILogger _logger = Logging.Create<MusicDatEditorViewModel>();
-        readonly IPackFileService _packFileService;
-        readonly IStandardDialogs _dialogs;
-        readonly IPackFileDialogs _packFileDialogs;
         readonly IEditorManager _editorManager;
         readonly IEditorDatabase _editorDatabase;
 
@@ -64,46 +55,14 @@ namespace Editors.MusicDatEditor.ViewModels
             }
         }
 
-        public ICommand OpenCommand { get; }
         public ICommand FindInAudioExplorerCommand { get; }
 
-        public MusicDatEditorViewModel(IPackFileService packFileService, IStandardDialogs dialogs, IPackFileDialogs packFileDialogs, IEditorManager editorManager, IEditorDatabase editorDatabase)
+        public MusicDatEditorViewModel(IEditorManager editorManager, IEditorDatabase editorDatabase)
         {
-            _packFileService = packFileService;
-            _dialogs = dialogs;
-            _packFileDialogs = packFileDialogs;
             _editorManager = editorManager;
             _editorDatabase = editorDatabase;
-            OpenCommand = new RelayCommand(Open);
             FindInAudioExplorerCommand = new RelayCommand<SymbolListItemViewModel>(FindInAudioExplorer, _ => IsAudioExplorerLoaded);
         }
-
-        /// <summary>Lets a modder switch (or, from an empty tab, choose) which music script
-        /// this viewer is looking at. The browser only lists .dat files in the one folder either
-        /// script lives in - the sound bank .dats in audio\wwise share the extension, and the
-        /// browser's own extension match would otherwise show .data files too.</summary>
-        void Open()
-        {
-            var result = _packFileDialogs.DisplayBrowseDialog([".dat"], IsMusicScript);
-            if (!result.Result)
-                return;
-
-            try
-            {
-                LoadFile(result.File);
-            }
-            catch (Exception e)
-            {
-                _logger.Error(e, "Failed to load music script {Name}", result.File.Name);
-                _dialogs.ShowExceptionWindow(e, $"Failed to load '{result.File.Name}' as a music script.");
-            }
-        }
-
-        static bool IsMusicScript(string path) =>
-            IsInRestrictedFolder(path) && string.Equals(Path.GetExtension(path), ".dat", StringComparison.OrdinalIgnoreCase);
-
-        static bool IsInRestrictedFolder(string path) =>
-            path.Replace('/', '\\').StartsWith(RestrictedToFolder + "\\", StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Opens a fresh Audio Explorer tab pre-filtered to this event name and selects
         /// the first match, if any - delegates entirely to Audio Explorer's own search/load so this

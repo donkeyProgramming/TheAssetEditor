@@ -34,12 +34,20 @@ namespace Shared.GameFormats.RigidModel
         public RmvFile LoadOnlyHeaders(byte[] bytes)
         {
             var fileHeader = ByteHelper.ByteArrayToStructure<RmvFileHeader>(bytes, 0);
-            var lodHeaders = LodHeaderFactory.Create().LoadLodHeaders(bytes, RmvFileHeader.HeaderSize, fileHeader.Version, fileHeader.LodCount, out var bytesReadForLodHeaders);
+            var lodHeaderOffset = fileHeader.Version == RmvVersionEnum.RMV2_V9
+                ? 428
+                : RmvFileHeader.HeaderSize;
+            var lodHeaders = LodHeaderFactory.Create().LoadLodHeaders(bytes, lodHeaderOffset, fileHeader.Version, fileHeader.LodCount, out var bytesReadForLodHeaders);
+
+            var extendedHeaderData = fileHeader.Version == RmvVersionEnum.RMV2_V9
+                ? bytes.AsSpan(RmvFileHeader.HeaderSize, lodHeaderOffset - RmvFileHeader.HeaderSize).ToArray()
+                : null;
 
             return new RmvFile()
             {
                 Header = fileHeader,
                 LodHeaders = lodHeaders,
+                ExtendedHeaderData = extendedHeaderData,
             };
         }
 
@@ -148,6 +156,12 @@ namespace Shared.GameFormats.RigidModel
 
             _logger.Here().Information("Creating headers");
             writer.Write(ByteHelper.GetBytes(file.Header));
+            if (file.Header.Version == RmvVersionEnum.RMV2_V9)
+            {
+                if (file.ExtendedHeaderData == null || file.ExtendedHeaderData.Length != 288)
+                    throw new Exception("RMV2 V9 requires a 288-byte extended header block");
+                writer.Write(file.ExtendedHeaderData);
+            }
             for (var lodIndex = 0; lodIndex < file.LodHeaders.Length; lodIndex++)
             {
                 ValidateLodHeader(file, lodIndex);

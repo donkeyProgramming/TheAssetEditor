@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using Shared.ByteParsing;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
@@ -12,7 +13,7 @@ using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
+using Shared.GameFormats.Animation;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
 
@@ -85,7 +86,7 @@ namespace Test.SkeletonEditor
             Assert.That(editor.HasUnsavedChanges, Is.True, "move");
             Assert.That(editor.Save(), Is.True);
 
-            editor.DeleteBoneAction();
+            editor.Delete();
             Assert.That(editor.HasUnsavedChanges, Is.True, "delete");
             Assert.That(editor.Save(), Is.True);
 
@@ -163,19 +164,77 @@ namespace Test.SkeletonEditor
             Assert.That(SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones), Is.Not.Null);
         }
 
-        // A skeleton picked inside the editor is reported through IStandardDialogs, so a test gets the mock, not a window
+        // Saving after the error would write the open skeleton over the file that couldn't be read
         [Test]
-        public void A_picked_skeleton_that_cant_be_read_is_reported_through_the_dialogs_service()
+        public void Loading_a_skeleton_that_cant_be_read_leaves_the_open_one_as_it_was()
         {
             var editor = Open();
+            editor.SelectedBone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
             var broken = new PackFile("broken.anim", new UnreadableSource());
             _runner.PackFileService.AddFilesToPack(_project, [new NewPackFileEntry("animations", broken)]);
-            _runner.PackFileDialogs.Setup(x => x.DisplayBrowseDialog(It.IsAny<List<string>>())).Returns(new BrowseDialogResultFile(true, broken));
 
-            editor.LoadSkeletonAction();
+            Assert.That(() => editor.LoadFile(broken), Throws.InstanceOf<IOException>());
 
-            _runner.Dialogs.Verify(x => x.ShowDialogBox(It.Is<string>(m => m.StartsWith("Unable to load skeleton")), It.IsAny<string>()), Times.Once);
+            Assert.That(editor.CurrentFile, Is.SameAs(ProjectSkeleton));
+            Assert.That(editor.SkeletonName, Is.EqualTo(SkeletonPath));
+            Assert.That(SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones), Is.Not.Null);
+            Assert.That(editor.HasUnsavedChanges, Is.False);
         }
+
+        [Test]
+        public void Loading_the_open_file_again_reads_it_again()
+        {
+            var editor = Open();
+            editor.SelectedBone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
+            editor.SelectedBoneName = "renamed";
+
+            editor.LoadFile(ProjectSkeleton);
+
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+            Assert.That(editor.Save(), Is.True);
+            Assert.That(SavedBoneNames(ProjectSkeleton), Does.Contain("upperleg_left").And.Not.Contain("renamed"));
+        }
+
+        static IEnumerable<string> SavedBoneNames(PackFile file) => AnimationFile.Create(file).Bones.Select(x => x.Name);
+
+        [Test]
+        public void Save_as_writes_both_files_under_the_new_name_and_carries_on_with_them()
+        {
+            var editor = Open();
+            editor.SelectedBone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
+            editor.SelectedBoneName = "renamed";
+            AnswerSaveDialogWith(@"animations\skeletons\copy.anim");
+
+            Assert.That(editor.CanSaveAs, Is.True);
+            Assert.That(editor.SaveAs(), Is.True);
+
+            var copy = _runner.PackFileService.FindFile(@"animations\skeletons\copy.anim", _project)!;
+            Assert.That(SavedBoneNames(copy), Does.Contain("renamed"));
+            Assert.That(_runner.PackFileService.FindFile(@"animations\skeletons\copy.bone_inv_trans_mats", _project), Is.Not.Null);
+            Assert.That(SavedBoneNames(ProjectSkeleton), Does.Contain("upperleg_left"));
+            Assert.That(_runner.PackFileService.FindFile(@"animations\skeletons\humanoid01.bone_inv_trans_mats", _project), Is.Null);
+            Assert.That(editor.CurrentFile, Is.SameAs(copy));
+            Assert.That(editor.DisplayName, Is.EqualTo("copy.anim"));
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+        }
+
+        [Test]
+        public void Saving_a_deleted_skeleton_asks_where_to_save_it()
+        {
+            var editor = Open();
+            editor.SelectedBone = SkeletonToolHelpers.GetSkeletonNodeFromName("upperleg_left", editor.Bones);
+            editor.SelectedBoneName = "renamed";
+            _runner.PackFileService.DeleteFile(_project, ProjectSkeleton);
+            AnswerSaveDialogWith(@"animations\skeletons\kept.anim");
+
+            Assert.That(editor.Save(), Is.True);
+
+            Assert.That(_runner.PackFileService.FindFile(SkeletonPath, _project), Is.Null);
+            Assert.That(_runner.PackFileService.FindFile(@"animations\skeletons\kept.anim", _project), Is.SameAs(editor.CurrentFile));
+        }
+
+        void AnswerSaveDialogWith(string path) =>
+            _runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>())).Returns(new SaveDialogResult(true, null, path));
 
         // A skeleton opened from another pack is saved as a copy in the editable project. The editor follows that copy,
         // so a later change to it on disk is noticed

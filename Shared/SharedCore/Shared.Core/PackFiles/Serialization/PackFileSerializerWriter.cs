@@ -191,7 +191,7 @@ namespace Shared.Core.PackFiles.Serialization
         static void WriteSubheader(BinaryWriter writer)
         {
             // Marker
-            writer.Write(0x12345678u);
+            writer.Write(PackFileSerializerLoader.TroySubheaderMarker);
 
             // Subheader version
             writer.Write(1u);
@@ -220,7 +220,7 @@ namespace Shared.Core.PackFiles.Serialization
 
             var pack_file_index_size = 0;
             foreach (var file in header.DependantFiles)
-                pack_file_index_size += file.Length + 1;
+                pack_file_index_size += Encoding.UTF8.GetByteCount(file) + 1;
 
             writer.Write(pack_file_index_size);                                             // 16
             writer.Write(header.FileCount);                                                 // 20
@@ -437,6 +437,8 @@ namespace Shared.Core.PackFiles.Serialization
                     var decompressedData = FileCompression.Decompress(compressedData, uncompressedData.Length, fileMetaData.CompressionInfo.IntendedCompressionFormat, hasUncompressedSizePrefix);
                     if (decompressedData.Length != uncompressedData.Length)
                         throw new InvalidDataException($"Decompressed bytes {decompressedData.Length:N0} does not match the expected uncompressed bytes {uncompressedData.Length:N0}.");
+                    if (!decompressedData.AsSpan().SequenceEqual(uncompressedData))
+                        throw new InvalidDataException($"'{fileMetaData.FullFileName}' does not decompress to the same content, so the pack was not saved.");
                 }
 
                 // Write the data
@@ -463,7 +465,10 @@ namespace Shared.Core.PackFiles.Serialization
                     false,     // We do not encrypt
                     shouldCompress,
                     fileMetaData.CompressionInfo.IntendedCompressionFormat,
-                    uncompressedSize);
+                    uncompressedSize)
+                {
+                    UncompressedSizePrefix = hasUncompressedSizePrefix
+                };
                 sourceUpdates.Add(new PackFileSourceUpdate(packFile, fileMetaData.FullFileName, newSource));
             }
 

@@ -2,10 +2,10 @@
 using System.Text.Json;
 using System.Windows;
 using Shared.Core.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.ErrorHandling.Exceptions;
 using Shared.Core.Events;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.Ui.Common;
 
 namespace Shared.Ui.BaseDialogs.StandardDialog.ExceptionHandling

@@ -35,7 +35,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
 
             foreach (var animPackFile in PackFileServiceUtility.GetAllAnimPacks(packFileService))
             {
-                var database = AnimationPackSerializer.Load(animPackFile.DataSource.ReadDataAsChunk(), packFileService.GetFullPath(animPackFile));
+                var database = AnimationPackSerializer.Load(animPackFile, packFileService);
                 _allFragments.AddRange(database.GetGenericAnimationSets());
             }
 

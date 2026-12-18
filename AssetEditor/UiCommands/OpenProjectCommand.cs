@@ -1,7 +1,6 @@
 ﻿using System.IO;
 using System.Windows.Forms;
 using Shared.Core.Events;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
@@ -40,7 +39,21 @@ namespace AssetEditor.UiCommands
             if (dialog.ShowDialog() != DialogResult.OK)
                 return;
 
-            if (File.Exists(Path.Combine(dialog.SelectedPath, ProjectSettingsFileName)) == false)
+            Open(dialog.SelectedPath);
+        }
+
+        public void Open(string folderPath)
+        {
+            if (Directory.Exists(folderPath) == false)
+            {
+                _standardDialogs.ShowDialogBox(
+                    string.Format(_localizationManager.Get("OpenProjectCommand.NotFound"), folderPath),
+                    _localizationManager.Get("OpenProjectCommand.ErrorTitle"));
+                return;
+            }
+
+            // Opening a folder without the file would make it a project with default settings
+            if (File.Exists(Path.Combine(folderPath, ProjectSettingsFileName)) == false)
             {
                 _standardDialogs.ShowDialogBox(
                     _localizationManager.Get("OpenProjectCommand.ProjectSettingsFileMissing"),
@@ -48,7 +61,7 @@ namespace AssetEditor.UiCommands
                 return;
             }
 
-            var container = _systemFolderContainerFactory.Create(dialog.SelectedPath);
+            var container = _systemFolderContainerFactory.Create(folderPath);
             // Refused, e.g. already open or no game packs loaded: don't make a project that isn't loaded the editable pack
             if (_packFileService.AddContainer(container) == null)
             {

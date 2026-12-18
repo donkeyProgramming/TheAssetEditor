@@ -1,12 +1,11 @@
-﻿using System;
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using AssetEditor.WindowsTitleMenu;
+using Shared.Core.Editors;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.Common;
 
@@ -15,19 +14,38 @@ namespace AssetEditor.Views
     public partial class MainWindow : Window
     {
         Point _lastMouseDown;
-        IEditorInterface _draggedItem;
+        IEditor _draggedItem;
 
         private readonly LocalizationManager _localizationManager;
+        private readonly EditFocus _editFocus;
 
-        public MainWindow(LocalizationManager localizationManager)
+        public MainWindow(LocalizationManager localizationManager, EditFocus editFocus)
         {
             _localizationManager = localizationManager;
+            _editFocus = editFocus;
 
             InitializeComponent();
+            TrackEditFocus(EditorsTabControl, EditArea.Editor);
+            TrackEditFocus(FileExplorer, EditArea.FileExplorer);
+            TrackEditFocus(PluginPanels, EditArea.PluginPanel);
+
             SourceInitialized += OnSourceInitialized;
 
             KeyDown += MainWindow_KeyDown;
             DataContextChanged += OnDataContextChanged;
+        }
+
+        private void TrackEditFocus(FrameworkElement control, EditArea area)
+        {
+            control.AddHandler(PreviewMouseDownEvent, new MouseButtonEventHandler(Activate), true);
+            control.AddHandler(GotKeyboardFocusEvent, new KeyboardFocusChangedEventHandler(Activate), true);
+            control.IsVisibleChanged += (_, _) =>
+            {
+                if (!control.IsVisible && _editFocus.Area == area)
+                    _editFocus.Area = null;
+            };
+
+            void Activate(object sender, RoutedEventArgs e) => _editFocus.Area = area;
         }
 
         bool _pluginShortcutsBound;
@@ -59,6 +77,16 @@ namespace AssetEditor.Views
             }
         }
 
+        private void TabContextMenu_Opened(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is not ViewModels.MainViewModel main)
+                return;
+
+            WpfHelpers.CommitFocusedTextBox(this);
+            main.SaveEditorCommand.NotifyCanExecuteChanged();
+            main.SaveEditorAsCommand.NotifyCanExecuteChanged();
+        }
+
         private void TabItem_MouseDown(object sender, MouseButtonEventArgs e)
         {
             try
@@ -72,7 +100,7 @@ namespace AssetEditor.Views
                     item.Focus();
                     item.Focusable = false;
 
-                    _draggedItem = item.DataContext as IEditorInterface;
+                    _draggedItem = item.DataContext as IEditor;
                 }
             }
             catch
@@ -111,12 +139,12 @@ namespace AssetEditor.Views
                 var pos = e.GetPosition(dropTargetItem);
                 var insertAfterTargetNode = pos.X - dropTargetItem.ActualWidth / 2 > 0;
 
-                if (DataContext is IDropTarget<IEditorInterface, bool> dropContainer)
+                if (DataContext is IDropTarget<IEditor, bool> dropContainer)
                 {
                     if (_draggedItem == null)
                         return;
 
-                    if (dropTargetItem?.DataContext is not IEditorInterface dropTargetNode)
+                    if (dropTargetItem?.DataContext is not IEditor dropTargetNode)
                         return;
 
                     if (dropContainer.AllowDrop(_draggedItem, dropTargetNode, insertAfterTargetNode))
@@ -147,7 +175,7 @@ namespace AssetEditor.Views
                     {
                         // Return HTMAXBUTTON when the mouse is over the maximize/restore button
                         var point = PointFromScreen(new Point(lParam.ToInt32() & 0xFFFF, lParam.ToInt32() >> 16));
-                        if (WindowsTitleMenu.WpfHelpers.GetElementBoundsRelativeToWindow(maximizeRestoreButton, this).Contains(point))
+                        if (WpfHelpers.GetElementBoundsRelativeToWindow(maximizeRestoreButton, this).Contains(point))
                         {
                             handled = true;
                             // Apply hover button style

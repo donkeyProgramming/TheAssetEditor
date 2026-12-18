@@ -1,11 +1,6 @@
-﻿using System.Collections.Generic;
-using System.Linq;
-using Editors.KitbasherEditor.Services;
-using GameWorld.Core.Commands;
-using GameWorld.Core.Commands.Object;
+﻿using Editors.KitbasherEditor.Services;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
-using GameWorld.Core.Utility;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
 
@@ -114,22 +109,28 @@ namespace Editors.KitbasherEditor.Commands
             _commandFactory.CreateWithBuilder<GroupObjectsCommand>().Configure(x => x.Configure(parent, selectionState.CurrentSelection())).BuildAndExecute();
         }
 
-        public void SortMeshes(ISceneNode node)
+        /// <summary>Returns whether anything was in another order.</summary>
+        public bool SortMeshes(ISceneNode node)
         {
-            var children = new List<ISceneNode>(node.Children);
-            for (var i = 0; i < children.Count; i++)
-                node.RemoveObject(children[i]);
-
-            children.Sort((x, y) => x.Name.CompareTo(y.Name));
-
-            for (var i = 0; i < children.Count; i++)
-                node.AddObject(children[i]);
-
-            for (var i = 0; i < children.Count; i++)
+            // Meshes with the same name keep their order
+            var children = node.Children.OrderBy(x => x.Name).ToList();
+            var hasChanged = children.SequenceEqual(node.Children) == false;
+            if (hasChanged)
             {
-                if (children[i] is GroupNode)
-                    SortMeshes(children[i]);
+                foreach (var child in children)
+                    node.RemoveObject(child);
+
+                foreach (var child in children)
+                    node.AddObject(child);
             }
+
+            foreach (var child in children)
+            {
+                if (child is GroupNode)
+                    hasChanged |= SortMeshes(child);
+            }
+
+            return hasChanged;
         }
     }
 }

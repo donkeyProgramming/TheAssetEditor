@@ -1,10 +1,10 @@
-using Shared.Core.PackFiles.Utility;
-using Shared.Ui.BaseDialogs.PackFileTree;
-using Test.TestingUtility.TestUtility;
+using System.IO;
 using Moq;
+using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
+using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
-using Shared.Ui.BaseDialogs.PackFileTree.Utility;
+using Test.TestingUtility.TestUtility;
 
 namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
@@ -126,6 +126,17 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 
             Assert.That(written, Is.EquivalentTo(expected.Select(x => @"C:\export\" + x)));
             dialogs.Verify(x => x.ShowDialogBox("PackFileTree.Exported", It.IsAny<string>()), Times.Once);
+        }
+
+        [Test]
+        public void Export_FileThatLeadsOutsideTheFolder_WritesNothing()
+        {
+            var pack = AddPackFiles(false, "modfile", "c:\\mymod.pack", ["root.txt", @"..\escaped.txt"]);
+            var fileSystem = new Mock<IFileSystemAccess>();
+
+            Assert.That(() => new PackExportService(fileSystem.Object).Export(pack, "", @"C:\export"), Throws.TypeOf<InvalidDataException>());
+
+            fileSystem.Verify(x => x.FileWriteAllBytes(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Never);
         }
     }
 }

@@ -1,5 +1,6 @@
 ﻿using Editors.Shared.Core.Editors.TextEditor;
 using GameWorld.Core.Services;
+using Shared.Core.ErrorHandling;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.GameFormats.AnimationPack;
@@ -11,14 +12,16 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
     {
         readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
         readonly Game _preferedGame;
+        readonly ErrorList _problems;
 
-        public AnimationFragmentFileToXmlConverter(ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, Game preferedGame)
+        public AnimationFragmentFileToXmlConverter(ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, Game preferedGame, ErrorList problems)
         {
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
             _preferedGame = preferedGame;
+            _problems = problems;
         }
 
-        protected override ITextConverter.SaveError Validate(Animation xmlAnimation, string text, IPackFileService pfs, string filepath) => Validator.Validate(_skeletonAnimationLookUpHelper, xmlAnimation, text, pfs, filepath);
+        protected override ITextConverter.SaveError Validate(Animation xmlAnimation, string text, IPackFileService pfs, string filepath) => Validator.Validate(_skeletonAnimationLookUpHelper, xmlAnimation, text, pfs, filepath, _preferedGame, _problems);
       
         protected override Animation ConvertBinaryToXml(byte[] bytes)
         {
@@ -38,6 +41,8 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
                 entry.SelectionWeight = new SelectionWeight() { Value = item.SelectionWeight };
                 entry.Unknown = item.Unknown0;
                 entry.WeaponBone = ValueConverterHelper.ConvertIntToBoolArray(item.WeaponBone);
+                entry.Comment = string.IsNullOrEmpty(item.Comment) ? null : item.Comment;
+                entry.Ignore = item.Ignore;
 
                 outputBin.AnimationFragmentEntry.Add(entry);
             }
@@ -59,11 +64,11 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
                     AnimationFile = item.File.Value,
                     MetaDataFile = item.Meta.Value,
                     SoundMetaDataFile = item.Sound.Value,
-                    Comment = "",
+                    Comment = item.Comment ?? "",
                     BlendInTime = item.BlendInTime.Value,
-                    Ignore = false,
+                    Ignore = item.Ignore,
                     SelectionWeight = item.SelectionWeight.Value,
-                    Slot = _preferedGame == Game.Troy ? AnimationSlots.For(Game.Troy).GetfromValue(item.Slot) : AnimationSlots.For(Game.Warhammer2).GetfromValue(item.Slot),
+                    Slot = AnimationFragmentFile.SlotsFor(_preferedGame).GetfromValue(item.Slot),
                     Skeleton = animation.Skeleton,
                     Unknown0 = item.Unknown,
                 };

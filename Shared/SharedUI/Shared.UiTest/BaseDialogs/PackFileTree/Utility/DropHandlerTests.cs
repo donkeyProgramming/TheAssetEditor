@@ -39,6 +39,35 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.Utility
         }
 
         [Test]
+        public void ADroppedFile_GoesBackWithUndo()
+        {
+            AddPackFiles(false, "myPack", @"c:\myPack.pack", @"foldera\file1.txt", @"folderb\file2.txt");
+            var browser = PackFileBrowser();
+            var root = browser.Files[0];
+
+            browser.Drop(PackFileBrowserViewModelTestHelper.GetFromPath(root, @"foldera\file1.txt")!, PackFileBrowserViewModelTestHelper.GetFromPath(root, "folderb"));
+            Assert.That(PackFileBrowserViewModelTestHelper.GetFromPath(root, @"folderb\file1.txt"), Is.Not.Null);
+
+            _history.Undo();
+
+            Assert.That(PackFileBrowserViewModelTestHelper.GetFromPath(root, @"foldera\file1.txt"), Is.Not.Null);
+            Assert.That(PackFileBrowserViewModelTestHelper.GetFromPath(root, @"folderb\file1.txt"), Is.Null);
+            Assert.That(_history.CanUndo, Is.False);
+        }
+
+        [Test]
+        public void ADropThatChangesNothing_IsNoStep()
+        {
+            AddPackFiles(false, "myPack", @"c:\myPack.pack", @"foldera\file1.txt");
+            var browser = PackFileBrowser();
+            var root = browser.Files[0];
+
+            browser.Drop(PackFileBrowserViewModelTestHelper.GetFromPath(root, @"foldera\file1.txt")!, PackFileBrowserViewModelTestHelper.GetFromPath(root, "foldera"));
+
+            Assert.That(_history.CanUndo, Is.False);
+        }
+
+        [Test]
         public void DragFolderUnderFolder_IsRejected()
         {
             AddPackFiles(false, "myPack", @"c:\myPack.pack",

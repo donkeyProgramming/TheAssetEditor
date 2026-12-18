@@ -81,6 +81,7 @@
                 Margin="10, 0, 3, 0"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
+                RenderOptions.BitmapScalingMode="HighQuality"
                 MouseDown="Icon_MouseDown"
                 Source="pack://application:,,,/AssetEditor;component/AssetEditorIcon.png"/>
 
@@ -158,7 +159,7 @@
                         <RowDefinition Height="{Binding PanelAreaHeight, Mode=TwoWay}"/>
                     </Grid.RowDefinitions>
 
-                    <views:FileTreeView  
+                    <views:FileTreeView x:Name="FileExplorer"
                         Grid.Row="0" 
                         DataContext="{Binding FileTree}" 
                         Padding="10, 0, 10, 5" 
@@ -189,7 +190,7 @@
 
                 <views:CachedTabControl Grid.Row="1" Grid.Column="2" ItemsSource="{Binding EditorManager.CurrentEditorsList, UpdateSourceTrigger=PropertyChanged}" 
                         SelectedIndex="{Binding EditorManager.SelectedEditorIndex, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" 
-                        ContentTemplateSelector="{StaticResource EditorSelector}" viewFactory:ToolFactoryParameter.ViewFactory="{Binding ToolsFactory}"
+                        ContentTemplateSelector="{StaticResource EditorSelector}" viewFactory:EditorDatabaseParameter.ViewFactory="{Binding EditorDatabase}"
                         x:Name="EditorsTabControl" BorderThickness="1, 1, 0, 0" >
 
                     <views:CachedTabControl.Template>
@@ -229,7 +230,7 @@
                             <EventSetter Event="PreviewMouseDown" Handler="TabItem_MouseDown"/>
                             <Setter Property="AllowDrop" Value="True"/>
                             <Setter Property="Focusable" Value="False"/>
-                            <Setter Property="behaviors:MouseMiddleClick.Command" Value="{Binding Source={StaticResource Proxy}, Path=Data.CloseToolCommand}"/>
+                            <Setter Property="behaviors:MouseMiddleClick.Command" Value="{Binding Source={StaticResource Proxy}, Path=Data.CloseEditorCommand}"/>
                             <Setter Property="behaviors:MouseMiddleClick.CommandParameter" Value="{Binding}"/>
                         </Style>
                     </views:CachedTabControl.ItemContainerStyle>
@@ -247,14 +248,25 @@
                                 </Grid.ColumnDefinitions>
 
                                 <Grid.ContextMenu>
-                                    <ContextMenu>
-                                        <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.Close}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseToolCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}" />
-                                        <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseMultiple}">
-                                            <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseOtherTabs}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseOtherToolsCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
-                                            <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseAllTabs}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseAllToolsCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
-                                            <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseTabsToLeft}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseToolsToLeftCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
-                                            <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseTabsToRight}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseToolsToRightCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
+                                    <ContextMenu Opened="TabContextMenu_Opened">
+                                        <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.Close}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseEditorCommand}"
+                                                  ToolTip="{loc:MenuToolTip MainWindow.TabContextMenu.Close}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}" />
+                                        <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseMultiple}"
+                                                  ToolTip="{loc:MenuToolTip MainWindow.TabContextMenu.CloseMultiple}">
+                                            <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseOtherTabs}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseOtherEditorsCommand}"
+                                                      ToolTip="{loc:MenuToolTip MainWindow.TabContextMenu.CloseOtherTabs}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
+                                            <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseAllTabs}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseAllEditorsCommand}"
+                                                      ToolTip="{loc:MenuToolTip MainWindow.TabContextMenu.CloseAllTabs}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
+                                            <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseTabsToLeft}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseEditorsToLeftCommand}"
+                                                      ToolTip="{loc:MenuToolTip MainWindow.TabContextMenu.CloseTabsToLeft}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
+                                            <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.CloseTabsToRight}" Command="{Binding Source={StaticResource Proxy}, Path=Data.CloseEditorsToRightCommand}"
+                                                      ToolTip="{loc:MenuToolTip MainWindow.TabContextMenu.CloseTabsToRight}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"/>
                                         </MenuItem>
+                                        <Separator/>
+                                        <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.Save}" Command="{Binding Source={StaticResource Proxy}, Path=Data.SaveEditorCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"
+                                                  ToolTip="{Binding Source={StaticResource Proxy}, Path=Data.NoActiveProjectOrPackToolTip, TargetNullValue={loc:MenuToolTip MainWindow.TabContextMenu.Save}}" ToolTipService.ShowOnDisabled="True"/>
+                                        <MenuItem Header="{loc:Loc MainWindow.TabContextMenu.SaveAs}" Command="{Binding Source={StaticResource Proxy}, Path=Data.SaveEditorAsCommand}" CommandParameter="{Binding Source={StaticResource GridProxy}, Path=Data}"
+                                                  ToolTip="{Binding Source={StaticResource Proxy}, Path=Data.NoActiveProjectOrPackToolTip, TargetNullValue={loc:MenuToolTip MainWindow.TabContextMenu.SaveAs}}" ToolTipService.ShowOnDisabled="True"/>
                                     </ContextMenu>
                                 </Grid.ContextMenu>
 
@@ -269,7 +281,7 @@
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
-                                <Button Margin="4,0,-4,0" Grid.Column="1" Command="{Binding DataContext.CloseToolCommand, RelativeSource={RelativeSource FindAncestor, AncestorType=TabControl}}" CommandParameter="{Binding}" HorizontalContentAlignment="Right" Content="{materialIcons:MaterialIconExt Kind=CloseThick, Size=13 }">
+                                <Button Margin="4,0,-4,0" Grid.Column="1" Command="{Binding DataContext.CloseEditorCommand, RelativeSource={RelativeSource FindAncestor, AncestorType=TabControl}}" CommandParameter="{Binding}" HorizontalContentAlignment="Right" Content="{materialIcons:MaterialIconExt Kind=CloseThick, Size=13 }">
                                 </Button>
                             </Grid>
                         </DataTemplate>

@@ -1,7 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
+﻿using System.Windows;
 using AnimationEditor.AnimationKeyframeEditor;
+using CommunityToolkit.Mvvm.Input;
 using Editors.KeyframeEditor.Commands;
 using Editors.Shared.Core.Common;
 using Editors.Shared.Core.Common.AnimationPlayer;
@@ -10,14 +9,14 @@ using Editors.Shared.Core.Common.ReferenceModel;
 using GameWorld.Core.Animation;
 using GameWorld.Core.Components.Gizmo;
 using GameWorld.Core.Components.Selection;
-using GameWorld.Core.Services;
 using Microsoft.Xna.Framework;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.AnimationPack;
 using Shared.Ui.Common;
@@ -31,10 +30,9 @@ namespace Editors.KeyframeEditor
         public static string Mount => "Mount";
     }
 
-    public class AnimationKeyframeEditorViewModel : EditorHostBase, ISaveableEditor, IDisposable
+    public class AnimationKeyframeEditorViewModel : EditorHostBase, ISaveAsEditor, IMultiFileEditor, IUndoRedoEditor, ICopyPasteEditor, IEditMenuEditor, IDisposable
     {
         public override Type EditorViewModelType => typeof(EditorView);
-        private readonly AnimationPlayerViewModel _animationPlayerViewModel;
         private GizmoToolbox _gizmoToolbox;
         private CopyPastePose _copyPastePose;
         private CopyPasteFromClipboardPose _copyPasteClipboardPose;
@@ -42,15 +40,16 @@ namespace Editors.KeyframeEditor
 
         public SelectionComponent SelectionComponent { get => _selectionComponent; private set { _selectionComponent = value; } }
         private SelectionComponent _selectionComponent;
-
-        public GizmoComponent GizmoComponent { get => _gizmoComponent; private set { _gizmoComponent = value; } }
-        private GizmoComponent _gizmoComponent;
+        private readonly AnimationPlayerViewModel _animationPlayerViewModel;
 
         public IUiCommandFactory CommandFactory { get => _commandFactory; private set { _commandFactory = value; } }
         private IUiCommandFactory _commandFactory;
 
         public SelectionManager SelectionManager { get => _selectionManager; private set { _selectionManager = value; } }
         private SelectionManager _selectionManager;
+
+        public GizmoComponent GizmoComponent { get => _gizmoComponent; private set { _gizmoComponent = value; } }
+        private GizmoComponent _gizmoComponent;
 
         public CommandManager CommandManager { get => _commandExecutor; private set { _commandExecutor = value; } }
         private CommandManager _commandExecutor;
@@ -59,6 +58,7 @@ namespace Editors.KeyframeEditor
         private readonly LocalizationManager _localizationManager;
         private readonly IStandardDialogs _dialogs;
         private readonly UnsavedChangesGuard _unsavedChanges;
+        private readonly IPackFileService _packFileService;
 
         public SceneObject Mount { get => _mount; private set { _mount = value; } }
         private SceneObject _mount;
@@ -87,7 +87,6 @@ namespace Editors.KeyframeEditor
         bool _copyMoreThanSingleFrame = false;
 
         public NotifyAttr<bool> DontWarnDifferentSkeletons { get; set; } = new(false);
-        public NotifyAttr<bool> DontWarnIncomingFramesBigger { get; set; } = new(false);
         public bool PasteUsingFormBelow
         {
             get => _pasteUsingFormBelow;
@@ -102,10 +101,11 @@ namespace Editors.KeyframeEditor
         public NotifyAttr<bool> PastePosition { get; set; } = new(true);
         public NotifyAttr<bool> PasteRotation { get; set; } = new(true);
 
-        public NotifyAttr<bool> IsDirty { get; set; } = new(false);
+        public bool HasUnsavedChanges { get => _hasUnsavedChanges; private set => SetProperty(ref _hasUnsavedChanges, value); }
+        private bool _hasUnsavedChanges;
 
-        // Closing the editor asks first while this is set
-        public bool HasUnsavedChanges { get => IsDirty.Value; set => IsDirty.Value = value; }
+        // The last change on the undo stack when the animation was loaded or saved
+        private IAeUndoCommandCommand? _savedMutation;
 
         // The editing sections are greyed out until the model has an animation
         public NotifyAttr<bool> HasAnimation { get; set; } = new(false);
@@ -180,11 +180,12 @@ namespace Editors.KeyframeEditor
             IEventHub eventHub,
             LocalizationManager localizationManager,
             IStandardDialogs dialogs,
-            UnsavedChangesGuard unsavedChanges) : base(editorHostParameters)
+            UnsavedChangesGuard unsavedChanges,
+            IPackFileService packFileService) : base(editorHostParameters)
         {
             DisplayName = "Keyframe Editor";
-            _animationPlayerViewModel = animationPlayerViewModel;
             _selectionComponent = selectionComponent;
+            _animationPlayerViewModel = animationPlayerViewModel;
             _commandFactory = commandFactory;
             _selectionManager = selectionManager;
 
@@ -195,6 +196,7 @@ namespace Editors.KeyframeEditor
             _localizationManager = localizationManager;
             _dialogs = dialogs;
             _unsavedChanges = unsavedChanges;
+            _packFileService = packFileService;
 
             SelectedRiderBone = new FilterCollection<SkeletonBoneNode>(null, (x) => UpdateCanSaveAndPreviewStates());
 
@@ -259,6 +261,7 @@ namespace Editors.KeyframeEditor
             _gizmoToolbox = new(this);
             _eventHub.Register<SelectionChangedEvent>(this, OnSelectionStateChanged);
             _eventHub.Register<CommandStackChangedEvent>(this, OnCommandStackChanged);
+            _eventHub.Register<CommandStackUndoEvent>(this, OnCommandUndone);
             UpdateSelectedBonesText();
             _copyPastePose = new(this);
             _copyPasteClipboardPose = new(this);
@@ -355,8 +358,35 @@ namespace Editors.KeyframeEditor
         private void OnCommandStackChanged(CommandStackChangedEvent e)
         {
             if (e.IsMutation)
-                IsDirty.Value = true;
+                UpdateHasUnsavedChanges();
         }
+
+        private void OnCommandUndone(CommandStackUndoEvent e)
+        {
+            if (e.IsMutation)
+                UpdateHasUnsavedChanges();
+        }
+
+        // Undoing a change that is in the saved file is a change too; undoing back to the save isn't
+        private void UpdateHasUnsavedChanges() => HasUnsavedChanges = _commandExecutor.LatestMutation != _savedMutation;
+
+        private void MarkAsSaved()
+        {
+            _savedMutation = _commandExecutor.LatestMutation;
+            HasUnsavedChanges = false;
+        }
+
+        // The tab is named after the animation
+        private void ShowOpenFile()
+        {
+            DisplayName = _rider.AnimationFile?.Name ?? "Keyframe Editor";
+            _eventHub.PublishGlobalEvent(new EditorFilesOpenedEvent(this));
+        }
+
+        // Only the edited animation: the mesh and the mount are never saved
+        public IEnumerable<PackFile> OpenFiles => _rider?.AnimationFile == null ? [] : [_rider.AnimationFile];
+
+        public void ReloadFile(PackFile file, PackFile newFile) => _sceneObjectEditor.SetAnimation(_rider, newFile, _packFileService.GetFullPath(newFile));
 
         // Bone selection keeps the animation and skeleton it started with; a new one makes it stale
         private void RefreshBoneSelection()
@@ -414,7 +444,8 @@ namespace Editors.KeyframeEditor
                 SetFrameLengthMax();
             }
 
-            IsDirty.Value = false;
+            MarkAsSaved();
+            ShowOpenFile();
             _interpolateBetweenPose?.Reset();
         }
 
@@ -510,13 +541,27 @@ namespace Editors.KeyframeEditor
             _gizmoToolbox.RotateMode();
         }
 
-        System.Windows.Input.ICommand? _undoCommand;
-        public override System.Windows.Input.ICommand UndoCommand => _undoCommand ??= new CommunityToolkit.Mvvm.Input.RelayCommand(UndoPose);
+        public bool CanUndo => _commandExecutor.CanUndo();
 
-        public void UndoPose()
+        public bool CanRedo => _commandExecutor.CanRedo;
+
+        public string? UndoDescription => _commandExecutor.UndoDescription;
+
+        public string? RedoDescription => _commandExecutor.RedoDescription;
+
+        public void Undo()
         {
             Pause();
+            var duration = _rider.AnimationClip?.PlayTimeInSec;
             _commandExecutor.Undo();
+            if (_rider.AnimationClip?.PlayTimeInSec != duration)
+                FramesDurationInSeconds = _rider.AnimationClip?.PlayTimeInSec.ToString() ?? "";
+        }
+
+        public void Redo()
+        {
+            Pause();
+            _commandExecutor.TryRedo();
         }
 
         public void ResetPose()
@@ -540,20 +585,21 @@ namespace Editors.KeyframeEditor
             _commandExecutor.ExecuteCommand(command);
         }
 
-        public void CopyCurrentPose()
-        {
-            _copyPastePose.CopyCurrentPose();
-        }
+        public bool CanCopy => HasAnimation.Value;
+        public bool CanPaste => HasAnimation.Value;
 
-        public void PasteIntoCurrentFrame()
-        {
-            _copyPastePose.PasteIntoCurrentFrame();
-        }
+        public void Copy() => CopyPoseInRangeToClipboard();
+        public void Paste() => PastePoseInRangeFromClipboard();
 
-        public void PasteIntoSelectedCurrentNode()
-        {
-            _copyPastePose.PasteIntoSelectedCurrentNode();
-        }
+        public IReadOnlyList<EditMenuItem> EditMenuItems =>
+        [
+            new("MenuBar.Edit.PasteIntoSelectedBones", new RelayCommand(PasteIntoInRangeSelectedCurrentNodeFromClipboard, () => CanPaste)),
+            new("MenuBar.Edit.PasteLastEditedBones", new RelayCommand(PastePreviousEditedNodesIntoCurrentPose, () => CanPaste)),
+        ];
+
+        // Tests swap these, so that they leave the user's clipboard alone
+        internal Func<string> ReadClipboard { get; set; } = Clipboard.GetText;
+        internal Action<string> WriteClipboard { get; set; } = Clipboard.SetText;
 
         public void PastePreviousEditedNodesIntoCurrentPose()
         {
@@ -649,9 +695,8 @@ namespace Editors.KeyframeEditor
         public void ResetDuration()
         {
             FramesDurationInSeconds = _originalClip.PlayTimeInSec.ToString();
-            _rider.AnimationClip.PlayTimeInSec = _originalClip.PlayTimeInSec;
+            SetDuration(_originalClip.PlayTimeInSec);
         }
-
 
         public void ApplyDuration()
         {
@@ -663,8 +708,13 @@ namespace Editors.KeyframeEditor
                 return;
             }
 
-            _rider.AnimationClip.PlayTimeInSec = seconds;
-            IsDirty.Value = true;
+            SetDuration(seconds);
+        }
+
+        private void SetDuration(float seconds)
+        {
+            if (seconds != _rider.AnimationClip.PlayTimeInSec)
+                _commandFactory.CreateWithBuilder<SetDurationCommand>().Configure(x => x.Configure(_rider.AnimationClip, seconds)).BuildAndExecute();
         }
 
         public void NextFrame()
@@ -679,7 +729,7 @@ namespace Editors.KeyframeEditor
             if (!CheckAnimationLoaded())
                 return;
 
-            FrameNrLength = (_rider.AnimationClip.DynamicFrames.Count - 1).ToString();
+            FrameNrLength = _rider.AnimationClip.DynamicFrames.Count.ToString();
         }
 
         public void SetFrameLengthFromClipboard()
@@ -732,36 +782,27 @@ namespace Editors.KeyframeEditor
             _interpolateBetweenPose.ApplySingleFrame();
         }
 
-        public void Save()
+        public bool Save() => Save(bytes => _packFileSaveService.SaveOpenFile(_rider.AnimationFile, ".anim", bytes));
+
+        public bool CanSaveAs => _rider.AnimationClip != null;
+
+        public bool SaveAs() => Save(bytes => _packFileSaveService.SaveAs(".anim", bytes));
+
+        private bool Save(Func<byte[], PackFile?> save)
         {
             if (!CheckAnimationLoaded())
-                return;
+                return false;
 
-            if (!IsDirty.Value)
-            {
-                ShowMessage("AnimationKeyframeEditor.Dialog.NothingToSave");
-                return;
-            }
+            var savedFile = save(AnimationFile.ConvertToBytes(_rider.AnimationClip.ConvertToFileFormat(_rider.Skeleton)));
+            // Null when the save window is cancelled; the edits are still unsaved
+            if (savedFile == null)
+                return false;
 
-            var animFile = _rider.AnimationClip.ConvertToFileFormat(_rider.Skeleton);
-            var path = _rider.AnimationName.Value;
-            ShowMessage("AnimationKeyframeEditor.Dialog.SaveInfo", animFile.Header.Version, path);
-            // Null when the overwrite prompt is cancelled; the edits are still unsaved
-            if (_packFileSaveService.Save(path, AnimationFile.ConvertToBytes(animFile), true) != null)
-                IsDirty.Value = false;
-        }
-        public void SaveAs()
-        {
-            if (!CheckAnimationLoaded())
-                return;
-
-            var animFile = _rider.AnimationClip.ConvertToFileFormat(_rider.Skeleton);
-
-            ShowMessage("AnimationKeyframeEditor.Dialog.SaveAsInfo", animFile.Header.Version);
-            var bytes = AnimationFile.ConvertToBytes(animFile);
-            // Null when the dialog is cancelled; the edits are still unsaved
-            if (_packFileSaveService.SaveAs(".anim", bytes) != null)
-                IsDirty.Value = false;
+            _riderItem.OnAnimationSaved(savedFile);
+            Player.RefreshAsset(_rider);
+            MarkAsSaved();
+            ShowOpenFile();
+            return true;
         }
 
         // Every bone selection change, undo included, comes through SelectionChangedEvent

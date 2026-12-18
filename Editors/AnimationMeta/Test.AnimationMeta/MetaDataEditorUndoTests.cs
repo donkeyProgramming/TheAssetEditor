@@ -1,6 +1,7 @@
 ﻿using Editors.AnimationMeta;
 using Editors.AnimationMeta.Presentation;
 using Shared.Core.Commands;
+using Shared.Core.PackFiles.Models;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
 
@@ -43,6 +44,45 @@ namespace Test.AnimationMeta
             Assert.That(editor.HasUnsavedChanges, Is.True);
         }
 
+        // The tab's name turns red through this
+        [Test]
+        public void The_tab_hears_about_unsaved_changes()
+        {
+            var editor = Open();
+            var heard = new List<bool>();
+            editor.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(editor.HasUnsavedChanges))
+                    heard.Add(editor.HasUnsavedChanges);
+            };
+
+            editor.Tags[4].Variables[3].ValueAsString = "customstr";
+            Assert.That(heard.LastOrDefault(), Is.True, "edit");
+
+            editor.UndoCommand.Execute(null);
+            Assert.That(heard.Last(), Is.False, "undo");
+
+            editor.RedoCommand.Execute(null);
+            Assert.That(heard.Last(), Is.True, "redo");
+
+            Assert.That(editor.Save(), Is.True);
+            Assert.That(heard.Last(), Is.False, "save");
+        }
+
+        // Saving after the error would write the open file's tags over the one that couldn't be read
+        [Test]
+        public void A_file_that_cant_be_read_leaves_the_open_one_as_it_was()
+        {
+            var editor = Open();
+            var (open, name, count) = (editor.CurrentFile, editor.DisplayName, editor.Tags.Count);
+
+            Assert.That(() => editor.LoadFile(PackFile.CreateFromBytes("broken.anm.meta", [9, 0, 0, 0])), Throws.Exception);
+
+            Assert.That(editor.CurrentFile, Is.SameAs(open));
+            Assert.That(editor.DisplayName, Is.EqualTo(name));
+            Assert.That(editor.Tags, Has.Count.EqualTo(count));
+        }
+
         [Test]
         public void Deleting_a_tag_undoes_and_selects_it_again()
         {
@@ -52,7 +92,7 @@ namespace Test.AnimationMeta
             editor.SelectedTag = editor.Tags[2];
             editor.Tags[2].IsSelected = true;
 
-            editor.DeleteActionCommand.Execute(null);
+            editor.Delete();
             Assert.That(editor.Tags, Has.Count.EqualTo(count - 1));
 
             editor.UndoCommand.Execute(null);

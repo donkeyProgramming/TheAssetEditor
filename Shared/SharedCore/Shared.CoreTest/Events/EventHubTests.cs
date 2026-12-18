@@ -1,8 +1,8 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
-using Shared.Core.ToolCreation;
 using Test.TestingUtility.TestUtility;
 
 namespace Shared.CoreTest.Events

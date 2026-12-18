@@ -61,9 +61,7 @@ namespace GameWorld.Core.Services
                 for (var modelIndex = 0; modelIndex < model.LodHeaders[lodIndex].MeshCount; modelIndex++)
                 {
                     var rmvModel = model.ModelList[lodIndex][modelIndex];
-
-                    // The scene can only show weighted materials whose vertices have a tool vertex format
-                    if (rmvModel.Material is not WeightedMaterial || rmvModel.Mesh.VertexList.Length == 0 || rmvModel.Mesh.VertexLayout != null)
+                    if (CanShowInScene(rmvModel) == false)
                     {
                         _logger.Here().Warning($"Skipping mesh {modelIndex} in lod {lodIndex} of {modelFullPath} - {rmvModel.Material.MaterialId} ({rmvModel.Material.GetType().Name}) with {rmvModel.Mesh.VertexList.Length} decoded vertices can not be shown");
                         continue;
@@ -99,6 +97,20 @@ namespace GameWorld.Core.Services
             }
 
             return output;
+        }
+
+        // The scene can only show weighted materials whose vertices were decoded and have a tool vertex format. Of the meshes with
+        // an extra VertexLayout only ION's V9 static LODs are shown; the others (Sway, trees, grass, water) have channels the scene
+        // does not keep, so saving them as ordinary meshes would lose that data.
+        public static bool CanShowInScene(RmvModel rmvModel)
+        {
+            if (rmvModel.Material is not WeightedMaterial || rmvModel.Mesh.VertexList.Length == 0)
+                return false;
+
+            if (ModelMaterialEnumHelper.TryGetToolVertexFormat(rmvModel.Material.BinaryVertexFormat, out _) == false)
+                return false;
+
+            return rmvModel.Mesh.VertexLayout == null || rmvModel.Material.BinaryVertexFormat == VertexFormat.RMV2_V9_Static;
         }
 
         private void LogResolutionDiagnostics(IReadOnlyList<string> diagnostics)

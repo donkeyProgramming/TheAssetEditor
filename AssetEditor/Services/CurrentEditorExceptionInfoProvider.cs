@@ -1,8 +1,6 @@
-﻿using System;
-using AssetEditor.ViewModels;
+﻿using Shared.Core.Editors;
 using Shared.Core.ErrorHandling.Exceptions;
 using Shared.Core.PackFiles;
-using Shared.Core.ToolCreation;
 
 namespace AssetEditor.Services
 {
@@ -21,18 +19,15 @@ namespace AssetEditor.Services
         {
             try
             {
-                var allEditors = _editorManager.GetAllEditors();
-                var currentEditorIndex = _editorManager.GetCurrentEditor();
-
-                extendedException.NumberOfOpenEditors = (uint)allEditors.Count;
+                extendedException.NumberOfOpenEditors = (uint)_editorManager.GetAllEditors().Count;
 
                 var editorName = "";
                 var editorFileInput = "";
                 var editorFileFullName = "";
                 var editorFilePack = "";
-                if (currentEditorIndex != -1 && allEditors.Count != 0)
+                var editor = _editorManager.GetCurrentEditor();
+                if (editor != null)
                 {
-                    var editor = allEditors[currentEditorIndex];
                     editorName = editor.GetType().Name;
             
                     if (editor is IHasOpenFiles hasFiles && hasFiles.OpenFiles.FirstOrDefault() is { } file)

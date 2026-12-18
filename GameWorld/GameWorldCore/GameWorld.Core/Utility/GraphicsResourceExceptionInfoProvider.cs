@@ -1,9 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using GameWorld.Core.Rendering;
+﻿using GameWorld.Core.Rendering;
+using Shared.Core.Editors;
 using Shared.Core.ErrorHandling.Exceptions;
-using Shared.Core.ToolCreation;
 
 namespace GameWorld.Core.Utility
 {
@@ -22,16 +19,12 @@ namespace GameWorld.Core.Utility
         {
             try
             {
-                var allEditors = _editorManager.GetAllEditors();
-                var currentEditorIndex = _editorManager.GetCurrentEditor();
-                var hasCurrentEditor = currentEditorIndex >= 0 && currentEditorIndex < allEditors.Count;
-                var currentEditor = hasCurrentEditor ? allEditors[currentEditorIndex] : null;
-
+                var currentEditor = _editorManager.GetCurrentEditor();
                 var editorHandles = _scopeRepository.GetEditorHandles();
 
                 foreach (var editor in editorHandles)
                 {
-                    var isCurrentScope = currentEditor != null && ReferenceEquals(editor, currentEditor);
+                    var isCurrentScope = ReferenceEquals(editor, currentEditor);
 
                     try
                     {

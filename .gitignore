@@ -348,3 +348,6 @@ healthchecksdb
 
 # Folder plugins built from this repo (Editors/Plugin.props copies each build here)
 DevPlugins/
+
+# Exported .anim files from the animation survey tool (over 1 GB)
+/Data/AnimationSurvey/

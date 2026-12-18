@@ -37,6 +37,16 @@ namespace GameWorld.Core.Test.Rendering
             _runner.Dispose();
         }
 
+        // An editor that fails while opening is closed before its view ever starts the engine
+        [Test]
+        public void An_engine_that_never_started_can_be_closed()
+        {
+            using var runner = new AssetEditorTestRunner([]);
+            var scope = runner.ServiceProvider.CreateScope();
+            scope.ServiceProvider.GetRequiredService<RenderEngineComponent>();
+            Assert.That(scope.Dispose, Throws.Nothing);
+        }
+
         // One frame onto a 64 x 64 target, of the items `add` puts in the engine's buckets.
         void Frame(Action<RenderEngineComponent> add)
         {

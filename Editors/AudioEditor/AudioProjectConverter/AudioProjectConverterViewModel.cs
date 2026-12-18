@@ -72,8 +72,7 @@ namespace Editors.Audio.AudioProjectConverter
             if (currentGame != Game.Warhammer3)
                 throw new NotImplementedException($"The Audio Editor does not support the selected game.");
 
-            var fileName = $"{AudioProjectName}.aproj";
-            var filePath = $"{OutputDirectoryPath}\\{fileName}";
+            var filePath = $"{OutputDirectoryPath}\\{AudioProjectName}.aproj";
             if (!_audioEditorFileService.MayCreateAt(filePath))
                 return;
 
@@ -123,7 +122,7 @@ namespace Editors.Audio.AudioProjectConverter
 
             ProcessModdedStateGroups(audioProject, moddedStateGroups);
 
-            _audioEditorFileService.Save(audioProject, fileName, filePath);
+            _audioEditorFileService.Save(audioProject, filePath);
 
             CloseWindowAction();
         }

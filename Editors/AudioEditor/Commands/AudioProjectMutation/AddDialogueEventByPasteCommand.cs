@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Data;
 using Editors.Audio.AudioEditor.Core;
 using Editors.Audio.AudioEditor.Core.AudioProjectMutation;
@@ -38,8 +37,7 @@ namespace Editors.Audio.AudioEditor.Commands.AudioProjectMutation
             var dialogueEvent = _audioEditorStateService.AudioProject.GetDialogueEvent(dialogueEventName);
             var statePathName = TableHelpers.GetStatePathNameFromRow(_row, _audioRepository, dialogueEventName);
             var statePath = dialogueEvent.GetStatePath(statePathName);
-            var soundBankName = _audioEditorStateService.CopiedFromAudioProjectExplorerNode.GetParentSoundBankNode().Name;
-            var soundBank = _audioEditorStateService.AudioProject.GetSoundBank(soundBankName);
+            var soundBank = _audioEditorStateService.AudioProject.SoundBanks.First(soundBank => soundBank.DialogueEvents.Contains(dialogueEvent));
 
             if (statePath.TargetHircTypeIsSound())
             {

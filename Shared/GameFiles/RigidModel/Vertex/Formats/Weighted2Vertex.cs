@@ -9,10 +9,12 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
         public VertexFormat Type => VertexFormat.Weighted;
         public uint GetVertexSize(RmvVersionEnum rmvVersion)
         {
-            if (rmvVersion == RmvVersionEnum.RMV2_V8)
-                return (uint)ByteHelper.GetSize<RmvWeighted2ColourVertex>();
-            else
-                return (uint)ByteHelper.GetSize<RmvWeighted2Vertex>();
+            return rmvVersion switch
+            {
+                RmvVersionEnum.RMV2_V8 => (uint)ByteHelper.GetSize<RmvWeighted2ColourVertex>(),
+                RmvVersionEnum.RMV2_V9 => (uint)ByteHelper.GetSize<RmvWeighted2ColourVertex>(),
+                _ => (uint)ByteHelper.GetSize<RmvWeighted2Vertex>(),
+            };
         }
         public bool ForceComputeNormals => false;
 
@@ -20,17 +22,23 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
         {
             var output = new CommonVertex[vertexCount];
 
-            if (rmvVersion == RmvVersionEnum.RMV2_V8)
+            switch (rmvVersion)
             {
-                var verts = ByteHelper.LoadArray<RmvWeighted2ColourVertex>(buffer, offset, vertexSize * vertexCount);
-                for (var i = 0; i < vertexCount; i++)
-                    output[i] = RmvWeighted2ColourVertex.ToCommon(verts[i]);
-            }
-            else
-            {
-                var verts = ByteHelper.LoadArray<RmvWeighted2Vertex>(buffer, offset, vertexSize * vertexCount);
-                for (var i = 0; i < vertexCount; i++)
-                    output[i] = RmvWeighted2Vertex.ToCommon(verts[i]);
+                case RmvVersionEnum.RMV2_V8:
+                case RmvVersionEnum.RMV2_V9:
+                    {
+                        var verts = ByteHelper.LoadArray<RmvWeighted2ColourVertex>(buffer, offset, vertexSize * vertexCount);
+                        for (var i = 0; i < vertexCount; i++)
+                            output[i] = RmvWeighted2ColourVertex.ToCommon(verts[i], rmvVersion);
+                        break;
+                    }
+                default:
+                    {
+                        var verts = ByteHelper.LoadArray<RmvWeighted2Vertex>(buffer, offset, vertexSize * vertexCount);
+                        for (var i = 0; i < vertexCount; i++)
+                            output[i] = RmvWeighted2Vertex.ToCommon(verts[i], rmvVersion);
+                        break;
+                    }
             }
 
             return output;
@@ -41,16 +49,19 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
             if (vertex.WeightCount != 2 || vertex.BoneIndex.Length != 2 || vertex.BoneWeight.Length != 2)
                 throw new Exception($"Unexpected vertex weights for {Type}");
 
-            if (rmvVersion == RmvVersionEnum.RMV2_V8)
+            switch (rmvVersion)
             {
-                var typedVert = RmvWeighted2ColourVertex.ToRmv(rmvVersion, vertex);
-
-                return ByteHelper.GetBytes(typedVert);
-            }
-            else
-            {
-                var typedVert = RmvWeighted2Vertex.ToRmv(rmvVersion, vertex);
-                return ByteHelper.GetBytes(typedVert);
+                case RmvVersionEnum.RMV2_V8:
+                case RmvVersionEnum.RMV2_V9:
+                    {
+                        var typedVert = RmvWeighted2ColourVertex.ToRmv(rmvVersion, vertex);
+                        return ByteHelper.GetBytes(typedVert);
+                    }
+                default:
+                    {
+                        var typedOldVert = RmvWeighted2Vertex.ToRmv(rmvVersion, vertex);
+                        return ByteHelper.GetBytes(typedOldVert);
+                    }
             }
         }
 
@@ -65,17 +76,18 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
             public ByteVector4 Tangent { get; set; }
             public ByteVector4 Colour { get; set; }
 
-            public static CommonVertex ToCommon(RmvWeighted2ColourVertex item)
+            public static CommonVertex ToCommon(RmvWeighted2ColourVertex item, RmvVersionEnum rmvVersion)
             {
                 return new CommonVertex()
                 {
-                    Position = VertexLoadHelper.CreatVector4HalfFloat2(item.Position.X, item.Position.Y, item.Position.Z, item.Position.W),
+                    Position = VertexLoadHelper.CreatVector4HalfFloat2(item.Position.X, item.Position.Y, item.Position.Z, item.Position.W, rmvVersion),
 
                     Normal = VertexLoadHelper.CreatVector3_FromByte(item.Normal),
                     BiNormal = VertexLoadHelper.CreatVector3_FromByte(item.BiNormal),
                     Tangent = VertexLoadHelper.CreatVector3_FromByte(item.Tangent),
                     Uv = new Vector2((float)item.Uv.X, (float)item.Uv.Y),
                     Colour = VertexLoadHelper.CreateColourFromBytes(item.Colour.X, item.Colour.Y, item.Colour.Z, item.Colour.W),
+                    RawPositionW = rmvVersion == RmvVersionEnum.RMV2_V9 ? item.Position.W : null,
 
                     BoneIndex = [item.BoneIndex.X, item.BoneIndex.Y],
                     BoneWeight = [item.BoneWeight.X / 255.0f, item.BoneWeight.Y / 255.0f],
@@ -87,7 +99,7 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
             {
                 return new RmvWeighted2ColourVertex()
                 {
-                    Position = VertexLoadHelper.CreatePositionForVersion(vertex.Position, version, isSkinned: true),
+                    Position = VertexLoadHelper.CreatePositionForVersion(vertex.Position, version, isSkinned: true, vertex.RawPositionW),
                     BoneIndex = new ByteVector2()
                     {
                         X = vertex.BoneIndex[0],
@@ -125,11 +137,11 @@ namespace Shared.GameFormats.RigidModel.Vertex.Formats
             public ByteVector4 BiNormal { get; set; }
             public ByteVector4 Tangent { get; set; }
 
-            public static CommonVertex ToCommon(RmvWeighted2Vertex item)
+            public static CommonVertex ToCommon(RmvWeighted2Vertex item, RmvVersionEnum rmvVersion)
             {
                 return new CommonVertex()
                 {
-                    Position = VertexLoadHelper.CreatVector4HalfFloat2(item.Position.X, item.Position.Y, item.Position.Z, item.Position.W),
+                    Position = VertexLoadHelper.CreatVector4HalfFloat2(item.Position.X, item.Position.Y, item.Position.Z, item.Position.W, rmvVersion),
 
                     Normal = VertexLoadHelper.CreatVector3_FromByte(item.Normal),
                     BiNormal = VertexLoadHelper.CreatVector3_FromByte(item.BiNormal),

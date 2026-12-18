@@ -32,14 +32,6 @@
 
         <!-- Toolbar -->
         <ToolBar Grid.Row="0">
-            <Button Content="{loc:Loc CscEditor.New}" Command="{Binding NewCommand}" Padding="8,3" ToolTip="{loc:Loc CscEditor.NewTooltip}"/>
-            <Button Content="{loc:Loc CscEditor.Open}" Command="{Binding OpenCommand}" Padding="8,3" ToolTip="{loc:Loc CscEditor.OpenTooltip}"/>
-            <Button Content="{loc:Loc CscEditor.Save}" Command="{Binding SaveCommand}" Padding="8,3"/>
-            <Button Content="{loc:Loc CscEditor.Undo}" Click="Undo_Click" IsEnabled="{Binding CanUndo}" Padding="8,3"
-                    ToolTip="{loc:Loc CscEditor.UndoTooltip}"/>
-            <Button Content="{loc:Loc CscEditor.Redo}" Click="Redo_Click" IsEnabled="{Binding CanRedo}" Padding="8,3"
-                    ToolTip="{loc:Loc CscEditor.RedoTooltip}"/>
-            <Separator/>
             <Menu Background="Transparent" VerticalAlignment="Center">
                 <MenuItem Header="{loc:Loc CscEditor.Add}" Padding="8,3"
                           IsEnabled="{Binding ManifestEditable}"
@@ -68,7 +60,6 @@
                     <MenuItem Header="{loc:Loc CscEditor.GroupEmpty}" Command="{Binding AddLocatorCommand}"/>
                 </MenuItem>
             </Menu>
-            <Button Content="{loc:Loc CscEditor.Delete}" Command="{Binding DeleteSelectedCommand}" IsEnabled="{Binding HasSelection}" Padding="8,3"/>
             <Separator/>
             <Button Command="{Binding GizmoTranslateCommand}" IsEnabled="{Binding HasSelection}" Padding="6,3" ToolTip="{loc:Loc CscEditor.Move}">
                 <Image Width="20" Height="20" Source="{Binding Source={x:Static resources:IconLibrary.Gizmo_MoveIcon}, UpdateSourceTrigger=PropertyChanged}"/>
@@ -179,7 +170,7 @@
                             </HierarchicalDataTemplate>
                         </TreeView.Resources>
                         <TreeView.ItemContainerStyle>
-                            <Style TargetType="{x:Type TreeViewItem}">
+                            <Style TargetType="{x:Type TreeViewItem}" BasedOn="{StaticResource {x:Type TreeViewItem}}">
                                 <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}"/>
                                 <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}"/>
                             </Style>

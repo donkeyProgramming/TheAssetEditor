@@ -91,6 +91,6 @@
         <views:OutputSettingsView DataContext="{Binding Output, Mode=OneTime}"/>
         <local:VisualisationHelperSubView/>
 
-        <Button Margin="2,10,2,2" Content="{loc:Loc MountAnimationCreator.Buttons.Reset}" ToolTip="{loc:Loc MountAnimationCreator.Buttons.Reset.ToolTip}" Click="{s:MethodBinding ResetTool}"/>
+        <Button Margin="2,10,2,2" Content="{loc:Loc MountAnimationCreator.Buttons.Reset}" ToolTip="{loc:Loc MountAnimationCreator.Buttons.Reset.ToolTip}" Click="{s:MethodBinding ResetEditor}"/>
     </StackPanel>
 </UserControl>

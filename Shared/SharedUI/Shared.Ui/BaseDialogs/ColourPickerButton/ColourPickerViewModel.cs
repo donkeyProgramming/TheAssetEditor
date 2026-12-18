@@ -1,6 +1,4 @@
-﻿using System;
-using CommunityToolkit.Mvvm.ComponentModel;
-using CommunityToolkit.Mvvm.Input;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Xna.Framework;
 
 namespace Shared.Ui.BaseDialogs.ColourPickerButton
@@ -19,10 +17,10 @@ namespace Shared.Ui.BaseDialogs.ColourPickerButton
             _pickedColor = System.Windows.Media.Color.FromRgb((byte)(colour.X * 255f), (byte)(colour.Y * 255f), (byte)(colour.Z * 255f));
         }
 
-        [RelayCommand]
-        public void OnHandleColourChanged()
+        // Not on the picker's ColorChanged event, which it also raises when it is put away with nothing picked
+        partial void OnPickedColorChanged(System.Windows.Media.Color value)
         {
-            SelectedColour = new Vector3(PickedColor.R / 256f, PickedColor.G / 256f, PickedColor.B / 256f);
+            SelectedColour = new Vector3(value.R / 256f, value.G / 256f, value.B / 256f);
             _onColourChangedCallback?.Invoke(SelectedColour);
         }
     }

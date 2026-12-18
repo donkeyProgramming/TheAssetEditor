@@ -44,6 +44,13 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             element.ToolTip = content;
         }
 
+        // `*` expands everything below the selected node, which for the game packs is about a million nodes
+        private void TreeView_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Multiply && (sender as TreeView)?.SelectedItem is TreeNode node && node.CanExpandAll == false)
+                e.Handled = true;
+        }
+
         private void TreeView_MouseDown(object sender, MouseButtonEventArgs e)
         {
             if (e.ChangedButton == MouseButton.Left)
@@ -64,6 +71,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
                 {
                     _lastClickedItem = null;
                     _lastClickTimestamp = 0;
+                    _draggedItem = null;
 
                     if (DataContext is PackFileBrowserViewModel viewModel && item.DataContext is TreeNode node)
                     {
@@ -84,6 +92,10 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
                 _draggedItem = item.DataContext as TreeNode;
             }
         }
+
+        // Without this, the item stays the dragged one until the mouse moves over the tree again. A press on another
+        // file can arrive first (the menu has the mouse after a tap on Alt) and would move the old file there.
+        private void TreeView_MouseUp(object sender, MouseButtonEventArgs e) => _draggedItem = null;
 
         private static TreeViewItem? FindParentTreeViewItem(DependencyObject? current)
         {
@@ -133,6 +145,8 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
                         {
                             DragDrop.DoDragDrop(tvParameters, tvParameters.SelectedValue, DragDropEffects.Move);
                         }
+
+                        _draggedItem = null;
                     }
                 }
             }

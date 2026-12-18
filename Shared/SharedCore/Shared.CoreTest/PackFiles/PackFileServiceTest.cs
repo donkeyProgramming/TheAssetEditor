@@ -1,6 +1,5 @@
 using Moq;
 using Shared.Core.Events;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Events;
@@ -278,6 +277,23 @@ namespace Shared.CoreTest.PackFiles
 
             Assert.That(pfs.GetEditablePack(), Is.EqualTo(pack1));
             Assert.That(pfs.GetAllPackfileContainers().Count, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void GetUnsavedPacks_ReturnsWritablePacksWithUnsavedChanges()
+        {
+            var pfs = CreateServiceWithCaPack();
+            var changed = PackFileServiceTestHelper.CreatePackFile("Changed", "changed.pack");
+            var unchanged = PackFileServiceTestHelper.CreatePackFile("Unchanged", "unchanged.pack");
+            var reference = PackFileServiceTestHelper.CreatePackFile("Reference", "reference.pack");
+            pfs.AddContainer(changed, true);
+            pfs.AddContainer(unchanged);
+            pfs.AddContainer(reference);
+            foreach (var pack in new[] { changed, reference })
+                pfs.AddFilesToPack(pack, [new("folder", new PackFile("test.txt", new MemorySource([1, 2, 3])))]);
+            reference.IsReadOnly = true;
+
+            Assert.That(pfs.GetUnsavedPacks(), Is.EqualTo(new[] { changed }));
         }
 
         [Test]

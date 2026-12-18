@@ -14,20 +14,43 @@ namespace Shared.Core.Settings
     {
         public record GamePathPair(Game Game, string Path);
 
+        internal static readonly Vector3 DefaultVertexSelectionColour = new(1.0f, 0.47f, 0.0f);
+
         public ObservableCollection<RecentPackFileInfo> RecentPackFiles { get; set; } = [];
+
+        // How many packs and projects File > Open Recent lists. 0 lists none
+        public int MaxRecentPackFiles { get; set; } = 15;
         public ThemeType Theme { get; set; } = ThemeType.DarkTheme;
         public BackgroundColour RenderEngineBackgroundColour { get; set; } = BackgroundColour.DarkGrey;
         public bool StartMaximised { get; set; } = false;
+
+        // Asks GitHub for a newer release at startup and offers it. Nothing is installed unless the user clicks Update
+        public bool CheckForUpdatesAtStartup { get; set; } = true;
+
+        // The release the user chose to skip in the update window, e.g. "0.81". A newer one than it is offered again
+        public string? SkippedUpdateVersion { get; set; }
+
+        // Debug messages in the log file too, for a bug report
+        public bool DetailedLogging { get; set; } = false;
+
+        // Log files older than this are deleted at startup. 0 keeps them all
+        public int KeepLogsForDays { get; set; } = 30;
         public List<GamePathPair> GameDirectories { get; set; } = [];
-        // The game specified determines pack file read and write and how tools handle some files.
+        // The game specified determines pack file read and write and how editors handle some files.
         public Game CurrentGame { get; set; } = Game.Warhammer3;
         public bool LoadCaPacksByDefault { get; set; } = true;
         public bool ShowCAWemFiles { get; set; } = false;
         public bool IsFirstTimeStartingApplication { get; set; } = true;
-        public bool IsDeveloperRun { get; set; } = false;
         public bool OnlyLoadLod0ForReferenceMeshes { get; set; } = true;
         public int VisualEditorsGridSize { get; set; } = 10;
-        public Vector3 VertexSelectionColour { get; set; } = new Vector3(1.0f, 0.47f, 0.0f);
+
+        // Multipliers for the 3D view's own Alt + mouse camera, 1 being the original speed
+        public float CameraZoomSpeed { get; set; } = 1;
+        public float CameraOrbitSpeed { get; set; } = 1;
+        public float CameraPanSpeed { get; set; } = 1;
+        public bool InvertCameraZoom { get; set; } = false;
+        [JsonConverter(typeof(VertexSelectionColourJsonConverter))]
+        public Vector3 VertexSelectionColour { get; set; } = DefaultVertexSelectionColour;
         public string SelectedLangauge { get; set; } = "en";
 
         // Opening a .pack for editing in place instead of through a project folder. Off by default.
@@ -58,7 +81,7 @@ namespace Shared.Core.Settings
         private readonly ILogger _logger = Logging.Create<ApplicationSettingsService>();
 
         // Enums are saved and read only by name, so adding or reordering enum members can't change what a saved setting means.
-        // A number, as older versions saved, fails to load and the settings are reset
+        // OldSettingsConverter turns the numbers that 0.79 and earlier saved into names before the settings are read
         private static readonly JsonSerializerOptions s_jsonOptions = new()
         {
             WriteIndented = true,
@@ -76,6 +99,9 @@ namespace Shared.Core.Settings
                 return Path.Combine(DirectoryHelper.ApplicationDirectory, "ApplicationSettings.json");
             }
         }
+
+        /// <summary>Where a settings file that couldn't be read is copied before the defaults replace it.</summary>
+        public static string UnreadableSettingsFile => SettingsFile + ".unreadable";
 
         private ApplicationSettings _currentSettings = new();
         public ApplicationSettings CurrentSettings
@@ -196,8 +222,41 @@ namespace Shared.Core.Settings
                 recentPackFiles.Remove(existing);
 
             recentPackFiles.Add(newEntry);
+            TrimRecentPackFiles();
+        }
 
-            if (recentPackFiles.Count > 15)
+        // What Reset to defaults keeps: the language, the plugins' settings and on/off state, and what isn't on the
+        // settings window. Unknown fields, which a newer version wrote, are kept too.
+        static readonly HashSet<string> s_keptOnReset =
+        [
+            nameof(ApplicationSettings.SelectedLangauge),
+            nameof(ApplicationSettings.Plugins),
+            nameof(ApplicationSettings.DisabledPlugins),
+            nameof(ApplicationSettings.HiddenPanels),
+            nameof(ApplicationSettings.RecentPackFiles),
+            nameof(ApplicationSettings.SkippedUpdateVersion),
+            nameof(ApplicationSettings.IsFirstTimeStartingApplication),
+            nameof(ApplicationSettings.OtherFields),
+        ];
+
+        /// <summary>Settings > Reset to defaults: every other setting, the game folders included, goes back to its
+        /// default. The settings object stays the same one, so what holds it sees the change.</summary>
+        public void ResetToDefaults()
+        {
+            var defaults = new ApplicationSettings();
+            foreach (var property in typeof(ApplicationSettings).GetProperties())
+            {
+                if (property.CanWrite && !s_keptOnReset.Contains(property.Name))
+                    property.SetValue(CurrentSettings, property.GetValue(defaults));
+            }
+            TrimRecentPackFiles();
+        }
+
+        /// <summary>Drops the oldest recent packs past <see cref="ApplicationSettings.MaxRecentPackFiles"/>.</summary>
+        public void TrimRecentPackFiles()
+        {
+            var recentPackFiles = CurrentSettings.RecentPackFiles;
+            while (recentPackFiles.Count > Math.Max(0, CurrentSettings.MaxRecentPackFiles))
                 recentPackFiles.RemoveAt(0);
         }
 
@@ -264,14 +323,31 @@ namespace Shared.Core.Settings
         {
             try
             {
-                LoadFromJson(json);
+                LoadFromJson(OldSettingsConverter.Convert(json));
             }
-            catch (Exception exception) when (exception is JsonException or InvalidDataException)
+            catch (Exception exception) when (exception is JsonException or InvalidDataException or ArgumentException)
             {
                 _logger.Here().Error($"Unable to read the settings, resetting them to the defaults: {exception.Message}");
                 CurrentSettings = new ApplicationSettings();
                 HasResetUnreadableSettings = true;
+                KeepUnreadableFile();
                 Save();
+            }
+        }
+
+        // So that the game folders and the like can still be copied out of it by hand
+        void KeepUnreadableFile()
+        {
+            if (AllowSettingsUpdate == false)
+                return;
+
+            try
+            {
+                File.Copy(SettingsFile, UnreadableSettingsFile, true);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                _logger.Here().Error($"Couldn't keep a copy of the unreadable settings: {exception.Message}");
             }
         }
 

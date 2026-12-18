@@ -1,8 +1,8 @@
 using AssetEditor.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.ErrorHandling.Exceptions;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 
 namespace E2EVerification

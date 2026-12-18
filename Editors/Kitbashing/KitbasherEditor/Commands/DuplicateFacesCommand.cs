@@ -1,5 +1,4 @@
-﻿using System.Collections.Generic;
-using GameWorld.Core.Components.Selection;
+﻿using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.Events;
 
@@ -12,6 +11,7 @@ namespace Editors.KitbasherEditor.Commands
         // Undo variables
         ISelectionState _oldState;
         ISelectable _newObject;
+        readonly RemovedNodes _removedNodes = new();
 
         // Input variables
         List<int> _facesToDelete;
@@ -19,7 +19,7 @@ namespace Editors.KitbasherEditor.Commands
         bool _deleteOriginal;
 
         public string HintText { get => "Duplicate Faces"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => SceneNodeHelper.IsPartOfEditableModel(_inputNode);
 
         public DuplicateFacesCommand(SelectionManager selectionManager)
         {
@@ -59,7 +59,7 @@ namespace Editors.KitbasherEditor.Commands
             _newObject.Geometry.RemoveUnusedVertexes(selectedFaceIndecies.ToArray());
 
             if (_deleteOriginal)
-                _inputNode.Parent.RemoveObject(_inputNode);
+                _removedNodes.Remove(_inputNode);
 
             // Object state
             var objectState = new ObjectSelectionState();
@@ -70,9 +70,7 @@ namespace Editors.KitbasherEditor.Commands
         public void Undo()
         {
             _newObject.Parent.RemoveObject(_newObject);
-
-            if (_deleteOriginal)
-                _inputNode.Parent.AddObject(_inputNode);
+            _removedNodes.Restore();
 
             _selectionManager.SetState(_oldState);
         }

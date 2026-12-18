@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.IO;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -7,40 +6,37 @@ using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Editors.Audio.Shared.AudioProject;
-using Editors.Audio.Shared.AudioProject.Models;
-using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Editors.Audio.WaveformVisualiser.Presentation;
-using Editors.MusicProjectEditor.MusicProject.Script;
-using Editors.MusicProjectEditor.Views;
-using Shared.Core.Misc;
-using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
-using Shared.Core.Services;
-using Shared.Core.ToolCreation;
-using Shared.GameFormats.MusicDat;
 using Editors.MusicProjectEditor.GameInformation;
 using Editors.MusicProjectEditor.MusicProject;
 using Editors.MusicProjectEditor.MusicProject.Compiler;
 using Editors.MusicProjectEditor.MusicProject.Models;
+using Editors.MusicProjectEditor.MusicProject.Script;
+using Editors.MusicProjectEditor.Views;
+using Shared.Core.Editors;
+using Shared.Core.Misc;
+using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Utility;
+using Shared.Core.Services;
 
 namespace Editors.MusicProjectEditor.ViewModels
 {
-    /// <summary>The music project tool: sets up the one music project a mixer mod's maintainer
+    /// <summary>The music project editor: sets up the one music project a mixer mod's maintainer
     /// keeps, shows the cultures in it and the audio each one's events play, and builds it into
     /// the game files - battle_music.dat and campaign_music.dat rebuilt from vanilla with every
     /// culture wired in, plus the music banks, wems and event data.
     ///
-    /// The project is held in memory and only written on Save (Build saves first). Opened from
-    /// the toolbar it picks up the project at <see cref="MusicAudioProjectService.ProjectFilePath"/>
-    /// if the loaded packs have one.</summary>
-    public partial class MusicProjectEditorViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveableEditor
+    /// The project is held in memory and only written on Save (Build saves first).</summary>
+    public partial class MusicProjectEditorViewModel : ObservableObject, IFileEditor, INewFileEditor, ISaveAsEditor, IUndoRedoEditor
     {
         readonly ILogger _logger = Logging.Create<MusicProjectEditorViewModel>();
         readonly IPackFileService _packFileService;
         readonly IStandardDialogs _dialogs;
-        readonly UnsavedChangesGuard _unsavedChanges;
         readonly IPackFileDialogs _packFileDialogs;
+        readonly IFileSaveService _packFileSaveService;
+        readonly EditorSaveService _editorSaveService;
         readonly IAudioProjectFileService _audioProjectFileService;
         readonly IMusicAudioProjectService _musicAudioProjectService;
         readonly IMusicScriptBuildService _musicScriptBuildService;
@@ -49,7 +45,6 @@ namespace Editors.MusicProjectEditor.ViewModels
         readonly IAudioRepository _audioRepository;
 
         MusicProjectFile? _audioProject;
-        string _filePath = MusicAudioProjectService.ProjectFilePath;
 
         // What each slot is for, read off the game's own scripts the first time it is needed.
         IReadOnlyDictionary<string, string>? _slotTitles;
@@ -113,6 +108,7 @@ namespace Editors.MusicProjectEditor.ViewModels
         /// <summary>The Audio Explorer's player, for the vanilla clips and the project's own wavs.</summary>
         public WaveformVisualiserViewModel WaveformVisualiserViewModel { get; }
 
+        /// <summary>The open project's file, null for a new project until it is saved.</summary>
         public PackFile CurrentFile { get; private set; } = null!;
 
         public ObservableCollection<MusicCultureViewModel> Cultures { get; } = [];
@@ -122,8 +118,8 @@ namespace Editors.MusicProjectEditor.ViewModels
             SelectedEvent is { IsBorrowed: false, CanCarryOwnAudio: true } && (!SelectedEvent.HasTree || SelectedTreeNode != null);
 
         public string EmptyText =>
-            $"No music project is open. New starts one, saved to {MusicAudioProjectService.ProjectFilePath} in the editable pack; " +
-            $"Open picks an existing {MusicAudioProjectService.FileExtension} file.";
+            "No music project is open. File > New File > Music Project starts one; " +
+            $"File > Open File opens an existing {MusicAudioProjectService.FileExtension} file.";
 
         // The project as JSON before and after each edit, with what was selected
         public record MusicSelection(int CultureIndex, string? EventPrefix, string? EventName, int? TreeNodeId);
@@ -163,16 +159,17 @@ namespace Editors.MusicProjectEditor.ViewModels
         }
 
         [RelayCommand]
-        void Undo() => _history.Undo();
+        public void Undo() => _history.Undo();
 
         [RelayCommand]
-        void Redo() => _history.Redo();
+        public void Redo() => _history.Redo();
 
         public MusicProjectEditorViewModel(
             IPackFileService packFileService,
             IStandardDialogs dialogs,
-            UnsavedChangesGuard unsavedChanges,
             IPackFileDialogs packFileDialogs,
+            IFileSaveService packFileSaveService,
+            EditorSaveService editorSaveService,
             IAudioProjectFileService audioProjectFileService,
             IMusicAudioProjectService musicAudioProjectService,
             IMusicScriptBuildService musicScriptBuildService,
@@ -183,8 +180,9 @@ namespace Editors.MusicProjectEditor.ViewModels
         {
             _packFileService = packFileService;
             _dialogs = dialogs;
-            _unsavedChanges = unsavedChanges;
             _packFileDialogs = packFileDialogs;
+            _packFileSaveService = packFileSaveService;
+            _editorSaveService = editorSaveService;
             _audioProjectFileService = audioProjectFileService;
             _musicAudioProjectService = musicAudioProjectService;
             _musicScriptBuildService = musicScriptBuildService;
@@ -200,94 +198,64 @@ namespace Editors.MusicProjectEditor.ViewModels
                 OnPropertyChanged(nameof(CanUndo));
                 OnPropertyChanged(nameof(CanRedo));
             };
-
-            var existing = _packFileService.FindFile(MusicAudioProjectService.ProjectFilePath);
-            if (existing != null)
-                LoadFileOrShowError(existing);
         }
 
         public void LoadFile(PackFile file)
         {
             var audioProject = _audioProjectFileService.DeserialiseAudioProject<MusicProjectFile>(file);
-            CurrentFile = file;
-            Show(audioProject, _packFileService.GetFullPath(file));
+            Show(audioProject);
+            ShowFile(file);
             StatusText = $"{(audioProject.Music?.Cultures.Count ?? 0)} culture(s)";
         }
 
-        // For a project this editor opens itself, rather than one it was created for
-        void LoadFileOrShowError(PackFile file)
+        void ShowFile(PackFile file)
         {
-            try
-            {
-                LoadFile(file);
-            }
-            catch (Exception e)
-            {
-                _logger.Error(e, "Failed to load music project {Name}", file.Name);
-                _dialogs.ShowExceptionWindow(e, $"Failed to load '{file.Name}' as a music project.");
-            }
+            CurrentFile = file;
+            DisplayName = file.Name;
+            FilePathText = _packFileService.GetFullPath(file);
         }
 
-        void Show(MusicProjectFile audioProject, string filePath)
+        void Show(MusicProjectFile audioProject)
         {
             audioProject.Music ??= new MusicProjectData();
             _audioProject = audioProject;
-            _filePath = filePath;
-
-            DisplayName = Path.GetFileName(filePath);
-            FilePathText = filePath;
             IsProjectLoaded = true;
             RebuildCultures();
             _history.InitializeFromCurrent();
 
             // Over ten seconds of reading the audio cache, started now so it is done by the time
-            // the wizard has been filled in rather than freezing the tool when Add is pressed.
+            // the wizard has been filled in rather than freezing the editor when Add is pressed.
             _ = _musicAudioProjectService.WarmUpAsync();
         }
 
-        [RelayCommand]
-        void New()
+        public bool NewFile()
         {
-            if (IsProjectLoaded && _dialogs.ShowYesNoBox(
-                    $"Start a new, empty music project? Saving it replaces {_filePath}.", "New Music Project") != ShowMessageBoxResult.OK)
-                return;
-
-            Show(_musicAudioProjectService.CreateNew(), MusicAudioProjectService.ProjectFilePath);
+            Show(_musicAudioProjectService.CreateNew());
             _history.MarkUnsaved();
             StatusText = "New music project - add a culture to start";
+            return true;
         }
 
-        [RelayCommand]
-        void Open()
-        {
-            if (!_unsavedChanges.MayReplace(this))
-                return;
+        public bool Save() => Save(bytes => _packFileSaveService.SaveOpenFile(CurrentFile, MusicAudioProjectService.FileExtension, bytes));
 
-            var result = _packFileDialogs.DisplayBrowseDialog([MusicAudioProjectService.FileExtension]);
-            if (result.Result)
-                LoadFileOrShowError(result.File);
-        }
+        public bool CanSaveAs => _audioProject != null;
 
-        [RelayCommand]
-        void SaveProject() => Save();
+        public bool SaveAs() => Save(bytes => _packFileSaveService.SaveAs(MusicAudioProjectService.FileExtension, bytes));
 
-        public bool Save()
+        bool Save(Func<byte[], PackFile?> save)
         {
             if (_audioProject == null)
                 return false;
 
-            if (_packFileService.GetEditablePack() == null)
-            {
-                _dialogs.ShowDialogBox("No editable pack is selected, so the music project has nowhere to be saved.", "Save");
-                return false;
-            }
-
             try
             {
-                _audioProjectFileService.Save(_audioProject, Path.GetFileName(_filePath), _filePath);
-                CurrentFile = _packFileService.FindFile(_filePath, _packFileService.GetEditablePack()) ?? CurrentFile;
+                var file = save(_audioProjectFileService.SerialiseAudioProject(_audioProject));
+                if (file == null)
+                    return false;
+
+                ShowFile(file);
                 _history.MarkSaved();
-                StatusText = $"Saved {_filePath}";
+                StatusText = $"Saved {FilePathText}";
                 return true;
             }
             catch (Exception e)
@@ -305,10 +273,8 @@ namespace Editors.MusicProjectEditor.ViewModels
         [RelayCommand]
         void AddCulture()
         {
-            if (_audioProject == null)
-                Show(_musicAudioProjectService.CreateNew(), MusicAudioProjectService.ProjectFilePath);
-
-            RunWizard(editing: null);
+            if (_audioProject != null)
+                RunWizard(editing: null);
         }
 
         [RelayCommand]
@@ -442,13 +408,23 @@ namespace Editors.MusicProjectEditor.ViewModels
         [RelayCommand]
         void Build()
         {
-            if (_audioProject == null || !Save())
+            if (_audioProject == null)
+                return;
+
+            if (!_editorSaveService.HasActiveProjectOrPack)
+            {
+                _dialogs.ShowDialogBox("No editable pack is selected, so the music project has nowhere to be saved.", "Build");
+                return;
+            }
+
+            // As File > Save does, which asks before replacing the editable pack's own copy
+            if (!_editorSaveService.Save(this))
                 return;
 
             try
             {
                 using (_dialogs.ShowWaitCursor())
-                    _musicProjectCompilerService.Compile(_audioProject.Clean(), Path.GetFileName(_filePath));
+                    _musicProjectCompilerService.Compile(_audioProject.Clean(), CurrentFile.Name);
 
                 StatusText = $"Built {MusicScriptBuildService.BattleScriptPath}, {MusicScriptBuildService.CampaignScriptPath} " +
                              $"and the music banks into {_packFileService.GetEditablePack()!.Name}";

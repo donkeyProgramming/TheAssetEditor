@@ -6,6 +6,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Editors.Shared.Core.Common.RenderSettingsDialog;
 using Editors.VfxEditor.Document;
 using Editors.VfxEditor.Preview;
 using Editors.VfxEditor.Vocabulary;
@@ -13,10 +14,10 @@ using GameWorld.Core.Components;
 using GameWorld.Core.Components.Grid;
 using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.Rendering;
-using Editors.Shared.Core.Common.RenderSettingsDialog;
 using GameWorld.Core.WpfWindow;
 using Serilog;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
@@ -24,14 +25,13 @@ using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.CoreLog;
 
 namespace Editors.VfxEditor.ViewModels
 {
     /// <summary>The VFX editor tab. Every change goes through the
     /// document as splices, so the file keeps every byte nobody edited.</summary>
-    public sealed partial class VfxEditorViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveableEditor, IDisposable
+    public sealed partial class VfxEditorViewModel : ObservableObject, IFileEditor, INewFileEditor, ISaveAsEditor, IUndoRedoEditor, IDisposable
     {
         static readonly string[] s_nodeFlags = [nameof(IsEmitterNode), nameof(IsChainNode), nameof(IsModifierNode), nameof(IsReferencesNode),
             nameof(IsReferenceNode), nameof(IsOverrideNode), nameof(CanAddProperty), nameof(IsBlockMissing), nameof(EmitterType), nameof(IsEmittersNode)];
@@ -41,7 +41,7 @@ namespace Editors.VfxEditor.ViewModels
         readonly IPackFileService _packFileService;
         readonly IUiCommandFactory _commands;
         readonly IStandardDialogs _dialogs;
-        readonly UnsavedChangesGuard _unsavedChanges;
+        readonly EditorSaveService _editorSaveService;
         readonly IPackFileDialogs _packFileDialogs;
         readonly IEventHub _eventHub;
         readonly Dictionary<string, ImageSource?> _thumbnails = new(StringComparer.OrdinalIgnoreCase);
@@ -53,7 +53,7 @@ namespace Editors.VfxEditor.ViewModels
         readonly DispatcherTimer _previewTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
         int _shownLines;
 
-        public VfxEditorViewModel(IPackFileService packFileService, IFileSaveService fileSaveService, IStandardDialogs dialogs, UnsavedChangesGuard unsavedChanges, IPackFileDialogs packFileDialogs, IUiCommandFactory commands,
+        public VfxEditorViewModel(IPackFileService packFileService, IFileSaveService fileSaveService, IStandardDialogs dialogs, EditorSaveService editorSaveService, IPackFileDialogs packFileDialogs, IUiCommandFactory commands,
             IWpfGame gameWorld, IComponentInserter componentInserter, VfxVocabularyService vocabularyService, VfxPreviewComponent preview, GridComponent grid,
             IEventHub eventHub, RenderEngineComponent renderEngine, SceneRenderParametersStore sceneParameters)
         {
@@ -68,7 +68,7 @@ namespace Editors.VfxEditor.ViewModels
             _commands = commands;
             _session = new VfxFileSession(packFileService, fileSaveService);
             _dialogs = dialogs;
-            _unsavedChanges = unsavedChanges;
+            _editorSaveService = editorSaveService;
             _packFileDialogs = packFileDialogs;
             Scene = gameWorld;
             componentInserter.Execute();
@@ -114,15 +114,7 @@ namespace Editors.VfxEditor.ViewModels
         [ObservableProperty] string _displayName = "VFX Editor";
         public PackFile? CurrentFile => _session.File;
 
-        public bool HasUnsavedChanges
-        {
-            get => _session.HasUnsavedChanges;
-            set
-            {
-                _session.HasUnsavedChanges = value;
-                OnPropertyChanged();
-            }
-        }
+        public bool HasUnsavedChanges => _session.HasUnsavedChanges;
 
         public ObservableCollection<VfxTreeNode> Tree { get; } = [];
         public ObservableCollection<PropertyRow> Rows { get; } = [];
@@ -132,8 +124,6 @@ namespace Editors.VfxEditor.ViewModels
         [ObservableProperty] bool _thisTierOnly;
         [ObservableProperty] VfxTreeNode? _selectedNode;
         [ObservableProperty] string _status = "";
-        // Opened from the Tools menu, the tab has no file yet.
-        [ObservableProperty] string? _loadError = "No file is open. Use Open to pick a vfx\\*.xml from the loaded packs, or double-click one in the pack explorer.";
 
         /// <summary>Set by the view: writes a box's typed text before a tier, toggle, save or undo, none of which take its
         /// focus, so the value lands on the tier and node it was typed against.</summary>
@@ -142,8 +132,9 @@ namespace Editors.VfxEditor.ViewModels
         partial void OnTierChanging(int value) => FlushPendingEdits?.Invoke();
         partial void OnThisTierOnlyChanging(bool value) => FlushPendingEdits?.Invoke();
 
-        public bool HasLoadError => LoadError != null;
-        public bool IsLoaded => LoadError == null;
+        // Opened from the Editors menu, the tab has no file yet
+        public bool IsEmpty => _session.Document == null;
+        public bool IsLoaded => !IsEmpty;
         public bool IsEmitterNode => SelectedNode?.Kind == NodeKind.Emitter;
         public bool IsEmittersNode => SelectedNode?.Kind == NodeKind.Emitters;
         public bool IsChainNode => SelectedNode?.Kind == NodeKind.Chain;
@@ -157,33 +148,24 @@ namespace Editors.VfxEditor.ViewModels
 
         public void LoadFile(PackFile file)
         {
-            if (_session.Document != null)
-                _session.Document.Changed -= OnDocumentChanged;
             _session.Load(file);
             Opened(file.Name);
-            if (_session.Document != null)
-                Status = $"{_session.EffectName} ({_session.Document.Encoding})";
+            Status = $"{_session.EffectName} ({_session.Document!.Encoding})";
         }
 
         void Opened(string name)
         {
             DisplayName = name;
-            LoadError = _session.LoadError;
+            OnPropertyChanged(nameof(IsEmpty));
+            OnPropertyChanged(nameof(IsLoaded));
             OnPropertyChanged(nameof(CurrentFile));
             OnPropertyChanged(nameof(HasUnsavedChanges));
+            NotifyHistoryState();
             Tree.Clear();
             Rows.Clear();
-            if (_session.Document == null)
-                return;
-            _session.Document.Changed += OnDocumentChanged;
+            _session.Document!.Changed += OnDocumentChanged;
             RebuildTree();
             RefreshPreview();
-        }
-
-        partial void OnLoadErrorChanged(string? value)
-        {
-            OnPropertyChanged(nameof(HasLoadError));
-            OnPropertyChanged(nameof(IsLoaded));
         }
 
         partial void OnTierChanged(int value)
@@ -210,9 +192,16 @@ namespace Editors.VfxEditor.ViewModels
                 OnPropertyChanged(name);
         }
 
+        void NotifyHistoryState()
+        {
+            OnPropertyChanged(nameof(CanUndo));
+            OnPropertyChanged(nameof(CanRedo));
+        }
+
         void OnDocumentChanged()
         {
             OnPropertyChanged(nameof(HasUnsavedChanges));
+            NotifyHistoryState();
             RebuildTree();
             RefreshRows();
             NotifyNodeFlags();
@@ -632,17 +621,12 @@ namespace Editors.VfxEditor.ViewModels
                 (added.IsSelected, SelectedNode) = (true, added);
         }
 
-        [RelayCommand]
-        void NewFile()
+        public bool NewFile()
         {
-            FlushPendingEdits?.Invoke();
-            if (!_unsavedChanges.MayReplace(this))
-                return;
-            if (_session.Document != null)
-                _session.Document.Changed -= OnDocumentChanged;
             _session.New();
             Opened("New effect");
             Status = "A new effect: pick Emitters to add one. Save asks where it goes.";
+            return true;
         }
 
         [RelayCommand]
@@ -855,29 +839,32 @@ namespace Editors.VfxEditor.ViewModels
 
         public bool Save() => Store(_session.Save);
 
-        /// <summary>Picks a file from the loaded packs, the way a tab opened from the Tools menu gets one.</summary>
+        public bool CanSaveAs => IsLoaded;
+
+        public bool SaveAs() => Store(_session.SaveAs);
+
+        // Ctrl+S. As File > Save does, which asks before replacing the editable pack's own copy.
         [RelayCommand]
-        void OpenFile()
+        void SaveFile()
         {
-            FlushPendingEdits?.Invoke();
-            if (!_unsavedChanges.MayReplace(this))
-                return;
-            var picked = _packFileDialogs.DisplayBrowseDialog([".xml"]);
-            if (picked.Result && picked.File != null)
-                LoadFile(picked.File);
+            if (_editorSaveService.HasActiveProjectOrPack)
+                _editorSaveService.Save(this);
+            else
+                Save();   // reports that there is no editable pack
         }
 
-        [RelayCommand] void SaveFile() => Save();
-        [RelayCommand] void SaveFileAs() => Store(_session.SaveAs);
+        public bool CanUndo => _session.Document?.CanUndo == true;
+        public bool CanRedo => _session.Document?.CanRedo == true;
+
         [RelayCommand]
-        void Undo()
+        public void Undo()
         {
             FlushPendingEdits?.Invoke();
             _session.Document?.Undo();
         }
 
         [RelayCommand]
-        void Redo()
+        public void Redo()
         {
             FlushPendingEdits?.Invoke();
             _session.Document?.Redo();

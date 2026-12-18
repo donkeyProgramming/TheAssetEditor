@@ -1,12 +1,10 @@
-﻿using System.Windows.Input;
-using Editors.Shared.Core.Editors.TextEditor;
-using CommunityToolkit.Mvvm.Input;
+﻿using System.IO;
+using Shared.Core.Editors;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
-using Shared.Core.Services;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.ToolCreation;
+using Shared.Core.Services;
 
 namespace Editors.Shared.Core.Editors.TextEditor
 {
@@ -15,131 +13,69 @@ namespace Editors.Shared.Core.Editors.TextEditor
         void SetEditor(ITextEditor theEditor);
     }
 
-    public class TextEditorViewModel<TextConverter> : NotifyPropertyChangedImpl, ITextEditorViewModel, IEditorInterface, IFileEditor, ISaveableEditor
+    public class TextEditorViewModel<TextConverter> : TextViewerViewModel<TextConverter>, ISaveAsEditor, IUndoRedoEditor
         where TextConverter : ITextConverter
     {
-        private readonly ILogger _logger = Logging.Create<TextEditorViewModel<TextConverter>>();
-
-        public ICommand SaveCommand { get; set; }
-        public ICommand OpenCommand { get; }
-
-        string _displayName = "Text Editor";
-        public string DisplayName { get => _displayName; set => SetAndNotify(ref _displayName, value); }
-
-        string _text;
-        public string Text
-        {
-            get => _text;
-            set
-            {
-                SetAndNotify(ref _text, value);
-                HasUnsavedChanges = _text != _savedText;
-            }
-        }
+        private readonly IFileSaveService _packFileSaveService;
+        private readonly IPackFileService _packFileService;
+        private readonly IStandardDialogs _dialogs;
+        private readonly LocalizationManager _localizationManager;
 
         // The text as last loaded or saved, so the tab, closing it, and a reload after another program changed the
         // file know whether there is typing that would be lost
         string _savedText;
         bool _hasUnsavedChanges;
-        public bool HasUnsavedChanges { get => _hasUnsavedChanges; set => SetAndNotify(ref _hasUnsavedChanges, value); }
+        public bool HasUnsavedChanges { get => _hasUnsavedChanges; private set => SetAndNotify(ref _hasUnsavedChanges, value); }
 
-        PackFile _packFile;
-        private readonly IFileSaveService _packFileSaveService;
-        private readonly IPackFileService _pf;
-        private readonly LocalizationManager _localizationManager;
+        // The history is the text box's own, as Ctrl+Z in it uses
+        public bool CanUndo => TextEditor != null && TextEditor.CanUndo;
+        public bool CanRedo => TextEditor != null && TextEditor.CanRedo;
 
-        ITextEditor _textEditor;
-        TextConverter _converter;
+        // A tab opened from the Editors menu has no file to save typing to
+        protected override bool IsReadOnly => CurrentFile == null;
 
-        public TextEditorViewModel(IFileSaveService packFileSaveService, IPackFileService pf, TextConverter converter, IStandardDialogs dialogs, UnsavedChangesGuard unsavedChanges, IPackFileDialogs packFileDialogs, LocalizationManager localizationManager)
+        public TextEditorViewModel(TextConverter converter, IFileSaveService packFileSaveService, IPackFileService packFileService, IStandardDialogs dialogs, LocalizationManager localizationManager)
+            : base(converter)
         {
-            _localizationManager = localizationManager;
-            _converter = converter;
-
             _packFileSaveService = packFileSaveService;
-            _pf = pf;
+            _packFileService = packFileService;
             _dialogs = dialogs;
-            _unsavedChanges = unsavedChanges;
-            _packFileDialogs = packFileDialogs;
-            SaveCommand = new RelayCommand(() => Save());
-            OpenCommand = new RelayCommand(Open);
+            _localizationManager = localizationManager;
+
+            DisplayName = "Text Editor";
         }
 
-        readonly IStandardDialogs _dialogs;
-        readonly UnsavedChangesGuard _unsavedChanges;
-        readonly IPackFileDialogs _packFileDialogs;
+        public void Undo() => TextEditor?.Undo();
 
-        // A file picked from the loaded packs, the way a tab opened from the Tools menu gets one
-        void Open()
+        public void Redo() => TextEditor?.Redo();
+
+        protected override void OnTextChanged() => HasUnsavedChanges = Text != _savedText;
+
+        public override void LoadFile(PackFile file)
         {
-            if (!_unsavedChanges.MayReplace(this))
-                return;
-            var extensions = _converter is DefaultTextConverter || _packFile == null ? DefaultTextConverter.Extensions.ToList() : [System.IO.Path.GetExtension(_packFile.Name)];
-            var result = _packFileDialogs.DisplayBrowseDialog(extensions);
-            if (result.Result && result.File != null)
-            {
-                LoadFile(result.File);
-                _textEditor?.ClearUndoStack();
-            }
+            base.LoadFile(file);
+            _savedText = Text;
+            HasUnsavedChanges = false;
         }
 
-        public void SetEditor(ITextEditor theEditor)
+        public bool Save() => Save((extension, bytes) => _packFileSaveService.SaveOpenFile(CurrentFile, extension, bytes));
+
+        public bool CanSaveAs => CurrentFile != null;
+
+        public bool SaveAs() => Save(_packFileSaveService.SaveAs);
+
+        bool Save(Func<string, byte[], PackFile> save)
         {
-            _textEditor = theEditor;
-            _textEditor.ClearUndoStack();
-            _textEditor.ShowLineNumbers(_converter.ShouldShowLineNumbers());
-            _textEditor.SetSyntaxHighlighting(_converter.GetSyntaxType());
-        }
-
-        public PackFile MainFile
-        {
-            get => _packFile;
-            set
-            {
-                _packFile = value;
-                SetCurrentPackFile(_packFile);
-            }
-        }
-
-        public void LoadFile(PackFile file)
-        {
-            _packFile = file;
-            SetCurrentPackFile(_packFile);
-        }
-        public PackFile CurrentFile => _packFile;
-
-
-        void SetCurrentPackFile(PackFile packedFile)
-        {
-            var file = packedFile;
-            DisplayName = file.Name;
-
-            var data = file.DataSource.ReadData();
-            try
-            {
-                _savedText = _converter.GetText(data);
-            }
-            catch (Exception e)
-            {
-                _logger.Here().Error(e, $"Unable to show {file.Name} as text");
-                _dialogs.ShowDialogBox(string.Format(_localizationManager.Get("Dialog.UnableToOpenFile"), e.Message), _localizationManager.Get("Dialog.ErrorTitle"));
-                _savedText = "";
-            }
-            Text = _savedText;
-        }
-
-        public bool Save()
-        {
-            if (MainFile == null)
+            if (CurrentFile == null)
                 return false; // nothing opened yet
-            var path = _pf.TryGetFullPath(MainFile) ?? MainFile.Name;
+            var path = _packFileService.TryGetFullPath(CurrentFile) ?? CurrentFile.Name;
 
-            var bytes = _converter.ToBytes(Text, path, _pf, out var error);
+            var bytes = Converter.ToBytes(Text, path, _packFileService, out var error);
             if (bytes == null || error != null)
             {
-                _textEditor.HightLightText(error.ErrorLineNumber, error.ErrorPosition, error.ErrorLength);
+                TextEditor?.HightLightText(error.ErrorLineNumber, error.ErrorPosition, error.ErrorLength);
 
-                if (_converter.CanSaveOnError())
+                if (Converter.CanSaveOnError())
                 {
                     if (_dialogs.ShowYesNoBox(string.Format(_localizationManager.Get("TextEditor.SaveWithError"), error.Text), _localizationManager.Get("Dialog.ErrorTitle")) != ShowMessageBoxResult.OK)
                         return false;
@@ -151,23 +87,19 @@ namespace Editors.Shared.Core.Editors.TextEditor
                 }
             }
 
-            var res = _packFileSaveService.SaveOpenFile(MainFile, System.IO.Path.GetExtension(MainFile.Name), bytes);
-            if (res != null)
-                MainFile = res;
-            return res != null;
+            var file = save(GetExtension(CurrentFile.Name), bytes);
+            if (file != null)
+                LoadFile(file);
+            return file != null;
         }
 
-        public void Close()
-        {
-        }
+        // All of it, for the files with a longer one, such as .xml.material
+        static string GetExtension(string fileName) =>
+            DefaultTextConverter.Extensions.Where(x => fileName.EndsWith(x, StringComparison.OrdinalIgnoreCase)).MaxBy(x => x.Length) ?? Path.GetExtension(fileName);
     }
-
 
     public class SimpleTextEditorViewModel : NotifyPropertyChangedImpl, ITextEditorViewModel
     {
-        ICommand _saveCommand;
-        public ICommand SaveCommand { get => _saveCommand; set => SetAndNotify(ref _saveCommand, value); }
-
         string _text;
         public string Text
         {
@@ -175,34 +107,30 @@ namespace Editors.Shared.Core.Editors.TextEditor
             set
             {
                 SetAndNotify(ref _text, value);
-                _textChanged = true;
+                HasUnsavedChanges = _text != _savedText;
             }
         }
 
-        bool _textChanged = false;
+        // The text at the last ResetChangeLog
+        string _savedText;
+        bool _hasUnsavedChanges;
+        public bool HasUnsavedChanges { get => _hasUnsavedChanges; private set => SetAndNotify(ref _hasUnsavedChanges, value); }
+
         public ITextEditor TextEditor { get; private set; }
 
-        public SimpleTextEditorViewModel()
-        {
-            SaveCommand = new RelayCommand(() => Save());
-        }
-
-        public bool Save() { return true; }
+        public bool IsReadOnly { get; init; }
 
         public void SetEditor(ITextEditor theEditor)
         {
             TextEditor = theEditor;
+            TextEditor.SetReadOnly(IsReadOnly);
             TextEditor.ClearUndoStack();
-        }
-
-        public bool HasUnsavedChanges()
-        {
-            return _textChanged;
         }
 
         public void ResetChangeLog()
         {
-            _textChanged = false;
+            _savedText = _text;
+            HasUnsavedChanges = false;
             TextEditor?.ClearUndoStack();
         }
     }

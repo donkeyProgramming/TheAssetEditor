@@ -28,7 +28,7 @@
                     <DataTemplate>
                         <StackPanel Orientation="Horizontal">
                             <CheckBox IsChecked="{Binding Process.Value, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" VerticalContentAlignment="Center"/>
-                            <Label Content="{Binding Name.Value, UpdateSourceTrigger=PropertyChanged}"/>
+                            <Label><TextBlock Text="{Binding Name.Value}"/></Label>
                         </StackPanel>
                     </DataTemplate>
                 </ListView.ItemTemplate>

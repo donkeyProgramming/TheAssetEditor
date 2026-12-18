@@ -1,12 +1,11 @@
 ﻿using System.Text;
 using Editors.Shared.Core.Editors.TextEditor;
 using Shared.ByteParsing;
-using Shared.Core.PackFiles;
 using Shared.GameFormats.Animation;
 
 namespace Editors.AnimationFragmentEditor.AnimationFilePreviewEditor
 {
-    public class InvMatrixToTextConverter : ITextConverter
+    public class InvMatrixToTextConverter : IReadOnlyTextConverter
     {
         public string GetText(byte[] bytes)
         {
@@ -36,14 +35,7 @@ namespace Editors.AnimationFragmentEditor.AnimationFilePreviewEditor
             return string.Format("{0,12:0.00000000}", value);
         }
 
-        public byte[] ToBytes(string text, string filePath, IPackFileService pfs, out ITextConverter.SaveError error)
-        {
-            error = new ITextConverter.SaveError() { Text = "This file type can not be saved" };
-            return null;
-        }
-
         public bool ShouldShowLineNumbers() => true;
         public string GetSyntaxType() => "JSON";
-        public bool CanSaveOnError() => false;
     }
 }

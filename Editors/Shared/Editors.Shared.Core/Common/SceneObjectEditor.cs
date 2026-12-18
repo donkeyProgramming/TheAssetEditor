@@ -172,6 +172,7 @@ namespace Editors.Shared.Core.Common
                 assetViewModel.Skeleton = new GameSkeleton(skeleton, assetViewModel.Player);
 
                 assetViewModel.AnimationClip = null;
+                assetViewModel.AnimationFile = null;
                 assetViewModel.SkeletonSceneNode.Skeleton = assetViewModel.Skeleton;
                 assetViewModel.Player.SetAnimation(null, assetViewModel.Skeleton);
             }
@@ -182,6 +183,7 @@ namespace Editors.Shared.Core.Common
                 assetViewModel.SkeletonName.Value = "";
                 assetViewModel.Skeleton = null;
                 assetViewModel.AnimationClip = null;
+                assetViewModel.AnimationFile = null;
                 assetViewModel.Player.SetAnimation(null, assetViewModel.Skeleton);
             }
 
@@ -238,7 +240,7 @@ namespace Editors.Shared.Core.Common
             WireAttachmentResolvers(assetViewModel);
 
             var animationClip = new AnimationClip(animation, assetViewModel.Skeleton);
-            SetAnimationClip(assetViewModel, animationClip, animationFileName);
+            SetAnimationClip(assetViewModel, animationClip, animationFileName, file);
         }
 
         /// <summary>Points every attach_point mesh (variantmesh SLOT weapons/shields, loaded with
@@ -274,10 +276,11 @@ namespace Editors.Shared.Core.Common
             });
         }
 
-        public void SetAnimationClip(SceneObject assetViewModel, AnimationClip? clip, string animationName)
+        public void SetAnimationClip(SceneObject assetViewModel, AnimationClip? clip, string animationName, PackFile? file = null)
         {
             var frame = assetViewModel.Player.CurrentFrame;
             assetViewModel.AnimationClip = clip;
+            assetViewModel.AnimationFile = file;
             assetViewModel.AnimationName.Value = animationName;
             assetViewModel.Player.SetAnimation(assetViewModel.AnimationClip, assetViewModel.Skeleton);
             assetViewModel.TriggerAnimationChanged();

@@ -36,7 +36,7 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioProjectViewer
         [ObservableProperty] public List<DataRow> _selectedRows = [];
         [ObservableProperty] private AudioProjectTreeNode _selectedAudioProjectExplorerNode;
         [ObservableProperty] private bool _isUpdateRowButtonEnabled = false;
-        [ObservableProperty] private bool _isRemoveRowButtonEnabled = false;
+        [ObservableProperty] private bool _isRemoveRowEnabled = false;
         [ObservableProperty] private bool _isCopyEnabled = false;
         [ObservableProperty] private bool _isPasteEnabled = false;
         [ObservableProperty] private bool _isContextMenuPasteVisible = false;
@@ -162,7 +162,13 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioProjectViewer
             if (!IsCopyEnabled)
                 return;
 
-            _audioEditorStateService.StoreCopiedViewerRows(_audioEditorStateService.SelectedViewerRows);
+            // Copies, as the table is cleared when another node is selected
+            var selectedRows = _audioEditorStateService.SelectedViewerRows;
+            var copiedRows = selectedRows[0].Table.Clone();
+            foreach (var row in selectedRows)
+                copiedRows.ImportRow(row);
+
+            _audioEditorStateService.StoreCopiedViewerRows(copiedRows.AsEnumerable().ToList());
             _audioEditorStateService.StoreCopiedFromAudioProjectExplorerNode(_audioEditorStateService.SelectedAudioProjectExplorerNode);
             SetPasteEnablement();
         }
@@ -219,7 +225,7 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioProjectViewer
                 RemoveRow();
         }
 
-        [RelayCommand] public void RemoveRow()
+        public void RemoveRow()
         {
             var rowsToRemove = GetRowsToRemove();
             _uiCommandFactory.Create<RemoveViewerRowsCommand>(x => x.Configure(rowsToRemove)).Execute();
@@ -315,8 +321,8 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioProjectViewer
                 return;
             }
 
-            // Guard against cases where the copied row has been subsequently deleted
-            if (_audioEditorStateService.CopiedViewerRows.Any(copied => copied == null || copied.RowState == DataRowState.Detached || copied.Table == null))
+            // Pasting reads the audio and settings from where the rows were copied, and they can have been removed since
+            if (!AreCopiedRowsInProject())
             {
                 IsPasteEnabled = false;
                 return;
@@ -356,6 +362,14 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioProjectViewer
             IsPasteEnabled = areStateGroupsEqual && !areAnyCopiedRowsInDataGrid;
         }
 
+        private bool AreCopiedRowsInProject()
+        {
+            var dialogueEventName = _audioEditorStateService.CopiedFromAudioProjectExplorerNode.Name;
+            var dialogueEvent = _audioEditorStateService.AudioProject.GetDialogueEvent(dialogueEventName);
+            return _audioEditorStateService.CopiedViewerRows
+                .All(copied => dialogueEvent.GetStatePath(TableHelpers.GetStatePathNameFromRow(copied, _audioRepository, dialogueEventName)) != null);
+        }
+
         public void SetButtonEnablement()
         {
             ResetButtonEnablement();
@@ -363,27 +377,29 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioProjectViewer
             if (_audioEditorStateService.SelectedViewerRows == null)
             {
                 IsUpdateRowButtonEnabled = false;
-                IsRemoveRowButtonEnabled = false;
+                IsRemoveRowEnabled = false;
             }
             else if (_audioEditorStateService.SelectedViewerRows.Count == 1)
             {
                 IsUpdateRowButtonEnabled = true;
-                IsRemoveRowButtonEnabled = true;
+                IsRemoveRowEnabled = true;
             }
             else if (_audioEditorStateService.SelectedViewerRows.Count > 1)
-                IsRemoveRowButtonEnabled = true;
+                IsRemoveRowEnabled = true;
         }
 
         public void ResetButtonEnablement()
         {
             IsUpdateRowButtonEnabled = false;
-            IsRemoveRowButtonEnabled = false;
+            IsRemoveRowEnabled = false;
         }
 
         public void ResetContextMenuVisibility()
         {
             IsContextMenuCopyVisible = false;
             IsContextMenuPasteVisible = false;
+            IsCopyEnabled = false;
+            IsPasteEnabled = false;
         }
 
         public void ResetTable()

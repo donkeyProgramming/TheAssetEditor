@@ -1,12 +1,11 @@
-﻿using System.Collections.Generic;
-using GameWorld.Core.Animation;
+﻿using GameWorld.Core.Animation;
 using Shared.Core.Events;
 
 namespace Editors.KeyframeEditor.Commands
 {
     public class DuplicateFrameBoneCommand : IAeUndoCommandCommand
     {
-        public string HintText => "duplicate/add frame";
+        public string HintText => "Duplicate frame";
 
         public bool IsMutation => true;
 

@@ -21,7 +21,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
         public class ValueItem
         {
             [XmlAttribute(AttributeName = "Value")]
-            public string Value { get; set; }
+            public string Value { get; set; } = "";
         }
 
         [XmlRoot(ElementName = "AnimationEntry")]
@@ -50,6 +50,14 @@ namespace Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFrag
 
             [XmlAttribute(AttributeName = "Slot")]
             public string Slot { get; set; }
+
+            // Written only when set, so entries without them read as before
+            [XmlAttribute(AttributeName = "Comment")]
+            public string? Comment { get; set; }
+
+            [XmlAttribute(AttributeName = "Ignore")]
+            public bool Ignore { get; set; }
+            public bool ShouldSerializeIgnore() => Ignore;
         }
 
         [XmlRoot(ElementName = "Animation")]
