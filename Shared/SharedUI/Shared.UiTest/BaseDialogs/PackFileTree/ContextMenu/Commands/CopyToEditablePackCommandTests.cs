@@ -1,3 +1,4 @@
+using System.IO;
 using Moq;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree;
@@ -66,6 +67,26 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             _history.Undo();
             Assert.That(target.GetFileCount(), Is.Zero);
             Assert.That(source.GetFileCount(), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AFileNamedAsTheProjectsSettings_IsLeftOut()
+        {
+            var source = AddPackFiles(false, "source", "c:\\source.pack", ["aeproject.json", "folder\\file.txt"]);
+            using var folder = new TemporaryProjectFolder();
+            using var project = folder.Open();
+            _packFileService.AddContainer(project);
+            _packFileService.SetEditablePack(project);
+            var dialogs = new Mock<IStandardDialogs>();
+            dialogs.Setup(x => x.ShowWaitCursor()).Returns(new Mock<IWaitCursor>().Object);
+
+            var command = new CopyToEditablePackCommand(_packFileService, _history, dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
+            command.Configure(PackFileBrowser().Files.First(x => (x as RootTreeNode)!.Owner == source));
+            command.Execute();
+
+            Assert.That(project.GetAllFiles().Keys, Is.EqualTo(new[] { "folder\\file.txt" }));
+            Assert.That(File.ReadAllText(folder.SettingsPath), Does.Contain("SaveLocationPath"));
+            dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
         }
     }
 }

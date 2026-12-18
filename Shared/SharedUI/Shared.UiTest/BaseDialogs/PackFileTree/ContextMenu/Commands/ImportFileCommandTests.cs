@@ -1,4 +1,5 @@
-﻿using Moq;
+﻿using System.IO;
+using Moq;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
@@ -125,6 +126,26 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 
             _history.Undo();
             Assert.That(System.Text.Encoding.UTF8.GetString(container.FindFile("folder\\file.txt")!.DataSource.ReadData()), Is.EqualTo("content"));
+        }
+
+        [Test]
+        public void AFileNamedAsTheProjectsSettings_IsLeftOut()
+        {
+            using var folder = new TemporaryProjectFolder();
+            using var project = folder.Open();
+            _packFileService.AddContainer(project);
+            var dialogs = new Mock<IStandardDialogs>();
+            dialogs.Setup(x => x.ShowSystemOpenFileDialog(It.IsAny<bool>(), It.IsAny<string>())).Returns(new SystemOpenFileDialogResult(true, ["c:\\temp\\aeproject.json", "c:\\temp\\a.txt"]));
+            var fileSystem = new Mock<IFileSystemAccess>();
+            fileSystem.Setup(x => x.FileReadAllBytes(It.IsAny<string>())).Returns("new"u8.ToArray());
+
+            var command = new ImportFileCommand(_packFileService, _history, dialogs.Object, fileSystem.Object, new LocalizationManager(), MockScopedLogger.Create());
+            command.Configure(PackFileBrowser().Files.Single());
+            command.Execute();
+
+            Assert.That(project.GetAllFiles().Keys, Is.EqualTo(new[] { "a.txt" }));
+            Assert.That(File.ReadAllText(folder.SettingsPath), Does.Not.Contain("new"));
+            dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
         }
     }
 }

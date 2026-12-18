@@ -39,10 +39,13 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             if (dialogResult.Result)
             {
                 var parentPath = _node.GetFullPath();
-                var files = dialogResult.FilePaths;
+                string GetTargetPath(string filePath) => string.IsNullOrEmpty(parentPath) ? Path.GetFileName(filePath) : $"{parentPath}\\{Path.GetFileName(filePath)}";
+                var files = ProjectSettingsFileNotice.LeaveOut(container, dialogResult.FilePaths, GetTargetPath, standardDialogs, localization);
+                if (files.Count == 0)
+                    return;
+
                 _logger.Here().Information($"Importing {files.Count} file(s) into '{CommandLoggingHelper.DescribeNode(_node)}'");
-                var targetPaths = files.Select(x => string.IsNullOrEmpty(parentPath) ? Path.GetFileName(x) : $"{parentPath}\\{Path.GetFileName(x)}");
-                if (ReplaceFilesQuestion.MayReplace(container, targetPaths, standardDialogs, localization) == false)
+                if (ReplaceFilesQuestion.MayReplace(container, files.Select(GetTargetPath), standardDialogs, localization) == false)
                     return;
 
                 var description = files.Count == 1

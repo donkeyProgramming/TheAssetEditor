@@ -40,7 +40,10 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             if (container == null)
                 return;
 
-            var files = _node.GetAllChildFileNodes();
+            var files = ProjectSettingsFileNotice.LeaveOut(editablePack, _node.GetAllChildFileNodes(), x => x.GetFullPath(), standardDialogs, localization);
+            if (files.Count == 0)
+                return;
+
             if (ReplaceFilesQuestion.MayReplace(editablePack, files.Select(x => x.GetFullPath()), standardDialogs, localization) == false)
                 return;
 

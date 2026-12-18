@@ -272,5 +272,24 @@ namespace Shared.CoreTest.PackFiles
             Assert.Throws<PackPathTakenException>(() => _pfs.MoveFile(container, file, "other", replaceFile: true));
             Assert.That(container.FindFile(@"data\file.txt"), Is.SameAs(file));
         }
+
+        // The settings file isn't in the file tree, so replacing it would go unseen
+        [Test]
+        public void AFileThatWouldReplaceTheProjectsSettings_IsRefused()
+        {
+            using var container = CreateContainer();
+            _pfs.AddContainer(container);
+            var settingsPath = Path.Combine(_tempDir, "aeproject.json");
+            var settings = File.ReadAllText(settingsPath);
+            PackFile NewFile(string name) => new(name, new MemorySource([1]));
+            _pfs.AddFilesToPack(container, [new NewPackFileEntry("", NewFile("root.txt")), new NewPackFileEntry("other_project", NewFile("aeproject.json"))]);
+
+            Assert.Throws<PackPathTakenException>(() => _pfs.AddFilesToPack(container, [new NewPackFileEntry("", NewFile("first.txt")), new NewPackFileEntry("", NewFile("AEProject.json"))]));
+            Assert.Throws<PackPathTakenException>(() => _pfs.RenameFile(container, container.FindFile("root.txt")!, "aeproject.json"));
+            Assert.Throws<PackPathTakenException>(() => _pfs.MoveFile(container, container.FindFile("other_project\\aeproject.json")!, ""));
+
+            Assert.That(File.ReadAllText(settingsPath), Is.EqualTo(settings));
+            Assert.That(container.GetAllFiles().Keys, Is.EquivalentTo(new[] { "data\\file.txt", "root.txt", "other_project\\aeproject.json" }));
+        }
     }
 }
