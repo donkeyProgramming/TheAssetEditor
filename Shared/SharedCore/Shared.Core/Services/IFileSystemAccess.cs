@@ -8,6 +8,8 @@ namespace Shared.Core.Services
         string PathGetFileName(string path);
 
         void FileWriteAllBytes(string path, byte[] bytes);
+        // Creates missing folders and does not log, for writing many files in a row
+        void FileWriteAllBytesCreatingDirectory(string path, byte[] bytes);
         byte[] FileReadAllBytes(string path);
         bool FileExists(string path);
 
