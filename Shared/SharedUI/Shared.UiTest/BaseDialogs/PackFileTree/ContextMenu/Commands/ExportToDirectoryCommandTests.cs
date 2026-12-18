@@ -136,7 +136,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 
             Assert.That(() => new PackExportService(fileSystem.Object).Export(pack, "", @"C:\export"), Throws.TypeOf<InvalidDataException>());
 
-            fileSystem.Verify(x => x.FileWriteAllBytes(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Never);
+            fileSystem.Verify(x => x.FileWriteAllBytesCreatingDirectory(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Never);
         }
     }
 }

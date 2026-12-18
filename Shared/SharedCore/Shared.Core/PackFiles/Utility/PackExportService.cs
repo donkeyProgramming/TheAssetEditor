@@ -26,19 +26,25 @@ namespace Shared.Core.PackFiles.Utility
 
         /// <summary>Exports a file, a folder with all in it, or with an empty path the whole pack. The file or folder keeps
         /// its own name in the output folder, but not the folders above it. When a filter is given, only the files it
-        /// includes are written. Returns the number of files written.</summary>
+        /// includes are written. Returns the number of files written. Writes nothing if any of the files would end up
+        /// outside the output folder.</summary>
         public int Export(IPackFileContainer container, string path, string outputFolder, PackExportFilter? filter = null)
         {
             path = path.Trim('\\');
             var parentLength = path.LastIndexOf('\\') + 1;
             var files = container.GetAllFiles()
                 .Where(x => IsUnderPath(x.Key, path) && (filter == null || filter.Includes(x.Key)))
+                .Select(x => (RelativePath: x.Key[parentLength..], File: x.Value))
                 .ToList();
 
+            var outside = files.Find(x => PathNormalization.IsInsideFolder(outputFolder, x.RelativePath) == false);
+            if (outside.File != null)
+                throw new InvalidDataException($"Nothing was exported, because '{outside.RelativePath}' in '{container.Name}' would be written outside '{outputFolder}'.");
+
             var count = 0;
-            foreach (var (filePath, file) in files)
+            foreach (var (relativePath, file) in files)
             {
-                var outputPath = Path.Combine(outputFolder, filePath[parentLength..]);
+                var outputPath = Path.Combine(outputFolder, relativePath);
                 _fileSystemAccess.FileWriteAllBytesCreatingDirectory(outputPath, file.DataSource.ReadData());
                 count++;
 
