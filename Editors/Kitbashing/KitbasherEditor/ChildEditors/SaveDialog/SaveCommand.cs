@@ -1,8 +1,8 @@
-﻿using Editors.KitbasherEditor.Services.SceneSaving;
+﻿using Editors.KitbasherEditor.Core.MenuSystem;
+using Editors.KitbasherEditor.Services.SceneSaving;
 using GameWorld.Core.Components;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.Misc;
-using Editors.KitbasherEditor.Core.MenuSystem;
 
 namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
 {
@@ -23,7 +23,7 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
 
         protected SaveResult? Save(bool forceShowDialog)
         {
-            if (_settings.IsUserInitialized == false || forceShowDialog || _settings.DisplayDialogOnNextSave)
+            if (forceShowDialog || _settings.NeedsDialog)
             {
                 var window = _saveWindowFactory.Create();
                 window.Initialize(_settings);
@@ -68,5 +68,6 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
         }
 
         public void Execute() => Save(true);
+        public SaveResult? ExecuteWithResult() => Save(true);
     }
 }

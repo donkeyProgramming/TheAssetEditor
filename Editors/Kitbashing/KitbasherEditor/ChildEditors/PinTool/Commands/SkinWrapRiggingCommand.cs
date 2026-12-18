@@ -18,7 +18,7 @@ namespace Editors.KitbasherEditor.ChildEditors.PinTool.Commands
         private List<Rmv2MeshNode> _takeAnimationFromList = [];
 
         public string HintText { get => "Skin wrap re-rigging"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => _giveAnimationToList.Any(SceneNodeHelper.IsPartOfEditableModel);
 
         public SkinWrapRiggingCommand(SelectionManager selectionManager, IScopedLogger scopedLogger)
         {

@@ -1,12 +1,8 @@
 {
-  "MenuBar.Tools.Audio_Editor": "音频编辑器",
+  "MenuBar.Editors.Audio_Editor": "音频编辑器",
+  "MenuBar.File.NewFile.Audio_Editor": "音频项目",
 
   "AudioEditor.Menu.File": "文件",
-  "AudioEditor.Menu.NewAudioProject": "新建音频项目",
-  "AudioEditor.Menu.OpenAudioProject": "打开音频项目",
-  "AudioEditor.Menu.Undo": "撤销",
-  "AudioEditor.Menu.Redo": "重做",
-  "AudioEditor.Menu.SaveAudioProject": "保存音频项目",
   "AudioEditor.Menu.CompileAudioProject": "编译音频项目",
   "AudioEditor.Menu.RefreshSourceIds": "刷新源 ID",
   "AudioEditor.Menu.Tools": "工具",
@@ -152,13 +148,10 @@
   "AudioFilesExplorer.ImportWavFiles.ReplaceExisting": "以下文件已存在于 audio\\wavs 中：\n\n{0}\n\n要替换它们吗？选择“否”则只导入其他文件。",
 
   "AudioProjectViewer.EditRow": "编辑行",
-  "AudioProjectViewer.RemoveRow": "移除行",
   "AudioProjectViewer.ContextMenu.Copy": "复制",
   "AudioProjectViewer.ContextMenu.Paste": "粘贴",
   "AudioProjectViewer.Tooltips.EditRowLine1": "从音频项目中移除选中行并将其添加到音频项目编辑器。",
   "AudioProjectViewer.Tooltips.EditRowShortcut": "快捷键: Ctrl + E",
-  "AudioProjectViewer.Tooltips.RemoveRowLine1": "从音频项目中移除选中行。",
-  "AudioProjectViewer.Tooltips.RemoveRowShortcut": "快捷键: Delete / Backspace",
   "AudioProjectViewer.Tooltips.DataGridLine1": "要编辑或移除行，请先选中它们。",
   "AudioProjectViewer.Tooltips.DataGridLine2": "要复制和粘贴行（仅对话事件行），请选中它们并右键单击或使用快捷键:",
   "AudioProjectViewer.Tooltips.CopyShortcut": "复制: Ctrl + C",

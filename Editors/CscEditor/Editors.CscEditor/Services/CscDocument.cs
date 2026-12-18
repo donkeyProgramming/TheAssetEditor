@@ -1,4 +1,3 @@
-using System;
 using Editors.CscEditor.Data;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
@@ -111,12 +110,6 @@ namespace Editors.CscEditor.Services
 
         public bool Redo() => _history.Redo();
 
-        public void MarkSaved()
-        {
-            if (Data != null)
-                _history.MarkSaved();
-        }
-
         void ApplySnapshot(byte[] snapshot, CscSelectionSnapshot selection)
         {
             _applyingSnapshot = true;
@@ -133,10 +126,14 @@ namespace Editors.CscEditor.Services
 
         /// <summary>Writes the scene where it came from, or asks where a new one goes. Null when that was cancelled.
         /// Throws when the scene can't be written; nothing is saved then.</summary>
-        public PackFile? Save()
+        public PackFile? Save() => Save(bytes => _fileSaveService.SaveOpenFile(File, ".csc", bytes));
+
+        /// <summary>As <see cref="Save"/>, but always asks where; the document is that file from then on.</summary>
+        public PackFile? SaveAs() => Save(bytes => _fileSaveService.SaveAs(".csc", bytes));
+
+        PackFile? Save(Func<byte[], PackFile?> save)
         {
-            var bytes = CscSceneWriter.Write(Data!);
-            var saved = _fileSaveService.SaveOpenFile(File, ".csc", bytes);
+            var saved = save(CscSceneWriter.Write(Data!));
             if (saved == null)
                 return null;
 

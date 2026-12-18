@@ -1,8 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 
 namespace AssetEditor.Hosting.Plugins
 {

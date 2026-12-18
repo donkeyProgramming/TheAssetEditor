@@ -4,6 +4,7 @@ using Moq;
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.History;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Serialization;
@@ -75,6 +76,9 @@ namespace Shared.TestUtility
         // run opens a modal window nobody can close, so testhost hangs instead of failing
         internal static PackFileService Create(IGlobalEventHub? globalEventHub = null, bool enforceGameFilesMustBeLoaded = true, ApplicationSettingsService? settingsService = null, IMessageDialogs? messageDialogs = null) =>
             new(globalEventHub, messageDialogs ?? new FailingMessageDialogs(), settingsService ?? CreateSettings()) { EnforceGameFilesMustBeLoaded = enforceGameFilesMustBeLoaded };
+
+        public static FileExplorerHistory CreateHistory(IPackFileService packFileService, IGlobalEventHub? globalEventHub = null, IMessageDialogs? messageDialogs = null) =>
+            new(packFileService, globalEventHub ?? new Mock<IGlobalEventHub>().Object, messageDialogs ?? new FailingMessageDialogs());
 
         // A service with the given folder loaded as a CA pack
         public static IPackFileService CreateFromFolder(string path, Game? game = null) => CreateWithCaPack(game, loader => loader.CreateFromSystemFolder(path));

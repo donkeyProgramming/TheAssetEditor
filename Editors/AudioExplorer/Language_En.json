@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.AudioExplorer_Editor": "Audio Explorer",
+  "MenuBar.Editors.AudioExplorer_Editor": "Audio Explorer",
 
   "AudioExplorer.SearchByActionEvent": "Search by Action Event",
   "AudioExplorer.SearchByDialogueEvent": "Search by Dialogue Event",

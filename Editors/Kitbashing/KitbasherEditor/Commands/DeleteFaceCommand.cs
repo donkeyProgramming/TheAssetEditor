@@ -1,7 +1,6 @@
-﻿using System.Collections.Generic;
-using GameWorld.Core.Commands;
-using GameWorld.Core.Components.Selection;
+﻿using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Rendering.Geometry;
+using GameWorld.Core.SceneNodes;
 using Shared.Core.Events;
 
 namespace Editors.KitbasherEditor.Commands
@@ -17,7 +16,7 @@ namespace Editors.KitbasherEditor.Commands
 
 
         public string HintText { get => "Delete Faces"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => SceneNodeHelper.IsPartOfEditableModel(_originalSelectionState.RenderObject);
 
         public DeleteFaceCommand(SelectionManager selectionManager)
         {

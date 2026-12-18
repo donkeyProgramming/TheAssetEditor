@@ -2,8 +2,8 @@
 using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 
 [assembly: AssetEditorPlugin(typeof(Editor.VisualSkeletonEditor.SkeletonEditorPlugin))]
 
@@ -30,7 +30,7 @@ namespace Editor.VisualSkeletonEditor
                 .AddExtension(".anim", EditorPriority.High)
                 .ValidForFoldersContaining(@"animations\skeletons")
                 .ValidForFoldersContaining(@"\tech\")
-                .AddToToolsMenu(ToolsMenuSection.Animation);
+                .AddToEditorsMenu(EditorsMenuSection.Animation);
         }
     }
 }

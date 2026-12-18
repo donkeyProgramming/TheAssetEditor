@@ -4,10 +4,10 @@ using System.IO;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
 
 namespace AssetEditor.ViewModels
 {
@@ -106,7 +106,7 @@ namespace AssetEditor.ViewModels
         // The details panel, after Blender's add-on details: description, location, author, version, file, warnings
         public string? Description { get; }
         public string? Author { get; }
-        /// <summary>Where the plugin shows up: Tools menu entries and menu bar items, one per line, or a note that it
+        /// <summary>Where the plugin shows up: Editors menu entries and menu bar items, one per line, or a note that it
         /// isn't loaded, so nobody knows. Null if it adds neither. (Null hides a field in the panel.)</summary>
         public string? Location { get; }
         /// <summary>The file types its editors open, with any folder rule.</summary>
@@ -159,7 +159,7 @@ namespace AssetEditor.ViewModels
             _isEnabled = isEnabled;
         }
 
-        // "Tools > Audio > Audio Editor" for each Tools menu editor, and "Reports > Search" for each menu bar item, in the
+        // "Editors > Audio > Audio Editor" for each editor in the menu, and "Reports > Search" for each menu bar item, in the
         // menu bar's own words
         static IEnumerable<string> Locations(PluginRecord plugin, LocalizationManager localization, Func<MainMenuItemRegistration, KeyGesture?> shortcutOf)
         {
@@ -169,13 +169,13 @@ namespace AssetEditor.ViewModels
                 return (text == key ? fallback : text).Replace("_", string.Empty);
             }
 
-            var tools = Title("MenuBar.Tools", "Tools");
-            foreach (var editor in plugin.Editors.Where(x => x.ShowInToolsMenu))
+            var menu = Title("MenuBar.Editors", "Editors");
+            foreach (var editor in plugin.Editors.Where(x => x.ShowInEditorsMenu))
             {
                 var name = localization.GetEditorName(editor);
-                yield return editor.ToolsMenuSection == ToolsMenuSection.Top
-                    ? $"{tools} > {name}"
-                    : $"{tools} > {Title(ToolsMenuSection.LanguageKey(editor.ToolsMenuSection), editor.ToolsMenuSection)} > {name}";
+                yield return editor.EditorsMenuSection == EditorsMenuSection.Top
+                    ? $"{menu} > {name}"
+                    : $"{menu} > {Title(EditorsMenuSection.LanguageKey(editor.EditorsMenuSection), editor.EditorsMenuSection)} > {name}";
             }
 
             foreach (var item in plugin.MenuItems)

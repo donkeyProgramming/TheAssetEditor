@@ -1,6 +1,7 @@
 ﻿using System.IO;
 using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.History;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
@@ -8,7 +9,7 @@ using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class ImportDirectoryCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, IFileSystemAccess fileSystemAccess, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
+    public class ImportDirectoryCommand(IPackFileService packFileService, FileExplorerHistory history, IStandardDialogs standardDialogs, IFileSystemAccess fileSystemAccess, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<ImportDirectoryCommand>();
 
@@ -72,7 +73,8 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
                 if (ReplaceFilesQuestion.MayReplace(container, filesAdded.Select(x => $"{x.DirectoyPath}\\{x.PackFile.Name}"), standardDialogs, localization) == false)
                     return;
 
-                packFileService.AddFilesToPack(container, filesAdded);
+                using (history.Record(string.Format(localization.Get("PackFileTree.Undo.Import"), folderName), _node.GetFullPath()))
+                    packFileService.AddFilesToPack(container, filesAdded);
                 _logger.Here().Information($"Imported {filesAdded.Count} file(s) from '{folderPath}' into '{CommandLoggingHelper.DescribeNode(_node)}'");
             }
             else

@@ -1,4 +1,6 @@
-﻿using System.Windows;
+﻿using System.ComponentModel;
+using System.IO;
+using System.Windows;
 using CommunityToolkit.Mvvm.Input;
 using Editors.AnimationFragmentEditor.AnimationPack.Commands;
 using Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationBinConverter;
@@ -7,14 +9,14 @@ using Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFragment
 using Editors.Shared.Core.Editors.TextEditor;
 using GameWorld.Core.Services;
 using Shared.ByteParsing;
+using Shared.Core.Editors;
+using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.AnimationMeta.Parsing;
 using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
@@ -23,149 +25,180 @@ using Shared.Ui.Common;
 
 namespace Editors.AnimationFragmentEditor.AnimationPack
 {
-    public partial class AnimPackViewModel : NotifyPropertyChangedImpl, IEditorInterface, ISaveableEditor, IFileEditor
+    public partial class AnimPackViewModel : NotifyPropertyChangedImpl, ISaveAsEditor, IFileEditor, IUndoRedoEditor, ICopyPasteEditor
     {
         private readonly ILogger _logger = Logging.Create<AnimPackViewModel>();
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly IPackFileService _pfs;
         private readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
-        private ITextConverter? _activeConverter;
-        private readonly ApplicationSettingsService _appSettings;
         private readonly IFileSaveService _packFileSaveService;
         private readonly MetaDataFileParser _metaDataFileParser;
-        private readonly IPackFileDialogs _packFileDialogs;
         private readonly IStandardDialogs _standardDialogs;
-        private readonly UnsavedChangesGuard _unsavedChanges;
         private readonly LocalizationManager _localizationManager;
 
         string _displayName = "Animation Pack Editor";
         public string DisplayName { get => _displayName; set => SetAndNotify(ref _displayName, value); }
 
         PackFile _packFile;
+        private bool HasOpenAnimPack => _packFile != null;
 
         public FilterCollection<IAnimationPackFile> AnimationPackItems { get; set; }
 
         SimpleTextEditorViewModel _selectedItemViewModel;
-        public SimpleTextEditorViewModel SelectedItemViewModel { get => _selectedItemViewModel; set => SetAndNotify(ref _selectedItemViewModel, value); }
+        public SimpleTextEditorViewModel SelectedItemViewModel
+        {
+            get => _selectedItemViewModel;
+            set
+            {
+                if (_selectedItemViewModel != null)
+                    _selectedItemViewModel.PropertyChanged -= OnTextEditorPropertyChanged;
+                SetAndNotify(ref _selectedItemViewModel, value);
+                if (_selectedItemViewModel != null)
+                    _selectedItemViewModel.PropertyChanged += OnTextEditorPropertyChanged;
+                NotifyPropertyChanged(nameof(HasUnsavedChanges));
+            }
+        }
+
+        void OnTextEditorPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            var file = AnimationPackItems.SelectedItem;
+            if (e.PropertyName != nameof(SimpleTextEditorViewModel.HasUnsavedChanges) || file == null)
+                return;
+
+            if (SelectedItemViewModel.HasUnsavedChanges)
+                _typedTexts[file] = SelectedItemViewModel.Text;
+            else
+                _typedTexts.Remove(file);
+            UpdateIsChanged(file);
+            NotifyPropertyChanged(nameof(HasUnsavedChanges));
+        }
 
         public AnimPackViewModel(IUiCommandFactory uiCommandFactory, 
             IPackFileService pfs, 
             ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, 
-            ApplicationSettingsService appSettings, 
             IFileSaveService packFileSaveService,
             MetaDataFileParser metaDataFileParser,
-            IPackFileDialogs packFileDialogs,
             IStandardDialogs standardDialogs,
-            UnsavedChangesGuard unsavedChanges,
             LocalizationManager localizationManager)
         {
-            _standardDialogs = standardDialogs;
-            _unsavedChanges = unsavedChanges;
-            _localizationManager = localizationManager;
-            _packFileDialogs = packFileDialogs;
             _uiCommandFactory = uiCommandFactory;
             _pfs = pfs;
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
-            _appSettings = appSettings;
             _packFileSaveService = packFileSaveService;
             _metaDataFileParser = metaDataFileParser;
-            AnimationPackItems = new FilterCollection<IAnimationPackFile>(new List<IAnimationPackFile>(), OnItemSelected, BeforeItemSelected)
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
+
+            AnimationPackItems = new FilterCollection<IAnimationPackFile>(new List<IAnimationPackFile>(), OnItemSelected)
             {
                 SearchFilter = (value, rx) => { return rx.Match(value.FileName).Success; }
             };
 
-            _history = new SnapshotEditHistory<int>(CaptureSnapshot, () => AnimationPackItems.SelectedItem == null ? -1 : AnimationPackItems.PossibleValues.IndexOf(AnimationPackItems.SelectedItem), ApplySnapshot);
+            _history = new SnapshotEditHistory<FileSelection>(CaptureSnapshot, () => new FileSelection(AnimationPackItems.PossibleValues.ToList(), AnimationPackItems.SelectedItem), ApplySnapshot);
             _history.Changed += () =>
             {
                 NotifyPropertyChanged(nameof(CanUndo));
                 NotifyPropertyChanged(nameof(CanRedo));
                 NotifyPropertyChanged(nameof(HasUnsavedChanges));
             };
+            OnItemSelected(null);
         }
 
         [RelayCommand] private void RenameAction() => _uiCommandFactory.Create<RenameSelectedFileCommand>(x => x.Configure(this)).Execute();
         [RelayCommand] private void RemoveAction() => _uiCommandFactory.Create<RemoveSelectedFileCommand>(x => x.Configure(this)).Execute();
-        [RelayCommand] private void CopyFullPathAction() => Clipboard.SetText(AnimationPackItems.SelectedItem.FileName);
-        [RelayCommand] private void CreateEmptyWarhammer3AnimSetFileAction() => _uiCommandFactory.Create<CreateEmptyWarhammer3AnimSetFileCommand>(x => x.Configure(this)).Execute();
+        private bool HasSelectedFile => AnimationPackItems.SelectedItem != null;
+        [RelayCommand(CanExecute = nameof(HasSelectedFile))] private void CopyFullPathAction() => Clipboard.SetText(AnimationPackItems.SelectedItem.FileName);
+        [RelayCommand(CanExecute = nameof(HasOpenAnimPack))] private void CreateEmptyWarhammer3AnimSetFileAction() => _uiCommandFactory.Create<CreateEmptyWarhammer3AnimSetFileCommand>(x => x.Configure(this)).Execute();
         [RelayCommand] private void ExportAnimationSlotsWh3Action() => _uiCommandFactory.Create<ExportAnimationSlotCommand>().Warhammer3();
         [RelayCommand] private void ExportAnimationSlotsWh2Action() => _uiCommandFactory.Create<ExportAnimationSlotCommand>().Warhammer2();
 
-        [RelayCommand] private void SaveAction() => Save();
+        private sealed record FileSelection(IReadOnlyList<IAnimationPackFile> Files, IAnimationPackFile? Selected);
 
-        // An .animpack picked from the loaded packs, the way a tab opened from the Tools menu gets one
-        [RelayCommand]
-        private void OpenAction()
-        {
-            if (!_unsavedChanges.MayReplace(this))
-                return;
-            var result = _packFileDialogs.DisplayBrowseDialog([".animpack"]);
-            if (result.Result && result.File != null)
-                LoadFile(result.File);
-        }
+        // The whole AnimPack as written bytes before and after each change to it (rename, remove, new set, saving typed
+        // text). Undo puts the bytes back into the same file objects, as _typedTexts finds a file's text by them.
+        private readonly SnapshotEditHistory<FileSelection> _history;
+        private IReadOnlyList<IAnimationPackFile> _lastRecordedFiles = [];
+        private Dictionary<string, byte[]> _savedFiles = [];
 
-        // The whole AnimPack as written bytes before and after each change to it (applying a file's text, rename,
-        // remove, new set); the selection is the selected file's index. Text typed in the selected file has the text
-        // editor's own undo until it is applied.
-        readonly SnapshotEditHistory<int> _history;
-        Dictionary<string, byte[]> _savedFiles = [];
-        public bool CanUndo => _history.CanUndo;
-        public bool CanRedo => _history.CanRedo;
+        // What is typed and not saved yet. A removed file keeps its text here, in case Undo brings the file back.
+        private readonly Dictionary<IAnimationPackFile, string> _typedTexts = [];
+
+        // As Ctrl+Z in the text box does, the typing in the selected file goes first
+        public bool CanUndo => CanUndoTyping || _history.CanUndo;
+        public bool CanRedo => CanRedoTyping || _history.CanRedo;
+        private bool CanUndoTyping => SelectedItemViewModel.TextEditor?.CanUndo == true;
+        private bool CanRedoTyping => SelectedItemViewModel.TextEditor?.CanRedo == true;
 
         // The file may have been deleted while it was open
         string PackPath => _pfs.TryGetFullPath(_packFile) ?? _packFile.Name;
 
-        AnimationPackFileDatabase BuildPack()
+        private byte[] CaptureSnapshot() => ToBytes(AnimationPackItems.PossibleValues);
+
+        private byte[] ToBytes(IEnumerable<IAnimationPackFile> files)
         {
             var pack = new AnimationPackFileDatabase(PackPath);
-            foreach (var file in AnimationPackItems.PossibleValues)
-                pack.AddFile(file);
-            return pack;
-        }
-
-        byte[] CaptureSnapshot() => AnimationPackSerializer.ConvertToBytes(BuildPack());
-
-        void ApplySnapshot(byte[] bytes, int selectedIndex)
-        {
-            SelectedItemViewModel?.ResetChangeLog();
-            var animPack = AnimationPackSerializer.Load(new ByteChunk(bytes), PackPath, AnimationPackSerializer.GameOf(_packFile, _pfs));
-            var files = animPack.Files.ToList();
             foreach (var file in files)
-                file.IsChanged.Value = !_savedFiles.TryGetValue(file.FileName, out var saved) || !saved.AsSpan().SequenceEqual(file.ToByteArray());
-            AnimationPackItems.UpdatePossibleValues(files);
-            AnimationPackItems.SelectedItem = selectedIndex >= 0 && selectedIndex < files.Count ? files[selectedIndex] : null;
+                pack.AddFile(file);
+            return AnimationPackSerializer.ConvertToBytes(pack);
         }
+
+        private void ApplySnapshot(byte[] bytes, FileSelection selection)
+        {
+            var snapshots = AnimationPackSerializer.Load(new ByteChunk(bytes), PackPath).Files;
+            foreach (var (file, snapshot) in selection.Files.Zip(snapshots))
+            {
+                file.FileName = snapshot.FileName;
+                var content = snapshot.ToByteArray();
+                if (!file.ToByteArray().AsSpan().SequenceEqual(content))
+                    file.CreateFromBytes(content);
+                UpdateIsChanged(file);
+            }
+
+            AnimationPackItems.SelectedItem = null;
+            AnimationPackItems.UpdatePossibleValues(selection.Files);
+            AnimationPackItems.SelectedItem = selection.Files.Contains(selection.Selected) ? selection.Selected : null;
+            _lastRecordedFiles = selection.Files;
+        }
+
+        private void UpdateIsChanged(IAnimationPackFile file) => file.IsChanged.Value =
+            _typedTexts.ContainsKey(file) || !_savedFiles.TryGetValue(file.FileName, out var saved) || !saved.AsSpan().SequenceEqual(file.ToByteArray());
 
         /// <summary>Records a change already made to the AnimPack's files as one undo step</summary>
-        public void PackEdited(int? selectedIndexBefore = null)
+        public void PackEdited(IAnimationPackFile? selectedBefore = null)
         {
-            if (selectedIndexBefore is int index)
-                _history.RecordChange(index);
-            else
-                _history.RecordChange();
+            _history.RecordChange(new FileSelection(_lastRecordedFiles, selectedBefore ?? AnimationPackItems.SelectedItem));
+            _lastRecordedFiles = AnimationPackItems.PossibleValues.ToList();
             NotifyPropertyChanged(nameof(HasUnsavedChanges));
         }
 
-        bool ConfirmDropTypedText() =>
-            SelectedItemViewModel == null || !SelectedItemViewModel.HasUnsavedChanges() ||
-            _standardDialogs.ShowYesNoBox(_localizationManager.Get("AnimPackEditor.LoseTypedText"), _localizationManager.Get("EditorManager.UnsavedChangesTitle")) == ShowMessageBoxResult.OK;
-
         [RelayCommand]
-        void Undo()
+        public void Undo()
         {
-            if (_history.CanUndo && ConfirmDropTypedText())
+            if (CanUndoTyping)
+                SelectedItemViewModel.TextEditor.Undo();
+            else
                 _history.Undo();
         }
 
         [RelayCommand]
-        void Redo()
+        public void Redo()
         {
-            if (_history.CanRedo && ConfirmDropTypedText())
+            if (CanRedoTyping)
+                SelectedItemViewModel.TextEditor.Redo();
+            else
                 _history.Redo();
         }
 
-        bool BeforeItemSelected(IAnimationPackFile item) => ConfirmDropTypedText();
+        private bool IsShowingText => SelectedItemViewModel.TextEditor != null && !SelectedItemViewModel.IsReadOnly;
+        public bool CanCopy => IsShowingText;
+        public bool CanPaste => IsShowingText;
 
-        string GetText(ITextConverter converter, IAnimationPackFile file)
+        public void Copy() => SelectedItemViewModel.TextEditor.Copy();
+
+        public void Paste() => SelectedItemViewModel.TextEditor.Paste();
+
+        // Null when the file can't be shown, as saving a blank text would lose what is in it
+        string? GetText(ITextConverter converter, IAnimationPackFile file)
         {
             try
             {
@@ -175,114 +208,126 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
             {
                 _logger.Here().Error(e, $"Unable to show {file.FileName} as text");
                 _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("Dialog.UnableToOpenFile"), e.Message), _localizationManager.Get("Dialog.ErrorTitle"));
-                return "";
+                return null;
             }
         }
 
-        void OnItemSelected(IAnimationPackFile seletedFile)
+        ITextConverter? CreateConverter(IAnimationPackFile? file, ErrorList problems) => file switch
         {
-            _activeConverter = null;
-            if (seletedFile is AnimationFragmentFile typedFragment)
-                _activeConverter = new AnimationFragmentFileToXmlConverter(_skeletonAnimationLookUpHelper, _appSettings.CurrentSettings.CurrentGame);
-            else if (seletedFile is AnimationBin typedBin)
-                _activeConverter = new AnimationBinFileToXmlConverter();
-            else if (seletedFile is AnimationBinWh3 wh3Bin)
-                _activeConverter = new AnimationBinWh3FileToXmlConverter(_skeletonAnimationLookUpHelper, _metaDataFileParser, CurrentFile);
+            AnimationFragmentFile fragment => new AnimationFragmentFileToXmlConverter(_skeletonAnimationLookUpHelper, fragment.Game, problems),
+            AnimationBin => new AnimationBinFileToXmlConverter(),
+            AnimationBinWh3 => new AnimationBinWh3FileToXmlConverter(_skeletonAnimationLookUpHelper, _metaDataFileParser, CurrentFile, problems),
+            _ => null,
+        };
 
-            if (seletedFile == null || _activeConverter == null || seletedFile.IsUnknownFile)
-            {
-                SelectedItemViewModel = new SimpleTextEditorViewModel();
-                SelectedItemViewModel.SaveCommand = null;
-                SelectedItemViewModel.TextEditor?.ShowLineNumbers(true);
-                SelectedItemViewModel.TextEditor?.SetSyntaxHighlighting("XML");
-                SelectedItemViewModel.Text = "";
-                SelectedItemViewModel.ResetChangeLog();
-            }
-            else
-            {
-                SelectedItemViewModel = new SimpleTextEditorViewModel();
-                SelectedItemViewModel.SaveCommand = new RelayCommand(() => SaveActiveFile());
-                SelectedItemViewModel.TextEditor?.ShowLineNumbers(true);
-                SelectedItemViewModel.TextEditor?.SetSyntaxHighlighting(_activeConverter.GetSyntaxType());
-                SelectedItemViewModel.Text = GetText(_activeConverter, seletedFile);
-                SelectedItemViewModel.ResetChangeLog();
-            }
+        void OnItemSelected(IAnimationPackFile? selectedFile)
+        {
+            var converter = CreateConverter(selectedFile, new ErrorList());
+            var text = converter == null || selectedFile.IsUnknownFile ? null : GetText(converter, selectedFile);
 
+            var textEditor = new SimpleTextEditorViewModel { IsReadOnly = text == null, Text = text ?? "" };
+            textEditor.ResetChangeLog();
+            if (text != null && _typedTexts.TryGetValue(selectedFile, out var typedText))
+                textEditor.Text = typedText;
+
+            SelectedItemViewModel = textEditor;
+            SelectedItemViewModel.TextEditor?.ShowLineNumbers(true);
+            SelectedItemViewModel.TextEditor?.SetSyntaxHighlighting(text == null ? "XML" : converter.GetSyntaxType());
+            CopyFullPathActionCommand.NotifyCanExecuteChanged();
         }
+
         public void Close() { }
-        // Text typed in the selected file but not yet applied counts too, so closing or reloading asks first
-        public bool HasUnsavedChanges
-        {
-            get => _history.HasUnsavedChanges || SelectedItemViewModel?.HasUnsavedChanges() == true;
-            set
-            {
-                if (!value)
-                    _history.MarkSaved();
-            }
-        }
+        public bool HasUnsavedChanges => _history.HasUnsavedChanges || FilesWithTypedText.Any();
+        private IEnumerable<IAnimationPackFile> FilesWithTypedText => AnimationPackItems.PossibleValues.Where(_typedTexts.ContainsKey);
 
         public PackFile CurrentFile => _packFile;
 
- 
-        public bool SaveActiveFile()
+        public bool Save() => Save(bytes => _packFileSaveService.SaveOpenFile(_packFile, ".animpack", bytes));
+
+        public bool CanSaveAs => HasOpenAnimPack;
+
+        public bool SaveAs() => Save(bytes => _packFileSaveService.SaveAs(".animpack", bytes));
+
+        bool Save(Func<byte[], PackFile?> save)
         {
-            if (_packFile == null)
-            {
-                _standardDialogs.ShowDialogBox(_localizationManager.Get("AnimPackEditor.NoFileOpen"), _localizationManager.Get("Dialog.ErrorTitle"));
+            if (!HasOpenAnimPack)
                 return false;
-            }
-      
-            var fileName = AnimationPackItems.SelectedItem.FileName;
-            var bytes = _activeConverter.ToBytes(SelectedItemViewModel.Text, fileName, _pfs, out var error);
 
-            if (bytes == null || error != null)
-            {
-                SelectedItemViewModel.TextEditor.HightLightText(error.ErrorLineNumber, error.ErrorPosition, error.ErrorLength);
-                _standardDialogs.ShowDialogBox(error.Text, _localizationManager.Get("Dialog.ErrorTitle"));
+            var problems = new ErrorList();
+            var convertedFiles = ConvertTypedTexts(problems);
+            if (convertedFiles == null)
                 return false;
-            }
 
-            var seletedFile = AnimationPackItems.SelectedItem;
-            seletedFile.CreateFromBytes(bytes);
-            seletedFile.IsChanged.Value = true;
-
-            SelectedItemViewModel.ResetChangeLog();
-            PackEdited();
-
-            return true;
-        }
-
-
-        public bool Save()
-        {
-            if (_packFile == null)
-            {
-                _standardDialogs.ShowDialogBox(_localizationManager.Get("AnimPackEditor.NoFileOpen"), _localizationManager.Get("Dialog.ErrorTitle"));
-                return false;
-            }
-
-            if (SelectedItemViewModel != null && SelectedItemViewModel.HasUnsavedChanges())
-            {
-                if (_standardDialogs.ShowYesNoBox(_localizationManager.Get("AnimPackEditor.SaveWithoutTypedText"), _localizationManager.Get("EditorManager.UnsavedChangesTitle")) != ShowMessageBoxResult.OK)
-                    return false;
-            }
-
-            var newAnimPack = BuildPack();
-
-            var result = _packFileSaveService.SaveOpenFile(_packFile, ".animpack", AnimationPackSerializer.ConvertToBytes(newAnimPack));
+            // The files themselves change only once the AnimPack is written, as the save can still be cancelled
+            var result = save(ToBytes(AnimationPackItems.PossibleValues.Select(x => convertedFiles.TryGetValue(x, out var bytes) ? new UnknownAnimFile(x.FileName, bytes) : x)));
             if (result == null)
                 return false;
 
             _packFile = result;
-            DisplayName = PackPath;
+            DisplayName = result.Name;
+            foreach (var (file, bytes) in convertedFiles)
+            {
+                file.CreateFromBytes(bytes);
+                _typedTexts.Remove(file);
+                if (file == AnimationPackItems.SelectedItem)
+                    SelectedItemViewModel.ResetChangeLog();
+            }
+
+            PackEdited();
             _history.MarkSaved();
             RememberSavedFiles();
             foreach (var file in AnimationPackItems.PossibleValues)
                 file.IsChanged.Value = false;
 
+            ShowProblems(problems);
             return true;
         }
 
+        // The typed files' bytes, or null if one of them has an error, which the user is shown
+        private Dictionary<IAnimationPackFile, byte[]>? ConvertTypedTexts(ErrorList problems)
+        {
+            var convertedFiles = new Dictionary<IAnimationPackFile, byte[]>();
+            foreach (var file in FilesWithTypedText)
+            {
+                var fileProblems = new ErrorList();
+                var bytes = CreateConverter(file, fileProblems).ToBytes(_typedTexts[file], file.FileName, _pfs, out var error);
+                foreach (var problem in fileProblems.Errors)
+                {
+                    problem.ItemName = $"{Path.GetFileName(file.FileName)}: {problem.ItemName}";
+                    problems.Errors.Add(problem);
+                }
+
+                if (bytes == null || error != null)
+                {
+                    ShowTextError(file, error, problems);
+                    return null;
+                }
+                convertedFiles[file] = bytes;
+            }
+
+            return convertedFiles;
+        }
+
+        private void ShowTextError(IAnimationPackFile file, ITextConverter.SaveError error, ErrorList problems)
+        {
+            if (file != AnimationPackItems.SelectedItem)
+            {
+                // The list can't select a file that its filter hides
+                if (!AnimationPackItems.Values.Contains(file))
+                    AnimationPackItems.Filter = "";
+                AnimationPackItems.SelectedItem = file;
+            }
+
+            SelectedItemViewModel.TextEditor?.HightLightText(error.ErrorLineNumber, error.ErrorPosition, error.ErrorLength);
+            ShowProblems(problems);
+            _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("AnimPackEditor.TextError"), file.FileName, error.Text), _localizationManager.Get("Dialog.ErrorTitle"));
+        }
+
+        private void ShowProblems(ErrorList problems)
+        {
+            if (problems.HasData)
+                _standardDialogs.ShowErrorViewDialog("Errors", problems, false);
+        }
 
         public void LoadFile(PackFile file)
         {
@@ -290,13 +335,15 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
             var animPack = AnimationPackSerializer.Load(file, _pfs);
             var itemNames = animPack.Files.ToList();
 
-            SelectedItemViewModel?.ResetChangeLog();
+            _typedTexts.Clear();
             AnimationPackItems.SelectedItem = null;
             _packFile = file;
             AnimationPackItems.UpdatePossibleValues(itemNames);
-            DisplayName = animPack.FileName;
+            DisplayName = file.Name;
             RememberSavedFiles();
+            _lastRecordedFiles = itemNames;
             _history.InitializeFromCurrent();
+            CreateEmptyWarhammer3AnimSetFileActionCommand.NotifyCanExecuteChanged();
         }
 
         // What each file was when loaded or saved, so files that undo puts back show as unchanged

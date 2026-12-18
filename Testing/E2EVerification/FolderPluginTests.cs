@@ -4,9 +4,9 @@ using AssetEditor.Services;
 using GameWorld.Core.WpfWindow;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 
 namespace E2EVerification

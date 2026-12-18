@@ -1,12 +1,9 @@
 using Editors.Audio.Shared.AudioProject;
-using Editors.Audio.Shared.AudioProject.Models;
-using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.MusicProjectEditor.GameInformation;
 using Editors.MusicProjectEditor.MusicProject;
 using Editors.MusicProjectEditor.MusicProject.Compiler;
 using Editors.MusicProjectEditor.MusicProject.Models;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
@@ -67,8 +64,8 @@ namespace Test.MusicProjectEditor
             service.SetNodeAudio(audioProject, BattleEvent, win, [specialWav]);
             service.SetNodeAudio(audioProject, BattleEvent, action, [specialWav]);
 
-            const string filePath = MusicAudioProjectService.ProjectFilePath;
-            provider.GetRequiredService<IAudioProjectFileService>().Save(audioProject, Path.GetFileName(filePath), filePath);
+            const string filePath = MusicDatFixtures.ProjectFilePath;
+            provider.GetRequiredService<IFileSaveService>().Save(filePath, provider.GetRequiredService<IAudioProjectFileService>().SerialiseAudioProject(audioProject), false);
             var compiledProject = audioProject.Clean();
             provider.GetRequiredService<IMusicProjectCompilerService>().Compile(compiledProject, Path.GetFileName(filePath));
 
@@ -153,8 +150,8 @@ namespace Test.MusicProjectEditor
             GiveRootAndOneBranch(fragmentEvent, (Wh3MusicTreeLevelInformation.AmsKeyLevel, "C"));
             GiveRootAndOneBranch(percussionEvent, (Wh3MusicTreeLevelInformation.AmsKeyLevel, "Eb"));
 
-            const string filePath = MusicAudioProjectService.ProjectFilePath;
-            provider.GetRequiredService<IAudioProjectFileService>().Save(audioProject, Path.GetFileName(filePath), filePath);
+            const string filePath = MusicDatFixtures.ProjectFilePath;
+            provider.GetRequiredService<IFileSaveService>().Save(filePath, provider.GetRequiredService<IAudioProjectFileService>().SerialiseAudioProject(audioProject), false);
             var compiledProject = audioProject.Clean();
             provider.GetRequiredService<IMusicProjectCompilerService>().Compile(compiledProject, Path.GetFileName(filePath));
 

@@ -29,7 +29,7 @@ namespace Test.SuperView
             Assert.That(_runner.PackFileService.FindFile(metaPath), Is.SameAs(other.FindFile(metaPath)));
 
             editor.Tags.Last().IsSelected = true;
-            editor.DeleteActionCommand.Execute(null);
+            editor.Delete();
             Assert.That(editor.Save(), Is.True);
 
             var saved = _runner.PackFileService.FindFile(metaPath, _output);

@@ -58,19 +58,17 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             copyPasteManager.SetCopyItem(copyItem);
         }
 
-        /// <summary>False if no bone has been copied.</summary>
-        public static bool Paste(CopyPasteManager copyPasteManager, SkeletonBoneNode selectedBone, GameSkeleton skeleton)
+        public static void Paste(CopyPasteManager copyPasteManager, SkeletonBoneNode selectedBone, GameSkeleton skeleton)
         {
             if (selectedBone == null)
-                return true;
+                return;
 
             var pasteObject = copyPasteManager.GetPasteObject<BoneCopyPasteItem>();
             if (pasteObject == null)
-                return false;
+                return;
 
             PasteBones(pasteObject.SourceSkeleton, pasteObject.BoneIndex, skeleton, selectedBone.BoneIndex, true);
             skeleton.RebuildSkeletonMatrix();
-            return true;
         }
 
         static void PasteBones(GameSkeleton source, int sourceIndex, GameSkeleton target, int targetIndex, bool setUsingWorldTransform = false)

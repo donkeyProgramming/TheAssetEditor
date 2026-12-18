@@ -2,11 +2,11 @@ using Editors.KitbasherEditor;
 using Editors.KitbasherEditor.Core;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Tint;
-using Editors.KitbasherEditor.Events;
-using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Components;
+using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.Commands;
+using Shared.Core.Events;
 using Test.KitbashEditor.LoadAndSave;
 using Test.TestingUtility.Shared;
 
@@ -17,6 +17,7 @@ namespace Test.KitbashEditor.SceneNodeEditor
     {
         AssetEditorTestRunner _runner = null!;
         KitbasherViewModel _editor = null!;
+        Rmv2MeshNode _mesh = null!;
         MeshEditorViewModel _panels = null!;
 
         [SetUp]
@@ -28,9 +29,9 @@ namespace Test.KitbashEditor.SceneNodeEditor
             _editor = (KitbasherViewModel)_runner.CommandFactory.Create<OpenEditorCommand>().Execute(TestFiles.RmvFilePathKarl)!;
 
             var sceneManager = _runner.GetRequiredServiceInCurrentEditorScope<SceneManager>();
-            var mesh = sceneManager.GetNodeByName<MainEditableNode>(SpecialNodes.EditableModel)!.GetMeshesInLod(0, false)[0];
+            _mesh = sceneManager.GetNodeByName<MainEditableNode>(SpecialNodes.EditableModel)!.GetMeshesInLod(0, false)[0];
             _panels = _runner.GetRequiredServiceInCurrentEditorScope<MeshEditorViewModel>();
-            _panels.Initialize(mesh);
+            _panels.Initialize(_mesh);
         }
 
         [TearDown]
@@ -57,25 +58,14 @@ namespace Test.KitbashEditor.SceneNodeEditor
         }
 
         [Test]
-        public void Turning_off_a_texture_is_a_change()
-        {
-            var material = _panels.WsMaterial!;
-            var texture = material.MetalRough?.NormalMap ?? material.SpecGloss!.NormalMap;
-            texture.ShouldRenderTexture = !texture.ShouldRenderTexture;
-            Assert.That(_editor.HasUnsavedChanges, Is.True);
-        }
-
-        [Test]
         public void Changing_one_axis_of_a_material_vector_is_a_change()
         {
             // Karl's material has no tint
-            var tint = new TintViewModel(new TintCapability());
-            var edits = 0;
-            KitbashPanelEditWatcher.Watch(tint, () => edits++);
+            var tint = new TintViewModel(new TintCapability(), _runner.GetRequiredServiceInCurrentEditorScope<IEventHub>(), _mesh);
 
             tint.TintMask.X.Value += 0.5;
 
-            Assert.That(edits, Is.GreaterThan(0));
+            Assert.That(_editor.HasUnsavedChanges, Is.True);
         }
 
         [Test]

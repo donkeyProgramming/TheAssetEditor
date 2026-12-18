@@ -92,7 +92,8 @@
 
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,5,0,0">
                 <Button Width="100" Margin="0,0,2,0" Click="CancelButton_Click" Content="{loc:Loc KitbashTool.SaveDialog.Cancel}"/>
-                <Button Width="100" Margin="0,0,2,0" Click="SaveButton_Click" Content="{loc:Loc KitbashTool.SaveDialog.Save}"/>
+                <Button Width="100" Margin="0,0,2,0" Click="SaveButton_Click" Content="{loc:Loc KitbashTool.SaveDialog.Save}"
+                        IsEnabled="{Binding CanSave}" ToolTip="{Binding CantSaveToolTip}" ToolTipService.ShowOnDisabled="True"/>
             </StackPanel>
 
             <CheckBox Margin="2" DockPanel.Dock="Bottom" FlowDirection="RightToLeft" IsChecked="{Binding DisplayDialogOnNextSave, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" Content="{loc:Loc KitbashTool.SaveDialog.DisplayDialogOnNextSave}"/>

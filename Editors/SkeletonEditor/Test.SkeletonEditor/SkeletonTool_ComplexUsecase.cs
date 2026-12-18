@@ -7,7 +7,6 @@ using Shared.Core.Commands;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.Services;
 using Shared.GameFormats.Animation;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
@@ -115,7 +114,7 @@ namespace Test.SkeletonEditor
             var removed = SkeletonToolHelpers.CountWithDescendants(bone);
             Assert.That(removed, Is.GreaterThan(1), "precondition: clav_right has bones under it");
             skeletonEditor.SelectedBone = bone;
-            skeletonEditor.DeleteBoneAction();
+            skeletonEditor.Delete();
 
             Assert.That(skeleton.BoneCount, Is.EqualTo(before - removed));
             Assert.That(SkeletonToolHelpers.GetSkeletonNodeFromName("clav_right", skeletonEditor.Bones), Is.Null);
@@ -124,7 +123,7 @@ namespace Test.SkeletonEditor
 
         void Save(AssetEditorTestRunner runner, SkeletonEditorViewModel skeletonEditor, int expectedBoneCount)
         {
-            skeletonEditor.SaveSkeletonAction();
+            skeletonEditor.Save();
 
             var moddingPack = runner.PackFileService.GetEditablePack();
             var invFile = runner.PackFileService.FindFile(@"animations\skeletons\humanoid01.bone_inv_trans_mats", moddingPack);

@@ -1,5 +1,4 @@
-﻿using System;
-using System.Windows;
+﻿using System.Windows;
 using Microsoft.Xaml.Behaviors;
 
 namespace Editors.Shared.Core.Editors.TextEditor
@@ -48,10 +47,16 @@ namespace Editors.Shared.Core.Editors.TextEditor
             if (behavior.AssociatedObject != null)
             {
                 var editor = behavior.AssociatedObject as ICSharpCode.AvalonEdit.TextEditor;
-                if (editor.Document != null && dependencyPropertyChangedEventArgs.NewValue != null)
+                var text = dependencyPropertyChangedEventArgs.NewValue?.ToString();
+
+                // Typing comes back here with the text the box already has; setting it again would be a second undo step
+                if (editor.Document != null && text != null && text != editor.Document.Text)
                 {
                     var caretOffset = editor.CaretOffset;
-                    editor.Document.Text = dependencyPropertyChangedEventArgs.NewValue.ToString();
+                    editor.Document.Text = text;
+
+                    // Another document's text, so there is nothing to undo
+                    editor.Document.UndoStack.ClearAll();
 
                     if (caretOffset >= editor.Text.Length)
                         caretOffset = 0;

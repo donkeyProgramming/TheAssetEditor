@@ -1,13 +1,13 @@
 using System.Reflection;
+using Editor.VisualSkeletonEditor;
 using Editors.Audio;
 using Editors.CscEditor;
 using Editors.MusicDatEditor;
 using Editors.Reports;
 using Editors.Shared.Core;
-using Editor.VisualSkeletonEditor;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 
 namespace E2EVerification

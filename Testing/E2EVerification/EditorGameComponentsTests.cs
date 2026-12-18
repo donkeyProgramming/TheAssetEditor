@@ -4,15 +4,14 @@ using Editors.CscEditor;
 using Editors.CscEditor.Services;
 using Editors.KitbasherEditor;
 using Editors.KitbasherEditor.Interactions;
-using Editors.SuperView;
 using Editors.Shared.Core.Common.BaseControl;
+using Editors.SuperView;
 using Editors.VfxEditor;
 using Editors.VfxEditor.Preview;
 using GameWorld.Core.WpfWindow;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework;
 using Shared.Core.Commands;
-using Shared.Core.ToolCreation;
+using Shared.Core.Editors;
 using Test.TestingUtility.Shared;
 
 namespace E2EVerification
@@ -27,9 +26,9 @@ namespace E2EVerification
         [TearDown]
         public void DisposeRunner() => _runner?.Dispose();
 
-        static IEnumerable<EditorId> ToolsMenuEditors() => BuiltInEditors.ToolsMenu();
+        static IEnumerable<EditorId> EditorsInTheMenu() => BuiltInEditors.EditorsMenu();
 
-        [TestCaseSource(nameof(ToolsMenuEditors))]
+        [TestCaseSource(nameof(EditorsInTheMenu))]
         public void An_editor_gets_no_other_editors_components(EditorId editor)
         {
             var (opened, components) = Open(editor);
@@ -71,7 +70,7 @@ namespace E2EVerification
         }
 
         // The runner stays open until the test ends, so the caller can inspect the editor and its components
-        (IEditorInterface Editor, List<IGameComponent> Components) Open(EditorId editor)
+        (IEditor Editor, List<IGameComponent> Components) Open(EditorId editor)
         {
             var runner = _runner = new AppTestRunner();
             runner.CreateCaContainer();

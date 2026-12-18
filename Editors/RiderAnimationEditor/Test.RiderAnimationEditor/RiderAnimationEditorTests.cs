@@ -4,17 +4,18 @@ using Editors.RiderAnimationEditor;
 using Editors.RiderAnimationEditor.Services;
 using Editors.Shared.Core.Common;
 using GameWorld.Core.Animation;
+using GameWorld.Core.Commands.Bone.Clipboard;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using Microsoft.Xna.Framework;
 using Moq;
+using Newtonsoft.Json;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
-using Shared.GameFormats.Animation;
 using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3;
 using Test.TestingUtility.Shared;
@@ -24,12 +25,12 @@ namespace Test.RiderAnimationEditor
 {
     public class RiderAnimationEditorTests
     {
-        record Tool(AssetEditorTestRunner Runner, IPackFileContainer Output, MountAnimationCreatorViewModel Editor, SceneObject Rider, SceneObject Mount) : IDisposable
+        record OpenedEditor(AssetEditorTestRunner Runner, IPackFileContainer Output, MountAnimationCreatorViewModel Editor, SceneObject Rider, SceneObject Mount) : IDisposable
         {
             public void Dispose() => Runner.Dispose();
         }
 
-        static Tool Open(string riderSet)
+        static OpenedEditor Open(string riderSet)
         {
             var runner = VanillaRiders.Load(new RiderAnimationEditorPlugin());
             var output = runner.CreateOutputPack();
@@ -43,65 +44,65 @@ namespace Test.RiderAnimationEditor
             var sets = editor.Sets;
             sets.Mount.FragmentList.SelectedItem = sets.Mount.FragmentList.PossibleValues.First(x => x.Name == MountSet);
             sets.Rider.FragmentList.SelectedItem = sets.Rider.FragmentList.PossibleValues.First(x => x.Name == riderSet);
-            return new Tool(runner, output, editor, rider, mount);
+            return new OpenedEditor(runner, output, editor, rider, mount);
         }
 
-        static void PickMountSlot(Tool tool, string slot)
+        static void PickMountSlot(OpenedEditor opened, string slot)
         {
-            var sets = tool.Editor.Sets;
+            var sets = opened.Editor.Sets;
             sets.Mount.FragmentSlotList.SelectedItem = sets.Mount.FragmentSlotList.PossibleValues.First(x => x.SlotName == slot);
             Assert.That(sets.Rider.FragmentSlotList.SelectedItem?.SlotName, Is.EqualTo("RIDER_" + slot), "the matching rider slot is picked with it");
         }
 
-        static RiderAttachmentConverter Converter(Tool tool)
+        static RiderAttachmentConverter Converter(OpenedEditor opened)
         {
-            var tech = Skeleton(tool.Runner.PackFileService, TechSkeleton);
-            return new RiderAttachmentConverter(tool.Rider.Skeleton, tool.Mount.Skeleton, tool.Mount.AnimationClip, tech, tech.GetBoneIndexByName(AttachBone));
+            var tech = Skeleton(opened.Runner.PackFileService, TechSkeleton);
+            return new RiderAttachmentConverter(opened.Rider.Skeleton, opened.Mount.Skeleton, opened.Mount.AnimationClip, tech, tech.GetBoneIndexByName(AttachBone));
         }
 
-        static AnimationBinWh3 SavedSet(Tool tool, string name)
+        static AnimationBinWh3 SavedSet(OpenedEditor opened, string name)
         {
-            var file = tool.Output.SearchFiles(null, null).Single(x => string.Equals(x.Path, RiderSetBatchService.AnimPackPath(name), StringComparison.OrdinalIgnoreCase)).File;
-            var animPack = AnimationPackSerializer.Load(file.DataSource.ReadDataAsChunk(), tool.Runner.PackFileService.GetFullPath(file));
+            var file = opened.Output.SearchFiles(null, null).Single(x => string.Equals(x.Path, RiderSetBatchService.AnimPackPath(name), StringComparison.OrdinalIgnoreCase)).File;
+            var animPack = AnimationPackSerializer.Load(file.DataSource.ReadDataAsChunk(), opened.Runner.PackFileService.GetFullPath(file));
             return (AnimationBinWh3)animPack.GetGenericAnimationSets().Single();
         }
 
-        static List<string> SavedFiles(Tool tool) => tool.Output.SearchFiles(null, null).Select(x => x.Path).ToList();
+        static List<string> SavedFiles(OpenedEditor opened) => opened.Output.SearchFiles(null, null).Select(x => x.Path).ToList();
 
         // Picks the mount vertex nearest the saddle, the way the viewport's vertex selection does
-        static int PickSaddleVertex(Tool tool)
+        static int PickSaddleVertex(OpenedEditor opened)
         {
-            var mesh = SceneNodeHelper.GetChildrenOfType<Rmv2MeshNode>(tool.Mount.ModelNode).First();
+            var mesh = SceneNodeHelper.GetChildrenOfType<Rmv2MeshNode>(opened.Mount.ModelNode).First();
             var saddle = new Vector3(0, 1.64f, 0.6f);
             var vertex = Enumerable.Range(0, mesh.Geometry.VertexCount()).OrderBy(i => (mesh.Geometry.GetVertexById(i) - saddle).LengthSquared()).First();
-            var selection = tool.Runner.GetRequiredServiceInCurrentEditorScope<SelectionManager>();
+            var selection = opened.Runner.GetRequiredServiceInCurrentEditorScope<SelectionManager>();
             var state = (VertexSelectionState)selection.CreateSelectionSate(GeometrySelectionMode.Vertex, mesh);
             state.ModifySelection([vertex], false);
-            tool.Editor.SetMountVertex();
+            opened.Editor.SetMountVertex();
             return vertex;
         }
 
         [Test]
         public void AttachConversion_ConvertsTheRiderAndFollowsTheSlot()
         {
-            using var tool = Open(AttachedSet);
-            var converter = tool.Editor.AttachedRiders;
-            tool.Editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.AttachConversionTab;
+            using var opened = Open(AttachedSet);
+            var converter = opened.Editor.AttachedRiders;
+            opened.Editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.AttachConversionTab;
 
             Assert.That(converter.CanConvert.Value, Is.False);
             Assert.That(converter.ConvertStatus.Value, Is.Not.Empty, "says what's missing");
 
-            tool.Editor.AttachPoint.SetAttachSkeleton(tool.Runner.PackFileService.FindFile(TechSkeleton)!);
-            Assert.That(tool.Editor.AttachPoint.AttachBones, Is.EqualTo(new[] { AttachBone }));
-            Assert.That(tool.Editor.AttachPoint.SelectedAttachBone.Value, Is.EqualTo(AttachBone));
-            PickMountSlot(tool, "RUN_1");
+            opened.Editor.AttachPoint.SetAttachSkeleton(opened.Runner.PackFileService.FindFile(TechSkeleton)!);
+            Assert.That(opened.Editor.AttachPoint.AttachBones, Is.EqualTo(new[] { AttachBone }));
+            Assert.That(opened.Editor.AttachPoint.SelectedAttachBone.Value, Is.EqualTo(AttachBone));
+            PickMountSlot(opened, "RUN_1");
             Assert.That(converter.CanConvert.Value, Is.True);
             Assert.That(converter.ConvertStatus.Value, Is.Empty);
 
             // Kislev is attached: to synchronized, previewed in place
-            var preview = tool.Editor.Preview;
+            var preview = opened.Editor.Preview;
             converter.ConvertRiderToSynchronized();
-            Assert.That(preview.AnimationClip.DynamicFrames[7].Position, Is.EqualTo(Converter(tool).ToSynchronized(tool.Rider.AnimationClip).DynamicFrames[7].Position));
+            Assert.That(preview.AnimationClip.DynamicFrames[7].Position, Is.EqualTo(Converter(opened).ToSynchronized(opened.Rider.AnimationClip).DynamicFrames[7].Position));
             preview.Player.CurrentFrame = 7;
             Assert.That(preview.Offset, Is.EqualTo(Matrix.Identity));
 
@@ -110,33 +111,35 @@ namespace Test.RiderAnimationEditor
             foreach (var frame in new[] { 7, 3 })
             {
                 preview.Player.CurrentFrame = frame;
-                Assert.That(preview.Offset, Is.EqualTo(Converter(tool).AttachPointWorld(frame, preview.AnimationClip.DynamicFrames.Count)));
+                Assert.That(preview.Offset, Is.EqualTo(Converter(opened).AttachPointWorld(frame, preview.AnimationClip.DynamicFrames.Count)));
             }
 
             // Another slot is converted the same way
-            PickMountSlot(tool, "WALK_1");
-            Assert.That(preview.AnimationClip.DynamicFrames.Count, Is.EqualTo(tool.Rider.AnimationClip.DynamicFrames.Count));
-            Assert.That(preview.AnimationClip.DynamicFrames[5].Rotation, Is.EqualTo(Converter(tool).ToAttached(tool.Rider.AnimationClip).DynamicFrames[5].Rotation));
+            PickMountSlot(opened, "WALK_1");
+            Assert.That(preview.AnimationClip.DynamicFrames.Count, Is.EqualTo(opened.Rider.AnimationClip.DynamicFrames.Count));
+            Assert.That(preview.AnimationClip.DynamicFrames[5].Rotation, Is.EqualTo(Converter(opened).ToAttached(opened.Rider.AnimationClip).DynamicFrames[5].Rotation));
 
-            converter.SaveConvertedAnimation();
-            var saved = SavedFiles(tool).Single();
-            Assert.That(saved, Does.EndWith("new_" + Path.GetFileName(tool.Rider.AnimationName.Value)));
+            Assert.That(opened.Editor.HasUnsavedChanges, Is.True);
+            Assert.That(opened.Editor.Save(), Is.True);
+            Assert.That(opened.Editor.HasUnsavedChanges, Is.False);
+            var saved = SavedFiles(opened).Single();
+            Assert.That(saved, Does.EndWith("new_" + Path.GetFileName(opened.Rider.AnimationName.Value)));
 
             // The other tab takes the preview back
-            tool.Editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.SynchronizedMountChangeTab;
-            Assert.That(converter.CanSave.Value, Is.False);
+            opened.Editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.SynchronizedMountChangeTab;
+            Assert.That(converter.SaveConvertedAnimation(), Is.False, "the conversion went with the preview");
             Assert.That(preview.Offset, Is.EqualTo(Matrix.Identity));
         }
 
         // Converts the picked rider set into "test_riders" and returns the log
-        static ErrorList ConvertSet(Tool tool, bool toAttached)
+        static ErrorList ConvertSet(OpenedEditor opened, bool toAttached)
         {
-            var converter = tool.Editor.AttachedRiders;
-            tool.Runner.Dialogs.Setup(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>())).Returns(new TextInputDialogResult(true, "test_riders"));
+            var converter = opened.Editor.AttachedRiders;
+            opened.Runner.Dialogs.Setup(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>())).Returns(new TextInputDialogResult(true, "test_riders"));
             ErrorList? log = null;
-            tool.Runner.Dialogs.Setup(x => x.ShowErrorViewDialog(It.IsAny<string>(), It.IsAny<ErrorList>(), It.IsAny<bool>())).Callback<string, ErrorList, bool>((_, l, _) => log = l);
+            opened.Runner.Dialogs.Setup(x => x.ShowErrorViewDialog(It.IsAny<string>(), It.IsAny<ErrorList>(), It.IsAny<bool>())).Callback<string, ErrorList, bool>((_, l, _) => log = l);
 
-            tool.Editor.AttachPoint.SetAttachSkeleton(tool.Runner.PackFileService.FindFile(TechSkeleton)!);
+            opened.Editor.AttachPoint.SetAttachSkeleton(opened.Runner.PackFileService.FindFile(TechSkeleton)!);
             Assert.That(converter.CanConvertSet.Value, Is.True);
             if (toAttached) converter.ConvertSetToAttached(); else converter.ConvertSetToSynchronized();
             Assert.That(log, Is.Not.Null, "no result log was shown");
@@ -151,13 +154,13 @@ namespace Test.RiderAnimationEditor
         public void AttachConversion_ConvertsTheWholeSet(bool toAttached)
         {
             // Empire is synchronized and Kislev attached; each converts to the other
-            using var tool = Open(toAttached ? SynchronizedSet : AttachedSet);
-            Assert.That(tool.Editor.AttachedRiders.CanConvertSet.Value, Is.False, "no tech skeleton yet");
-            ConvertSet(tool, toAttached);
+            using var opened = Open(toAttached ? SynchronizedSet : AttachedSet);
+            Assert.That(opened.Editor.AttachedRiders.CanConvertSet.Value, Is.False, "no tech skeleton yet");
+            ConvertSet(opened, toAttached);
 
-            var pfs = tool.Runner.PackFileService;
-            var original = (AnimationBinWh3)tool.Editor.Sets.Rider.FragmentList.SelectedItem!;
-            var converted = SavedSet(tool, "test_riders");
+            var pfs = opened.Runner.PackFileService;
+            var original = (AnimationBinWh3)opened.Editor.Sets.Rider.FragmentList.SelectedItem!;
+            var converted = SavedSet(opened, "test_riders");
             Assert.That(converted.Name, Is.EqualTo("test_riders"));
             Assert.That(converted.MountBin, Is.EqualTo(MountSet));
             Assert.That(converted.SkeletonName, Is.EqualTo(original.SkeletonName));
@@ -184,8 +187,8 @@ namespace Test.RiderAnimationEditor
             }
 
             // The new set shows up in the set list, and the picked set stays picked
-            Assert.That(tool.Editor.Sets.Rider.FragmentList.PossibleValues.Select(x => x.Name), Does.Contain("test_riders"));
-            Assert.That(tool.Editor.Sets.Rider.FragmentList.SelectedItem?.Name, Is.EqualTo(original.Name));
+            Assert.That(opened.Editor.Sets.Rider.FragmentList.PossibleValues.Select(x => x.Name), Does.Contain("test_riders"));
+            Assert.That(opened.Editor.Sets.Rider.FragmentList.SelectedItem?.Name, Is.EqualTo(original.Name));
         }
 
         // A rider animation shared by slots whose mount animations differ is converted once per mount animation.
@@ -194,24 +197,24 @@ namespace Test.RiderAnimationEditor
         [TestCase(false)]
         public void AttachConversion_ConvertsTheWholeSet_WithoutUniqueNames_GivesEachMountAnimationItsOwnFile(bool toAttached)
         {
-            using var tool = Open(toAttached ? SynchronizedSet : AttachedSet);
-            tool.Editor.Output.EnsureUniqueFileName.Value = false;
-            var log = ConvertSet(tool, toAttached);
+            using var opened = Open(toAttached ? SynchronizedSet : AttachedSet);
+            opened.Editor.Output.EnsureUniqueFileName.Value = false;
+            var log = ConvertSet(opened, toAttached);
 
             var saved = log.Errors.Where(x => x.Description.StartsWith("Saved ")).Select(x => x.Description[6..].Split(" (")[0]).ToList();
             Assert.That(saved, Is.Unique);
             Assert.That(saved, Has.Some.Contains("new_1_"), "a rider animation was converted against two mount animations");
-            Assert.That(SavedFiles(tool).Count(x => x.EndsWith(".anim")), Is.EqualTo(saved.Count));
+            Assert.That(SavedFiles(opened).Count(x => x.EndsWith(".anim")), Is.EqualTo(saved.Count));
         }
 
         [Test]
         public void ReloadingTheSets_KeepsBothPickedSlots()
         {
-            using var tool = Open(SynchronizedSet);
-            PickMountSlot(tool, "RUN_1");
-            var sets = tool.Editor.Sets;
+            using var opened = Open(SynchronizedSet);
+            PickMountSlot(opened, "RUN_1");
+            var sets = opened.Editor.Sets;
             sets.Rider.FragmentSlotList.SelectedItem = sets.Rider.FragmentSlotList.PossibleValues.First(x => x.SlotName == "RIDER_WALK_1");
-            var riderAnimation = tool.Rider.AnimationName.Value;
+            var riderAnimation = opened.Rider.AnimationName.Value;
 
             // Saving an animpack reloads the set lists
             var riderBin = (AnimationBinWh3)sets.Rider.FragmentList.SelectedItem!;
@@ -227,69 +230,69 @@ namespace Test.RiderAnimationEditor
                 LocomotionGraph = riderBin.LocomotionGraph,
                 UnknownValue1 = riderBin.UnknownValue1,
             });
-            var fileSaveService = (IFileSaveService)tool.Runner.ServiceProvider.GetService(typeof(IFileSaveService))!;
+            var fileSaveService = (IFileSaveService)opened.Runner.ServiceProvider.GetService(typeof(IFileSaveService))!;
             fileSaveService.Save(RiderSetBatchService.AnimPackPath("test_reload"), AnimationPackSerializer.ConvertToBytes(animPack), false);
 
             Assert.That(sets.Rider.FragmentList.PossibleValues.Select(x => x.Name), Does.Contain("test_reload"), "the set lists were reloaded");
             Assert.That(sets.Mount.FragmentSlotList.SelectedItem?.SlotName, Is.EqualTo("RUN_1"));
             Assert.That(sets.Rider.FragmentSlotList.SelectedItem?.SlotName, Is.EqualTo("RIDER_WALK_1"));
-            Assert.That(tool.Rider.AnimationName.Value, Is.EqualTo(riderAnimation));
+            Assert.That(opened.Rider.AnimationName.Value, Is.EqualTo(riderAnimation));
         }
 
         [Test]
         public void AttachedMountChange_PreviewsTheRiderOnTheAttachBone()
         {
-            using var tool = Open(AttachedSet);
-            var tab = tool.Editor.AttachedMountChange;
-            tool.Editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.AttachedMountChangeTab;
+            using var opened = Open(AttachedSet);
+            var tab = opened.Editor.AttachedMountChange;
+            opened.Editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.AttachedMountChangeTab;
             tab.Settings.FitAnimation = false;
-            PickMountSlot(tool, "RUN_1");
+            PickMountSlot(opened, "RUN_1");
 
-            var preview = tool.Editor.Preview;
+            var preview = opened.Editor.Preview;
             Assert.That(preview.AnimationClip, Is.Not.Null);
             Assert.That(RiderAttachmentConverter.IsAttached(preview.AnimationClip), Is.True);
             Assert.That(tab.PreviewStatus.Value, Is.Not.Empty, "asks for the tech skeleton");
             Assert.That(preview.Offset, Is.EqualTo(Matrix.Identity));
 
-            tool.Editor.AttachPoint.SetAttachSkeleton(tool.Runner.PackFileService.FindFile(TechSkeleton)!);
+            opened.Editor.AttachPoint.SetAttachSkeleton(opened.Runner.PackFileService.FindFile(TechSkeleton)!);
             Assert.That(tab.PreviewStatus.Value, Is.Empty);
             foreach (var frame in new[] { 7, 3 })
             {
                 preview.Player.CurrentFrame = frame;
-                Assert.That(preview.Offset, Is.EqualTo(Converter(tool).AttachPointWorld(frame, preview.AnimationClip.DynamicFrames.Count)));
+                Assert.That(preview.Offset, Is.EqualTo(Converter(opened).AttachPointWorld(frame, preview.AnimationClip.DynamicFrames.Count)));
             }
 
             // An offset moves the rider away from the attach bone; animroot stays on it
             tab.Settings.Translation.Set(0, 0.1f, 0);
             Assert.That(RiderAttachmentConverter.IsAttached(preview.AnimationClip), Is.True);
-            var root = tool.Rider.Skeleton.GetBoneIndexByName("root");
+            var root = opened.Rider.Skeleton.GetBoneIndexByName("root");
             for (var f = 0; f < preview.AnimationClip.DynamicFrames.Count; f++)
-                Assert.That(World(preview.Skeleton, preview.AnimationClip, f, root) - World(tool.Rider.Skeleton, tool.Rider.AnimationClip, f, root), Is.EqualTo(new Vector3(0, 0.1f, 0)).Using<Vector3>((a, b) => (a - b).Length() < 1e-4f), $"frame {f}");
+                Assert.That(World(preview.Skeleton, preview.AnimationClip, f, root) - World(opened.Rider.Skeleton, opened.Rider.AnimationClip, f, root), Is.EqualTo(new Vector3(0, 0.1f, 0)).Using<Vector3>((a, b) => (a - b).Length() < 1e-4f), $"frame {f}");
 
             // The other tabs take the preview back
-            tool.Editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.SynchronizedMountChangeTab;
+            opened.Editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.SynchronizedMountChangeTab;
             Assert.That(preview.Offset, Is.EqualTo(Matrix.Identity));
         }
 
         [Test]
         public void AttachedMountChange_MovesTheWholeSet()
         {
-            using var tool = Open(AttachedSet);
-            tool.Runner.Dialogs.Setup(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>())).Returns(new TextInputDialogResult(true, "test_riders"));
+            using var opened = Open(AttachedSet);
+            opened.Runner.Dialogs.Setup(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>())).Returns(new TextInputDialogResult(true, "test_riders"));
             ErrorList? log = null;
-            tool.Runner.Dialogs.Setup(x => x.ShowErrorViewDialog(It.IsAny<string>(), It.IsAny<ErrorList>(), It.IsAny<bool>())).Callback<string, ErrorList, bool>((_, l, _) => log = l);
+            opened.Runner.Dialogs.Setup(x => x.ShowErrorViewDialog(It.IsAny<string>(), It.IsAny<ErrorList>(), It.IsAny<bool>())).Callback<string, ErrorList, bool>((_, l, _) => log = l);
 
             // Stretched to the mount, and moved up so every attached animation changes
-            tool.Editor.AttachedMountChange.Settings.Translation.Set(0, 0.05f, 0);
-            tool.Editor.AttachedMountChange.RefitSet();
+            opened.Editor.AttachedMountChange.Settings.Translation.Set(0, 0.05f, 0);
+            opened.Editor.AttachedMountChange.RefitSet();
             Assert.That(log, Is.Not.Null, "no result log was shown");
             foreach (var line in log!.Errors)
                 TestContext.Out.WriteLine($"{line.ErrorType} {line.ItemName}: {line.Description}");
             Assert.That(log.Errors.Where(x => x.IsError), Is.Empty);
 
-            var pfs = tool.Runner.PackFileService;
-            var original = (IAnimationBinGenericFormat)tool.Editor.Sets.RiderSet!;
-            var made = (IAnimationBinGenericFormat)SavedSet(tool, "test_riders");
+            var pfs = opened.Runner.PackFileService;
+            var original = (IAnimationBinGenericFormat)opened.Editor.Sets.RiderSet!;
+            var made = (IAnimationBinGenericFormat)SavedSet(opened, "test_riders");
             var mountSet = Set(pfs, MountSet);
             var rider = Skeleton(pfs, @"animations\skeletons\humanoid01.anim");
             Assert.That(made.MountBin, Is.EqualTo(MountSet));
@@ -327,52 +330,58 @@ namespace Test.RiderAnimationEditor
         [Test]
         public void SynchronizedMountChange_GluesTheRiderToTheNewMountsVertex()
         {
-            using var tool = Open(SynchronizedSet);
-            PickMountSlot(tool, "RUN_1");
-            Assert.That(tool.Editor.CanPreview.Value, Is.False, "no vertex yet");
-            Assert.That(tool.Editor.PreviewStatus.Value, Is.Not.Empty, "says what's missing");
+            using var opened = Open(SynchronizedSet);
+            PickMountSlot(opened, "RUN_1");
+            Assert.That(opened.Editor.CanPreview.Value, Is.False, "no vertex yet");
+            Assert.That(opened.Editor.PreviewStatus.Value, Is.Not.Empty, "says what's missing");
 
-            var vertex = PickSaddleVertex(tool);
-            Assert.That(tool.Editor.CanPreview.Value, Is.True);
-            Assert.That(tool.Editor.PreviewStatus.Value, Is.Empty);
+            var vertex = PickSaddleVertex(opened);
+            Assert.That(opened.Editor.CanPreview.Value, Is.True);
+            Assert.That(opened.Editor.PreviewStatus.Value, Is.Empty);
 
             // The preview is made as soon as everything is there; the rider's root follows the vertex on every frame
-            var preview = tool.Editor.Preview;
+            var preview = opened.Editor.Preview;
             Assert.That(preview.AnimationClip, Is.Not.Null);
-            Assert.That(preview.AnimationClip.DynamicFrames.Count, Is.EqualTo(tool.Mount.AnimationClip.DynamicFrames.Count));
-            var mesh = SceneNodeHelper.GetChildrenOfType<Rmv2MeshNode>(tool.Mount.ModelNode).First();
+            Assert.That(preview.AnimationClip.DynamicFrames.Count, Is.EqualTo(opened.Mount.AnimationClip.DynamicFrames.Count));
+            var mesh = SceneNodeHelper.GetChildrenOfType<Rmv2MeshNode>(opened.Mount.ModelNode).First();
             var vertexWorld = new MeshAnimationHelper(mesh, Matrix.Identity);
-            var root = tool.Rider.Skeleton.GetBoneIndexByName("root");
+            var root = opened.Rider.Skeleton.GetBoneIndexByName("root");
             for (var f = 0; f < preview.AnimationClip.DynamicFrames.Count; f++)
             {
-                var v = vertexWorld.GetVertexTransformWorld(AnimationSampler.Sample(f, 0, tool.Mount.Skeleton, tool.Mount.AnimationClip), vertex).Translation;
+                var v = vertexWorld.GetVertexTransformWorld(AnimationSampler.Sample(f, 0, opened.Mount.Skeleton, opened.Mount.AnimationClip), vertex).Translation;
                 Assert.That((World(preview.Skeleton, preview.AnimationClip, f, root) - v).Length(), Is.LessThan(0.01f), $"frame {f}");
             }
 
-            tool.Editor.SaveCurrentAnimationAction();
-            Assert.That(SavedFiles(tool).Single(), Does.EndWith("new_" + Path.GetFileName(tool.Rider.AnimationName.Value)));
+            Assert.That(opened.Editor.HasUnsavedChanges, Is.True);
+            Assert.That(opened.Editor.Save(), Is.True);
+            Assert.That(opened.Editor.HasUnsavedChanges, Is.False);
+            Assert.That(SavedFiles(opened).Single(), Does.EndWith("new_" + Path.GetFileName(opened.Rider.AnimationName.Value)));
 
             // The other tab clears it
-            tool.Editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.AttachConversionTab;
+            opened.Editor.CreateMountAnimationAction();
+            Assert.That(opened.Editor.HasUnsavedChanges, Is.True);
+            opened.Editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.AttachConversionTab;
             Assert.That(preview.AnimationClip, Is.Null);
+            Assert.That(opened.Editor.HasUnsavedChanges, Is.False);
+            Assert.That(opened.Editor.Save(), Is.False, "there's nothing to save");
         }
 
         [Test]
         public void SynchronizedMountChange_RefitsTheWholeRiderSet()
         {
-            using var tool = Open(SynchronizedSet);
-            Assert.That(tool.Editor.CanBatchProcess.Value, Is.False);
-            Assert.That(tool.Editor.BatchStatus.Value, Is.Not.Empty, "says what's missing");
-            PickMountSlot(tool, "STAND");
-            PickSaddleVertex(tool);
-            Assert.That(tool.Editor.CanBatchProcess.Value, Is.True);
+            using var opened = Open(SynchronizedSet);
+            Assert.That(opened.Editor.CanBatchProcess.Value, Is.False);
+            Assert.That(opened.Editor.BatchStatus.Value, Is.Not.Empty, "says what's missing");
+            PickMountSlot(opened, "STAND");
+            PickSaddleVertex(opened);
+            Assert.That(opened.Editor.CanBatchProcess.Value, Is.True);
 
-            tool.Runner.Dialogs.Setup(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>())).Returns(new TextInputDialogResult(true, "test_riders"));
-            tool.Editor.BatchProcessUsingFragmentsAction();
-            tool.Runner.Dialogs.Verify(x => x.ShowErrorViewDialog(It.IsAny<string>(), It.IsAny<ErrorList>(), false), Times.Once);
+            opened.Runner.Dialogs.Setup(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>())).Returns(new TextInputDialogResult(true, "test_riders"));
+            opened.Editor.BatchProcessUsingFragmentsAction();
+            opened.Runner.Dialogs.Verify(x => x.ShowErrorViewDialog(It.IsAny<string>(), It.IsAny<ErrorList>(), false), Times.Once);
 
-            var original = (IAnimationBinGenericFormat)tool.Editor.Sets.Rider.FragmentList.SelectedItem!;
-            var made = (IAnimationBinGenericFormat)SavedSet(tool, "test_riders");
+            var original = (IAnimationBinGenericFormat)opened.Editor.Sets.Rider.FragmentList.SelectedItem!;
+            var made = (IAnimationBinGenericFormat)SavedSet(opened, "test_riders");
             Assert.That(made.MountBin, Is.EqualTo(MountSet));
             Assert.That(made.Entries.Select(x => x.SlotName), Is.EqualTo(original.Entries.Select(x => x.SlotName)), "every slot and variant of the rider set");
             string File(IAnimationBinGenericFormat set, string slot) => set.Entries.First(x => x.SlotName == slot).AnimationFile;
@@ -385,18 +394,126 @@ namespace Test.RiderAnimationEditor
         }
 
         [Test]
-        public void Reset_ReplacesTheToolWithAnEmptyOne()
+        public void AttachedMountChange_IsUnsavedUntilItIsSaved()
         {
-            using var tool = Open(SynchronizedSet);
-            var editors = tool.Runner.ServiceProvider.GetService(typeof(IEditorManager)) as IEditorManager;
-            tool.Runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.OK);
-            tool.Editor.ResetTool();
-            tool.Runner.Dialogs.Verify(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+            using var opened = Open(AttachedSet);
+            var editor = opened.Editor;
+            editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.AttachedMountChangeTab;
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+
+            PickMountSlot(opened, "RUN_1");
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+            Assert.That(editor.Save(), Is.True);
+            Assert.That(SavedFiles(opened).Single(), Does.EndWith("new_" + Path.GetFileName(opened.Rider.AnimationName.Value)));
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+
+            // The same animation can be saved again with other output settings
+            editor.Output.SavePrefix.Value = "other_";
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+            Assert.That(editor.Save(), Is.True);
+            Assert.That(SavedFiles(opened), Has.Some.Contains("other_"));
+
+            editor.AttachedMountChange.Settings.Translation.Set(0, 0.1f, 0);
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+        }
+
+        // Each tab's whole set has a new animation for RUN_1, the picked slot
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void MakingASetWithThePickedSlot_SavesIt(int tab)
+        {
+            using var opened = Open(AttachedSet);
+            var editor = opened.Editor;
+            opened.Runner.Dialogs.Setup(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>())).Returns(new TextInputDialogResult(true, "test_riders"));
+            editor.AttachPoint.SetAttachSkeleton(opened.Runner.PackFileService.FindFile(TechSkeleton)!);
+            editor.AttachedMountChange.Settings.Translation.Set(0, 0.05f, 0);
+            editor.SelectedModeTab.Value = tab;
+            PickMountSlot(opened, "RUN_1");
+            PickSaddleVertex(opened);
+            if (tab == MountAnimationCreatorViewModel.AttachConversionTab)
+                editor.AttachedRiders.ConvertRiderToSynchronized();
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+
+            if (tab == MountAnimationCreatorViewModel.SynchronizedMountChangeTab)
+                editor.BatchProcessUsingFragmentsAction();
+            else if (tab == MountAnimationCreatorViewModel.AttachedMountChangeTab)
+                editor.AttachedMountChange.RefitSet();
+            else
+                editor.AttachedRiders.ConvertSetToSynchronized();
+
+            Assert.That(SavedFiles(opened), Does.Contain(RiderSetBatchService.AnimPackPath("test_riders")));
+            Assert.That(editor.HasUnsavedChanges, Is.False);
+        }
+
+        [Test]
+        public void MakingASetThatKeepsThePickedSlot_LeavesThePreviewUnsaved()
+        {
+            using var opened = Open(AttachedSet);
+            var editor = opened.Editor;
+            editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.AttachConversionTab;
+            opened.Runner.Dialogs.Setup(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>())).Returns(new TextInputDialogResult(true, "test_riders"));
+            editor.AttachPoint.SetAttachSkeleton(opened.Runner.PackFileService.FindFile(TechSkeleton)!);
+            PickMountSlot(opened, "RUN_1");
+            editor.AttachedRiders.ConvertRiderToSynchronized();
+
+            editor.AttachedRiders.ConvertSetToAttached();
+
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+        }
+
+        [Test]
+        public void Copy_CopiesEveryFrameOfThePreview()
+        {
+            using var opened = Open(AttachedSet);
+            var editor = opened.Editor;
+            string? copied = null;
+            editor.WriteClipboard = x => copied = x;
+            editor.SelectedModeTab.Value = MountAnimationCreatorViewModel.AttachedMountChangeTab;
+            Assert.That((editor.CanCopy, editor.CanPaste), Is.EqualTo((false, false)));
+
+            PickMountSlot(opened, "RUN_1");
+            Assert.That((editor.CanCopy, editor.CanPaste), Is.EqualTo((true, false)));
+            editor.Copy();
+
+            var frames = JsonConvert.DeserializeObject<BoneTransformClipboardData>(copied!)!.Frames;
+            Assert.That(frames, Has.Count.EqualTo(editor.Preview.AnimationClip.DynamicFrames.Count));
+        }
+
+        [Test]
+        public void MakingASet_WithNoEditablePack_SaysSo()
+        {
+            using var opened = Open(AttachedSet);
+            opened.Runner.PackFileService.SetEditablePack(null);
+            var noEditablePack = ((LocalizationManager)opened.Runner.ServiceProvider.GetService(typeof(LocalizationManager))!).Get("Dialog.NoEditablePack");
+            opened.Editor.AttachPoint.SetAttachSkeleton(opened.Runner.PackFileService.FindFile(TechSkeleton)!);
+            PickMountSlot(opened, "RUN_1");
+            PickSaddleVertex(opened);
+
+            opened.Editor.BatchProcessUsingFragmentsAction();
+            opened.Editor.AttachedMountChange.RefitSet();
+            opened.Editor.AttachedRiders.ConvertSetToSynchronized();
+
+            opened.Runner.Dialogs.Verify(x => x.ShowDialogBox(noEditablePack, It.IsAny<string>()), Times.Exactly(3));
+            opened.Runner.Dialogs.Verify(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        }
+
+        [Test]
+        public void Reset_ReplacesTheEditorWithAnEmptyOne()
+        {
+            using var opened = Open(SynchronizedSet);
+            PickMountSlot(opened, "RUN_1");
+            PickSaddleVertex(opened);
+            Assert.That(opened.Editor.HasUnsavedChanges, Is.True);
+            var editors = opened.Runner.ServiceProvider.GetService(typeof(IEditorManager)) as IEditorManager;
+            opened.Runner.Dialogs.Setup(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>())).Returns(ShowMessageBoxResult.OK);
+            opened.Editor.ResetEditor();
+            opened.Runner.Dialogs.Verify(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
 
             var open = editors!.GetAllEditors();
             Assert.That(open, Has.Count.EqualTo(1));
             var fresh = (MountAnimationCreatorViewModel)open[0];
-            Assert.That(fresh, Is.Not.SameAs(tool.Editor));
+            Assert.That(fresh, Is.Not.SameAs(opened.Editor));
             Assert.That(fresh.GetSceneObjectFromId(MountToolIds.Rider)!.Data.MeshName.Value, Is.Empty);
             Assert.That(fresh.Sets.Rider.FragmentList.SelectedItem, Is.Null);
         }

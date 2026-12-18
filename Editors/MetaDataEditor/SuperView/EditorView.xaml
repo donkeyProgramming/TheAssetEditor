@@ -55,9 +55,6 @@
                         <Image Width="20" Height="20" Source="{Binding Source={x:Static resources:IconLibrary.Gizmo_RotateIcon}}"/>
                     </RadioButton>
                     <Separator/>
-                    <Button Content="{loc:Loc SuperView.Edit3D.Undo}" Command="{Binding UndoEditIn3DCommand}" Padding="8,3" ToolTip="{loc:Loc SuperView.Edit3D.UndoTooltip}" ToolTipService.ShowOnDisabled="True"/>
-                    <Button Content="{loc:Loc SuperView.Edit3D.Redo}" Command="{Binding RedoEditIn3DCommand}" Padding="8,3" ToolTip="{loc:Loc SuperView.Edit3D.RedoTooltip}" ToolTipService.ShowOnDisabled="True"/>
-                    <Separator/>
                     <Button Content="{loc:Loc SuperView.Edit3D.Focus}" Command="{Binding FocusSelectedTagCommand}" Padding="8,3" ToolTip="{loc:Loc SuperView.Edit3D.FocusTooltip}" ToolTipService.ShowOnDisabled="True"/>
                 </StackPanel>
             </WrapPanel>

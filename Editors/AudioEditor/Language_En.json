@@ -1,12 +1,8 @@
 {
-  "MenuBar.Tools.Audio_Editor": "Audio Editor",
+  "MenuBar.Editors.Audio_Editor": "Audio Editor",
+  "MenuBar.File.NewFile.Audio_Editor": "Audio Project",
 
   "AudioEditor.Menu.File": "File",
-  "AudioEditor.Menu.NewAudioProject": "New Audio Project",
-  "AudioEditor.Menu.OpenAudioProject": "Open Audio Project",
-  "AudioEditor.Menu.Undo": "Undo",
-  "AudioEditor.Menu.Redo": "Redo",
-  "AudioEditor.Menu.SaveAudioProject": "Save Audio Project",
   "AudioEditor.Menu.CompileAudioProject": "Compile Audio Project",
   "AudioEditor.Menu.RefreshSourceIds": "Refresh Source Ids",
   "AudioEditor.Menu.Tools": "Tools",
@@ -152,13 +148,10 @@
   "AudioFilesExplorer.ImportWavFiles.ReplaceExisting": "These files are already in audio\\wavs:\n\n{0}\n\nReplace them? No imports only the other files.",
 
   "AudioProjectViewer.EditRow": "Edit Row",
-  "AudioProjectViewer.RemoveRow": "Remove Row",
   "AudioProjectViewer.ContextMenu.Copy": "Copy",
   "AudioProjectViewer.ContextMenu.Paste": "Paste",
   "AudioProjectViewer.Tooltips.EditRowLine1": "Removes the selected row from the Audio Project and adds it to the Audio Project Editor.",
   "AudioProjectViewer.Tooltips.EditRowShortcut": "Shortcut: Ctrl + E",
-  "AudioProjectViewer.Tooltips.RemoveRowLine1": "Removes the selected row(s) from the Audio Project.",
-  "AudioProjectViewer.Tooltips.RemoveRowShortcut": "Shortcuts: Delete / Backspace",
   "AudioProjectViewer.Tooltips.DataGridLine1": "To edit or remove rows select them.",
   "AudioProjectViewer.Tooltips.DataGridLine2": "To copy and paste rows (Dialogue Events rows only) select them and right-click or use the shortcuts:",
   "AudioProjectViewer.Tooltips.CopyShortcut": "Copy: Ctrl + C",

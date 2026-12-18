@@ -13,7 +13,6 @@ using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Shared.GameFormats.RigidModel.Types;
-using Shared.GameFormats.WsModel;
 
 namespace Editors.KitbasherEditor.Services
 {
@@ -60,7 +59,7 @@ namespace Editors.KitbasherEditor.Services
             _modelAssetResolver = modelAssetResolver ?? new ModelAssetResolver(packFileService);
         }
 
-        // The skeleton, editable model and reference group every Kitbash scene has. A tab opened from the Tools menu
+        // The skeleton, editable model and reference group every Kitbash scene has. A tab opened from the Editors menu
         // has no model yet, so it gets them before any file is loaded, and loading a model later reuses them.
         public void EnsureSceneNodes()
         {
@@ -86,12 +85,7 @@ namespace Editors.KitbasherEditor.Services
             if (extension == ".variantmeshdefinition")
             {
                 LoadReference(file);
-
-                var openedFilePath = _packFileService.GetFullPath(file);
-                var openedFileDirectory = Path.GetDirectoryName(openedFilePath);
-                if (string.IsNullOrEmpty(openedFileDirectory) == false)
-                    _saveSettings.OutputName = openedFileDirectory + "\\";
-                _saveSettings.OutputName += Path.GetFileNameWithoutExtension(openedFilePath) + ".rigid_model_v2";
+                _saveSettings.SaveBeside(modelFullPath);
                 return;
             }
 
@@ -118,11 +112,7 @@ namespace Editors.KitbasherEditor.Services
             var attachmentPointList = GetAttachmentPointsFromFirstModel(rmv);
             mainNode.SetAttachmentPoints(attachmentPointList, true);
 
-            var fullPath = _packFileService.GetFullPath(file);
-            var dirPath = Path.GetDirectoryName(fullPath);
-            if (string.IsNullOrEmpty(dirPath) == false)
-                _saveSettings.OutputName = dirPath + "\\";
-            _saveSettings.OutputName+= Path.GetFileNameWithoutExtension(fullPath) + ".rigid_model_v2";
+            _saveSettings.SaveBeside(modelFullPath);
 
             // A save that keeps the model's LODs needs the model's own LOD settings
             var keepsModelLods = _saveSettings.LodGenerationMethod == LodStrategy.NoLodGeneration;

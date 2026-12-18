@@ -3,8 +3,8 @@ using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.WpfWindow.Input;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using Shared.Core.Editors;
 using Shared.Core.ErrorHandling;
-using Shared.Core.ToolCreation;
 
 namespace GameWorld.Core.Components.Navigation
 {

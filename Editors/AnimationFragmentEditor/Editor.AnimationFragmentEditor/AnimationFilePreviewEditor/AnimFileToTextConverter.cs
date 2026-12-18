@@ -1,12 +1,11 @@
 ﻿using System.Text;
 using Editors.Shared.Core.Editors.TextEditor;
 using Shared.ByteParsing;
-using Shared.Core.PackFiles;
 using Shared.GameFormats.Animation;
 
 namespace Editors.AnimationFragmentEditor.AnimationFilePreviewEditor
 {
-    class AnimFileToTextConverter : ITextConverter
+    class AnimFileToTextConverter : IReadOnlyTextConverter
     {
         public string GetText(byte[] bytes)
         {
@@ -86,14 +85,7 @@ namespace Editors.AnimationFragmentEditor.AnimationFilePreviewEditor
                 output.AppendLine($"{indent} \t[{i}] {frame.Quaternion[i]}");
         }
 
-        public byte[] ToBytes(string text, string filePath, IPackFileService pfs, out ITextConverter.SaveError error)
-        {
-            error = new ITextConverter.SaveError() { Text = "This file type can not be saved" };
-            return null;
-        }
-
         public bool ShouldShowLineNumbers() => true;
         public string GetSyntaxType() => "JSON";
-        public bool CanSaveOnError() => false;
     }
 }

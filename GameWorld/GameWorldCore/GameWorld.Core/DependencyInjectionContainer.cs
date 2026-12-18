@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics;
-using GameWorld.Core.Commands;
 using GameWorld.Core.Commands.Bone;
 using GameWorld.Core.Commands.Face;
 using GameWorld.Core.Commands.Object;
@@ -21,9 +20,9 @@ using GameWorld.Core.WpfWindow;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework;
 using Shared.Core.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.ErrorHandling;
 using Shared.Core.ErrorHandling.Exceptions;
-using Shared.Core.ToolCreation;
 
 namespace GameWorld.Core
 {

@@ -1,4 +1,4 @@
 {
-  "MenuBar.Tools.FolderTest_Editor": "Folder Test Editor",
-  "MenuBar.Tools.FolderTest_Scene_Editor": "Folder Test 3D Editor"
+  "MenuBar.Editors.FolderTest_Editor": "Folder Test Editor",
+  "MenuBar.Editors.FolderTest_Scene_Editor": "Folder Test 3D Editor"
 }

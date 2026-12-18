@@ -9,8 +9,8 @@ Run it from anywhere, after merging a branch that added keys to the host files:
     python Tools/split_language_files.py --check   # only report; exits 1 if any file would change
 
 Where a key goes, in order:
-1. MenuBar.Tools.<id> goes to the plugin that declares the EditorId <id>. MenuBar.Tools.Section.<name> stays in the
-   host when <name> is one of ToolsMenuSection's constants, since core titles those sections.
+1. MenuBar.Editors.<id> goes to the plugin that declares the EditorId <id>. MenuBar.Editors.Section.<name> stays in the
+   host when <name> is one of EditorsMenuSection's constants, since core titles those sections.
 2. A key the source (.cs, .xaml) uses in one plugin project only goes to that plugin. A key used by the host, a core
    project (Shared.*, GameWorld.*) or more than one plugin stays in the host. Test projects don't count.
 3. A key no source names in full (it's built at runtime, or unused) stays in the plugin file that has it. One in the
@@ -37,9 +37,9 @@ TOKEN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+")
 EDITOR_ID = re.compile(r'EditorId\s+\w+\s*=\s*new(?:\s+EditorId)?\s*\(\s*"([^"]+)"\s*\)')
 PLUGIN_ATTRIBUTE = re.compile(r"\[assembly:\s*AssetEditorPlugin\s*\(")
 PLUGIN_INFO = re.compile(r'PluginInfo\s+Info\s*=>\s*new\s*(?:PluginInfo)?\s*\(\s*"([^"]+)"')
-CORE_SECTIONS = re.compile(r"static\s+class\s+ToolsMenuSection\s*\{(.*?)\n\s*\}", re.DOTALL)
+CORE_SECTIONS = re.compile(r"static\s+class\s+EditorsMenuSection\s*\{(.*?)\n\s*\}", re.DOTALL)
 CONSTANT = re.compile(r'const\s+string\s+\w+\s*=\s*"([^"]+)"')
-SECTION_PREFIX = "MenuBar.Tools.Section."
+SECTION_PREFIX = "MenuBar.Editors.Section."
 
 
 def repo_root():
@@ -161,7 +161,7 @@ def main():
             for editor_id in EDITOR_ID.findall(text):
                 editor_owner[editor_id] = project.directory
 
-    # The Tools menu sections core defines
+    # The Editors menu sections core defines
     core_sections = set()
     for path, text in texts.items():
         project = owning_project(projects, path)
@@ -169,7 +169,7 @@ def main():
             for body in CORE_SECTIONS.findall(text):
                 core_sections.update(CONSTANT.findall(body))
     if not core_sections:
-        sys.exit("couldn't find ToolsMenuSection's constants")
+        sys.exit("couldn't find EditorsMenuSection's constants")
 
     # Every file, and every key in any of them
     targets = [host_dir] + sorted(p.directory for p in plugins)
@@ -201,8 +201,8 @@ def main():
     unnamed = []
     editor_names = set()
     for key in all_keys:
-        if key.startswith("MenuBar.Tools.") and key[len("MenuBar.Tools."):] in editor_owner:
-            owner_of[key] = editor_owner[key[len("MenuBar.Tools."):]]
+        if key.startswith("MenuBar.Editors.") and key[len("MenuBar.Editors."):] in editor_owner:
+            owner_of[key] = editor_owner[key[len("MenuBar.Editors."):]]
             editor_names.add(key)
         elif key.startswith(SECTION_PREFIX) and key[len(SECTION_PREFIX):] in core_sections:
             owner_of[key] = host_dir

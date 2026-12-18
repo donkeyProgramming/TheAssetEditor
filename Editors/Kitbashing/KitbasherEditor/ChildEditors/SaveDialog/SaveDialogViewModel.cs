@@ -10,6 +10,7 @@ using Editors.KitbasherEditor.Services.SceneSaving.Material;
 using GameWorld.Core.Components;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.PackFiles;
+using Shared.Core.Services;
 using Shared.Core.Settings;
 
 namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
@@ -22,6 +23,7 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
         private readonly IPackFileDialogs _packFileDialogs;
         private readonly KitbashSettings _kitbashSettings;
         private readonly ApplicationSettingsService _applicationSettingsService;
+        private readonly LocalizationManager _localizationManager;
         private GeometrySaveSettings? _saveSettings;
 
         [ObservableProperty] ObservableCollection<LodGroupNodeViewModel> _lodNodes = [];
@@ -31,23 +33,27 @@ namespace Editors.KitbasherEditor.ChildEditors.SaveDialog
         [ObservableProperty] List<int> _possibleLodNumbers  = [1,2,3,4,5];
 
         [ObservableProperty] string _outputPath;
-        [ObservableProperty] ComboBoxItem<GeometryStrategy> _selectedMeshStrategy;
-        [ObservableProperty] ComboBoxItem<MaterialStrategy> _selectedWsModelStrategy;
+        [ObservableProperty][NotifyPropertyChangedFor(nameof(CanSave), nameof(CantSaveToolTip))] ComboBoxItem<GeometryStrategy> _selectedMeshStrategy;
+        [ObservableProperty][NotifyPropertyChangedFor(nameof(CanSave), nameof(CantSaveToolTip))] ComboBoxItem<MaterialStrategy> _selectedWsModelStrategy;
         [ObservableProperty] ComboBoxItem<LodStrategy> _selectedLodStrategy;
         [ObservableProperty] bool _onlySaveVisible = false;
         [ObservableProperty] bool _displayDialogOnNextSave = true;
         [ObservableProperty] bool _regenerateMaterials = false;
         [ObservableProperty] int _numberOfLodsToGenerate;
 
+        public bool CanSave => SelectedMeshStrategy?.Value != GeometryStrategy.None || SelectedWsModelStrategy?.Value != MaterialStrategy.None;
+        public string? CantSaveToolTip => CanSave ? null : _localizationManager.Get("KitbasherTool.NoOutputFormat");
+
         public SaveDialogViewModel(SceneManager sceneManager, SaveService saveService, IPackFileService pfs, IPackFileDialogs packFileDialogs,
-            KitbashSettings kitbashSettings, ApplicationSettingsService applicationSettingsService)
+            KitbashSettings kitbashSettings, ApplicationSettingsService applicationSettingsService, LocalizationManager localizationManager)
         {
-            _kitbashSettings = kitbashSettings;
-            _applicationSettingsService = applicationSettingsService;
             _sceneManager = sceneManager;
             _saveService = saveService;
             _pfs = pfs;
             _packFileDialogs = packFileDialogs;
+            _kitbashSettings = kitbashSettings;
+            _applicationSettingsService = applicationSettingsService;
+            _localizationManager = localizationManager;
             MeshStrategies = _saveService.GetGeometryStrategies().Select(x => new ComboBoxItem<GeometryStrategy>(x.StrategyId, x.Name, x.Description)).ToList();
             WsStrategies = _saveService.GetMaterialStrategies().Select(x => new ComboBoxItem<MaterialStrategy>(x.StrategyId, x.Name, x.Description)).ToList();
             LodStrategies = _saveService.GetLodStrategies().Select(x => new ComboBoxItem<LodStrategy>(x.StrategyId, x.Name, x.Description)).ToList();

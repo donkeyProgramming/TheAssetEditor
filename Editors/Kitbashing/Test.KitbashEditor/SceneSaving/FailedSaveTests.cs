@@ -1,4 +1,4 @@
-using Editors.KitbasherEditor;
+﻿using Editors.KitbasherEditor;
 using Editors.KitbasherEditor.ChildEditors.SaveDialog;
 using Editors.KitbasherEditor.Commands;
 using Editors.KitbasherEditor.Core;
@@ -83,6 +83,63 @@ namespace Test.KitbashEditor.SceneSaving
         }
 
         [Test]
+        public void A_save_with_both_formats_set_to_None_fails_and_leaves_the_tab_unsaved()
+        {
+            using var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
+            runner.CreateCaContainer();
+            runner.LoadPackFile(TestFiles.KarlPackFile, true, loadAsGamePack: true);
+            var editor = OpenKarl(runner, out var saveSettings);
+            Assert.That(saveSettings.NeedsDialog, Is.False);
+
+            saveSettings.MaterialOutputType = MaterialStrategy.None;
+            Assert.That(saveSettings.NeedsDialog, Is.False);
+            saveSettings.GeometryOutputType = GeometryStrategy.None;
+            Assert.That(saveSettings.NeedsDialog, Is.True, "the save window has to open, so that a format can be chosen");
+
+            editor.HasUnsavedChanges = true;
+            var mainNode = runner.GetRequiredServiceInCurrentEditorScope<SceneManager>().GetNodeByName<MainEditableNode>(SpecialNodes.EditableModel)!;
+            var result = runner.GetRequiredServiceInCurrentEditorScope<SaveService>().Save(mainNode, saveSettings);
+
+            Assert.That(result.Status, Is.False);
+            Assert.That(editor.HasUnsavedChanges, Is.True);
+        }
+
+        [Test]
+        public void The_shared_Save_reports_whether_the_toolbars_Save_saved()
+        {
+            var saveService = new Mock<IFileSaveService>();
+            saveService
+                .Setup(x => x.Save(It.Is<string>(path => path.EndsWith(".wsmodel")), It.IsAny<byte[]>(), It.IsAny<bool>()))
+                .Throws(new System.IO.IOException("disk full"));
+
+            using (var runner = new AssetEditorTestRunner([new KitbasherPlugin()], configureServices: services =>
+            {
+                services.RemoveAll<IFileSaveService>();
+                services.AddScoped(_ => saveService.Object);
+            }))
+            {
+                runner.CreateCaContainer();
+                runner.LoadPackFile(TestFiles.KarlPackFile, true, loadAsGamePack: true);
+                var editor = OpenKarl(runner, out _);
+                editor.HasUnsavedChanges = true;
+
+                Assert.That(editor.Save(), Is.False);
+                Assert.That(editor.HasUnsavedChanges, Is.True);
+            }
+
+            using (var runner = new AssetEditorTestRunner([new KitbasherPlugin()]))
+            {
+                runner.CreateCaContainer();
+                runner.LoadPackFile(TestFiles.KarlPackFile, true, loadAsGamePack: true);
+                var editor = OpenKarl(runner, out _);
+                editor.HasUnsavedChanges = true;
+
+                Assert.That(editor.Save(), Is.True);
+                Assert.That(editor.HasUnsavedChanges, Is.False);
+            }
+        }
+
+        [Test]
         public void Undoing_a_change_after_a_save_is_an_unsaved_change_and_undoing_a_selection_isnt()
         {
             using var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
@@ -112,12 +169,13 @@ namespace Test.KitbashEditor.SceneSaving
             using var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
             runner.CreateCaContainer();
             var output = runner.CreateOutputPack();
-            runner.CommandFactory.Create<OpenEditorCommand>().Execute(KitbasherPlugin.KitbashEditor);
+            var editor = (KitbasherViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(KitbasherPlugin.KitbashEditor)!;
             var saveSettings = runner.GetRequiredServiceInCurrentEditorScope<GeometrySaveSettings>();
             saveSettings.IsUserInitialized = true;
             saveSettings.DisplayDialogOnNextSave = false;
 
             Assert.That(() => Save(runner), Throws.Nothing);
+            Assert.That(editor.Save(), Is.False, "nothing was saved");
             Assert.That(output.GetFileCount(), Is.Zero);
         }
 

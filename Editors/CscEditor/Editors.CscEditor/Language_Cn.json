@@ -1,16 +1,8 @@
 {
-  "MenuBar.Tools.Csc_Editor": "复合场景编辑器",
+  "MenuBar.Editors.Csc_Editor": "复合场景编辑器",
+  "MenuBar.File.NewFile.Csc_Editor": "复合场景",
 
   "CscEditor.Timeline.Elements": "元素",
-  "CscEditor.Save": "保存",
-  "CscEditor.Open": "打开",
-  "CscEditor.New": "新建",
-  "CscEditor.NewTooltip": "新建一个空的复合场景。首次保存时会询问保存位置。",
-  "CscEditor.OpenTooltip": "从已加载的 Pack 中选择一个 .csc",
-  "CscEditor.Undo": "撤销",
-  "CscEditor.Redo": "重做",
-  "CscEditor.UndoTooltip": "撤销 (Ctrl+Z)",
-  "CscEditor.RedoTooltip": "重做 (Ctrl+Y)",
   "CscEditor.Add": "添加",
   "CscEditor.Model": "模型...",
   "CscEditor.VariantModel": "变体模型...",

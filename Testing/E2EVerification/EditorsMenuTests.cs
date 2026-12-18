@@ -1,0 +1,104 @@
+﻿using System.Reflection;
+using AssetEditor.Services;
+using AssetEditor.ViewModels;
+using Editors.AnimationFragmentEditor;
+using Editors.AnimationMeta;
+using Editors.AnimationMeta.Presentation;
+using Editors.Shared.Core;
+using Editors.Shared.Core.Editors.TextEditor;
+using Editors.Twui;
+using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Commands;
+using Shared.Core.Editors;
+using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
+using Shared.Core.Services;
+using Test.TestingUtility.TestUtility;
+
+namespace E2EVerification
+{
+    public class EditorsMenuTests
+    {
+        static IEnumerable<EditorId> EditorsInTheMenu() => BuiltInEditors.EditorsMenu();
+
+        [TestCaseSource(nameof(EditorsInTheMenu))]
+        public void Opens_with_no_file_and_nothing_to_save_or_undo(EditorId editor)
+        {
+            using var runner = new AppTestRunner();
+            runner.CreateCaContainer();
+            runner.CreateOutputPack();
+            var opened = runner.CommandFactory.Create<OpenEditorCommand>().Execute(editor);
+            Assert.That(opened, Is.Not.Null);
+            Assert.That(opened.DisplayName, Is.Not.Empty.And.Not.EqualTo("Not set"));
+
+            using var scope = runner.ServiceProvider.CreateScope();
+            var menuBar = scope.ServiceProvider.GetRequiredService<MenuBarViewModel>();
+            Assert.That(runner.ServiceProvider.GetRequiredService<IEditorManager>().GetCurrentEditor(), Is.SameAs(opened));
+            Assert.That((menuBar.SaveCurrentEditorCommand.CanExecute(null), menuBar.SaveCurrentEditorAsCommand.CanExecute(null)), Is.EqualTo((false, false)), "Save and Save As");
+            Assert.That((menuBar.UndoCommand.CanExecute(null), menuBar.RedoCommand.CanExecute(null)), Is.EqualTo((false, false)), "Undo and Redo");
+        }
+
+        [Test]
+        public void Every_editor_is_in_the_tools_menu()
+        {
+            using var runner = new AppTestRunner();
+            var infos = runner.ServiceProvider.GetRequiredService<IEditorDatabase>().GetEditorInfos();
+            // File-type views that need a specific file, and the debug-only Twui editor
+            var notInMenu = new EditorId[] { AnimationFragmentEditorPlugin.AnimTextEditor, AnimationFragmentEditorPlugin.InvBoneTextEditor, SharedEditorsPlugin.VariantMeshTextEditor, TwuiPlugin.TwuiEditor };
+            var missing = infos.Where(x => !x.ShowInEditorsMenu && !notInMenu.Contains(x.Id)).Select(x => x.Id).ToList();
+            Assert.That(missing, Is.Empty);
+        }
+
+        // The Editors menu and the "which editor?" dialog show MenuBar.Editors.<editor>, so a Chinese or French UI names
+        // every editor in its own language, including the file-type views that only the dialog lists. It checks every
+        // id the plugins declare, not just the registered editors, because Twui only registers under a debugger.
+        [TestCase("en")]
+        [TestCase("cn")]
+        [TestCase("fr")]
+        public void Every_editor_has_a_name_in_the_language_files(string language)
+        {
+            using var runner = new AppTestRunner();
+            var localization = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
+            localization.LoadLanguage(language);
+            var declared = BuiltInPlugins.Load()
+                .SelectMany(x => x.GetType().GetFields(BindingFlags.Public | BindingFlags.Static))
+                .Where(x => x.FieldType == typeof(EditorId))
+                .Select(x => (EditorId)x.GetValue(null)!)
+                .ToList();
+            Assert.That(declared, Has.Count.GreaterThan(20), "the built-in plugins' editors were found");
+
+            var unnamed = declared.Select(EditorNames.LanguageKey).Where(key => localization.Get(key) == key).ToList();
+            Assert.That(unnamed, Is.Empty);
+        }
+
+        [Test]
+        public void Meta_editor_opens_a_file()
+        {
+            const string path = @"animations/battle/humanoid17/throt_whip_catcher/attacks/hu17_whip_catcher_attack_05.anm.meta";
+            using var runner = new AppTestRunner();
+            runner.CreateCaContainer();
+            runner.LoadPackFile(PathHelper.GetDataFile("Throt.pack"), true);
+            var editor = (MetaDataEditorViewModel)runner.CommandFactory.Create<OpenEditorCommand>().Execute(MetaEditorPlugin.MetaEditor);
+
+            editor.LoadFile(runner.PackFileService.FindFile(path)!);
+
+            Assert.That(editor.Tags, Has.Count.EqualTo(7), "the tags in that file in Throt.pack");
+            Assert.That(editor.DisplayName, Is.EqualTo("hu17_whip_catcher_attack_05.anm.meta"));
+        }
+
+        [Test]
+        public void Text_editor_opens_a_file()
+        {
+            using var runner = new AppTestRunner();
+            var pack = runner.CreateOutputPack();
+            runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("db", PackFile.CreateFromASCII("notes.xml", "<a/>"))]);
+            var editor = (TextEditorViewModel<DefaultTextConverter>)runner.CommandFactory.Create<OpenEditorCommand>().Execute(SharedEditorsPlugin.TextEditor);
+            Assert.That(editor.Save(), Is.False, "nothing to save before a file is open");
+
+            editor.LoadFile(runner.PackFileService.FindFile(@"db\notes.xml")!);
+
+            Assert.That(editor.Text, Is.EqualTo("<a/>"));
+            Assert.That(editor.DisplayName, Is.EqualTo("notes.xml"));
+        }
+    }
+}

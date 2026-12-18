@@ -11,7 +11,7 @@ namespace Editors.KeyframeEditor.Commands
         int _currentFrame;
 
 
-        public string HintText => "Bone Reset Transform";
+        public string HintText => "Reset pose";
 
         public bool IsMutation => true;
 

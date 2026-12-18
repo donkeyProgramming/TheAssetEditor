@@ -1,4 +1,3 @@
-using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -24,11 +23,11 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Moq;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.Bmd;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Test.TestingUtility.Shared;
@@ -293,10 +292,10 @@ namespace E2EVerification
             mouse.UpdateFrame(state, position, edges ?? [], down || stillHeld ? ViewportButtons.Left : ViewportButtons.None, generation);
         }
 
-        private IEditorInterface OpenKitbash() => _runner!.CommandFactory.Create<OpenEditorCommand>().Execute(KitbasherPlugin.KitbashEditor);
-        private T Get<T>(IEditorInterface editor) where T : notnull => _runner!.ScopeRepository.GetRequiredService<T>(editor);
+        private IEditor OpenKitbash() => _runner!.CommandFactory.Create<OpenEditorCommand>().Execute(KitbasherPlugin.KitbashEditor);
+        private T Get<T>(IEditor editor) where T : notnull => _runner!.ScopeRepository.GetRequiredService<T>(editor);
 
-        private ArcBallCamera PrepareCamera(IEditorInterface editor)
+        private ArcBallCamera PrepareCamera(IEditor editor)
         {
             var camera = Get<ArcBallCamera>(editor);
             camera.LookAt = Vector3.Zero;

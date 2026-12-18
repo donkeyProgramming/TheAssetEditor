@@ -1,9 +1,9 @@
-using Test.TestingUtility.TestUtility;
 using Moq;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
+using Test.TestingUtility.TestUtility;
 
 namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
@@ -20,7 +20,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var node = TreeNodeHelper.FindNode(viewModel, source, "folder\\file.txt");
 
-            var command = new CopyToEditablePackCommand(_packFileService, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new CopyToEditablePackCommand(_packFileService, _history, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.ShouldAdd(node), Is.True);
         }
@@ -32,7 +32,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var node = TreeNodeHelper.FindNode(viewModel, source, "folder\\file.txt");
 
-            var command = new CopyToEditablePackCommand(_packFileService, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new CopyToEditablePackCommand(_packFileService, _history, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.IsEnabled(node), Is.True);
         }
@@ -54,7 +54,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             dialogs.Setup(x => x.ShowWaitCursor()).Returns(waitCursor.Object);
 
             // Act
-            var command = new CopyToEditablePackCommand(_packFileService, dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new CopyToEditablePackCommand(_packFileService, _history, dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(folder);
 
             command.Execute();
@@ -62,6 +62,10 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             // Assert
             var copiedFile = target.FindFile("folder\\file.txt");
             Assert.That(copiedFile, Is.Not.Null);
+
+            _history.Undo();
+            Assert.That(target.GetFileCount(), Is.Zero);
+            Assert.That(source.GetFileCount(), Is.EqualTo(1));
         }
     }
 }

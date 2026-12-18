@@ -2,10 +2,9 @@
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Commands;
 using Shared.Core.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.Misc;
 using Shared.Core.Plugins;
-using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.EmbeddedResources;
 
 namespace AssetEditor.Hosting
@@ -83,7 +82,7 @@ namespace AssetEditor.Hosting
             var rootProvider = serviceCollection.BuildServiceProvider(option);
             var serviceProvider = new MainScopeProvider(rootProvider);
 
-            // Register all tools. The loader already turned away any plugin that reused an editor id.
+            // Register all editors. The loader already turned away any plugin that reused an editor id.
             var editorDatabase = serviceProvider.GetRequiredService<IEditorDatabase>();
             foreach (var editor in _loader!.Editors)
                 editorDatabase.Register(editor);

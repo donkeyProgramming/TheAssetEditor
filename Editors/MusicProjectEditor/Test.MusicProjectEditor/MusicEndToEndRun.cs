@@ -1,6 +1,4 @@
 using Editors.Audio.Shared.AudioProject;
-using Editors.Audio.Shared.AudioProject.Models;
-using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Editors.MusicProjectEditor.GameInformation;
 using Editors.MusicProjectEditor.MusicProject;
@@ -151,7 +149,7 @@ namespace Test.MusicProjectEditor
 
         /// <summary>
         /// Gives every event that can carry audio of its own the same wav, saves the project and
-        /// builds it, the way the tool's Add wav and Build buttons do.
+        /// builds it, the way the editor's Add wav and Build buttons do.
         /// </summary>
         static MusicProjectFile GiveEveryEventTheWavAndBuild(ServiceProvider provider, MusicProjectFile audioProject, string wavPackFilePath)
         {
@@ -162,10 +160,10 @@ namespace Test.MusicProjectEditor
                     service.SetAudio(audioProject, actionEvent.Name, [wavPackFilePath]);
             }
 
-            const string filePath = MusicAudioProjectService.ProjectFilePath;
-            provider.GetRequiredService<IAudioProjectFileService>().Save(audioProject, Path.GetFileName(filePath), filePath);
+            const string filePath = MusicDatFixtures.ProjectFilePath;
+            provider.GetRequiredService<IFileSaveService>().Save(filePath, provider.GetRequiredService<IAudioProjectFileService>().SerialiseAudioProject(audioProject), false);
 
-            // The tool compiles the cleaned project, not the live one.
+            // The editor compiles the cleaned project, not the live one.
             var compiledProject = audioProject.Clean();
             provider.GetRequiredService<IMusicProjectCompilerService>()
                 .Compile(compiledProject, Path.GetFileName(filePath));

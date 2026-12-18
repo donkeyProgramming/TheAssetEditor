@@ -1,10 +1,10 @@
-using Editors.VfxEditor.ViewModels;
 using Editors.VfxEditor.Preview;
+using Editors.VfxEditor.ViewModels;
 using Editors.VfxEditor.Views;
 using Editors.VfxEditor.Vocabulary;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 
 [assembly: AssetEditorPlugin(typeof(Editors.VfxEditor.VfxEditorPlugin))]
 
@@ -28,7 +28,7 @@ namespace Editors.VfxEditor
             // vfx\*.xml only; every other .xml keeps the text editor. Both match a vfx file, so the AssetEditor asks which to use.
             registrar
                 .AddEditor<VfxEditorViewModel, VfxEditorView>(VfxEditor, "VFX Editor")
-                .AddToToolsMenu(ToolsMenuSection.Misc)
+                .AddToEditorsMenu(EditorsMenuSection.Misc)
                 .AddGameComponent<VfxPreviewComponent>()
                 .AddExtension(".xml", EditorPriority.High)
                 .ValidForFoldersContaining("vfx\\");

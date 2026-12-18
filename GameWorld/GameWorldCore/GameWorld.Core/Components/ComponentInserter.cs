@@ -1,12 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using GameWorld.Core.WpfWindow;
+﻿using GameWorld.Core.WpfWindow;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Xna.Framework;
 using Serilog;
+using Shared.Core.Editors;
 using Shared.Core.Misc;
-using Shared.Core.ToolCreation;
 
 namespace GameWorld.Core.Components
 {

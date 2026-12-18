@@ -1,17 +1,21 @@
-﻿using Shared.Core.Services;
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
+using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Shared.Core.PackFiles.History;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
+using Shared.Core.Services;
 using Shared.Core.Settings;
 
 namespace Editors.Shared.Core.ImportExport.Importing
 {
     public partial class ImporterCoreViewModel : ObservableObject
     {
-        private readonly ApplicationSettingsService _applicationSettings;
         private readonly IEnumerable<IImporterViewModel> _importerViewModels;
+        private readonly ApplicationSettingsService _applicationSettings;
+        private readonly FileExplorerHistory _history;
+        private readonly LocalizationManager _localization;
         private CancellationTokenSource? _cancellation;
         PackFile? _inputFile;
         IPackFileContainer? _destPackFileContainer;
@@ -28,10 +32,12 @@ namespace Editors.Shared.Core.ImportExport.Importing
         [ObservableProperty] double _progressMaximum = 1;
         [ObservableProperty] bool _isProgressIndeterminate = true;
 
-        public ImporterCoreViewModel(IEnumerable<IImporterViewModel> importerViewModels, ApplicationSettingsService applicationSettings)
+        public ImporterCoreViewModel(IEnumerable<IImporterViewModel> importerViewModels, ApplicationSettingsService applicationSettings, FileExplorerHistory history, LocalizationManager localization)
         {
             _importerViewModels = importerViewModels;
             _applicationSettings = applicationSettings;
+            _history = history;
+            _localization = localization;
         }
 
         public void Initialize(IPackFileContainer packFile, string packPath, string diskFile)
@@ -93,7 +99,8 @@ namespace Editors.Shared.Core.ImportExport.Importing
             try
             {
                 var token = _cancellation?.Token ?? CancellationToken.None;
-                return await Task.Run(() => importer.Execute(inputFile, _packPath, container, game, progress, token), token);
+                using (_history.Record(string.Format(_localization.Get("PackFileTree.Undo.Import"), Path.GetFileName(SystemPath)), _packPath))
+                    return await Task.Run(() => importer.Execute(inputFile, _packPath, container, game, progress, token), token);
             }
             catch (OperationCanceledException)
             {

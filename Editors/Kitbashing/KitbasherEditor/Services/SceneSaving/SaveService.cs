@@ -3,10 +3,10 @@ using Editors.KitbasherEditor.Services.SceneSaving.Lod;
 using Editors.KitbasherEditor.Services.SceneSaving.Material;
 using GameWorld.Core.Rendering.Geometry;
 using GameWorld.Core.SceneNodes;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.RigidModel;
 
 namespace Editors.KitbasherEditor.Services.SceneSaving
@@ -51,6 +51,12 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
             if (mainNode.GetLodNodes().Count == 0)
             {
                 _standardDialogs.ShowDialogBox(_localizationManager.Get("KitbasherTool.NothingToSave"), _localizationManager.Get("Dialog.ErrorTitle"));
+                return new SaveResult(false, null, null, null, null);
+            }
+
+            if (settings.HasOutput == false)
+            {
+                _standardDialogs.ShowDialogBox(_localizationManager.Get("KitbasherTool.NoOutputFormat"), _localizationManager.Get("Dialog.ErrorTitle"));
                 return new SaveResult(false, null, null, null, null);
             }
 

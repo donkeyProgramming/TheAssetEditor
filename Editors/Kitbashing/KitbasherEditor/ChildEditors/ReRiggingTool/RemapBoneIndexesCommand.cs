@@ -1,9 +1,7 @@
 ﻿using CommunityToolkit.Diagnostics;
-using GameWorld.Core.Commands;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Rendering.Geometry;
 using GameWorld.Core.SceneNodes;
-using Editors.Shared.Core.Editors.BoneMapping;
 using Shared.Core.Events;
 
 
@@ -35,7 +33,7 @@ namespace Editors.KitbasherEditor.ChildEditors.ReRiggingTool
         }
 
         public string HintText { get => "Remap skeleton"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => _meshNodeList.Any(SceneNodeHelper.IsPartOfEditableModel);
 
         public void Execute()
         {

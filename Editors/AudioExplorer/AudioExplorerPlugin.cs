@@ -2,8 +2,8 @@ using Editors.Audio.AudioExplorer;
 using Editors.Audio.Shared.Explorer;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 
 [assembly: AssetEditorPlugin(typeof(Editors.Audio.AudioExplorerPlugin))]
 
@@ -26,7 +26,7 @@ namespace Editors.Audio
         {
             registrar
                 .AddEditor<AudioExplorerViewModel, AudioExplorerView>(AudioExplorerEditor, "Audio Explorer")
-                .AddToToolsMenu(ToolsMenuSection.Audio);
+                .AddToEditorsMenu(EditorsMenuSection.Audio);
         }
     }
 }

@@ -6,6 +6,8 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3
 {
     public class AnimationBinWh3 : IAnimationPackFile, IAnimationBinGenericFormat
     {
+        private const uint Warhammer3SubVersion = 3;
+
         public string FileName { get; set; }
         public AnimationPackFileDatabase Parent { get; set; }
         public bool IsUnknownFile { get; set; } = false;
@@ -13,7 +15,7 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3
         public List<AnimationBinEntry> AnimationTableEntries { get; set; } = new List<AnimationBinEntry>();
 
         public uint TableVersion { get; set; } = 4;
-        public uint TableSubVersion { get; set; } = 3;
+        public uint TableSubVersion { get; set; } = Warhammer3SubVersion;
         public string Name { get; set; } = "";
         public string MountBin { get; set; } = "";
         public string Unknown { get; set; } = "";    // Name of the rider bin
@@ -99,8 +101,9 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes.Wh3
         {
             var tableSubVersion = chunk.ReadInt32();
 
-            if (tableSubVersion != TableSubVersion)
-                throw new Exception($"Unexpceted table version, expected {TableSubVersion}, got {tableSubVersion}");
+            if (tableSubVersion != Warhammer3SubVersion)
+                throw new Exception($"Unexpceted table version, expected {Warhammer3SubVersion}, got {tableSubVersion}");
+            TableSubVersion = Warhammer3SubVersion;
 
             Name = chunk.ReadString();
             MountBin = chunk.ReadString();

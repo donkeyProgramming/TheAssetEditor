@@ -1,18 +1,19 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Editors;
 using Shared.Core.ErrorHandling;
 using Shared.Core.ErrorHandling.Exceptions;
 using Shared.Core.Events;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.ErrorHandling;
+using Shared.Core.PackFiles.History;
 using Shared.Core.PackFiles.Serialization.CacheDatabase;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Core.Settings;
-using Shared.Core.ToolCreation;
 
 namespace Shared.Core
 {
@@ -42,8 +43,16 @@ namespace Shared.Core
             services.AddSingleton<PanelRegistry>();
             services.AddSingleton<CopyPasteManager>();
             services.AddSingleton<IPackFileService, PackFileService>();
+            services.AddSingleton<FileExplorerHistory>();
             services.AddScoped<IFileSaveService, FileSaveService>();
             services.AddScoped<PackSaveService>();
+            services.AddScoped<EditorNewFileService>();
+            services.AddScoped<EditorOpenFileService>();
+            services.AddScoped<EditorSaveService>();
+            services.AddScoped<EditFocus>();
+            services.AddScoped<EditorUndoRedoService>();
+            services.AddScoped<EditorCopyPasteService>();
+            services.AddScoped<EditorDeleteService>();
             services.AddSingleton<PackExportService>();
             services.AddScoped<ScopeToken>();
             services.AddScoped<IScopedLogger, ScopedLogger>();

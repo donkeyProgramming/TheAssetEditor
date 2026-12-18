@@ -2,6 +2,7 @@
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.ShaderTexture;
 using GameWorld.Core.Rendering;
 using GameWorld.Core.Rendering.Materials.Capabilities;
+using GameWorld.Core.SceneNodes;
 using Microsoft.Xna.Framework;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
@@ -11,7 +12,7 @@ using Shared.Ui.BaseDialogs.MathViews;
 
 namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Emissive
 {
-    public partial class EmissiveViewModel : ObservableObject
+    public partial class EmissiveViewModel : MaterialCapabilityViewModel
     {
         private readonly EmissiveCapability _emissiveCapability;
 
@@ -36,12 +37,13 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Emiss
         [ObservableProperty] float _emissiveStrength;
         [ObservableProperty] Vector2ViewModel _emissiveTiling;
 
-        public EmissiveViewModel(EmissiveCapability emissiveCapability, IUiCommandFactory uiCommandFactory, IPackFileService packFileService, IScopedResourceLibrary resourceLibrary, IPackFileDialogs packFileDialogs, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
+        public EmissiveViewModel(EmissiveCapability emissiveCapability, IUiCommandFactory uiCommandFactory, IPackFileService packFileService, IScopedResourceLibrary resourceLibrary, IPackFileDialogs packFileDialogs, IStandardDialogs standardDialogs, LocalizationManager localizationManager, IEventHub eventHub, Rmv2MeshNode meshNode)
+            : base(eventHub, meshNode)
         {
             _emissiveCapability = emissiveCapability;
 
-            _emissiveTexture = new ShaderTextureViewModel(emissiveCapability.Emissive, packFileService, uiCommandFactory, resourceLibrary, packFileDialogs, standardDialogs, localizationManager);
-            _emissiveDistortionTexture = new ShaderTextureViewModel(emissiveCapability.EmissiveDistortion, packFileService, uiCommandFactory, resourceLibrary, packFileDialogs, standardDialogs, localizationManager);
+            _emissiveTexture = new ShaderTextureViewModel(emissiveCapability.Emissive, packFileService, uiCommandFactory, resourceLibrary, packFileDialogs, standardDialogs, localizationManager, eventHub, meshNode);
+            _emissiveDistortionTexture = new ShaderTextureViewModel(emissiveCapability.EmissiveDistortion, packFileService, uiCommandFactory, resourceLibrary, packFileDialogs, standardDialogs, localizationManager, eventHub, meshNode);
 
             _emissiveDirection = new Vector2ViewModel(emissiveCapability.EmissiveDirection, OnEmissiveDirectionChanged);
             _emissiveDistortStrength = emissiveCapability.EmissiveDistortStrength;
@@ -67,25 +69,25 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Emiss
             _emissiveTiling = new Vector2ViewModel(emissiveCapability.EmissiveTiling, OnEmissiveTilingChanged);
         }
 
-        partial void OnEmissiveDistortStrengthChanged(float value) => _emissiveCapability.EmissiveDistortStrength = value;
-        partial void OnEmissiveSpeedChanged(float value) => _emissiveCapability.EmissiveSpeed = value;
-        partial void OnEmissivePulseStrengthChanged(float value) => _emissiveCapability.EmissivePulseStrength = value;
-        partial void OnEmissivePulseSpeedChanged(float value) => _emissiveCapability.EmissivePulseSpeed = value;
-        void OnEmissiveDirectionChanged(Vector2 value) => _emissiveCapability.EmissiveDirection = value;
-        void OnEmissiveTintChanged(Vector3 value) => _emissiveCapability.EmissiveTint = value;
-        partial void OnEmissiveStrengthChanged(float value) => _emissiveCapability.EmissiveStrength = value;
-        partial void OnEmissiveFresnelStrengthChanged(float value) => _emissiveCapability.EmissiveFresnelStrength = value;
+        partial void OnEmissiveDistortStrengthChanged(float value) => Edit(() => _emissiveCapability.EmissiveDistortStrength = value);
+        partial void OnEmissiveSpeedChanged(float value) => Edit(() => _emissiveCapability.EmissiveSpeed = value);
+        partial void OnEmissivePulseStrengthChanged(float value) => Edit(() => _emissiveCapability.EmissivePulseStrength = value);
+        partial void OnEmissivePulseSpeedChanged(float value) => Edit(() => _emissiveCapability.EmissivePulseSpeed = value);
+        void OnEmissiveDirectionChanged(Vector2 value) => Edit(() => _emissiveCapability.EmissiveDirection = value);
+        void OnEmissiveTintChanged(Vector3 value) => Edit(() => _emissiveCapability.EmissiveTint = value);
+        partial void OnEmissiveStrengthChanged(float value) => Edit(() => _emissiveCapability.EmissiveStrength = value);
+        partial void OnEmissiveFresnelStrengthChanged(float value) => Edit(() => _emissiveCapability.EmissiveFresnelStrength = value);
 
-        void OnEmissiveTilingChanged(Vector2 value) => _emissiveCapability.EmissiveTiling = value;
-        void OnGradientColour0Changed(Vector3 color) => _emissiveCapability.GradientColours[0] = color;
-        void OnGradientColour1Changed(Vector3 color) => _emissiveCapability.GradientColours[1] = color;
-        void OnGradientColour2Changed(Vector3 color) => _emissiveCapability.GradientColours[2] = color;
-        void OnGradientColour3Changed(Vector3 color) => _emissiveCapability.GradientColours[3] = color;
+        void OnEmissiveTilingChanged(Vector2 value) => Edit(() => _emissiveCapability.EmissiveTiling = value);
+        void OnGradientColour0Changed(Vector3 color) => Edit(() => _emissiveCapability.GradientColours[0] = color);
+        void OnGradientColour1Changed(Vector3 color) => Edit(() => _emissiveCapability.GradientColours[1] = color);
+        void OnGradientColour2Changed(Vector3 color) => Edit(() => _emissiveCapability.GradientColours[2] = color);
+        void OnGradientColour3Changed(Vector3 color) => Edit(() => _emissiveCapability.GradientColours[3] = color);
 
-        partial void OnGradientTime0Changed(float value) => _emissiveCapability.GradientTimes[0] = value;
-        partial void OnGradientTime1Changed(float value) => _emissiveCapability.GradientTimes[1] = value;
-        partial void OnGradientTime2Changed(float value) => _emissiveCapability.GradientTimes[2] = value;
-        partial void OnGradientTime3Changed(float value) => _emissiveCapability.GradientTimes[3] = value;
+        partial void OnGradientTime0Changed(float value) => Edit(() => _emissiveCapability.GradientTimes[0] = value);
+        partial void OnGradientTime1Changed(float value) => Edit(() => _emissiveCapability.GradientTimes[1] = value);
+        partial void OnGradientTime2Changed(float value) => Edit(() => _emissiveCapability.GradientTimes[2] = value);
+        partial void OnGradientTime3Changed(float value) => Edit(() => _emissiveCapability.GradientTimes[3] = value);
 
     }
 }

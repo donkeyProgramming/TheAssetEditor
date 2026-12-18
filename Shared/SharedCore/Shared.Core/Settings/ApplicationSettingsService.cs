@@ -36,7 +36,7 @@ namespace Shared.Core.Settings
         // Log files older than this are deleted at startup. 0 keeps them all
         public int KeepLogsForDays { get; set; } = 30;
         public List<GamePathPair> GameDirectories { get; set; } = [];
-        // The game specified determines pack file read and write and how tools handle some files.
+        // The game specified determines pack file read and write and how editors handle some files.
         public Game CurrentGame { get; set; } = Game.Warhammer3;
         public bool LoadCaPacksByDefault { get; set; } = true;
         public bool ShowCAWemFiles { get; set; } = false;

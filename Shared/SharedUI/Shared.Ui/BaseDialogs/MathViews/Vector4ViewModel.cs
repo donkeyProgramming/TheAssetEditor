@@ -1,5 +1,4 @@
-﻿using System;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Xna.Framework;
 
 namespace Shared.Ui.BaseDialogs.MathViews
@@ -41,7 +40,7 @@ namespace Shared.Ui.BaseDialogs.MathViews
             X.Value = x;
             Y.Value = y;
             Z.Value = z;
-            W.Value = z;
+            W.Value = w;
         }
 
         public void Set(Vector4 value) => Set(value.X, value.Y, value.Z, value.W);

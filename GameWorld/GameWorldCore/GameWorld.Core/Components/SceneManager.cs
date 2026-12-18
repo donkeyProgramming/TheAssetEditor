@@ -27,6 +27,8 @@ namespace GameWorld.Core.Components
         public ISceneNode ToRemove { get; init; }
     }
 
+    public record SceneObjectVisibilityChangedEvent(ISceneNode Node);
+
     public class SceneManager : BaseComponent, IScene, IDisposable
     {
         private readonly ILogger _logger;
@@ -65,6 +67,8 @@ namespace GameWorld.Core.Components
         {
             _eventHub.Publish(new SceneObjectRemovedEvent() { Parent = parent, ToRemove = toRemove });
         }
+
+        public void TriggerVisibilityChangedEvent(ISceneNode node) => _eventHub.Publish(new SceneObjectVisibilityChangedEvent(node));
 
         public Matrix GetWorldPosition(ISceneNode node)
         {

@@ -26,7 +26,7 @@ namespace Editors.KitbasherEditor.ChildEditors.PinTool.Commands
         }
 
         public string HintText { get => "Pin meshes to vertex"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => _meshesToPin.Any(SceneNodeHelper.IsPartOfEditableModel);
 
         public PinMeshToVertexCommand(SelectionManager selectionManager, IScopedLogger scopedLogger)
         {

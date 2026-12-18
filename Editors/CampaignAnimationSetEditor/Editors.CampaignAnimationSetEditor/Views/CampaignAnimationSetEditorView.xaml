@@ -47,21 +47,11 @@
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
         <!-- Toolbar -->
         <ToolBar Grid.Row="0">
-            <Button Content="{loc:Loc CampaignAnimationSetEditor.Open}" Command="{Binding OpenCommand}" Padding="10,5" Height="44" VerticalContentAlignment="Center"
-                    ToolTip="{loc:Loc CampaignAnimationSetEditor.OpenADifferentCampaignAnimationSet}"/>
-            <Button Content="{loc:Loc CampaignAnimationSetEditor.Save}" Command="{Binding SaveClickedCommand}" Padding="10,5" Height="44" VerticalContentAlignment="Center"/>
-            <Button Content="{loc:Loc CampaignAnimationSetEditor.SaveAs}" Command="{Binding SaveAsClickedCommand}" Padding="10,5" Height="44" VerticalContentAlignment="Center"/>
-            <Button Content="{loc:Loc CampaignAnimationSetEditor.Undo}" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" Padding="10,5" Height="44" VerticalContentAlignment="Center"
-                    ToolTip="{loc:Loc CampaignAnimationSetEditor.UndoTooltip}"/>
-            <Button Content="{loc:Loc CampaignAnimationSetEditor.Redo}" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" Padding="10,5" Height="44" VerticalContentAlignment="Center"
-                    ToolTip="{loc:Loc CampaignAnimationSetEditor.RedoTooltip}"/>
-            <Separator/>
             <Button Command="{Binding GenerateFromBattleSetCommand}" Padding="10,5" Height="44">
                 <TextBlock Text="{loc:Loc CampaignAnimationSetEditor.GenerateFromBattleAnimationSet}" TextWrapping="Wrap" TextAlignment="Center" Width="120"/>
             </Button>
@@ -84,14 +74,8 @@
             </StackPanel>
         </ToolBar>
 
-        <!-- Load error banner -->
-        <Border Grid.Row="1" Background="#FFF3CD" BorderBrush="#FFECB5" BorderThickness="0,0,0,1" Padding="10"
-                Visibility="{Binding LoadError, Converter={StaticResource NullVisibilityConverter}, FallbackValue=Collapsed}">
-            <TextBlock Text="{Binding LoadError}" TextWrapping="Wrap" Foreground="#664D03"/>
-        </Border>
-
         <!-- Main content -->
-        <Grid Grid.Row="2" Visibility="{Binding Bin, Converter={StaticResource NullVisibilityConverter}}">
+        <Grid Grid.Row="1" Visibility="{Binding Bin, Converter={StaticResource NullVisibilityConverter}}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="260"/>
                 <ColumnDefinition Width="5"/>

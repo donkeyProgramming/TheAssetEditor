@@ -36,9 +36,6 @@
   "KitbashTool.Debug.Geometry.CreatePlane.Tooltip": "创建细分平面",
   "KitbashTool.Debug.Geometry.CreateSphere.Tooltip": "创建细分球体",
   "KitbashTool.Menu.File": "文件",
-  "KitbashTool.Menu.Open": "打开",
-  "KitbashTool.Menu.Save": "保存",
-  "KitbashTool.Menu.SaveAs": "另存为",
   "KitbashTool.Menu.AdvancedExport": "高级导出（当前帧）",
   "KitbashTool.Menu.ImportReference": "导入参考模型",
   "KitbashTool.Menu.Debug": "调试",
@@ -54,7 +51,7 @@
   "KitbashTool.Menu.ResetCamera": "重置相机",
   "KitbashTool.Menu.OpenRenderSettings": "打开渲染设置",
   "KitbasherTool.BoneMapping.ValidationIncompleteMapping": "并非所有骨骼都已映射。这将无法正常工作，后续会造成问题！\n仅在你真正了解后果时执行此操作",
-  "MenuBar.Tools.Kitbash_Editor": "Kitbash 工具",
+  "MenuBar.Editors.Kitbash_Editor": "Kitbash 工具",
 
   "KitbashTool.SaveDialog.Title": "保存",
   "KitbashTool.SaveDialog.Path": "路径:",
@@ -230,6 +227,7 @@
 
   "KitbasherTool.AnimationNeeded": "请先播放动画：此工具使用动画当前显示的姿势。",
   "KitbasherTool.NothingToSave": "没有可保存的模型。请先打开一个模型，或将参考网格设为可编辑。",
+  "KitbasherTool.NoOutputFormat": "两种格式都设置为 None，因此不会保存任何内容。请选择网格格式、WS 模型格式，或两者都选。",
   "KitbasherTool.NoMeshSelected": "未选择网格。",
   "KitbasherTool.QuickExport.Failed": "导出失败：\n{0}",
   "KitbasherTool.SaveFailed": "无法保存模型：\n{0}",

@@ -1,10 +1,12 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using Editors.KitbasherEditor.Core.RootScene;
+using Editors.KitbasherEditor.Events;
 using Editors.Shared.Core.Editors.BoneMapping;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
-using Shared.Ui.Common;
+using Shared.Core.Events;
 using Shared.Core.Services;
+using Shared.Ui.Common;
 
 namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Animation
 {
@@ -14,6 +16,7 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Animation
         private readonly ISkeletonAnimationLookUpHelper _animLookUp;
         private readonly IStandardDialogs _standardDialogs;
         private readonly LocalizationManager _localizationManager;
+        private readonly IEventHub _eventHub;
         Rmv2MeshNode? _meshNode;
 
         [ObservableProperty] public partial string SkeletonName { get; set; } = string.Empty;
@@ -21,12 +24,13 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Animation
         [ObservableProperty] public partial FilterCollection<AnimatedBone> AttachableBones { get; set; } = new(null);
         [ObservableProperty] public partial int AnimationMatrixOverride { get; set; } = -1;
 
-        public AnimationViewModel(KitbasherRootScene kitbasherRootScene, ISkeletonAnimationLookUpHelper animLookUp, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
+        public AnimationViewModel(KitbasherRootScene kitbasherRootScene, ISkeletonAnimationLookUpHelper animLookUp, IStandardDialogs standardDialogs, LocalizationManager localizationManager, IEventHub eventHub)
         {
-            _standardDialogs = standardDialogs;
-            _localizationManager = localizationManager;
             _kitbasherRootScene = kitbasherRootScene;
             _animLookUp = animLookUp;
+            _standardDialogs = standardDialogs;
+            _localizationManager = localizationManager;
+            _eventHub = eventHub;
         }
 
         public void Initialize(Rmv2MeshNode meshNode)
@@ -96,9 +100,11 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Animation
 
         partial void OnAnimationMatrixOverrideChanged(int value)
         {
-            if(_meshNode==null) 
+            if (_meshNode == null || _meshNode.AnimationMatrixOverride == value)
                 return;
+
             _meshNode.AnimationMatrixOverride = value;
+            _eventHub.Publish(new KitbashPanelEditedEvent(_meshNode));
         }
 
         public void Dispose()

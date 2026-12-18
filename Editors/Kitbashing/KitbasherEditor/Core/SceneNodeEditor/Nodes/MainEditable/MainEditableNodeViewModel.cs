@@ -3,6 +3,7 @@ using System.IO;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Editors.KitbasherEditor.Core.RootScene;
+using Editors.KitbasherEditor.Events;
 using Editors.KitbasherEditor.UiCommands;
 using GameWorld.Core.Components.Rendering;
 using GameWorld.Core.SceneNodes;
@@ -28,10 +29,11 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.MainEditable
         static public OnSeachDelegate FilterByFullPath { get { return (item, expression) => { return expression.Match(item.ToString()).Success; }; } }
 
         private readonly KitbasherRootScene _kitbasherRootScene;
+        private readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
         private readonly RenderEngineComponent _renderEngineComponent;
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly IStandardDialogs _standardDialogs;
-        private readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
+        private readonly IEventHub _eventHub;
 
         MainEditableNode? _mainNode;
 
@@ -43,13 +45,15 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.MainEditable
             ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper,
             RenderEngineComponent renderEngineComponent, 
             IUiCommandFactory uiCommandFactory,
-            IStandardDialogs standardDialogs)
+            IStandardDialogs standardDialogs,
+            IEventHub eventHub)
         {
             _kitbasherRootScene = kitbasherRootScene;
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
             _renderEngineComponent = renderEngineComponent;
             _uiCommandFactory = uiCommandFactory;
             _standardDialogs = standardDialogs;
+            _eventHub = eventHub;
             SkeletonNameList = _skeletonAnimationLookUpHelper.GetAllSkeletonFileNames();
      
         }
@@ -79,6 +83,7 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.MainEditable
             {
                 _mainNode.SetAttachmentPoints([], true);
                 AttachmentPointList = CreateAttachmentPointList(_mainNode.AttachmentPoints);
+                _eventHub.Publish(new KitbashPanelEditedEvent(_mainNode));
             }
         }
 
@@ -87,7 +92,12 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.MainEditable
             var cleanSkeletonName = "";
             if (!string.IsNullOrWhiteSpace(newValue))
                 cleanSkeletonName = Path.GetFileNameWithoutExtension(newValue);
+
+            // Showing the model sets the skeleton it already has
+            var previousSkeletonName = _kitbasherRootScene.Skeleton?.SkeletonName;
             _kitbasherRootScene.SetSkeletonFromName(cleanSkeletonName);
+            if (_kitbasherRootScene.Skeleton?.SkeletonName != previousSkeletonName)
+                _eventHub.Publish(new KitbashPanelEditedEvent(_mainNode));
 
             // Changing the skeleton can cause the current attachment points to be invalid. 
             // If we change skeleton, reset the list

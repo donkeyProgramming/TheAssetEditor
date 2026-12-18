@@ -116,7 +116,7 @@ namespace AssetEditor
             localizationManager.GetPossibleLanguages();
             localizationManager.LoadLanguage(settingsService.CurrentSettings.SelectedLangauge);
 
-            // Show the settings window if its the first time the tool is ran
+            // Show the settings window if it's the first time AE is run
             if (settingsService.CurrentSettings.IsFirstTimeStartingApplication)
                 HandleFirstTimeSettings(uiCommandFactory, settingsService);
 

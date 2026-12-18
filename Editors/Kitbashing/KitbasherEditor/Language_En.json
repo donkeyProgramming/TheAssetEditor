@@ -36,9 +36,6 @@
   "KitbashTool.Debug.Geometry.CreatePlane.Tooltip": "Create a subdivided plane",
   "KitbashTool.Debug.Geometry.CreateSphere.Tooltip": "Create a subdivided sphere",
   "KitbashTool.Menu.File": "File",
-  "KitbashTool.Menu.Open": "Open",
-  "KitbashTool.Menu.Save": "Save",
-  "KitbashTool.Menu.SaveAs": "Save As",
   "KitbashTool.Menu.AdvancedExport": "Advanced Export (Current Frame)",
   "KitbashTool.Menu.ImportReference": "Import Reference model",
   "KitbashTool.Menu.Debug": "Debug",
@@ -54,7 +51,7 @@
   "KitbashTool.Menu.ResetCamera": "Reset camera",
   "KitbashTool.Menu.OpenRenderSettings": "Open render settings",
   "KitbasherTool.BoneMapping.ValidationIncompleteMapping": "Not all bones mapped. This will not work as you expect and will case problems later!\nOnly do this if your REALLY know what you are doing",
-  "MenuBar.Tools.Kitbash_Editor": "Kitbash Tool",
+  "MenuBar.Editors.Kitbash_Editor": "Kitbash Tool",
 
   "KitbashTool.SaveDialog.Title": "Save",
   "KitbashTool.SaveDialog.Path": "Path:",
@@ -230,6 +227,7 @@
 
   "KitbasherTool.AnimationNeeded": "Play an animation first: this tool uses the pose it shows.",
   "KitbasherTool.NothingToSave": "There is no model to save. Open one, or make a reference mesh editable first.",
+  "KitbasherTool.NoOutputFormat": "Both formats are set to None, so nothing would be saved. Choose a mesh format, a WS model format or both.",
   "KitbasherTool.NoMeshSelected": "No mesh is selected.",
   "KitbasherTool.QuickExport.Failed": "The export failed:\n{0}",
   "KitbasherTool.SaveFailed": "The model couldn't be saved:\n{0}",

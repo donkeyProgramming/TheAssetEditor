@@ -7,11 +7,11 @@ using Editors.Shared.Core.Common.AnimationPlayer;
 using Editors.Shared.Core.Common.ReferenceModel;
 using GameWorld.Core.Components.Navigation;
 using GameWorld.Core.WpfWindow;
-using Shared.Core.ToolCreation;
+using Shared.Core.Editors;
 
 namespace Editors.Shared.Core.Common.BaseControl
 {
-    public abstract partial class EditorHostBase : ObservableObject, IEditorInterface, IEditorViewModelTypeProvider
+    public abstract partial class EditorHostBase : ObservableObject, IEditor, IEditorViewModelTypeProvider
     {
         private readonly FocusSelectableObjectService _focusSelectableObjectService;
         protected readonly SceneObjectViewModelBuilder _sceneObjectViewModelBuilder;
@@ -38,12 +38,18 @@ namespace Editors.Shared.Core.Common.BaseControl
             _sceneObjectViewModelBuilder = inputParams.SceneObjectViewModelBuilder;
             _sceneObjectEditor = inputParams.SceneObjectEditor;
 
+            if (this is IUndoRedoEditor editor)
+            {
+                UndoCommand = new RelayCommand(editor.Undo, () => editor.CanUndo);
+                RedoCommand = new RelayCommand(editor.Redo, () => editor.CanRedo);
+            }
+
             inputParams.ComponentInserter.Execute();
         }
 
-        // Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z, anywhere in the editor (the 3D view included); null where it has no undo
-        public virtual ICommand? UndoCommand => null;
-        public virtual ICommand? RedoCommand => null;
+        // Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z, anywhere in the editor (the 3D view included); null unless it is an IUndoRedoEditor
+        public ICommand? UndoCommand { get; }
+        public ICommand? RedoCommand { get; }
 
         [RelayCommand] void ResetCamera() => _focusSelectableObjectService.ResetCamera();
         [RelayCommand] void FocusCamera() => _focusSelectableObjectService.FocusSelection();

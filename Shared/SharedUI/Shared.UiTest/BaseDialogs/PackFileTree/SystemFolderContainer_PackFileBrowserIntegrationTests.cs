@@ -15,8 +15,6 @@
 using System.IO;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
-using Shared.Core.Events;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
@@ -728,6 +726,24 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             VerifyTreeNodeDoesNotExist(@"remove.txt");
             VerifyTreeNodeExists(@"added.txt");
             VerifyTreeNodeExists(@"keep.txt");
+        }
+
+        [Test]
+        public void ExternalFileCreatedAndDeletedAgain_LeavesNothingMarkedUnsaved()
+        {
+            CreateSystemFolderContainer();
+            SeedFile(@"units\sword.txt", "sword");
+            var axePath = Path.Combine(_tempDir, "units", "axe.txt");
+
+            File.WriteAllText(axePath, "axe");
+            _mockWatcher.Raise(w => w.Created += null, new FileSystemEventArgs(WatcherChangeTypes.Created, _tempDir, @"units\axe.txt"));
+            _container.ProcessPendingEvents(null);
+            Assert.That(_rootNode.UnsavedChanged, Is.True);
+
+            File.Delete(axePath);
+            _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(WatcherChangeTypes.Deleted, _tempDir, @"units\axe.txt"));
+            _container.ProcessPendingEvents(null);
+            Assert.That(_rootNode.UnsavedChanges.HasChanges, Is.False);
         }
 
         // ──────────────────────────────────────────────────────────────────────

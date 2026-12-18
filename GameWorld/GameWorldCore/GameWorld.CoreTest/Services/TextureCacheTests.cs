@@ -2,7 +2,6 @@ using GameWorld.Core.Rendering;
 using Microsoft.Xna.Framework.Graphics;
 using Moq;
 using Shared.Core.Events;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
@@ -85,6 +84,14 @@ namespace GameWorld.Core.Test.Services
 
         [Test]
         public void DeletingAFolder() { _pfs.DeleteFolder(_pack, "one"); AssertOnlyAWasDropped(); }
+
+        [Test]
+        public void CreatingAFolder_DropsNothing()
+        {
+            _pfs.CreateFolder(_pack, "empty");
+            Assert.That(_a.IsDisposed, Is.False);
+            Assert.That(_b.IsDisposed, Is.False);
+        }
 
         [Test]
         public void RenamingAFolder() { _pfs.RenameDirectory(_pack, "one", "three"); AssertOnlyAWasDropped(); }

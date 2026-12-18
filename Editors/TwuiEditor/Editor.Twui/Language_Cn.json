@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.Twui_Editor": "Twui 编辑器",
+  "MenuBar.Editors.Twui_Editor": "Twui 编辑器",
 
   "TwuiEditor.HierarchyView.Filter": "筛选",
   "TwuiEditor.HierarchyView.SearchPlaceholder": "搜索...",

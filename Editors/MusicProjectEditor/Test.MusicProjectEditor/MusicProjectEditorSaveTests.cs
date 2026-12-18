@@ -1,8 +1,9 @@
 using Editors.MusicProjectEditor;
 using Editors.MusicProjectEditor.MusicProject;
 using Editors.MusicProjectEditor.ViewModels;
+using Moq;
 using Shared.Core.Commands;
-using Shared.Core.Events;
+using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Test.TestingUtility.Shared;
 
@@ -11,6 +12,8 @@ namespace Test.MusicProjectEditor
     [Apartment(ApartmentState.STA)]
     internal class MusicProjectEditorSaveTests
     {
+        const string ProjectFilePath = @"audio\audio_projects\music" + MusicAudioProjectService.FileExtension;
+
         AssetEditorTestRunner _runner = null!;
         IPackFileContainer _mod = null!;
         MusicProjectEditorViewModel _editor = null!;
@@ -30,9 +33,10 @@ namespace Test.MusicProjectEditor
         [Test]
         public void Save_AfterTheProjectWasRenamed_WritesToItsNewPath()
         {
-            _editor.NewCommand.Execute(null);
+            _editor.NewFile();
+            _runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>())).Returns(new SaveDialogResult(true, null, ProjectFilePath));
             Assert.That(_editor.Save(), Is.True);
-            var file = _mod.FindFile(MusicAudioProjectService.ProjectFilePath)!;
+            var file = _mod.FindFile(ProjectFilePath)!;
             Assert.That(file, Is.Not.Null);
 
             _runner.PackFileService.RenameFile(_mod, file, "renamed" + MusicAudioProjectService.FileExtension);
@@ -41,7 +45,7 @@ namespace Test.MusicProjectEditor
             Assert.That(_editor.Save(), Is.True);
 
             var newPath = @"moved\renamed" + MusicAudioProjectService.FileExtension;
-            Assert.That(_mod.FindFile(MusicAudioProjectService.ProjectFilePath), Is.Null);
+            Assert.That(_mod.FindFile(ProjectFilePath), Is.Null);
             Assert.That(_mod.FindFile(newPath), Is.SameAs(file));
             Assert.That(_editor.DisplayName, Is.EqualTo("renamed" + MusicAudioProjectService.FileExtension));
             Assert.That(_editor.FilePathText, Is.EqualTo(newPath));

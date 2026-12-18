@@ -24,7 +24,6 @@
                     <Button Content="{loc:Loc MountAnimationCreator.Buttons.ToSynchronized}" ToolTip="{loc:Loc MountAnimationCreator.Buttons.ToSynchronized.ToolTip}" Click="{s:MethodBinding ConvertRiderToSynchronized}" IsEnabled="{Binding CanConvert.Value, UpdateSourceTrigger=PropertyChanged}"/>
                 </UniformGrid>
                 <TextBlock Style="{DynamicResource Status}" Text="{Binding ConvertStatus.Value, UpdateSourceTrigger=PropertyChanged}"/>
-                <Button Content="{loc:Loc MountAnimationCreator.Buttons.SaveConverted}" ToolTip="{loc:Loc MountAnimationCreator.Buttons.SaveConverted.ToolTip}" Click="{s:MethodBinding SaveConvertedAnimation}" IsEnabled="{Binding CanSave.Value, UpdateSourceTrigger=PropertyChanged}"/>
             </StackPanel>
         </Expander>
 

@@ -1,12 +1,11 @@
-﻿using System.Collections.Generic;
-using GameWorld.Core.Animation;
+﻿using GameWorld.Core.Animation;
 using Shared.Core.Events;
 
 namespace Editors.KeyframeEditor.Commands
 {
     public class InterpolateFramesSelectedBonesBoneCommand : IAeUndoCommandCommand
     {
-        public string HintText => "interpolates between 2 frames on selected bones";
+        public string HintText => "Interpolate selected bones";
 
         public bool IsMutation => true;
 

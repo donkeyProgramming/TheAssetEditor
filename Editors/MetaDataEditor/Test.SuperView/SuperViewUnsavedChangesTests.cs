@@ -2,16 +2,15 @@ using Editors.AnimationMeta.Presentation;
 using Editors.Shared.Core.Common;
 using Editors.Shared.Core.Common.ReferenceModel;
 using Editors.SuperView;
-using Editors.Shared.Core.Common.BaseControl;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using Shared.Core.Editors;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.AnimationPack;
 using Test.TestingUtility.Shared;
-using Test.TestingUtility.TestUtility;
 
 namespace Test.SuperView
 {
@@ -39,7 +38,7 @@ namespace Test.SuperView
         public void DeletingATag_IsAnUnsavedChange()
         {
             _superView.MetaEditor.Tags.Last().IsSelected = true;
-            _superView.MetaEditor.DeleteActionCommand.Execute(null);
+            _superView.MetaEditor.Delete();
 
             Assert.That(_superView.MetaEditor.HasUnsavedChanges, Is.True);
             Assert.That(_superView.PersistentMetaEditor.HasUnsavedChanges, Is.False);
@@ -51,8 +50,8 @@ namespace Test.SuperView
         {
             var editor = _superView.PersistentMetaEditor;
             editor.Tags[0].IsSelected = true;
-            editor.CopyActionCommand.Execute(null);
-            editor.PasteActionCommand.Execute(null);
+            editor.Copy();
+            editor.Paste();
             Assert.That(editor.HasUnsavedChanges, Is.True, "paste");
 
             editor.HasUnsavedChanges = false;
@@ -60,6 +59,27 @@ namespace Test.SuperView
             editor.Tags.Last().IsSelected = true;
             editor.MoveUpActionCommand.Execute(null);
             Assert.That(editor.HasUnsavedChanges, Is.True, "move");
+        }
+
+        // The tab's name turns red through this
+        [Test]
+        public void TheTabHearsAboutUnsavedChanges_InEitherFile()
+        {
+            var heard = new List<bool>();
+            _superView.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(_superView.HasUnsavedChanges))
+                    heard.Add(_superView.HasUnsavedChanges);
+            };
+
+            foreach (var editor in new[] { _superView.MetaEditor, _superView.PersistentMetaEditor })
+            {
+                editor.Tags[0].Variables.Single(x => x.FieldName == "Start Time").ValueAsString = "0.5";
+                Assert.That(heard.LastOrDefault(), Is.True, "edit");
+
+                Assert.That(_superView.Save(), Is.True);
+                Assert.That(heard.Last(), Is.False, "save");
+            }
         }
 
         [Test]
@@ -74,6 +94,30 @@ namespace Test.SuperView
             Assert.That(_superView.HasUnsavedChanges, Is.False);
         }
 
+        // Both META files come from the game, and the project has its own copy of each
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Save_AsksBeforeOverwritingTheProjects_OnlyForTheFileThatChanged(bool overwrite)
+        {
+            foreach (var path in new[] { AnimationPath, PersistentPath })
+            {
+                var game = _runner.PackFileService.FindFile(path)!;
+                _runner.PackFileService.AddFilesToPack(_output, [new NewPackFileEntry(System.IO.Path.GetDirectoryName(path)!, new PackFile(game.Name, new MemorySource(game.DataSource.ReadData())))]);
+            }
+            var projects = _runner.PackFileService.FindFile(AnimationPath, _output)!;
+            var bytes = projects.DataSource.ReadData();
+            _superView.MetaEditor.Tags[0].Variables.Single(x => x.FieldName == "Start Time").ValueAsString = "0.5";
+            Answer(overwrite ? ShowMessageBoxResult.OK : ShowMessageBoxResult.Cancel);
+            _runner.Dialogs.Invocations.Clear();
+
+            using var scope = _runner.ServiceProvider.CreateScope();
+            Assert.That(scope.ServiceProvider.GetRequiredService<EditorSaveService>().Save(_superView), Is.EqualTo(overwrite));
+
+            ExpectQuestions(1);
+            Assert.That(_runner.PackFileService.FindFile(AnimationPath, _output)!.DataSource.ReadData().SequenceEqual(bytes), Is.EqualTo(!overwrite));
+            Assert.That(_superView.HasUnsavedChanges, Is.EqualTo(!overwrite));
+        }
+
         [Test]
         public void Save_WithNothingChanged_WritesNothing()
         {
@@ -82,13 +126,98 @@ namespace Test.SuperView
             Assert.That(InOutput(PersistentPath), Is.False);
         }
 
-        // A tab's own Save button still writes its file, changed or not.
-        [Test]
-        public void ATabsSaveButton_WritesItsFile()
+        [TestCase(0), Apartment(ApartmentState.STA)]
+        [TestCase(1)]
+        public void SaveAs_SavesTheOpenTabsFile_AndWorksOnItFromThenOn(int tab)
         {
-            _superView.PersistentMetaEditor.SaveActionCommand.Execute(null);
-            Assert.That(InOutput(PersistentPath), Is.True);
-            Assert.That(InOutput(AnimationPath), Is.False);
+            const string newPath = @"animations\mod\new.anm.meta";
+            var (editor, other, oldPath) = tab == 0
+                ? (_superView.PersistentMetaEditor, _superView.MetaEditor, PersistentPath)
+                : (_superView.MetaEditor, _superView.PersistentMetaEditor, AnimationPath);
+            _superView.SelectedTabControllerIndex = tab;
+            DeleteLastTag(editor);
+            var tags = editor.Tags.Count;
+            var othersFile = other.CurrentFile;
+            var namesBefore = (Slots.MetaDataPersistName, Slots.MetaDataName);
+            _runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
+                .Returns(new SaveDialogResult(true, null, newPath));
+
+            Assert.That(_superView.SaveAs(), Is.True);
+
+            Assert.That(InOutput(oldPath), Is.False);
+            Assert.That(editor.CurrentFile, Is.SameAs(_runner.PackFileService.FindFile(newPath, _output)));
+            Assert.That(editor.Tags, Has.Count.EqualTo(tags));
+            Assert.That(other.CurrentFile, Is.SameAs(othersFile));
+            Assert.That(_superView.HasUnsavedChanges, Is.False);
+            Assert.That(_superView.DisplayName, Is.EqualTo("new.anm.meta"));
+            Assert.That((Slots.MetaDataPersistName, Slots.MetaDataName), Is.EqualTo(tab == 0 ? (newPath, namesBefore.MetaDataName) : (namesBefore.MetaDataPersistName, newPath)));
+
+            _superView.Undo();
+            Assert.That(_superView.HasUnsavedChanges, Is.True);
+            Assert.That(_superView.Save(), Is.True);
+            Assert.That(InOutput(oldPath), Is.False);
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        public void SaveAs_OverTheOtherTabsFile_LoadsItAgainThere(int tab)
+        {
+            var (editor, other) = SaveOverTheOtherTabsFile(tab, editOther: false);
+
+            ExpectQuestions(0);
+            Assert.That(other.CurrentFile, Is.SameAs(editor.CurrentFile));
+            Assert.That(other.Tags.Select(x => x.DisplayName), Is.EqualTo(editor.Tags.Select(x => x.DisplayName)));
+            Assert.That(_superView.HasUnsavedChanges, Is.False);
+        }
+
+        [TestCase(ShowMessageBoxResult.Cancel)]
+        [TestCase(ShowMessageBoxResult.OK)]
+        public void SaveAs_OverTheOtherTabsFile_AsksBeforeDroppingItsEdits(ShowMessageBoxResult answer)
+        {
+            Answer(answer);
+
+            var (editor, other) = SaveOverTheOtherTabsFile(tab: 1, editOther: true);
+
+            ExpectQuestions(1);
+            var reloaded = answer == ShowMessageBoxResult.OK;
+            Assert.That(other.HasUnsavedChanges, Is.EqualTo(!reloaded));
+            Assert.That(other.Tags, Has.Count.EqualTo(reloaded ? editor.Tags.Count : 0));
+        }
+
+        (MetaDataEditorViewModel Editor, MetaDataEditorViewModel Other) SaveOverTheOtherTabsFile(int tab, bool editOther)
+        {
+            var (editor, other) = tab == 0 ? (_superView.PersistentMetaEditor, _superView.MetaEditor) : (_superView.MetaEditor, _superView.PersistentMetaEditor);
+            Assert.That(other.Save(), Is.True);
+            if (editOther)
+                DeleteLastTag(other);
+            _superView.SelectedTabControllerIndex = tab;
+            _runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>()))
+                .Returns(new SaveDialogResult(true, null, _runner.PackFileService.GetFullPath(other.CurrentFile)));
+
+            Assert.That(_superView.SaveAs(), Is.True);
+            return (editor, other);
+        }
+
+        [Test]
+        public void SaveAs_IsOnlyForATabWithAMetaFile()
+        {
+            _superView.PersistentMetaEditor.LoadFile(null);
+
+            _superView.SelectedTabControllerIndex = 1;
+            Assert.That(_superView.CanSaveAs, Is.True);
+
+            _superView.SelectedTabControllerIndex = 0;
+            Assert.That(_superView.CanSaveAs, Is.False);
+        }
+
+        [Test]
+        public void TheTabIsNamedAfterTheOpenFile()
+        {
+            _superView.SelectedTabControllerIndex = 0;
+            Assert.That(_superView.DisplayName, Is.EqualTo(System.IO.Path.GetFileName(PersistentPath)));
+
+            _superView.SelectedTabControllerIndex = 1;
+            Assert.That(_superView.DisplayName, Is.EqualTo(System.IO.Path.GetFileName(AnimationPath)));
         }
 
         BinAnimationViewModel Slots => _superView.SceneObjects[0].FragAndSlotSelection;
@@ -100,7 +229,7 @@ namespace Test.SuperView
         static void DeleteLastTag(MetaDataEditorViewModel editor)
         {
             editor.Tags.Last().IsSelected = true;
-            editor.DeleteActionCommand.Execute(null);
+            editor.Delete();
         }
 
         [Test]
@@ -156,7 +285,7 @@ namespace Test.SuperView
         [TestCase(ShowMessageBoxResult.OK)]
         public void AMetaFileReplacedInItsPack_IsLoadedAgain_AfterAskingAboutEdits(ShowMessageBoxResult answer)
         {
-            _superView.MetaEditor.SaveActionCommand.Execute(null);
+            _superView.MetaEditor.Save();
             var old = _superView.MetaEditor.CurrentFile;
             var tags = _superView.MetaEditor.Tags.Count;
             var persistent = _superView.PersistentMetaEditor.CurrentFile;
@@ -177,8 +306,8 @@ namespace Test.SuperView
         [Test]
         public void DeletingAMetaFile_KeepsTheSuperViewOpen_AndClosingItsPackDoesNot()
         {
-            _superView.MetaEditor.SaveActionCommand.Execute(null);
-            _superView.PersistentMetaEditor.SaveActionCommand.Execute(null);
+            _superView.MetaEditor.Save();
+            _superView.PersistentMetaEditor.Save();
             var editors = _runner.ServiceProvider.GetRequiredService<IEditorManager>();
 
             _runner.PackFileService.DeleteFile(_output, _superView.MetaEditor.CurrentFile);

@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Threading;
 using Editors.KitbasherEditor;
 using Editors.KitbasherEditor.Commands;
 using Editors.KitbasherEditor.Core.MenuBarViews;
@@ -22,6 +21,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using Moq;
 using Shared.Core.Commands;
+using Shared.Core.Editors;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
@@ -280,6 +280,60 @@ namespace Test.KitbashEditor.Interactions
             Assert.That(_commands.CanUndo(), Is.False);
 
             Vector3[] Positions() => _mesh.Geometry.VertexArray.Select(vertex => vertex.Position3()).ToArray();
+        }
+
+        [Test]
+        public void DeleteIsUnavailableWithoutAnObjectOrFaceSelection()
+        {
+            var delete = Get<EditorDeleteService>();
+            Assert.That(delete.CanDelete, Is.False);
+
+            Select(GeometrySelectionMode.Object);
+            Assert.That(delete.CanDelete, Is.True);
+
+            Select(GeometrySelectionMode.Vertex);
+            Assert.That(delete.CanDelete, Is.False);
+
+            Select(GeometrySelectionMode.Edge);
+            Assert.That(delete.CanDelete, Is.False);
+
+            _selection.SetState(new FaceSelectionState { RenderObject = _mesh });
+            Assert.That(delete.CanDelete, Is.False);
+        }
+
+        [Test]
+        public void DeleteRemovesTheSelectedObjectAndUndoRestoresIt()
+        {
+            var delete = Get<EditorDeleteService>();
+            var parent = _mesh.Parent;
+            Select(GeometrySelectionMode.Object);
+            Assert.That(delete.CanDelete, Is.True);
+
+            delete.Delete();
+
+            Assert.That(parent.Children, Does.Not.Contain(_mesh));
+            Assert.That(delete.CanDelete, Is.False);
+            Assert.That(_commands.TryUndo(), Is.True);
+            Assert.That(parent.Children, Does.Contain(_mesh));
+            Assert.That(delete.CanDelete, Is.True);
+        }
+
+        [Test]
+        public void DeleteRemovesOnlyTheSelectedFaceAndUndoRestoresIt()
+        {
+            _graphics.Setup(context => context.Clone()).Returns(_graphics.Object);
+            var delete = Get<EditorDeleteService>();
+            var indices = _mesh.Geometry.IndexArray.ToArray();
+            Select(GeometrySelectionMode.Face);
+            Assert.That(delete.CanDelete, Is.True);
+
+            delete.Delete();
+
+            Assert.That(_mesh.Geometry.GetIndexCount(), Is.EqualTo(indices.Length - 3));
+            Assert.That(delete.CanDelete, Is.False);
+            Assert.That(_commands.TryUndo(), Is.True);
+            Assert.That(_mesh.Geometry.IndexArray, Is.EqualTo(indices));
+            Assert.That(delete.CanDelete, Is.True);
         }
 
         [Test]

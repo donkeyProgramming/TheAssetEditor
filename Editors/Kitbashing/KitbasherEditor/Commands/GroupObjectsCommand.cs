@@ -1,7 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Linq;
-using GameWorld.Core.Commands;
-using GameWorld.Core.Components.Selection;
+﻿using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.Events;
 
@@ -14,6 +11,8 @@ namespace Editors.KitbasherEditor.Commands
 
         ISceneNode _parent;
         List<ISelectable> _itemsToGroup { get; set; } = new List<ISelectable>();
+        readonly RemovedNodes _removedNodes = new();
+        bool _takesFromEditableModel;
 
         public void Configure(ISceneNode parent, List<ISelectable> itemsToGroup)
         {
@@ -22,7 +21,7 @@ namespace Editors.KitbasherEditor.Commands
         }
 
         public string HintText { get => "Group Objects"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => _takesFromEditableModel || SceneNodeHelper.IsPartOfEditableModel(_parent);
 
 
         public GroupObjectsCommand(SelectionManager selectionManager)
@@ -33,11 +32,12 @@ namespace Editors.KitbasherEditor.Commands
         public void Execute()
         {
             _oldState = _selectionManager.GetStateCopy();
+            _takesFromEditableModel = _itemsToGroup.Any(SceneNodeHelper.IsPartOfEditableModel);
             var groupNode = _parent.AddObject(new GroupNode("New Group") { IsUngroupable = true, IsSelectable = true, IsLockable = true });
 
             foreach (var item in _itemsToGroup)
             {
-                item.Parent.RemoveObject(item);
+                _removedNodes.Remove(item);
                 groupNode.AddObject(item);
             }
 
@@ -53,12 +53,10 @@ namespace Editors.KitbasherEditor.Commands
             var groupNode = _itemsToGroup.First().Parent;
 
             foreach (var item in _itemsToGroup)
-            {
                 item.Parent.RemoveObject(item);
-                _parent.AddObject(item);
-            }
-
             _parent.RemoveObject(groupNode);
+
+            _removedNodes.Restore();
 
             _selectionManager.SetState(_oldState);
         }
@@ -71,6 +69,7 @@ namespace Editors.KitbasherEditor.Commands
 
         ISceneNode _parent;
         List<ISelectable> _itemsToUngroup { get; set; } = new List<ISelectable>();
+        readonly RemovedNodes _removedNodes = new();
         ISceneNode _oldGroupNode;
 
         public void Configure(ISceneNode parent, List<ISelectable> itemsToUngroup, ISceneNode groupNode)
@@ -82,7 +81,7 @@ namespace Editors.KitbasherEditor.Commands
 
 
         public string HintText { get => "Ungroup objects"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => SceneNodeHelper.IsPartOfEditableModel(_parent);
 
         public UnGroupObjectsCommand(SelectionManager selectionManager)
         {
@@ -95,12 +94,12 @@ namespace Editors.KitbasherEditor.Commands
 
             foreach (var item in _itemsToUngroup)
             {
-                item.Parent.RemoveObject(item);
+                _removedNodes.Remove(item);
                 _parent.AddObject(item);
             }
 
             if (_oldGroupNode.Children.Count == 0)
-                _oldGroupNode.Parent.RemoveObject(_oldGroupNode);
+                _removedNodes.Remove(_oldGroupNode);
 
             var currentState = _selectionManager.GetState<ObjectSelectionState>();
             currentState.Clear();
@@ -110,14 +109,9 @@ namespace Editors.KitbasherEditor.Commands
         public void Undo()
         {
             foreach (var item in _itemsToUngroup)
-            {
                 item.Parent.RemoveObject(item);
-                _oldGroupNode.AddObject(item);
-            }
 
-            if (_oldGroupNode.Parent.Children.Contains(_oldGroupNode) == false)
-                _oldGroupNode.Parent.AddObject(_oldGroupNode);
-
+            _removedNodes.Restore();
 
             _selectionManager.SetState(_oldState);
         }
@@ -131,6 +125,8 @@ namespace Editors.KitbasherEditor.Commands
         private readonly SelectionManager _selectionManager;
 
         List<ISelectable> _itemsToAdd { get; set; } = new List<ISelectable>();
+        readonly RemovedNodes _removedNodes = new();
+        bool _takesFromEditableModel;
 
         public void Configure(GroupNode groupToAddItemsTo, List<ISelectable> itemsToAdd)
         {
@@ -144,17 +140,18 @@ namespace Editors.KitbasherEditor.Commands
         }
 
         public string HintText { get => "Add Objects to group"; }
-        public bool IsMutation { get => true; }
+        public bool IsMutation => _takesFromEditableModel || SceneNodeHelper.IsPartOfEditableModel(_groupToAddItemsTo);
 
         public void Execute()
         {
             // Create undo state
             _originalSelectionState = _selectionManager.GetStateCopy();
+            _takesFromEditableModel = _itemsToAdd.Any(SceneNodeHelper.IsPartOfEditableModel);
 
             // Add itsms to group
             foreach (var item in _itemsToAdd)
             {
-                item.Parent.RemoveObject(item);
+                _removedNodes.Remove(item);
                 _groupToAddItemsTo.AddObject(item);
             }
 
@@ -166,12 +163,10 @@ namespace Editors.KitbasherEditor.Commands
 
         public void Undo()
         {
-            var rootNode = _groupToAddItemsTo.Parent;
             foreach (var item in _itemsToAdd)
-            {
                 item.Parent.RemoveObject(item);
-                rootNode.AddObject(item);
-            }
+
+            _removedNodes.Restore();
 
             _selectionManager.SetState(_originalSelectionState);
         }

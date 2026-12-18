@@ -1,24 +1,22 @@
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
-using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Editors.CampaignAnimationSetEditor.Services;
 using Editors.CampaignAnimationSetEditor.Views;
 using Shared.ByteParsing;
+using Shared.Core.Editors;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Shared.GameFormats.AnimationPack;
+using Shared.Ui.Common;
 
 namespace Editors.CampaignAnimationSetEditor.ViewModels
 {
-    public partial class CampaignAnimationSetEditorViewModel : ObservableObject, IEditorInterface, IFileEditor, ISaveableEditor
+    public partial class CampaignAnimationSetEditorViewModel : ObservableObject, IFileEditor, ISaveAsEditor, IUndoRedoEditor
     {
         // Matches the folder this editor is registered against in CampaignAnimationSetEditorPlugin's
         // ValidForFoldersContaining(@"animations\campaign\database").
@@ -28,7 +26,6 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
         readonly IPackFileService _packFileService;
         readonly IFileSaveService _fileSaveService;
         readonly IStandardDialogs _dialogs;
-        readonly UnsavedChangesGuard _unsavedChanges;
         readonly IPackFileDialogs _packFileDialogs;
         readonly CampaignAnimationSetGeneratorService _generatorService;
 
@@ -36,25 +33,13 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
         public PackFile CurrentFile { get; private set; } = null!;
 
         [ObservableProperty] bool _hasUnsavedChanges;
-        [ObservableProperty] string? _loadError;
         [ObservableProperty] CampaignAnimationBin? _bin;
         [ObservableProperty] StatusItemViewModel? _selectedStatus;
 
-        // Frozen locomotion/rider clips computed by the last GenerateFromBattleSet() call, not yet
-        // written to the pack. Committed alongside the .bin itself in SaveToPath() so that
-        // generating a set and then never saving doesn't leave orphaned .anim files behind.
+        // Frozen locomotion/rider clips computed by GenerateFromBattleSet(), not yet written to the
+        // pack. Committed alongside the .bin itself in SaveToPath() so that generating a set and
+        // then never saving doesn't leave orphaned .anim files behind.
         List<CampaignAnimationSetGeneratorService.PendingAnimationWrite> _pendingAnimationWrites = [];
-
-        /// <summary>Gates the Save/Save As toolbar buttons - there's nothing to write out until a
-        /// file has been opened or a set has been generated from a battle animation set.</summary>
-        public bool HasOpenFile => Bin != null;
-
-        partial void OnBinChanged(CampaignAnimationBin? value)
-        {
-            OnPropertyChanged(nameof(HasOpenFile));
-            SaveClickedCommand.NotifyCanExecuteChanged();
-            SaveAsClickedCommand.NotifyCanExecuteChanged();
-        }
 
         public ObservableCollection<StatusItemViewModel> Statuses { get; } = [];
 
@@ -67,14 +52,12 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             IPackFileService packFileService,
             IFileSaveService fileSaveService,
             IStandardDialogs dialogs,
-            UnsavedChangesGuard unsavedChanges,
             IPackFileDialogs packFileDialogs,
             CampaignAnimationSetGeneratorService generatorService)
         {
             _packFileService = packFileService;
             _fileSaveService = fileSaveService;
             _dialogs = dialogs;
-            _unsavedChanges = unsavedChanges;
             _packFileDialogs = packFileDialogs;
             _generatorService = generatorService;
 
@@ -116,48 +99,44 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
         }
 
         [RelayCommand]
-        void Undo()
+        public void Undo()
         {
-            global::Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
+            WpfHelpers.CommitFocusedTextBox();
             MaybeEdited();
             _history.Undo();
         }
 
         [RelayCommand]
-        void Redo()
+        public void Redo()
         {
-            global::Shared.Ui.Common.WpfHelpers.CommitFocusedTextBox();
+            WpfHelpers.CommitFocusedTextBox();
             MaybeEdited();
             _history.Redo();
         }
 
         public void LoadFile(PackFile file)
         {
-            CurrentFile = file;
-            DisplayName = file.Name;
-            LoadError = null;
-            Statuses.Clear();
-            Bin = null;
-            _pendingAnimationWrites = [];
-
+            CampaignAnimationBin bin;
             try
             {
-                var chunk = file.DataSource.ReadDataAsChunk();
-                var bin = CampaignAnimationBinLoader.Load(chunk);
-                foreach (var status in bin.Status)
-                    Statuses.Add(new StatusItemViewModel(status));
-
-                Bin = bin;
-                SelectedStatus = Statuses.FirstOrDefault();
-                _history.InitializeFromCurrent();
+                bin = CampaignAnimationBinLoader.Load(file.DataSource.ReadDataAsChunk());
             }
             catch (Exception e)
             {
-                _logger.Error(e, "Failed to parse campaign animation set {Name}", file.Name);
-                _history.Clear();
-                LoadError = $"This file could not be parsed as a campaign animation set: {e.Message}\n\n" +
-                             "It may use an older/unsupported bin version, or contain a data type this editor does not understand.";
+                throw new InvalidDataException($"This file could not be parsed as a campaign animation set: {e.Message}\n\n" +
+                    "It may use an older/unsupported bin version, or contain a data type this editor does not understand.", e);
             }
+
+            CurrentFile = file;
+            DisplayName = file.Name;
+            Statuses.Clear();
+            foreach (var status in bin.Status)
+                Statuses.Add(new StatusItemViewModel(status));
+
+            Bin = bin;
+            _pendingAnimationWrites = [];
+            SelectedStatus = Statuses.FirstOrDefault();
+            _history.InitializeFromCurrent();
         }
 
         public bool Save()
@@ -165,18 +144,20 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
             if (Bin == null)
                 return false;
 
-            // Launched blank from the Tools menu or generated fresh from a battle set, so there's no
+            // Launched blank from the Editors menu or generated fresh from a battle set, so there's no
             // path yet - fall back to the same pick-a-destination flow Save As uses. So does a file
             // that was deleted while it was open.
             var path = CurrentFile == null ? null : _packFileService.TryGetFullPath(CurrentFile);
-            return path == null ? SaveAsInternal() : SaveToPath(path);
+            return path == null ? SaveAs() : SaveToPath(path);
         }
+
+        public bool CanSaveAs => Bin != null;
 
         /// <summary>The destination folder is fixed (see <see cref="CampaignBinFolder"/>), so this
         /// asks only for a file name. The generic pack-browsing Save dialog can't navigate into a
         /// folder with no files in it yet, which is exactly what a first save into a fresh mod pack
         /// hits.</summary>
-        bool SaveAsInternal()
+        public bool SaveAs()
         {
             if (Bin == null)
                 return false;
@@ -214,13 +195,13 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
                 status.CommitToModel();
             Bin!.Status = Statuses.Select(x => x.Model).ToList();
 
-            // Commit frozen clips from the last Generate() first - the entries written below
-            // reference them by path. See PendingAnimationWrite for why they're held back.
-            // A Generate that was undone leaves clips no entry refers to; those are not written.
+            // Commit frozen clips from Generate() first - the entries written below reference them
+            // by path. See PendingAnimationWrite for why they're held back. A Generate that was
+            // undone leaves clips no entry refers to; those are not written, and kept for a redo.
             var referenced = CampaignAnimationBinLoader.ReadStringTable(CampaignAnimationBinLoader.Write(Bin, "")).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var pending in _pendingAnimationWrites.Where(x => referenced.Contains(x.Path)))
                 _fileSaveService.Save(pending.Path, pending.Bytes, prompOnConflict: false);
-            _pendingAnimationWrites = [];
+            _pendingAnimationWrites.RemoveAll(x => referenced.Contains(x.Path));
 
             var fileNameNoExt = Path.GetFileNameWithoutExtension(path);
             Bin.Reference = fileNameNoExt;
@@ -236,30 +217,10 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
 
             CurrentFile = result;
             DisplayName = result.Name;
+            // The toolbar shows the name just given to it
+            OnPropertyChanged(nameof(Bin));
             _history.MarkSaved();
             return true;
-        }
-
-        [RelayCommand(CanExecute = nameof(HasOpenFile))]
-        void SaveClicked() => Save();
-
-        [RelayCommand(CanExecute = nameof(HasOpenFile))]
-        void SaveAsClicked() => SaveAsInternal();
-
-        [RelayCommand]
-        void Open()
-        {
-            if (!_unsavedChanges.MayReplace(this))
-                return;
-
-            // The app's generic pack-browse dialog has no folder scoping and would list every .bin
-            // in the game, so this uses its own picker pre-filtered to CampaignBinFolder.
-            var pickerViewModel = new OpenCampaignBinViewModel(_packFileService, CampaignBinFolder);
-            var window = new OpenCampaignBinWindow { DataContext = pickerViewModel };
-            if (window.ShowDialog() != true || pickerViewModel.SelectedFile == null)
-                return;
-
-            LoadFile(pickerViewModel.SelectedFile.File);
         }
 
         [RelayCommand]
@@ -315,7 +276,7 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
 
             // Matches vanilla's naming convention (cam_hu1_sword_and_shield for the
             // hu1_sword_and_shield battle set), and becomes the suggested Save As name since
-            // SaveAsInternal seeds itself from Bin.Reference.
+            // SaveAs seeds itself from Bin.Reference.
             var reference = "cam_" + Path.GetFileNameWithoutExtension(pickerViewModel.SelectedFragment.FullPath);
 
             CampaignAnimationSetGeneratorService.GenerateResult generateResult;
@@ -330,16 +291,21 @@ namespace Editors.CampaignAnimationSetEditor.ViewModels
                 return;
             }
 
+            ShowGeneratedSet(generateResult);
+        }
+
+        internal void ShowGeneratedSet(CampaignAnimationSetGeneratorService.GenerateResult generateResult)
+        {
             var hadSet = Bin != null;
             Statuses.Clear();
             foreach (var status in generateResult.Bin.Status)
                 Statuses.Add(new StatusItemViewModel(status));
 
             Bin = generateResult.Bin;
-            // Discards anything pending from a previous unsaved Generate - none of it was written.
-            _pendingAnimationWrites = generateResult.PendingAnimationWrites.ToList();
+            // Undo can bring back an earlier Generate, so its clips stay. A clip's path comes from its battle
+            // animation, so two at the same path are the same clip, the newer one made from it as it is now.
+            _pendingAnimationWrites = generateResult.PendingAnimationWrites.UnionBy(_pendingAnimationWrites, x => x.Path, StringComparer.OrdinalIgnoreCase).ToList();
             SelectedStatus = Statuses.FirstOrDefault();
-            LoadError = null;
             if (hadSet)
                 MaybeEdited();
             else

@@ -1,5 +1,5 @@
 {
-  "MenuBar.Tools.AudioExplorer_Editor": "音频浏览器",
+  "MenuBar.Editors.AudioExplorer_Editor": "音频浏览器",
 
   "AudioExplorer.SearchByActionEvent": "按动作事件搜索",
   "AudioExplorer.SearchByDialogueEvent": "按对话事件搜索",

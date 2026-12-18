@@ -4,10 +4,10 @@ using AssetEditor.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Moq;
+using Shared.Core.Editors;
 using Shared.Core.Events;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
 using Test.TestingUtility.Shared;
 
 namespace E2EVerification
@@ -30,8 +30,8 @@ namespace E2EVerification
             public override void Register(IPluginRegistrar registrar) => register?.Invoke(registrar);
         }
 
-        class EditorA : IEditorInterface { public string DisplayName { get; set; } = ""; public void Close() { } }
-        class EditorB : IEditorInterface { public string DisplayName { get; set; } = ""; public void Close() { } }
+        class EditorA : IEditor { public string DisplayName { get; set; } = ""; public void Close() { } }
+        class EditorB : IEditor { public string DisplayName { get; set; } = ""; public void Close() { } }
 
         static ServiceCollection CoreServices()
         {
@@ -46,7 +46,7 @@ namespace E2EVerification
         {
             var plugin = new TestPlugin("described", register: r =>
             {
-                r.AddEditor<EditorA, object>(new EditorId("Described_Editor"), "Described").AddExtension(".dsc", EditorPriority.Default).AddToToolsMenu("Misc");
+                r.AddEditor<EditorA, object>(new EditorId("Described_Editor"), "Described").AddExtension(".dsc", EditorPriority.Default).AddToEditorsMenu("Misc");
                 r.AddMenuItem<DescribedCommand>(MainMenu.Reports, "MenuBar.Reports.Described");
             });
             var candidate = new PluginCandidate(@"c:\plugins\described",

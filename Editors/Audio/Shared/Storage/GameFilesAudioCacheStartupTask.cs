@@ -5,7 +5,7 @@ using Shared.Core.Plugins;
 namespace Editors.Audio.Shared.Storage
 {
     /// <summary>Builds the game-files audio cache if the game packs were loaded at startup. It takes minutes after a
-    /// game update, so it runs in the background. Audio tools wait for it or build it on first use.</summary>
+    /// game update, so it runs in the background. Audio editors wait for it or build it on first use.</summary>
     public class GameFilesAudioCacheStartupTask(IPackFileService packFileService, IServiceScopeFactory scopeFactory) : IStartupTask
     {
         private readonly ILogger _logger = Logging.Create<GameFilesAudioCacheStartupTask>();

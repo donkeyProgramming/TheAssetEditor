@@ -5,8 +5,8 @@ using Editors.Reports.DeepSearch;
 using Editors.Reports.Files;
 using Editors.Reports.Geometry;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 
 [assembly: AssetEditorPlugin(typeof(Editors.Reports.ReportsPlugin))]

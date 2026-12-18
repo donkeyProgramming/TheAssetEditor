@@ -1,12 +1,14 @@
-﻿using Serilog;
+﻿using System.IO;
 using Shared.Core.ErrorHandling;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.History;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
-    public class DeleteNodeCommand(IPackFileService packFileService, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
+    public class DeleteNodeCommand(IPackFileService packFileService, FileExplorerHistory history, IStandardDialogs standardDialogs, LocalizationManager localization, IScopedLogger scopedLogger) : IContextMenuCommand
     {
         private readonly ILogger _logger = scopedLogger.ForContext<DeleteNodeCommand>();
 
@@ -33,9 +35,13 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             if (container == null)
                 return;
 
-            var confirmDelete = standardDialogs.ShowYesNoBox(string.Format(localization.Get("PackFileTree.ConfirmDelete"), _node.Name), localization.Get("PackFileTree.ContextMenu.Delete"));
-            if (confirmDelete == ShowMessageBoxResult.OK)
+            var isProject = container.ContainerType == PackFileContainerType.SystemFolder;
+            // Only the tree knows these, so Undo has to be told to bring them back
+            var emptyFolders = _node.EnumerateAllNodesDepthFirst().Where(x => x.NodeType == NodeType.Directory && !x.HasChildren).Select(x => x.GetFullPath()).ToArray();
+
+            try
             {
+                using var recording = history.Record(string.Format(localization.Get("PackFileTree.Undo.Delete"), _node.Name), emptyFolders);
                 if (_node.NodeType == NodeType.File)
                 {
                     var packFile = TreeNodeHelper.GetPackFile(_node);
@@ -51,9 +57,11 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
                     packFileService.DeleteFolder(container, _node.GetFullPath());
                 }
             }
-            else
+            catch (IOException exception) when (isProject)
             {
-                _logger.Here().Information($"Delete cancelled for node '{CommandLoggingHelper.DescribeNode(_node)}'");
+                _logger.Here().Error(exception, $"Could not move \"{_node.GetFullPath()}\" to the Recycle Bin");
+                var error = string.Format(localization.Get("PackFileTree.RecycleFailed"), _node.Name);
+                standardDialogs.ShowDialogBox(error, localization.Get("Dialog.ErrorTitle"));
             }
         }
     }

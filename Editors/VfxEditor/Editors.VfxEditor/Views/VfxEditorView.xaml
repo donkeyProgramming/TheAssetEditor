@@ -85,15 +85,6 @@
 
     <DockPanel>
         <ToolBar DockPanel.Dock="Top">
-            <Button Content="{loc:Loc VfxEditor.New}" Command="{Binding NewFileCommand}" ToolTip="{loc:Loc VfxEditor.ANewEffectWithNothingIn}"/>
-            <Button Content="{loc:Loc VfxEditor.Open}" Command="{Binding OpenFileCommand}" ToolTip="{loc:Loc VfxEditor.PickAVfxXmlFromThe}"/>
-            <Separator/>
-            <Button Content="{loc:Loc VfxEditor.Save}" Command="{Binding SaveFileCommand}" ToolTip="{loc:Loc VfxEditor.CtrlSIntoTheEditablePack}"/>
-            <Button Content="{loc:Loc VfxEditor.SaveAs}" Command="{Binding SaveFileAsCommand}"/>
-            <Separator/>
-            <Button Content="{loc:Loc VfxEditor.Undo}" Command="{Binding UndoCommand}" ToolTip="{loc:Loc VfxEditor.CtrlZ}"/>
-            <Button Content="{loc:Loc VfxEditor.Redo}" Command="{Binding RedoCommand}" ToolTip="{loc:Loc VfxEditor.CtrlY}"/>
-            <Separator/>
             <TextBlock Text="{loc:Loc VfxEditor.Quality}" VerticalAlignment="Center" Margin="4,0"/>
             <ComboBox ItemsSource="{Binding TierNames}" SelectedIndex="{Binding Tier}" Width="90"/>
             <CheckBox Content="{loc:Loc VfxEditor.ThisTierOnly}" IsChecked="{Binding ThisTierOnly}" Margin="8,0,0,0" VerticalAlignment="Center"
@@ -101,8 +92,8 @@
         </ToolBar>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Margin="6,3" TextTrimming="CharacterEllipsis"/>
         <Grid>
-            <TextBlock Text="{Binding LoadError}" TextWrapping="Wrap" Margin="12"
-                       Visibility="{Binding HasLoadError, Converter={StaticResource BoolToVis}}"/>
+            <TextBlock Text="{loc:Loc VfxEditor.NoFileOpen}" TextWrapping="Wrap" Margin="12"
+                       Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"/>
             <Grid Visibility="{Binding IsLoaded, Converter={StaticResource BoolToVis}}">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="260" MinWidth="150"/>

@@ -20,7 +20,17 @@ namespace GameWorld.Core.SceneNodes
         public string Name { get => _name; set => SetAndNotifyWhenChanged(ref _name, value); }
 
         bool _isVisible = true;
-        public bool IsVisible { get => _isVisible; set => SetAndNotify(ref _isVisible, value); }
+        public bool IsVisible
+        {
+            get => _isVisible;
+            set
+            {
+                var hasChanged = _isVisible != value;
+                SetAndNotify(ref _isVisible, value);
+                if (hasChanged)
+                    SceneManager?.TriggerVisibilityChangedEvent(this);
+            }
+        }
 
         bool _isEditable = true;
         public bool IsEditable { get => _isEditable; set => SetAndNotify(ref _isEditable, value); }
@@ -51,14 +61,19 @@ namespace GameWorld.Core.SceneNodes
 
         public T AddObject<T>(T item) where T : ISceneNode
         {
+            InsertObject(_children.Count, item);
+            return item;
+        }
+
+        public void InsertObject(int index, ISceneNode item)
+        {
             item.SceneManager = SceneManager;
             item.ForeachNodeRecursive((node) => node.SceneManager = SceneManager);
             item.ForeachNodeRecursive((node) => node.OnNodeAdded());
 
             item.Parent = this;
-            _children.Add(item);
+            _children.Insert(index, item);
             SceneManager?.TriggerAddObjectEvent(this, item);
-            return item;
         }
 
         public abstract ISceneNode CreateCopyInstance();

@@ -17,7 +17,6 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Geometry
         private readonly SceneManager _sceneManager;
         private readonly IUiCommandFactory _commandFactory;
         private readonly IEventHub _eventHub;
-        bool _initializing;
 
         public Vector3ViewModel Pivot { get; set; }
 
@@ -32,15 +31,14 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Geometry
 
         public MeshViewModel(SceneManager sceneManager, IUiCommandFactory commandFactory, IEventHub eventHub)
         {
-            _eventHub = eventHub;
             _sceneManager = sceneManager;
             _commandFactory = commandFactory;
+            _eventHub = eventHub;
         }
 
         public void Initialize(Rmv2MeshNode node)
         {
             _meshNode = node;
-            _initializing = true;
 
             Pivot = new Vector3ViewModel(_meshNode.PivotPoint, Pivot_OnValueChanged);
             ModelName = _meshNode.Name;
@@ -52,22 +50,23 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Geometry
 
             VertexType = _meshNode.Geometry.VertexFormat;
             ReduceMeshOnLodGeneration = _meshNode.ReduceMeshOnLodGeneration;
-            _initializing = false;
         }
 
-        partial void OnModelNameChanged(string value) => Edited(() => _meshNode.Name = value);
+        partial void OnModelNameChanged(string value) => Edit(_meshNode.Name, value, x => _meshNode.Name = x);
         partial void OnDrawBoundingBoxChanged(bool value) => _meshNode.DisplayBoundingBox = value;
         partial void OnDrawPivotPointChanged(bool value) => _meshNode.DisplayPivotPoint = value;
-        partial void OnReduceMeshOnLodGenerationChanged(bool value) => Edited(() => _meshNode.ReduceMeshOnLodGeneration = value);
-        partial void OnVertexTypeChanged(UiVertexFormat value) => Edited(() => _meshNode.Geometry.ChangeVertexType(value));
-        private void Pivot_OnValueChanged(Vector3 newValue) => Edited(() => _meshNode.PivotPoint = newValue);
+        partial void OnReduceMeshOnLodGenerationChanged(bool value) => Edit(_meshNode.ReduceMeshOnLodGeneration, value, x => _meshNode.ReduceMeshOnLodGeneration = x);
+        partial void OnVertexTypeChanged(UiVertexFormat value) => Edit(_meshNode.Geometry.VertexFormat, value, x => _meshNode.Geometry.ChangeVertexType(x));
+        private void Pivot_OnValueChanged(Vector3 newValue) => Edit(_meshNode.PivotPoint, newValue, x => _meshNode.PivotPoint = x);
 
-        // Changes the mesh, and marks the tab unsaved unless the panel is only being filled in
-        void Edited(Action change)
+        // Showing a mesh sets the same properties as editing it does, with the values it already has
+        private void Edit<T>(T currentValue, T newValue, Action<T> apply)
         {
-            change();
-            if (_initializing == false)
-                _eventHub.Publish(new KitbashPanelEditedEvent());
+            if (EqualityComparer<T>.Default.Equals(currentValue, newValue))
+                return;
+
+            apply(newValue);
+            _eventHub.Publish(new KitbashPanelEditedEvent(_meshNode));
         }
         
 

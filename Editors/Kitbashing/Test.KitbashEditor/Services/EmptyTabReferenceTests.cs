@@ -9,7 +9,7 @@ using Test.TestingUtility.Shared;
 
 namespace Test.KitbashEditor.Services
 {
-    // A Kitbash tab opened from the Tools menu has no model when a reference is imported into it
+    // A Kitbash tab opened from the Editors menu has no model when a reference is imported into it
     public class EmptyTabReferenceTests
     {
         [Test]

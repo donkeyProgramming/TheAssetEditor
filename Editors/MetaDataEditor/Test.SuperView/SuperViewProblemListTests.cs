@@ -1,14 +1,10 @@
 using Editors.AnimationMeta.Presentation;
+using Editors.Shared.Core.Common;
 using Editors.SuperView;
 using Editors.SuperView.Timeline;
 using Editors.SuperView.Visualisation;
-using Editors.Shared.Core.Common;
-using Editors.Shared.Core.Common.BaseControl;
 using GameWorld.Core.Components;
 using GameWorld.Core.Vfx;
-using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.ToolCreation;
-using Shared.GameFormats.AnimationPack;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
 

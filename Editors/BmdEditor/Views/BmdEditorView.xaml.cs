@@ -1,9 +1,9 @@
+using System.ComponentModel;
+using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using Editors.BmdEditor.Elements;
 using Editors.BmdEditor.ViewModels;
-using System.Windows;
-using System.ComponentModel;
-using System.Windows.Controls.Primitives;
 
 namespace Editors.BmdEditor.Views
 {
@@ -82,7 +82,7 @@ namespace Editors.BmdEditor.Views
         // Details-panel fields bound straight to the underlying domain object (flags, strings,
         // enums) don't go through a dedicated view-model property, so they can't call
         // RaiseModified() themselves - these mark the file dirty on commit instead.
-        private void AuxField_LostFocus(object sender, RoutedEventArgs e) => (DataContext as BmdEditorViewModel)?.OnAuxFieldModified();
+        private void AuxField_SourceUpdated(object sender, DataTransferEventArgs e) => (DataContext as BmdEditorViewModel)?.OnAuxFieldModified();
         private void AuxField_Click(object sender, RoutedEventArgs e) => (DataContext as BmdEditorViewModel)?.OnAuxFieldModified();
         private void AuxField_SelectionChanged(object sender, SelectionChangedEventArgs e) => (DataContext as BmdEditorViewModel)?.OnAuxFieldModified();
     }

@@ -1,7 +1,7 @@
 using Editors.Shared.Core.Common.BaseControl;
 using GameWorld.Core.Components;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 
 [assembly: AssetEditorPlugin(typeof(FolderTestPlugin.FolderTestPlugin))]
 
@@ -25,7 +25,7 @@ namespace FolderTestPlugin
         }
     }
 
-    public class FolderTestViewModel : IEditorInterface
+    public class FolderTestViewModel : IEditor
     {
         public string DisplayName { get; set; } = "Folder Test Editor";
         public void Close() { }

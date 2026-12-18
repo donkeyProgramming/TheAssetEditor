@@ -13,7 +13,7 @@ namespace Editors.KitbasherEditor.Commands
 
         readonly ILogger _logger;
         public string HintText => "Assign Material";
-        public bool IsMutation => true;
+        public bool IsMutation => _history.Any(x => SceneNodeHelper.IsPartOfEditableModel(x.Mesh));
 
         
         readonly List<MeshMaterialHistory> _history = [];

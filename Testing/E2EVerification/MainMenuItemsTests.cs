@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using AssetEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Core.Editors;
+using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.Services;
-using Shared.Core.ToolCreation;
-using Test.TestingUtility.Shared;
 
 namespace E2EVerification
 {
@@ -32,6 +32,53 @@ namespace E2EVerification
             var file = menuBar.GetPluginMenuItems(MainMenu.File).Select(x => x.Header);
             Assert.That(file, Is.EqualTo(new[] { localization.Get("MenuBar.File.NewAnimPackWh3"), localization.Get("MenuBar.File.NewAnimPack3K") }));
             Assert.That(menuBar.GetPluginOnlyMenus(), Is.Empty);
+        }
+
+        [TestCase("en")]
+        [TestCase("cn")]
+        [TestCase("fr")]
+        public void A_plugin_can_supply_a_localised_tooltip_alongside_its_menu_label(string language)
+        {
+            using var runner = new AppTestRunner();
+            var localisation = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
+            localisation.LoadLanguage(language);
+            using var scope = runner.ServiceProvider.CreateScope();
+            var menuBar = scope.ServiceProvider.GetRequiredService<MenuBarViewModel>();
+
+            var reports = menuBar.GetPluginMenuItems(MainMenu.Reports);
+            var header = localisation.Get("MenuBar.Reports.Search");
+            var search = reports.Single(item => item.Header == header);
+            Assert.That(search.ToolTip, Is.EqualTo(localisation.Get("MenuBar.Reports.Search.ToolTip")));
+            Assert.That(reports.Where(item => item.IsSeparator).Select(item => item.ToolTip), Is.All.Null);
+        }
+
+        [Test]
+        public void Shared_menu_tooltips_are_optional()
+        {
+            using var runner = new AppTestRunner();
+            var localisation = runner.ServiceProvider.GetRequiredService<LocalizationManager>();
+            localisation.LoadLanguage("en");
+
+            Assert.That(localisation.GetToolTip("MenuBar.File.OpenFile"), Is.EqualTo("Open a file from the loaded packs."));
+            Assert.That(localisation.GetToolTip("MenuBar.File.SaveAll"), Is.EqualTo("Save changes in all editors and packs."));
+            Assert.That(localisation.GetToolTip("MenuBar.UnknownItem"), Is.Null);
+        }
+
+        [Test]
+        public void An_item_a_plugin_adds_to_Edit_doesnt_make_a_second_Edit_menu()
+        {
+            using var runner = new AppTestRunner();
+            using var scope = runner.ServiceProvider.CreateScope();
+            MainMenuItemRegistration Item(string menu) =>
+                new() { Menu = menu, Group = "", LanguageKey = $"{menu} item", CommandType = typeof(IAeCommand), Execute = _ => { } };
+            var menuBar = ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, new MainMenuRegistry([Item(MainMenu.Edit), Item("Mine")]));
+
+            var editItem = menuBar.GetPluginMenuItems(MainMenu.Edit).Single();
+            Assert.That(editItem.Header, Is.EqualTo("Edit item"));
+            Assert.That(editItem.Command, Is.Not.Null);
+            Assert.That(editItem.ToolTip, Is.Null);
+            Assert.That(menuBar.GetPluginMenuItems("Mine").Single().ToolTip, Is.Null);
+            Assert.That(menuBar.GetPluginOnlyMenus().Select(x => x.Menu), Is.EqualTo(new[] { "Mine" }));
         }
 
         // Built-in plugins mustn't take each other's keys, or core's

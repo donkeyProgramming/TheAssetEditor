@@ -1,7 +1,6 @@
-﻿using GameWorld.Core.Components.Rendering;
-using Microsoft.Xna.Framework;
+﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
-using Shared.Core.ToolCreation;
+using Shared.Core.Editors;
 
 namespace GameWorld.Core.Components.Navigation
 {

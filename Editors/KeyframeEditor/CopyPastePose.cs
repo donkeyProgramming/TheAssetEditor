@@ -6,64 +6,10 @@ namespace AnimationEditor.AnimationKeyframeEditor
     internal class CopyPastePose
     {
         private readonly AnimationKeyframeEditorViewModel _parent;
-        private int _frameNrToCopy = 0;
+
         public CopyPastePose(AnimationKeyframeEditorViewModel parent)
         {
             _parent = parent;
-        }
-
-        public void CopyCurrentPose()
-        {
-            if (!_parent.CheckAnimationLoaded())
-                return;
-
-            _parent.Pause();
-            _frameNrToCopy = _parent.Rider.Player.CurrentFrame;
-            if (_parent.IncrementFrameAfterCopyOperation.Value)
-            {
-                _parent.NextFrame();
-            }
-        }
-
-        public void PasteIntoCurrentFrame()
-        {
-            var currentFrame = _parent.Rider.Player.CurrentFrame;
-            if (!_parent.CheckAnimationLoaded())
-                return;
-
-            _parent.Pause();
-            _parent.CommandFactory.CreateWithBuilder<PasteWholeTransformBoneCommand>().Configure(x => x.Configure(
-                _parent.Rider.AnimationClip.DynamicFrames[_frameNrToCopy].Clone(),
-                _parent.Rider.AnimationClip, currentFrame,
-                _parent.PastePosition.Value, _parent.PasteRotation.Value, true)).BuildAndExecute();
-
-            if (_parent.IncrementFrameAfterCopyOperation.Value)
-            {
-                _parent.NextFrame();
-            }
-        }
-
-
-        public void PasteIntoSelectedCurrentNode()
-        {
-            var currentFrame = _parent.Rider.Player.CurrentFrame;
-            if (!_parent.CheckAnimationLoaded())
-                return;
-
-            if (!_parent.CheckBonesSelected())
-                return;
-
-
-            _parent.Pause();
-            _parent.CommandFactory.CreateWithBuilder<PasteIntoSelectedBonesTransformBoneCommand>().Configure(x => x.Configure(
-                _parent.Rider.AnimationClip.DynamicFrames[_frameNrToCopy].Clone(),
-                _parent.Rider.AnimationClip, currentFrame, _parent.GetSelectedBones(),
-                _parent.PastePosition.Value, _parent.PasteRotation.Value, true)).BuildAndExecute();
-
-            if (_parent.IncrementFrameAfterCopyOperation.Value)
-            {
-                _parent.NextFrame();
-            }
         }
 
         public void PastePreviousEditedNodesIntoCurrentPose()

@@ -1,8 +1,8 @@
 ﻿using Editors.TextureEditor.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
+using Shared.Core.Editors;
 using Shared.Core.Plugins;
-using Shared.Core.ToolCreation;
 using TextureEditor.Views;
 
 [assembly: AssetEditorPlugin(typeof(Editors.TextureEditor.TextureEditorPlugin))]
@@ -28,7 +28,7 @@ namespace Editors.TextureEditor
         {
             registrar
                 .AddEditor<TextureEditorViewModel, TexturePreviewView>(TextureEditor, "Texture Viewer")
-                .AddToToolsMenu(ToolsMenuSection.Misc)
+                .AddToEditorsMenu(EditorsMenuSection.Misc)
                 .AddExtension(".dds", EditorPriority.Default)
                 .AddExtension(".png", EditorPriority.Default)
                 .AddExtension(".jpeg", EditorPriority.Default);

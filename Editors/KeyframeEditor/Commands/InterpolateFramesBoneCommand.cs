@@ -5,7 +5,7 @@ namespace Editors.KeyframeEditor.Commands
 {
     public class InterpolateFramesBoneCommand : IAeUndoCommandCommand
     {
-        public string HintText => "interpolates between 2 frames";
+        public string HintText => "Interpolate frames";
 
         public bool IsMutation => true;
 

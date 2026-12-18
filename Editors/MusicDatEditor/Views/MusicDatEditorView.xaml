@@ -15,8 +15,6 @@
 
         <!-- Toolbar -->
         <DockPanel Grid.Row="0" Margin="6">
-            <Button DockPanel.Dock="Left" Content="{loc:Loc MusicDatEditor.Open}" Command="{Binding OpenCommand}" Padding="12,3" Margin="0,0,6,0"
-                    ToolTip="{loc:Loc MusicDatEditor.OpenAMusicScriptRestrictedTo}"/>
             <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Opacity="0.8"/>
         </DockPanel>
 

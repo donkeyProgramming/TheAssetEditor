@@ -2,6 +2,7 @@
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.ShaderTexture;
 using GameWorld.Core.Rendering;
 using GameWorld.Core.Rendering.Materials.Capabilities;
+using GameWorld.Core.SceneNodes;
 using Microsoft.Xna.Framework;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
@@ -11,7 +12,7 @@ using static Shared.GameFormats.RigidModel.MaterialHeaders.WeightedMaterial;
 
 namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.AdvancedRmv
 {
-    public partial class AdvancedRmvMaterialViewModel : ObservableObject
+    public partial class AdvancedRmvMaterialViewModel : MaterialCapabilityViewModel
     {
         private readonly AdvancedMaterialCapability _capability;
 
@@ -36,7 +37,8 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Advan
         [ObservableProperty] bool _showSkinMask;
         [ObservableProperty] bool _showUvScale;
         [ObservableProperty] bool _showTextureTransform;
-        public AdvancedRmvMaterialViewModel(AdvancedMaterialCapability capability, IUiCommandFactory uiCommandFactory, IPackFileService packFileService, IScopedResourceLibrary resourceLibrary, IPackFileDialogs packFileDialogs, IStandardDialogs standardDialogs, LocalizationManager localizationManager)
+        public AdvancedRmvMaterialViewModel(AdvancedMaterialCapability capability, IUiCommandFactory uiCommandFactory, IPackFileService packFileService, IScopedResourceLibrary resourceLibrary, IPackFileDialogs packFileDialogs, IStandardDialogs standardDialogs, LocalizationManager localizationManager, IEventHub eventHub, Rmv2MeshNode meshNode)
+            : base(eventHub, meshNode)
         {
             _capability = capability;
 
@@ -44,10 +46,10 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Advan
             _useDirt = capability.UseDirt;
             _useSkin = capability.UseSkin;
 
-            _dirtMap = new ShaderTextureViewModel(_capability.DirtMap, packFileService, uiCommandFactory, resourceLibrary, packFileDialogs, standardDialogs, localizationManager);
-            _dirtMask = new ShaderTextureViewModel(_capability.DirtMask, packFileService, uiCommandFactory, resourceLibrary, packFileDialogs, standardDialogs, localizationManager);
-            _decalMask = new ShaderTextureViewModel(_capability.DecalMask, packFileService, uiCommandFactory, resourceLibrary, packFileDialogs, standardDialogs, localizationManager);
-            _skinMask = new ShaderTextureViewModel(_capability.SkinMask, packFileService, uiCommandFactory, resourceLibrary, packFileDialogs, standardDialogs, localizationManager);
+            _dirtMap = new ShaderTextureViewModel(_capability.DirtMap, packFileService, uiCommandFactory, resourceLibrary, packFileDialogs, standardDialogs, localizationManager, eventHub, meshNode);
+            _dirtMask = new ShaderTextureViewModel(_capability.DirtMask, packFileService, uiCommandFactory, resourceLibrary, packFileDialogs, standardDialogs, localizationManager, eventHub, meshNode);
+            _decalMask = new ShaderTextureViewModel(_capability.DecalMask, packFileService, uiCommandFactory, resourceLibrary, packFileDialogs, standardDialogs, localizationManager, eventHub, meshNode);
+            _skinMask = new ShaderTextureViewModel(_capability.SkinMask, packFileService, uiCommandFactory, resourceLibrary, packFileDialogs, standardDialogs, localizationManager, eventHub, meshNode);
 
             _uvScale = new Vector2ViewModel(_capability.UvScale, OnUvScaleChanged);
             _textureTransform = new Vector4ViewModel(_capability.TextureTransform, OnTextureTransformChanged);
@@ -55,23 +57,23 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Advan
             UpdateVisability();
         }
 
-        void OnUvScaleChanged(Vector2 value) => _capability.UvScale = value;
-        void OnTextureTransformChanged(Vector4 value) => _capability.TextureTransform = value;
+        void OnUvScaleChanged(Vector2 value) => Edit(() => _capability.UvScale = value);
+        void OnTextureTransformChanged(Vector4 value) => Edit(() => _capability.TextureTransform = value);
         partial void OnUseDecalChanged(bool value)
         {
-            _capability.UseDecal = value;
+            Edit(() => _capability.UseDecal = value);
             UpdateVisability();
         }
 
         partial void OnUseDirtChanged(bool value)
         {
-            _capability.UseDirt = value;
+            Edit(() => _capability.UseDirt = value);
             UpdateVisability();
         }
 
         partial void OnUseSkinChanged(bool value)
         {
-            _capability.UseSkin = value;
+            Edit(() => _capability.UseSkin = value);
             UpdateVisability();
         }
 

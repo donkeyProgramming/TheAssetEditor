@@ -2,12 +2,7 @@ using Editors.AnimationMeta.Presentation;
 using Editors.SuperView;
 using Editors.SuperView.Visualisation;
 using Editors.SuperView.Visualisation.Instances;
-using Editors.Shared.Core.Common.BaseControl;
-using Microsoft.Extensions.DependencyInjection;
-using Shared.Core.ToolCreation;
-using Shared.GameFormats.AnimationPack;
 using Test.TestingUtility.Shared;
-using Test.TestingUtility.TestUtility;
 
 namespace Test.SuperView
 {

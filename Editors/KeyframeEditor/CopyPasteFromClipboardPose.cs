@@ -1,5 +1,4 @@
-﻿using System.Windows;
-using Editors.KeyframeEditor;
+﻿using Editors.KeyframeEditor;
 using Editors.KeyframeEditor.Commands;
 using GameWorld.Core.Commands.Bone.Clipboard;
 using Newtonsoft.Json;
@@ -21,7 +20,7 @@ namespace AnimationEditor.AnimationKeyframeEditor
             BoneTransformClipboardData frames = null;
             try
             {
-                frames = JsonConvert.DeserializeObject<BoneTransformClipboardData>(Clipboard.GetText());
+                frames = JsonConvert.DeserializeObject<BoneTransformClipboardData>(_parent.ReadClipboard());
             }
             catch (JsonException)
             {
@@ -59,7 +58,7 @@ namespace AnimationEditor.AnimationKeyframeEditor
             var skeleton = _parent.Rider.Skeleton;
             var frames = _parent.Rider.AnimationClip;
             var jsonText = JsonConvert.SerializeObject(AnimationClipboardCreator.CreateFrameClipboard(skeleton, frames, currentFrame, endFrame));
-            Clipboard.SetText(jsonText);
+            _parent.WriteClipboard(jsonText);
             _parent.ShowMessage("AnimationKeyframeEditor.Dialog.FramesCopied", currentFrame, endFrame - 1);
         }
 
@@ -73,7 +72,10 @@ namespace AnimationEditor.AnimationKeyframeEditor
             var skeleton = _parent.Rider.Skeleton;
             var frames = _parent.Rider.AnimationClip;
             var jsonText = JsonConvert.SerializeObject(AnimationClipboardCreator.CreateFrameClipboard(skeleton, frames, currentFrame, currentFrame + 1));
-            Clipboard.SetText(jsonText);
+            _parent.WriteClipboard(jsonText);
+
+            if (_parent.IncrementFrameAfterCopyOperation.Value)
+                _parent.NextFrame();
         }
 
         public void PasteSingle()
