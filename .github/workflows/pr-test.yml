@@ -26,5 +26,101 @@ jobs:
     - name: Build
       run: dotnet build AssetEditor.sln --configuration Release --no-restore
 
-    - name: Run all tests
-      run: dotnet test AssetEditor.sln --configuration Release --no-build --verbosity normal
+    # Each test project has its own step so failures are easy to locate.
+    # 'if: !cancelled()' makes all test steps run even if an earlier one fails.
+
+    # Shared
+    - name: Test Shared.ByteParsingTest
+      if: ${{ !cancelled() }}
+      run: dotnet test Shared/ByteParsing/Shared.ByteParsingTest/Shared.ByteParsingTest.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Shared.CoreTest
+      if: ${{ !cancelled() }}
+      run: dotnet test Shared/SharedCore/Shared.CoreTest/Shared.CoreTest.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Shared.UiTest
+      if: ${{ !cancelled() }}
+      run: dotnet test Shared/SharedUI/Shared.UiTest/Shared.UiTest.csproj --configuration Release --no-build --verbosity normal
+
+    # GameWorld
+    - name: Test GameWorld.CoreTest
+      if: ${{ !cancelled() }}
+      run: dotnet test GameWorld/GameWorldCore/GameWorld.CoreTest/GameWorld.CoreTest.csproj --configuration Release --no-build --verbosity normal
+
+    # Editors
+    - name: Test Test.AnimationMeta
+      if: ${{ !cancelled() }}
+      run: dotnet test Editors/AnimationMeta/Test.AnimationMeta/Test.AnimationMeta.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Test.AnimatioReTarget
+      if: ${{ !cancelled() }}
+      run: dotnet test Editors/AnimationReTarget/Test.AnimatioReTarget/Test.AnimatioReTarget.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Test.Audio
+      if: ${{ !cancelled() }}
+      run: dotnet test Editors/Audio/Test.Audio/Test.Audio.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Test.BmdEditor
+      if: ${{ !cancelled() }}
+      run: dotnet test Editors/Test.BmdEditor/Test.BmdEditor.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Test.CampaignAnimationSetEditor
+      if: ${{ !cancelled() }}
+      run: dotnet test Editors/CampaignAnimationSetEditor/Test.CampaignAnimationSetEditor/Test.CampaignAnimationSetEditor.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Test.CscEditor
+      if: ${{ !cancelled() }}
+      run: dotnet test Editors/CscEditor/Test.CscEditor/Test.CscEditor.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Test.GltfImportExport
+      if: ${{ !cancelled() }}
+      run: dotnet test Editors/ImportExport/Test.GltfImportExport/Test.GltfImportExport.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Test.TextureImportExport
+      if: ${{ !cancelled() }}
+      run: dotnet test Editors/ImportExport/Test.TextureImportExport/Test.TextureImportExport.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Test.Ipc
+      if: ${{ !cancelled() }}
+      run: dotnet test Editors/Ipc/Test.Ipc/Test.Ipc.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Test.KeyframeEditor
+      if: ${{ !cancelled() }}
+      run: dotnet test Editors/KeyframeEditor/Test.KeyframeEditor/Test.KeyframeEditor.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Test.KitbashEditor
+      if: ${{ !cancelled() }}
+      run: dotnet test Editors/Kitbashing/Test.KitbashEditor/Test.KitbashEditor.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Test.SuperView
+      if: ${{ !cancelled() }}
+      run: dotnet test Editors/MetaDataEditor/Test.SuperView/Test.SuperView.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Test.MusicProjectEditor
+      if: ${{ !cancelled() }}
+      run: dotnet test Editors/MusicProjectEditor/Test.MusicProjectEditor/Test.MusicProjectEditor.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Test.RiderAnimationEditor
+      if: ${{ !cancelled() }}
+      run: dotnet test Editors/RiderAnimationEditor/Test.RiderAnimationEditor/Test.RiderAnimationEditor.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Test.Editors.Shared.Core
+      if: ${{ !cancelled() }}
+      run: dotnet test Editors/Shared/Test.Editors.Shared.Core/Test.Editors.Shared.Core.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Test.SkeletonEditor
+      if: ${{ !cancelled() }}
+      run: dotnet test Editors/SkeletonEditor/Test.SkeletonEditor/Test.SkeletonEditor.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Test.VfxEditor
+      if: ${{ !cancelled() }}
+      run: dotnet test Editors/VfxEditor/Test.VfxEditor/Test.VfxEditor.csproj --configuration Release --no-build --verbosity normal
+
+    # Testing
+    - name: Test Test.E2EVerification
+      if: ${{ !cancelled() }}
+      run: dotnet test Testing/E2EVerification/Test.E2EVerification.csproj --configuration Release --no-build --verbosity normal
+
+    - name: Test Test.TestingUtility
+      if: ${{ !cancelled() }}
+      run: dotnet test Testing/Shared/Test.TestingUtility.csproj --configuration Release --no-build --verbosity normal
