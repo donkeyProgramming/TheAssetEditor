@@ -156,7 +156,7 @@ namespace AssetEditor.ViewModels
         [RelayCommand] void CloseEditor(IEditor editor) => EditorManager.CloseEditor(editor);
 
         [RelayCommand(CanExecute = nameof(CanSaveEditor))] void SaveEditor(IEditor editor) => _editorSaveService.Save(editor);
-          
+
         bool CanSaveEditor(IEditor editor) => _editorSaveService.CanSave(editor);
 
         [RelayCommand(CanExecute = nameof(CanSaveEditorAs))] void SaveEditorAs(IEditor editor) => _editorSaveService.SaveAs(editor);

@@ -20,7 +20,8 @@ AE in its <code>TheAssetEditor</code> submodule, so it can only use what that ve
 <li>From 0.80, the first release with plugins, anything added for plugins after a release is marked <strong>New in
   0.NN</strong> where it's described. If your submodule is older than that, move it first: in your repo, run
   <strong>Actions &gt; Update AssetEditor</strong>.</li>
-<li>Everything without a marker is in 0.80.</li>
+<li>Everything without a marker is in 0.80, but 0.81 renamed some of it. This guide uses the new names, and
+  <a href="#moving-a-plugin-from-080-to-081">Moving a plugin from 0.80 to 0.81</a> lists the old ones.</li>
 </ul>
 <h2 id="what-a-plugin-is">What a plugin is</h2>
 <p>A plugin is a .NET assembly that contains one plugin class. That class registers everything the plugin adds to AE:
@@ -61,7 +62,7 @@ release, getting it listed, and moving it to a new AE. The rest of this guide ap
 <p>To keep it as a folder plugin for now, skip this step and start AE with the <code>AssetEditor (dev plugins)</code> launch
 profile instead (see <a href="#folder-plugins">Folder plugins</a>).</p>
 </li>
-<li>Build and start AE. Your editor is in the Tools menu, and in Settings &gt; Plugins.</li>
+<li>Build and start AE. Your editor is in the Editors menu, and in Settings &gt; Plugins.</li>
 <li>Run the tests: your own test project, and <code>Testing/E2EVerification</code>, which checks every built-in plugin.</li>
 </ol>
 <p>These existing plugins are good examples:</p>
@@ -140,7 +141,7 @@ namespace Editors.Hello
         {
             registrar.AddEditor&lt;HelloViewModel, HelloView&gt;(HelloEditor, &quot;Hello Editor&quot;)
                 .AddExtension(&quot;.hello&quot;, EditorPriority.Default)
-                .AddToToolsMenu(&quot;Hello&quot;);
+                .AddToEditorsMenu(&quot;Hello&quot;);
         }
     }
 }
@@ -184,8 +185,8 @@ scoped, unless something has already registered it. Chain these calls on the res
 <td>Only opens files whose path contains <code>text</code> (lower case).</td>
 </tr>
 <tr>
-<td><code>.AddToToolsMenu(section)</code></td>
-<td>Lists the editor in the Tools menu, where it opens with no file. Use <code>ToolsMenuSection.Top</code>, <code>Audio</code>, <code>Animation</code> or <code>Misc</code>, or any other name for a new section. A new section goes after the standard ones and is titled by the language key <code>MenuBar.Tools.Section.&lt;name&gt;</code>.</td>
+<td><code>.AddToEditorsMenu(section)</code></td>
+<td>Lists the editor in the Editors menu, where it opens with no file. Use <code>EditorsMenuSection.Top</code>, <code>Audio</code>, <code>Animation</code> or <code>Misc</code>, or any other name for a new section. A new section goes after the standard ones and is titled by the language key <code>MenuBar.Editors.Section.&lt;name&gt;</code>.</td>
 </tr>
 <tr>
 <td><code>.AddGameComponent&lt;T&gt;()</code></td>
@@ -193,37 +194,130 @@ scoped, unless something has already registered it. Chain these calls on the res
 </tr>
 </tbody>
 </table>
-<p>The view model implements <code>IEditorInterface</code> (<code>DisplayName</code> and <code>Close()</code>), plus any of these that apply, all in
-<code>Shared.Core.ToolCreation</code>:</p>
+<p>The view model implements <code>IEditor</code> (<code>DisplayName</code> and <code>Close()</code>), plus any of these that apply, all in
+<code>Shared.Core.Editors</code>:</p>
 <ul>
 <li><code>IFileEditor</code> (<code>CurrentFile</code>, <code>LoadFile</code>): AE calls <code>LoadFile</code> when the user opens a file. If the file is already
   open, AE switches to that tab instead of opening it again. AE also closes the editor when the file is deleted or its
   pack is closed, and opens the file again in a new editor when something else changes it. It asks first if there are
   unsaved changes or the pack is being closed.</li>
 <li><code>IReusableFileEditor</code> (<code>IsEmpty</code>): an <code>IFileEditor</code> whose tab takes the next file of its kind that is opened,
-  instead of that file getting a new tab, while the tab is selected and has nothing in it. Kitbash is one.</li>
+  instead of that file getting a new tab, while the tab is selected and has nothing in it. Kitbash is one. <strong>New in 0.81.</strong></li>
 <li><code>IMultiFileEditor</code> (<code>OpenFiles</code>, <code>ReloadFile</code>): for an editor that opens files itself, has several open, or shows more
   than its file, as Super View does. It closes with the pack of any of its files, after asking, and stays open when one
   is deleted. AE calls <code>ReloadFile</code> when one changes. Publish the global <code>EditorFilesOpenedEvent</code> after opening files.
   If Save doesn't always write every open file, return the ones it would write from <code>FilesToSave</code>, so AE only
-  asks about those before it replaces the project's copies.</li>
-<li><code>ISaveableEditor</code> (<code>HasUnsavedChanges</code>): AE asks the user before closing a tab with unsaved changes. AE never saves
-  for the editor, so give it its own save button or command. Before the editor itself opens another file or starts a new
-  one, ask with <code>UnsavedChangesGuard.MayReplace(this)</code> (inject it): true when there is nothing to lose or the user agrees.</li>
-<li><code>IEditMenuEditor</code> (<code>EditMenuItems</code>): items for the <b>Edit</b> menu that only this editor has. AE shows them after
-  Delete while the editor has focus, and greys each out while its command can't execute.</li>
+  asks about those before it replaces the project's copies. <strong><code>FilesToSave</code> is new in 0.81.</strong></li>
+<li><code>ISaveEditor</code> (<code>HasUnsavedChanges</code>, <code>Save</code>): AE asks the user before closing a tab with unsaved changes, and
+  saves the editor from the File menu. Before the editor itself opens another file or starts a new one, ask with
+  <code>UnsavedChangesGuard.MayReplace(this)</code> (inject it): true when there is nothing to lose or the user agrees.</li>
+<li><code>ISaveAsEditor</code>, <code>INewFileEditor</code>, <code>IUndoRedoEditor</code>, <code>ICopyPasteEditor</code>, <code>IDeleteEditor</code> and
+  <code>IEditMenuEditor</code>: the rest of the File and Edit menus. See
+  <a href="#the-file-and-edit-menus">The File and Edit menus</a>.</li>
 <li><code>IAcceptsImportedFile</code> (<code>CanImport</code>, <code>Import</code>): other code, such as IPC, can send a file into an open editor.</li>
 </ul>
 <p>WPF creates the view with its parameterless constructor, not through DI, and sets the view model as its
 <code>DataContext</code>. Each view model type can belong to only one editor, because AE finds the view from the view model
 type.</p>
 <p><strong>Editor ids.</strong> An <code>EditorId</code> wraps a string that must be unique across all plugins. Declare your ids as
-<code>public static readonly</code> fields on the plugin class, as the example does. The Tools menu and the "which editor?"
-dialog show the editor's name from the language key <code>MenuBar.Tools.&lt;id&gt;</code>; the English name you pass to <code>AddEditor</code>
+<code>public static readonly</code> fields on the plugin class, as the example does. The Editors menu and the "which editor?"
+dialog show the editor's name from the language key <code>MenuBar.Editors.&lt;id&gt;</code>; the English name you pass to <code>AddEditor</code>
 is used only when that key is missing.</p>
 <p><strong>Opening an editor from code.</strong> Create <code>OpenEditorCommand</code> through <code>IUiCommandFactory</code>. <code>Execute(id)</code> opens the
 editor with no file, and <code>Execute(file, preferredEditor)</code> opens a file in that editor without asking the user.</p>
 <p><code>EditorEnums</code> is obsolete and will be removed. Use the <code>EditorId</code> fields on the plugin classes instead.</p>
+<h3 id="the-file-and-edit-menus">The File and Edit menus</h3>
+<p><strong>New in 0.81.</strong> AE has one set of menu items for what most editors do, and runs them on the open
+editor through these interfaces. Implement the ones that suit your editor, and leave out Save, Undo and similar buttons
+of its own. An item is greyed out for an editor that doesn't have its interface.</p>
+<table>
+<thead>
+<tr>
+<th>Interface</th>
+<th>Menu item</th>
+<th>When it can be used</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ISaveEditor</code> (<code>HasUnsavedChanges</code>, <code>Save</code>)</td>
+<td>File &gt; Save and Save All, and Save on the tab's right-click menu</td>
+<td>There are unsaved changes, and an active project or pack to save to</td>
+</tr>
+<tr>
+<td><code>ISaveAsEditor</code> (adds <code>CanSaveAs</code>, <code>SaveAs</code>)</td>
+<td>File &gt; Save As, and Save As on the tab's right-click menu</td>
+<td><code>CanSaveAs</code> is true, and there is an active project or pack</td>
+</tr>
+<tr>
+<td><code>INewFileEditor</code> (<code>NewFile</code>)</td>
+<td>An item of its own in File &gt; New File</td>
+<td>Always</td>
+</tr>
+<tr>
+<td><code>IUndoRedoEditor</code> (<code>CanUndo</code>, <code>CanRedo</code>, <code>Undo</code>, <code>Redo</code>)</td>
+<td>Edit &gt; Undo and Redo</td>
+<td><code>CanUndo</code> or <code>CanRedo</code> is true</td>
+</tr>
+<tr>
+<td><code>ICopyPasteEditor</code> (<code>CanCopy</code>, <code>CanPaste</code>, <code>Copy</code>, <code>Paste</code>)</td>
+<td>Edit &gt; Copy and Paste</td>
+<td><code>CanCopy</code> or <code>CanPaste</code> is true</td>
+</tr>
+<tr>
+<td><code>IDeleteEditor</code> (<code>CanDelete</code>, <code>Delete</code>)</td>
+<td>Edit &gt; Delete</td>
+<td><code>CanDelete</code> is true</td>
+</tr>
+<tr>
+<td><code>IEditMenuEditor</code> (<code>EditMenuItems</code>)</td>
+<td>Items that only this editor has, below Edit &gt; Delete</td>
+<td>The item's command can execute</td>
+</tr>
+</tbody>
+</table>
+<p>File &gt; Open File needs no interface. It opens any file whose extension you registered with <code>.AddExtension</code>.</p>
+<p>This is the saving part of an editor for <code>.hello</code> files:</p>
+<pre><code class="language-csharp">public bool Save() =&gt; Store(_saveService.SaveOpenFile(CurrentFile, &quot;.hello&quot;, GetBytes()));
+
+public bool CanSaveAs =&gt; CurrentFile != null || HasUnsavedChanges;
+public bool SaveAs() =&gt; Store(_saveService.SaveAs(&quot;.hello&quot;, GetBytes()));
+
+// Null when the user cancelled or the save failed
+private bool Store(PackFile? saved)
+{
+    if (saved == null)
+        return false;
+
+    CurrentFile = saved;
+    DisplayName = saved.Name;
+    HasUnsavedChanges = false;
+    return true;
+}
+</code></pre>
+<ul>
+<li><strong>Saving.</strong> <code>Save</code> and <code>SaveAs</code> ask the user what they need to, show their own errors, and return true only when the
+  file was saved. The editor sets <code>HasUnsavedChanges</code> back to false itself. Raise <code>PropertyChanged</code> for it, as the tab's
+  colour shows it. After Save As, the editor works on the new file. <code>CanSaveAs</code> is false when there is nothing to save,
+  as in a tab opened from the Editors menu.</li>
+<li><strong>Replacing the project's copy.</strong> When the open file came from another pack and the active project or pack has its
+  own copy, AE asks before it calls <code>Save</code>. If the editor has a save shortcut or another way to save, call
+  <code>EditorSaveService.Save(this)</code> (inject it) instead of your own <code>Save</code>, so that this is asked there too. It does
+  nothing when there is no active project or pack, so check <code>HasActiveProjectOrPack</code> first and tell the user.</li>
+<li><strong>New files.</strong> AE opens a new tab for the editor and calls <code>NewFile</code> in it. Return false if the user cancels, and AE
+  closes the tab again. The item's text is the language key <code>MenuBar.File.NewFile.&lt;id&gt;</code>, which names the kind of file,
+  such as "Audio Project". Without the key it's the editor's name.</li>
+<li><strong>The Edit menu follows the focus.</strong> It works on the editor while the user is in it. In the pack tree, Undo and Redo
+  work on changes to its files instead. AE reads the <code>Can</code> properties each time the menu opens, so they need no change
+  notification.</li>
+<li><strong>Undo.</strong> <code>UndoDescription</code> and <code>RedoDescription</code> are optional. They are the items' tooltips, and say what would be
+  undone or redone.</li>
+<li><strong>Items of your own.</strong> Each is an <code>EditMenuItem(languageKey, command)</code>. Adding <code>.ToolTip</code> to the key gives it a
+  tooltip, as with <a href="#menu-items">other menu items</a>.</li>
+<li><strong>Shortcuts.</strong> The menus don't add any for these, so add key bindings such as Ctrl+S to your view. Text boxes already
+  have their own for undo, redo, copy and paste. An editor based on <code>EditorHostBase</code> gets Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z when
+  it implements <code>IUndoRedoEditor</code>.</li>
+</ul>
 <h3 id="3d-editors">3D editors</h3>
 <p>For an editor with a 3D view, derive the view model from <code>EditorHostBase</code> (in Editors.Shared.Core), take
 <code>IEditorHostParameters</code> in its constructor, and register <code>EditorHostView</code> as the view:</p>
@@ -358,7 +452,8 @@ registrar.AddMenuItem&lt;DeepSearchCommand&gt;(MainMenu.Reports, &quot;MenuBar.R
 action you pass. The second argument is the language key for the item's text.</p>
 <p>To give an item a tooltip, add <code>.ToolTip</code> to its language key in your language files. For example,
 <code>MenuBar.Reports.Search.ToolTip</code> supplies the tooltip for <code>MenuBar.Reports.Search</code>.
-Leave the key out if the item needs no tooltip. The same convention applies to entries in Editors and File &gt; New File.</p>
+Leave the key out if the item needs no tooltip. The same convention applies to entries in Editors and File &gt; New File.
+<strong>New in 0.81.</strong></p>
 <p>Items appear in registration order, with a separator between groups. Where they go depends on the menu:</p>
 <table>
 <thead>
@@ -370,7 +465,11 @@ Leave the key out if the item needs no tooltip. The same convention applies to e
 <tbody>
 <tr>
 <td><code>MainMenu.File</code></td>
-<td>After Save, before Settings</td>
+<td>After Close Editor, before Settings</td>
+</tr>
+<tr>
+<td><code>MainMenu.Edit</code></td>
+<td>At the end. <strong>New in 0.81.</strong> For items that only one editor has, use <a href="#the-file-and-edit-menus"><code>IEditMenuEditor</code></a> instead.</td>
 </tr>
 <tr>
 <td><code>MainMenu.View</code></td>
@@ -403,7 +502,7 @@ handles the key itself, such as a text box or an editor's own key binding, gets 
 <pre><code class="language-csharp">registrar.AddPanel&lt;HelloPanelViewModel, HelloPanelView&gt;(&quot;hello-panel&quot;, &quot;Hello.Panel.Title&quot;);
 </code></pre>
 <p>A panel is a tab below the pack tree, with a splitter between them, for a tool that isn't an editor tab: a list,
-a preview, a set of quick actions. Each panel has a checkbox in the View menu, after Toggle pack file explorer.
+a preview, a set of quick actions. Each panel has a checkbox in the View menu, after Toggle File Explorer.
 Panels start shown, and AE remembers which ones the user hid.</p>
 <ul>
 <li>The id must be unique across plugins and must never change, because AE stores it in the user's settings. A
@@ -450,7 +549,7 @@ public void Register(PackFileContextMenuRegistry registry) =&gt;
 </code></pre>
 <p>If your command adds, deletes, moves or renames files, make it one step in File Explorer's <b>Undo</b>: take a
 <code>FileExplorerHistory</code> in the constructor and make the changes through <code>IPackFileService</code> while a
-recording is open. Files replaced meanwhile are kept, so Undo can put them back.</p>
+recording is open. Files replaced meanwhile are kept, so Undo can put them back. <strong>New in 0.81.</strong></p>
 <pre><code class="language-csharp">using (history.Record($&quot;Convert \&quot;{node.Name}\&quot;&quot;))
     packFileService.AddFilesToPack(container, newFiles);
 </code></pre>
@@ -558,7 +657,7 @@ and the exception report include it.</p>
   <code>UnRegister</code>.</li>
 <li>The pack events are in <code>Shared.Core.PackFiles.Events</code>: a pack added, removed or reloaded, the editable pack
   changed, files added, updated, removed or renamed, folders removed or renamed, a pack saved, and files changed on
-  disk. <code>EditorFilesOpenedEvent</code> (in <code>Shared.Core.ToolCreation</code>) says an editor opened files.</li>
+  disk. <code>EditorFilesOpenedEvent</code> (in <code>Shared.Core.Editors</code>) says an editor opened files.</li>
 <li>If a handler throws, AE logs the exception and goes on to the next handler. The publisher never sees it. The
   exception is an <code>IQuestionEvent</code> such as <code>BeforePackFileContainerRemovedEvent</code>, which asks subscribers before
   something happens: a handler that throws stops it.</li>
@@ -609,8 +708,9 @@ if (result.Status == TaskRunStatus.Failed)
 <li>Put <code>Language_En.json</code>, <code>Language_Cn.json</code> and <code>Language_Fr.json</code> beside the plugin's csproj. Each is a flat JSON
   object of key and text. Every key goes in the English file. A key the Chinese or French file leaves out shows
   its English text, so add only the ones you can translate, and leave out a file you have no translations for.</li>
-<li>Start keys with your editor's name (<code>CscEditor.Save</code>). Also add <code>MenuBar.Tools.&lt;id&gt;</code> for each editor, and
-  <code>MenuBar.Tools.Section.&lt;name&gt;</code> for a new Tools section.</li>
+<li>Start keys with your editor's name (<code>CscEditor.Save</code>). Also add <code>MenuBar.Editors.&lt;id&gt;</code> for each editor,
+  <code>MenuBar.Editors.Section.&lt;name&gt;</code> for a new Editors section, and <code>MenuBar.File.NewFile.&lt;id&gt;</code> for an editor that can
+  make new files.</li>
 <li>In XAML, add <code>xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"</code> and write
   <code>Content="{loc:Loc Key}"</code>. It only works as an attribute. In C#, inject <code>LocalizationManager</code> and call
   <code>Get("Key")</code>.</li>
@@ -625,7 +725,7 @@ get AE's look on their own. Use <code>DynamicResource</code> for brushes, so you
 it. For a key that isn't listed, copy it into your own resources, or add it to the list in a pull request.</p>
 <h2 id="using-another-plugins-code">Using another plugin's code</h2>
 <p>Avoid depending on another editor if you can. To call into another editor, add a small interface to
-<code>Shared.Core</code> (usually <code>Shared.Core.ToolCreation</code>) and have that editor implement it. For example, IPC sends files
+<code>Shared.Core</code> (usually <code>Shared.Core.Editors</code>) and have that editor implement it. For example, IPC sends files
 to Kitbash through <code>IAcceptsImportedFile</code>, without referencing Kitbash.</p>
 <p>If you need another plugin's code, add a <code>ProjectReference</code> to its project. <code>Plugin.props</code> then records that your
 plugin depends on it, and leaves its DLL and packages out of your plugin's folder. AE loads that plugin before
@@ -669,8 +769,8 @@ var editor = runner.CommandFactory.Create&lt;OpenEditorCommand&gt;().Execute(Csc
 <td>The whole DI graph builds with scope validation on</td>
 </tr>
 <tr>
-<td><code>ToolsMenuEditorsTests</code></td>
-<td>Every Tools menu editor opens with no file, and every editor has a name in every language</td>
+<td><code>EditorsMenuTests</code></td>
+<td>Every Editors menu editor opens with no file, and every editor has a name in every language</td>
 </tr>
 <tr>
 <td><code>EditorGameComponentsTests</code></td>
@@ -752,6 +852,62 @@ why. The full rules for the list are in its
 <li>A plugin must not become a second asset in an AE release, or a release of its own in AE's repo: the updater requires
   exactly one asset per release.</li>
 </ul>
+<h3 id="moving-a-plugin-from-080-to-081">Moving a plugin from 0.80 to 0.81</h3>
+<p>0.81 moved saving, undo and similar work from each editor into AE's own menus, and calls everything an editor that was
+called a tool before. A plugin with an editor has to be changed and rebuilt. These names changed:</p>
+<table>
+<thead>
+<tr>
+<th>0.80</th>
+<th>0.81</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Shared.Core.ToolCreation</code></td>
+<td><code>Shared.Core.Editors</code></td>
+</tr>
+<tr>
+<td><code>IEditorInterface</code></td>
+<td><code>IEditor</code></td>
+</tr>
+<tr>
+<td><code>ISaveableEditor</code></td>
+<td><code>ISaveEditor</code>, which also needs <code>Save()</code></td>
+</tr>
+<tr>
+<td><code>.AddToToolsMenu</code>, <code>ToolsMenuSection</code></td>
+<td><code>.AddToEditorsMenu</code>, <code>EditorsMenuSection</code></td>
+</tr>
+<tr>
+<td><code>EditorInfo.ShowInToolsMenu</code></td>
+<td><code>EditorInfo.ShowInEditorsMenu</code></td>
+</tr>
+<tr>
+<td><code>MenuBar.Tools.&lt;id&gt;</code> and <code>MenuBar.Tools.Section.&lt;name&gt;</code> in the language files</td>
+<td><code>MenuBar.Editors.&lt;id&gt;</code> and <code>MenuBar.Editors.Section.&lt;name&gt;</code></td>
+</tr>
+<tr>
+<td><code>IEditorManager.CloseTool</code>, <code>CloseOtherTools</code>, <code>CloseAllTools</code>, <code>CloseToolsToLeft</code>, <code>CloseToolsToRight</code></td>
+<td><code>CloseEditor</code>, <code>CloseOtherEditors</code>, <code>CloseAllEditors</code>, <code>CloseEditorsToLeft</code>, <code>CloseEditorsToRight</code></td>
+</tr>
+</tbody>
+</table>
+<p>The build finds every old name except the language keys. If you miss those, AE shows the English name you gave
+<code>AddEditor</code>, and a section's own name.</p>
+<p>These work differently:</p>
+<ul>
+<li><strong>Saving.</strong> AE now calls the editor's <code>Save()</code> from the File menu. If yours had a <code>Save</code> method, make it public and have
+  it return whether the file was saved, then remove the Save button. <code>HasUnsavedChanges</code> only needs a getter. Implement
+  <code>ISaveAsEditor</code> to get Save As too.</li>
+<li><strong>Undo in 3D editors.</strong> <code>EditorHostBase</code>'s <code>UndoCommand</code> and <code>RedoCommand</code> can't be overridden any more. Implement
+  <code>IUndoRedoEditor</code>, and the base class makes both commands from it.</li>
+<li><strong>The current editor.</strong> <code>IEditorManager.GetCurrentEditor()</code> returns the editor, or null when no tab is open. It
+  returned the tab's number.</li>
+<li><strong>Saving the pack.</strong> <code>PackSaveService.SaveEditablePack()</code> is gone. Use <code>SaveActivePack()</code> for a pack, and
+  <code>BuildPackForActiveProject()</code> for a project's output pack.</li>
+</ul>
+<p><a href="#the-file-and-edit-menus">The File and Edit menus</a> describes what an editor can add.</p>
 <h3 id="after-each-ae-release">After each AE release</h3>
 <p>For AE's maintainers:</p>
 <ol>
@@ -771,7 +927,7 @@ why. The full rules for the list are in its
 <li>The host's code must not use a plugin's types. A test fails if <code>AssetEditor.dll</code> references an editor assembly.</li>
 <li>The order of the <code>PluginReference</code> lines is the order in which AE registers the plugins. The build writes it into
   <code>BuiltInPlugins.PluginAssemblyNames</code>. The order decides which plugin wins when two register the same service (the
-  last), the order of editors in a Tools section and of items in a menu, and which language file wins for a
+  last), the order of editors in an Editors section and of items in a menu, and which language file wins for a
   duplicate key (the first).</li>
 <li><code>Editors.Shared.Core</code> is the one editor project built into the exe. Every editor builds on it, so it registers
   first and can't be turned off.</li>
