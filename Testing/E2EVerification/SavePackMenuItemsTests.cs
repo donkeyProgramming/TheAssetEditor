@@ -31,7 +31,7 @@ namespace E2EVerification
             container.SetupGet(x => x.Name).Returns("my_project");
             container.SetupGet(x => x.SystemFilePath).Returns(Path.Combine(Path.GetTempPath(), "my_project"));
             container.SetupGet(x => x.ContainerType).Returns(PackFileContainerType.SystemFolder);
-            container.SetupGet(x => x.PackFileSettings).Returns(new PackFileSettings { SaveLocationPath = Path.Combine(Path.GetTempPath(), "my_project.pack") });
+            container.SetupGet(x => x.PackFileSettings).Returns(new PackFileSettings { OutputPath = Path.Combine(Path.GetTempPath(), "my_project.pack") });
             return container.Object;
         }
 

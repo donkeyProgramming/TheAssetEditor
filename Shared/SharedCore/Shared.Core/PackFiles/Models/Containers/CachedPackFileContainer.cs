@@ -53,7 +53,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             Name = name;
             SystemFilePath = string.Empty;
             DbFilePath = dbFilePath;
-            PackFileSettings.SaveLocationPath = dbFilePath;
+            PackFileSettings.OutputPath = dbFilePath;
             StorageMode = CacheStorageMode.File;
             _dbOptions = new DbContextOptionsBuilder<CacheDbContext>()
                 .UseSqlite($"Data Source={dbFilePath};Pooling=False")
@@ -70,7 +70,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             Name = name;
             SystemFilePath = string.Empty;
             DbFilePath = TryResolveFileDbPath(dbOptions);
-            PackFileSettings.SaveLocationPath = DbFilePath;
+            PackFileSettings.OutputPath = DbFilePath;
             StorageMode = DbFilePath == null ? CacheStorageMode.InMemory : CacheStorageMode.File;
             _dbOptions = dbOptions;
             _db = new CacheDbContext(dbOptions);

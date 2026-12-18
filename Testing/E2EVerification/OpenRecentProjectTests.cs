@@ -92,7 +92,7 @@ namespace E2EVerification
 
             using var project = active as IDisposable;
             Assert.That(active?.SystemFilePath, Is.EqualTo(_projectFolder));
-            Assert.That(active?.PackFileSettings.SaveLocationPath, Is.EqualTo(@"c:\out\mod.pack"));
+            Assert.That(active?.PackFileSettings.OutputPath, Is.EqualTo(@"c:\out\mod.pack"));
             _dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
         }
     }

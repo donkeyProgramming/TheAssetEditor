@@ -8,10 +8,10 @@ using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
-    // A folder project's ExcludedPaths (in aeproject.json, .git by default) are not loaded: not in the tree, not watched,
+    // A folder project's ProjectExcludedPaths (in aeproject.json, .git by default) are not loaded: not in the tree, not watched,
     // not packed.
     [TestFixture]
-    internal class SystemFolderContainerTests_ExcludedPaths
+    internal class SystemFolderContainerTests_ProjectExcludedPaths
     {
         string _tempDir = null!;
         Mock<IFileSystemWatcher> _watcher = null!;
@@ -81,7 +81,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             using (Open()) { }
 
             var saved = PackFileSettings.Load(Path.Combine(_tempDir, "aeproject.json"), new FileSystemAccess())!;
-            Assert.That(saved.ExcludedPaths, Is.EqualTo(new[] { ".git" }));
+            Assert.That(saved.ProjectExcludedPaths, Is.EqualTo(new[] { ".git" }));
         }
 
         [Test]

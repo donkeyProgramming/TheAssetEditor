@@ -40,18 +40,18 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             }
 
             var normalizedPath = PathNormalization.NormalizeFileName(_node.GetFullPath());
-            var ignoredFiles = container.PackFileSettings.IgnoredFilesWhenSerializing;
+            var ignoredFiles = container.PackFileSettings.PackIgnoredPaths;
 
             var existing = ignoredFiles.FirstOrDefault(x => string.Equals(PathNormalization.NormalizeFileName(x), normalizedPath, StringComparison.OrdinalIgnoreCase));
             if (existing != null)
             {
                 ignoredFiles.Remove(existing);
-                _logger.Here().Information("Removed '{Path}' from IgnoredFilesWhenSerializing in '{Pack}'", normalizedPath, CommandLoggingHelper.DescribePack(container));
+                _logger.Here().Information("Removed '{Path}' from PackIgnoredPaths in '{Pack}'", normalizedPath, CommandLoggingHelper.DescribePack(container));
             }
             else
             {
                 ignoredFiles.Add(normalizedPath);
-                _logger.Here().Information("Added '{Path}' to IgnoredFilesWhenSerializing in '{Pack}'", normalizedPath, CommandLoggingHelper.DescribePack(container));
+                _logger.Here().Information("Added '{Path}' to PackIgnoredPaths in '{Pack}'", normalizedPath, CommandLoggingHelper.DescribePack(container));
             }
 
             container.SaveSettings();
@@ -67,7 +67,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
                 return false;
 
             var normalizedPath = PathNormalization.NormalizeFileName(node.GetFullPath());
-            return container.PackFileSettings.IgnoredFilesWhenSerializing
+            return container.PackFileSettings.PackIgnoredPaths
                 .Any(x => string.Equals(PathNormalization.NormalizeFileName(x), normalizedPath, StringComparison.OrdinalIgnoreCase));
         }
     }

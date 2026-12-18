@@ -15,19 +15,19 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             if (IsSystemFolderContainer)
             {
                 Assert.That(_container.SystemFilePath, Does.StartWith(Path.GetTempPath().TrimEnd('\\')));
-                Assert.That(_container.PackFileSettings.SaveLocationPath, Is.EqualTo(Path.ChangeExtension(_container.SystemFilePath, ".pack")));
+                Assert.That(_container.PackFileSettings.OutputPath, Is.EqualTo(Path.ChangeExtension(_container.SystemFilePath, ".pack")));
                 return;
             }
 
             if (IsCachedContainer)
             {
                 Assert.That(_container.SystemFilePath, Is.EqualTo(@"c:\game\data"));
-                Assert.That(_container.PackFileSettings.SaveLocationPath, Is.Null);
+                Assert.That(_container.PackFileSettings.OutputPath, Is.Null);
                 return;
             }
 
             Assert.That(_container.SystemFilePath, Is.EqualTo(@"c:\game\data"));
-            Assert.That(_container.PackFileSettings.SaveLocationPath, Is.EqualTo(_container.SystemFilePath));
+            Assert.That(_container.PackFileSettings.OutputPath, Is.EqualTo(_container.SystemFilePath));
         }
     }
 }

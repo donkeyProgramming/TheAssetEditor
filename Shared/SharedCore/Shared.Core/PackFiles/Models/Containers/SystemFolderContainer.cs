@@ -57,7 +57,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             _watcher = watcher;
             _syncContext = syncContext;
             SystemFilePath = folderPath;
-            PackFileSettings.SaveLocationPath = GetDefaultOutputPackPath(folderPath);
+            PackFileSettings.OutputPath = GetDefaultOutputPackPath(folderPath);
             PackFileSettings.EnablePackFileCorruptionDetection = true;
             PackFileSettings.SerializeToDisk = true;
 
@@ -82,7 +82,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             {
                 var relativePath = Path.GetRelativePath(SystemFilePath!, absolutePath);
                 var normalizedPath = PathNormalization.NormalizeFileName(relativePath);
-                if (IsProjectSettingsFile(normalizedPath) || PackFileSettings.IsExcluded(normalizedPath))
+                if (IsProjectSettingsFile(normalizedPath) || PackFileSettings.IsExcludedFromProject(normalizedPath))
                     continue;
 
                 try
@@ -120,8 +120,8 @@ namespace Shared.Core.PackFiles.Models.Containers
         private void EnsureProjectSettingsFileIsIgnored()
         {
             var normalizedSettingsFileName = PathNormalization.NormalizeFileName(ProjectSettingsFileName);
-            if (!PackFileSettings.IgnoredFilesWhenSerializing.Contains(normalizedSettingsFileName, StringComparer.OrdinalIgnoreCase))
-                PackFileSettings.IgnoredFilesWhenSerializing.Add(normalizedSettingsFileName);
+            if (!PackFileSettings.PackIgnoredPaths.Contains(normalizedSettingsFileName, StringComparer.OrdinalIgnoreCase))
+                PackFileSettings.PackIgnoredPaths.Add(normalizedSettingsFileName);
         }
 
         private void LoadProjectSettingsFromDisk()
@@ -478,8 +478,8 @@ namespace Shared.Core.PackFiles.Models.Containers
             var packFileVersion = effectiveGameInformation.GetPackFileVersion(PackFileSettings.PackFileType);
             var transientContainer = PackFileContainer.CreatePackFile(Name, effectiveGameInformation.Game, path, packFileVersion);
             transientContainer.Header.ByteMask = (int)PackFileSettings.PackFileType;
-            transientContainer.Header.DependantFiles = [.. PackFileSettings.DependantFiles];
-            transientContainer.PackFileSettings.IgnoredFilesWhenSerializing = new ObservableCollection<string>(PackFileSettings.IgnoredFilesWhenSerializing);
+            transientContainer.Header.DependantFiles = [.. PackFileSettings.Dependencies];
+            transientContainer.PackFileSettings.PackIgnoredPaths = new ObservableCollection<string>(PackFileSettings.PackIgnoredPaths);
             transientContainer.PackFileSettings.EnablePackFileCorruptionDetection = PackFileSettings.EnablePackFileCorruptionDetection;
 
             // An output pack inside the project folder is picked up as a project file; don't pack it into itself
@@ -690,7 +690,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         {
             if (IsOwnOutput(absolutePath))
                 return;
-            if (PackFileSettings.IsExcluded(Path.GetRelativePath(SystemFilePath!, absolutePath)))
+            if (PackFileSettings.IsExcludedFromProject(Path.GetRelativePath(SystemFilePath!, absolutePath)))
                 return;
 
             // If this is a directory, scan and add all files within it
@@ -749,7 +749,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 return;
 
             var relativePath = Path.GetRelativePath(SystemFilePath!, absolutePath);
-            if (PackFileSettings.IsExcluded(relativePath))
+            if (PackFileSettings.IsExcludedFromProject(relativePath))
                 return;
 
             var normalizedPath = PathNormalization.NormalizeFileName(relativePath);

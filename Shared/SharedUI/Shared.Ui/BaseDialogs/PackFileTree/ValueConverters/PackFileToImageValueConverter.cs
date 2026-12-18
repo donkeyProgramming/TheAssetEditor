@@ -59,7 +59,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ValueConverters
                 return false;
 
             var normalizedPath = PathNormalization.NormalizeFileName(node.GetFullPath());
-            return container.PackFileSettings.IgnoredFilesWhenSerializing
+            return container.PackFileSettings.PackIgnoredPaths
                 .Any(x => string.Equals(PathNormalization.NormalizeFileName(x), normalizedPath, StringComparison.OrdinalIgnoreCase));
         }
 

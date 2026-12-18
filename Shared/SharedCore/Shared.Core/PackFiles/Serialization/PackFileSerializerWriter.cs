@@ -40,7 +40,7 @@ namespace Shared.Core.PackFiles.Serialization
             GameInformationDatabase.ValidateGame(currentGameInformation, container.PackFileSettings.Game);
             var stopWatch = Stopwatch.StartNew();
 
-            var ignoredFilePaths = container.PackFileSettings.IgnoredFilesWhenSerializing
+            var ignoredFilePaths = container.PackFileSettings.PackIgnoredPaths
                 .Where(x => string.IsNullOrWhiteSpace(x) == false)
                 .Select(PathNormalization.NormalizeFileName)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);

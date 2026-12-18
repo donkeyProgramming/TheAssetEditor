@@ -40,7 +40,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             {
                 var parentPath = _node.GetFullPath();
                 string GetTargetPath(string filePath) => string.IsNullOrEmpty(parentPath) ? Path.GetFileName(filePath) : $"{parentPath}\\{Path.GetFileName(filePath)}";
-                var files = ProjectSettingsFileNotice.LeaveOut(container, dialogResult.FilePaths, GetTargetPath, standardDialogs, localization);
+                var files = ProjectFileNotice.LeaveOut(container, dialogResult.FilePaths, GetTargetPath, standardDialogs, localization);
                 if (files.Count == 0)
                     return;
 

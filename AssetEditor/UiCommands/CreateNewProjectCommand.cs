@@ -30,7 +30,7 @@ namespace AssetEditor.UiCommands
 
         public void Execute()
         {
-            var window = new NewPackFileWindow(_localizationManager);
+            var window = new NewProjectWindow(_localizationManager);
             if (window.ShowDialog() != true)
                 return;
 
@@ -53,7 +53,7 @@ namespace AssetEditor.UiCommands
             var outputPath = Path.Combine(window.SelectedOutputFolderPath, projectFolderName + ".pack");
 
             var folderPack = _systemFolderContainerFactory.Create(window.SelectedFolderPath);
-            folderPack.PackFileSettings.SaveLocationPath = outputPath;
+            folderPack.PackFileSettings.OutputPath = outputPath;
             folderPack.PackFileSettings.EnablePackFileCorruptionDetection = window.EnablePackFileCorruptionDetection;
             folderPack.SaveSettings();
             // Refused, e.g. already open or no game packs loaded: don't make a project that isn't loaded the editable pack

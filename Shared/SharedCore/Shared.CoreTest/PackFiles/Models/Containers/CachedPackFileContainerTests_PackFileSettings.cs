@@ -25,7 +25,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                     sourcePackFilePath: @"c:\game\data\pack1.pack",
                     game: PackFileServiceTestHelper.PackGame.Game);
 
-                Assert.That(container.PackFileSettings.SaveLocationPath, Is.EqualTo(dbFilePath));
+                Assert.That(container.PackFileSettings.OutputPath, Is.EqualTo(dbFilePath));
                 Assert.That(container.PackFileSettings.Game, Is.EqualTo(PackFileServiceTestHelper.PackGame.Game));
             }
             finally

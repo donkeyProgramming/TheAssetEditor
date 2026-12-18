@@ -67,7 +67,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         public void GetDisplayName_ReturnsRemove_WhenFileIsIgnored()
         {
             var settings = new PackFileSettings();
-            settings.IgnoredFilesWhenSerializing.Add("folder\\file.txt");
+            settings.PackIgnoredPaths.Add("folder\\file.txt");
             var container = CreateContainer(PackFileContainerType.SystemFolder, settings);
             var root = CreateRoot(container.Object);
             var fileNode = CreateNodePath(root, "folder\\file.txt", NodeType.File);
@@ -81,7 +81,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         public void GetDisplayName_ReturnsRemove_WhenIgnoredEntryUsesForwardSlash()
         {
             var settings = new PackFileSettings();
-            settings.IgnoredFilesWhenSerializing.Add("folder/file.txt");
+            settings.PackIgnoredPaths.Add("folder/file.txt");
             var container = CreateContainer(PackFileContainerType.SystemFolder, settings);
             var root = CreateRoot(container.Object);
             var fileNode = CreateNodePath(root, "folder\\file.txt", NodeType.File);
@@ -103,10 +103,10 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             command.Configure(fileNode);
 
             command.Execute();
-            Assert.That(settings.IgnoredFilesWhenSerializing.Contains("folder\\file.txt", StringComparer.OrdinalIgnoreCase), Is.True);
+            Assert.That(settings.PackIgnoredPaths.Contains("folder\\file.txt", StringComparer.OrdinalIgnoreCase), Is.True);
 
             command.Execute();
-            Assert.That(settings.IgnoredFilesWhenSerializing.Contains("folder\\file.txt", StringComparer.OrdinalIgnoreCase), Is.False);
+            Assert.That(settings.PackIgnoredPaths.Contains("folder\\file.txt", StringComparer.OrdinalIgnoreCase), Is.False);
             container.Verify(x => x.SaveSettings(), Times.Exactly(2));
         }
 

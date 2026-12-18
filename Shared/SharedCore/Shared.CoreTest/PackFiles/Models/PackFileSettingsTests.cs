@@ -17,7 +17,7 @@ namespace Shared.CoreTest.PackFiles.Models
             var settings = new PackFileSettings
             {
                 SerializeToDisk = false,
-                SaveLocationPath = @"c:\output\test.pack"
+                OutputPath = @"c:\output\test.pack"
             };
 
             settings.Save(@"c:\project\aeproject.json", fileSystem.Object);
@@ -35,10 +35,10 @@ namespace Shared.CoreTest.PackFiles.Models
             var settings = new PackFileSettings
             {
                 SerializeToDisk = true,
-                SaveLocationPath = @"c:\output\test.pack",
+                OutputPath = @"c:\output\test.pack",
                 Game = Game.Warhammer3,
                 EnablePackFileCorruptionDetection = true,
-                IgnoredFilesWhenSerializing = new ObservableCollection<string>([@"Folder/IGNORE.txt", @"folder\ignore.txt", ""])
+                PackIgnoredPaths = new ObservableCollection<string>([@"Folder/IGNORE.txt", @"folder\ignore.txt", ""])
             };
 
             settings.Save(@"c:\project\aeproject.json", fileSystem.Object);
@@ -70,10 +70,10 @@ namespace Shared.CoreTest.PackFiles.Models
             var loaded = PackFileSettings.Load(@"c:\project\aeproject.json", fileSystem.Object);
 
             Assert.That(loaded, Is.Not.Null);
-            Assert.That(loaded!.SaveLocationPath, Is.EqualTo(@"c:\output\test.pack"));
+            Assert.That(loaded!.OutputPath, Is.EqualTo(@"c:\output\test.pack"));
             Assert.That(loaded.Game, Is.EqualTo(Game.Warhammer3));
             Assert.That(loaded.EnablePackFileCorruptionDetection, Is.True);
-            Assert.That(loaded.IgnoredFilesWhenSerializing, Does.Contain(@"db\ignored.tsv"));
+            Assert.That(loaded.PackIgnoredPaths, Does.Contain(@"db\ignored.tsv"));
             Assert.That(loaded.SerializeToDisk, Is.False);
         }
 
@@ -89,7 +89,7 @@ namespace Shared.CoreTest.PackFiles.Models
 
             Assert.That(loaded, Is.Not.Null);
             Assert.That(loaded!.Game, Is.EqualTo(Game.Unknown));
-            Assert.That(loaded.SaveLocationPath, Is.EqualTo(@"c:\output\legacy.pack"));
+            Assert.That(loaded.OutputPath, Is.EqualTo(@"c:\output\legacy.pack"));
         }
 
         [Test]
@@ -108,7 +108,7 @@ namespace Shared.CoreTest.PackFiles.Models
             var loaded = PackFileSettings.Load(@"c:\project\project_ignore.json", fileSystem.Object);
 
             Assert.That(loaded, Is.Not.Null);
-            Assert.That(loaded!.SaveLocationPath, Is.EqualTo(@"c:\output\legacy.pack"));
+            Assert.That(loaded!.OutputPath, Is.EqualTo(@"c:\output\legacy.pack"));
         }
 
         // Projects saved before the game was saved as Game
@@ -143,7 +143,7 @@ namespace Shared.CoreTest.PackFiles.Models
 
             Assert.That(loaded, Is.Not.Null);
             Assert.That(loaded!.PackFileType, Is.EqualTo(PackFileCAType.MOD));
-            Assert.That(loaded.DependantFiles, Is.Empty);
+            Assert.That(loaded.Dependencies, Is.Empty);
         }
 
         [Test]
@@ -152,12 +152,12 @@ namespace Shared.CoreTest.PackFiles.Models
             var target = new PackFileSettings();
             var source = new PackFileSettings
             {
-                IgnoredFilesWhenSerializing = new ObservableCollection<string>([@"Folder/IGNORE.txt", @"folder\ignore.txt", ""])
+                PackIgnoredPaths = new ObservableCollection<string>([@"Folder/IGNORE.txt", @"folder\ignore.txt", ""])
             };
 
             target.ApplySerializedSettings(source);
 
-            Assert.That(target.IgnoredFilesWhenSerializing, Is.EqualTo(new[] { @"folder\ignore.txt" }));
+            Assert.That(target.PackIgnoredPaths, Is.EqualTo(new[] { @"folder\ignore.txt" }));
         }
     }
 }

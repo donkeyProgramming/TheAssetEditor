@@ -18,28 +18,29 @@ namespace Shared.Core.PackFiles.Models
             Converters = { new JsonStringEnumConverter() }
         };
 
-        private string? _saveLocationPath;
+        private string? _outputPath;
         private Game _game = Game.Unknown;
         private bool _enablePackFileCorruptionDetection;
-        private ObservableCollection<string> _ignoredFilesWhenSerializing = new();
+        private ObservableCollection<string> _packIgnoredPaths = new();
 
         public PackFileSettings()
         {
-            _ignoredFilesWhenSerializing.CollectionChanged += OnIgnoredFilesChanged;
+            _packIgnoredPaths.CollectionChanged += OnIgnoredFilesChanged;
         }
 
         [JsonIgnore]
         public bool SerializeToDisk { get; set; }
 
-        public string? SaveLocationPath
+        [JsonPropertyName("SaveLocationPath")]
+        public string? OutputPath
         {
-            get => _saveLocationPath;
+            get => _outputPath;
             set
             {
-                if (_saveLocationPath == value)
+                if (_outputPath == value)
                     return;
 
-                _saveLocationPath = value;
+                _outputPath = value;
             }
         }
 
@@ -67,29 +68,32 @@ namespace Shared.Core.PackFiles.Models
             }
         }
 
-        public ObservableCollection<string> IgnoredFilesWhenSerializing
+        [JsonPropertyName("IgnoredFilesWhenSerializing")]
+        public ObservableCollection<string> PackIgnoredPaths
         {
-            get => _ignoredFilesWhenSerializing;
+            get => _packIgnoredPaths;
             set
             {
-                if (ReferenceEquals(_ignoredFilesWhenSerializing, value))
+                if (ReferenceEquals(_packIgnoredPaths, value))
                     return;
 
-                _ignoredFilesWhenSerializing.CollectionChanged -= OnIgnoredFilesChanged;
-                _ignoredFilesWhenSerializing = value ?? new ObservableCollection<string>();
-                _ignoredFilesWhenSerializing.CollectionChanged += OnIgnoredFilesChanged;
+                _packIgnoredPaths.CollectionChanged -= OnIgnoredFilesChanged;
+                _packIgnoredPaths = value ?? new ObservableCollection<string>();
+                _packIgnoredPaths.CollectionChanged += OnIgnoredFilesChanged;
             }
         }
 
         // Files and folders in a folder project, relative to it, that AE does not load: they are not in the tree, not watched
         // and not packed. Defaults to .git, so a project kept in git does not pack its history.
-        public List<string> ExcludedPaths { get => _excludedPaths; set => _excludedPaths = value ?? []; }
-        private List<string> _excludedPaths = [".git"];
+        [JsonPropertyName("ExcludedPaths")]
+        public List<string> ProjectExcludedPaths { get => _projectExcludedPaths; set => _projectExcludedPaths = value ?? []; }
+        private List<string> _projectExcludedPaths = [".git"];
 
         // What a project's built pack gets in its header. A .pack keeps its own in PFHeader.
         public PackFileCAType PackFileType { get; set; } = PackFileCAType.MOD;
-        public List<string> DependantFiles { get => _dependantFiles; set => _dependantFiles = value ?? []; }
-        private List<string> _dependantFiles = [];
+        [JsonPropertyName("DependantFiles")]
+        public List<string> Dependencies { get => _dependencies; set => _dependencies = value ?? []; }
+        private List<string> _dependencies = [];
 
         // The header's flags are left out: they describe how the original file was encrypted and timestamped
         public void CopyTypeAndDependencies(IPackFileContainer pack)
@@ -98,13 +102,13 @@ namespace Shared.Core.PackFiles.Models
                 throw new ArgumentException($"'{pack.Name}' isn't a .pack, so it has no header to copy from.", nameof(pack));
 
             PackFileType = packFileContainer.Header.PackFileType;
-            DependantFiles = [.. packFileContainer.Header.DependantFiles];
+            Dependencies = [.. packFileContainer.Header.DependantFiles];
         }
 
-        public bool IsExcluded(string relativePath)
+        public bool IsExcludedFromProject(string relativePath)
         {
             var path = PathNormalization.NormalizeFileName(relativePath).Trim('\\');
-            foreach (var excluded in ExcludedPaths)
+            foreach (var excluded in ProjectExcludedPaths)
             {
                 var entry = PathNormalization.NormalizeFileName(excluded).Trim('\\');
                 if (entry.Length != 0 && (path == entry || path.StartsWith(entry + "\\", StringComparison.Ordinal)))
@@ -128,13 +132,13 @@ namespace Shared.Core.PackFiles.Models
 
             var settingsToSerialize = new PackFileSettings
             {
-                SaveLocationPath = SaveLocationPath,
+                OutputPath = OutputPath,
                 EnablePackFileCorruptionDetection = EnablePackFileCorruptionDetection,
                 Game = Game,
-                IgnoredFilesWhenSerializing = new ObservableCollection<string>(NormalizeIgnoredFiles(IgnoredFilesWhenSerializing)),
-                ExcludedPaths = [.. ExcludedPaths],
+                PackIgnoredPaths = new ObservableCollection<string>(NormalizeIgnoredFiles(PackIgnoredPaths)),
+                ProjectExcludedPaths = [.. ProjectExcludedPaths],
                 PackFileType = PackFileType,
-                DependantFiles = [.. DependantFiles]
+                Dependencies = [.. Dependencies]
             };
 
             var json = JsonSerializer.Serialize(settingsToSerialize, JsonOptions);
@@ -143,13 +147,13 @@ namespace Shared.Core.PackFiles.Models
 
         public void ApplySerializedSettings(PackFileSettings settings)
         {
-            SaveLocationPath = settings.SaveLocationPath;
+            OutputPath = settings.OutputPath;
             EnablePackFileCorruptionDetection = settings.EnablePackFileCorruptionDetection;
             Game = settings.Game;
-            IgnoredFilesWhenSerializing = new ObservableCollection<string>(NormalizeIgnoredFiles(settings.IgnoredFilesWhenSerializing));
-            ExcludedPaths = [.. settings.ExcludedPaths ?? []];
+            PackIgnoredPaths = new ObservableCollection<string>(NormalizeIgnoredFiles(settings.PackIgnoredPaths));
+            ProjectExcludedPaths = [.. settings.ProjectExcludedPaths ?? []];
             PackFileType = settings.PackFileType;
-            DependantFiles = [.. settings.DependantFiles];
+            Dependencies = [.. settings.Dependencies];
         }
 
         public static PackFileSettings? Load(string path, IFileSystemAccess fileSystemAccess)
@@ -167,9 +171,9 @@ namespace Shared.Core.PackFiles.Models
             if (root.TryGetProperty(nameof(Game), out _) == false && root.TryGetProperty("GameVersion", out var legacyGame) && legacyGame.ValueKind != JsonValueKind.Null)
                 settings.Game = legacyGame.Deserialize<Game>(JsonOptions);
 
-            if (string.IsNullOrWhiteSpace(settings.SaveLocationPath)
+            if (string.IsNullOrWhiteSpace(settings.OutputPath)
                 && root.TryGetProperty("OutputPackFilePath", out var legacyOutputPath) && legacyOutputPath.ValueKind == JsonValueKind.String)
-                settings.SaveLocationPath = legacyOutputPath.GetString();
+                settings.OutputPath = legacyOutputPath.GetString();
 
             return settings;
         }

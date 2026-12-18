@@ -51,7 +51,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                 new NewPackFileEntry("", PackFile.CreateFromASCII("keep.txt", "KEEP")),
                 new NewPackFileEntry("", new PackFile("skip.txt", new PackedFileSource(parent, 0, 1, false, false, CompressionFormat.None, 0)))
             ]);
-            pack.PackFileSettings.IgnoredFilesWhenSerializing.Add("skip.txt");
+            pack.PackFileSettings.PackIgnoredPaths.Add("skip.txt");
             var output = Path.Combine(_dir, "ignored-source.pack");
 
             service.SavePackContainer(pack, output, false);

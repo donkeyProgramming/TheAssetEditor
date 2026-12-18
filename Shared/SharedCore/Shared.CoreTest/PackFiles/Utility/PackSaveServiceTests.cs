@@ -48,7 +48,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             container.SetupGet(x => x.Name).Returns(name);
             container.SetupGet(x => x.SystemFilePath).Returns(Path.Combine(Path.GetTempPath(), name));
             container.SetupGet(x => x.ContainerType).Returns(PackFileContainerType.SystemFolder);
-            container.SetupGet(x => x.PackFileSettings).Returns(new PackFileSettings { SaveLocationPath = OutputPath(name) });
+            container.SetupGet(x => x.PackFileSettings).Returns(new PackFileSettings { OutputPath = OutputPath(name) });
             return container.Object;
         }
 

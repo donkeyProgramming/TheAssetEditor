@@ -165,7 +165,7 @@ namespace Shared.Core.PackFiles.Utility
         private string? ResolveSavePath(IPackFileContainer container, string packDescription)
         {
             var systemPath = container.ContainerType == PackFileContainerType.SystemFolder
-                ? container.PackFileSettings.SaveLocationPath
+                ? container.PackFileSettings.OutputPath
                 : container.SystemFilePath;
 
             if (!string.IsNullOrWhiteSpace(systemPath))
@@ -181,7 +181,7 @@ namespace Shared.Core.PackFiles.Utility
             systemPath = Path.ChangeExtension(saveDialogResult.FilePath, ".pack");
             if (container.ContainerType == PackFileContainerType.SystemFolder)
             {
-                container.PackFileSettings.SaveLocationPath = systemPath;
+                container.PackFileSettings.OutputPath = systemPath;
                 container.SaveSettings();
             }
 

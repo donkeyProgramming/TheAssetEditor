@@ -28,7 +28,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
 
             container.AddOrUpdateFile("folder\\keep.txt", PackFile.CreateFromASCII("keep.txt", "KEEP"));
             container.AddOrUpdateFile("folder\\ignore.txt", PackFile.CreateFromASCII("ignore.txt", "IGNORE"));
-            container.PackFileSettings.IgnoredFilesWhenSerializing.Add("Folder/IGNORE.txt");
+            container.PackFileSettings.PackIgnoredPaths.Add("Folder/IGNORE.txt");
 
             using var writeMs = new MemoryStream();
             using var writer = new BinaryWriter(writeMs);

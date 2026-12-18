@@ -39,7 +39,7 @@ namespace AssetEditor.UiCommands
             if (!packDialog.Result || packDialog.FilePaths.Count == 0)
                 return;
 
-            var window = new NewPackFileWindow(_localizationManager);
+            var window = new NewProjectWindow(_localizationManager);
             if (window.ShowDialog() != true)
                 return;
 
@@ -87,7 +87,7 @@ namespace AssetEditor.UiCommands
 
             var systemContainer = _systemFolderContainerFactory.Create(destinationFolder);
 
-            systemContainer.PackFileSettings.SaveLocationPath = outputPackPath;
+            systemContainer.PackFileSettings.OutputPath = outputPackPath;
             systemContainer.PackFileSettings.EnablePackFileCorruptionDetection = window.EnablePackFileCorruptionDetection;
             systemContainer.PackFileSettings.CopyTypeAndDependencies(packContainer);
             systemContainer.SaveSettings();

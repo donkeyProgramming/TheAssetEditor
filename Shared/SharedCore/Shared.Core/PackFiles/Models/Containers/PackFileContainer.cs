@@ -22,7 +22,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             set
             {
                 _systemFilePath = value;
-                PackFileSettings.SaveLocationPath = value;
+                PackFileSettings.OutputPath = value;
             }
         }
         public PackFileSettings PackFileSettings { get; } = new();

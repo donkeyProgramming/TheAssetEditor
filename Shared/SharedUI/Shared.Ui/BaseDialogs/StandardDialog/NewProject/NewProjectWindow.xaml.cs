@@ -4,7 +4,7 @@ using Shared.Core.Services;
 
 namespace Shared.Ui.BaseDialogs
 {
-    public partial class NewPackFileWindow : Window
+    public partial class NewProjectWindow : Window
     {
         private const string ProjectSettingsFileName = "aeproject.json";
 
@@ -15,7 +15,7 @@ namespace Shared.Ui.BaseDialogs
 
         private readonly LocalizationManager _localizationManager;
 
-        public NewPackFileWindow(LocalizationManager localizationManager)
+        public NewProjectWindow(LocalizationManager localizationManager)
         {
             _localizationManager = localizationManager;
             InitializeComponent();
@@ -26,7 +26,7 @@ namespace Shared.Ui.BaseDialogs
         {
             using var dialog = new System.Windows.Forms.FolderBrowserDialog
             {
-                Description = _localizationManager.Get("NewPackFileWindow.SelectProjectFolderDescription"),
+                Description = _localizationManager.Get("NewProjectWindow.SelectProjectFolderDescription"),
                 UseDescriptionForTitle = true
             };
 
@@ -34,7 +34,7 @@ namespace Shared.Ui.BaseDialogs
             {
                 if (System.IO.File.Exists(System.IO.Path.Combine(dialog.SelectedPath, ProjectSettingsFileName)))
                 {
-                    MessageBox.Show(_localizationManager.Get("NewPackFileWindow.ProjectAlreadyExists"), _localizationManager.Get("NewPackFileWindow.ErrorTitle"));
+                    MessageBox.Show(_localizationManager.Get("NewProjectWindow.ProjectAlreadyExists"), _localizationManager.Get("NewProjectWindow.ErrorTitle"));
                     return;
                 }
 
@@ -50,7 +50,7 @@ namespace Shared.Ui.BaseDialogs
         {
             using var dialog = new System.Windows.Forms.FolderBrowserDialog
             {
-                Description = _localizationManager.Get("NewPackFileWindow.SelectOutputFolderDescription"),
+                Description = _localizationManager.Get("NewProjectWindow.SelectOutputFolderDescription"),
                 UseDescriptionForTitle = true,
                 SelectedPath = SelectedOutputFolderPath ?? SelectedFolderPath ?? string.Empty
             };
@@ -61,7 +61,7 @@ namespace Shared.Ui.BaseDialogs
                 OutputFolderTextBox.Text = SelectedOutputFolderPath;
 
                 if (IsSameFolder(SelectedFolderPath, SelectedOutputFolderPath))
-                    MessageBox.Show(_localizationManager.Get("NewPackFileWindow.OutputFolderSameAsProjectWarning"), _localizationManager.Get("NewPackFileWindow.WarningTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
+                    MessageBox.Show(_localizationManager.Get("NewProjectWindow.OutputFolderSameAsProjectWarning"), _localizationManager.Get("NewProjectWindow.WarningTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
 
@@ -69,13 +69,13 @@ namespace Shared.Ui.BaseDialogs
         {
             if (string.IsNullOrWhiteSpace(SelectedFolderPath))
             {
-                MessageBox.Show(_localizationManager.Get("NewPackFileWindow.NoProjectFolderSelected"), _localizationManager.Get("NewPackFileWindow.ErrorTitle"));
+                MessageBox.Show(_localizationManager.Get("NewProjectWindow.NoProjectFolderSelected"), _localizationManager.Get("NewProjectWindow.ErrorTitle"));
                 return;
             }
 
             if (string.IsNullOrWhiteSpace(SelectedOutputFolderPath))
             {
-                MessageBox.Show(_localizationManager.Get("NewPackFileWindow.NoOutputFolderSelected"), _localizationManager.Get("NewPackFileWindow.ErrorTitle"));
+                MessageBox.Show(_localizationManager.Get("NewProjectWindow.NoOutputFolderSelected"), _localizationManager.Get("NewProjectWindow.ErrorTitle"));
                 return;
             }
 
