@@ -312,6 +312,7 @@
   "NewPackFileWindow.SelectOutputFolderDescription": "Select folder where the generated packfile will be saved",
   "OpenProjectCommand.SelectProjectFolderDescription": "Select AssetEditor project folder",
   "OpenProjectCommand.ErrorTitle": "Error",
+  "OpenProjectCommand.NotFound": "This project no longer exists:\n\n{0}",
   "OpenProjectCommand.ProjectSettingsFileMissing": "The selected folder does not contain aeproject.json and is not an AssetEditor project.",
   "SystemFolder.FilesTooLarge.Title": "Files left out of the project",
   "SystemFolder.FilesTooLarge.Message": "These files are over 2 GB, which is more than AssetEditor can read. They are not shown in the project and will not be packed:\n\n{0}",

@@ -324,8 +324,14 @@ namespace AssetEditor.ViewModels
                 info.IsReadOnly,
                 () =>
                 {
+                    if (info.ContainerType == PackFileContainerType.SystemFolder)
+                    {
+                        _uiCommandFactory.Create<OpenProjectCommand>().Open(info.Path);
+                        return;
+                    }
+
                     // Moved or deleted since AE started (the list is only pruned at startup)
-                    if (info.ContainerType != PackFileContainerType.SystemFolder && File.Exists(info.Path) == false)
+                    if (File.Exists(info.Path) == false)
                     {
                         _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("OpenPackForEditingCommand.NotFound"), info.Path), _localizationManager.Get("OpenPackForEditingCommand.Title"));
                         return;
@@ -333,8 +339,7 @@ namespace AssetEditor.ViewModels
 
                     // A pack last opened editable reopens for editing (and gets backed up) only while direct
                     // editing is on; otherwise it opens read-only like a reference pack
-                    var openForEditing = info.ContainerType != PackFileContainerType.SystemFolder
-                        && info.IsReadOnly == false
+                    var openForEditing = info.IsReadOnly == false
                         && _settingsService.CurrentSettings.EnableDirectPackEditing;
                     if (openForEditing)
                     {
@@ -342,9 +347,7 @@ namespace AssetEditor.ViewModels
                         return;
                     }
 
-                    var container = info.ContainerType == PackFileContainerType.SystemFolder
-                        ? _packFileContainerLoader.CreateFromSystemFolder(info.Path)
-                        : _packFileContainerLoader.CreateFromPackFile(info.ContainerType, info.Path, true);
+                    var container = _packFileContainerLoader.CreateFromPackFile(info.ContainerType, info.Path, true);
 
                     if (container == null)
                     {
