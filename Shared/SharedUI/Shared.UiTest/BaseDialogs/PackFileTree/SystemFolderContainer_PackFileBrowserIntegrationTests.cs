@@ -41,6 +41,8 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
         private IPackFileService _packFileService = null!;
         private PackFileBrowserViewModel _viewModel = null!;
         private string _tempDir = null!;
+        private string _recycleBin = null!;
+        private IFileSystemAccess _fileSystemAccess = null!;
         private SystemFolderContainer _container = null!;
         private Mock<IFileSystemWatcher> _mockWatcher = null!;
         private RootTreeNode _rootNode = null!;
@@ -58,6 +60,9 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
 
             _tempDir = Path.Combine(Path.GetTempPath(), "SysFolderBrowserInteg_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_tempDir);
+            _recycleBin = _tempDir + "_bin";
+            Directory.CreateDirectory(_recycleBin);
+            _fileSystemAccess = FileSystemTestHelper.CreateWithRecycleBin(_recycleBin).Object;
         }
 
         [TearDown]
@@ -68,6 +73,8 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             _runner.Dispose();
             if (Directory.Exists(_tempDir))
                 Directory.Delete(_tempDir, true);
+            if (Directory.Exists(_recycleBin))
+                Directory.Delete(_recycleBin, true);
         }
 
         // ──────────────────────────────────────────────────────────────────────
@@ -306,25 +313,25 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
         {
             CreateSystemFolderContainer();
             SeedFile(@"keep.txt", "keep");
-            SeedFile(@"removeme\a.txt", "a");
-            SeedFile(@"removeme\b.txt", "b");
+            SeedFile(@"units\a.txt", "a");
+            SeedFile(@"units\b.txt", "b");
 
             // Delete folder from disk
-            Directory.Delete(Path.Combine(_tempDir, "removeme"), true);
+            Directory.Delete(Path.Combine(_tempDir, "units"), true);
 
             // Watcher fires a single Deleted event for the folder
-            _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(WatcherChangeTypes.Deleted, _tempDir, "removeme"));
+            _mockWatcher.Raise(w => w.Deleted += null, new FileSystemEventArgs(WatcherChangeTypes.Deleted, _tempDir, "units"));
             _container.ProcessPendingEvents(null);
 
             // Verify container
-            Assert.That(_container.ContainsFile(@"removeme\a.txt"), Is.False);
-            Assert.That(_container.ContainsFile(@"removeme\b.txt"), Is.False);
+            Assert.That(_container.ContainsFile(@"units\a.txt"), Is.False);
+            Assert.That(_container.ContainsFile(@"units\b.txt"), Is.False);
             Assert.That(_container.ContainsFile(@"keep.txt"), Is.True);
             Assert.That(_container.GetFileCount(), Is.EqualTo(1));
 
             // Verify tree view
-            VerifyTreeNodeDoesNotExist(@"removeme\a.txt");
-            VerifyTreeNodeDoesNotExist(@"removeme\b.txt");
+            VerifyTreeNodeDoesNotExist(@"units\a.txt");
+            VerifyTreeNodeDoesNotExist(@"units\b.txt");
             VerifyTreeNodeExists(@"keep.txt");
         }
 
@@ -336,26 +343,26 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
         public void Step09_DeleteFolderInApplication_VerifyTreeAndDisk()
         {
             CreateSystemFolderContainer();
-            SeedFile(@"survive.txt", "survive");
-            SeedFile(@"doomed\file1.bin", "f1");
-            SeedFile(@"doomed\sub\file2.bin", "f2");
+            SeedFile(@"keep.txt", "keep");
+            SeedFile(@"units\file1.bin", "f1");
+            SeedFile(@"units\empire\file2.bin", "f2");
 
             // Delete folder via PackFileService
-            _packFileService.DeleteFolder(_container, "doomed");
+            _packFileService.DeleteFolder(_container, "units");
 
             // Verify container
-            Assert.That(_container.ContainsFile(@"doomed\file1.bin"), Is.False);
-            Assert.That(_container.ContainsFile(@"doomed\sub\file2.bin"), Is.False);
-            Assert.That(_container.ContainsFile(@"survive.txt"), Is.True);
+            Assert.That(_container.ContainsFile(@"units\file1.bin"), Is.False);
+            Assert.That(_container.ContainsFile(@"units\empire\file2.bin"), Is.False);
+            Assert.That(_container.ContainsFile(@"keep.txt"), Is.True);
             Assert.That(_container.GetFileCount(), Is.EqualTo(1));
 
             // Verify disk
-            Assert.That(Directory.Exists(Path.Combine(_tempDir, "doomed")), Is.False);
-            Assert.That(File.Exists(Path.Combine(_tempDir, "survive.txt")), Is.True);
+            Assert.That(Directory.Exists(Path.Combine(_tempDir, "units")), Is.False);
+            Assert.That(File.Exists(Path.Combine(_tempDir, "keep.txt")), Is.True);
 
             // Verify tree view
-            VerifyTreeNodeDoesNotExist(@"doomed");
-            VerifyTreeNodeExists(@"survive.txt");
+            VerifyTreeNodeDoesNotExist(@"units");
+            VerifyTreeNodeExists(@"keep.txt");
         }
 
         // ──────────────────────────────────────────────────────────────────────
@@ -753,9 +760,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
         private void CreateSystemFolderContainer()
         {
             _mockWatcher = new Mock<IFileSystemWatcher>();
-            var fileSystemAccess = new FileSystemAccess();
-
-            _container = new SystemFolderContainer(_tempDir, _runner.ServiceProvider.GetRequiredService<ApplicationSettingsService>().CurrentSettings.CurrentGame, fileSystemAccess, _mockWatcher.Object);
+            _container = new SystemFolderContainer(_tempDir, _runner.ServiceProvider.GetRequiredService<ApplicationSettingsService>().CurrentSettings.CurrentGame, _fileSystemAccess, _mockWatcher.Object);
             _packFileService.AddContainer(_container);
             _packFileService.SetEditablePack(_container);
 
@@ -780,9 +785,8 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
                 _packFileService.UnloadPackContainer(_container);
                 _container.Dispose();
 
-                var fileSystemAccess = new FileSystemAccess();
                 _mockWatcher = new Mock<IFileSystemWatcher>();
-                _container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystemAccess, _mockWatcher.Object);
+                _container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, _mockWatcher.Object);
                 _packFileService.AddContainer(_container);
                 _packFileService.SetEditablePack(_container);
                 _rootNode = _viewModel.Files.First(x => x.Owner == _container);

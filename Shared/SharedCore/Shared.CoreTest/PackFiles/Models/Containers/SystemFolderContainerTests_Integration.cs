@@ -25,12 +25,17 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         ];
 
         private string _tempDir = null!;
+        private string _recycleBin = null!;
+        private IFileSystemAccess _fileSystemAccess = null!;
 
         [SetUp]
         public void Setup()
         {
             _tempDir = Path.Combine(Path.GetTempPath(), "SysFolderInteg_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_tempDir);
+            _recycleBin = _tempDir + "_bin";
+            Directory.CreateDirectory(_recycleBin);
+            _fileSystemAccess = FileSystemTestHelper.CreateWithRecycleBin(_recycleBin).Object;
         }
 
         [TearDown]
@@ -38,24 +43,20 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         {
             if (Directory.Exists(_tempDir))
                 Directory.Delete(_tempDir, true);
-        }
-
-        private static IFileSystemAccess CreateRealFileSystemAccess()
-        {
-            return new FileSystemAccess();
+            if (Directory.Exists(_recycleBin))
+                Directory.Delete(_recycleBin, true);
         }
 
         [Test]
         public void ProjectSettings_PersistsSaveLocationPath()
         {
             var eventHub = new Mock<IGlobalEventHub>();
-            var fileSystem = CreateRealFileSystemAccess();
             var watcher = new Mock<IFileSystemWatcher>();
             var outputFolder = Path.Combine(_tempDir, "output");
             Directory.CreateDirectory(outputFolder);
             var outputPath = Path.Combine(outputFolder, "generated.pack");
 
-            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
             container.PackFileSettings.SaveLocationPath = outputPath;
             container.SaveSettings();
             container.Dispose();
@@ -68,7 +69,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             Assert.That(json, Does.Contain("true"));
             Assert.That(json, Does.Contain(outputPath.Replace("\\", "\\\\")));
 
-            var reopened = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
+            var reopened = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
             Assert.That(reopened.PackFileSettings.SaveLocationPath, Is.EqualTo(outputPath));
             Assert.That(reopened.PackFileSettings.EnablePackFileCorruptionDetection, Is.True);
             reopened.Dispose();
@@ -78,10 +79,9 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         public void ProjectSettings_DefaultSaveLocationPath_IsBesideProjectFolder()
         {
             var eventHub = new Mock<IGlobalEventHub>();
-            var fileSystem = CreateRealFileSystemAccess();
             var watcher = new Mock<IFileSystemWatcher>();
 
-            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
 
             Assert.That(container.PackFileSettings.SaveLocationPath, Is.EqualTo(Path.ChangeExtension(_tempDir, ".pack")));
             container.Dispose();
@@ -90,17 +90,16 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void SaveToDisk_OutputPackInsideProjectFolder_IsNotPackedIntoItself()
         {
-            var fileSystem = CreateRealFileSystemAccess();
             var watcher = new Mock<IFileSystemWatcher>();
             File.WriteAllText(Path.Combine(_tempDir, "data.txt"), "content");
             var outputPath = Path.Combine(_tempDir, "mymod.pack");
             var gameInfo = PackFileServiceTestHelper.PackGame;
 
-            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
             container.SaveToDisk(outputPath, false, gameInfo);
             container.Dispose();
 
-            var reopened = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
+            var reopened = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
             Assert.That(reopened.ContainsFile("mymod.pack"), Is.True, "Precondition: the rescan picks up the output pack");
             reopened.SaveToDisk(outputPath, false, gameInfo);
             reopened.Dispose();
@@ -121,7 +120,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var outputPath = Path.Combine(_tempDir, "mymod.pack");
             File.WriteAllText(Path.Combine(_tempDir, "data.txt"), "content");
             File.WriteAllText(outputPath, "an older build");
-            var container = PackFileServiceTestHelper.OpenProject(_tempDir, CreateRealFileSystemAccess(), watcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
 
             container.SaveToDisk(outputPath, false, PackFileServiceTestHelper.PackGame);
             watcher.Raise(x => x.Changed += null, new FileSystemEventArgs(WatcherChangeTypes.Changed, _tempDir, "mymod.pack"));
@@ -139,7 +138,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                 [Test]
                 public void ProjectSettings_LegacyProjectIgnoreJson_LoadsAndWritesAeProjectJson()
                 {
-                        var fileSystem = CreateRealFileSystemAccess();
                         var watcher = new Mock<IFileSystemWatcher>();
                         var legacyOutputPath = Path.Combine(_tempDir, "legacy-output.pack");
                         File.WriteAllText(Path.Combine(_tempDir, "project_ignore.json"), $$"""
@@ -150,7 +148,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                         }
                         """);
 
-                        var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
+                        var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
 
                         Assert.That(container.PackFileSettings.SaveLocationPath, Is.EqualTo(legacyOutputPath));
                         Assert.That(container.PackFileSettings.EnablePackFileCorruptionDetection, Is.False);
@@ -176,10 +174,9 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             karlContainer.IsReadOnly = true;
 
             var eventHub = new Mock<IGlobalEventHub>();
-            var fileSystem = CreateRealFileSystemAccess();
             var watcher = new Mock<IFileSystemWatcher>();
 
-            var projectContainer = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
+            var projectContainer = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
 
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
@@ -248,7 +245,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Close + reopen project; ignore list should persist in aeproject.json
             projectContainer.Dispose();
-            var reopened = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
+            var reopened = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
             Assert.That(reopened.PackFileSettings.IgnoredFilesWhenSerializing, Does.Contain(ignoredPath));
             reopened.Dispose();
         }
@@ -275,9 +272,8 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             }
 
             var eventHub = new Mock<IGlobalEventHub>();
-            var fileSystem = CreateRealFileSystemAccess();
             var watcher = new Mock<IFileSystemWatcher>();
-            var projectContainer = PackFileServiceTestHelper.OpenProject(projectDir, fileSystem, watcher.Object);
+            var projectContainer = PackFileServiceTestHelper.OpenProject(projectDir, _fileSystemAccess, watcher.Object);
 
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
@@ -333,9 +329,8 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         {
             // Arrange
             var eventHub = new Mock<IGlobalEventHub>();
-            var fileSystem = CreateRealFileSystemAccess();
             var watcher = new Mock<IFileSystemWatcher>();
-            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
             container.PackFileSettings.EnablePackFileCorruptionDetection = false;
 
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
@@ -380,9 +375,8 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             File.WriteAllText(seedPath, "seed-data");
 
             var eventHub = new Mock<IGlobalEventHub>();
-            var fileSystem = CreateRealFileSystemAccess();
             var watcher = new Mock<IFileSystemWatcher>();
-            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
 
             var saveDir = Path.Combine(_tempDir, "save-target");
             Directory.CreateDirectory(saveDir);
@@ -419,9 +413,8 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             File.WriteAllText(lockPath, "locked-content");
 
             var eventHub = new Mock<IGlobalEventHub>();
-            var fileSystem = CreateRealFileSystemAccess();
             var watcher = new Mock<IFileSystemWatcher>();
-            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
 
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
@@ -458,11 +451,10 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             File.WriteAllText(seedPath, "original");
 
             var eventHub = new Mock<IGlobalEventHub>();
-            var fileSystem = CreateRealFileSystemAccess();
             var watcher = new Mock<IFileSystemWatcher>();
 
             // Act: create container from real folder
-            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, watcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
             container.PackFileSettings.EnablePackFileCorruptionDetection = false;
             Assert.That(container.GetFileCount(), Is.EqualTo(1));
             Assert.That(container.FindFile(@"models\unit.txt"), Is.Not.Null);
@@ -518,10 +510,9 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             File.WriteAllText(seedPath, "init");
 
             var eventHub = new Mock<IGlobalEventHub>();
-            var fileSystem = CreateRealFileSystemAccess();
             var mockWatcher = new Mock<IFileSystemWatcher>();
 
-            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, mockWatcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, mockWatcher.Object);
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container);
@@ -571,10 +562,9 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             File.WriteAllText(filePath, "data");
 
             var eventHub = new Mock<IGlobalEventHub>();
-            var fileSystem = CreateRealFileSystemAccess();
             var mockWatcher = new Mock<IFileSystemWatcher>();
 
-            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, mockWatcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, mockWatcher.Object);
             container.PackFileSettings.EnablePackFileCorruptionDetection = false;
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
@@ -612,11 +602,10 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         {
             // Arrange: create a SystemFolderContainer as target
             var eventHub = new Mock<IGlobalEventHub>();
-            var fileSystem = CreateRealFileSystemAccess();
             var mockWatcher = new Mock<IFileSystemWatcher>();
 
             File.WriteAllText(Path.Combine(_tempDir, "existing.txt"), "existing");
-            var target = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, mockWatcher.Object);
+            var target = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, mockWatcher.Object);
 
             // Create a source PackFileContainer
             var source = PackFileServiceTestHelper.CreatePackFile("source");
@@ -648,11 +637,10 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         {
             // Arrange
             var eventHub = new Mock<IGlobalEventHub>();
-            var fileSystem = CreateRealFileSystemAccess();
             var mockWatcher = new Mock<IFileSystemWatcher>();
 
             File.WriteAllText(Path.Combine(_tempDir, "initial.txt"), "initial");
-            var target = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, mockWatcher.Object);
+            var target = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, mockWatcher.Object);
 
             var source = PackFileServiceTestHelper.CreatePackFile("source");
             source.AddOrUpdateFile(@"data\added_file.bin", new PackFile("added_file.bin", new MemorySource(new byte[] { 1, 2, 3, 4 })));
@@ -696,7 +684,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             };
 
             var eventHub = new Mock<IGlobalEventHub>();
-            var fileSystem = CreateRealFileSystemAccess();
             var mockWatcher = new Mock<IFileSystemWatcher>();
 
             // Create files on disk for SystemFolderContainer
@@ -707,7 +694,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                 File.WriteAllText(absolutePath, $"content of {path}");
             }
 
-            var sysContainer = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, mockWatcher.Object);
+            var sysContainer = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, mockWatcher.Object);
             sysContainer.PackFileSettings.EnablePackFileCorruptionDetection = false;
 
             // Create equivalent PackFileContainer
@@ -771,9 +758,8 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
                 File.WriteAllText(Path.Combine(_tempDir, name), $"content of {name}");
 
             var eventHub = new Mock<IGlobalEventHub>();
-            var fileSystem = CreateRealFileSystemAccess();
             var mockWatcher = new Mock<IFileSystemWatcher>();
-            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, mockWatcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, mockWatcher.Object);
             container.PackFileSettings.EnablePackFileCorruptionDetection = false;
 
             // Expected ordering: ordinal, matching PackFileSortHelper.PathComparer / serializer
@@ -822,9 +808,8 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             File.WriteAllText(Path.Combine(subDir, "nested.txt"), "nested");
 
             var eventHub = new Mock<IGlobalEventHub>();
-            var fileSystem = CreateRealFileSystemAccess();
             var mockWatcher = new Mock<IFileSystemWatcher>();
-            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, mockWatcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, mockWatcher.Object);
 
             Assert.That(container.GetFileCount(), Is.EqualTo(2));
 
@@ -848,9 +833,8 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         public void B15_PathEdgeCases_SpacesMixedCaseAndDeepNesting_RoundTrip()
         {
             var eventHub = new Mock<IGlobalEventHub>();
-            var fileSystem = CreateRealFileSystemAccess();
             var mockWatcher = new Mock<IFileSystemWatcher>();
-            var container = PackFileServiceTestHelper.OpenProject(_tempDir, fileSystem, mockWatcher.Object);
+            var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, mockWatcher.Object);
 
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
