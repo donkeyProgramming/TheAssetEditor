@@ -86,6 +86,23 @@ namespace Shared.CoreTest.PackFiles.Serialization
             AssertCorruptionDetectionFiles(loadedPack, writeMs);
         }
 
+        [Test]
+        public void SaveToByteArray_DependencyWithNonAsciiName_IsKept()
+        {
+            var gameInfo = PackFileServiceTestHelper.PackGame;
+            var container = PackFileServiceTestHelper.CreatePackFile("test", "test.pack", PackFileVersion.PFH5);
+            container.Header.DependantFiles = ["épée.pack", "战锤.pack"];
+            container.AddOrUpdateFile("file.txt", PackFile.CreateFromASCII("file.txt", "content"));
+
+            using var writeMs = new MemoryStream();
+            using var writer = new BinaryWriter(writeMs);
+            PackFileSerializerWriter.SaveToByteArray("test.pack", container, writer, gameInfo);
+
+            var loadedPack = LoadFromMemory("test.pack", writeMs.ToArray(), gameInfo.Game);
+            Assert.That(loadedPack.Header.DependantFiles, Is.EqualTo(new[] { "épée.pack", "战锤.pack" }));
+            Assert.That(loadedPack.FindFile("file.txt"), Is.Not.Null);
+        }
+
         // Troy only skips the PFH6 subheader when finding the file index of a mod pack with no flags
         [Test]
         public void SaveToByteArray_TroyPfh6PackWithFlag_SavesAsPfh5()
