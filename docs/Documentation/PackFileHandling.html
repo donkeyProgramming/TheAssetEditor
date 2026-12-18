@@ -136,6 +136,10 @@
         This is set by <code>ExcludedPaths</code> in the project's <code>aeproject.json</code>, which is <code>[".git"]</code> unless you change it.
     </p>
     <p>
+        A project made from a packfile keeps the pack's type (such as a movie pack) and the packs it depends on, and puts both in the generated packfile.
+        They are <code>PackFileType</code> and <code>DependantFiles</code> in <code>aeproject.json</code>. Other projects make a mod pack with no dependencies.
+    </p>
+    <p>
         Restoring or switching files with git while AssetEditor is running is fine: files git restores stay in the project, and editors that have them open reload them as described above.
     </p>
 

@@ -90,6 +90,36 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             AssertCorruptionDetectionFiles(loaded);
         }
 
+        // New Project from Packfile keeps both, through the project being closed and opened again. Troy only has PFH6 mod packs.
+        [TestCase(Game.Warhammer3, PackFileCAType.MOVIE, PackFileVersion.PFH5)]
+        [TestCase(Game.Warhammer3, PackFileCAType.BOOT, PackFileVersion.PFH5)]
+        [TestCase(Game.Troy, PackFileCAType.MOVIE, PackFileVersion.PFH5)]
+        [TestCase(Game.Troy, PackFileCAType.MOD, PackFileVersion.PFH6)]
+        public void SaveToDisk_KeepsTheTypeAndDependenciesOfThePackItWasMadeFrom(Game game, PackFileCAType type, PackFileVersion expectedPackFileVersion)
+        {
+            var outputPath = Path.Combine(_outputDir, "output.pack");
+            var pack = PackFileContainer.CreatePackFile("original", game);
+            pack.Header.ByteMask = (int)type | PFHFlags.HAS_INDEX_WITH_TIMESTAMPS;
+            pack.Header.DependantFiles = ["first.pack", "second.pack"];
+            var projectFolder = Path.Combine(_tempDir, "folder");
+            using (var project = new SystemFolderContainer(projectFolder, game, new FileSystemAccess()))
+            {
+                project.PackFileSettings.CopyTypeAndDependencies(pack);
+                project.SaveSettings();
+            }
+
+            using var reopened = new SystemFolderContainer(projectFolder, game, new FileSystemAccess());
+            reopened.SaveToDisk(outputPath, false, GameInformationDatabase.GetGameById(game));
+
+            using var fileStream = File.OpenRead(outputPath);
+            using var reader = new BinaryReader(fileStream);
+            var loaded = PackFileSerializerLoader.Load(outputPath, fileStream.Length, reader, new CaPackDuplicateFileResolver(), game);
+            Assert.That(loaded.Header.ByteMask, Is.EqualTo((int)type));
+            Assert.That(loaded.Header.Version, Is.EqualTo(expectedPackFileVersion));
+            Assert.That(loaded.Header.DependantFiles, Is.EqualTo(new[] { "first.pack", "second.pack" }));
+            Assert.That(loaded.FindFile("filea.txt")!.DataSource.ReadData(), Is.EqualTo("content A"u8.ToArray()));
+        }
+
         [Test]
         public void SaveToDisk_CorruptionDetectionDisabled_DoesNotAddDetectionFiles()
         {
