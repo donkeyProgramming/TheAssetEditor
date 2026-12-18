@@ -9,7 +9,8 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes
     [DebuggerDisplay("AnimationFragmentFile - {FileName}")]
     public class AnimationFragmentFile : IAnimationPackFile
     {
-        readonly Game _preferedGame;
+        /// <summary>The game whose slot list names this file's slots.</summary>
+        public Game Game { get; }
 
         public string FileName { get; set; }
         public AnimationPackFileDatabase Parent { get; set; }
@@ -27,7 +28,7 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes
         public AnimationFragmentFile(string fileName, byte[] bytes, Game preferedGame)
         {
             FileName = fileName;
-            _preferedGame = preferedGame;
+            Game = preferedGame;
             if (bytes != null)
                 CreateFromBytes(bytes);
         }
@@ -50,7 +51,7 @@ namespace Shared.GameFormats.AnimationPack.AnimPackFileTypes
 
             Fragments.Clear();
             for (var i = 0; i < numFragItems; i++)
-                Fragments.Add(new AnimationSetEntry(data, _preferedGame));
+                Fragments.Add(new AnimationSetEntry(data, Game));
         }
 
         public byte[] ToByteArray()

@@ -1,10 +1,15 @@
+using Editors.AnimationFragmentEditor;
+using Editors.AnimationFragmentEditor.AnimationPack;
 using Editors.AnimationFragmentEditor.AnimationPack.Converters.AnimationFragmentConverter;
 using Editors.Shared.Core.Editors.TextEditor;
 using GameWorld.Core.Services;
+using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using Shared.Core.Commands;
 using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.Settings;
 using Shared.GameFormats.Animation;
 using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
@@ -61,6 +66,40 @@ namespace E2EVerification
             Assert.That(error?.Text, Is.Null);
             Assert.That(saved, Is.EqualTo(bytes));
             Assert.That(problems.Errors, Is.Empty, "everything the fragment names exists");
+        }
+
+        // Another game's packs can be open: those from File > Open Game files, and those still open after the game is
+        // changed in Settings
+        [TestCase(Game.Troy, Game.Warhammer2)]
+        [TestCase(Game.Warhammer2, Game.Troy)]
+        public void Slots_are_named_by_the_game_the_AnimPack_is_from(Game game, Game selectedGame)
+        {
+            using var runner = new AppTestRunner();
+            var settings = runner.ServiceProvider.GetRequiredService<ApplicationSettingsService>().CurrentSettings;
+            settings.CurrentGame = game;
+            var slots = AnimationSlots.For(game);
+            var fragment = new AnimationFragmentFile("animations/test.frg", null!, game) { Skeletons = new StringArrayTable("humanoid01", "humanoid01") };
+            fragment.Fragments.Add(new AnimationSetEntry { Slot = slots.GetFromId(600), Skeleton = "humanoid01" });
+            var animPack = new AnimationPackFileDatabase("test.animpack");
+            animPack.AddFile(fragment);
+            var gamesPack = runner.CreateOutputPack();
+            runner.PackFileService.AddFilesToPack(gamesPack, [new NewPackFileEntry("animations", PackFile.CreateFromBytes("test.animpack", AnimationPackSerializer.ConvertToBytes(animPack)))]);
+            settings.CurrentGame = selectedGame;
+            runner.CreateOutputPack();
+
+            var file = runner.PackFileService.FindFile(@"animations\test.animpack", gamesPack)!;
+            var editor = runner.CommandFactory.Create<OpenEditorCommand>().Execute<AnimPackViewModel>(file, AnimationFragmentEditorPlugin.AnimationPackEditor);
+            editor.AnimationPackItems.SelectedItem = editor.AnimationPackItems.PossibleValues.Single();
+            string Slot(int id) => $"Slot=\"{slots.GetFromId(id).Value}\"";
+            Assert.That(editor.SelectedItemViewModel.Text, Does.Contain(Slot(600)));
+
+            editor.SelectedItemViewModel.Text = editor.SelectedItemViewModel.Text.Replace(Slot(600), Slot(700));
+            Assert.That(editor.Save(), Is.True);
+            var saved = (AnimationFragmentFile)AnimationPackSerializer.Load(editor.CurrentFile.DataSource.ReadDataAsChunk(), "test.animpack").Files.Single();
+            Assert.That(saved.Fragments.Single().Slot.Id, Is.EqualTo(700));
+
+            editor.Undo();
+            Assert.That(editor.SelectedItemViewModel.Text, Does.Contain(Slot(600)));
         }
 
         static string Fragment(string blendInTime = "0.5", string weaponBone = "True, False, False, False, False, False") => $"""

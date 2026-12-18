@@ -17,7 +17,6 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.Settings;
 using Shared.GameFormats.AnimationMeta.Parsing;
 using Shared.GameFormats.AnimationPack;
 using Shared.GameFormats.AnimationPack.AnimPackFileTypes;
@@ -32,7 +31,6 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly IPackFileService _pfs;
         private readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
-        private readonly ApplicationSettingsService _appSettings;
         private readonly IFileSaveService _packFileSaveService;
         private readonly MetaDataFileParser _metaDataFileParser;
         private readonly IStandardDialogs _standardDialogs;
@@ -78,7 +76,6 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
         public AnimPackViewModel(IUiCommandFactory uiCommandFactory, 
             IPackFileService pfs, 
             ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper, 
-            ApplicationSettingsService appSettings, 
             IFileSaveService packFileSaveService,
             MetaDataFileParser metaDataFileParser,
             IStandardDialogs standardDialogs,
@@ -87,7 +84,6 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
             _uiCommandFactory = uiCommandFactory;
             _pfs = pfs;
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
-            _appSettings = appSettings;
             _packFileSaveService = packFileSaveService;
             _metaDataFileParser = metaDataFileParser;
             _standardDialogs = standardDialogs;
@@ -218,7 +214,7 @@ namespace Editors.AnimationFragmentEditor.AnimationPack
 
         ITextConverter? CreateConverter(IAnimationPackFile? file, ErrorList problems) => file switch
         {
-            AnimationFragmentFile => new AnimationFragmentFileToXmlConverter(_skeletonAnimationLookUpHelper, _appSettings.CurrentSettings.CurrentGame, problems),
+            AnimationFragmentFile fragment => new AnimationFragmentFileToXmlConverter(_skeletonAnimationLookUpHelper, fragment.Game, problems),
             AnimationBin => new AnimationBinFileToXmlConverter(),
             AnimationBinWh3 => new AnimationBinWh3FileToXmlConverter(_skeletonAnimationLookUpHelper, _metaDataFileParser, CurrentFile, problems),
             _ => null,
