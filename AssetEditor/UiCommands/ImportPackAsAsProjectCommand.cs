@@ -2,6 +2,8 @@
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs;
@@ -63,7 +65,7 @@ namespace AssetEditor.UiCommands
             var outputPackPath = Path.Combine(window.SelectedOutputFolderPath, projectFolderName + ".pack");
 
             var packContainer = _packFileContainerLoader.CreateFromPackFile(PackFileContainerType.Normal, packFilePath, false);
-            var allFiles = packContainer.GetAllFiles();
+            var allFiles = GetFilesToImport(packContainer);
 
             var problem = FindDestinationProblem(destinationFolder, allFiles.Keys.ToList());
             if (problem != null)
@@ -97,6 +99,15 @@ namespace AssetEditor.UiCommands
             }
             _packFileService.SetEditablePack(systemContainer);
 
+        }
+
+        /// <summary>The pack's files without a project settings file that was packed with them: it would be read as the new
+        /// project's own settings.</summary>
+        public static Dictionary<string, PackFile> GetFilesToImport(IPackFileContainer pack)
+        {
+            return pack.GetAllFiles()
+                .Where(x => SystemFolderContainer.IsProjectSettingsFile(x.Key) == false)
+                .ToDictionary(x => x.Key, x => x.Value);
         }
 
         /// <summary>Why the pack's files can't be written into <paramref name="destinationFolder"/>, or null. Checked before

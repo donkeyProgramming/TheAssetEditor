@@ -82,7 +82,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             {
                 var relativePath = Path.GetRelativePath(SystemFilePath!, absolutePath);
                 var normalizedPath = PathNormalization.NormalizeFileName(relativePath);
-                if (IsProjectSettingsFilePath(normalizedPath) || PackFileSettings.IsExcluded(normalizedPath))
+                if (IsProjectSettingsFile(normalizedPath) || PackFileSettings.IsExcluded(normalizedPath))
                     continue;
 
                 try
@@ -102,8 +102,11 @@ namespace Shared.Core.PackFiles.Models.Containers
         private string GetProjectSettingsFilePath() => Path.Combine(SystemFilePath!, ProjectSettingsFileName);
         private string GetLegacyProjectSettingsFilePath() => Path.Combine(SystemFilePath!, LegacyProjectSettingsFileName);
 
-        private static bool IsProjectSettingsFilePath(string normalizedRelativePath)
+        /// <summary>The file at the top of a project's folder that AE keeps the project's settings in. It is not one of the
+        /// project's files.</summary>
+        public static bool IsProjectSettingsFile(string relativePath)
         {
+            var normalizedRelativePath = PathNormalization.NormalizeFileName(relativePath);
             return string.Equals(
                 normalizedRelativePath,
                 PathNormalization.NormalizeFileName(ProjectSettingsFileName),
@@ -710,7 +713,7 @@ namespace Shared.Core.PackFiles.Models.Containers
 
             var relativePath = Path.GetRelativePath(SystemFilePath!, absolutePath);
             var normalizedPath = PathNormalization.NormalizeFileName(relativePath);
-            if (IsProjectSettingsFilePath(normalizedPath))
+            if (IsProjectSettingsFile(normalizedPath))
                 return;
 
             // Already tracked: the file was replaced (git and many tools delete or rename over a file instead of writing into it).
@@ -750,7 +753,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 return;
 
             var normalizedPath = PathNormalization.NormalizeFileName(relativePath);
-            if (IsProjectSettingsFilePath(normalizedPath))
+            if (IsProjectSettingsFile(normalizedPath))
                 return;
 
             if (_fileList.TryGetValue(normalizedPath, out var file))
@@ -784,7 +787,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         {
             var relativePath = Path.GetRelativePath(SystemFilePath!, absolutePath);
             var normalizedPath = PathNormalization.NormalizeFileName(relativePath);
-            if (IsProjectSettingsFilePath(normalizedPath))
+            if (IsProjectSettingsFile(normalizedPath))
                 return;
 
             // A file that is back on disk by the time the batch runs was replaced, not deleted: git restore, checkout and

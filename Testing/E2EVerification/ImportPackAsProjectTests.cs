@@ -1,4 +1,7 @@
 using AssetEditor.UiCommands;
+using Moq;
+using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Models.FileSources;
 
 namespace E2EVerification
 {
@@ -44,6 +47,19 @@ namespace E2EVerification
 
             Assert.That(problem, Does.Contain(@"models\thing"));
             Assert.That(problem, Does.Not.Contain("other.txt"));
+        }
+
+        // A pack made from a whole project folder in another program has the project's settings in it
+        [Test]
+        public void A_project_settings_file_in_the_pack_is_left_out()
+        {
+            var paths = new[] { "aeproject.json", @"db\units.tsv", @"other_project\aeproject.json" };
+            var pack = new Mock<IPackFileContainer>();
+            pack.Setup(x => x.GetAllFiles()).Returns(paths.ToDictionary(x => x, x => new PackFile(Path.GetFileName(x), new MemorySource([1]))));
+
+            var files = ImportPackAsAsProjectCommand.GetFilesToImport(pack.Object);
+
+            Assert.That(files.Keys, Is.EquivalentTo(new[] { @"db\units.tsv", @"other_project\aeproject.json" }));
         }
 
         [TestCase(@"..\escaped.txt")]
