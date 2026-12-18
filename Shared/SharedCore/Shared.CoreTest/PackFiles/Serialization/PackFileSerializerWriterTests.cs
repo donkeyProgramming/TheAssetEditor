@@ -5,7 +5,6 @@ using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
 using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Serialization

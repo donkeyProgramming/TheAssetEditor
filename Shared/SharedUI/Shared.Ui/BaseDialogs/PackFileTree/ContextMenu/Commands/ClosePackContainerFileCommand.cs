@@ -1,7 +1,6 @@
 ﻿using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles;
 using Shared.Core.Services;
-using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
@@ -27,7 +26,10 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
                 return;
 
             var packDescription = CommandLoggingHelper.DescribePack(container);
-            if (standardDialogs.ShowYesNoBox(localization.Get("PackFileTree.ConfirmClose"), localization.Get("PackFileTree.ContextMenu.Close")) == ShowMessageBoxResult.OK)
+            var question = packFileService.HasUnsavedChanges(container)
+                ? string.Format(localization.Get("EditorManager.UnsavedChanges"), container.Name)
+                : localization.Get("PackFileTree.ConfirmClose");
+            if (standardDialogs.ShowYesNoBox(question, localization.Get("PackFileTree.ContextMenu.Close")) == ShowMessageBoxResult.OK)
             {
                 _logger.Here().Information($"Closing pack file container '{packDescription}' from context menu");
                 packFileService.UnloadPackContainer(container);
