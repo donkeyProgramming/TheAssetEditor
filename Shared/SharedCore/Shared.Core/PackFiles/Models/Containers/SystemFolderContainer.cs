@@ -472,7 +472,10 @@ namespace Shared.Core.PackFiles.Models.Containers
                 SaveUtility.CreateFileBackup(path);
 
             // Build a transient PackFileContainer with in-memory data for serialization
-            var transientContainer = PackFileContainer.CreatePackFile(Name, effectiveGameInformation.Game, path);
+            var packFileVersion = effectiveGameInformation.GetPackFileVersion(PackFileSettings.PackFileType);
+            var transientContainer = PackFileContainer.CreatePackFile(Name, effectiveGameInformation.Game, path, packFileVersion);
+            transientContainer.Header.ByteMask = (int)PackFileSettings.PackFileType;
+            transientContainer.Header.DependantFiles = [.. PackFileSettings.DependantFiles];
             transientContainer.PackFileSettings.IgnoredFilesWhenSerializing = new ObservableCollection<string>(PackFileSettings.IgnoredFilesWhenSerializing);
             transientContainer.PackFileSettings.EnablePackFileCorruptionDetection = PackFileSettings.EnablePackFileCorruptionDetection;
 

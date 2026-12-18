@@ -20,11 +20,9 @@
 using System.IO;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Events;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Models.Containers;
 using Shared.TestUtility;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
@@ -843,6 +841,30 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
 
             Assert.That(duplicates.Count, Is.EqualTo(1), "Overwriting a file in an expanded folder must not create a duplicate node");
             Assert.That(_packageFileService.FindFile(duplicates[0].GetFullPath(), _viewModel.FindFileOwner(duplicates[0])), Is.SameAs(replacement), "The surviving node should resolve to the replacement PackFile");
+        }
+
+        // What decides whether the Browse window's OK button can be pressed
+        [TestCase(false, NodeType.File)]
+        [TestCase(true, NodeType.Directory)]
+        public void CanChooseSelectedItem_IsTrueOnlyForWhatIsBrowsedFor(bool showFoldersOnly, NodeType expected)
+        {
+            var pack = _runner.CreateEmptyPackFile("modfile", true);
+            _packageFileService.AddFilesToPack(pack, [new NewPackFileEntry("folder", PackFile.CreateFromASCII("file.txt", "content"))]);
+            using var tree = _runner.ServiceProvider.GetRequiredService<PackFileTreeViewFactory>()
+                .Create(ContextMenuType.None, showCaFiles: true, showFoldersOnly);
+            var changes = 0;
+            tree.PropertyChanged += (_, e) => changes += e.PropertyName == nameof(tree.CanChooseSelectedItem) ? 1 : 0;
+            Assert.That(tree.CanChooseSelectedItem, Is.False, "nothing is selected");
+
+            var root = tree.Files.Single();
+            var folder = root.Children.Single();
+            TreeNode[] nodes = [root, folder, new TreeNode("file.txt", NodeType.File, folder)];
+            foreach (var node in nodes)
+            {
+                tree.SelectedItem = node;
+                Assert.That(tree.CanChooseSelectedItem, Is.EqualTo(node.NodeType == expected), node.NodeType.ToString());
+            }
+            Assert.That(changes, Is.EqualTo(nodes.Length));
         }
     }
 }

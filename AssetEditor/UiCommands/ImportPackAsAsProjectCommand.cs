@@ -2,7 +2,6 @@
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs;
@@ -66,7 +65,7 @@ namespace AssetEditor.UiCommands
             var packContainer = _packFileContainerLoader.CreateFromPackFile(PackFileContainerType.Normal, packFilePath, false);
             var allFiles = packContainer.GetAllFiles();
 
-            var problem = FindDestinationProblem(destinationFolder, allFiles.Keys);
+            var problem = FindDestinationProblem(destinationFolder, allFiles.Keys.ToList());
             if (problem != null)
             {
                 _standardDialogs.ShowDialogBox(problem, "Create project from Packfile");
@@ -88,6 +87,7 @@ namespace AssetEditor.UiCommands
 
             systemContainer.PackFileSettings.SaveLocationPath = outputPackPath;
             systemContainer.PackFileSettings.EnablePackFileCorruptionDetection = window.EnablePackFileCorruptionDetection;
+            systemContainer.PackFileSettings.CopyTypeAndDependencies(packContainer);
             systemContainer.SaveSettings();
             // Refused, e.g. already open or no game packs loaded: don't make a project that isn't loaded the editable pack
             if (_packFileService.AddContainer(systemContainer) == null)
@@ -101,11 +101,15 @@ namespace AssetEditor.UiCommands
 
         /// <summary>Why the pack's files can't be written into <paramref name="destinationFolder"/>, or null. Checked before
         /// writing anything: a folder that already had files in it got them overwritten wherever the pack had the same path,
-        /// and a file standing where the pack needs a folder (issue #408) stopped the import halfway with an exception.</summary>
-        public static string? FindDestinationProblem(string destinationFolder, IEnumerable<string> relativePaths)
+        /// a path with ".." folders in it was written outside the folder, and a file standing where the pack needs a folder (issue #408) stopped the import halfway with an exception.</summary>
+        public static string? FindDestinationProblem(string destinationFolder, IReadOnlyCollection<string> relativePaths)
         {
             if (Directory.Exists(destinationFolder) && Directory.EnumerateFileSystemEntries(destinationFolder).Any())
                 return $"'{destinationFolder}' already has files or folders in it.\n\nCreate project from Packfile writes every file in the pack into the project folder, so pick an empty folder or make a new one.";
+
+            var outside = relativePaths.Where(x => PathNormalization.IsInsideFolder(destinationFolder, x) == false).Take(10).ToList();
+            if (outside.Count > 0)
+                return "The pack has files that would be written outside the project folder:\n\n  " + string.Join("\n  ", outside);
 
             var files = relativePaths.Select(x => x.Replace('/', '\\').Trim('\\')).ToList();
             var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

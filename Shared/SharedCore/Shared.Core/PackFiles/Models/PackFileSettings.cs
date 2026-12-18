@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Shared.Core.Games;
+using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 
@@ -85,6 +86,21 @@ namespace Shared.Core.PackFiles.Models
         public List<string> ExcludedPaths { get => _excludedPaths; set => _excludedPaths = value ?? []; }
         private List<string> _excludedPaths = [".git"];
 
+        // What a project's built pack gets in its header. A .pack keeps its own in PFHeader.
+        public PackFileCAType PackFileType { get; set; } = PackFileCAType.MOD;
+        public List<string> DependantFiles { get => _dependantFiles; set => _dependantFiles = value ?? []; }
+        private List<string> _dependantFiles = [];
+
+        // The header's flags are left out: they describe how the original file was encrypted and timestamped
+        public void CopyTypeAndDependencies(IPackFileContainer pack)
+        {
+            if (pack is not PackFileContainer packFileContainer)
+                throw new ArgumentException($"'{pack.Name}' isn't a .pack, so it has no header to copy from.", nameof(pack));
+
+            PackFileType = packFileContainer.Header.PackFileType;
+            DependantFiles = [.. packFileContainer.Header.DependantFiles];
+        }
+
         public bool IsExcluded(string relativePath)
         {
             var path = PathNormalization.NormalizeFileName(relativePath).Trim('\\');
@@ -116,7 +132,9 @@ namespace Shared.Core.PackFiles.Models
                 EnablePackFileCorruptionDetection = EnablePackFileCorruptionDetection,
                 Game = Game,
                 IgnoredFilesWhenSerializing = new ObservableCollection<string>(NormalizeIgnoredFiles(IgnoredFilesWhenSerializing)),
-                ExcludedPaths = [.. ExcludedPaths]
+                ExcludedPaths = [.. ExcludedPaths],
+                PackFileType = PackFileType,
+                DependantFiles = [.. DependantFiles]
             };
 
             var json = JsonSerializer.Serialize(settingsToSerialize, JsonOptions);
@@ -130,6 +148,8 @@ namespace Shared.Core.PackFiles.Models
             Game = settings.Game;
             IgnoredFilesWhenSerializing = new ObservableCollection<string>(NormalizeIgnoredFiles(settings.IgnoredFilesWhenSerializing));
             ExcludedPaths = [.. settings.ExcludedPaths ?? []];
+            PackFileType = settings.PackFileType;
+            DependantFiles = [.. settings.DependantFiles];
         }
 
         public static PackFileSettings? Load(string path, IFileSystemAccess fileSystemAccess)

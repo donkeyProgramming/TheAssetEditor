@@ -40,10 +40,14 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
         public ObservableCollection<RootTreeNode> Files { get; set; } = [];
         public SearchFilter Filter { get; private set; }
 
-        [ObservableProperty] TreeNode _selectedItem;
+        [ObservableProperty][NotifyPropertyChangedFor(nameof(CanChooseSelectedItem))] TreeNode _selectedItem;
         [ObservableProperty] ObservableCollection<ContextMenuItem> _contextMenu = [];
 
         public bool ShowFoldersOnly { get; }
+
+        /// <summary>Whether the selected item is what a window browsing with this tree asks for: a folder if it shows only
+        /// folders, and otherwise a file.</summary>
+        public bool CanChooseSelectedItem => SelectedItem?.NodeType == (ShowFoldersOnly ? NodeType.Directory : NodeType.File);
 
         public PackFileBrowserViewModel(
             ApplicationSettingsService applicationSettingsService, 

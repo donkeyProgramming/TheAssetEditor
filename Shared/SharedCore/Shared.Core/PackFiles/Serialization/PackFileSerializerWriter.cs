@@ -220,7 +220,7 @@ namespace Shared.Core.PackFiles.Serialization
 
             var pack_file_index_size = 0;
             foreach (var file in header.DependantFiles)
-                pack_file_index_size += file.Length + 1;
+                pack_file_index_size += Encoding.UTF8.GetByteCount(file) + 1;
 
             writer.Write(pack_file_index_size);                                             // 16
             writer.Write(header.FileCount);                                                 // 20

@@ -45,5 +45,17 @@ namespace E2EVerification
             Assert.That(problem, Does.Contain(@"models\thing"));
             Assert.That(problem, Does.Not.Contain("other.txt"));
         }
+
+        [TestCase(@"..\escaped.txt")]
+        [TestCase(@"data\..\..\escaped.txt")]
+        [TestCase(@"c:\windows\escaped.txt")]
+        [TestCase(@"\escaped.txt")]
+        public void A_pack_with_a_file_that_leads_outside_the_folder_is_refused(string path)
+        {
+            var problem = ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, [path, "other.txt"]);
+
+            Assert.That(problem, Does.Contain(path));
+            Assert.That(problem, Does.Not.Contain("other.txt"));
+        }
     }
 }

@@ -37,5 +37,18 @@ namespace Shared.CoreTest.PackFiles.Utility
 
             Assert.That(result, Is.EqualTo("Mixed\\Case\\Folder"));
         }
+
+        [TestCase(@"c:\mods\mine", @"data\file.txt", true)]
+        [TestCase(@"c:\mods\mine\", "file..txt", true)]
+        [TestCase(@"c:\", "file.txt", true)]
+        [TestCase(@"c:\mods\mine", @"..\file.txt", false)]
+        [TestCase(@"c:\mods\mine", "data/../../file.txt", false)]
+        [TestCase(@"c:\mods\mine", @"..\mine2\file.txt", false)]
+        [TestCase(@"c:\mods\mine", @"\file.txt", false)]
+        [TestCase(@"c:\mods\mine", @"d:\file.txt", false)]
+        public void IsInsideFolder_IsFalseForPathsThatLeadOutOfIt(string folder, string relativePath, bool expected)
+        {
+            Assert.That(PathNormalization.IsInsideFolder(folder, relativePath), Is.EqualTo(expected));
+        }
     }
 }
