@@ -5669,7 +5669,7 @@
                             <Setter TargetName="btnMaximiseRestore" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="btnMinimise" Property="Visibility" Value="Collapsed"/>
                         </Trigger>
-                        <DataTrigger Binding="{Binding HelpDocumentPath, RelativeSource={RelativeSource TemplatedParent}}" Value="">
+                        <DataTrigger Binding="{Binding HelpDocumentPath, RelativeSource={RelativeSource Self}, FallbackValue=''}" Value="">
                             <Setter TargetName="btnHelp" Property="Visibility" Value="Collapsed"/>
                         </DataTrigger>
                         <Trigger Property="WindowStyle" Value="None">

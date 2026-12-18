@@ -344,7 +344,12 @@ namespace Shared.GameFormats.RigidModel.Vertex
         /// Before v8, W is 1 on static and 0 on skinned vertices; a mesh written with the trick rendered
         /// scrambled in game (Attila). See rmv2_anim_blender_import_export, docs/FORMATS.md "Vertex layouts".
         /// </summary>
-        static public HalfVector4 CreatePositionForVersion(Vector4 position, RmvVersionEnum rmvVersion, bool isSkinned, Half? rawV9W = null)
+        // The 0.80 signature. Plugins built against it, such as AssetEditorMCP 2.0.1, call this one by its exact
+        // parameters, so it stays rather than relying on rawV9W's default, which only works for code built from source.
+        static public HalfVector4 CreatePositionForVersion(Vector4 position, RmvVersionEnum rmvVersion, bool isSkinned) =>
+            CreatePositionForVersion(position, rmvVersion, isSkinned, null);
+
+        static public HalfVector4 CreatePositionForVersion(Vector4 position, RmvVersionEnum rmvVersion, bool isSkinned, Half? rawV9W)
         {
             return rmvVersion switch
             {

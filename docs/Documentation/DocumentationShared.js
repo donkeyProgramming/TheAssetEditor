@@ -1,6 +1,7 @@
 const documentationPages = [
     { title: 'Installing', fileName: 'Installing.html' },
     { title: 'Getting Started', fileName: 'GettingStarted.html' },
+    { title: 'Settings', fileName: 'Settings.html' },
     { title: 'Camera Control', fileName: 'CameraControl.html' },
     { title: 'PackFile Handling', fileName: 'PackFileHandling.html' },
     { title: 'Plugins', fileName: 'Plugins.html' },
