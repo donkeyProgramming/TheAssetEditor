@@ -17,6 +17,12 @@ namespace Shared.Core.Services
             _logger.Here().Information($"Wrote {bytes.Length} byte(s) to '{path}'");
         }
 
+        public void FileWriteAllBytesCreatingDirectory(string path, byte[] bytes)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllBytes(path, bytes);
+        }
+
         public byte[] FileReadAllBytes(string path)
         {
             var bytes = File.ReadAllBytes(path);
