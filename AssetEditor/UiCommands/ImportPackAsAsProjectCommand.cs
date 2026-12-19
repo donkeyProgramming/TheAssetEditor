@@ -108,15 +108,16 @@ namespace AssetEditor.UiCommands
 
         /// <summary>Why the pack's files can't be written into <paramref name="destinationFolder"/>, or null. Checked before
         /// writing anything: a folder that already had files in it got them overwritten wherever the pack had the same path,
-        /// a path with ".." folders in it was written outside the folder, and a file standing where the pack needs a folder (issue #408) stopped the import halfway with an exception.</summary>
+        /// a path with ".." folders in it was written outside the folder or under another path, a ":" hid a file's data inside another file,
+        /// and a file standing where the pack needs a folder (issue #408) stopped the import halfway with an exception.</summary>
         public static string? FindDestinationProblem(string destinationFolder, IReadOnlyCollection<string> relativePaths)
         {
             if (Directory.Exists(destinationFolder) && Directory.EnumerateFileSystemEntries(destinationFolder).Any())
                 return $"'{destinationFolder}' already has files or folders in it.\n\nCreate project from Packfile writes every file in the pack into the project folder, so pick an empty folder or make a new one.";
 
-            var outside = relativePaths.Where(x => PathNormalization.IsInsideFolder(destinationFolder, x) == false).Take(10).ToList();
-            if (outside.Count > 0)
-                return "The pack has files that would be written outside the project folder:\n\n  " + string.Join("\n  ", outside);
+            var unusable = relativePaths.Where(x => PathNormalization.IsStoredAsWritten(destinationFolder, x.Replace('/', '\\')) == false).Take(10).ToList();
+            if (unusable.Count > 0)
+                return "The pack has files that would be written outside the project folder or under another path:\n\n  " + string.Join("\n  ", unusable);
 
             var files = relativePaths.Select(x => x.Replace('/', '\\').Trim('\\')).ToList();
             var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

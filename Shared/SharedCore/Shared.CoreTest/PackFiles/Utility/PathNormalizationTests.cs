@@ -41,22 +41,10 @@ namespace Shared.CoreTest.PackFiles.Utility
         [TestCase(@"c:\mods\mine", @"data\file.txt", true)]
         [TestCase(@"c:\mods\mine\", "file..txt", true)]
         [TestCase(@"c:\", "file.txt", true)]
-        [TestCase(@"c:\mods\mine", @"..\file.txt", false)]
-        [TestCase(@"c:\mods\mine", "data/../../file.txt", false)]
-        [TestCase(@"c:\mods\mine", @"..\mine2\file.txt", false)]
-        [TestCase(@"c:\mods\mine", @"\file.txt", false)]
-        [TestCase(@"c:\mods\mine", @"d:\file.txt", false)]
-        public void IsInsideFolder_IsFalseForPathsThatLeadOutOfIt(string folder, string relativePath, bool expected)
-        {
-            Assert.That(PathNormalization.IsInsideFolder(folder, relativePath), Is.EqualTo(expected));
-        }
-
-        [TestCase(@"c:\mods\mine", @"data\file.txt", true)]
-        [TestCase(@"c:\mods\mine\", "file..txt", true)]
-        [TestCase(@"c:\", "file.txt", true)]
         [TestCase(@"c:\mods\mine", @"db\my table", true)]
         [TestCase(@"\\server\mods\mine", @"data\file.txt", true)]
         [TestCase(@"c:\mods\mine", @"..\file.txt", false)]
+        [TestCase(@"c:\mods\mine", @"..\mine2\file.txt", false)]
         [TestCase(@"c:\mods\mine", @"\file.txt", false)]
         [TestCase(@"c:\mods\mine", @"d:\file.txt", false)]
         [TestCase(@"c:\mods\mine", @"data\..\file.txt", false)]

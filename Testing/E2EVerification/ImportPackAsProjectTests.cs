@@ -41,6 +41,12 @@ namespace E2EVerification
         }
 
         [Test]
+        public void Forward_slashes_in_the_pack_are_fine()
+        {
+            Assert.That(ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, ["variantmeshes/a.rigid_model_v2"]), Is.Null);
+        }
+
+        [Test]
         public void A_pack_with_a_file_and_a_folder_of_one_name_is_refused()
         {
             var problem = ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, ["models/thing", @"models\Thing\inner.dds", "other.txt"]);
@@ -66,7 +72,10 @@ namespace E2EVerification
         [TestCase(@"data\..\..\escaped.txt")]
         [TestCase(@"c:\windows\escaped.txt")]
         [TestCase(@"\escaped.txt")]
-        public void A_pack_with_a_file_that_leads_outside_the_folder_is_refused(string path)
+        [TestCase(@"data\..\moved.txt")]
+        [TestCase(@"data.\renamed.txt")]
+        [TestCase("hidden:stream.txt")]
+        public void A_pack_with_a_file_that_would_be_written_elsewhere_is_refused(string path)
         {
             var problem = ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, [path, "other.txt"]);
 

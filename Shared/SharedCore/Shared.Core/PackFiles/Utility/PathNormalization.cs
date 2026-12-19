@@ -17,14 +17,6 @@ namespace Shared.Core.PackFiles.Utility
             return directoryPath.Replace('/', '\\').Trim().Trim('\\');
         }
 
-        /// <summary>Whether a file of a pack ends up inside <paramref name="folder"/> when it is written there. A pack can
-        /// hold any path, so one with ".." folders in it, or a full path, can lead somewhere else on the disk.</summary>
-        public static bool IsInsideFolder(string folder, string relativePath)
-        {
-            var fullFolder = Path.GetFullPath(folder).TrimEnd('\\') + "\\";
-            return Path.GetFullPath(Path.Combine(fullFolder, relativePath)).StartsWith(fullFolder, StringComparison.OrdinalIgnoreCase);
-        }
-
         /// <summary>Whether a file written to the path in <paramref name="folder"/> is stored at exactly that path. Windows
         /// resolves ".." folders, leaves out a dot or space at the end of a name, and takes a ":" for a hidden part of a file.</summary>
         public static bool IsStoredAsWritten(string folder, string relativePath)
