@@ -1,4 +1,7 @@
+using System.IO;
 using Moq;
+using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
@@ -121,6 +124,28 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             Assert.That(_history.CanUndo, Is.False);
             foreach (var file in files)
                 Assert.That(container.FindFile(file), Is.SameAs(before[file]), file);
+        }
+
+        // The project file isn't in the tree, but its name is in use
+        [TestCase(true)]
+        [TestCase(false)]
+        public void OnlyTheNameOfTheProjectsOwnFile_IsTaken(bool isOwnFile)
+        {
+            using var folder = new TemporaryProjectFolder();
+            using var project = folder.Open();
+            _packFileService.AddContainer(project);
+            _packFileService.AddFilesToPack(project, [new NewPackFileEntry("", PackFile.CreateFromASCII("a.txt", "a"))]);
+            var node = TreeNodeHelper.FindNode(PackFileBrowser(), project, "a.txt");
+            var newName = isOwnFile ? Path.GetFileName(folder.SettingsPath) : "other.aeproj";
+            var dialogs = new Mock<IStandardDialogs>();
+            dialogs.Setup(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>())).Returns(new TextInputDialogResult(true, newName));
+
+            var command = new RenameNodeCommand(_packFileService, _history, dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
+            command.Configure(node);
+            command.Execute();
+
+            dialogs.Verify(x => x.ShowDialogBox("PackFileTree.NameTaken", It.IsAny<string>()), isOwnFile ? Times.Once : Times.Never);
+            Assert.That(node.Name, Is.EqualTo(isOwnFile ? "a.txt" : "other.aeproj"));
         }
     }
 }

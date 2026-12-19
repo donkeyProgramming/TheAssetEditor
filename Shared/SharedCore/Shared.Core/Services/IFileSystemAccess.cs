@@ -17,6 +17,8 @@ namespace Shared.Core.Services
 
         RecycledItem MoveToRecycleBin(string path);
         void RestoreFromRecycleBin(RecycledItem item);
+        // For good, not to the Recycle Bin
+        void FileDelete(string path);
         // Throws when there is already a file there
         void FileMove(string sourceFileName, string destFileName);
         // Replaces a file already there. Fails without touching it if the move can't be made.

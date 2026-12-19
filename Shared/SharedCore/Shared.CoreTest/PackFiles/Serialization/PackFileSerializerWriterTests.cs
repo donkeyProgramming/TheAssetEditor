@@ -20,31 +20,6 @@ namespace Shared.CoreTest.PackFiles.Serialization
         ];
 
         [Test]
-        public void SaveToByteArray_IgnoresFilesConfiguredInContainerSettings()
-        {
-            var gameInfo = PackFileServiceTestHelper.PackGame;
-            var outputContainerName = @"c:\fullpath\to\ignored-test.pack";
-            var container = PackFileServiceTestHelper.CreatePackFile("test", "test.pack", PackFileVersion.PFH5);
-
-            container.AddOrUpdateFile("folder\\keep.txt", PackFile.CreateFromASCII("keep.txt", "KEEP"));
-            container.AddOrUpdateFile("folder\\ignore.txt", PackFile.CreateFromASCII("ignore.txt", "IGNORE"));
-            container.PackFileSettings.IgnoredFilesWhenSerializing.Add("Folder/IGNORE.txt");
-
-            using var writeMs = new MemoryStream();
-            using var writer = new BinaryWriter(writeMs);
-            PackFileSerializerWriter.SaveToByteArray(outputContainerName, container, writer, gameInfo);
-
-            using var readMs = new MemoryStream(writeMs.ToArray());
-            using var reader = new BinaryReader(readMs);
-            var loadedPack = PackFileSerializerLoader.Load(outputContainerName, readMs.Length, reader, new CaPackDuplicateFileResolver(), gameInfo.Game);
-
-            Assert.That(loadedPack.GetFileCount(), Is.EqualTo(1));
-            Assert.That(loadedPack.FindFile("folder\\keep.txt"), Is.Not.Null);
-            Assert.That(loadedPack.FindFile("folder\\ignore.txt"), Is.Null);
-            Assert.That(container.FindFile("folder\\ignore.txt"), Is.Not.Null);
-        }
-
-        [Test]
         public void SaveToByteArray_CorruptionDetectionEnabled_AddsDetectionFiles()
         {
             var gameInfo = PackFileServiceTestHelper.PackGame;

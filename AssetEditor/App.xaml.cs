@@ -1,6 +1,7 @@
 ﻿using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Security;
 using System.Windows;
 using System.Windows.Threading;
 using AssetEditor.Hosting;
@@ -61,6 +62,10 @@ namespace AssetEditor
         {
             ApplicationStateRecorder.Initialize();
             PackFileLog.IsLoggingEnabled = false;
+
+            var projectFilePath = ProjectFileAssociation.FindProjectFile(e.Args);
+            // Windows starts AssetEditor in the folder of the file that was double-clicked, which would keep that folder in use
+            Environment.CurrentDirectory = AppContext.BaseDirectory;
 
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             Current.DispatcherUnhandledException += new DispatcherUnhandledExceptionEventHandler(DispatcherUnhandledExceptionHandler);
@@ -137,9 +142,29 @@ namespace AssetEditor
             StartupTasks.RunAll(_serviceProvider);
             ShowPluginFailures();
 
+#if !DEBUG
+            // A development build would take project files over from the installed one
+            RegisterProjectFiles();
+#endif
             if (settingsService.CurrentSettings.CheckForUpdatesAtStartup)
                 _ = CheckVersion(uiCommandFactory, settingsService.CurrentSettings.SkippedUpdateVersion);
             _ = CheckForRevokedPlugins();
+
+            // Last, as a project that can't be opened throws, which would skip whatever came after
+            if (projectFilePath != null)
+                uiCommandFactory.Create<OpenProjectCommand>().Open(projectFilePath);
+        }
+
+        private static void RegisterProjectFiles()
+        {
+            try
+            {
+                ProjectFileAssociation.Register();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
+            {
+                Logging.Create<App>().Here().Error(exception, "Registering the project file type with Windows failed");
+            }
         }
 
         private static void HandleFirstTimeSettings(IUiCommandFactory uiCommandFactory, ApplicationSettingsService settingsService)

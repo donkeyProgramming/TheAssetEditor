@@ -129,13 +129,13 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         }
 
         [Test]
-        public void AFileNamedAsTheProjectsSettings_IsLeftOut()
+        public void OnlyAFileThatWouldReplaceTheProjectFile_IsLeftOut()
         {
             using var folder = new TemporaryProjectFolder();
             using var project = folder.Open();
             _packFileService.AddContainer(project);
             var dialogs = new Mock<IStandardDialogs>();
-            dialogs.Setup(x => x.ShowSystemOpenFileDialog(It.IsAny<bool>(), It.IsAny<string>())).Returns(new SystemOpenFileDialogResult(true, ["c:\\temp\\aeproject.json", "c:\\temp\\a.txt"]));
+            dialogs.Setup(x => x.ShowSystemOpenFileDialog(It.IsAny<bool>(), It.IsAny<string>())).Returns(new SystemOpenFileDialogResult(true, ["c:\\temp\\" + Path.GetFileName(folder.SettingsPath), "c:\\temp\\other.aeproj"]));
             var fileSystem = new Mock<IFileSystemAccess>();
             fileSystem.Setup(x => x.FileReadAllBytes(It.IsAny<string>())).Returns("new"u8.ToArray());
 
@@ -143,7 +143,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             command.Configure(PackFileBrowser().Files.Single());
             command.Execute();
 
-            Assert.That(project.GetAllFiles().Keys, Is.EqualTo(new[] { "a.txt" }));
+            Assert.That(project.GetAllFiles().Keys, Is.EqualTo(new[] { "other.aeproj" }));
             Assert.That(File.ReadAllText(folder.SettingsPath), Does.Not.Contain("new"));
             dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
         }

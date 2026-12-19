@@ -47,8 +47,9 @@ namespace Test.TestingUtility.TestUtility
     // Tests of folder-project behaviour (writing through, watching) must build a SystemFolderContainer themselves.
     public class FolderSnapshotContainerFactory(ApplicationSettingsService settingsService) : ISystemFolderContainerFactory
     {
-        public IPackFileContainer Create(string packFileSystemPath)
+        public IPackFileContainer Create(string projectFilePath)
         {
+            var packFileSystemPath = Path.GetDirectoryName(projectFilePath)!;
             if (Directory.Exists(packFileSystemPath) == false)
             {
                 var location = Assembly.GetEntryAssembly()!.Location;

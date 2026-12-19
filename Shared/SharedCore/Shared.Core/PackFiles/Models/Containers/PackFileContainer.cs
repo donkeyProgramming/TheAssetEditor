@@ -22,7 +22,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             set
             {
                 _systemFilePath = value;
-                PackFileSettings.SaveLocationPath = value;
+                PackFileSettings.OutputPath = value;
             }
         }
         public PackFileSettings PackFileSettings { get; } = new();
@@ -47,10 +47,8 @@ namespace Shared.Core.PackFiles.Models.Containers
             PackFileSettings.Game = game;
         }
 
-        public void SaveSettings()
-        {
-            PackFileSettings.Save();
-        }
+        // Only a project has any on disk
+        public void SaveSettings() { }
 
         // Notes the files as the pack on disk has them, and the size and write time of each pack they are read from, so
         // reading or saving fails with a clear error once another program (e.g. RPFM) rewrites it, instead of reading stale offsets

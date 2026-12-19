@@ -49,11 +49,11 @@ namespace E2EVerification
             Assert.That(problem, Does.Not.Contain("other.txt"));
         }
 
-        // A pack made from a whole project folder in another program has the project's settings in it
+        // A pack made from a whole project folder in another program has the project file in it
         [Test]
-        public void A_project_settings_file_in_the_pack_is_left_out()
+        public void A_project_file_in_the_pack_is_left_out()
         {
-            var paths = new[] { "aeproject.json", @"db\units.tsv", @"other_project\aeproject.json" };
+            var paths = new[] { "aeproject.json", "other.aeproj", @"db\units.tsv", @"other_project\aeproject.json" };
             var pack = new Mock<IPackFileContainer>();
             pack.Setup(x => x.GetAllFiles()).Returns(paths.ToDictionary(x => x, x => new PackFile(Path.GetFileName(x), new MemorySource([1]))));
 

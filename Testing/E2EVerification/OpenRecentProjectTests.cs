@@ -35,12 +35,12 @@ namespace E2EVerification
                 Directory.Delete(_projectFolder, true);
         }
 
-        private void OpenRecentProject()
+        private void OpenRecentProject(string? path = null)
         {
             using var runner = new AppTestRunner();
             using var scope = runner.ServiceProvider.CreateScope();
             var settings = new ApplicationSettingsService(Game.Warhammer3);
-            settings.AddRecentlyOpenedPackFile(_projectFolder, PackFileContainerType.SystemFolder, false);
+            settings.AddRecentlyOpenedPackFile(path ?? _projectFolder, PackFileContainerType.SystemFolder, false);
 
             // The test runner's own loader never writes to the folder, which is what these tests look for
             var projectLoader = ActivatorUtilities.CreateInstance<SystemFolderContainerFactory>(scope.ServiceProvider);
@@ -92,8 +92,53 @@ namespace E2EVerification
 
             using var project = active as IDisposable;
             Assert.That(active?.SystemFilePath, Is.EqualTo(_projectFolder));
-            Assert.That(active?.PackFileSettings.SaveLocationPath, Is.EqualTo(@"c:\out\mod.pack"));
+            Assert.That(active?.PackFileSettings.OutputPath, Is.EqualTo(@"c:\out\mod.pack"));
             _dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+            _dialogs.Verify(x => x.ShowYesNoBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+        }
+
+        [TestCase("b.aeproj", "b")]
+        [TestCase("renamed_since.aeproj", null)]
+        public void Of_two_project_files_only_the_one_remembered_is_opened(string remembered, string? expectedName)
+        {
+            Directory.CreateDirectory(_projectFolder);
+            File.WriteAllText(Path.Combine(_projectFolder, "a.aeproj"), "{}");
+            File.WriteAllText(Path.Combine(_projectFolder, "b.aeproj"), "{}");
+            IPackFileContainer? active = null;
+            _packFileService.Setup(x => x.SetEditablePack(It.IsAny<IPackFileContainer>())).Callback((IPackFileContainer? container) => active = container);
+
+            OpenRecentProject(Path.Combine(_projectFolder, remembered));
+
+            using var project = active as IDisposable;
+            Assert.That(active?.Name, Is.EqualTo(expectedName));
+            if (expectedName == null)
+                VerifyRefused();
+        }
+
+        [Test]
+        public void A_project_whose_file_was_renamed_is_still_opened()
+        {
+            Directory.CreateDirectory(_projectFolder);
+            File.WriteAllText(Path.Combine(_projectFolder, "new_name.aeproj"), "{}");
+            IPackFileContainer? active = null;
+            _packFileService.Setup(x => x.SetEditablePack(It.IsAny<IPackFileContainer>())).Callback((IPackFileContainer? container) => active = container);
+
+            OpenRecentProject(Path.Combine(_projectFolder, "old_name.aeproj"));
+
+            using var project = active as IDisposable;
+            Assert.That(active?.Name, Is.EqualTo("new_name"));
+        }
+
+        // Listed by its folder, it would open whatever project is beside it
+        [Test]
+        public void A_project_whose_folder_is_gone_is_refused_though_another_is_beside_it()
+        {
+            Directory.CreateDirectory(_projectFolder);
+            File.WriteAllText(Path.Combine(_projectFolder, "other.aeproj"), "{}");
+
+            OpenRecentProject(Path.Combine(_projectFolder, "deleted_project"));
+
+            VerifyRefused();
         }
     }
 }

@@ -1,5 +1,4 @@
 using Moq;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
@@ -8,10 +7,10 @@ using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
 {
-    // A folder project's ExcludedPaths (in aeproject.json, .git by default) are not loaded: not in the tree, not watched,
+    // A folder project's ProjectExcludedPaths (in the project file, .git by default) are not loaded: not in the tree, not watched,
     // not packed.
     [TestFixture]
-    internal class SystemFolderContainerTests_ExcludedPaths
+    internal class SystemFolderContainerTests_ProjectExcludedPaths
     {
         string _tempDir = null!;
         Mock<IFileSystemWatcher> _watcher = null!;
@@ -77,11 +76,11 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void TheDefault_IsWrittenIntoTheProjectFile_SoItCanBeEdited()
         {
-            File.WriteAllText(Path.Combine(_tempDir, "aeproject.json"), """{ "SaveLocationPath": "c:\\out\\mod.pack" }""");
+            File.WriteAllText(Path.Combine(_tempDir, "my_mod.aeproj"), """{ "OutputPath": "c:\\out\\mod.pack" }""");
             using (Open()) { }
 
-            var saved = PackFileSettings.Load(Path.Combine(_tempDir, "aeproject.json"), new FileSystemAccess())!;
-            Assert.That(saved.ExcludedPaths, Is.EqualTo(new[] { ".git" }));
+            var saved = new AssetEditorProjectFileService(new FileSystemAccess()).Load(Path.Combine(_tempDir, "my_mod.aeproj"));
+            Assert.That(saved.ProjectExcludedPaths, Is.EqualTo(new[] { ".git" }));
         }
 
         [Test]
@@ -89,7 +88,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         {
             Write(@"work\scratch.blend");
             Write(@"db\notes\todo.txt");
-            File.WriteAllText(Path.Combine(_tempDir, "aeproject.json"), """{ "ExcludedPaths": [ "work", "db/notes" ] }""");
+            File.WriteAllText(Path.Combine(_tempDir, "my_mod.aeproj"), """{ "ProjectExcludedPaths": [ "work", "db/notes" ] }""");
 
             using var container = Open();
             var files = container.GetAllFiles().Keys;
@@ -102,7 +101,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void AnEmptyOrNullList_LoadsEverything()
         {
-            File.WriteAllText(Path.Combine(_tempDir, "aeproject.json"), """{ "ExcludedPaths": null }""");
+            File.WriteAllText(Path.Combine(_tempDir, "my_mod.aeproj"), """{ "ProjectExcludedPaths": null }""");
             using var container = Open();
             Assert.That(container.GetAllFiles().Keys, Does.Contain(@".git\head"));
         }

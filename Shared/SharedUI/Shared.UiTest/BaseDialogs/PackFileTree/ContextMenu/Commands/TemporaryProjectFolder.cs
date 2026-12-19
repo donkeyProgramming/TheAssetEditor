@@ -1,6 +1,7 @@
 using System.IO;
 using Shared.Core.Games;
 using Shared.Core.PackFiles.Models.Containers;
+using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 
 namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
@@ -10,9 +11,9 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
     {
         private readonly string _path = Directory.CreateTempSubdirectory("ProjectFolder_").FullName;
 
-        public string SettingsPath => Path.Combine(_path, "aeproject.json");
+        public string SettingsPath => AssetEditorProjectFileService.GetDefaultPath(_path);
 
-        public SystemFolderContainer Open() => new(_path, Game.Warhammer3, new FileSystemAccess());
+        public SystemFolderContainer Open() => new(SettingsPath, Game.Warhammer3, new FileSystemAccess());
 
         public void Dispose() => Directory.Delete(_path, true);
     }

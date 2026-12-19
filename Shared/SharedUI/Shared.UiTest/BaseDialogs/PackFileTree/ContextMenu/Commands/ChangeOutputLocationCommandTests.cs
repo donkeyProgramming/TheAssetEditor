@@ -1,10 +1,9 @@
-using Shared.Core.Games;
-using Test.TestingUtility.TestUtility;
 using Moq;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
-using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
+using Test.TestingUtility.TestUtility;
 
 namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
@@ -34,7 +33,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         [Test]
         public void Execute_WhenLocationSelected_UpdatesPackFileSettings()
         {
-            var settings = new PackFileSettings { SaveLocationPath = @"c:\old\project.pack" };
+            var settings = new PackFileSettings { OutputPath = @"c:\old\project.pack" };
             var container = CreateSystemFolderContainer(settings: settings);
             var root = CreateRoot(container.Object);
             var dialogs = new Mock<IStandardDialogs>();
@@ -46,14 +45,14 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 
             command.Execute();
 
-            Assert.That(settings.SaveLocationPath, Is.EqualTo(@"c:\new\project_output.pack"));
+            Assert.That(settings.OutputPath, Is.EqualTo(@"c:\new\project_output.pack"));
             container.Verify(x => x.SaveSettings(), Times.Once);
         }
 
         [Test]
         public void Execute_WhenCancelled_DoesNotUpdatePackFileSettings()
         {
-            var settings = new PackFileSettings { SaveLocationPath = @"c:\old\project.pack" };
+            var settings = new PackFileSettings { OutputPath = @"c:\old\project.pack" };
             var container = CreateSystemFolderContainer(settings: settings);
             var root = CreateRoot(container.Object);
             var dialogs = new Mock<IStandardDialogs>();
@@ -65,7 +64,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 
             command.Execute();
 
-            Assert.That(settings.SaveLocationPath, Is.EqualTo(@"c:\old\project.pack"));
+            Assert.That(settings.OutputPath, Is.EqualTo(@"c:\old\project.pack"));
             container.Verify(x => x.SaveSettings(), Times.Never);
         }
 

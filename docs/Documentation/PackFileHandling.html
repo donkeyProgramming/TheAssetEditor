@@ -21,19 +21,51 @@
     <h3>Creating a new project</h3>
     <p>
         There are two ways to create a new project:<br />
-        1. Use the "New project/Pack" <b>(Option 1 in image)</b> which prompts the user to select a folder on disk. This is where your project will be created.<br />
-        2. Use the "Create project from PackFile" <b>(Option 2 in image)</b>, which will take an existing packfile and convert it to a folder on your computer. Pick an empty folder for the project: the pack's files are written into it. <br />
+        1. Use the "New project/Pack" <b>(Option 1 in image)</b> and type a name for the project. <br />
+        2. Use the "Create project from PackFile" <b>(Option 2 in image)</b>, select the packfile, and AssetEditor converts it to a folder on your computer. The project is named after the packfile unless you change it, and its folder has to be empty: the pack's files are written into it. <br />
     </p>
     <img src="Images\AssetEditor_PackFile_NewProject.png">
     <p>
-       After selecting where the project is placed, and where the packfile is generated to, press OK.
+       Select the project path, which is the folder the project goes in. AssetEditor creates a folder there with the project's name.
+       To make a project of files you already have, select their folder as the project path and untick "Create Project Folder". That folder can have any name.
+    </p>
+    <p>
+       The packfile is generated beside the project's folder and has the project's name, unless you select another pack output path. Then press OK.
+    </p>
+    <p>
+        AssetEditor adds a project file to the folder with the project's name, such as <code>my_mod.aeproj</code>. It holds the project's settings and gives the project its name.
+        To rename a project, close it and rename this file. It doesn't show in the packfile explorer and isn't put into the generated packfile.
     </p>
 
     <h2>Opening an existing project</h2>
     <p>
         An existing project can be opened by:<br />
-        1. Open an exising project by selecting "Open project". <b>(Option 3 in image)</b>
+        1. Open an exising project by selecting "Open project" <b>(Option 3 in image)</b> and picking its <code>.aeproj</code> file.<br />
+        2. Double-click its <code>.aeproj</code> file in Windows. This works once AssetEditor has been started. If another program opens instead, right-click the file, select "Open with" and pick AssetEditor. "File > Clear .aeproj File Association" removes AssetEditor from that list until it is next started.
     </p>
+    <p>
+        Projects made before AssetEditor 0.82 have a file called <code>aeproject.json</code> instead. Pick that file to open one.
+        AssetEditor makes a <code>.aeproj</code> file from it, named after the folder and with the same settings, and uses that from then on.
+        The old file is kept so that AssetEditor 0.81 and older can still open the project. Settings you change afterwards aren't copied to it. Delete it once nobody uses an older version.
+    </p>
+    <p>
+        The project is the folder the project file is in. If the folder has more than one <code>.aeproj</code> file, AssetEditor opens the one you pick and treats the others like any other file.
+    </p>
+
+    <h3>The project file</h3>
+    <p>
+        The project file is text in JSON format. Close the project before changing it by hand.
+    </p>
+    <ul>
+        <li><code>Version</code> - The format of the file. Leave it as it is.</li>
+        <li><code>Game</code> - The game the project is for.</li>
+        <li><code>PackFileType</code> - The type of packfile, such as <code>MOD</code> or <code>MOVIE</code>.</li>
+        <li><code>OutputPath</code> - The full path of the packfile that is generated. It stays the same when the project's folder is moved.</li>
+        <li><code>EnablePackFileCorruptionDetection</code> - Whether corruption detection files are added to the packfile.</li>
+        <li><code>Dependencies</code> - The packfiles this one depends on.</li>
+        <li><code>PackIgnoredPaths</code> - Files that show in the packfile explorer but aren't put into the packfile. Right-click a file and select "Add to Ignored Files" to add it.</li>
+        <li><code>ProjectExcludedPaths</code> - Files and folders that AssetEditor leaves out of the project, so they neither show nor are put into the packfile.</li>
+    </ul>
 
     <h3>Accesssing files from other packfiles</h3>
     <p>
@@ -89,7 +121,7 @@
     <h3>Saving a Project/Generating packfile</h3>
     <p>
         When a packfile is edited, the name of the packfile is marked with an asterisk and the name changes to red.
-        When a project is saved, a new packfile is generated on disk. The packfile will be saved in the same location as the project folder, with the same name as the project folder. If a packfile with the same name already exists, it will be overwritten.</br>
+        When a project is saved, a new packfile is generated on disk. The packfile will be saved in the same location as the project folder, with the same name as the project. If a packfile with the same name already exists, it will be overwritten.</br>
         When a packfile is saved, or every change to it is undone, the asterisk is removed and the name changes back to black.<br />
     </p>
     <img src="Images\AssetEditor_packfilewithchanges.png">
@@ -133,11 +165,11 @@
     <p>
         A project is a normal folder, so any git tool works on it: run <code>git init</code> in the project folder, or add it in GitHub Desktop or TortoiseGit.
         AssetEditor leaves the <code>.git</code> folder out of the project, so it doesn't show in the packfile explorer and isn't put into the generated packfile.
-        This is set by <code>ExcludedPaths</code> in the project's <code>aeproject.json</code>, which is <code>[".git"]</code> unless you change it.
+        This is set by <code>ProjectExcludedPaths</code> in the project file, which is <code>[".git"]</code> unless you change it.
     </p>
     <p>
         A project made from a packfile keeps the pack's type (such as a movie pack) and the packs it depends on, and puts both in the generated packfile.
-        They are <code>PackFileType</code> and <code>DependantFiles</code> in <code>aeproject.json</code>. Other projects make a mod pack with no dependencies.
+        They are <code>PackFileType</code> and <code>Dependencies</code> in the project file. Other projects make a mod pack with no dependencies.
     </p>
     <p>
         Restoring or switching files with git while AssetEditor is running is fine: files git restores stay in the project, and editors that have them open reload them as described above.

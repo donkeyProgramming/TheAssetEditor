@@ -72,7 +72,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         {
             var outputPath = Path.Combine(_outputDir, "output.pack");
             var gameInfo = GameInformationDatabase.GetGameById(game);
-            using var container = new SystemFolderContainer(_tempDir, game, _fileSystemAccess.Object);
+            using var container = new SystemFolderContainer(AssetEditorProjectFileService.GetDefaultPath(_tempDir), game, _fileSystemAccess.Object);
 
             container.SaveToDisk(outputPath, false, gameInfo);
 
@@ -90,6 +90,22 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             AssertCorruptionDetectionFiles(loaded);
         }
 
+        // So one that has gone, or can't be read, doesn't stop the build
+        [Test]
+        public void SaveToDisk_DoesNotReadTheFilesExcludedFromThePack()
+        {
+            var outputPath = Path.Combine(_outputDir, "output.pack");
+            var projectFolder = Path.Combine(_tempDir, "folder");
+            using var project = new SystemFolderContainer(AssetEditorProjectFileService.GetDefaultPath(projectFolder), Game.Warhammer3, new FileSystemAccess());
+            project.ProjectFile.PackIgnoredPaths.Add("filea.txt");
+            File.Delete(Path.Combine(projectFolder, "fileA.txt"));
+
+            project.SaveToDisk(outputPath, false, GameInformationDatabase.GetGameById(Game.Warhammer3));
+
+            Assert.That(File.Exists(outputPath), Is.True);
+            Assert.That(project.ContainsFile("filea.txt"), Is.True);
+        }
+
         // New Project from Packfile keeps both, through the project being closed and opened again. Troy only has PFH6 mod packs.
         [TestCase(Game.Warhammer3, PackFileCAType.MOVIE, PackFileVersion.PFH5)]
         [TestCase(Game.Warhammer3, PackFileCAType.BOOT, PackFileVersion.PFH5)]
@@ -102,13 +118,13 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             pack.Header.ByteMask = (int)type | PFHFlags.HAS_INDEX_WITH_TIMESTAMPS;
             pack.Header.DependantFiles = ["first.pack", "second.pack"];
             var projectFolder = Path.Combine(_tempDir, "folder");
-            using (var project = new SystemFolderContainer(projectFolder, game, new FileSystemAccess()))
+            using (var project = new SystemFolderContainer(AssetEditorProjectFileService.GetDefaultPath(projectFolder), game, new FileSystemAccess()))
             {
-                project.PackFileSettings.CopyTypeAndDependencies(pack);
+                project.ProjectFile.CopyTypeAndDependencies(pack);
                 project.SaveSettings();
             }
 
-            using var reopened = new SystemFolderContainer(projectFolder, game, new FileSystemAccess());
+            using var reopened = new SystemFolderContainer(AssetEditorProjectFileService.GetDefaultPath(projectFolder), game, new FileSystemAccess());
             reopened.SaveToDisk(outputPath, false, GameInformationDatabase.GetGameById(game));
 
             using var fileStream = File.OpenRead(outputPath);

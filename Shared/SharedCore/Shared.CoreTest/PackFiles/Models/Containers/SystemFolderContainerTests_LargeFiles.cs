@@ -38,7 +38,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         SystemFolderContainer Open()
         {
             var factory = new SystemFolderContainerFactory(new FileSystemAccess(), () => Mock.Of<IFileSystemWatcher>(), PackFileServiceTestHelper.CreateSettings(), _dialogs.Object, new LocalizationManager());
-            return (SystemFolderContainer)factory.Create(_tempDir);
+            return (SystemFolderContainer)factory.Create(AssetEditorProjectFileService.GetDefaultPath(_tempDir));
         }
 
         [Test]

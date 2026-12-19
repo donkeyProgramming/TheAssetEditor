@@ -65,7 +65,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             try
             {
                 var outputPath = Path.Combine(outputDir, "generated.pack");
-                var settings = new PackFileSettings { SaveLocationPath = outputPath };
+                var settings = new PackFileSettings { OutputPath = outputPath };
                 var container = new Mock<IPackFileContainer>();
                 container.SetupGet(x => x.Name).Returns("project");
                 container.SetupGet(x => x.SystemFilePath).Returns(Path.Combine(outputDir, "project"));

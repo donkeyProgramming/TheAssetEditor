@@ -182,7 +182,7 @@ namespace Shared.Core.PackFiles
             foreach (var entry in newFiles)
             {
                 var path = PathNormalization.NormalizeFileName(JoinPath(entry.DirectoyPath, entry.PackFile.Name));
-                if (IsProjectSettingsFile(pf, path))
+                if (IsOwnProjectFile(pf, path))
                     throw new PackPathTakenException(path);
 
                 var existing = pf.FindFile(path);
@@ -557,12 +557,11 @@ namespace Shared.Core.PackFiles
         public bool IsPathTaken(IPackFileContainer pf, string path)
         {
             var normalizedPath = PathNormalization.NormalizeFileName(path);
-            return IsProjectSettingsFile(pf, normalizedPath) || pf.ContainsFile(normalizedPath) || pf.GetAllFiles().Keys.Any(x => x.StartsWith(normalizedPath + '\\', StringComparison.OrdinalIgnoreCase));
+            return IsOwnProjectFile(pf, normalizedPath) || pf.ContainsFile(normalizedPath) || pf.GetAllFiles().Keys.Any(x => x.StartsWith(normalizedPath + '\\', StringComparison.OrdinalIgnoreCase));
         }
 
         // On disk but not one of the project's files, so a file added there would replace the settings unseen
-        private static bool IsProjectSettingsFile(IPackFileContainer pf, string path) =>
-            pf.ContainerType == PackFileContainerType.SystemFolder && SystemFolderContainer.IsProjectSettingsFile(path);
+        private static bool IsOwnProjectFile(IPackFileContainer pf, string path) => pf is SystemFolderContainer project && project.IsOwnProjectFile(path);
 
         private void RequireFree(IPackFileContainer container, string path)
         {

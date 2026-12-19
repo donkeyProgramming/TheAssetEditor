@@ -1,7 +1,6 @@
 using System.IO;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Games;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
@@ -37,9 +36,9 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             if (container == null)
                 return;
 
-            var initialFileName = string.IsNullOrWhiteSpace(container.PackFileSettings.SaveLocationPath)
+            var initialFileName = string.IsNullOrWhiteSpace(container.PackFileSettings.OutputPath)
                 ? container.Name
-                : Path.GetFileNameWithoutExtension(container.PackFileSettings.SaveLocationPath);
+                : Path.GetFileNameWithoutExtension(container.PackFileSettings.OutputPath);
 
             var saveDialogResult = standardDialogs.ShowSystemSaveFileDialog(initialFileName, "PackFile | *.pack", "pack");
             if (!saveDialogResult.Result || string.IsNullOrWhiteSpace(saveDialogResult.FilePath))
@@ -49,7 +48,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             }
 
             var outputPath = Path.ChangeExtension(saveDialogResult.FilePath, ".pack");
-            container.PackFileSettings.SaveLocationPath = outputPath;
+            container.PackFileSettings.OutputPath = outputPath;
             container.SaveSettings();
             _logger.Here().Information($"Changed output location for pack file container '{CommandLoggingHelper.DescribePack(container)}' to '{outputPath}'");
         }
