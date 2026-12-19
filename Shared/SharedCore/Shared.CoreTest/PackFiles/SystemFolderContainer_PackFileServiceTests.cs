@@ -292,6 +292,68 @@ namespace Shared.CoreTest.PackFiles
             Assert.That(container.GetFileCount(), Is.EqualTo(3));
         }
 
+        [TestCase("..", "out.txt")]
+        [TestCase(@"data\..\..", "out.txt")]
+        [TestCase("", @"..\out.txt")]
+        [TestCase(@"data\..", "in.txt")]
+        [TestCase("data.", "in.txt")]
+        [TestCase("data", "in:hidden.txt")]
+        public void AddingFiles_WithOneWindowsWouldPutElsewhere_AddsAndReplacesNone(string folder, string name)
+        {
+            using var container = CreateContainer();
+            _pfs.AddContainer(container);
+            var existing = container.FindFile(@"data\file.txt");
+            PackFile NewFile(string fileName) => new(fileName, new MemorySource([1]));
+
+            // Recorded, as from the File Explorer, so that a file being replaced is recycled first
+            using (_pfs.RecordChanges())
+                Assert.Throws<InvalidProjectPathException>(() => _pfs.AddFilesToPack(container, [new("", NewFile("first.txt")), new("data", NewFile("file.txt")), new(folder, NewFile(name))]));
+
+            AssertNothingChanged(container, existing!);
+            _fileSystemAccess.Verify(x => x.MoveToRecycleBin(It.IsAny<string>()), Times.Never);
+        }
+
+        [Test]
+        public void RenamingOrMoving_ToWhereWindowsWouldPutItElsewhere_IsRefused()
+        {
+            using var container = CreateContainer();
+            _pfs.AddContainer(container);
+            var file = container.FindFile(@"data\file.txt")!;
+
+            Assert.Throws<InvalidProjectPathException>(() => _pfs.RenameFile(container, file, @"..\..\out.txt"));
+            Assert.Throws<InvalidProjectPathException>(() => _pfs.RenameFile(container, file, @"..\in.txt"));
+            Assert.Throws<InvalidProjectPathException>(() => _pfs.MoveFile(container, file, ".."));
+            Assert.Throws<InvalidProjectPathException>(() => _pfs.RenameDirectory(container, "data", @"..\out"));
+            Assert.Throws<InvalidProjectPathException>(() => _pfs.CreateFolder(container, ".."));
+
+            Assert.That(file.Name, Is.EqualTo("file.txt"));
+            AssertNothingChanged(container, file);
+            _eventHub.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerFolderAddedEvent>()), Times.Never);
+        }
+
+        private void AssertNothingChanged(SystemFolderContainer container, PackFile file)
+        {
+            Assert.That(container.GetAllFiles(), Is.EqualTo(new Dictionary<string, PackFile> { [@"data\file.txt"] = file }));
+            Assert.That(Directory.GetFiles(_tempDir, "*.txt", SearchOption.AllDirectories), Is.EqualTo(new[] { Path.Combine(_tempDir, "data", "file.txt") }));
+            Assert.That(File.ReadAllText(Path.Combine(_tempDir, "data", "file.txt")), Is.EqualTo("hello"));
+            Assert.That(File.Exists(Path.Combine(_tempDir, "..", "out.txt")), Is.False);
+        }
+
+        // Some of Warhammer I's own files have such paths
+        [Test]
+        public void APath_StartingWithABackslash_IsCopiedIntoTheProject()
+        {
+            using var container = CreateContainer();
+            _pfs.AddContainer(container);
+            var source = PackFileContainer.CreatePackFile("source", container.PackFileSettings.Game);
+            source.AddOrUpdateFile(@"\font\a.ttf", PackFile.CreateFromASCII("a.ttf", "font"));
+
+            _pfs.CopyFileFromOtherPackFile(source, @"\font\a.ttf", container);
+
+            Assert.That(File.ReadAllText(Path.Combine(_tempDir, "font", "a.ttf")), Is.EqualTo("font"));
+            Assert.That(container.ContainsFile(@"font\a.ttf"), Is.True);
+        }
+
         [Test]
         public void AnotherProjectFile_IsLikeAnyOtherFile()
         {

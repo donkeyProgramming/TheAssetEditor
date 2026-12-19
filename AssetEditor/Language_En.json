@@ -484,6 +484,7 @@
   "Dialog.FolderName.Empty": "The folder needs a name.",
   "Dialog.FolderName.Exists": "There is already a folder named '{0}' here.",
   "Dialog.FolderName.InvalidCharacter": "A folder name can't contain the character {0}",
+  "Dialog.FolderName.Invalid": "'{0}' can't be used as a folder name.",
   "Dialog.Exception.Copied": "The error message was copied to the clipboard.",
   "HelpButton.NoDocumentationTitle": "No documentation",
   "HelpButton.NoDocumentation": "There is no documentation for this editor yet.",

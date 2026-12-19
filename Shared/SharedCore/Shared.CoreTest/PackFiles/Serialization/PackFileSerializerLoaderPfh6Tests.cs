@@ -93,5 +93,28 @@ namespace Shared.CoreTest.PackFiles.Serialization
                 File.Delete(path);
             }
         }
+
+        // As in some of Warhammer's own language packs
+        [Test]
+        public void Load_PathStartingWithBackslash_IsReadWithoutIt()
+        {
+            var font = Encoding.ASCII.GetBytes("font");
+            var bytes = CreatePfh6Pack((@"\font\la_gioconda_50.cuf", font));
+
+            var path = Path.Combine(Path.GetTempPath(), $"pfh6_test_{Guid.NewGuid():N}.pack");
+            File.WriteAllBytes(path, bytes);
+            try
+            {
+                using var stream = File.OpenRead(path);
+                var pack = PackFileSerializerLoader.Load(path, stream.Length, new BinaryReader(stream), new CustomPackDuplicateFileResolver(new FailingMessageDialogs()), Game.Pharaoh);
+
+                Assert.That(pack.FileList.Keys, Is.EqualTo(new[] { @"font\la_gioconda_50.cuf" }));
+                Assert.That(pack.FileList[@"font\la_gioconda_50.cuf"].DataSource.ReadData(), Is.EqualTo(font));
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
     }
 }

@@ -128,10 +128,12 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             dialogs.Verify(x => x.ShowDialogBox("PackFileTree.Exported", It.IsAny<string>()), Times.Once);
         }
 
-        [Test]
-        public void Export_FileThatLeadsOutsideTheFolder_WritesNothing()
+        [TestCase(@"..\escaped.txt")]
+        [TestCase(@"data\..\moved.txt")]
+        [TestCase("hidden:stream.txt")]
+        public void Export_FileThatWouldBeWrittenElsewhere_WritesNothing(string path)
         {
-            var pack = AddPackFiles(false, "modfile", "c:\\mymod.pack", ["root.txt", @"..\escaped.txt"]);
+            var pack = AddPackFiles(false, "modfile", "c:\\mymod.pack", ["root.txt", path]);
             var fileSystem = new Mock<IFileSystemAccess>();
 
             Assert.That(() => new PackExportService(fileSystem.Object).Export(pack, "", @"C:\export"), Throws.TypeOf<InvalidDataException>());

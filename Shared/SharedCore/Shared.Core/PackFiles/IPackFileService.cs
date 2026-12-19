@@ -13,7 +13,8 @@ namespace Shared.Core.PackFiles
         IPackFileContainer CreateNewPackFileContainer(string name, PackFileCAType type, bool setEditablePack = false);
         void CreateFolder(IPackFileContainer container, string path);
         /// <summary>Whether the pack has a file or a folder at the path. Renaming and moving to such a path throws
-        /// <see cref="ErrorHandling.PackPathTakenException"/>; adding a file there replaces the one it has.</summary>
+        /// <see cref="ErrorHandling.PackPathTakenException"/>; adding a file there replaces the one it has.
+        /// In a project, a path that leads outside its folder or that Windows can't use throws <see cref="ErrorHandling.InvalidProjectPathException"/>.</summary>
         bool IsPathTaken(IPackFileContainer pf, string path);
         void DeleteFile(IPackFileContainer pf, PackFile file);
         void DeleteFolder(IPackFileContainer pf, string folder);

@@ -184,6 +184,7 @@ namespace Shared.Core.PackFiles
                 var path = PathNormalization.NormalizeFileName(JoinPath(entry.DirectoyPath, entry.PackFile.Name));
                 if (IsOwnProjectFile(pf, path))
                     throw new PackPathTakenException(path);
+                RequireValidPath(pf, path);
 
                 var existing = pf.FindFile(path);
                 if (existing == null)
@@ -251,6 +252,7 @@ namespace Shared.Core.PackFiles
         public void CreateFolder(IPackFileContainer pf, string path)
         {
             var container = RequireWritable(pf, "create folders in", _settingsService.GameInformation);
+            RequireValidPath(container, PathNormalization.NormalizeFileName(path));
             RequireFree(container, path);
 
             _logger.Here().Information($"Created folder '{path}' in '{DescribeContainer(container)}'");
@@ -562,6 +564,13 @@ namespace Shared.Core.PackFiles
 
         // On disk but not one of the project's files, so a file added there would replace the settings unseen
         private static bool IsOwnProjectFile(IPackFileContainer pf, string path) => pf is SystemFolderContainer project && project.IsOwnProjectFile(path);
+
+        // A .pack can hold any path, but a project's files are on disk
+        private static void RequireValidPath(IPackFileContainer pf, string path)
+        {
+            if (pf is SystemFolderContainer project)
+                project.RequireValidPath(path);
+        }
 
         private void RequireFree(IPackFileContainer container, string path)
         {

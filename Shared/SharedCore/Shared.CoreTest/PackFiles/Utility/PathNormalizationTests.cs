@@ -41,14 +41,23 @@ namespace Shared.CoreTest.PackFiles.Utility
         [TestCase(@"c:\mods\mine", @"data\file.txt", true)]
         [TestCase(@"c:\mods\mine\", "file..txt", true)]
         [TestCase(@"c:\", "file.txt", true)]
+        [TestCase(@"c:\mods\mine", @"db\my table", true)]
+        [TestCase(@"\\server\mods\mine", @"data\file.txt", true)]
         [TestCase(@"c:\mods\mine", @"..\file.txt", false)]
-        [TestCase(@"c:\mods\mine", "data/../../file.txt", false)]
         [TestCase(@"c:\mods\mine", @"..\mine2\file.txt", false)]
         [TestCase(@"c:\mods\mine", @"\file.txt", false)]
         [TestCase(@"c:\mods\mine", @"d:\file.txt", false)]
-        public void IsInsideFolder_IsFalseForPathsThatLeadOutOfIt(string folder, string relativePath, bool expected)
+        [TestCase(@"c:\mods\mine", @"data\..\file.txt", false)]
+        [TestCase(@"c:\mods\mine", @"data\.\file.txt", false)]
+        [TestCase(@"c:\mods\mine", @"data\\file.txt", false)]
+        [TestCase(@"c:\mods\mine", @"data.\file.txt", false)]
+        [TestCase(@"c:\mods\mine", "file.txt.", false)]
+        [TestCase(@"c:\mods\mine", "file:hidden.txt", false)]
+        [TestCase(@"c:\mods\mine", "what?.txt", false)]
+        [TestCase(@"c:\mods\mine", "nul", false)]
+        public void IsStoredAsWritten_IsFalseWhenWindowsWouldUseAnotherPath(string folder, string relativePath, bool expected)
         {
-            Assert.That(PathNormalization.IsInsideFolder(folder, relativePath), Is.EqualTo(expected));
+            Assert.That(PathNormalization.IsStoredAsWritten(folder, relativePath), Is.EqualTo(expected));
         }
     }
 }
