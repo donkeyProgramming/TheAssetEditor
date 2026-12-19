@@ -1,10 +1,8 @@
-﻿using System;
-using System.Windows.Data;
+﻿using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Utility;
 using Shared.EmbeddedResources;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
@@ -23,7 +21,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ValueConverters
                     return IconLibrary.FolderIcon;
                 if (node.NodeType == NodeType.File)
                 {
-                    if (IsIgnoredInSystemFolderContainer(node))
+                    if (IsIgnoredByPack(node))
                         return IconLibrary.IgnoredFileIcon;
 
                     // An icon a plugin registered for the file's extension
@@ -52,15 +50,10 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ValueConverters
             }
         }
 
-        private static bool IsIgnoredInSystemFolderContainer(TreeNode node)
+        private static bool IsIgnoredByPack(TreeNode node)
         {
-            var container = TreeNodeHelper.GetPackFileContainer(node);
-            if (container == null || container.ContainerType != PackFileContainerType.SystemFolder)
-                return false;
-
-            var normalizedPath = PathNormalization.NormalizeFileName(node.GetFullPath());
-            return container.PackFileSettings.PackIgnoredPaths
-                .Any(x => string.Equals(PathNormalization.NormalizeFileName(x), normalizedPath, StringComparison.OrdinalIgnoreCase));
+            return TreeNodeHelper.GetPackFileContainer(node)?.PackFileSettings is AssetEditorProjectFile projectFile
+                && projectFile.IsIgnoredByPack(node.GetFullPath());
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture)

@@ -41,34 +41,13 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         }
 
         [Test]
-        public void SavePack_IgnoredInvalidSource_IsNotProcessed()
-        {
-            var service = PackFileServiceTestHelper.Create(settingsService: PackFileServiceTestHelper.CreateSettings());
-            var pack = service.CreateNewPackFileContainer("test", PackFileCAType.MOD);
-            var parent = new PackedFileSourceParent { FilePath = "missing.pack", Game = Game.Unknown };
-            service.AddFilesToPack(pack,
-            [
-                new NewPackFileEntry("", PackFile.CreateFromASCII("keep.txt", "KEEP")),
-                new NewPackFileEntry("", new PackFile("skip.txt", new PackedFileSource(parent, 0, 1, false, false, CompressionFormat.None, 0)))
-            ]);
-            pack.PackFileSettings.PackIgnoredPaths.Add("skip.txt");
-            var output = Path.Combine(_dir, "ignored-source.pack");
-
-            service.SavePackContainer(pack, output, false);
-
-            var loaded = LoadFromDisk(output);
-            Assert.That(loaded.FindFile("skip.txt"), Is.Null);
-            Assert.That(ReadText(loaded, "keep.txt"), Is.EqualTo("KEEP"));
-        }
-
-        [Test]
         public void SaveFile_MismatchedProject_DoesNotWrite()
         {
             var folder = Path.Combine(_dir, "project");
             Directory.CreateDirectory(folder);
             var path = Path.Combine(folder, "file.txt");
             File.WriteAllText(path, "BEFORE");
-            using var project = new SystemFolderContainer(folder, Game.Warhammer3, new Shared.Core.Services.FileSystemAccess());
+            using var project = new SystemFolderContainer(AssetEditorProjectFileService.GetDefaultPath(folder), Game.Warhammer3, new Shared.Core.Services.FileSystemAccess());
             var service = PackFileServiceTestHelper.Create(settingsService: new ApplicationSettingsService(Game.Warhammer3));
             service.SetEditablePack(project);
             project.PackFileSettings.Game = Game.Warhammer2;

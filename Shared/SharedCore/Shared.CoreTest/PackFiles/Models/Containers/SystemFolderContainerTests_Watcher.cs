@@ -723,7 +723,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         }
 
         [Test]
-        public void ChangedReports_ForFoldersUntrackedAndExcludedPaths_AreIgnored()
+        public void ChangedReports_ForFoldersUntrackedAndProjectExcludedPaths_AreIgnored()
         {
             Directory.CreateDirectory(Path.Combine(_tempDir, ".git"));
             File.WriteAllText(Path.Combine(_tempDir, ".git", "index"), "git");

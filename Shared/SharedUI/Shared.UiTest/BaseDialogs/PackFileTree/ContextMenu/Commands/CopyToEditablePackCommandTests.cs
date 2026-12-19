@@ -70,11 +70,12 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         }
 
         [Test]
-        public void AFileNamedAsTheProjectsSettings_IsLeftOut()
+        public void OnlyAFileThatWouldReplaceTheProjectFile_IsLeftOut()
         {
-            var source = AddPackFiles(false, "source", "c:\\source.pack", ["aeproject.json", "folder\\file.txt"]);
             using var folder = new TemporaryProjectFolder();
             using var project = folder.Open();
+            var projectFileName = Path.GetFileName(folder.SettingsPath).ToLowerInvariant();
+            var source = AddPackFiles(false, "source", "c:\\source.pack", [projectFileName, "other.aeproj", "folder\\file.txt"]);
             _packFileService.AddContainer(project);
             _packFileService.SetEditablePack(project);
             var dialogs = new Mock<IStandardDialogs>();
@@ -84,8 +85,8 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             command.Configure(PackFileBrowser().Files.First(x => (x as RootTreeNode)!.Owner == source));
             command.Execute();
 
-            Assert.That(project.GetAllFiles().Keys, Is.EqualTo(new[] { "folder\\file.txt" }));
-            Assert.That(File.ReadAllText(folder.SettingsPath), Does.Contain("SaveLocationPath"));
+            Assert.That(project.GetAllFiles().Keys, Is.EquivalentTo(new[] { "other.aeproj", "folder\\file.txt" }));
+            Assert.That(File.ReadAllText(folder.SettingsPath), Does.Contain("OutputPath"));
             dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
         }
     }

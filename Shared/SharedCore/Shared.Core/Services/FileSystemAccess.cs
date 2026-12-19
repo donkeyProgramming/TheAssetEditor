@@ -70,6 +70,12 @@ namespace Shared.Core.Services
             _logger.Here().Information($"Restored \"{item.OriginalPath}\" from the Recycle Bin");
         }
 
+        public void FileDelete(string path)
+        {
+            File.Delete(path);
+            _logger.Here().Information($"Deleted file '{path}'");
+        }
+
         public void FileMove(string sourceFileName, string destFileName)
         {
             File.Move(sourceFileName, destFileName);

@@ -36,12 +36,13 @@ namespace Shared.TestUtility
         public static GameInformation PackGame => GameInformationDatabase.GetGameById(FixtureGame);
 
         internal static SystemFolderContainer OpenProject(
-            string path,
+            string folderPath,
             IFileSystemAccess fileSystem,
             IFileSystemWatcher? watcher = null,
             SynchronizationContext? syncContext = null)
         {
-            return new(path, FixtureGame, fileSystem, watcher, syncContext);
+            var projectFilePath = new AssetEditorProjectFileService(fileSystem).Find(folderPath).FirstOrDefault() ?? AssetEditorProjectFileService.GetDefaultPath(folderPath);
+            return new(projectFilePath, FixtureGame, fileSystem, watcher, syncContext);
         }
 
         internal static PackFileContainer CreatePackFile(string name, string? path = null, PackFileVersion? version = null)

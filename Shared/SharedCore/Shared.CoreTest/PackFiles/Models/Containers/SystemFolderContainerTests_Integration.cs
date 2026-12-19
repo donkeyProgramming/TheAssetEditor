@@ -61,10 +61,10 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             container.SaveSettings();
             container.Dispose();
 
-            var projectSettingsPath = Path.Combine(_tempDir, "aeproject.json");
+            var projectSettingsPath = AssetEditorProjectFileService.GetDefaultPath(_tempDir);
             Assert.That(File.Exists(projectSettingsPath), Is.True);
             var json = File.ReadAllText(projectSettingsPath);
-            Assert.That(json, Does.Contain("SaveLocationPath"));
+            Assert.That(json, Does.Contain("OutputPath"));
             Assert.That(json, Does.Contain("EnablePackFileCorruptionDetection"));
             Assert.That(json, Does.Contain("true"));
             Assert.That(json, Does.Contain(outputPath.Replace("\\", "\\\\")));
@@ -135,30 +135,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             container.Dispose();
         }
 
-                [Test]
-                public void ProjectSettings_LegacyProjectIgnoreJson_LoadsAndWritesAeProjectJson()
-                {
-                        var watcher = new Mock<IFileSystemWatcher>();
-                        var legacyOutputPath = Path.Combine(_tempDir, "legacy-output.pack");
-                        File.WriteAllText(Path.Combine(_tempDir, "project_ignore.json"), $$"""
-                        {
-                            "SaveLocationPath": "{{legacyOutputPath.Replace("\\", "\\\\")}}",
-                            "EnablePackFileCorruptionDetection": false,
-                            "IgnoredFilesWhenSerializing": [ "db\\ignored.tsv" ]
-                        }
-                        """);
-
-                        var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
-
-                        Assert.That(container.PackFileSettings.OutputPath, Is.EqualTo(legacyOutputPath));
-                        Assert.That(container.PackFileSettings.EnablePackFileCorruptionDetection, Is.False);
-                        Assert.That(container.PackFileSettings.PackIgnoredPaths, Does.Contain(@"db\ignored.tsv"));
-                        Assert.That(File.Exists(Path.Combine(_tempDir, "aeproject.json")), Is.True);
-                        Assert.That(container.ContainsFile("project_ignore.json"), Is.False);
-                        Assert.That(container.ContainsFile("aeproject.json"), Is.False);
-                        container.Dispose();
-                }
-
         [Test]
         public void ComplexFlow_SystemFolderProject_FromKarlPack_PersistsIgnoreSettings_AndSavesExpectedPack()
         {
@@ -199,7 +175,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             ]);
 
             var ignoredPath = PathNormalization.NormalizeFileName(@"new_folder\in_folder.txt");
-            projectContainer.PackFileSettings.PackIgnoredPaths.Add(ignoredPath);
+            projectContainer.ProjectFile.PackIgnoredPaths.Add(ignoredPath);
             projectContainer.SaveSettings();
 
             // Act: save and reload the pack
@@ -227,14 +203,14 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var rootData = reloadedPack.FindFile("at_root.txt")!.DataSource.ReadData();
             Assert.That(System.Text.Encoding.ASCII.GetString(rootData), Is.EqualTo("root-content"));
 
-            // Assert: project folder structure (excluding ignored + project settings json) matches saved pack content
-            var ignoredSet = projectContainer.PackFileSettings.PackIgnoredPaths
+            // Assert: project folder structure (excluding ignored files and the project file) matches saved pack content
+            var ignoredSet = projectContainer.ProjectFile.PackIgnoredPaths
                 .Select(PathNormalization.NormalizeFileName)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             var diskFiles = Directory.GetFiles(_tempDir, "*.*", SearchOption.AllDirectories)
                 .Select(x => PathNormalization.NormalizeFileName(Path.GetRelativePath(_tempDir, x)))
-                .Where(x => !string.Equals(x, "aeproject.json", StringComparison.OrdinalIgnoreCase))
+                .Where(x => !AssetEditorProjectFile.HasProjectFileName(x))
                 .Where(x => !ignoredSet.Contains(x))
                 .Where(x => !x.EndsWith(".pack", StringComparison.OrdinalIgnoreCase))
                 .ToList();
@@ -243,10 +219,10 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             packFiles.RemoveAll(IsCorruptionDetectionFile);
             Assert.That(diskFiles, Is.EquivalentTo(packFiles));
 
-            // Close + reopen project; ignore list should persist in aeproject.json
+            // Close + reopen project; ignore list should persist in the project file
             projectContainer.Dispose();
             var reopened = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
-            Assert.That(reopened.PackFileSettings.PackIgnoredPaths, Does.Contain(ignoredPath));
+            Assert.That(reopened.ProjectFile.PackIgnoredPaths, Does.Contain(ignoredPath));
             reopened.Dispose();
         }
 
@@ -296,7 +272,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             pfs.DeleteFile(projectContainer, fileToDelete);
 
             // Ignore one existing file
-            projectContainer.PackFileSettings.PackIgnoredPaths.Add(ignoredPath);
+            projectContainer.ProjectFile.PackIgnoredPaths.Add(ignoredPath);
 
             // Save
             var outputPackPath = Path.Combine(_tempDir, "project_from_pack_output.pack");
@@ -346,9 +322,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             ]);
 
             // Intentionally use mixed separators/casing/leading slashes
-            container.PackFileSettings.PackIgnoredPaths.Add(@"FOLDERA/MIXEDCASE.TXT");
-            container.PackFileSettings.PackIgnoredPaths.Add(@"FolderB/slash_file.bin");
-            container.PackFileSettings.PackIgnoredPaths.Add(@"FOLDERC/LEAD.TXT");
+            container.ProjectFile.PackIgnoredPaths = [@"FOLDERA/MIXEDCASE.TXT", @"FolderB/slash_file.bin", @"FOLDERC/LEAD.TXT"];
 
             // Act
             var outputPackPath = Path.Combine(_tempDir, "ignore_normalization.pack");
@@ -367,7 +341,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         }
 
         [Test]
-        public void SaveFlow_UsesOutputPathValueAsTarget_WhenProvidedByCaller()
+        public void SaveFlow_UsesOutputPathAsTarget_WhenProvidedByCaller()
         {
             // Arrange
             var seedPath = Path.Combine(_tempDir, "data", "seed.txt");

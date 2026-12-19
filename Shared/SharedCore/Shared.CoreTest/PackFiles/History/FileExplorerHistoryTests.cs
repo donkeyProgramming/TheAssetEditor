@@ -73,7 +73,7 @@ namespace Shared.CoreTest.PackFiles.History
             {
                 var onDisk = Directory.GetFiles(_projectFolder, "*", SearchOption.AllDirectories)
                     .Select(x => Path.GetRelativePath(_projectFolder, x).ToLowerInvariant())
-                    .Where(x => x.StartsWith('.') == false && x.EndsWith(".json") == false);
+                    .Where(x => x.StartsWith('.') == false && AssetEditorProjectFile.HasProjectFileName(x) == false);
                 Assert.That(onDisk, Is.EquivalentTo(_container.GetAllFiles().Keys));
             }
             return contents;

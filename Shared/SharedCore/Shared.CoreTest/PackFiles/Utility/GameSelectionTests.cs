@@ -168,7 +168,7 @@ namespace Shared.CoreTest.PackFiles.Utility
                     Assert.That(gameFiles.PackFileSettings.Game, Is.EqualTo(otherGame));
                     var projectPath = Path.Combine(directory, "project");
                     Directory.CreateDirectory(projectPath);
-                    using var project = new SystemFolderContainer(projectPath, Game.Warhammer3, new FileSystemAccess());
+                    using var project = new SystemFolderContainer(AssetEditorProjectFileService.GetDefaultPath(projectPath), Game.Warhammer3, new FileSystemAccess());
                     Assert.That(service.AddContainer(project), Is.SameAs(project));
                     const string fileName = "i_am_encrypted.txt";
                     service.CopyFileFromOtherPackFile(gameFiles, fileName, project);
@@ -317,12 +317,12 @@ namespace Shared.CoreTest.PackFiles.Utility
             Directory.CreateDirectory(folder);
             try
             {
-                var settingsPath = Path.Combine(folder, "aeproject.json");
+                var settingsPath = AssetEditorProjectFileService.GetDefaultPath(folder);
                 if (writeUnknownGame)
                     File.WriteAllText(settingsPath, """{ "Game": "Unknown" }""");
 
                 var game = PackFileServiceTestHelper.PackGame.Game;
-                using var project = new SystemFolderContainer(folder, game, new FileSystemAccess());
+                using var project = new SystemFolderContainer(AssetEditorProjectFileService.GetDefaultPath(folder), game, new FileSystemAccess());
 
                 Assert.That(project.PackFileSettings.Game, Is.EqualTo(game));
                 using var saved = JsonDocument.Parse(File.ReadAllText(settingsPath));
@@ -339,27 +339,24 @@ namespace Shared.CoreTest.PackFiles.Utility
         {
             var fileSystem = new Mock<IFileSystemAccess>();
 
-            Assert.Throws<InvalidOperationException>(() => new SystemFolderContainer(@"c:\project", Game.Unknown, fileSystem.Object));
+            Assert.Throws<InvalidOperationException>(() => new SystemFolderContainer(@"c:\project\my_mod.aeproj", Game.Unknown, fileSystem.Object));
             fileSystem.VerifyNoOtherCalls();
         }
 
-        // GameVersion is the key projects were saved with before Game
-        [TestCase("Game", "Warhammer2")]
-        [TestCase("Game", "NotAGame")]
-        [TestCase("GameVersion", "Warhammer2")]
-        [TestCase("GameVersion", "NotAGame")]
-        public void OpenProject_InvalidOrDifferentRecordedGame_ThrowsBeforeWritingSettings(string key, string recordedGame)
+        [TestCase("Warhammer2")]
+        [TestCase("NotAGame")]
+        public void OpenProject_InvalidOrDifferentRecordedGame_ThrowsBeforeWritingSettings(string recordedGame)
         {
             var fileSystem = new Mock<IFileSystemAccess>();
             fileSystem.Setup(x => x.DirectoryExists(@"c:\project")).Returns(true);
-            fileSystem.Setup(x => x.FileExists(@"c:\project\aeproject.json")).Returns(true);
-            fileSystem.Setup(x => x.FileReadAllBytes(@"c:\project\aeproject.json"))
-                .Returns(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new Dictionary<string, string> { [key] = recordedGame })));
+            fileSystem.Setup(x => x.FileExists(@"c:\project\my_mod.aeproj")).Returns(true);
+            fileSystem.Setup(x => x.FileReadAllBytes(@"c:\project\my_mod.aeproj"))
+                .Returns(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new Dictionary<string, string> { ["Game"] = recordedGame })));
 
             var watcher = new Mock<IFileSystemWatcher>();
             var factory = new SystemFolderContainerFactory(fileSystem.Object, () => watcher.Object, new ApplicationSettingsService(Game.Warhammer3), new FailingMessageDialogs(), new LocalizationManager());
 
-            Assert.Catch<InvalidOperationException>(() => factory.Create(@"c:\project"));
+            Assert.Catch<InvalidOperationException>(() => factory.Create(@"c:\project\my_mod.aeproj"));
             fileSystem.Verify(x => x.FileWriteAllBytes(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Never);
             watcher.Verify(x => x.Dispose(), Times.Once);
         }

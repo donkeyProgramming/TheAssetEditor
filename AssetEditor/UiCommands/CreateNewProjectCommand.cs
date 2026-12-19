@@ -1,7 +1,7 @@
 ﻿using System.IO;
 using Shared.Core.Events;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs;
@@ -13,24 +13,26 @@ namespace AssetEditor.UiCommands
         private readonly IPackFileService _packFileService;
         private readonly IStandardDialogs _standardDialogs;
         private readonly ISystemFolderContainerFactory _systemFolderContainerFactory;
-
+        private readonly AssetEditorProjectFileService _projectFileService;
         private readonly LocalizationManager _localizationManager;
 
         public CreateNewProjectCommand(
             IPackFileService packFileService,
             IStandardDialogs standardDialogs,
             ISystemFolderContainerFactory systemFolderContainerFactory,
+            AssetEditorProjectFileService projectFileService,
             LocalizationManager localizationManager)
         {
             _packFileService = packFileService;
             _standardDialogs = standardDialogs;
             _systemFolderContainerFactory = systemFolderContainerFactory;
+            _projectFileService = projectFileService;
             _localizationManager = localizationManager;
         }
 
         public void Execute()
         {
-            var window = new NewProjectWindow(_localizationManager);
+            var window = new NewProjectWindow(_projectFileService, _localizationManager);
             if (window.ShowDialog() != true)
                 return;
 
@@ -46,16 +48,13 @@ namespace AssetEditor.UiCommands
                 return;
             }
 
-            var projectFolderName = Path.GetFileName(window.SelectedFolderPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-            if (string.IsNullOrWhiteSpace(projectFolderName))
-                projectFolderName = "project";
-
-            var outputPath = Path.Combine(window.SelectedOutputFolderPath, projectFolderName + ".pack");
-
-            var folderPack = _systemFolderContainerFactory.Create(window.SelectedFolderPath);
-            folderPack.PackFileSettings.OutputPath = outputPath;
-            folderPack.PackFileSettings.EnablePackFileCorruptionDetection = window.EnablePackFileCorruptionDetection;
-            folderPack.SaveSettings();
+            var projectFilePath = AssetEditorProjectFileService.GetDefaultPath(window.SelectedFolderPath);
+            _projectFileService.Save(projectFilePath, new AssetEditorProjectFile
+            {
+                OutputPath = Path.Combine(window.SelectedOutputFolderPath, Path.GetFileNameWithoutExtension(projectFilePath) + ".pack"),
+                EnablePackFileCorruptionDetection = window.EnablePackFileCorruptionDetection
+            });
+            var folderPack = _systemFolderContainerFactory.Create(projectFilePath);
             // Refused, e.g. already open or no game packs loaded: don't make a project that isn't loaded the editable pack
             if (_packFileService.AddContainer(folderPack) == null)
             {

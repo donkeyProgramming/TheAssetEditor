@@ -1,22 +1,23 @@
 ﻿using System.Windows;
 using System.Windows.Input;
+using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 
 namespace Shared.Ui.BaseDialogs
 {
     public partial class NewProjectWindow : Window
     {
-        private const string ProjectSettingsFileName = "aeproject.json";
-
         public string PackName => string.IsNullOrWhiteSpace(SelectedFolderPath) ? string.Empty : System.IO.Path.GetFileName(SelectedFolderPath.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar));
         public string? SelectedFolderPath { get; private set; }
         public string? SelectedOutputFolderPath { get; private set; }
         public bool EnablePackFileCorruptionDetection => EnablePackFileCorruptionDetectionCheckBox.IsChecked == true;
 
+        private readonly AssetEditorProjectFileService _projectFileService;
         private readonly LocalizationManager _localizationManager;
 
-        public NewProjectWindow(LocalizationManager localizationManager)
+        public NewProjectWindow(AssetEditorProjectFileService projectFileService, LocalizationManager localizationManager)
         {
+            _projectFileService = projectFileService;
             _localizationManager = localizationManager;
             InitializeComponent();
             Owner = Application.Current.MainWindow;
@@ -32,7 +33,7 @@ namespace Shared.Ui.BaseDialogs
 
             if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
             {
-                if (System.IO.File.Exists(System.IO.Path.Combine(dialog.SelectedPath, ProjectSettingsFileName)))
+                if (_projectFileService.Find(dialog.SelectedPath).Count > 0)
                 {
                     MessageBox.Show(_localizationManager.Get("NewProjectWindow.ProjectAlreadyExists"), _localizationManager.Get("NewProjectWindow.ErrorTitle"));
                     return;

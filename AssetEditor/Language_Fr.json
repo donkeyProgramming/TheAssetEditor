@@ -30,13 +30,11 @@
     "NewProjectWindow.WarningTitle":  "Avertissement",
     "NewProjectWindow.NoProjectFolderSelected":  "Aucun dossier de projet n’a été sélectionné",
     "NewProjectWindow.NoOutputFolderSelected":  "Aucun dossier de sortie n’a été sélectionné",
-    "NewProjectWindow.ProjectAlreadyExists":  "Le dossier sélectionné contient déjà aeproject.json et est déjà un projet AssetEditor. Ouvrez-le comme projet existant ou choisissez un autre dossier.",
+    "NewProjectWindow.ProjectAlreadyExists":  "Le dossier sélectionné est déjà un projet AssetEditor. Ouvrez-le comme projet existant ou choisissez un autre dossier.",
     "NewProjectWindow.OutputFolderSameAsProjectWarning":  "Il n’est pas recommandé d’utiliser le dossier du projet comme dossier du packfile généré. Le packfile généré sera dans le projet et sera ajouté au packfile lors du prochain enregistrement.",
     "NewProjectWindow.SelectProjectFolderDescription":  "Sélectionnez le dossier à utiliser comme projet packfile",
     "NewProjectWindow.SelectOutputFolderDescription":  "Sélectionnez le dossier où le packfile généré sera enregistré",
-    "OpenProjectCommand.SelectProjectFolderDescription":  "Sélectionnez le dossier du projet AssetEditor",
     "OpenProjectCommand.ErrorTitle":  "Erreur",
-    "OpenProjectCommand.ProjectSettingsFileMissing":  "Le dossier sélectionné ne contient pas aeproject.json et n’est pas un projet AssetEditor.",
     "MenuBar.Editors.Section.Misc":  "Divers",
     "WindowChrome.Restore":  "Restaurer"
 }

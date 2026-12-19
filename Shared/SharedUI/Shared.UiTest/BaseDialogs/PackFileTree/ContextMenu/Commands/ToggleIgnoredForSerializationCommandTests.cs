@@ -1,7 +1,7 @@
 using Moq;
-using Shared.Core.Services;
 using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
 using Test.TestingUtility.TestUtility;
@@ -14,7 +14,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         [Test]
         public void ShouldAdd_ReturnsTrue_ForSystemFolderFileNode()
         {
-            var settings = new PackFileSettings();
+            var settings = new AssetEditorProjectFile();
             var container = CreateContainer(PackFileContainerType.SystemFolder, settings);
             var root = CreateRoot(container.Object);
             var fileNode = CreateNodePath(root, "folder\\file.txt", NodeType.File);
@@ -27,7 +27,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         [Test]
         public void ShouldAdd_ReturnsFalse_ForDirectoryNode()
         {
-            var settings = new PackFileSettings();
+            var settings = new AssetEditorProjectFile();
             var container = CreateContainer(PackFileContainerType.SystemFolder, settings);
             var root = CreateRoot(container.Object);
             var dirNode = CreateNodePath(root, "folder", NodeType.Directory);
@@ -40,7 +40,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         [Test]
         public void ShouldAdd_ReturnsFalse_ForNormalPackFileNode()
         {
-            var settings = new PackFileSettings();
+            var settings = new AssetEditorProjectFile();
             var container = CreateContainer(PackFileContainerType.Normal, settings);
             var root = CreateRoot(container.Object);
             var fileNode = CreateNodePath(root, "folder\\file.txt", NodeType.File);
@@ -53,7 +53,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         [Test]
         public void GetDisplayName_ReturnsAdd_WhenFileIsNotIgnored()
         {
-            var settings = new PackFileSettings();
+            var settings = new AssetEditorProjectFile();
             var container = CreateContainer(PackFileContainerType.SystemFolder, settings);
             var root = CreateRoot(container.Object);
             var fileNode = CreateNodePath(root, "folder\\file.txt", NodeType.File);
@@ -66,7 +66,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         [Test]
         public void GetDisplayName_ReturnsRemove_WhenFileIsIgnored()
         {
-            var settings = new PackFileSettings();
+            var settings = new AssetEditorProjectFile();
             settings.PackIgnoredPaths.Add("folder\\file.txt");
             var container = CreateContainer(PackFileContainerType.SystemFolder, settings);
             var root = CreateRoot(container.Object);
@@ -80,8 +80,8 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         [Test]
         public void GetDisplayName_ReturnsRemove_WhenIgnoredEntryUsesForwardSlash()
         {
-            var settings = new PackFileSettings();
-            settings.PackIgnoredPaths.Add("folder/file.txt");
+            var settings = new AssetEditorProjectFile();
+            settings.PackIgnoredPaths = ["folder/file.txt"];
             var container = CreateContainer(PackFileContainerType.SystemFolder, settings);
             var root = CreateRoot(container.Object);
             var fileNode = CreateNodePath(root, "folder\\file.txt", NodeType.File);
@@ -94,7 +94,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         [Test]
         public void Execute_TogglesIgnoredState_AddThenRemove()
         {
-            var settings = new PackFileSettings();
+            var settings = new AssetEditorProjectFile();
             var container = CreateContainer(PackFileContainerType.SystemFolder, settings);
             var root = CreateRoot(container.Object);
             var fileNode = CreateNodePath(root, "folder\\file.txt", NodeType.File);
@@ -113,7 +113,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         [Test]
         public void Execute_RaisesVisualRefreshNotification_ForNodeBindingReevaluation()
         {
-            var settings = new PackFileSettings();
+            var settings = new AssetEditorProjectFile();
             var container = CreateContainer(PackFileContainerType.SystemFolder, settings);
             var root = CreateRoot(container.Object);
             var fileNode = CreateNodePath(root, "folder\\file.txt", NodeType.File);

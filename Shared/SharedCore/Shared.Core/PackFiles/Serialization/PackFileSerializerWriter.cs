@@ -40,14 +40,9 @@ namespace Shared.Core.PackFiles.Serialization
             GameInformationDatabase.ValidateGame(currentGameInformation, container.PackFileSettings.Game);
             var stopWatch = Stopwatch.StartNew();
 
-            var ignoredFilePaths = container.PackFileSettings.PackIgnoredPaths
-                .Where(x => string.IsNullOrWhiteSpace(x) == false)
-                .Select(PathNormalization.NormalizeFileName)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
             var enableCorruptionDetection = container.PackFileSettings.EnablePackFileCorruptionDetection;
             var allFiles = container.GetAllFiles();
-            var filesToSerialize = allFiles.Where(x => ignoredFilePaths.Contains(x.Key) == false && (!enableCorruptionDetection || !IsCorruptionDetectionFile(x.Key)));
+            var filesToSerialize = allFiles.Where(x => !enableCorruptionDetection || !IsCorruptionDetectionFile(x.Key));
             var sortedFiles = filesToSerialize.OrderBy(x => x.Key, PackFileSortHelper.PathComparer).ToList();
             foreach (var file in sortedFiles.Select(x => x.Value))
             {

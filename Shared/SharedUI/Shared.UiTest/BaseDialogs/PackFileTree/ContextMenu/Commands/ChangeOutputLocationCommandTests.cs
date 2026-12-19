@@ -1,10 +1,9 @@
-using Shared.Core.Games;
-using Test.TestingUtility.TestUtility;
 using Moq;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
-using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
+using Test.TestingUtility.TestUtility;
 
 namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 {

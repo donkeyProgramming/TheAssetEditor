@@ -1,5 +1,4 @@
-﻿using System.Collections.ObjectModel;
-using Shared.Core.Games;
+﻿using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Models.FileSources;
@@ -12,10 +11,9 @@ namespace Shared.Core.PackFiles.Models.Containers
     public class SystemFolderContainer : IWritablePackFileContainer, IDisposable
     {
         private static readonly ILogger _logger = Logging.Create<SystemFolderContainer>();
-        private const string ProjectSettingsFileName = "aeproject.json";
-        private const string LegacyProjectSettingsFileName = "project_ignore.json";
 
         private readonly IFileSystemAccess _fileSystemAccess;
+        private readonly AssetEditorProjectFileService _projectFileService;
         private readonly IFileSystemWatcher? _watcher;
         private readonly SynchronizationContext? _syncContext;
         private readonly Dictionary<string, PackFile> _fileList = new();
@@ -33,7 +31,10 @@ namespace Shared.Core.PackFiles.Models.Containers
         public bool IsReadOnly { get; set; } = false;
         public bool IsCaPackFile { get; set; } = false;
         public string? SystemFilePath { get; }
-        public PackFileSettings PackFileSettings { get; } = new();
+        /// <summary>The file the project was opened with. It isn't one of the project's files, unlike any other project file in the folder.</summary>
+        public string ProjectFilePath { get; private set; }
+        public AssetEditorProjectFile ProjectFile { get; }
+        public PackFileSettings PackFileSettings => ProjectFile;
         public PackFileContainerType ContainerType => PackFileContainerType.SystemFolder;
         /// <summary>Files in the folder, relative to it, that were left out when it was opened because AE can't read
         /// files that large. They are not in the tree and not packed.</summary>
@@ -43,32 +44,37 @@ namespace Shared.Core.PackFiles.Models.Containers
         // Files still in the project whose content another program changed (written into, or replaced by delete/rename)
         internal event EventHandler<SystemFolderContainerFilesChangedEventArgs>? FilesChangedExternally;
 
+        /// <param name="projectFilePath">Made with the default settings when there is none. The project is the folder it is in.</param>
         /// <param name="syncContext">Where changes by other programs are reported, so on the UI thread for a container the UI
         /// shows. Null reports them on a timer thread.</param>
-        public SystemFolderContainer(string folderPath, Game game, IFileSystemAccess fileSystemAccess, IFileSystemWatcher? watcher = null, SynchronizationContext? syncContext = null)
+        public SystemFolderContainer(string projectFilePath, Game game, IFileSystemAccess fileSystemAccess, IFileSystemWatcher? watcher = null, SynchronizationContext? syncContext = null)
         {
             var gameInformation = GameInformationDatabase.GetGameById(game);
+            var folderPath = Path.GetDirectoryName(projectFilePath);
             if (string.IsNullOrWhiteSpace(folderPath))
-                throw new ArgumentException("Folder path cannot be empty.", nameof(folderPath));
+                throw new ArgumentException("The project file has to be in a folder.", nameof(projectFilePath));
+            // Given a folder, the folder around it would become the project
+            if (AssetEditorProjectFile.HasProjectFileName(Path.GetFileName(projectFilePath)) == false)
+                throw new ArgumentException($"'{projectFilePath}' isn't a project file.", nameof(projectFilePath));
+            if (AssetEditorProjectFile.IsOld(projectFilePath))
+                throw new InvalidOperationException($"'{projectFilePath}' has to be updated to the new project file format before the project can be opened.");
             if (!fileSystemAccess.DirectoryExists(folderPath))
                 throw new DirectoryNotFoundException($"Directory not found: {folderPath}");
 
             _fileSystemAccess = fileSystemAccess;
+            _projectFileService = new AssetEditorProjectFileService(fileSystemAccess);
             _watcher = watcher;
             _syncContext = syncContext;
             SystemFilePath = folderPath;
-            PackFileSettings.OutputPath = GetDefaultOutputPackPath(folderPath);
-            PackFileSettings.EnablePackFileCorruptionDetection = true;
-            PackFileSettings.SerializeToDisk = true;
 
-            LoadProjectSettingsFromDisk();
-            if (PackFileSettings.Game != Game.Unknown)
-                GameInformationDatabase.ValidateGame(gameInformation, PackFileSettings.Game);
-            PackFileSettings.Game = game;
-            EnsureProjectSettingsFileIsIgnored();
-            SaveSettings();
+            ProjectFilePath = projectFilePath;
+            ProjectFile = LoadOrCreateProjectFile();
+            if (ProjectFile.Game != Game.Unknown)
+                GameInformationDatabase.ValidateGame(gameInformation, ProjectFile.Game);
+            ProjectFile.Game = game;
+            SaveProjectFile();
 
-            Name = Path.GetFileName(folderPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+            Name = Path.GetFileNameWithoutExtension(ProjectFilePath);
 
             ScanFolder();
             _builtFiles = new SavedFiles(_fileList);
@@ -82,7 +88,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             {
                 var relativePath = Path.GetRelativePath(SystemFilePath!, absolutePath);
                 var normalizedPath = PathNormalization.NormalizeFileName(relativePath);
-                if (IsProjectSettingsFile(normalizedPath) || PackFileSettings.IsExcludedFromProject(normalizedPath))
+                if (IsOwnProjectFile(normalizedPath) || ProjectFile.IsExcludedFromProject(normalizedPath))
                     continue;
 
                 try
@@ -99,65 +105,58 @@ namespace Shared.Core.PackFiles.Models.Containers
             }
         }
 
-        private string GetProjectSettingsFilePath() => Path.Combine(SystemFilePath!, ProjectSettingsFileName);
-        private string GetLegacyProjectSettingsFilePath() => Path.Combine(SystemFilePath!, LegacyProjectSettingsFileName);
-
-        /// <summary>The file at the top of a project's folder that AE keeps the project's settings in. It is not one of the
-        /// project's files.</summary>
-        public static bool IsProjectSettingsFile(string relativePath)
+        private AssetEditorProjectFile LoadOrCreateProjectFile()
         {
-            var normalizedRelativePath = PathNormalization.NormalizeFileName(relativePath);
-            return string.Equals(
-                normalizedRelativePath,
-                PathNormalization.NormalizeFileName(ProjectSettingsFileName),
-                StringComparison.OrdinalIgnoreCase)
-                || string.Equals(
-                normalizedRelativePath,
-                PathNormalization.NormalizeFileName(LegacyProjectSettingsFileName),
-                StringComparison.OrdinalIgnoreCase);
-        }
-
-        private void EnsureProjectSettingsFileIsIgnored()
-        {
-            var normalizedSettingsFileName = PathNormalization.NormalizeFileName(ProjectSettingsFileName);
-            if (!PackFileSettings.PackIgnoredPaths.Contains(normalizedSettingsFileName, StringComparer.OrdinalIgnoreCase))
-                PackFileSettings.PackIgnoredPaths.Add(normalizedSettingsFileName);
-        }
-
-        private void LoadProjectSettingsFromDisk()
-        {
-            var projectSettingsPath = GetProjectSettingsFilePath();
-            if (!_fileSystemAccess.FileExists(projectSettingsPath))
-                projectSettingsPath = GetLegacyProjectSettingsFilePath();
-
-            if (!_fileSystemAccess.FileExists(projectSettingsPath))
-                return;
+            if (!_fileSystemAccess.FileExists(ProjectFilePath))
+                return new AssetEditorProjectFile { OutputPath = GetDefaultOutputPackPath(SystemFilePath!), EnablePackFileCorruptionDetection = true };
 
             try
             {
-                var settings = PackFileSettings.Load(projectSettingsPath, _fileSystemAccess);
-                if (settings == null)
-                    throw new InvalidDataException("The project settings file must contain a settings object.");
-
-                PackFileSettings.ApplySerializedSettings(settings);
+                return _projectFileService.Load(ProjectFilePath);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not NewerProjectFileException)
             {
-                throw new InvalidOperationException($"Unable to load project settings from '{projectSettingsPath}'. The file has been preserved.", ex);
+                throw new InvalidOperationException($"Unable to load project settings from '{ProjectFilePath}'. The file has been preserved.", ex);
             }
+        }
+
+        /// <summary>The file the project was opened with, or the old one it was made from.</summary>
+        public bool IsOwnProjectFile(string relativePath)
+        {
+            var path = PathNormalization.NormalizeFileName(relativePath);
+            return path == PathNormalization.NormalizeFileName(Path.GetFileName(ProjectFilePath)) || path == AssetEditorProjectFile.OldFileName;
         }
 
         public void SaveSettings()
         {
-            var projectSettingsPath = GetProjectSettingsFilePath();
+            FollowRenamedProjectFile();
+            SaveProjectFile();
+        }
+
+        private void SaveProjectFile()
+        {
             try
             {
-                PackFileSettings.Save(projectSettingsPath, _fileSystemAccess);
+                _projectFileService.Save(ProjectFilePath, ProjectFile);
             }
             catch (Exception ex)
             {
-                _logger.Here().Warning("Failed to save system-folder project settings to {FilePath}. Error: {ErrorMessage}", projectSettingsPath, ex.Message);
+                _logger.Here().Warning("Failed to save system-folder project settings to {FilePath}. Error: {ErrorMessage}", ProjectFilePath, ex.Message);
             }
+        }
+
+        // The user can rename the file, and git can switch it, while the project is open. One that is already among the
+        // project's files is another project's, so its settings aren't written over.
+        private void FollowRenamedProjectFile()
+        {
+            if (_fileSystemAccess.FileExists(ProjectFilePath))
+                return;
+
+            var projectFiles = _projectFileService.Find(SystemFilePath!)
+                .Where(x => AssetEditorProjectFile.IsOld(x) == false && ContainsFile(Path.GetFileName(x)) == false)
+                .ToList();
+            if (projectFiles.Count == 1)
+                ProjectFilePath = projectFiles[0];
         }
 
         // --- IPackFileContainer read operations ---
@@ -475,11 +474,10 @@ namespace Shared.Core.PackFiles.Models.Containers
                 SaveUtility.CreateFileBackup(path);
 
             // Build a transient PackFileContainer with in-memory data for serialization
-            var packFileVersion = effectiveGameInformation.GetPackFileVersion(PackFileSettings.PackFileType);
+            var packFileVersion = effectiveGameInformation.GetPackFileVersion(ProjectFile.PackFileType);
             var transientContainer = PackFileContainer.CreatePackFile(Name, effectiveGameInformation.Game, path, packFileVersion);
-            transientContainer.Header.ByteMask = (int)PackFileSettings.PackFileType;
-            transientContainer.Header.DependantFiles = [.. PackFileSettings.Dependencies];
-            transientContainer.PackFileSettings.PackIgnoredPaths = new ObservableCollection<string>(PackFileSettings.PackIgnoredPaths);
+            transientContainer.Header.ByteMask = (int)ProjectFile.PackFileType;
+            transientContainer.Header.DependantFiles = [.. ProjectFile.Dependencies];
             transientContainer.PackFileSettings.EnablePackFileCorruptionDetection = PackFileSettings.EnablePackFileCorruptionDetection;
 
             // An output pack inside the project folder is picked up as a project file; don't pack it into itself
@@ -488,6 +486,9 @@ namespace Shared.Core.PackFiles.Models.Containers
 
             foreach (var (relativePath, packFile) in _fileList)
             {
+                if (ProjectFile.IsIgnoredByPack(relativePath))
+                    continue;
+
                 var absolutePath = Path.GetFullPath(Path.Combine(SystemFilePath!, relativePath));
                 if (string.Equals(absolutePath, outputFullPath, StringComparison.OrdinalIgnoreCase)
                     || string.Equals(absolutePath, tempFullPath, StringComparison.OrdinalIgnoreCase))
@@ -607,6 +608,10 @@ namespace Shared.Core.PackFiles.Models.Containers
             var keysToRemove = new List<string>();
             var changedFiles = new List<PackFile>();
 
+            // Before the new name is taken for a new file
+            if (events.Count > 0 || rescan)
+                FollowRenamedProjectFile();
+
             foreach (var e in events)
             {
                 switch (e.ChangeType)
@@ -690,7 +695,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         {
             if (IsOwnOutput(absolutePath))
                 return;
-            if (PackFileSettings.IsExcludedFromProject(Path.GetRelativePath(SystemFilePath!, absolutePath)))
+            if (ProjectFile.IsExcludedFromProject(Path.GetRelativePath(SystemFilePath!, absolutePath)))
                 return;
 
             // If this is a directory, scan and add all files within it
@@ -713,7 +718,7 @@ namespace Shared.Core.PackFiles.Models.Containers
 
             var relativePath = Path.GetRelativePath(SystemFilePath!, absolutePath);
             var normalizedPath = PathNormalization.NormalizeFileName(relativePath);
-            if (IsProjectSettingsFile(normalizedPath))
+            if (IsOwnProjectFile(normalizedPath))
                 return;
 
             // Already tracked: the file was replaced (git and many tools delete or rename over a file instead of writing into it).
@@ -749,11 +754,11 @@ namespace Shared.Core.PackFiles.Models.Containers
                 return;
 
             var relativePath = Path.GetRelativePath(SystemFilePath!, absolutePath);
-            if (PackFileSettings.IsExcludedFromProject(relativePath))
+            if (ProjectFile.IsExcludedFromProject(relativePath))
                 return;
 
             var normalizedPath = PathNormalization.NormalizeFileName(relativePath);
-            if (IsProjectSettingsFile(normalizedPath))
+            if (IsOwnProjectFile(normalizedPath))
                 return;
 
             if (_fileList.TryGetValue(normalizedPath, out var file))
@@ -787,7 +792,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         {
             var relativePath = Path.GetRelativePath(SystemFilePath!, absolutePath);
             var normalizedPath = PathNormalization.NormalizeFileName(relativePath);
-            if (IsProjectSettingsFile(normalizedPath))
+            if (IsOwnProjectFile(normalizedPath))
                 return;
 
             // A file that is back on disk by the time the batch runs was replaced, not deleted: git restore, checkout and

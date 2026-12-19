@@ -3,7 +3,6 @@ using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs;
@@ -16,7 +15,7 @@ namespace AssetEditor.UiCommands
         private readonly IPackFileContainerLoader _packFileContainerLoader;
         private readonly ISystemFolderContainerFactory _systemFolderContainerFactory;
         private readonly IStandardDialogs _standardDialogs;
-
+        private readonly AssetEditorProjectFileService _projectFileService;
         private readonly LocalizationManager _localizationManager;
 
         public ImportPackAsAsProjectCommand(
@@ -24,12 +23,14 @@ namespace AssetEditor.UiCommands
             IPackFileContainerLoader packFileContainerLoader,
             ISystemFolderContainerFactory systemFolderContainerFactory,
             IStandardDialogs standardDialogs,
+            AssetEditorProjectFileService projectFileService,
             LocalizationManager localizationManager)
         {
             _packFileService = packFileService;
             _packFileContainerLoader = packFileContainerLoader;
             _systemFolderContainerFactory = systemFolderContainerFactory;
             _standardDialogs = standardDialogs;
+            _projectFileService = projectFileService;
             _localizationManager = localizationManager;
         }
 
@@ -39,7 +40,7 @@ namespace AssetEditor.UiCommands
             if (!packDialog.Result || packDialog.FilePaths.Count == 0)
                 return;
 
-            var window = new NewProjectWindow(_localizationManager);
+            var window = new NewProjectWindow(_projectFileService, _localizationManager);
             if (window.ShowDialog() != true)
                 return;
 
@@ -57,12 +58,8 @@ namespace AssetEditor.UiCommands
                 return;
             }
 
-            var projectFolderName = Path.GetFileName(window.SelectedFolderPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-            if (string.IsNullOrWhiteSpace(projectFolderName))
-                projectFolderName = Path.GetFileNameWithoutExtension(packFilePath);
-
             var destinationFolder = window.SelectedFolderPath;
-            var outputPackPath = Path.Combine(window.SelectedOutputFolderPath, projectFolderName + ".pack");
+            var projectFilePath = AssetEditorProjectFileService.GetDefaultPath(destinationFolder);
 
             var packContainer = _packFileContainerLoader.CreateFromPackFile(PackFileContainerType.Normal, packFilePath, false);
             var allFiles = GetFilesToImport(packContainer);
@@ -85,12 +82,14 @@ namespace AssetEditor.UiCommands
                 File.WriteAllBytes(absolutePath, data);
             }
 
-            var systemContainer = _systemFolderContainerFactory.Create(destinationFolder);
-
-            systemContainer.PackFileSettings.OutputPath = outputPackPath;
-            systemContainer.PackFileSettings.EnablePackFileCorruptionDetection = window.EnablePackFileCorruptionDetection;
-            systemContainer.PackFileSettings.CopyTypeAndDependencies(packContainer);
-            systemContainer.SaveSettings();
+            var projectFile = new AssetEditorProjectFile
+            {
+                OutputPath = Path.Combine(window.SelectedOutputFolderPath, Path.GetFileNameWithoutExtension(projectFilePath) + ".pack"),
+                EnablePackFileCorruptionDetection = window.EnablePackFileCorruptionDetection
+            };
+            projectFile.CopyTypeAndDependencies(packContainer);
+            _projectFileService.Save(projectFilePath, projectFile);
+            var systemContainer = _systemFolderContainerFactory.Create(projectFilePath);
             // Refused, e.g. already open or no game packs loaded: don't make a project that isn't loaded the editable pack
             if (_packFileService.AddContainer(systemContainer) == null)
             {
@@ -101,12 +100,11 @@ namespace AssetEditor.UiCommands
 
         }
 
-        /// <summary>The pack's files without a project settings file that was packed with them: it would be read as the new
-        /// project's own settings.</summary>
+        /// <summary>The pack's files without a project file that was packed with them: it belongs to the project the pack was made from.</summary>
         public static Dictionary<string, PackFile> GetFilesToImport(IPackFileContainer pack)
         {
             return pack.GetAllFiles()
-                .Where(x => SystemFolderContainer.IsProjectSettingsFile(x.Key) == false)
+                .Where(x => AssetEditorProjectFile.HasProjectFileName(x.Key) == false)
                 .ToDictionary(x => x.Key, x => x.Value);
         }
 
