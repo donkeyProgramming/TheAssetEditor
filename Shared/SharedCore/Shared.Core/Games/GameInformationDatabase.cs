@@ -248,6 +248,19 @@ namespace Shared.Core.Games
                 IsDebugOnly = true,
                 PackFileVersion = PackFileVersion.PFH8,
                 DefaultCompressionFormat = CompressionFormat.Lz4,
+                FileTypeCompressionFormats = new()
+                {
+                    [CompressionFormat.None] =
+                    [
+                        // In CA packs these files are exclusively in this format
+                        ".ca_vp8",
+                        ".compressed_map",
+                        ".cufglyphs",
+                        ".png",
+                        ".wem"
+                    ]
+                },
+                TablesCompressionFormat = CompressionFormat.Lz4,
                 EncryptionKeystream = EncryptionKeystream.None,
                 BankGeneratorVersion = BankGeneratorVersion.FruitOfTheDragon,
                 WwiseProjectId = WwiseProjectId.FruitOfTheDragon

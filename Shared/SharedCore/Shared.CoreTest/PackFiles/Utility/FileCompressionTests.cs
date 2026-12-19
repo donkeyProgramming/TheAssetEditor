@@ -74,6 +74,22 @@ namespace Shared.CoreTest.PackFiles.Utility
             }
         }
 
+        [TestCase("folder\\file.ca_vp8", CompressionFormat.None)]
+        [TestCase("folder\\file.compressed_map", CompressionFormat.None)]
+        [TestCase("folder\\file.cufglyphs", CompressionFormat.None)]
+        [TestCase("folder\\file.png", CompressionFormat.None)]
+        [TestCase("folder\\file.wem", CompressionFormat.None)]
+        [TestCase("db\\table", CompressionFormat.Lz4)]
+        [TestCase("text\\file.loc", CompressionFormat.Lz4)]
+        [TestCase("folder\\file.dds", CompressionFormat.Lz4)]
+        [TestCase("folder\\file", CompressionFormat.Lz4)]
+        public void GetCompressionFormat_FruitOfTheDragon_IsTheFormatUsedInCaPacks(string fileName, CompressionFormat expectedCompressionFormat)
+        {
+            var gameInformation = GameInformationDatabase.GetGameById(Game.FruitOfTheDragon);
+
+            Assert.That(FileCompression.GetCompressionFormat(gameInformation, fileName), Is.EqualTo(expectedCompressionFormat));
+        }
+
         [Test]
         public void Compress_Lz4WithoutUncompressedSizePrefix_IsFrameWithContentChecksum()
         {
