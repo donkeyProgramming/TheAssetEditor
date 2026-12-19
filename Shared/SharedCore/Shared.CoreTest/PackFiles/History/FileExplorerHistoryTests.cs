@@ -644,7 +644,7 @@ namespace Shared.CoreTest.PackFiles.History
         public void Undoing_everything_leaves_nothing_changed()
         {
             Save();
-            Record(() => _packFileService.AddFilesToPack(_container, [File("units", "sword.dds", "newer"), File("new", "a.txt", "a")]));
+            Record(() => _packFileService.AddFilesToPack(_container, [File("units", "sword.dds", "newer sword"), File("new", "a.txt", "a")]));
             Record(() => _packFileService.RenameFile(_container, Find("root.txt"), "renamed.txt"));
             Record(() => _packFileService.RenameDirectory(_container, "units", "armoury"));
             Record(() => _packFileService.MoveFile(_container, Find("renamed.txt"), "armoury\\deep"));
