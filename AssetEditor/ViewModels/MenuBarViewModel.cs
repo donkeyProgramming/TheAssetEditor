@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Security;
 using System.Windows.Input;
 using AssetEditor.Services;
 using AssetEditor.UiCommands;
@@ -312,6 +313,19 @@ namespace AssetEditor.ViewModels
 
         // Keeps the Plugins folder, so the user's installed plugins survive
         [RelayCommand] private static void ClearAssetEditorFolder() => ApplicationFolderCleaner.Clear(DirectoryHelper.ApplicationDirectory);
+
+        [RelayCommand]
+        private void ClearProjectFileAssociation()
+        {
+            try
+            {
+                ProjectFileAssociation.Unregister();
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
+            {
+                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("ClearProjectFileAssociation.Failed"), exception.Message), _localizationManager.Get("Dialog.ErrorTitle"));
+            }
+        }
 
         void CreateRecentPackFilesItems()
         {

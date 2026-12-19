@@ -292,6 +292,9 @@
   "MenuBar.File.Settings": "Settings",
   "MenuBar.File.OpenAssetEditorFolder": "Open AssetEditor Folder",
   "MenuBar.File.ClearAssetEditorFolder": "Clear AssetEditor Folder",
+  "MenuBar.File.ClearProjectFileAssociation": "Clear .aeproj File Association",
+  "MenuBar.File.ClearProjectFileAssociation.ToolTip": "Removes every copy of AssetEditor from the programs Windows opens .aeproj files with. The next copy you start is added again.",
+  "ClearProjectFileAssociation.Failed": "Windows wouldn't remove every .aeproj file association:\n\n{0}",
   "MenuBar.File.Exit": "_Exit",
 
   "NewProjectWindow.Title": "New Project",

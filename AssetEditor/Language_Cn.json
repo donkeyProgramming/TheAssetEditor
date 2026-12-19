@@ -292,6 +292,9 @@
   "MenuBar.File.Settings": "设置",
   "MenuBar.File.OpenAssetEditorFolder": "打开 AssetEditor 文件夹",
   "MenuBar.File.ClearAssetEditorFolder": "清空 AssetEditor 文件夹",
+  "MenuBar.File.ClearProjectFileAssociation": "清除 .aeproj 文件关联",
+  "MenuBar.File.ClearProjectFileAssociation.ToolTip": "将所有 AssetEditor 从 Windows 用于打开 .aeproj 文件的程序中移除。下次启动的 AssetEditor 会重新添加。",
+  "ClearProjectFileAssociation.Failed": "Windows 未能移除全部 .aeproj 文件关联：\n\n{0}",
   "MenuBar.File.Exit": "_退出",
 
   "NewProjectWindow.Title": "新建项目",
