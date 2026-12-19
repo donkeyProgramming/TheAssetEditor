@@ -485,7 +485,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             if (createBackup)
                 SaveUtility.CreateFileBackup(path);
 
-            // Build a transient PackFileContainer with in-memory data for serialization
+            // Files are read one at a time as the pack is written, so a large project doesn't have to fit in memory
             var packFileVersion = effectiveGameInformation.GetPackFileVersion(ProjectFile.PackFileType);
             var transientContainer = PackFileContainer.CreatePackFile(Name, effectiveGameInformation.Game, path, packFileVersion);
             transientContainer.Header.ByteMask = (int)ProjectFile.PackFileType;
@@ -506,12 +506,10 @@ namespace Shared.Core.PackFiles.Models.Containers
                     || string.Equals(absolutePath, tempFullPath, StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                var data = packFile.DataSource.ReadData();
-                var memFile = new PackFile(packFile.Name, new MemorySource(data));
-                transientContainer.AddOrUpdateFile(relativePath, memFile);
+                transientContainer.AddOrUpdateFile(relativePath, new PackFile(packFile.Name, packFile.DataSource));
             }
 
-            // The new sources would only re-point the throwaway in-memory copies, so they are dropped.
+            // The project keeps reading its files from its folder, so it ignores the returned sources, which read from the new pack.
             // Only the current output is AE's own: a pack left at an old output path is a project file like any other.
             _outputPaths.Clear();
             _outputPaths.Add(outputFullPath);

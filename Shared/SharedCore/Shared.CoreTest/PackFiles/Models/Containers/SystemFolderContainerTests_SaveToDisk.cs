@@ -106,6 +106,54 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             Assert.That(project.ContainsFile("filea.txt"), Is.True);
         }
 
+        // A large project would otherwise need as much memory as all its files together
+        [Test]
+        public void SaveToDisk_ReadsEachFileOnlyWhenItIsWritten()
+        {
+            var outputPath = Path.Combine(_outputDir, "output.pack");
+            var hadStartedWriting = new List<bool>();
+            foreach (var file in _container.GetAllFiles().Values)
+            {
+                var data = file.DataSource.ReadData();
+                var source = new Mock<IDataSource>();
+                source.Setup(x => x.ReadData()).Returns(() =>
+                {
+                    hadStartedWriting.Add(File.Exists(outputPath + "_temp"));
+                    return data;
+                });
+                file.DataSource = source.Object;
+            }
+
+            _container.SaveToDisk(outputPath, false, _gameInfo);
+
+            Assert.That(hadStartedWriting, Is.Not.Empty.And.All.True);
+        }
+
+        [Test]
+        public void SaveToDisk_KeepsTheProjectsFilesReadFromItsFolder()
+        {
+            var sources = _container.GetAllFiles().ToDictionary(x => x.Key, x => x.Value.DataSource);
+
+            _container.SaveToDisk(Path.Combine(_outputDir, "output.pack"), false, _gameInfo);
+
+            Assert.That(_container.GetAllFiles().ToDictionary(x => x.Key, x => x.Value.DataSource), Is.EqualTo(sources));
+            Assert.That(_container.GetChangedPaths(), Is.Empty);
+        }
+
+        [Test]
+        public void SaveToDisk_WithAFileThatHasGone_KeepsTheLastPack()
+        {
+            var outputPath = Path.Combine(_outputDir, "output.pack");
+            _container.SaveToDisk(outputPath, false, _gameInfo);
+            var lastPack = File.ReadAllBytes(outputPath);
+            File.Delete(Path.Combine(_tempDir, "folder", "fileA.txt"));
+
+            Assert.Throws<FileNotFoundException>(() => _container.SaveToDisk(outputPath, false, _gameInfo));
+
+            Assert.That(File.ReadAllBytes(outputPath), Is.EqualTo(lastPack));
+            Assert.That(File.Exists(outputPath + "_temp"), Is.False);
+        }
+
         // New Project from Packfile keeps both, through the project being closed and opened again. Troy only has PFH6 mod packs.
         [TestCase(Game.Warhammer3, PackFileCAType.MOVIE, PackFileVersion.PFH5)]
         [TestCase(Game.Warhammer3, PackFileCAType.BOOT, PackFileVersion.PFH5)]
