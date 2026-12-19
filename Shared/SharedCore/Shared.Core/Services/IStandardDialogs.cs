@@ -1,4 +1,5 @@
 ﻿using Shared.Core.ErrorHandling;
+using Shared.Core.PackFiles.Utility;
 
 namespace Shared.Core.Services
 {
@@ -13,6 +14,9 @@ namespace Shared.Core.Services
         void ShowErrorViewDialog(string title, ErrorList errorItems, bool modal = true);
 
         TextInputDialogResult ShowTextInputDialog(string title, string initialText = "");
+
+        // Lets the user pick which root folders and file formats to export. Returns null when cancelled.
+        PackExportFilter? ShowPackExportFilterDialog(PackExportAnalysis analysis);
     }
 
     public record SystemOpenFileDialogResult(bool Result, IReadOnlyList<string> FilePaths);

@@ -1,0 +1,66 @@
+<Window x:Class="Shared.Ui.BaseDialogs.PackExportFilterDialog.PackExportFilterWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:loc="clr-namespace:Shared.Ui.Common"
+        mc:Ignorable="d"
+        Title="{loc:Loc Dialog.ExportFilter.Title}"
+        Height="500" Width="700"
+        Style="{StaticResource CustomWindowStyle}"
+        WindowStartupLocation="CenterOwner">
+    <Grid Margin="4">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="auto"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <TextBlock Grid.Row="0" Grid.ColumnSpan="2" Margin="2,2,2,6" FontWeight="Bold" Text="{Binding TotalFilesText}"/>
+
+        <DockPanel Grid.Row="1" Grid.Column="0" Margin="2">
+            <TextBlock DockPanel.Dock="Top" Margin="0,0,0,2" Text="{loc:Loc Dialog.ExportFilter.RootFolders}"/>
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,2,0,0">
+                <Button Width="80" Margin="0,0,2,0" Content="{loc:Loc Dialog.SelectionList.SelectAllButton}" Click="SelectAllFolders_Click"/>
+                <Button Width="80" Content="{loc:Loc Dialog.SelectionList.DeselectAllButton}" Click="DeselectAllFolders_Click"/>
+            </StackPanel>
+            <ListBox ItemsSource="{Binding RootFolders}" HorizontalContentAlignment="Stretch">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" Text="{Binding FileCount}"/>
+                            <CheckBox IsChecked="{Binding IsChecked.Value, Mode=TwoWay}" Content="{Binding DisplayName}"/>
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <DockPanel Grid.Row="1" Grid.Column="1" Margin="2">
+            <TextBlock DockPanel.Dock="Top" Margin="0,0,0,2" Text="{loc:Loc Dialog.ExportFilter.FileFormats}"/>
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,2,0,0">
+                <Button Width="80" Margin="0,0,2,0" Content="{loc:Loc Dialog.SelectionList.SelectAllButton}" Click="SelectAllExtensions_Click"/>
+                <Button Width="80" Content="{loc:Loc Dialog.SelectionList.DeselectAllButton}" Click="DeselectAllExtensions_Click"/>
+            </StackPanel>
+            <ListBox ItemsSource="{Binding Extensions}" HorizontalContentAlignment="Stretch">
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" Margin="8,0,0,0" Text="{Binding FileCount}"/>
+                            <CheckBox IsChecked="{Binding IsChecked.Value, Mode=TwoWay}" Content="{Binding DisplayName}"/>
+                        </DockPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <StackPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="2,6,2,2">
+            <Button Width="100" Margin="0,0,2,0" IsDefault="True" IsEnabled="{Binding HasFilesToExport}" Content="{loc:Loc Dialog.ExportFilter.ExportButton}" Click="Ok_Click"/>
+            <Button Width="100" IsCancel="True" Content="{loc:Loc Dialog.TextInput.CancelButton}" Click="Cancel_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>
