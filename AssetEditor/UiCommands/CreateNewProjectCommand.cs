@@ -11,50 +11,53 @@ namespace AssetEditor.UiCommands
     public class CreateNewProjectCommand : IAeCommand
     {
         private readonly IPackFileService _packFileService;
-        private readonly IStandardDialogs _standardDialogs;
         private readonly ISystemFolderContainerFactory _systemFolderContainerFactory;
+        private readonly IStandardDialogs _standardDialogs;
         private readonly AssetEditorProjectFileService _projectFileService;
+        private readonly IFileSystemAccess _fileSystemAccess;
         private readonly LocalizationManager _localizationManager;
 
         public CreateNewProjectCommand(
             IPackFileService packFileService,
-            IStandardDialogs standardDialogs,
             ISystemFolderContainerFactory systemFolderContainerFactory,
+            IStandardDialogs standardDialogs,
             AssetEditorProjectFileService projectFileService,
+            IFileSystemAccess fileSystemAccess,
             LocalizationManager localizationManager)
         {
             _packFileService = packFileService;
-            _standardDialogs = standardDialogs;
             _systemFolderContainerFactory = systemFolderContainerFactory;
+            _standardDialogs = standardDialogs;
             _projectFileService = projectFileService;
+            _fileSystemAccess = fileSystemAccess;
             _localizationManager = localizationManager;
         }
 
         public void Execute()
         {
-            var window = new NewProjectWindow(_projectFileService, _localizationManager);
-            if (window.ShowDialog() != true)
-                return;
+            var window = new NewProjectWindow(_projectFileService, _fileSystemAccess, _localizationManager);
+            if (window.ShowDialog() == true)
+                Create(window.Project);
+        }
 
-            if (string.IsNullOrWhiteSpace(window.SelectedFolderPath))
+        public void Create(NewProjectDetails project)
+        {
+            try
             {
-                _standardDialogs.ShowDialogBox("No folder was selected", "Error");
+                _fileSystemAccess.DirectoryCreateDirectory(project.FolderPath);
+                _projectFileService.Save(project.FilePath, new AssetEditorProjectFile
+                {
+                    OutputPath = project.OutputPath,
+                    EnablePackFileCorruptionDetection = project.EnablePackFileCorruptionDetection
+                });
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("NewProjectWindow.CreateFailed"), exception.Message), _localizationManager.Get("NewProjectWindow.ErrorTitle"));
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(window.SelectedOutputFolderPath))
-            {
-                _standardDialogs.ShowDialogBox("No output folder was selected", "Error");
-                return;
-            }
-
-            var projectFilePath = AssetEditorProjectFileService.GetDefaultPath(window.SelectedFolderPath);
-            _projectFileService.Save(projectFilePath, new AssetEditorProjectFile
-            {
-                OutputPath = Path.Combine(window.SelectedOutputFolderPath, Path.GetFileNameWithoutExtension(projectFilePath) + ".pack"),
-                EnablePackFileCorruptionDetection = window.EnablePackFileCorruptionDetection
-            });
-            var folderPack = _systemFolderContainerFactory.Create(projectFilePath);
+            var folderPack = _systemFolderContainerFactory.Create(project.FilePath);
             // Refused, e.g. already open or no game packs loaded: don't make a project that isn't loaded the editable pack
             if (_packFileService.AddContainer(folderPack) == null)
             {

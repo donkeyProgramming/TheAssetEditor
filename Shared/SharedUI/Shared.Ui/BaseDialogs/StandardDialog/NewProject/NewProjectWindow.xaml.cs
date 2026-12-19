@@ -1,5 +1,4 @@
-﻿using System.Windows;
-using System.Windows.Input;
+using System.Windows;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 
@@ -7,107 +6,115 @@ namespace Shared.Ui.BaseDialogs
 {
     public partial class NewProjectWindow : Window
     {
-        public string PackName => string.IsNullOrWhiteSpace(SelectedFolderPath) ? string.Empty : System.IO.Path.GetFileName(SelectedFolderPath.TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar));
-        public string? SelectedFolderPath { get; private set; }
-        public string? SelectedOutputFolderPath { get; private set; }
-        public bool EnablePackFileCorruptionDetection => EnablePackFileCorruptionDetectionCheckBox.IsChecked == true;
-
-        private readonly AssetEditorProjectFileService _projectFileService;
         private readonly LocalizationManager _localizationManager;
 
-        public NewProjectWindow(AssetEditorProjectFileService projectFileService, LocalizationManager localizationManager)
+        public NewProjectDetails Project { get; }
+
+        public NewProjectWindow(AssetEditorProjectFileService projectFileService, IFileSystemAccess fileSystemAccess, LocalizationManager localizationManager, bool isFromPackfile = false)
         {
-            _projectFileService = projectFileService;
             _localizationManager = localizationManager;
+            Project = new NewProjectDetails(projectFileService, fileSystemAccess) { IsFromPackfile = isFromPackfile };
             InitializeComponent();
             Owner = Application.Current.MainWindow;
+
+            CreateFolderCheckBox.IsChecked = Project.CreatesFolder;
+            if (isFromPackfile)
+            {
+                Title = localizationManager.Get("NewProjectWindow.FromPackfileTitle");
+                BrowsePackfileButton.Focus();
+                return;
+            }
+
+            PackfileLabel.Visibility = Visibility.Collapsed;
+            PackfileTextBox.Visibility = Visibility.Collapsed;
+            BrowsePackfileButton.Visibility = Visibility.Collapsed;
+            NameTextBox.Focus();
         }
 
-        private void BrowseProjectFolder_Click(object sender, RoutedEventArgs e)
+        private void BrowsePackfile_Click(object sender, RoutedEventArgs e)
         {
-            using var dialog = new System.Windows.Forms.FolderBrowserDialog
+            var dialog = new Microsoft.Win32.OpenFileDialog
             {
-                Description = _localizationManager.Get("NewProjectWindow.SelectProjectFolderDescription"),
-                UseDescriptionForTitle = true
+                Title = _localizationManager.Get("NewProjectWindow.SelectPackfileDescription"),
+                Filter = "Pack files (*.pack)|*.pack|All files (*.*)|*.*"
             };
+            if (dialog.ShowDialog(this) != true)
+                return;
 
-            if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-            {
-                if (_projectFileService.Find(dialog.SelectedPath).Count > 0)
-                {
-                    MessageBox.Show(_localizationManager.Get("NewProjectWindow.ProjectAlreadyExists"), _localizationManager.Get("NewProjectWindow.ErrorTitle"));
-                    return;
-                }
+            Project.PackfilePath = dialog.FileName;
+            PackfileTextBox.Text = Project.PackfilePath;
+            NameTextBox.Text = Project.Name;
+            ShowPaths();
+        }
 
-                SelectedFolderPath = dialog.SelectedPath;
-                ProjectFolderTextBox.Text = SelectedFolderPath;
+        private void Name_Changed(object sender, RoutedEventArgs e)
+        {
+            Project.Name = NameTextBox.Text;
+            ShowPaths();
+        }
 
-                SelectedOutputFolderPath = System.IO.Directory.GetParent(SelectedFolderPath)?.FullName ?? SelectedFolderPath;
-                OutputFolderTextBox.Text = SelectedOutputFolderPath;
-            }
+        private void CreateFolder_Changed(object sender, RoutedEventArgs e)
+        {
+            Project.CreatesFolder = CreateFolderCheckBox.IsChecked == true;
+            ShowPaths();
+        }
+
+        private void BrowseLocation_Click(object sender, RoutedEventArgs e)
+        {
+            if (BrowseForFolder("NewProjectWindow.SelectLocationDescription", Project.Location) is not string folder)
+                return;
+
+            Project.Location = folder;
+            ShowPaths();
         }
 
         private void BrowseOutputFolder_Click(object sender, RoutedEventArgs e)
         {
+            if (BrowseForFolder("NewProjectWindow.SelectOutputFolderDescription", Project.OutputFolder) is not string folder)
+                return;
+
+            Project.OutputFolder = folder;
+            ShowPaths();
+        }
+
+        private string? BrowseForFolder(string descriptionKey, string initialFolder)
+        {
             using var dialog = new System.Windows.Forms.FolderBrowserDialog
             {
-                Description = _localizationManager.Get("NewProjectWindow.SelectOutputFolderDescription"),
+                Description = _localizationManager.Get(descriptionKey),
                 UseDescriptionForTitle = true,
-                SelectedPath = SelectedOutputFolderPath ?? SelectedFolderPath ?? string.Empty
+                SelectedPath = initialFolder
             };
+            return dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK ? dialog.SelectedPath : null;
+        }
 
-            if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-            {
-                SelectedOutputFolderPath = dialog.SelectedPath;
-                OutputFolderTextBox.Text = SelectedOutputFolderPath;
-
-                if (IsSameFolder(SelectedFolderPath, SelectedOutputFolderPath))
-                    MessageBox.Show(_localizationManager.Get("NewProjectWindow.OutputFolderSameAsProjectWarning"), _localizationManager.Get("NewProjectWindow.WarningTitle"), MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
+        private void ShowPaths()
+        {
+            LocationTextBox.Text = Project.Location;
+            OutputFolderTextBox.Text = Project.OutputFolder;
         }
 
         private void Ok_Click(object sender, RoutedEventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(SelectedFolderPath))
+            if (Project.FindProblem() is string problem)
             {
-                MessageBox.Show(_localizationManager.Get("NewProjectWindow.NoProjectFolderSelected"), _localizationManager.Get("NewProjectWindow.ErrorTitle"));
+                MessageBox.Show(this, string.Format(_localizationManager.Get(problem), Project.FolderPath), _localizationManager.Get("NewProjectWindow.ErrorTitle"));
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(SelectedOutputFolderPath))
-            {
-                MessageBox.Show(_localizationManager.Get("NewProjectWindow.NoOutputFolderSelected"), _localizationManager.Get("NewProjectWindow.ErrorTitle"));
+            if (IsSameFolder(Project.FolderPath, Project.OutputFolder)
+                && MessageBox.Show(this, _localizationManager.Get("NewProjectWindow.OutputFolderSameAsProjectWarning"), _localizationManager.Get("NewProjectWindow.WarningTitle"), MessageBoxButton.OKCancel, MessageBoxImage.Warning) != MessageBoxResult.OK)
                 return;
-            }
 
+            Project.EnablePackFileCorruptionDetection = EnablePackFileCorruptionDetectionCheckBox.IsChecked == true;
             DialogResult = true;
-            Close();
         }
 
-        private void Cancel_Click(object sender, RoutedEventArgs e)
+        private static bool IsSameFolder(string firstFolderPath, string secondFolderPath)
         {
-            DialogResult = false;
-            Close();
-        }
-
-        private void Key_Down(object sender, KeyEventArgs e)
-        {
-            if (e.Key == Key.Enter)
-            {
-                DialogResult = true;
-                Close();
-            }
-        }
-
-        private static bool IsSameFolder(string? firstFolderPath, string? secondFolderPath)
-        {
-            if (string.IsNullOrWhiteSpace(firstFolderPath) || string.IsNullOrWhiteSpace(secondFolderPath))
-                return false;
-
-            var firstFullPath = System.IO.Path.GetFullPath(firstFolderPath).TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
-            var secondFullPath = System.IO.Path.GetFullPath(secondFolderPath).TrimEnd(System.IO.Path.DirectorySeparatorChar, System.IO.Path.AltDirectorySeparatorChar);
-
-            return string.Equals(firstFullPath, secondFullPath, System.StringComparison.OrdinalIgnoreCase);
+            var firstFullPath = System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(firstFolderPath));
+            var secondFullPath = System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(secondFolderPath));
+            return string.Equals(firstFullPath, secondFullPath, StringComparison.OrdinalIgnoreCase);
         }
     }
 }

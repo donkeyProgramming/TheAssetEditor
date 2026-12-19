@@ -6,9 +6,9 @@
         xmlns:loc="clr-namespace:Shared.Ui.Common"
         mc:Ignorable="d"
         Title="{loc:Loc NewProjectWindow.Title}"
-        Width="680"
-        Height="270"
+        Width="700"
         ResizeMode="NoResize"
+        SizeToContent="Height"
         Style="{StaticResource CustomWindowStyle}"
         WindowStartupLocation="CenterOwner">
     <Grid Margin="10">
@@ -17,31 +17,43 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="210"/>
+            <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="120"/>
+            <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
 
-        <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Text="{loc:Loc NewProjectWindow.Description}" Margin="0,0,0,12" FontWeight="SemiBold"/>
+        <TextBlock Grid.Row="0" Grid.ColumnSpan="3" Text="{loc:Loc NewProjectWindow.Description}" TextWrapping="Wrap" Margin="5, 0, 0, 5"/>
 
-        <TextBlock Grid.Row="1" Grid.Column="0" Text="{loc:Loc NewProjectWindow.ProjectFolder}" VerticalAlignment="Center" Margin="0,0,8,8"/>
-        <TextBox Grid.Row="1" Grid.Column="1" x:Name="ProjectFolderTextBox" IsReadOnly="True" VerticalAlignment="Center" Height="24" Margin="0,0,8,8"/>
-        <Button Grid.Row="1" Grid.Column="2" x:Name="BrowseProjectFolderButton" Content="{loc:Loc NewProjectWindow.Browse}" VerticalAlignment="Center" Height="24" Margin="0,0,0,8" Click="BrowseProjectFolder_Click"/>
+        <Label Grid.Row="1" Grid.Column="0" x:Name="PackfileLabel" Content="{loc:Loc NewProjectWindow.Packfile}" Margin="0, 5, 5, 0"/>
+        <TextBox Grid.Row="1" Grid.Column="1" x:Name="PackfileTextBox" IsReadOnly="True" VerticalContentAlignment="Center" Padding="2, 0, 0, 0" Margin="0, 5, 0, 0"/>
+        <Button Grid.Row="1" Grid.Column="2" x:Name="BrowsePackfileButton" Content="..." ToolTip="{loc:Loc NewProjectWindow.SelectPackfileDescription}" Width="30" Margin="5, 5, 0, 0" Click="BrowsePackfile_Click"/>
 
-        <TextBlock Grid.Row="2" Grid.Column="0" Text="{loc:Loc NewProjectWindow.OutputFolder}" VerticalAlignment="Center" Margin="0,0,8,8"/>
-        <TextBox Grid.Row="2" Grid.Column="1" x:Name="OutputFolderTextBox" IsReadOnly="True" VerticalAlignment="Center" Height="24" Margin="0,0,8,8"/>
-        <Button Grid.Row="2" Grid.Column="2" x:Name="BrowseOutputFolderButton" Content="{loc:Loc NewProjectWindow.Browse}" VerticalAlignment="Center" Height="24" Margin="0,0,0,8" Click="BrowseOutputFolder_Click"/>
+        <Label Grid.Row="2" Grid.Column="0" Content="{loc:Loc NewProjectWindow.Name}" Margin="0, 5, 5, 0"/>
+        <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" x:Name="NameTextBox" VerticalContentAlignment="Center" Padding="2, 0, 0, 0" Margin="0, 5, 0, 0" TextChanged="Name_Changed"/>
 
-        <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc NewProjectWindow.CorruptionDetection}" VerticalAlignment="Center" Margin="0,0,8,8"/>
-        <CheckBox Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" x:Name="EnablePackFileCorruptionDetectionCheckBox" Content="{loc:Loc NewProjectWindow.CorruptionDetectionCheckbox}" IsChecked="False" VerticalAlignment="Center" Margin="0,0,0,8"/>
+        <Label Grid.Row="3" Grid.Column="0" Content="{loc:Loc NewProjectWindow.Location}" Margin="0, 5, 5, 0"/>
+        <TextBox Grid.Row="3" Grid.Column="1" x:Name="LocationTextBox" IsReadOnly="True" VerticalContentAlignment="Center" Padding="2, 0, 0, 0" Margin="0, 5, 0, 0"/>
+        <Button Grid.Row="3" Grid.Column="2" x:Name="BrowseLocationButton" Content="..." ToolTip="{loc:Loc NewProjectWindow.SelectLocationDescription}" Width="30" Margin="5, 5, 0, 0" Click="BrowseLocation_Click"/>
 
-        <StackPanel Grid.Row="5" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button Width="80" Content="{loc:Loc NewProjectWindow.Ok}" Margin="0,0,8,0" Click="Ok_Click"/>
-            <Button Width="80" Content="{loc:Loc NewProjectWindow.Cancel}" Click="Cancel_Click"/>
+        <Label Grid.Row="4" Grid.Column="0" Content="{loc:Loc NewProjectWindow.CreateFolder}" ToolTip="{loc:Loc NewProjectWindow.CreateFolderTooltip}" Margin="0, 5, 5, 0"/>
+        <CheckBox Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" x:Name="CreateFolderCheckBox" ToolTip="{loc:Loc NewProjectWindow.CreateFolderTooltip}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0, 5, 0, 0" Checked="CreateFolder_Changed" Unchecked="CreateFolder_Changed"/>
+
+        <Label Grid.Row="5" Grid.Column="0" Content="{loc:Loc NewProjectWindow.OutputFolder}" Margin="0, 5, 5, 0"/>
+        <TextBox Grid.Row="5" Grid.Column="1" x:Name="OutputFolderTextBox" IsReadOnly="True" VerticalContentAlignment="Center" Padding="2, 0, 0, 0" Margin="0, 5, 0, 0"/>
+        <Button Grid.Row="5" Grid.Column="2" x:Name="BrowseOutputFolderButton" Content="..." ToolTip="{loc:Loc NewProjectWindow.SelectOutputFolderDescription}" Width="30" Margin="5, 5, 0, 0" Click="BrowseOutputFolder_Click"/>
+
+        <Label Grid.Row="6" Grid.Column="0" Content="{loc:Loc NewProjectWindow.CorruptionDetection}" ToolTip="{loc:Loc NewProjectWindow.CorruptionDetectionTooltip}" Margin="0, 5, 5, 0"/>
+        <CheckBox Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" x:Name="EnablePackFileCorruptionDetectionCheckBox" ToolTip="{loc:Loc NewProjectWindow.CorruptionDetectionTooltip}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0, 5, 0, 0"/>
+
+        <StackPanel Grid.Row="7" Grid.ColumnSpan="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0, 10, 0, 0">
+            <Button Width="75" Content="{loc:Loc NewProjectWindow.Ok}" IsDefault="True" Margin="0, 0, 5, 0" Click="Ok_Click"/>
+            <Button Width="75" Content="{loc:Loc NewProjectWindow.Cancel}" IsCancel="True" Margin="5, 0, 0, 0"/>
         </StackPanel>
     </Grid>
 </Window>

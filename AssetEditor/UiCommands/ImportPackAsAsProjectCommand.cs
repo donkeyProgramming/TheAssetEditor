@@ -16,6 +16,7 @@ namespace AssetEditor.UiCommands
         private readonly ISystemFolderContainerFactory _systemFolderContainerFactory;
         private readonly IStandardDialogs _standardDialogs;
         private readonly AssetEditorProjectFileService _projectFileService;
+        private readonly IFileSystemAccess _fileSystemAccess;
         private readonly LocalizationManager _localizationManager;
 
         public ImportPackAsAsProjectCommand(
@@ -24,6 +25,7 @@ namespace AssetEditor.UiCommands
             ISystemFolderContainerFactory systemFolderContainerFactory,
             IStandardDialogs standardDialogs,
             AssetEditorProjectFileService projectFileService,
+            IFileSystemAccess fileSystemAccess,
             LocalizationManager localizationManager)
         {
             _packFileService = packFileService;
@@ -31,37 +33,21 @@ namespace AssetEditor.UiCommands
             _systemFolderContainerFactory = systemFolderContainerFactory;
             _standardDialogs = standardDialogs;
             _projectFileService = projectFileService;
+            _fileSystemAccess = fileSystemAccess;
             _localizationManager = localizationManager;
         }
 
         public void Execute()
         {
-            var packDialog = _standardDialogs.ShowSystemOpenFileDialog(filter: "Pack files (*.pack)|*.pack|All files (*.*)|*.*");
-            if (!packDialog.Result || packDialog.FilePaths.Count == 0)
-                return;
+            var window = new NewProjectWindow(_projectFileService, _fileSystemAccess, _localizationManager, isFromPackfile: true);
+            if (window.ShowDialog() == true)
+                Create(window.Project);
+        }
 
-            var window = new NewProjectWindow(_projectFileService, _localizationManager);
-            if (window.ShowDialog() != true)
-                return;
-
-            var packFilePath = packDialog.FilePaths[0];
-
-            if (string.IsNullOrWhiteSpace(window.SelectedFolderPath))
-            {
-                _standardDialogs.ShowDialogBox("No folder was selected", "Error");
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(window.SelectedOutputFolderPath))
-            {
-                _standardDialogs.ShowDialogBox("No output folder was selected", "Error");
-                return;
-            }
-
-            var destinationFolder = window.SelectedFolderPath;
-            var projectFilePath = AssetEditorProjectFileService.GetDefaultPath(destinationFolder);
-
-            var packContainer = _packFileContainerLoader.CreateFromPackFile(PackFileContainerType.Normal, packFilePath, false);
+        public void Create(NewProjectDetails project)
+        {
+            var destinationFolder = project.FolderPath;
+            var packContainer = _packFileContainerLoader.CreateFromPackFile(PackFileContainerType.Normal, project.PackfilePath, false);
             var allFiles = GetFilesToImport(packContainer);
 
             var problem = FindDestinationProblem(destinationFolder, allFiles.Keys.ToList());
@@ -71,25 +57,37 @@ namespace AssetEditor.UiCommands
                 return;
             }
 
-            foreach (var (relativePath, packFile) in allFiles)
-            {
-                var absolutePath = Path.Combine(destinationFolder, relativePath);
-                var directory = Path.GetDirectoryName(absolutePath);
-                if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                    Directory.CreateDirectory(directory);
-
-                var data = packFile.DataSource.ReadData();
-                File.WriteAllBytes(absolutePath, data);
-            }
-
             var projectFile = new AssetEditorProjectFile
             {
-                OutputPath = Path.Combine(window.SelectedOutputFolderPath, Path.GetFileNameWithoutExtension(projectFilePath) + ".pack"),
-                EnablePackFileCorruptionDetection = window.EnablePackFileCorruptionDetection
+                OutputPath = project.OutputPath,
+                EnablePackFileCorruptionDetection = project.EnablePackFileCorruptionDetection
             };
             projectFile.CopyTypeAndDependencies(packContainer);
-            _projectFileService.Save(projectFilePath, projectFile);
-            var systemContainer = _systemFolderContainerFactory.Create(projectFilePath);
+
+            try
+            {
+                foreach (var (relativePath, packFile) in allFiles)
+                {
+                    var absolutePath = Path.Combine(destinationFolder, relativePath);
+                    var directory = Path.GetDirectoryName(absolutePath);
+                    if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
+                        Directory.CreateDirectory(directory);
+
+                    var data = packFile.DataSource.ReadData();
+                    File.WriteAllBytes(absolutePath, data);
+                }
+
+                // A pack with no files left its folder unmade
+                _fileSystemAccess.DirectoryCreateDirectory(destinationFolder);
+                _projectFileService.Save(project.FilePath, projectFile);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("NewProjectWindow.CreateFailed"), exception.Message), _localizationManager.Get("NewProjectWindow.ErrorTitle"));
+                return;
+            }
+
+            var systemContainer = _systemFolderContainerFactory.Create(project.FilePath);
             // Refused, e.g. already open or no game packs loaded: don't make a project that isn't loaded the editable pack
             if (_packFileService.AddContainer(systemContainer) == null)
             {
