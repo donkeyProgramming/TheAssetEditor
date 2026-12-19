@@ -7,8 +7,6 @@ namespace Shared.Ui.BaseDialogs
     /// <summary>What is filled in to make a project, and where that puts it.</summary>
     public class NewProjectDetails(AssetEditorProjectFileService projectFileService, IFileSystemAccess fileSystemAccess)
     {
-        private static readonly string[] s_reservedNames = ["CON", "PRN", "AUX", "NUL", .. Enumerable.Range(1, 9).SelectMany(x => new[] { "COM" + x, "LPT" + x })];
-
         private readonly AssetEditorProjectFileService _projectFileService = projectFileService;
         private readonly IFileSystemAccess _fileSystemAccess = fileSystemAccess;
 
@@ -47,11 +45,6 @@ namespace Shared.Ui.BaseDialogs
             set => _chosenOutputFolder = value;
         }
 
-        private bool HasValidName =>
-            Name.IndexOfAny(Path.GetInvalidFileNameChars()) == -1
-            && Name.EndsWith('.') == false
-            && s_reservedNames.Contains(Name.Split('.')[0].Trim(), StringComparer.OrdinalIgnoreCase) == false;
-
         /// <summary>The key of the message saying why the project can't be made, or null when it can.</summary>
         public string? FindProblem()
         {
@@ -59,7 +52,7 @@ namespace Shared.Ui.BaseDialogs
                 return "NewProjectWindow.NoPackfileSelected";
             if (Name.Length == 0)
                 return "NewProjectWindow.NoName";
-            if (HasValidName == false)
+            if (PathNormalization.IsValidName(Name) == false)
                 return "NewProjectWindow.InvalidName";
             if (Location.Length == 0)
                 return "NewProjectWindow.NoLocationSelected";

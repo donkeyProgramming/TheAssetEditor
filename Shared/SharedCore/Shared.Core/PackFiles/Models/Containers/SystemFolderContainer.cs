@@ -200,7 +200,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 throw new Exception("PackFile name can not be empty");
 
             var normalizedPath = PathNormalization.NormalizeFileName(path);
-            var absolutePath = Path.Combine(SystemFilePath!, normalizedPath);
+            var absolutePath = GetPathToWrite(normalizedPath);
             var directory = Path.GetDirectoryName(absolutePath);
             if (!string.IsNullOrEmpty(directory) && !_fileSystemAccess.DirectoryExists(directory))
                 _fileSystemAccess.DirectoryCreateDirectory(directory);
@@ -231,7 +231,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                     ? PathNormalization.NormalizeFileName(fileName)
                     : PathNormalization.NormalizeFileName(normalizedDir + "\\" + fileName);
 
-                var absolutePath = Path.Combine(SystemFilePath!, normalizedPath);
+                var absolutePath = GetPathToWrite(normalizedPath);
                 var directory = Path.GetDirectoryName(absolutePath);
                 if (!string.IsNullOrEmpty(directory) && !_fileSystemAccess.DirectoryExists(directory))
                     _fileSystemAccess.DirectoryCreateDirectory(directory);
@@ -339,6 +339,18 @@ namespace Shared.Core.PackFiles.Models.Containers
                 && _fileSystemAccess.DirectoryGetFiles(absolutePath, "*.*", SearchOption.AllDirectories).Any(_fileSystemAccess.IsFileInUse);
         }
 
+        public void RequireValidPath(string relativePath)
+        {
+            if (PathNormalization.IsStoredAsWritten(SystemFilePath!, relativePath) == false)
+                throw new InvalidProjectPathException(relativePath);
+        }
+
+        private string GetPathToWrite(string relativePath)
+        {
+            RequireValidPath(relativePath);
+            return Path.Combine(SystemFilePath!, relativePath);
+        }
+
         private string GetPathToRecycle(string relativePath)
         {
             var parts = relativePath.Split(Path.DirectorySeparatorChar);
@@ -360,7 +372,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 : PathNormalization.NormalizeFileName(normalizedDir + "\\" + file.Name);
 
             var oldAbsolutePath = Path.Combine(SystemFilePath!, oldKey);
-            var newAbsolutePath = Path.Combine(SystemFilePath!, newRelativePath);
+            var newAbsolutePath = GetPathToWrite(newRelativePath);
 
             var newDirectory = Path.GetDirectoryName(newAbsolutePath);
             if (!string.IsNullOrEmpty(newDirectory) && !_fileSystemAccess.DirectoryExists(newDirectory))
@@ -392,7 +404,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             newNodePath = PathNormalization.NormalizeFileName(newNodePath);
 
             var oldAbsolutePath = Path.Combine(SystemFilePath!, oldNodePath);
-            var newAbsolutePath = Path.Combine(SystemFilePath!, newNodePath);
+            var newAbsolutePath = GetPathToWrite(newNodePath);
 
             // A folder just created in the file tree is only on disk once it has a file
             if (_fileSystemAccess.DirectoryExists(oldAbsolutePath))
@@ -432,7 +444,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 : PathNormalization.NormalizeFileName(dir + "\\" + newName);
 
             var oldAbsolutePath = Path.Combine(SystemFilePath!, key);
-            var newAbsolutePath = Path.Combine(SystemFilePath!, newRelativePath);
+            var newAbsolutePath = GetPathToWrite(newRelativePath);
 
             _fileSystemAccess.FileMove(oldAbsolutePath, newAbsolutePath);
 

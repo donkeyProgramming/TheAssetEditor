@@ -126,6 +126,30 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
                 Assert.That(container.FindFile(file), Is.SameAs(before[file]), file);
         }
 
+        [TestCase("folder\\a.txt", "other\\a.txt", "PackFileTree.NewFile.InvalidName")]
+        [TestCase("folder\\a.txt", "..\\a.txt", "PackFileTree.NewFile.InvalidName")]
+        [TestCase("folder\\a.txt", "a:b.txt", "PackFileTree.NewFile.InvalidName")]
+        [TestCase("folder", "..", "Dialog.FolderName.Invalid")]
+        [TestCase("folder", "other/new", "Dialog.FolderName.Invalid")]
+        public void ANameThatIsNotOnlyAName_IsRefused(string path, string newName, string messageKey)
+        {
+            string[] files = ["folder\\a.txt", "other\\b.txt"];
+            var container = AddPackFiles(false, "modfile", "c:\\mymod.pack", files);
+            var node = TreeNodeHelper.FindNode(PackFileBrowser(), container, path);
+            var oldName = node.Name;
+            var dialogs = new Mock<IStandardDialogs>();
+            dialogs.Setup(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>())).Returns(new TextInputDialogResult(true, newName));
+
+            var command = new RenameNodeCommand(_packFileService, _history, dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
+            command.Configure(node);
+            command.Execute();
+
+            dialogs.Verify(x => x.ShowDialogBox(messageKey, It.IsAny<string>()), Times.Once);
+            Assert.That(node.Name, Is.EqualTo(oldName));
+            Assert.That(_history.CanUndo, Is.False);
+            Assert.That(container.GetAllFiles().Keys, Is.EquivalentTo(files));
+        }
+
         // The project file isn't in the tree, but its name is in use
         [TestCase(true)]
         [TestCase(false)]
