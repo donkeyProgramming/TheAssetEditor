@@ -134,7 +134,8 @@ namespace Shared.Ui.BaseDialogs.StandardDialog
         {
             if (e is GameMismatchException or InvalidProjectPathException)
             {
-                ShowDialogBox(e.Message, _localizationManager.Get("Dialog.ErrorTitle"));
+                var message = string.IsNullOrWhiteSpace(userInfo) ? e.Message : userInfo + "\n\n" + e.Message;
+                ShowDialogBox(message, _localizationManager.Get("Dialog.ErrorTitle"));
                 return;
             }
 

@@ -412,7 +412,8 @@ namespace Shared.Core.PackFiles.Serialization
 
             var hasUncompressedSizePrefix = version < PackFileVersion.PFH6;
 
-            // Stop AE reacting to anything until the files are written
+            // Waiting on the compression jobs on the UI thread would let WPF handle window messages meanwhile, so a click or
+            // timer could re-enter AE halfway through writing the pack
             using var processingDisabled = Dispatcher.FromThread(Thread.CurrentThread)?.DisableProcessing();
 
             var pendingFiles = new Queue<PendingFile>();
