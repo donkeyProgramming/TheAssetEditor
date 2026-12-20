@@ -89,6 +89,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             _eventHub?.Register<PackFileContainerFolderRenamedEvent>(this, x => OnPackFileContainerFolderRenamedEvent(x.Container, x.OldNodePath, x.NewNodePath));
             _eventHub?.Register<PackFileContainerSavedEvent>(this, OnPackFileContainerSavedEvent);
             _eventHub?.Register<PackFileContainerReloadedEvent>(this, OnPackFileContainerReloadedEvent);
+            _eventHub?.Register<PackFileContainerRenamedEvent>(this, OnPackFileContainerRenamedEvent);
 
             Filter = new SearchFilter(Files, messageDialogs)
             {
@@ -178,6 +179,13 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
 
             root.UnsavedChanges.ClearAll();
             Filter.Reapply();
+        }
+
+        private void OnPackFileContainerRenamedEvent(PackFileContainerRenamedEvent e)
+        {
+            var root = FindRootNode(e.Container);
+            if (root != null)
+                root.Name = e.Container.Name;
         }
 
         // Rebuilt rather than patched file by file, which would mark every reloaded file as an unsaved change.

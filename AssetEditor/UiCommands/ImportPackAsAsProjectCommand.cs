@@ -48,9 +48,9 @@ namespace AssetEditor.UiCommands
         {
             var destinationFolder = project.FolderPath;
             var packContainer = _packFileContainerLoader.CreateFromPackFile(PackFileContainerType.Normal, project.PackfilePath, false);
-            var allFiles = GetFilesToImport(packContainer);
+            var allFiles = packContainer.GetAllFiles();
 
-            var problem = FindDestinationProblem(destinationFolder, allFiles.Keys.ToList());
+            var problem = FindDestinationProblem(destinationFolder, Path.GetFileName(project.FilePath), allFiles.Keys.ToList());
             if (problem != null)
             {
                 _standardDialogs.ShowDialogBox(problem, "Create project from Packfile");
@@ -98,22 +98,18 @@ namespace AssetEditor.UiCommands
 
         }
 
-        /// <summary>The pack's files without a project file that was packed with them: it belongs to the project the pack was made from.</summary>
-        public static Dictionary<string, PackFile> GetFilesToImport(IPackFileContainer pack)
-        {
-            return pack.GetAllFiles()
-                .Where(x => AssetEditorProjectFile.HasProjectFileName(x.Key) == false)
-                .ToDictionary(x => x.Key, x => x.Value);
-        }
-
         /// <summary>Why the pack's files can't be written into <paramref name="destinationFolder"/>, or null. Checked before
         /// writing anything: a folder that already had files in it got them overwritten wherever the pack had the same path,
         /// a path with ".." folders in it was written outside the folder or under another path, a ":" hid a file's data inside another file,
-        /// and a file standing where the pack needs a folder (issue #408) stopped the import halfway with an exception.</summary>
-        public static string? FindDestinationProblem(string destinationFolder, IReadOnlyCollection<string> relativePaths)
+        /// a file standing where the pack needs a folder (issue #408) stopped the import halfway with an exception, and a file in the
+        /// pack with the project file's name would be overwritten by it.</summary>
+        public static string? FindDestinationProblem(string destinationFolder, string projectFileName, IReadOnlyCollection<string> relativePaths)
         {
             if (Directory.Exists(destinationFolder) && Directory.EnumerateFileSystemEntries(destinationFolder).Any())
                 return $"'{destinationFolder}' already has files or folders in it.\n\nCreate project from Packfile writes every file in the pack into the project folder, so pick an empty folder or make a new one.";
+
+            if (relativePaths.Any(x => string.Equals(x.Replace('/', '\\').Trim('\\'), projectFileName, StringComparison.OrdinalIgnoreCase)))
+                return $"The pack has a file named '{projectFileName}', which the project file would overwrite.\n\nGive the project another name.";
 
             var unusable = relativePaths.Where(x => PathNormalization.IsStoredAsWritten(destinationFolder, x.Replace('/', '\\')) == false).Take(10).ToList();
             if (unusable.Count > 0)

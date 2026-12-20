@@ -196,7 +196,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             Assert.That(project.ProjectFile.ProjectExcludedPaths, Is.EqualTo(new[] { ".git", "work" }));
             Assert.That(project.ProjectFile.PackFileType, Is.EqualTo(PackFileCAType.MOVIE));
             Assert.That(project.ProjectFile.Dependencies, Is.EqualTo(new[] { "first.pack" }));
-            Assert.That(project.GetAllFiles(), Is.Empty, "neither file is one of the project's files");
+            Assert.That(project.GetAllFiles().Keys, Is.EqualTo(new[] { "aeproject.json" }), "the old file is one of the project's files");
         }
 
         // What the settings were called before SaveLocationPath and Game
@@ -265,7 +265,7 @@ namespace Shared.CoreTest.PackFiles.Utility
 
             Assert.That(project.Name, Is.EqualTo(Path.GetFileNameWithoutExtension(opened)));
             Assert.That(project.ProjectFile.OutputPath, Is.EqualTo($@"c:\out\{opened}.pack"));
-            Assert.That(project.GetAllFiles().Keys, Is.EquivalentTo(names.Where(x => x != opened && x != "aeproject.json")));
+            Assert.That(project.GetAllFiles().Keys, Is.EquivalentTo(names.Where(x => x != opened)));
         }
 
         // It is another project's, which would lose its settings
@@ -302,6 +302,8 @@ namespace Shared.CoreTest.PackFiles.Utility
         {
             var watcher = new Mock<IFileSystemWatcher>();
             using var project = new SystemFolderContainer(Path.Combine(_folder, "my_mod.aeproj"), Game.Warhammer3, new FileSystemAccess(), watcher.Object);
+            var renamedCount = 0;
+            project.Renamed += (_, _) => renamedCount++;
             File.Move(project.ProjectFilePath, Path.Combine(_folder, "renamed.aeproj"));
             Write("other.txt");
 
@@ -311,6 +313,8 @@ namespace Shared.CoreTest.PackFiles.Utility
 
             Assert.That(project.GetAllFiles().Keys, Is.EqualTo(new[] { "other.txt" }));
             Assert.That(Path.GetFileName(project.ProjectFilePath), Is.EqualTo("renamed.aeproj"));
+            Assert.That(project.Name, Is.EqualTo("renamed"));
+            Assert.That(renamedCount, Is.EqualTo(1));
         }
 
         // Such as by git going to a commit from before the project was updated

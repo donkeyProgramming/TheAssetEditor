@@ -1,13 +1,12 @@
 using AssetEditor.UiCommands;
-using Moq;
-using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Models.FileSources;
 
 namespace E2EVerification
 {
     // Create project from Packfile checks the project folder before writing anything (issue #408)
     public class ImportPackAsProjectTests
     {
+        const string ProjectFileName = "mymod.aeproj";
+
         string _dir = null!;
 
         [SetUp]
@@ -23,9 +22,9 @@ namespace E2EVerification
         [Test]
         public void A_new_or_empty_folder_is_fine()
         {
-            Assert.That(ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, [@"variantmeshes\a.rigid_model_v2"]), Is.Null);
+            Assert.That(ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, ProjectFileName, [@"variantmeshes\a.rigid_model_v2"]), Is.Null);
             Directory.CreateDirectory(_dir);
-            Assert.That(ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, [@"variantmeshes\a.rigid_model_v2"]), Is.Null);
+            Assert.That(ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, ProjectFileName, [@"variantmeshes\a.rigid_model_v2"]), Is.Null);
         }
 
         // The #408 crash: a mods folder already holding a loose model the pack needs as a folder name
@@ -35,7 +34,7 @@ namespace E2EVerification
             Directory.CreateDirectory(_dir);
             File.WriteAllText(Path.Combine(_dir, "spartacus_definitife_leather.rigid_model_v2"), "");
 
-            var problem = ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, [@"spartacus_definitife_leather.rigid_model_v2\x.dds"]);
+            var problem = ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, ProjectFileName, [@"spartacus_definitife_leather.rigid_model_v2\x.dds"]);
 
             Assert.That(problem, Does.Contain("already has files"));
         }
@@ -43,29 +42,35 @@ namespace E2EVerification
         [Test]
         public void Forward_slashes_in_the_pack_are_fine()
         {
-            Assert.That(ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, ["variantmeshes/a.rigid_model_v2"]), Is.Null);
+            Assert.That(ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, ProjectFileName, ["variantmeshes/a.rigid_model_v2"]), Is.Null);
         }
 
         [Test]
         public void A_pack_with_a_file_and_a_folder_of_one_name_is_refused()
         {
-            var problem = ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, ["models/thing", @"models\Thing\inner.dds", "other.txt"]);
+            var problem = ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, ProjectFileName, ["models/thing", @"models\Thing\inner.dds", "other.txt"]);
 
             Assert.That(problem, Does.Contain(@"models\thing"));
             Assert.That(problem, Does.Not.Contain("other.txt"));
         }
 
-        // A pack made from a whole project folder in another program has the project file in it
+        // A pack made from a whole project folder in another program has its project file in it, which is one of its files
         [Test]
-        public void A_project_file_in_the_pack_is_left_out()
+        public void Other_project_files_in_the_pack_are_fine()
         {
-            var paths = new[] { "aeproject.json", "other.aeproj", @"db\units.tsv", @"other_project\aeproject.json" };
-            var pack = new Mock<IPackFileContainer>();
-            pack.Setup(x => x.GetAllFiles()).Returns(paths.ToDictionary(x => x, x => new PackFile(Path.GetFileName(x), new MemorySource([1]))));
+            var problem = ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, ProjectFileName, ["aeproject.json", "other.aeproj", @"sub\mymod.aeproj"]);
 
-            var files = ImportPackAsAsProjectCommand.GetFilesToImport(pack.Object);
+            Assert.That(problem, Is.Null);
+        }
 
-            Assert.That(files.Keys, Is.EquivalentTo(new[] { @"db\units.tsv", @"other_project\aeproject.json" }));
+        [TestCase("mymod.aeproj")]
+        [TestCase("MyMod.aeproj")]
+        [TestCase(@"\mymod.aeproj")]
+        public void A_file_in_the_pack_with_the_project_files_name_is_refused(string path)
+        {
+            var problem = ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, ProjectFileName, [path, "other.txt"]);
+
+            Assert.That(problem, Does.Contain(ProjectFileName));
         }
 
         [TestCase(@"..\escaped.txt")]
@@ -77,7 +82,7 @@ namespace E2EVerification
         [TestCase("hidden:stream.txt")]
         public void A_pack_with_a_file_that_would_be_written_elsewhere_is_refused(string path)
         {
-            var problem = ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, [path, "other.txt"]);
+            var problem = ImportPackAsAsProjectCommand.FindDestinationProblem(_dir, ProjectFileName, [path, "other.txt"]);
 
             Assert.That(problem, Does.Contain(path));
             Assert.That(problem, Does.Not.Contain("other.txt"));

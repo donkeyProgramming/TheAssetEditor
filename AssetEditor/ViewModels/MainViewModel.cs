@@ -82,6 +82,7 @@ namespace AssetEditor.ViewModels
             EditorManager = editorManager;
 
             eventHub.Register<PackFileContainerSetAsMainEditableEvent>(this, OnActiveProjectOrPackChanged);
+            eventHub.Register<PackFileContainerRenamedEvent>(this, OnPackRenamed);
 
             FileTree = packFileBrowserBuilder.Create(ContextMenuType.MainApplication, showCaFiles: true, showFoldersOnly: false);
             FileTree.FileOpen += _editorOpenFileService.OpenFile;
@@ -177,6 +178,12 @@ namespace AssetEditor.ViewModels
         {
             SetStatusBarEditablePackFile(e);
             OnPropertyChanged(nameof(NoActiveProjectOrPackToolTip));
+        }
+
+        private void OnPackRenamed(PackFileContainerRenamedEvent e)
+        {
+            if (e.Container == _packFileService.GetEditablePack())
+                SetStatusBarEditablePackFile(new PackFileContainerSetAsMainEditableEvent(e.Container));
         }
 
         private void SetStatusBarEditablePackFile(PackFileContainerSetAsMainEditableEvent e)

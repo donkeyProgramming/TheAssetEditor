@@ -141,6 +141,7 @@ namespace Shared.Core.PackFiles
                 systemFolderContainer.FilesAddedExternally += OnSystemFolderContainerFilesAddedExternally;
                 systemFolderContainer.FilesRemovedExternally += OnSystemFolderContainerFilesRemovedExternally;
                 systemFolderContainer.FilesChangedExternally += OnSystemFolderContainerFilesChangedExternally;
+                systemFolderContainer.Renamed += OnSystemFolderContainerRenamed;
             }
 
             var notCaPacksLoaded = _packFileContainers.Count(x => !x.IsCaPackFile);
@@ -309,6 +310,7 @@ namespace Shared.Core.PackFiles
                 systemFolderContainer.FilesAddedExternally -= OnSystemFolderContainerFilesAddedExternally;
                 systemFolderContainer.FilesRemovedExternally -= OnSystemFolderContainerFilesRemovedExternally;
                 systemFolderContainer.FilesChangedExternally -= OnSystemFolderContainerFilesChangedExternally;
+                systemFolderContainer.Renamed -= OnSystemFolderContainerRenamed;
             }
 
             _packFileContainers.Remove(container);
@@ -364,6 +366,15 @@ namespace Shared.Core.PackFiles
             _logger.Here().Information($"{e.Files.Count} file(s) in '{DescribeContainer(container)}' changed on disk: {string.Join(", ", e.Files.Take(5).Select(x => DescribeFile(container, x)))}");
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesChangedOnDiskEvent(container, e.Files));
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesUpdatedEvent(container, e.Files));
+        }
+
+        private void OnSystemFolderContainerRenamed(object? sender, EventArgs e)
+        {
+            if (sender is not IPackFileContainer container)
+                return;
+
+            _logger.Here().Information($"'{DescribeContainer(container)}' was renamed on disk");
+            _globalEventHub?.PublishGlobalEvent(new PackFileContainerRenamedEvent(container));
         }
 
         public List<(string FileName, PackFile Pack)> FindAllWithExtention(string extention, IPackFileContainer? pf = null)

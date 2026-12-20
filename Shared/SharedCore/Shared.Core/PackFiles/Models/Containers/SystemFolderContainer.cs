@@ -43,6 +43,8 @@ namespace Shared.Core.PackFiles.Models.Containers
         internal event EventHandler<SystemFolderContainerFilesRemovedEventArgs>? FilesRemovedExternally;
         // Files still in the project whose content another program changed (written into, or replaced by delete/rename)
         internal event EventHandler<SystemFolderContainerFilesChangedEventArgs>? FilesChangedExternally;
+        // The project file was renamed, which gives the project its new name
+        internal event EventHandler? Renamed;
 
         /// <param name="projectFilePath">Made with the default settings when there is none. The project is the folder it is in.</param>
         /// <param name="syncContext">Where changes by other programs are reported, so on the UI thread for a container the UI
@@ -120,12 +122,9 @@ namespace Shared.Core.PackFiles.Models.Containers
             }
         }
 
-        /// <summary>The file the project was opened with, or the old one it was made from.</summary>
-        public bool IsOwnProjectFile(string relativePath)
-        {
-            var path = PathNormalization.NormalizeFileName(relativePath);
-            return path == PathNormalization.NormalizeFileName(Path.GetFileName(ProjectFilePath)) || path == AssetEditorProjectFile.OldFileName;
-        }
+        /// <summary>The file the project was opened with. Any other project file in the folder is one of its files.</summary>
+        public bool IsOwnProjectFile(string relativePath) =>
+            PathNormalization.NormalizeFileName(relativePath) == PathNormalization.NormalizeFileName(Path.GetFileName(ProjectFilePath));
 
         public void SaveSettings()
         {
@@ -155,8 +154,12 @@ namespace Shared.Core.PackFiles.Models.Containers
             var projectFiles = _projectFileService.Find(SystemFilePath!)
                 .Where(x => AssetEditorProjectFile.IsOld(x) == false && ContainsFile(Path.GetFileName(x)) == false)
                 .ToList();
-            if (projectFiles.Count == 1)
-                ProjectFilePath = projectFiles[0];
+            if (projectFiles.Count != 1)
+                return;
+
+            ProjectFilePath = projectFiles[0];
+            Name = Path.GetFileNameWithoutExtension(ProjectFilePath);
+            Renamed?.Invoke(this, EventArgs.Empty);
         }
 
         // --- IPackFileContainer read operations ---
