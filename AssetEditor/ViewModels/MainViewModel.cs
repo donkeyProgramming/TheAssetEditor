@@ -82,6 +82,7 @@ namespace AssetEditor.ViewModels
             EditorManager = editorManager;
 
             eventHub.Register<PackFileContainerSetAsMainEditableEvent>(this, OnActiveProjectOrPackChanged);
+            eventHub.Register<PackFileContainerRenamedEvent>(this, OnPackRenamed);
 
             FileTree = packFileBrowserBuilder.Create(ContextMenuType.MainApplication, showCaFiles: true, showFoldersOnly: false);
             FileTree.FileOpen += _editorOpenFileService.OpenFile;
@@ -179,6 +180,12 @@ namespace AssetEditor.ViewModels
             OnPropertyChanged(nameof(NoActiveProjectOrPackToolTip));
         }
 
+        private void OnPackRenamed(PackFileContainerRenamedEvent e)
+        {
+            if (e.Container == _packFileService.GetEditablePack())
+                SetStatusBarEditablePackFile(new PackFileContainerSetAsMainEditableEvent(e.Container));
+        }
+
         private void SetStatusBarEditablePackFile(PackFileContainerSetAsMainEditableEvent e)
         {
             var container = e.Container;
@@ -188,12 +195,9 @@ namespace AssetEditor.ViewModels
                 return;
             }
 
-            // Editing a .pack in place: say so, which game's rules a save follows, and when there is no backup
+            // Which game's rules a save follows
             var gameName = GameInformationDatabase.GetGameById(container.PackFileSettings.Game).DisplayName;
-            var text = string.Format(_localizationManager.Get("MainWindow.StatusBar.DirectPack"), container.Name, gameName);
-            if (_settingsService.CurrentSettings.BackupPacksOnFirstSave == false)
-                text += _localizationManager.Get("MainWindow.StatusBar.NoBackup");
-            EditablePackFile = text;
+            EditablePackFile = string.Format(_localizationManager.Get("MainWindow.StatusBar.ActivePack"), container.Name, gameName);
         }
     }
 }

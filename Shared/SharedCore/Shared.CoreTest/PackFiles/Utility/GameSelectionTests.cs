@@ -175,7 +175,7 @@ namespace Shared.CoreTest.PackFiles.Utility
                     Assert.That(File.ReadAllText(Path.Combine(projectPath, fileName)), Is.EqualTo("I am encrypted!"));
                     Assert.That(gameFiles.FindFile(fileName)!.DataSource, Is.InstanceOf<PackedFileSource>());
                     var output = Path.Combine(directory, "output.pack");
-                    service.SavePackContainer(project, output, false);
+                    service.SavePackContainer(project, output);
                     using var stream = File.OpenRead(output);
                     using var reader = new BinaryReader(stream);
                     var saved = PackFileSerializerLoader.Load(output, stream.Length, reader, new CaPackDuplicateFileResolver(), Game.Warhammer3);
@@ -266,14 +266,14 @@ namespace Shared.CoreTest.PackFiles.Utility
                 var pack = service.CreateNewPackFileContainer("test", PackFileCAType.MOD, setEditablePack: true);
                 var file = PackFile.CreateFromASCII("original.txt", "original");
                 service.AddFilesToPack(pack, [new NewPackFileEntry("", file)]);
-                service.SavePackContainer(pack, path, createBackup: false);
+                service.SavePackContainer(pack, path);
                 var originalBytes = File.ReadAllBytes(path);
 
                 settings.CurrentSettings.CurrentGame = Game.Warhammer2;
 
                 Assert.Throws<GameMismatchException>(() => service.SaveFile(file, "changed"u8.ToArray()));
                 Assert.Throws<GameMismatchException>(() => service.ReloadPackContainer(pack));
-                Assert.Throws<GameMismatchException>(() => service.SavePackContainer(pack, path, createBackup: false));
+                Assert.Throws<GameMismatchException>(() => service.SavePackContainer(pack, path));
                 Assert.That(file.DataSource.ReadData(), Is.EqualTo("original"u8.ToArray()));
                 Assert.That(File.ReadAllBytes(path), Is.EqualTo(originalBytes));
                 Assert.That(pack.PackFileSettings.Game, Is.EqualTo(Game.Warhammer3));

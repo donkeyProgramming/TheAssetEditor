@@ -59,7 +59,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             try
             {
                 using (var container = Open())
-                    container.SaveToDisk(output, false, PackFileServiceTestHelper.PackGame);
+                    container.SaveToDisk(output, PackFileServiceTestHelper.PackGame);
 
                 using var stream = File.OpenRead(output);
                 using var reader = new BinaryReader(stream);

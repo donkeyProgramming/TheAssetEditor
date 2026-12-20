@@ -1,7 +1,6 @@
 ﻿using System.IO;
 using System.Security.Cryptography;
 using System.Text;
-using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
@@ -49,7 +48,7 @@ namespace Editors.Audio.Shared.Storage.CacheDatabase
                 foreach (var (path, file) in relevantFiles.OrderBy(x => x.Path, StringComparer.OrdinalIgnoreCase))
                 {
                     Append(hash, $"{containerIndex}|{container.IsCaPackFile}|{path}|");
-                    AppendDataSourceFingerprint(hash, container, path, file.DataSource, fingerprintedFiles);
+                    AppendDataSourceFingerprint(hash, file.DataSource, fingerprintedFiles);
                 }
             }
 
@@ -108,15 +107,15 @@ namespace Editors.Audio.Shared.Storage.CacheDatabase
             }
         }
 
-        private void AppendDataSourceFingerprint(IncrementalHash hash, IPackFileContainer container, string relativePath, IDataSource dataSource, HashSet<string> fingerprintedFiles)
+        private void AppendDataSourceFingerprint(IncrementalHash hash, IDataSource dataSource, HashSet<string> fingerprintedFiles)
         {
             if (dataSource is PackedFileSource packedSource)
             {
                 AppendFileFingerprint(hash, packedSource.Parent.FilePath, fingerprintedFiles);
                 Append(hash, $"packed:{packedSource.Offset}|{packedSource.Size}|{packedSource.IsEncrypted}|{packedSource.IsCompressed}|{packedSource.CompressionFormat}|{packedSource.UncompressedSize};");
             }
-            else if (dataSource is FileSystemSource && container.ContainerType == PackFileContainerType.SystemFolder && !string.IsNullOrWhiteSpace(container.SystemFilePath))
-                AppendFileFingerprint(hash, Path.Combine(container.SystemFilePath, relativePath), fingerprintedFiles);
+            else if (dataSource is FileSystemSource fileSource)
+                AppendFileFingerprint(hash, fileSource.FilePath, fingerprintedFiles);
             else
             {
                 Append(hash, $"memory:{dataSource.Size}|");

@@ -497,7 +497,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
 
             // Save to .pack
             var packPath = Path.Combine(_tempDir, "output.pack");
-            _packFileService.SavePackContainer(_container, packPath, false);
+            _packFileService.SavePackContainer(_container, packPath);
 
             Assert.That(File.Exists(packPath), Is.True);
 

@@ -67,6 +67,18 @@ namespace Shared.CoreTest.Settings
             Assert.That(settings.CurrentSettings.StartMaximised, Is.True);
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Load_DirectPackEditingFrom081_IsKeptAsPackEditing(bool isEnabled)
+        {
+            var settings = new ApplicationSettingsService();
+
+            settings.LoadFromJsonOrReset($$"""{ "EnableDirectPackEditing": {{isEnabled.ToString().ToLowerInvariant()}}, "BackupPacksOnFirstSave": false }""");
+
+            Assert.That(settings.HasResetUnreadableSettings, Is.False);
+            Assert.That(settings.CurrentSettings.EnablePackEditing, Is.EqualTo(isEnabled));
+        }
+
         // As saved by 0.79, with the numbers of its own enums
         private const string SettingsFrom079 = """
             {

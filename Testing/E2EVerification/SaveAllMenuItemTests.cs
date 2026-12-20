@@ -101,7 +101,7 @@ namespace E2EVerification
             var second = new SaveableEditor(saved) { DisplayName = "second.wsmodel", HasUnsavedChanges = true };
             var pack = Pack();
             var packFileService = Packs(pack);
-            packFileService.Setup(x => x.SavePackContainer(pack, PackPath, It.IsAny<bool>())).Callback(() => saved.Add("my_mod.pack"));
+            packFileService.Setup(x => x.SavePackContainer(pack, PackPath)).Callback(() => saved.Add("my_mod.pack"));
             var menuBar = FileMenu(runner, [first, unchanged, second], packFileService);
 
             menuBar.SaveAllCommand.Execute(null);

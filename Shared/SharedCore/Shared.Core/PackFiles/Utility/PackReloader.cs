@@ -1,4 +1,5 @@
 using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.Services;
 
 namespace Shared.Core.PackFiles.Utility
@@ -18,7 +19,7 @@ namespace Shared.Core.PackFiles.Utility
             _localizationManager = localizationManager;
         }
 
-        // The pack changed on disk: ask before reloading an editable pack, since unsaved renames and deletions are undone
+        // The pack changed on disk: ask before reloading an editable pack, since files deleted or renamed without saving come back
         public bool AskToReloadChangedPack(IPackFileContainer container)
         {
             var message = string.Format(_localizationManager.Get("PackReloader.ChangedOnDisk"), container.Name);
@@ -39,12 +40,16 @@ namespace Shared.Core.PackFiles.Utility
             return Reload(container);
         }
 
-        // The next save of an editable pack keeps the reloaded version as its .pack1, as after opening it
         public bool Reload(IPackFileContainer container)
         {
             try
             {
-                _packFileService.ReloadPackContainer(container);
+                // A pack being edited is unpacked again
+                using (_messageDialogs.ShowWaitCursor())
+                    _packFileService.ReloadPackContainer(container);
+
+                if (container is PackEditingContainer packBeingEdited && packBeingEdited.LeftOutPaths.Count > 0)
+                    _messageDialogs.ShowDialogBox(string.Format(_localizationManager.Get("PackEditing.LeftOut"), container.Name, PackExportService.ListPaths(packBeingEdited.LeftOutPaths)), _localizationManager.Get("PackEditing.LeftOutTitle"));
                 return true;
             }
             catch (Exception e)

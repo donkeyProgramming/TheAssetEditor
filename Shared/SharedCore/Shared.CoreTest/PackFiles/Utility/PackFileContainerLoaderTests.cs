@@ -1,6 +1,5 @@
 ﻿using Moq;
 using Shared.Core.Games;
-using Shared.Core.Misc;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
@@ -243,7 +242,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             var pack = PackFileContainer.CreatePackFile("troy", Game.Troy, null, troy.GetPackFileVersion(PackFileCAType.MOD));
             pack.Header.ByteMask = (int)PackFileCAType.MOD;
             pack.AddOrUpdateFile("a.txt", new PackFile("a.txt", new MemorySource([1, 2, 3])));
-            pack.SaveToDisk(path, false, troy);
+            pack.SaveToDisk(path, troy);
 
             var error = Assert.Throws<GameMismatchException>(() => CreateLoader().CreateFromPackFile(PackFileContainerType.Normal, path, false));
             Assert.That(error!.Message, Does.Contain("Select Troy"));

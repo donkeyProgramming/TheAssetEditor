@@ -8,12 +8,12 @@ using Shared.Core.Settings;
 
 namespace AssetEditor.UiCommands
 {
-    // Direct pack editing: opens a .pack to be edited in place, as AE did before folder projects
-    // (OpenPackFile in 32055ecf^). Its backup is kept by the first save, not here.
+    // Pack editing: opens a .pack to be edited, which underneath unpacks it into a temporary project
     public class OpenPackForEditingCommand : IAeCommand
     {
         private readonly IPackFileService _packFileService;
         private readonly IPackFileContainerLoader _packFileContainerLoader;
+        private readonly PackEditingContainerFactory _packEditingContainerFactory;
         private readonly IStandardDialogs _standardDialogs;
         private readonly ApplicationSettingsService _settingsService;
         private readonly LocalizationManager _localizationManager;
@@ -21,12 +21,14 @@ namespace AssetEditor.UiCommands
         public OpenPackForEditingCommand(
             IPackFileService packFileService,
             IPackFileContainerLoader packFileContainerLoader,
+            PackEditingContainerFactory packEditingContainerFactory,
             IStandardDialogs standardDialogs,
             ApplicationSettingsService settingsService,
             LocalizationManager localizationManager)
         {
             _packFileService = packFileService;
             _packFileContainerLoader = packFileContainerLoader;
+            _packEditingContainerFactory = packEditingContainerFactory;
             _standardDialogs = standardDialogs;
             _settingsService = settingsService;
             _localizationManager = localizationManager;
@@ -43,7 +45,7 @@ namespace AssetEditor.UiCommands
 
         public void Open(string packPath)
         {
-            if (_settingsService.CurrentSettings.EnableDirectPackEditing == false)
+            if (_settingsService.CurrentSettings.EnablePackEditing == false)
                 return;
 
             // The loader skips a missing file, which would give an empty pack that saves over the old path
@@ -60,10 +62,12 @@ namespace AssetEditor.UiCommands
                 return;
             }
 
-            var container = _packFileContainerLoader.CreateFromPackFile(PackFileContainerType.Normal, packPath, false);
+            var pack = _packFileContainerLoader.CreateFromPackFile(PackFileContainerType.Normal, packPath, false);
 
-            // If the loader opened it read-only, it said why (AE can't write it back safely); it can still be browsed
-            _packFileService.AddContainer(container, container.IsReadOnly == false);
+            // If it is opened read-only, the user was told why (AE can't write it back safely); it can still be browsed
+            var container = _packEditingContainerFactory.Open(pack);
+            if (_packFileService.AddContainer(container, container.IsReadOnly == false) == null)
+                (container as IDisposable)?.Dispose();
         }
     }
 }

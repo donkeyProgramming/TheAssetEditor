@@ -96,12 +96,12 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var gameInfo = PackFileServiceTestHelper.PackGame;
 
             var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
-            container.SaveToDisk(outputPath, false, gameInfo);
+            container.SaveToDisk(outputPath, gameInfo);
             container.Dispose();
 
             var reopened = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
             Assert.That(reopened.ContainsFile("mymod.pack"), Is.True, "Precondition: the rescan picks up the output pack");
-            reopened.SaveToDisk(outputPath, false, gameInfo);
+            reopened.SaveToDisk(outputPath, gameInfo);
             reopened.Dispose();
 
             PackFileContainer savedPack;
@@ -122,7 +122,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             File.WriteAllText(outputPath, "an older build");
             var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
 
-            container.SaveToDisk(outputPath, false, PackFileServiceTestHelper.PackGame);
+            container.SaveToDisk(outputPath, PackFileServiceTestHelper.PackGame);
             watcher.Raise(x => x.Changed += null, new FileSystemEventArgs(WatcherChangeTypes.Changed, _tempDir, "mymod.pack"));
             container.ProcessPendingEvents(null);
             Assert.That(container.GetChangedPaths(), Is.Empty);
@@ -180,7 +180,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Act: save and reload the pack
             var outputPackPath = Path.Combine(_tempDir, "complex_flow_output.pack");
-            pfs.SavePackContainer(projectContainer, outputPackPath, false);
+            pfs.SavePackContainer(projectContainer, outputPackPath);
 
             PackFileContainer reloadedPack;
             using (var outFs = File.OpenRead(outputPackPath))
@@ -276,7 +276,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Save
             var outputPackPath = Path.Combine(_tempDir, "project_from_pack_output.pack");
-            pfs.SavePackContainer(projectContainer, outputPackPath, false);
+            pfs.SavePackContainer(projectContainer, outputPackPath);
 
             // Reload and verify
             using var outFs = File.OpenRead(outputPackPath);
@@ -326,7 +326,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Act
             var outputPackPath = Path.Combine(_tempDir, "ignore_normalization.pack");
-            pfs.SavePackContainer(container, outputPackPath, false);
+            pfs.SavePackContainer(container, outputPackPath);
 
             using var fs = File.OpenRead(outputPackPath);
             using var reader = new BinaryReader(fs);
@@ -363,7 +363,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Act: emulate caller honoring OutputPath
             var targetPath = container.PackFileSettings.OutputPath!;
-            pfs.SavePackContainer(container, targetPath, false);
+            pfs.SavePackContainer(container, targetPath);
 
             // Assert: pack written to override path and source folder still represents project files
             Assert.That(File.Exists(overridePackPath), Is.True);
@@ -400,14 +400,14 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             // Hold an exclusive lock on one project file during save
             using (new FileStream(lockPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             {
-                Assert.Throws<IOException>(() => pfs.SavePackContainer(container, outputPackPath, false));
+                Assert.Throws<IOException>(() => pfs.SavePackContainer(container, outputPackPath));
             }
 
             // Assert: no state corruption and save succeeds once lock is released
             Assert.That(container.GetFileCount(), Is.EqualTo(beforeCount));
             Assert.That(container.ContainsFile(@"locked\file.txt"), Is.True);
 
-            pfs.SavePackContainer(container, outputPackPath, false);
+            pfs.SavePackContainer(container, outputPackPath);
             Assert.That(File.Exists(outputPackPath), Is.True);
 
             using var fs = File.OpenRead(outputPackPath);
@@ -456,7 +456,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Save as pack
             var packPath = Path.Combine(_tempDir, "output.pack");
-            pfs.SavePackContainer(container, packPath, false);
+            pfs.SavePackContainer(container, packPath);
 
             Assert.That(File.Exists(packPath), Is.True);
 
@@ -562,7 +562,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Save to pack and verify content
             var packPath = Path.Combine(_tempDir, "result.pack");
-            pfs.SavePackContainer(container, packPath, false);
+            pfs.SavePackContainer(container, packPath);
 
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
@@ -628,7 +628,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             pfs.CopyFileFromOtherPackFile(source, @"data\added_file.bin", target);
 
             var packPath = Path.Combine(_tempDir, "output.pack");
-            pfs.SavePackContainer(target, packPath, false);
+            pfs.SavePackContainer(target, packPath);
 
             // Assert: load the saved pack and verify both files are present
             using var fs = File.OpenRead(packPath);
@@ -682,12 +682,12 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
             pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(sysContainer);
-            pfs.SavePackContainer(sysContainer, sysPackPath, false);
+            pfs.SavePackContainer(sysContainer, sysPackPath);
 
             // Save PackFileContainer
             var normalPackPath = Path.Combine(_tempDir, "normal_output.pack");
             pfs.AddContainer(packContainer);
-            pfs.SavePackContainer(packContainer, normalPackPath, false);
+            pfs.SavePackContainer(packContainer, normalPackPath);
 
             // Load both and compare file order
             using var sysFs = File.OpenRead(sysPackPath);
@@ -756,7 +756,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             var packPath = Path.Combine(_tempDir, "sorted_output.pack");
 
-            pfs.SavePackContainer(container, packPath, false);
+            pfs.SavePackContainer(container, packPath);
 
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);
@@ -852,7 +852,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Save and reload — structure and content preserved
             var packPath = Path.Combine(_tempDir, "edgecases.pack");
-            pfs.SavePackContainer(container, packPath, false);
+            pfs.SavePackContainer(container, packPath);
 
             using var fs = File.OpenRead(packPath);
             using var reader = new BinaryReader(fs);

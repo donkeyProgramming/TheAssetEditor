@@ -4,7 +4,6 @@ using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
 using Shared.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Models.Containers
@@ -35,11 +34,11 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             if (!IsSystemFolderContainer)
             {
                 // The test files point into c:\game\data\pack1.pack, which doesn't exist, so there is nothing to copy from
-                Assert.That(() => Writable.SaveToDisk(_packPath, false, _gameInfo), Throws.Exception);
+                Assert.That(() => Writable.SaveToDisk(_packPath, _gameInfo), Throws.Exception);
                 return;
             }
 
-            Writable.SaveToDisk(_packPath, false, _gameInfo);
+            Writable.SaveToDisk(_packPath, _gameInfo);
 
             using var stream = File.OpenRead(_packPath);
             using var reader = new BinaryReader(stream);
@@ -83,7 +82,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             foreach (var (path, bytes) in files)
                 container.AddOrUpdateFile(path, new PackFile(Path.GetFileName(path), new MemorySource(bytes)));
 
-            container.SaveToDisk(_packPath, false, PackFileServiceTestHelper.PackGame);
+            container.SaveToDisk(_packPath, PackFileServiceTestHelper.PackGame);
 
             using var stream = File.OpenRead(_packPath);
             using var reader = new BinaryReader(stream);

@@ -174,7 +174,7 @@ namespace Shared.CoreTest.PackFiles
 
             var outputPath = Path.Combine(_tempDir, "output.pack");
 
-            _pfs.SavePackContainer(container, outputPath, false);
+            _pfs.SavePackContainer(container, outputPath);
 
             Assert.That(File.Exists(outputPath), Is.True);
             // Container should remain active

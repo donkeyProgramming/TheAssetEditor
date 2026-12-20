@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text;
 using System.Windows.Threading;
 using Shared.Core.Games;
@@ -20,15 +21,15 @@ namespace Shared.Core.PackFiles.Serialization
         public FileCompressionInfo CompressionInfo { get; set; } = compressionInfo;
     }
 
-    // The data source a saved file should read from once the new pack is in place
-    record PackFileSourceUpdate(PackFile PackFile, string Path, PackedFileSource NewSource);
+    // The data source a saved file should read from once the new pack is in place, and the hash of the bytes written for it
+    record PackFileSourceUpdate(PackFile PackFile, string Path, PackedFileSource NewSource, byte[] WrittenHash);
 
     record PendingFile(PackFileWriteInformation WriteInformation, Task<byte[]> Data, int UncompressedSize);
 
     static class PackFileSerializerWriter
     {
         // The maximum combined size of the files in memory at once. A file bigger than this is saved on its own.
-        private const long MaxPendingSize = 256L * 1024 * 1024;
+        internal const long MaxPendingSize = 256L * 1024 * 1024;
 
         private static readonly ILogger _logger = Logging.CreateStatic(typeof(PackFileSerializerWriter));
         private static readonly IReadOnlyList<(string Path, string Content)> PackFileCorruptionDetectionFiles =
@@ -102,9 +103,12 @@ namespace Shared.Core.PackFiles.Serialization
             return sourceUpdates;
         }
 
-        // Reads back the index just written and checks it lists exactly the files written, at the offsets
-        // and sizes they were written with, all inside the file. Only the index is read, so it is cheap,
-        // and unlike the corruption detection files it adds nothing to the pack.
+        // Reads back the pack just written and checks it lists exactly the files written, at the offsets and sizes
+        // they were written with, all inside the file, and that each file's bytes read back as they were written.
+        // Each file's source is read only once, by the writing, which checks every file it compresses decompresses to
+        // the source's data, so together they check each file in the pack against its source. The files are read back
+        // a piece at a time, so a large pack doesn't have to fit in memory. Unlike the corruption detection files it adds
+        // nothing to the pack.
         internal static void VerifyWrittenPack(string outputFileName, BinaryWriter writer, IReadOnlyList<PackFileSourceUpdate> written, Game game)
         {
             writer.Flush();
@@ -139,7 +143,28 @@ namespace Shared.Core.PackFiles.Serialization
 
                 if (entry.Offset != file.NewSource.Offset || entry.Size != file.NewSource.Size || entry.Offset + entry.Size > stream.Length)
                     throw new InvalidDataException($"The saved pack's entry for '{file.Path}' does not match the data written, so it was not used.");
+
+                if (HashStoredBytes(entry, stream).AsSpan().SequenceEqual(file.WrittenHash) == false)
+                    throw new InvalidDataException($"The saved pack's copy of '{file.Path}' differs from what was written for it, so it was not used.");
             }
+            stream.Position = originalPosition;
+        }
+
+        private static byte[] HashStoredBytes(PackedFileSource entry, Stream stream)
+        {
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            var buffer = new byte[(int)Math.Min(entry.Size, 1024 * 1024)];
+            stream.Position = entry.Offset;
+            var remaining = entry.Size;
+            while (remaining > 0)
+            {
+                var read = stream.Read(buffer, 0, (int)Math.Min(remaining, buffer.Length));
+                if (read == 0)
+                    break;
+                hash.AppendData(buffer, 0, read);
+                remaining -= read;
+            }
+            return hash.GetHashAndReset();
         }
 
         private static bool IsCorruptionDetectionFile(string relativePath)
@@ -488,7 +513,7 @@ namespace Shared.Core.PackFiles.Serialization
                 UncompressedSizePrefix = hasUncompressedSizePrefix
             };
 
-            return new PackFileSourceUpdate(fileMetaData.PackFile, fileMetaData.FullFileName, newSource);
+            return new PackFileSourceUpdate(fileMetaData.PackFile, fileMetaData.FullFileName, newSource, SHA256.HashData(data));
         }
 
         private static byte[] ReadFile(PackFileWriteInformation fileMetaData)
@@ -521,7 +546,7 @@ namespace Shared.Core.PackFiles.Serialization
             return compressedData;
         }
 
-        private static long GetUncompressedSize(IDataSource dataSource)
+        internal static long GetUncompressedSize(IDataSource dataSource)
         {
             if (dataSource is PackedFileSource packedFileSource && packedFileSource.IsCompressed)
                 return packedFileSource.UncompressedSize;

@@ -5,7 +5,6 @@ using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Serialization;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Settings;
 using Shared.TestUtility;
 using Shared.Ui.BaseDialogs.PackFileTree;
 
@@ -39,7 +38,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             var writer = PackFileServiceTestHelper.CreatePackFile("mymod", _packPath);
             foreach (var name in names)
                 writer.AddOrUpdateFile(@"folder\" + name, PackFile.CreateFromASCII(name, name + version));
-            writer.SaveToDisk(_packPath, false, s_fixtureGame);
+            writer.SaveToDisk(_packPath, s_fixtureGame);
             File.SetLastWriteTimeUtc(_packPath, DateTime.UtcNow.AddMinutes(version));
         }
 

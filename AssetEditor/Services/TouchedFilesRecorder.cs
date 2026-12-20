@@ -1,5 +1,4 @@
 ﻿using Shared.Core.Events;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
@@ -48,7 +47,7 @@ namespace AssetEditor.Services
             foreach (var item in _files)
                 _pfs.CopyFileFromOtherPackFile(item.Container, item.FilePath, newPack);
 
-            _pfs.SavePackContainer(newPack, path, false);
+            _pfs.SavePackContainer(newPack, path);
         }
 
         public void Stop()

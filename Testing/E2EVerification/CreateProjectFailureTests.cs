@@ -52,7 +52,7 @@ namespace E2EVerification
             var loader = new Mock<IPackFileContainerLoader>();
             loader.Setup(x => x.CreateFromPackFile(It.IsAny<PackFileContainerType>(), It.IsAny<string>(), It.IsAny<bool>())).Returns(pack);
             var fileSystem = new FileSystemAccess();
-            var command = new ImportPackAsAsProjectCommand(packFileService.Object, loader.Object, _factory.Object, _dialogs.Object, new AssetEditorProjectFileService(fileSystem), fileSystem, new LocalizationManager());
+            var command = new ImportPackAsAsProjectCommand(packFileService.Object, loader.Object, _factory.Object, _dialogs.Object, new AssetEditorProjectFileService(fileSystem), fileSystem, new PackExportService(fileSystem), new LocalizationManager());
 
             command.Create(_project);
 

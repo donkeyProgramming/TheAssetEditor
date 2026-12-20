@@ -46,7 +46,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             _packFileService.SetEditablePack(_container);
             _tree = PackFileBrowser();
             _packFileService.AddFilesToPack(_container, [File("units", "Sword.dds", "sword"), File("units\\deep", "axe.dds", "axe"), File("", "root.txt", "root")]);
-            _packFileService.SavePackContainer(_container, _folder + ".pack", createBackup: false);
+            _packFileService.SavePackContainer(_container, _folder + ".pack");
             Assert.That(Marked(), Is.Empty);
         }
 

@@ -30,8 +30,6 @@ namespace Shared.Core.PackFiles.Models
         void SaveFileData(PackFile file, byte[] data);
         bool IsChanged(string filePath);
         List<string> GetChangedPaths();
-        // createBackup keeps a copy of the file being replaced: a .pack edited directly keeps it as
-        // <name>.pack1 on its first save after opening or reloading; a project keeps numbered copies in Backup\
-        void SaveToDisk(string path, bool createBackup, GameInformation gameInformation);
+        void SaveToDisk(string path, GameInformation gameInformation);
     }
 }

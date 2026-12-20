@@ -72,7 +72,7 @@ namespace E2EVerification
             Assert.That(menuBar.SaveActivePackCommand.CanExecute(null), Is.True);
 
             menuBar.SaveActivePackCommand.Execute(null);
-            packFileService.Verify(x => x.SavePackContainer(pack, PackPath, It.IsAny<bool>()), Times.Once);
+            packFileService.Verify(x => x.SavePackContainer(pack, PackPath), Times.Once);
         }
 
         [Test]
@@ -110,7 +110,7 @@ namespace E2EVerification
             Assert.That(menuBar.SaveActivePackAsCommand.CanExecute(null), Is.False);
 
             menuBar.BuildPackForActiveProjectCommand.Execute(null);
-            packFileService.Verify(x => x.SavePackContainer(project, Path.Combine(Path.GetTempPath(), "my_project.pack"), false), Times.Once);
+            packFileService.Verify(x => x.SavePackContainer(project, Path.Combine(Path.GetTempPath(), "my_project.pack")), Times.Once);
         }
 
         [Test]
@@ -138,7 +138,7 @@ namespace E2EVerification
             Assert.That(menuBar.BuildPacksForAllProjectsCommand.CanExecute(null), Is.True);
 
             menuBar.BuildPacksForAllProjectsCommand.Execute(null);
-            packFileService.Verify(x => x.SavePackContainer(project, Path.Combine(Path.GetTempPath(), "my_project.pack"), false), Times.Once);
+            packFileService.Verify(x => x.SavePackContainer(project, Path.Combine(Path.GetTempPath(), "my_project.pack")), Times.Once);
         }
     }
 }

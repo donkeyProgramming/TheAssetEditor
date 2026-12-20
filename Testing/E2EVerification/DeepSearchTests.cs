@@ -62,7 +62,7 @@ namespace E2EVerification
             var path = Path.Combine(_dir, name);
             var pack = _runner.CreateEmptyPackFile(name, false);
             _runner.PackFileService.AddFilesToPack(pack, [new NewPackFileEntry("data", PackFile.CreateFromASCII("file.txt", "needle"))]);
-            _runner.PackFileService.SavePackContainer(pack, path, false);
+            _runner.PackFileService.SavePackContainer(pack, path);
             _runner.PackFileService.UnloadPackContainer(pack);
             return path;
         }

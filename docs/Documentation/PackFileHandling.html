@@ -22,7 +22,7 @@
     <p>
         There are two ways to create a new project:<br />
         1. Use the "New project/Pack" <b>(Option 1 in image)</b> and type a name for the project. <br />
-        2. Use the "Create project from PackFile" <b>(Option 2 in image)</b>, select the packfile, and AssetEditor converts it to a folder on your computer. The project is named after the packfile unless you change it, and its folder has to be empty: the pack's files are written into it. <br />
+        2. Use the "Create project from PackFile" <b>(Option 2 in image)</b>, select the packfile, and AssetEditor converts it to a folder on your computer. The project is named after the packfile unless you change it, and its folder has to be empty: the pack's files are written into it, project files from another project included. A file that a folder on disk can't hold as it is in the pack, such as one with the same name as a folder, is left out, and you are told which. <br />
     </p>
     <img src="Images\AssetEditor_PackFile_NewProject.png">
     <p>
@@ -46,7 +46,8 @@
     <p>
         Projects made before AssetEditor 0.82 have a file called <code>aeproject.json</code> instead. Pick that file to open one.
         AssetEditor makes a <code>.aeproj</code> file from it, named after the folder and with the same settings, and uses that from then on.
-        The old file is kept so that AssetEditor 0.81 and older can still open the project. Settings you change afterwards aren't copied to it. Delete it once nobody uses an older version.
+        The old file is kept so that AssetEditor 0.81 and older can still open the project. Settings you change afterwards aren't copied to it.
+        It is one of the project's files from then on, so it is packed with the rest. Delete it once nobody uses an older version.
     </p>
     <p>
         The project is the folder the project file is in. If the folder has more than one <code>.aeproj</code> file, AssetEditor opens the one you pick and treats the others like any other file.
@@ -91,9 +92,8 @@
         Its possible to import files from disk by right clicking on a folder and selecting "Import file". This will import the file into the packfile in the same location as the folder. If a file with the same name already exists, AssetEditor asks before replacing it.
         Right-click a file or folder in File Explorer to rename or delete it.
         Delete doesn't ask first, as <b>Edit &rarr; Undo</b> brings the item back.
-        In a project, Delete moves the file or the whole folder to the Windows Recycle Bin. You can also restore it from there.
+        Delete moves the file or the whole folder to the Windows Recycle Bin, in a project and in a pack you are editing. You can also restore it from there.
         If Windows cannot recycle the item, AssetEditor shows an error and leaves it in place.
-        When editing a pack directly, Delete removes the item from the pack without using the Recycle Bin.
         If a folder in a different packfile is selected, the user can right click and pick "Copy to main pack". This will copy the file or folder to the same location in the main pack. If a file with the same name already exists, AssetEditor asks before replacing it.
 
         <br />
@@ -126,15 +126,23 @@
     </p>
     <img src="Images\AssetEditor_packfilewithchanges.png">
 
-    <h2>Editing .pack files directly (advanced)</h2>
+    <h2>Editing .pack files (advanced)</h2>
     <p>
-        If you would rather edit a .pack in place, for example because you also work on it in RPFM, turn on <b>Settings &rarr; Pack files &rarr; Also edit .pack files directly</b>.
+        If you would rather edit a .pack without making a project of it, for example because you also work on it in RPFM, turn on <b>Settings &rarr; Pack files &rarr; Also edit .pack files</b>.
         Restart AssetEditor afterwards. Projects keep working as before; you can use both.<br />
         The File menu then starts with <b>New Pack...</b>, <b>Open Pack...</b>, <b>Open Recent</b> and <b>Save active pack or project</b>, with the project items below them.
-        The status bar shows "Active pack (editing .pack directly)" and which game's rules a save follows.
+        The status bar shows "Active pack: mymod.pack" and which game's rules a save follows.
     </p>
     <p>
-        Edits stay in AssetEditor until you save the pack (File &rarr; Save active pack or project, or right-click the pack &rarr; Save).
+        Underneath, AssetEditor unpacks the pack into a folder of its own and works on it as a project.
+        The folder is kept when the pack is closed, so opening the pack again carries on in it without unpacking it again, as long as no other program has changed the pack since.
+        If one has, the pack is unpacked again. Closing the pack with unsaved changes you choose not to keep deletes its folder.
+        The folders are in AssetEditor's Temp folder: <b>Settings &rarr; Storage &rarr; Temp</b> shows how much space they take and clears them.
+        A file that a folder on disk can't hold as it is in the pack, such as one with the same name as a folder, is left out, and you are told which. Saving the pack removes those files from it.
+    </p>
+    <p>
+        The pack itself doesn't change until you save it (File &rarr; Save active pack or project, or right-click the pack &rarr; Save). Like a project's pack, it is saved without a backup.
+        Every pack AssetEditor saves is written to a temporary file and read back first, and only replaces the old pack if every file in it is exactly what was meant to be written.
         The active game's rules decide which files are stored compressed, and that goes for files you didn't edit too. What is in them stays the same. A pack AssetEditor can't write back safely
         (encrypted, or the same file path listed twice) opens read-only, with a message saying why.
     </p>
@@ -142,22 +150,10 @@
     <h3>Working alongside RPFM</h3>
     <p>
         If the pack is saved in RPFM while it is open in AssetEditor, AssetEditor notices when you switch back to it and offers to reload it.
-        Your unsaved edits in AssetEditor are kept on top of the new version; renames and deletions you haven't saved are undone.
-        Until it is reloaded, AssetEditor won't open or save files from that pack. You can also reload at any time: right-click the pack &rarr; <b>Reload from disk</b>.<br />
+        Your unsaved edits in AssetEditor are kept on top of the new version. Files you deleted or renamed but haven't saved come back from the pack under their old names, and a renamed file keeps its new name too.
+        Until it is reloaded, AssetEditor won't save over it, but Save As still works. You can also reload at any time: right-click the pack &rarr; <b>Reload from disk</b>.<br />
         Editors that have a file open which RPFM changed reload it too, and ask first if they have unsaved changes.<br />
         If RPFM also has the pack open, reload it there after saving in AssetEditor, so RPFM doesn't later save its older copy over your changes.
-    </p>
-
-    <h3>Backups</h3>
-    <p>
-        The first time you save a pack after opening it, AssetEditor keeps the version that was on disk next to it as <b>mymod.pack1</b>, like Blender's .blend1,
-        replacing any previous one. Later saves leave it alone, so it holds the pack as it was before you started editing.
-        Opening a pack without saving it doesn't touch the backup.<br />
-        After a reload (for example after saving in RPFM), the next save keeps the reloaded version instead, so the other program's changes are in the backup.<br />
-        To restore it, close the pack in AssetEditor, delete or move the broken mymod.pack, and rename mymod.pack1 to mymod.pack.
-        If a save went wrong, restore the backup <b>before</b> you save the pack again after reopening it: that save replaces the backup.<br />
-        If AssetEditor can't make the backup (for example another program has the .pack1 open), nothing is saved, and you are asked whether to save without one.<br />
-        Backups are on by default. You can turn them off in Settings &rarr; Pack files; the status bar then says "no backup".
     </p>
 
     <h3>Best practises</h3>

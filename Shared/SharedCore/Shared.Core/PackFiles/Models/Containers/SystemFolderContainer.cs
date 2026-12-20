@@ -30,12 +30,14 @@ namespace Shared.Core.PackFiles.Models.Containers
         public string Name { get; set; }
         public bool IsReadOnly { get; set; } = false;
         public bool IsCaPackFile { get; set; } = false;
-        public string? SystemFilePath { get; }
+        /// <summary>The folder the project's files are in.</summary>
+        public string FolderPath { get; }
+        public virtual string? SystemFilePath => FolderPath;
         /// <summary>The file the project was opened with. It isn't one of the project's files, unlike any other project file in the folder.</summary>
         public string ProjectFilePath { get; private set; }
         public AssetEditorProjectFile ProjectFile { get; }
         public PackFileSettings PackFileSettings => ProjectFile;
-        public PackFileContainerType ContainerType => PackFileContainerType.SystemFolder;
+        public virtual PackFileContainerType ContainerType => PackFileContainerType.SystemFolder;
         /// <summary>Files in the folder, relative to it, that were left out when it was opened because AE can't read
         /// files that large. They are not in the tree and not packed.</summary>
         public IReadOnlyList<string> FilesTooLargeToLoad => _filesTooLargeToLoad;
@@ -43,6 +45,8 @@ namespace Shared.Core.PackFiles.Models.Containers
         internal event EventHandler<SystemFolderContainerFilesRemovedEventArgs>? FilesRemovedExternally;
         // Files still in the project whose content another program changed (written into, or replaced by delete/rename)
         internal event EventHandler<SystemFolderContainerFilesChangedEventArgs>? FilesChangedExternally;
+        // The project file was renamed, which gives the project its new name
+        internal event EventHandler? Renamed;
 
         /// <param name="projectFilePath">Made with the default settings when there is none. The project is the folder it is in.</param>
         /// <param name="syncContext">Where changes by other programs are reported, so on the UI thread for a container the UI
@@ -65,7 +69,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             _projectFileService = new AssetEditorProjectFileService(fileSystemAccess);
             _watcher = watcher;
             _syncContext = syncContext;
-            SystemFilePath = folderPath;
+            FolderPath = folderPath;
 
             ProjectFilePath = projectFilePath;
             ProjectFile = LoadOrCreateProjectFile();
@@ -83,10 +87,10 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         private void ScanFolder()
         {
-            var files = _fileSystemAccess.DirectoryGetFiles(SystemFilePath!, "*.*", SearchOption.AllDirectories);
+            var files = _fileSystemAccess.DirectoryGetFiles(FolderPath, "*.*", SearchOption.AllDirectories);
             foreach (var absolutePath in files)
             {
-                var relativePath = Path.GetRelativePath(SystemFilePath!, absolutePath);
+                var relativePath = Path.GetRelativePath(FolderPath, absolutePath);
                 var normalizedPath = PathNormalization.NormalizeFileName(relativePath);
                 if (IsOwnProjectFile(normalizedPath) || ProjectFile.IsExcludedFromProject(normalizedPath))
                     continue;
@@ -108,7 +112,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         private AssetEditorProjectFile LoadOrCreateProjectFile()
         {
             if (!_fileSystemAccess.FileExists(ProjectFilePath))
-                return new AssetEditorProjectFile { OutputPath = GetDefaultOutputPackPath(SystemFilePath!), EnablePackFileCorruptionDetection = true };
+                return new AssetEditorProjectFile { OutputPath = GetDefaultOutputPackPath(FolderPath), EnablePackFileCorruptionDetection = true };
 
             try
             {
@@ -120,12 +124,9 @@ namespace Shared.Core.PackFiles.Models.Containers
             }
         }
 
-        /// <summary>The file the project was opened with, or the old one it was made from.</summary>
-        public bool IsOwnProjectFile(string relativePath)
-        {
-            var path = PathNormalization.NormalizeFileName(relativePath);
-            return path == PathNormalization.NormalizeFileName(Path.GetFileName(ProjectFilePath)) || path == AssetEditorProjectFile.OldFileName;
-        }
+        /// <summary>The file the project was opened with. Any other project file in the folder is one of its files.</summary>
+        public bool IsOwnProjectFile(string relativePath) =>
+            PathNormalization.NormalizeFileName(relativePath) == PathNormalization.NormalizeFileName(Path.GetFileName(ProjectFilePath));
 
         public void SaveSettings()
         {
@@ -152,11 +153,15 @@ namespace Shared.Core.PackFiles.Models.Containers
             if (_fileSystemAccess.FileExists(ProjectFilePath))
                 return;
 
-            var projectFiles = _projectFileService.Find(SystemFilePath!)
+            var projectFiles = _projectFileService.Find(FolderPath)
                 .Where(x => AssetEditorProjectFile.IsOld(x) == false && ContainsFile(Path.GetFileName(x)) == false)
                 .ToList();
-            if (projectFiles.Count == 1)
-                ProjectFilePath = projectFiles[0];
+            if (projectFiles.Count != 1)
+                return;
+
+            ProjectFilePath = projectFiles[0];
+            Name = Path.GetFileNameWithoutExtension(ProjectFilePath);
+            Renamed?.Invoke(this, EventArgs.Empty);
         }
 
         // --- IPackFileContainer read operations ---
@@ -307,7 +312,7 @@ namespace Shared.Core.PackFiles.Models.Containers
 
             foreach (var (path, file) in item.Files)
             {
-                var absolutePath = Path.Combine(SystemFilePath!, path);
+                var absolutePath = Path.Combine(FolderPath, path);
                 if (!_fileSystemAccess.FileExists(absolutePath))
                     continue;
 
@@ -318,20 +323,20 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         public bool HasFileOrFolder(string path)
         {
-            var absolutePath = Path.Combine(SystemFilePath!, path);
+            var absolutePath = Path.Combine(FolderPath, path);
             return ContainsFile(path) || _fileSystemAccess.FileExists(absolutePath) || _fileSystemAccess.DirectoryExists(absolutePath);
         }
 
         public bool HasUntrackedFiles(string folder)
         {
-            var absolutePath = Path.Combine(SystemFilePath!, folder);
+            var absolutePath = Path.Combine(FolderPath, folder);
             return _fileSystemAccess.DirectoryExists(absolutePath)
-                && _fileSystemAccess.DirectoryGetFiles(absolutePath, "*.*", SearchOption.AllDirectories).Any(x => !ContainsFile(Path.GetRelativePath(SystemFilePath!, x)));
+                && _fileSystemAccess.DirectoryGetFiles(absolutePath, "*.*", SearchOption.AllDirectories).Any(x => !ContainsFile(Path.GetRelativePath(FolderPath, x)));
         }
 
         public bool HasFilesInUse(string path)
         {
-            var absolutePath = Path.Combine(SystemFilePath!, path);
+            var absolutePath = Path.Combine(FolderPath, path);
             if (ContainsFile(path))
                 return _fileSystemAccess.IsFileInUse(absolutePath);
 
@@ -341,14 +346,14 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         public void RequireValidPath(string relativePath)
         {
-            if (PathNormalization.IsStoredAsWritten(SystemFilePath!, relativePath) == false)
+            if (PathNormalization.IsStoredAsWritten(FolderPath, relativePath) == false)
                 throw new InvalidProjectPathException(relativePath);
         }
 
         private string GetPathToWrite(string relativePath)
         {
             RequireValidPath(relativePath);
-            return Path.Combine(SystemFilePath!, relativePath);
+            return Path.Combine(FolderPath, relativePath);
         }
 
         private string GetPathToRecycle(string relativePath)
@@ -357,7 +362,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             if (Path.IsPathRooted(relativePath) || parts.Contains(".") || parts.Contains(".."))
                 throw new IOException("Only items inside the project can be moved to the Recycle Bin.");
 
-            return Path.Combine(SystemFilePath!, relativePath);
+            return Path.Combine(FolderPath, relativePath);
         }
 
         public void MoveFile(PackFile file, string newFolderPath, bool replace = false)
@@ -371,7 +376,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 ? PathNormalization.NormalizeFileName(file.Name)
                 : PathNormalization.NormalizeFileName(normalizedDir + "\\" + file.Name);
 
-            var oldAbsolutePath = Path.Combine(SystemFilePath!, oldKey);
+            var oldAbsolutePath = Path.Combine(FolderPath, oldKey);
             var newAbsolutePath = GetPathToWrite(newRelativePath);
 
             var newDirectory = Path.GetDirectoryName(newAbsolutePath);
@@ -403,7 +408,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             }
             newNodePath = PathNormalization.NormalizeFileName(newNodePath);
 
-            var oldAbsolutePath = Path.Combine(SystemFilePath!, oldNodePath);
+            var oldAbsolutePath = Path.Combine(FolderPath, oldNodePath);
             var newAbsolutePath = GetPathToWrite(newNodePath);
 
             // A folder just created in the file tree is only on disk once it has a file
@@ -425,7 +430,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 newPath = PathNormalization.NormalizeFileName(newPath);
 
                 // Keep the PackFile instance, so editors holding it stay attached
-                packFile.DataSource = new FileSystemSource(Path.Combine(SystemFilePath!, newPath));
+                packFile.DataSource = new FileSystemSource(Path.Combine(FolderPath, newPath));
                 _fileList[newPath] = packFile;
             }
 
@@ -443,7 +448,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 ? PathNormalization.NormalizeFileName(newName)
                 : PathNormalization.NormalizeFileName(dir + "\\" + newName);
 
-            var oldAbsolutePath = Path.Combine(SystemFilePath!, key);
+            var oldAbsolutePath = Path.Combine(FolderPath, key);
             var newAbsolutePath = GetPathToWrite(newRelativePath);
 
             _fileSystemAccess.FileMove(oldAbsolutePath, newAbsolutePath);
@@ -462,13 +467,13 @@ namespace Shared.Core.PackFiles.Models.Containers
             if (key == null)
                 throw new Exception($"File '{file.Name}' not found in container.");
 
-            var absolutePath = Path.Combine(SystemFilePath!, key);
+            var absolutePath = Path.Combine(FolderPath, key);
             _fileSystemAccess.FileWriteAllBytes(absolutePath, data);
 
             file.DataSource = new FileSystemSource(absolutePath);
         }
 
-        public void SaveToDisk(string path, bool createBackup, GameInformation gameInformation)
+        public virtual void SaveToDisk(string path, GameInformation gameInformation)
         {
             ValidateSaveLocation(path);
 
@@ -481,9 +486,6 @@ namespace Shared.Core.PackFiles.Models.Containers
             var tempPath = path + "_temp";
             if (_fileSystemAccess.FileExists(tempPath) && DirectoryHelper.IsFileLocked(tempPath))
                 throw new IOException($"Cannot access {tempPath} because another process has locked it.");
-
-            if (createBackup)
-                SaveUtility.CreateFileBackup(path);
 
             // Files are read one at a time as the pack is written, so a large project doesn't have to fit in memory
             var packFileVersion = effectiveGameInformation.GetPackFileVersion(ProjectFile.PackFileType);
@@ -501,7 +503,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 if (ProjectFile.IsIgnoredByPack(relativePath))
                     continue;
 
-                var absolutePath = Path.GetFullPath(Path.Combine(SystemFilePath!, relativePath));
+                var absolutePath = Path.GetFullPath(Path.Combine(FolderPath, relativePath));
                 if (string.Equals(absolutePath, outputFullPath, StringComparison.OrdinalIgnoreCase)
                     || string.Equals(absolutePath, tempFullPath, StringComparison.OrdinalIgnoreCase))
                     continue;
@@ -519,11 +521,56 @@ namespace Shared.Core.PackFiles.Models.Containers
             _builtFiles = new SavedFiles(_fileList);
         }
 
-        public bool IsChanged(string filePath) => !IsOutputPath(Path.Combine(SystemFilePath!, filePath)) && _builtFiles.IsChanged(PathNormalization.NormalizeFileName(filePath), FindFile(filePath));
+        public bool IsChanged(string filePath) => !IsOutputPath(Path.Combine(FolderPath, filePath)) && _builtFiles.IsChanged(PathNormalization.NormalizeFileName(filePath), FindFile(filePath));
 
-        public List<string> GetChangedPaths() => _builtFiles.GetChangedPaths(_fileList).Where(x => !IsOutputPath(Path.Combine(SystemFilePath!, x))).ToList();
+        public List<string> GetChangedPaths() => _builtFiles.GetChangedPaths(_fileList).Where(x => !IsOutputPath(Path.Combine(FolderPath, x))).ToList();
 
         private bool IsOutputPath(string absolutePath) => _outputPaths.Contains(Path.GetFullPath(absolutePath));
+
+        /// <summary>Deletes for good the files whose paths aren't in <paramref name="paths"/>, and the folders that leaves
+        /// empty. The first step of unpacking a pack into the folder again: the files it will write replace their old versions.</summary>
+        internal void DeleteFilesNotIn(ISet<string> paths)
+        {
+            foreach (var path in _fileList.Keys.Where(x => paths.Contains(x) == false))
+            {
+                var absolutePath = Path.Combine(FolderPath, path);
+                if (_fileSystemAccess.FileExists(absolutePath))
+                    _fileSystemAccess.FileDelete(absolutePath);
+                DeleteEmptyFolders(Path.GetDirectoryName(absolutePath)!);
+            }
+        }
+
+        /// <summary>Takes the files just unpacked into the folder. The files in <paramref name="keptPaths"/> stay as they are
+        /// and still count as changed, and any other file not unpacked is no longer one of the project's. A file at a
+        /// path the project already had stays the same PackFile, so editors holding it stay attached.</summary>
+        internal void TakeUnpackedFiles(IReadOnlyCollection<string> unpackedPaths, ISet<string> keptPaths)
+        {
+            var unpacked = unpackedPaths.Select(PathNormalization.NormalizeFileName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var path in _fileList.Keys.Where(x => unpacked.Contains(x) == false && keptPaths.Contains(x) == false).ToList())
+                _fileList.Remove(path);
+
+            foreach (var path in unpacked)
+            {
+                var source = new FileSystemSource(Path.Combine(FolderPath, path));
+                if (_fileList.TryGetValue(path, out var existing))
+                    existing.DataSource = source;
+                else
+                    _fileList[path] = new PackFile(Path.GetFileName(path), source);
+            }
+
+            _builtFiles = new SavedFiles(_fileList.Where(x => keptPaths.Contains(x.Key) == false).ToDictionary(x => x.Key, x => x.Value));
+        }
+
+        private void DeleteEmptyFolders(string folderPath)
+        {
+            var projectFolder = Path.GetFullPath(FolderPath).TrimEnd('\\');
+            for (var folder = Path.GetFullPath(folderPath); folder.Length > projectFolder.Length; folder = Path.GetDirectoryName(folder)!)
+            {
+                if (_fileSystemAccess.DirectoryExists(folder) == false || _fileSystemAccess.CreateDirectoryInfo(folder).EnumerateFileSystemInfos().Any())
+                    return;
+                _fileSystemAccess.CreateDirectoryInfo(folder).Delete();
+            }
+        }
 
         private void ValidateSaveLocation(string path)
         {
@@ -561,7 +608,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             if (_watcher == null)
                 return;
 
-            _watcher.Path = SystemFilePath!;
+            _watcher.Path = FolderPath;
             _watcher.IncludeSubdirectories = true;
             _watcher.Created += OnExternalChange;
             _watcher.Deleted += OnExternalChange;
@@ -581,7 +628,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         // Too many changes at once for Windows to report, as a git checkout can cause, or the watcher stopped
         private void OnWatcherError(object? sender, ErrorEventArgs e)
         {
-            _logger.Here().Warning($"Changes in '{SystemFilePath}' were missed, so the folder is read again: {e.GetException().Message}");
+            _logger.Here().Warning($"Changes in '{FolderPath}' were missed, so the folder is read again: {e.GetException().Message}");
             lock (_pendingEvents) { _rescanNeeded = true; }
             ResetDebounceTimer();
         }
@@ -669,9 +716,9 @@ namespace Shared.Core.PackFiles.Models.Containers
             try
             {
                 // A drive that went away is not a project whose files were all deleted
-                if (!_fileSystemAccess.DirectoryExists(SystemFilePath!))
+                if (!_fileSystemAccess.DirectoryExists(FolderPath))
                 {
-                    _logger.Here().Warning($"'{SystemFilePath}' can't be reached; the project keeps the files it had");
+                    _logger.Here().Warning($"'{FolderPath}' can't be reached; the project keeps the files it had");
                     return;
                 }
 
@@ -679,14 +726,14 @@ namespace Shared.Core.PackFiles.Models.Containers
                 if (_watcher is { EnableRaisingEvents: false })
                     _watcher.EnableRaisingEvents = true;
 
-                var onDisk = _fileSystemAccess.DirectoryGetFiles(SystemFilePath!, "*.*", SearchOption.AllDirectories);
+                var onDisk = _fileSystemAccess.DirectoryGetFiles(FolderPath, "*.*", SearchOption.AllDirectories);
                 foreach (var path in onDisk)
                     HandleExternalCreated(path, addedFiles, changedFiles);
-                keysToRemove.AddRange(_fileList.Keys.Where(x => !_fileSystemAccess.FileExists(Path.Combine(SystemFilePath!, x))));
+                keysToRemove.AddRange(_fileList.Keys.Where(x => !_fileSystemAccess.FileExists(Path.Combine(FolderPath, x))));
             }
             catch (Exception ex)
             {
-                _logger.Here().Error(ex, $"Reading '{SystemFilePath}' again failed; the project may not show what is on disk");
+                _logger.Here().Error(ex, $"Reading '{FolderPath}' again failed; the project may not show what is on disk");
             }
         }
 
@@ -696,7 +743,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         {
             if (!IsOutputPath(absolutePath))
                 return false;
-            if (FindFile(Path.GetRelativePath(SystemFilePath!, absolutePath)) is { } file)
+            if (FindFile(Path.GetRelativePath(FolderPath, absolutePath)) is { } file)
                 RefreshIfChangedOnDisk(file, absolutePath, []);
             return true;
         }
@@ -705,7 +752,7 @@ namespace Shared.Core.PackFiles.Models.Containers
         {
             if (IsOwnOutput(absolutePath))
                 return;
-            if (ProjectFile.IsExcludedFromProject(Path.GetRelativePath(SystemFilePath!, absolutePath)))
+            if (ProjectFile.IsExcludedFromProject(Path.GetRelativePath(FolderPath, absolutePath)))
                 return;
 
             // If this is a directory, scan and add all files within it
@@ -726,7 +773,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 return;
             }
 
-            var relativePath = Path.GetRelativePath(SystemFilePath!, absolutePath);
+            var relativePath = Path.GetRelativePath(FolderPath, absolutePath);
             var normalizedPath = PathNormalization.NormalizeFileName(relativePath);
             if (IsOwnProjectFile(normalizedPath))
                 return;
@@ -763,7 +810,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             if (IsOwnOutput(absolutePath))
                 return;
 
-            var relativePath = Path.GetRelativePath(SystemFilePath!, absolutePath);
+            var relativePath = Path.GetRelativePath(FolderPath, absolutePath);
             if (ProjectFile.IsExcludedFromProject(relativePath))
                 return;
 
@@ -800,7 +847,7 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         private void CollectExternalDeleted(string absolutePath, List<string> keysToRemove)
         {
-            var relativePath = Path.GetRelativePath(SystemFilePath!, absolutePath);
+            var relativePath = Path.GetRelativePath(FolderPath, absolutePath);
             var normalizedPath = PathNormalization.NormalizeFileName(relativePath);
             if (IsOwnProjectFile(normalizedPath))
                 return;
@@ -818,7 +865,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             var folderPrefix = normalizedPath + "\\";
             var matchingKeys = _fileList.Keys
                 .Where(k => k.StartsWith(folderPrefix, StringComparison.InvariantCultureIgnoreCase))
-                .Where(k => !_fileSystemAccess.FileExists(Path.Combine(SystemFilePath!, k)))
+                .Where(k => !_fileSystemAccess.FileExists(Path.Combine(FolderPath, k)))
                 .ToList();
 
             keysToRemove.AddRange(matchingKeys);
@@ -826,7 +873,7 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         // --- IDisposable ---
 
-        public void Dispose()
+        public virtual void Dispose()
         {
             if (_disposed)
                 return;

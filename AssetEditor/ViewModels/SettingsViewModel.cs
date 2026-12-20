@@ -2,13 +2,11 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.Linq;
 using System.Windows.Input;
 using AssetEditor.Hosting.Plugins;
 using AssetEditor.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Xna.Framework;
 using Serilog.Events;
 using Shared.Core.Games;
 using Shared.Core.Misc;
@@ -43,8 +41,7 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] private bool _loadCaPacksByDefault;
         [ObservableProperty] private bool _showCAWemFiles;
         [ObservableProperty] private bool _onlyLoadLod0ForReferenceMeshes;
-        [ObservableProperty] private bool _enableDirectPackEditing;
-        [ObservableProperty] private bool _backupPacksOnFirstSave;
+        [ObservableProperty] private bool _enablePackEditing;
         [ObservableProperty] private double _cameraZoomSpeed;
         [ObservableProperty] private double _cameraOrbitSpeed;
         [ObservableProperty] private double _cameraPanSpeed;
@@ -96,8 +93,7 @@ namespace AssetEditor.ViewModels
             LoadCaPacksByDefault = _settingsService.CurrentSettings.LoadCaPacksByDefault;
             ShowCAWemFiles = _settingsService.CurrentSettings.ShowCAWemFiles;
             OnlyLoadLod0ForReferenceMeshes = _settingsService.CurrentSettings.OnlyLoadLod0ForReferenceMeshes;
-            EnableDirectPackEditing = _settingsService.CurrentSettings.EnableDirectPackEditing;
-            BackupPacksOnFirstSave = _settingsService.CurrentSettings.BackupPacksOnFirstSave;
+            EnablePackEditing = _settingsService.CurrentSettings.EnablePackEditing;
             CameraZoomSpeed = _settingsService.CurrentSettings.CameraZoomSpeed;
             CameraOrbitSpeed = _settingsService.CurrentSettings.CameraOrbitSpeed;
             CameraPanSpeed = _settingsService.CurrentSettings.CameraPanSpeed;
@@ -147,8 +143,7 @@ namespace AssetEditor.ViewModels
             _settingsService.CurrentSettings.OnlyLoadLod0ForReferenceMeshes = OnlyLoadLod0ForReferenceMeshes;
             // A game that isn't listed here keeps its folder
             _settingsService.CurrentSettings.GameDirectories.RemoveAll(x => GameDirectores.Any(item => item.Game == x.Game));
-            _settingsService.CurrentSettings.EnableDirectPackEditing = EnableDirectPackEditing;
-            _settingsService.CurrentSettings.BackupPacksOnFirstSave = BackupPacksOnFirstSave;
+            _settingsService.CurrentSettings.EnablePackEditing = EnablePackEditing;
             _settingsService.CurrentSettings.CameraZoomSpeed = ClampCameraSpeed(CameraZoomSpeed);
             _settingsService.CurrentSettings.CameraOrbitSpeed = ClampCameraSpeed(CameraOrbitSpeed);
             _settingsService.CurrentSettings.CameraPanSpeed = ClampCameraSpeed(CameraPanSpeed);

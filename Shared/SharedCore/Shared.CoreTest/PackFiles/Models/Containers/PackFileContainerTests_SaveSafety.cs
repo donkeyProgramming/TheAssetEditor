@@ -34,7 +34,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             };
             var output = Path.Combine(_dir, "registered-game.pack");
 
-            pack.SaveToDisk(output, false, supplied);
+            pack.SaveToDisk(output, supplied);
 
             Assert.That(pack.Header.Version, Is.EqualTo(s_wh3.PackFileVersion));
             Assert.That(Encoding.ASCII.GetString(pack.FindFile("file.txt")!.DataSource.ReadData()), Is.EqualTo(content));
@@ -77,7 +77,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var seed = PackFileServiceTestHelper.CreatePackFile("mymod", _packPath);
             foreach (var (path, content) in s_files)
                 seed.AddOrUpdateFile(path, PackFile.CreateFromASCII(Path.GetFileName(path), content));
-            seed.SaveToDisk(_packPath, false, s_wh3);
+            seed.SaveToDisk(_packPath, s_wh3);
         }
 
         [TearDown]
@@ -96,7 +96,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             // Sorts after every other file, so they have all been written to the temp file before this throws
             pack.AddOrUpdateFile(@"zzz\broken.txt", new PackFile("broken.txt", new ThrowingSource()));
 
-            Assert.Throws<IOException>(() => pack.SaveToDisk(_packPath, false, s_wh3));
+            Assert.Throws<IOException>(() => pack.SaveToDisk(_packPath, s_wh3));
 
             Assert.That(File.ReadAllBytes(_packPath), Is.EqualTo(bytesBefore));
             Assert.That(File.Exists(_packPath + "_temp"), Is.False);
@@ -110,7 +110,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var pack = LoadFromDisk(_packPath);
             pack.AddOrUpdateFile(@"variantmeshes\new.txt", PackFile.CreateFromASCII("new.txt", "NEW"));
 
-            pack.SaveToDisk(_packPath, false, s_wh3);
+            pack.SaveToDisk(_packPath, s_wh3);
 
             foreach (var (path, content) in s_files)
                 Assert.That(ReadText(pack, path), Is.EqualTo(content), path);
@@ -134,7 +134,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             var file = pack.FindFile(s_files[0].Path)!;
             Assert.Throws<PackFileChangedOnDiskException>(() => file.DataSource.ReadData());
-            Assert.Throws<PackFileChangedOnDiskException>(() => pack.SaveToDisk(_packPath, false, s_wh3));
+            Assert.Throws<PackFileChangedOnDiskException>(() => pack.SaveToDisk(_packPath, s_wh3));
             Assert.That(File.ReadAllBytes(_packPath), Is.EqualTo(rewritten));
         }
 
@@ -161,7 +161,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             pack.AddOrUpdateFile(@"script\mymod.lua", new PackFile("mymod.lua", new PackedFileSource(blobParent, 0, luaContent.Length, false, false, CompressionFormat.None, 0)));
 
             pack.AddOrUpdateFile(@"script\edited.lua", PackFile.CreateFromASCII("edited.lua", new string('E', 600)));
-            pack.SaveToDisk(_packPath, false, s_wh3);
+            pack.SaveToDisk(_packPath, s_wh3);
 
             var reloaded = LoadFromDisk(_packPath);
             foreach (var (path, content) in s_files)
@@ -182,7 +182,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var original = File.ReadAllBytes(_packPath);
             var outputPath = Path.Combine(_dir, "mismatched.pack");
 
-            Assert.Throws<GameMismatchException>(() => pack.SaveToDisk(outputPath, false,
+            Assert.Throws<GameMismatchException>(() => pack.SaveToDisk(outputPath,
                 GameInformationDatabase.GetGameById(Game.Warhammer2)));
 
             Assert.That(File.Exists(outputPath), Is.False);

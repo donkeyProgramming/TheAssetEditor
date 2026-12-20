@@ -36,6 +36,9 @@ namespace Shared.Core.PackFiles.Events
     // Another program changed these files of a folder project on disk. AE's own saves don't raise it.
     public record PackFileContainerFilesChangedOnDiskEvent(IPackFileContainer Container, List<PackFile> ChangedFiles) : PackFileContainerManipulationEvent;
 
+    // The container has a new name, given by its file on disk
+    public record PackFileContainerRenamedEvent(IPackFileContainer Container);
+
     // The pack was re-read after another program saved it. UnsavedFiles are the AE edits kept on top of the new version.
     public record PackFileContainerReloadedEvent(IPackFileContainer Container, List<PackFile> UnsavedFiles) : PackFileContainerManipulationEvent;
 

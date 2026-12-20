@@ -32,10 +32,6 @@ namespace Shared.Core.PackFiles.Models.Containers
         
         public Dictionary<string, PackFile> FileList { get; set; } = [];
 
-        // The file AE last wrote and how it looked afterwards. A save over anything else (the pack as
-        // it was opened or reloaded) is the first one, the one that keeps a backup.
-        private (string Path, PackFileStamp? Stamp)? _lastSave;
-
         private SavedFiles _savedFiles = new([]);
 
         protected PackFileContainer(string name, Game game, PackFileVersion version)
@@ -124,9 +120,6 @@ namespace Shared.Core.PackFiles.Models.Containers
             TrackChangesOnDisk();
             // The unsaved edits that were kept still count as changes
             _savedFiles = new SavedFiles(fresh.FileList);
-
-            // The other program's version is now the one to keep on the next save
-            _lastSave = null;
 
             return unsaved.Select(x => x.Value).ToList();
         }
@@ -350,7 +343,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             file.DataSource = new MemorySource(data);
         }
 
-        public virtual void SaveToDisk(string path, bool createBackup, GameInformation gameInformation)
+        public virtual void SaveToDisk(string path, GameInformation gameInformation)
         {
             var effectiveGameInformation = GameInformationDatabase.GetGameById(gameInformation.Game);
             GameInformationDatabase.ValidateGame(effectiveGameInformation, PackFileSettings.Game);
@@ -362,7 +355,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 Header.Version = targetPackFileVersion;
             }
 
-            _logger.Here().Information("Saving pack file to disk at {Path}, createBackup = {createBackup} Game = {game}", path, createBackup, effectiveGameInformation.DisplayName);
+            _logger.Here().Information("Saving pack file to disk at {Path}, Game = {game}", path, effectiveGameInformation.DisplayName);
 
             if (File.Exists(path) && DirectoryHelper.IsFileLocked(path))
             {
@@ -382,12 +375,6 @@ namespace Shared.Core.PackFiles.Models.Containers
             foreach (var parent in GetPackedFileSourceParents())
                 parent.EnsureUnchanged();
 
-            // createBackup keeps the file being replaced as <name>.pack1, but only on the first save since
-            // the pack was opened or reloaded: later saves would only back up what AE itself wrote
-            var backupPath = createBackup && File.Exists(path) && IsFirstSaveOver(path)
-                ? SaveUtility.GetPackBackupPath(path)
-                : null;
-
             if (OriginalLoadByteSize != -1)
             {
                 Guard.IsNotNull(SystemFilePath, "SystemFilePath must be set if saving to disk");
@@ -398,11 +385,8 @@ namespace Shared.Core.PackFiles.Models.Containers
             }
 
             var sourceUpdates = SaveUtility.WriteThroughTempFile(path,
-                writer => PackFileSerializerWriter.SaveToByteArray(path, this, writer, effectiveGameInformation),
-                backupPath);
-            _logger.Here().Information(backupPath == null
-                ? "Pack file written and moved into place"
-                : $"Pack file written and moved into place, the previous version kept as '{backupPath}'");
+                writer => PackFileSerializerWriter.SaveToByteArray(path, this, writer, effectiveGameInformation));
+            _logger.Here().Information("Pack file written and moved into place");
 
             // Only now does the file at path hold the offsets the new sources point at
             foreach (var update in sourceUpdates)
@@ -411,16 +395,8 @@ namespace Shared.Core.PackFiles.Models.Containers
 
             SystemFilePath = path;
             OriginalLoadByteSize = new FileInfo(path).Length;
-            _lastSave = (Path.GetFullPath(path), PackFileStamp.Read(path));
 
             _logger.Here().Information("SaveToDisk completed");
-        }
-
-        private bool IsFirstSaveOver(string path)
-        {
-            return _lastSave is not { } last
-                || string.Equals(last.Path, Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase) == false
-                || last.Stamp != PackFileStamp.Read(path);
         }
 
         private static string BuildPackPath(string? directoryPath, string fileName)

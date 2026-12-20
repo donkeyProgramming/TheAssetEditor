@@ -47,11 +47,13 @@ namespace AssetEditor
             serviceCollection.AddTransient<AboutViewModel>();
             serviceCollection.AddScoped<MenuBarViewModel>();
 
-            // Nothing asks for these two; running them at startup is what creates them
+            // Nothing asks for these three; running them at startup is what creates them
             serviceCollection.AddSingleton<RecentFilesTracker>();
             serviceCollection.AddSingleton(new StartupTaskRegistration(typeof(RecentFilesTracker)));
             serviceCollection.AddScoped<PackChangedOnDiskChecker>();
             serviceCollection.AddSingleton(new StartupTaskRegistration(typeof(PackChangedOnDiskChecker)));
+            serviceCollection.AddTransient<PackEditingFolderCleaner>();
+            serviceCollection.AddSingleton(new StartupTaskRegistration(typeof(PackEditingFolderCleaner)));
 
             serviceCollection.AddSingleton<TouchedFilesRecorder>();
 

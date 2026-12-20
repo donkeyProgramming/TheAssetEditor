@@ -141,6 +141,7 @@ namespace Shared.Core.PackFiles
                 systemFolderContainer.FilesAddedExternally += OnSystemFolderContainerFilesAddedExternally;
                 systemFolderContainer.FilesRemovedExternally += OnSystemFolderContainerFilesRemovedExternally;
                 systemFolderContainer.FilesChangedExternally += OnSystemFolderContainerFilesChangedExternally;
+                systemFolderContainer.Renamed += OnSystemFolderContainerRenamed;
             }
 
             var notCaPacksLoaded = _packFileContainers.Count(x => !x.IsCaPackFile);
@@ -309,6 +310,7 @@ namespace Shared.Core.PackFiles
                 systemFolderContainer.FilesAddedExternally -= OnSystemFolderContainerFilesAddedExternally;
                 systemFolderContainer.FilesRemovedExternally -= OnSystemFolderContainerFilesRemovedExternally;
                 systemFolderContainer.FilesChangedExternally -= OnSystemFolderContainerFilesChangedExternally;
+                systemFolderContainer.Renamed -= OnSystemFolderContainerRenamed;
             }
 
             _packFileContainers.Remove(container);
@@ -322,9 +324,19 @@ namespace Shared.Core.PackFiles
                 disposable.Dispose();
         }
 
-        public bool HasChangedOnDisk(IPackFileContainer pf) => CastContainer(pf) is PackFileContainer container && container.HasChangedOnDisk();
+        public bool HasChangedOnDisk(IPackFileContainer pf)
+        {
+            if (pf is PackEditingContainer packBeingEdited)
+                return packBeingEdited.HasChangedOnDisk();
+            return CastContainer(pf) is PackFileContainer container && container.HasChangedOnDisk();
+        }
 
-        public bool HasUnsavedChanges(IPackFileContainer pf) => CastContainer(pf) is PackFileContainer container && container.HasUnsavedChanges();
+        public bool HasUnsavedChanges(IPackFileContainer pf)
+        {
+            if (pf is PackEditingContainer packBeingEdited)
+                return packBeingEdited.HasUnsavedChanges();
+            return CastContainer(pf) is PackFileContainer container && container.HasUnsavedChanges();
+        }
 
         public bool IsChanged(IPackFileContainer pf, string filePath) => CastContainer(pf) is IWritablePackFileContainer container && container.IsChanged(filePath);
 
@@ -334,13 +346,18 @@ namespace Shared.Core.PackFiles
         {
             var gameInformation = _settingsService.GameInformation;
             GameInformationDatabase.ValidateGame(gameInformation, pf.PackFileSettings.Game);
-            if (CastContainer(pf) is not PackFileContainer container)
+
+            _logger.Here().Information($"Reloading '{DescribeContainer(pf)}' from disk");
+            List<PackFile> keptUnsaved;
+            if (pf is PackEditingContainer packBeingEdited)
+                keptUnsaved = packBeingEdited.ReloadFromPack(gameInformation.Game);
+            else if (CastContainer(pf) is PackFileContainer container)
+                keptUnsaved = container.ReloadFromDisk(gameInformation.Game);
+            else
                 throw new InvalidOperationException($"Only packs opened from a .pack file can be reloaded ('{DescribeContainer(pf)}')");
 
-            _logger.Here().Information($"Reloading '{DescribeContainer(container)}' from disk");
-            var keptUnsaved = container.ReloadFromDisk(gameInformation.Game);
-            _logger.Here().Information($"Reloaded '{DescribeContainer(container)}': {container.GetFileCount()} files, {keptUnsaved.Count} unsaved AE edit(s) kept");
-            _globalEventHub?.PublishGlobalEvent(new PackFileContainerReloadedEvent(container, keptUnsaved));
+            _logger.Here().Information($"Reloaded '{DescribeContainer(pf)}': {pf.GetFileCount()} files, {keptUnsaved.Count} unsaved AE edit(s) kept");
+            _globalEventHub?.PublishGlobalEvent(new PackFileContainerReloadedEvent(pf, keptUnsaved));
         }
 
         private void OnSystemFolderContainerFilesAddedExternally(object? sender, SystemFolderContainerFilesChangedEventArgs e)
@@ -364,6 +381,15 @@ namespace Shared.Core.PackFiles
             _logger.Here().Information($"{e.Files.Count} file(s) in '{DescribeContainer(container)}' changed on disk: {string.Join(", ", e.Files.Take(5).Select(x => DescribeFile(container, x)))}");
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesChangedOnDiskEvent(container, e.Files));
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerFilesUpdatedEvent(container, e.Files));
+        }
+
+        private void OnSystemFolderContainerRenamed(object? sender, EventArgs e)
+        {
+            if (sender is not IPackFileContainer container)
+                return;
+
+            _logger.Here().Information($"'{DescribeContainer(container)}' was renamed on disk");
+            _globalEventHub?.PublishGlobalEvent(new PackFileContainerRenamedEvent(container));
         }
 
         public List<(string FileName, PackFile Pack)> FindAllWithExtention(string extention, IPackFileContainer? pf = null)
@@ -602,15 +628,20 @@ namespace Shared.Core.PackFiles
             _globalEventHub?.PublishGlobalEvent(new PackFileSavedEvent(file));
         }
 
-        public void SavePackContainer(IPackFileContainer pf, string path, bool createBackup)
+        public void SavePackContainer(IPackFileContainer pf, string path)
         {
             var gameInformation = _settingsService.GameInformation;
             var container = RequireWritable(pf, "save", gameInformation);
 
-            _logger.Here().Information($"Saving pack file container '{DescribeContainer(container)}' to '{path}' (CreateBackup:{createBackup}, Game:{gameInformation.DisplayName})");
-            container.SaveToDisk(path, createBackup, gameInformation);
+            _logger.Here().Information($"Saving pack file container '{DescribeContainer(container)}' to '{path}' (Game:{gameInformation.DisplayName})");
+            var name = container.Name;
+            container.SaveToDisk(path, gameInformation);
             _logger.Here().Information($"Saved pack file container '{DescribeContainer(container)}' to '{path}'");
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerSavedEvent(container));
+
+            // Save As gives a pack being edited the name of its new file
+            if (container.Name != name)
+                _globalEventHub?.PublishGlobalEvent(new PackFileContainerRenamedEvent(container));
         }
 
         public IPackFileContainer? GetPackFileContainer(PackFile file)
