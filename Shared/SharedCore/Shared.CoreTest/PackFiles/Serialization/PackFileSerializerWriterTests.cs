@@ -361,6 +361,26 @@ namespace Shared.CoreTest.PackFiles.Serialization
         }
 
         [Test]
+        public void VerifyWrittenPack_UnchangedOutput_Passes()
+        {
+            var (_, writer, written) = WriteSmallPack();
+
+            Assert.DoesNotThrow(() => PackFileSerializerWriter.VerifyWrittenPack(VerifyPackName, writer, written, PackFileServiceTestHelper.PackGame.Game));
+        }
+
+        [Test]
+        public void VerifyWrittenPack_FileDataDiffersFromItsSource_Throws()
+        {
+            var (stream, writer, written) = WriteSmallPack();
+            var bytes = stream.GetBuffer();
+            var offset = written[0].NewSource.Offset + written[0].NewSource.Size - 1;
+            bytes[offset] ^= 0xFF;
+
+            var exception = Assert.Throws<InvalidDataException>(() => PackFileSerializerWriter.VerifyWrittenPack(VerifyPackName, writer, written, PackFileServiceTestHelper.PackGame.Game));
+            Assert.That(exception!.Message, Does.Contain(written[0].Path));
+        }
+
+        [Test]
         public void VerifyWrittenPack_FileMissingFromIndex_Throws()
         {
             var (_, writer, written) = WriteSmallPack();
