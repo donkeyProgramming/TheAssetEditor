@@ -1,11 +1,13 @@
 using System.IO;
 using AssetEditor.Hosting.Plugins;
 using Shared.Core.Misc;
+using Shared.Core.PackFiles.Utility;
 
 namespace AssetEditor.Services
 {
     /// <summary>File > Clear AssetEditor folder: deletes what AssetEditor keeps in %USERPROFILE%\AssetEditor (settings,
-    /// logs, caches, schemas), but not the plugins the user installed there, nor the saved plugin list.</summary>
+    /// logs, caches, schemas), but not the plugins the user installed there, nor the saved plugin list, nor the folders
+    /// of packs being edited.</summary>
     public static class ApplicationFolderCleaner
     {
         // The folder plugins are installed into, DirectoryHelper.PluginsDirectory
@@ -34,7 +36,7 @@ namespace AssetEditor.Services
                     notDeleted.AddRange(ClearCache(directory));
                     continue;
                 }
-                TryDelete(directory, () => Directory.Delete(directory, true), notDeleted);
+                DeleteFolder(directory, notDeleted);
             }
 
             foreach (var file in Directory.EnumerateFiles(applicationDirectory))
@@ -60,7 +62,7 @@ namespace AssetEditor.Services
                 return notDeleted;
 
             foreach (var directory in Directory.EnumerateDirectories(folder))
-                TryDelete(directory, () => Directory.Delete(directory, true), notDeleted);
+                DeleteFolder(directory, notDeleted);
 
             foreach (var file in Directory.EnumerateFiles(folder))
             {
@@ -80,6 +82,34 @@ namespace AssetEditor.Services
 
             var options = new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true };
             return new DirectoryInfo(folder).EnumerateFiles("*", options).Sum(x => x.Length);
+        }
+
+        // Deletes the folder and what is in it, except the folder of a pack being edited, which is in use until the pack is closed
+        static void DeleteFolder(string folder, List<string> notDeleted)
+        {
+            if (PackEditingFolder.HasFolderInUse(folder) == false)
+            {
+                PackEditingFolder.DeleteUnusedRecords(folder);
+                TryDelete(folder, () => Directory.Delete(folder, true), notDeleted);
+                return;
+            }
+            if (PackEditingFolder.IsInUse(folder))
+                return;
+
+            // A link to a folder elsewhere is removed, not what is in the folder it links to
+            if (File.GetAttributes(folder).HasFlag(FileAttributes.ReparsePoint))
+            {
+                TryDelete(folder, () => Directory.Delete(folder), notDeleted);
+                return;
+            }
+
+            foreach (var directory in Directory.EnumerateDirectories(folder))
+                DeleteFolder(directory, notDeleted);
+            foreach (var file in Directory.EnumerateFiles(folder))
+                TryDelete(file, () => File.Delete(file), notDeleted);
+
+            if (Directory.EnumerateFileSystemEntries(folder).Any() == false)
+                TryDelete(folder, () => Directory.Delete(folder), notDeleted);
         }
 
         static void TryDelete(string path, Action delete, List<string> notDeleted)

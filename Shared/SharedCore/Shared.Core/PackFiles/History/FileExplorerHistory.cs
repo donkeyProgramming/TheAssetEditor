@@ -1,7 +1,7 @@
 using Shared.Core.Events;
-using Shared.Core.Games;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.Services;
 
 namespace Shared.Core.PackFiles.History
@@ -97,11 +97,11 @@ namespace Shared.Core.PackFiles.History
             }
         }
 
-        // A pack's deleted files are only in the pack on disk, which a save writes again without them. A project's are in the
-        // Recycle Bin, and building it changes nothing in its folder.
+        // A pack's deleted files are only in the pack on disk, which a save writes again without them. A project's, and a
+        // pack being edited's, are in the Recycle Bin, and building the pack changes nothing in the folder.
         private void OnContainerSaved(PackFileContainerSavedEvent e)
         {
-            if (e.Container.ContainerType != PackFileContainerType.SystemFolder)
+            if (e.Container is not SystemFolderContainer)
                 Forget(e.Container);
         }
 

@@ -17,6 +17,7 @@ namespace AssetEditor.UiCommands
         private readonly IStandardDialogs _standardDialogs;
         private readonly AssetEditorProjectFileService _projectFileService;
         private readonly IFileSystemAccess _fileSystemAccess;
+        private readonly PackExportService _packExportService;
         private readonly LocalizationManager _localizationManager;
 
         public ImportPackAsAsProjectCommand(
@@ -26,6 +27,7 @@ namespace AssetEditor.UiCommands
             IStandardDialogs standardDialogs,
             AssetEditorProjectFileService projectFileService,
             IFileSystemAccess fileSystemAccess,
+            PackExportService packExportService,
             LocalizationManager localizationManager)
         {
             _packFileService = packFileService;
@@ -34,6 +36,7 @@ namespace AssetEditor.UiCommands
             _standardDialogs = standardDialogs;
             _projectFileService = projectFileService;
             _fileSystemAccess = fileSystemAccess;
+            _packExportService = packExportService;
             _localizationManager = localizationManager;
         }
 
@@ -48,7 +51,7 @@ namespace AssetEditor.UiCommands
         {
             var destinationFolder = project.FolderPath;
             var packContainer = _packFileContainerLoader.CreateFromPackFile(PackFileContainerType.Normal, project.PackfilePath, false);
-            var allFiles = packContainer.GetAllFiles();
+            var allFiles = packContainer.GetAllFiles().ToDictionary(x => x.Key, x => x.Value);
 
             var problem = FindDestinationProblem(destinationFolder, Path.GetFileName(project.FilePath), allFiles.Keys.ToList());
             if (problem != null)
@@ -56,6 +59,10 @@ namespace AssetEditor.UiCommands
                 _standardDialogs.ShowDialogBox(problem, "Create project from Packfile");
                 return;
             }
+
+            var leftOut = PackExportService.FindPathsFolderCantHold(destinationFolder, allFiles.Keys);
+            foreach (var leftOutPath in leftOut)
+                allFiles.Remove(leftOutPath);
 
             var projectFile = new AssetEditorProjectFile
             {
@@ -66,16 +73,8 @@ namespace AssetEditor.UiCommands
 
             try
             {
-                foreach (var (relativePath, packFile) in allFiles)
-                {
-                    var absolutePath = Path.Combine(destinationFolder, relativePath);
-                    var directory = Path.GetDirectoryName(absolutePath);
-                    if (!string.IsNullOrEmpty(directory) && !Directory.Exists(directory))
-                        Directory.CreateDirectory(directory);
-
-                    var data = packFile.DataSource.ReadData();
-                    File.WriteAllBytes(absolutePath, data);
-                }
+                using (_standardDialogs.ShowWaitCursor())
+                    _packExportService.Unpack(allFiles, destinationFolder);
 
                 // A pack with no files left its folder unmade
                 _fileSystemAccess.DirectoryCreateDirectory(destinationFolder);
@@ -96,13 +95,13 @@ namespace AssetEditor.UiCommands
             }
             _packFileService.SetEditablePack(systemContainer);
 
+            if (leftOut.Count > 0)
+                _standardDialogs.ShowDialogBox("These files were left out of the project, because a folder on disk can't hold them as they are in the pack:\n\n" + PackExportService.ListPaths(leftOut), "Create project from Packfile");
         }
 
         /// <summary>Why the pack's files can't be written into <paramref name="destinationFolder"/>, or null. Checked before
         /// writing anything: a folder that already had files in it got them overwritten wherever the pack had the same path,
-        /// a path with ".." folders in it was written outside the folder or under another path, a ":" hid a file's data inside another file,
-        /// a file standing where the pack needs a folder (issue #408) stopped the import halfway with an exception, and a file in the
-        /// pack with the project file's name would be overwritten by it.</summary>
+        /// and a file in the pack with the project file's name would be overwritten by it.</summary>
         public static string? FindDestinationProblem(string destinationFolder, string projectFileName, IReadOnlyCollection<string> relativePaths)
         {
             if (Directory.Exists(destinationFolder) && Directory.EnumerateFileSystemEntries(destinationFolder).Any())
@@ -110,25 +109,6 @@ namespace AssetEditor.UiCommands
 
             if (relativePaths.Any(x => string.Equals(x.Replace('/', '\\').Trim('\\'), projectFileName, StringComparison.OrdinalIgnoreCase)))
                 return $"The pack has a file named '{projectFileName}', which the project file would overwrite.\n\nGive the project another name.";
-
-            var unusable = relativePaths.Where(x => PathNormalization.IsStoredAsWritten(destinationFolder, x.Replace('/', '\\')) == false).Take(10).ToList();
-            if (unusable.Count > 0)
-                return "The pack has files that would be written outside the project folder or under another path:\n\n  " + string.Join("\n  ", unusable);
-
-            var files = relativePaths.Select(x => x.Replace('/', '\\').Trim('\\')).ToList();
-            var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var file in files)
-            {
-                for (var folder = Path.GetDirectoryName(file); !string.IsNullOrEmpty(folder); folder = Path.GetDirectoryName(folder))
-                {
-                    if (!folders.Add(folder))
-                        break;
-                }
-            }
-
-            var clashes = files.Where(folders.Contains).Take(10).ToList();
-            if (clashes.Count > 0)
-                return "The pack has a file and a folder with the same name, which can't both exist in a folder on disk:\n\n  " + string.Join("\n  ", clashes);
 
             return null;
         }

@@ -29,7 +29,7 @@ namespace Shared.Core.PackFiles.Serialization
     static class PackFileSerializerWriter
     {
         // The maximum combined size of the files in memory at once. A file bigger than this is saved on its own.
-        private const long MaxPendingSize = 256L * 1024 * 1024;
+        internal const long MaxPendingSize = 256L * 1024 * 1024;
 
         private static readonly ILogger _logger = Logging.CreateStatic(typeof(PackFileSerializerWriter));
         private static readonly IReadOnlyList<(string Path, string Content)> PackFileCorruptionDetectionFiles =
@@ -546,7 +546,7 @@ namespace Shared.Core.PackFiles.Serialization
             return compressedData;
         }
 
-        private static long GetUncompressedSize(IDataSource dataSource)
+        internal static long GetUncompressedSize(IDataSource dataSource)
         {
             if (dataSource is PackedFileSource packedFileSource && packedFileSource.IsCompressed)
                 return packedFileSource.UncompressedSize;

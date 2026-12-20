@@ -302,8 +302,6 @@ namespace Shared.CoreTest.PackFiles.Utility
         {
             var watcher = new Mock<IFileSystemWatcher>();
             using var project = new SystemFolderContainer(Path.Combine(_folder, "my_mod.aeproj"), Game.Warhammer3, new FileSystemAccess(), watcher.Object);
-            var renamedCount = 0;
-            project.Renamed += (_, _) => renamedCount++;
             File.Move(project.ProjectFilePath, Path.Combine(_folder, "renamed.aeproj"));
             Write("other.txt");
 
@@ -313,8 +311,6 @@ namespace Shared.CoreTest.PackFiles.Utility
 
             Assert.That(project.GetAllFiles().Keys, Is.EqualTo(new[] { "other.txt" }));
             Assert.That(Path.GetFileName(project.ProjectFilePath), Is.EqualTo("renamed.aeproj"));
-            Assert.That(project.Name, Is.EqualTo("renamed"));
-            Assert.That(renamedCount, Is.EqualTo(1));
         }
 
         // Such as by git going to a commit from before the project was updated

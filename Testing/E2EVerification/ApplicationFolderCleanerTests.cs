@@ -1,4 +1,5 @@
 using AssetEditor.Services;
+using Shared.Core.PackFiles.Utility;
 
 namespace E2EVerification
 {
@@ -37,6 +38,49 @@ namespace E2EVerification
             Assert.That(File.Exists(plugin), Is.True);
             Assert.That(Directory.EnumerateFileSystemEntries(_root).Select(Path.GetFileName), Is.EquivalentTo(new[] { "Plugins", "Cache" }));
             Assert.That(Directory.EnumerateFileSystemEntries(Path.Combine(_root, "Cache")), Is.Empty);
+        }
+
+        [Test]
+        public void The_folder_kept_for_a_closed_pack_goes_with_its_record_first()
+        {
+            var temp = Path.Combine(_root, "Temp");
+            var packs = Path.Combine(temp, "Packs");
+            var kept = PackEditingFolder.Create(packs, "mymod", "mymod");
+            kept.WriteRecord(Path.Combine(_root, "mymod.pack"), null);
+            kept.Dispose();
+            var keptFolder = Path.GetDirectoryName(kept.ProjectFolderPath)!;
+            using var inUse = PackEditingFolder.Create(packs, "open", "open");
+            inUse.WriteRecord(Path.Combine(_root, "open.pack"), null);
+
+            PackEditingFolder.DeleteUnusedRecords(packs);
+
+            Assert.That(File.Exists(Path.Combine(keptFolder, "pack_editing.json")), Is.False);
+            Assert.That(File.Exists(Path.Combine(Path.GetDirectoryName(inUse.ProjectFolderPath)!, "pack_editing.json")), Is.True);
+
+            var notDeleted = ApplicationFolderCleaner.ClearFolder(temp);
+
+            Assert.That(notDeleted, Is.Empty);
+            Assert.That(Directory.Exists(keptFolder), Is.False);
+        }
+
+        // A pack being edited has its files in Temp until it is closed
+        [Test]
+        public void The_folder_of_a_pack_being_edited_is_left_and_the_rest_of_temp_still_goes()
+        {
+            var temp = Path.Combine(_root, "Temp");
+            using var packBeingEdited = PackEditingFolder.Create(Path.Combine(temp, "Packs"), "mymod", "mymod");
+            File.WriteAllText(Path.Combine(packBeingEdited.ProjectFolderPath, "unsaved.txt"), "x");
+            var leftOver = Path.Combine(temp, "Packs", "leftover", "crashed");
+            Directory.CreateDirectory(leftOver);
+            File.WriteAllText(Path.Combine(leftOver, "file.txt"), "x");
+            File.WriteAllText(Path.Combine(temp, "other.txt"), "x");
+
+            var notDeleted = ApplicationFolderCleaner.ClearFolder(temp);
+
+            Assert.That(notDeleted, Is.Empty);
+            Assert.That(File.Exists(Path.Combine(packBeingEdited.ProjectFolderPath, "unsaved.txt")), Is.True);
+            Assert.That(Directory.EnumerateFileSystemEntries(temp).Select(Path.GetFileName), Is.EqualTo(new[] { "Packs" }));
+            Assert.That(Directory.EnumerateFileSystemEntries(Path.Combine(temp, "Packs")), Is.EqualTo(new[] { Path.GetDirectoryName(packBeingEdited.ProjectFolderPath) }));
         }
 
         // The saved plugin list says which plugins were withdrawn, so startup doesn't load them

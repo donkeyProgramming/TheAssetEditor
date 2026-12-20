@@ -351,8 +351,8 @@ namespace AssetEditor.ViewModels
                         return;
                     }
 
-                    // A pack last opened editable reopens for editing (and gets backed up) only while direct
-                    // editing is on; otherwise it opens read-only like a reference pack
+                    // A pack last opened editable reopens for editing only while direct editing is on; otherwise
+                    // it opens read-only like a reference pack
                     var openForEditing = info.IsReadOnly == false
                         && _settingsService.CurrentSettings.EnableDirectPackEditing;
                     if (openForEditing)

@@ -2,6 +2,7 @@
 using Shared.Core.Games;
 using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 
@@ -126,12 +127,12 @@ namespace Shared.Core.PackFiles.Utility
             TrySave(container, systemPath, packDescription, false);
         }
 
-        // A .pack edited directly keeps its previous version as .pack1 on its first save. A project's
-        // output pack is rebuilt from its folder, so it needs none.
+        // A .pack edited directly keeps its previous version as .pack1 on its first save. A pack built from a folder, as a
+        // project's output pack and a pack being edited are, needs none.
         private bool ShouldKeepBackup(IPackFileContainer container)
         {
             var settings = _applicationSettingsService.CurrentSettings;
-            return container.ContainerType == PackFileContainerType.Normal
+            return container is not SystemFolderContainer
                 && settings.EnableDirectPackEditing
                 && settings.BackupPacksOnFirstSave;
         }

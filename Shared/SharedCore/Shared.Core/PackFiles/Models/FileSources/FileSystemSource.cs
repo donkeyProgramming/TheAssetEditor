@@ -11,7 +11,7 @@ namespace Shared.Core.PackFiles.Models.FileSources
 
         public long Size { get; private set; } = 0;
 
-        protected string _filepath;
+        public string FilePath { get; }
 
         // When the file was last written as this source saw it. Together with Size this tells a write by another
         // program from the watcher's late report of a write AE made itself.
@@ -27,26 +27,26 @@ namespace Shared.Core.PackFiles.Models.FileSources
 
             Size = size;
             LastWriteTimeUtc = info.LastWriteTimeUtc;
-            _filepath = filepath;
+            FilePath = filepath;
         }
 
         // False once something has written the file since this source was made
         public bool MatchesFileOnDisk(string filepath)
         {
-            if (!string.Equals(Path.GetFullPath(filepath), Path.GetFullPath(_filepath), StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(Path.GetFullPath(filepath), Path.GetFullPath(FilePath), StringComparison.OrdinalIgnoreCase))
                 return false;
 
-            var info = new FileInfo(_filepath);
+            var info = new FileInfo(FilePath);
             return info.Exists && info.Length == Size && info.LastWriteTimeUtc == LastWriteTimeUtc;
         }
 
         public bool IsSameVersionAs(FileSystemSource other) => Size == other.Size && LastWriteTimeUtc == other.LastWriteTimeUtc;
 
-        public byte[] ReadData() => File.ReadAllBytes(_filepath);
+        public byte[] ReadData() => File.ReadAllBytes(FilePath);
 
         public byte[] PeekData(int size)
         {
-            using var reader = new BinaryReader(new FileStream(_filepath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
+            using var reader = new BinaryReader(new FileStream(FilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
             return reader.ReadBytes(size);
         }
 

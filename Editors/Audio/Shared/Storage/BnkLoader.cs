@@ -1,7 +1,6 @@
 ﻿using System.IO;
 using System.Text;
 using Shared.ByteParsing;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
@@ -60,7 +59,7 @@ namespace Editors.Audio.Shared.Storage
         {
             var source = bnk.DataSource;
             var decodedSize = GetDecodedSize(source);
-            if (TryGetDirectReadLocation(bnk, bnkPath, out var filePath, out var fileOffset))
+            if (TryGetDirectReadLocation(bnk, out var filePath, out var fileOffset))
                 return BnkFile.BuildIndex(bnkPath, decodedSize, (offset, length) => ReadFileRange(filePath, checked(fileOffset + offset), length));
 
             var decodedData = source.ReadData();
@@ -190,13 +189,13 @@ namespace Editors.Audio.Shared.Storage
             if (offset < 0 || length < 0 || offset > decodedSize || length > decodedSize - offset)
                 throw new InvalidDataException($"The requested BNK range ({offset:N0} + {length:N0}) exceeds the decoded file size ({decodedSize:N0}).");
 
-            if (TryGetDirectReadLocation(bnk, bnkPath, out var filePath, out var fileOffset))
+            if (TryGetDirectReadLocation(bnk, out var filePath, out var fileOffset))
                 return ReadFileRange(filePath, checked(fileOffset + offset), length);
 
             return ReadByteArrayRange(source.ReadData(), offset, length);
         }
 
-        private bool TryGetDirectReadLocation(PackFile bnk, string bnkPath, out string filePath, out long fileOffset)
+        private static bool TryGetDirectReadLocation(PackFile bnk, out string filePath, out long fileOffset)
         {
             if (bnk.DataSource is PackedFileSource { IsCompressed: false, IsEncrypted: false } packedSource)
             {
@@ -205,19 +204,11 @@ namespace Editors.Audio.Shared.Storage
                 return true;
             }
 
-            if (bnk.DataSource is FileSystemSource)
+            if (bnk.DataSource is FileSystemSource fileSource && File.Exists(fileSource.FilePath))
             {
-                var container = _packFileService.GetPackFileContainer(bnk);
-                if (container?.ContainerType == PackFileContainerType.SystemFolder && !string.IsNullOrWhiteSpace(container.SystemFilePath))
-                {
-                    var systemFilePath = Path.Combine(container.SystemFilePath, bnkPath);
-                    if (File.Exists(systemFilePath))
-                    {
-                        filePath = systemFilePath;
-                        fileOffset = 0;
-                        return true;
-                    }
-                }
+                filePath = fileSource.FilePath;
+                fileOffset = 0;
+                return true;
             }
 
             filePath = "";

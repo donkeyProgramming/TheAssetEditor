@@ -1,4 +1,5 @@
 ﻿using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.Plugins;
@@ -27,7 +28,10 @@ namespace AssetEditor.Services
             if (string.IsNullOrEmpty(e.Container.SystemFilePath))
                 return;
 
-            var path = e.Container is SystemFolderContainer project ? project.ProjectFilePath : e.Container.SystemFilePath;
+            // A pack being edited is listed by its .pack, not by the project it is edited in
+            var path = e.Container.SystemFilePath;
+            if (e.Container.ContainerType == PackFileContainerType.SystemFolder && e.Container is SystemFolderContainer project)
+                path = project.ProjectFilePath;
             _applicationSettingsService.AddRecentlyOpenedPackFile(path, e.Container.ContainerType, e.Container.IsReadOnly);
             _applicationSettingsService.Save();
         }

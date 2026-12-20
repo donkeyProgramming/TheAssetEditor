@@ -1,4 +1,3 @@
-using System.IO;
 using Moq;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
@@ -131,14 +130,17 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         [TestCase(@"..\escaped.txt")]
         [TestCase(@"data\..\moved.txt")]
         [TestCase("hidden:stream.txt")]
-        public void Export_FileThatWouldBeWrittenElsewhere_WritesNothing(string path)
+        public void Export_FileThatWouldBeWrittenElsewhere_IsLeftOut_TheRestIsWritten(string path)
         {
             var pack = AddPackFiles(false, "modfile", "c:\\mymod.pack", ["root.txt", path]);
             var fileSystem = new Mock<IFileSystemAccess>();
 
-            Assert.That(() => new PackExportService(fileSystem.Object).Export(pack, "", @"C:\export"), Throws.TypeOf<InvalidDataException>());
+            var result = new PackExportService(fileSystem.Object).Export(pack, "", @"C:\export");
 
-            fileSystem.Verify(x => x.FileWriteAllBytesCreatingDirectory(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Never);
+            Assert.That(result.ExportedCount, Is.EqualTo(1));
+            Assert.That(result.LeftOut, Has.Count.EqualTo(1));
+            fileSystem.Verify(x => x.FileWriteAllBytesCreatingDirectory(@"C:\export\root.txt", It.IsAny<byte[]>()), Times.Once);
+            fileSystem.Verify(x => x.FileWriteAllBytesCreatingDirectory(It.IsAny<string>(), It.IsAny<byte[]>()), Times.Once);
         }
     }
 }

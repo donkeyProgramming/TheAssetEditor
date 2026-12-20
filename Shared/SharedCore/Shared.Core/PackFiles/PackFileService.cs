@@ -324,9 +324,19 @@ namespace Shared.Core.PackFiles
                 disposable.Dispose();
         }
 
-        public bool HasChangedOnDisk(IPackFileContainer pf) => CastContainer(pf) is PackFileContainer container && container.HasChangedOnDisk();
+        public bool HasChangedOnDisk(IPackFileContainer pf)
+        {
+            if (pf is PackEditingContainer packBeingEdited)
+                return packBeingEdited.HasChangedOnDisk();
+            return CastContainer(pf) is PackFileContainer container && container.HasChangedOnDisk();
+        }
 
-        public bool HasUnsavedChanges(IPackFileContainer pf) => CastContainer(pf) is PackFileContainer container && container.HasUnsavedChanges();
+        public bool HasUnsavedChanges(IPackFileContainer pf)
+        {
+            if (pf is PackEditingContainer packBeingEdited)
+                return packBeingEdited.HasUnsavedChanges();
+            return CastContainer(pf) is PackFileContainer container && container.HasUnsavedChanges();
+        }
 
         public bool IsChanged(IPackFileContainer pf, string filePath) => CastContainer(pf) is IWritablePackFileContainer container && container.IsChanged(filePath);
 
@@ -336,13 +346,18 @@ namespace Shared.Core.PackFiles
         {
             var gameInformation = _settingsService.GameInformation;
             GameInformationDatabase.ValidateGame(gameInformation, pf.PackFileSettings.Game);
-            if (CastContainer(pf) is not PackFileContainer container)
+
+            _logger.Here().Information($"Reloading '{DescribeContainer(pf)}' from disk");
+            List<PackFile> keptUnsaved;
+            if (pf is PackEditingContainer packBeingEdited)
+                keptUnsaved = packBeingEdited.ReloadFromPack(gameInformation.Game);
+            else if (CastContainer(pf) is PackFileContainer container)
+                keptUnsaved = container.ReloadFromDisk(gameInformation.Game);
+            else
                 throw new InvalidOperationException($"Only packs opened from a .pack file can be reloaded ('{DescribeContainer(pf)}')");
 
-            _logger.Here().Information($"Reloading '{DescribeContainer(container)}' from disk");
-            var keptUnsaved = container.ReloadFromDisk(gameInformation.Game);
-            _logger.Here().Information($"Reloaded '{DescribeContainer(container)}': {container.GetFileCount()} files, {keptUnsaved.Count} unsaved AE edit(s) kept");
-            _globalEventHub?.PublishGlobalEvent(new PackFileContainerReloadedEvent(container, keptUnsaved));
+            _logger.Here().Information($"Reloaded '{DescribeContainer(pf)}': {pf.GetFileCount()} files, {keptUnsaved.Count} unsaved AE edit(s) kept");
+            _globalEventHub?.PublishGlobalEvent(new PackFileContainerReloadedEvent(pf, keptUnsaved));
         }
 
         private void OnSystemFolderContainerFilesAddedExternally(object? sender, SystemFolderContainerFilesChangedEventArgs e)
@@ -619,9 +634,14 @@ namespace Shared.Core.PackFiles
             var container = RequireWritable(pf, "save", gameInformation);
 
             _logger.Here().Information($"Saving pack file container '{DescribeContainer(container)}' to '{path}' (CreateBackup:{createBackup}, Game:{gameInformation.DisplayName})");
+            var name = container.Name;
             container.SaveToDisk(path, createBackup, gameInformation);
             _logger.Here().Information($"Saved pack file container '{DescribeContainer(container)}' to '{path}'");
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerSavedEvent(container));
+
+            // Save As gives a pack being edited the name of its new file
+            if (container.Name != name)
+                _globalEventHub?.PublishGlobalEvent(new PackFileContainerRenamedEvent(container));
         }
 
         public IPackFileContainer? GetPackFileContainer(PackFile file)

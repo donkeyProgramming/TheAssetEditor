@@ -81,6 +81,7 @@ namespace Shared.Core
             services.AddSingleton<IFileSystemAccess, FileSystemAccess>();
             services.AddSingleton<AssetEditorProjectFileService>();
             services.AddSingleton<ISystemFolderContainerFactory, SystemFolderContainerFactory>();
+            services.AddSingleton<PackEditingContainerFactory>();
         }
     }
 

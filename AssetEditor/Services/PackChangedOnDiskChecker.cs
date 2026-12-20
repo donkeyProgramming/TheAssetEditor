@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Windows;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
@@ -13,7 +10,7 @@ namespace AssetEditor.Services
 {
     // When AE regains focus, typically after saving a pack in RPFM, reloads packs another program has
     // rewritten. Read-only packs reload straight away; an editable pack asks first, and once declined
-    // isn't asked about again until it changes again. Until then its reads and saves are refused.
+    // isn't asked about again until it changes again. Until then saving over it is refused.
     public class PackChangedOnDiskChecker : IStartupTask, IDisposable
     {
         private readonly IPackFileService _packFileService;
