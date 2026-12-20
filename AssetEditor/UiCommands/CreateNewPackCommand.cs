@@ -6,7 +6,7 @@ using Shared.Core.Settings;
 
 namespace AssetEditor.UiCommands
 {
-    // Direct pack editing: a new, empty pack, which its first save asks where to put
+    // Pack editing: a new, empty pack, which its first save asks where to put
     public class CreateNewPackCommand : IAeCommand
     {
         private readonly IPackFileService _packFileService;
@@ -31,7 +31,7 @@ namespace AssetEditor.UiCommands
 
         public void Execute()
         {
-            if (_settingsService.CurrentSettings.EnableDirectPackEditing == false)
+            if (_settingsService.CurrentSettings.EnablePackEditing == false)
                 return;
 
             var input = _standardDialogs.ShowTextInputDialog(_localizationManager.Get("CreateNewPackCommand.Title"));

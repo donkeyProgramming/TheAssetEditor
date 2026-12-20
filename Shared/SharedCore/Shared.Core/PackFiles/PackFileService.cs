@@ -628,14 +628,14 @@ namespace Shared.Core.PackFiles
             _globalEventHub?.PublishGlobalEvent(new PackFileSavedEvent(file));
         }
 
-        public void SavePackContainer(IPackFileContainer pf, string path, bool createBackup)
+        public void SavePackContainer(IPackFileContainer pf, string path)
         {
             var gameInformation = _settingsService.GameInformation;
             var container = RequireWritable(pf, "save", gameInformation);
 
-            _logger.Here().Information($"Saving pack file container '{DescribeContainer(container)}' to '{path}' (CreateBackup:{createBackup}, Game:{gameInformation.DisplayName})");
+            _logger.Here().Information($"Saving pack file container '{DescribeContainer(container)}' to '{path}' (Game:{gameInformation.DisplayName})");
             var name = container.Name;
-            container.SaveToDisk(path, createBackup, gameInformation);
+            container.SaveToDisk(path, gameInformation);
             _logger.Here().Information($"Saved pack file container '{DescribeContainer(container)}' to '{path}'");
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerSavedEvent(container));
 

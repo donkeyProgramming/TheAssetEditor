@@ -53,7 +53,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
             var pack = PackFileContainer.CreatePackFile("troy", Game.Troy, null, troy.GetPackFileVersion(PackFileCAType.MOD));
             pack.Header.ByteMask = (int)PackFileCAType.MOD;
             pack.AddOrUpdateFile(@"db\test\file.bin", new PackFile("file.bin", new MemorySource([1, 2, 3])));
-            pack.SaveToDisk(path, false, troy);
+            pack.SaveToDisk(path, troy);
             try
             {
                 using var stream = File.OpenRead(path);

@@ -12,7 +12,7 @@
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
 
-        <!-- Open Recent sits in a different place depending on whether direct pack editing is on -->
+        <!-- Open Recent sits in a different place depending on whether pack editing is on -->
         <Style x:Key="RecentPacksMenuItem" TargetType="{x:Type MenuItem}" BasedOn="{StaticResource {x:Type MenuItem}}">
             <Setter Property="ItemsSource" Value="{Binding MenuBar.RecentPackFiles}" />
             <Setter Property="ItemContainerStyle">
@@ -48,32 +48,32 @@
 
             <MenuItem x:Name="FileMenu" Header="{loc:Loc MenuBar.File}" BorderThickness="1.5" WindowChrome.IsHitTestVisibleInChrome="True" SubmenuOpened="FileMenu_SubmenuOpened">
 
-                <!-- With direct pack editing on, the pack items lead like a standard File menu; the project items follow -->
+                <!-- With pack editing on, the pack items lead like a standard File menu; the project items follow -->
                 <MenuItem Header="{loc:Loc MenuBar.File.NewPackDirect}" Command="{Binding MenuBar.CreateNewPackCommand}"
                           ToolTip="{loc:MenuToolTip MenuBar.File.NewPackDirect}"
-                          Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
+                          Visibility="{Binding MenuBar.IsPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{loc:Loc MenuBar.File.OpenPackDirect}" Command="{Binding MenuBar.OpenPackForEditingCommand}"
                           ToolTip="{loc:MenuToolTip MenuBar.File.OpenPackDirect}"
-                          Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
+                          Visibility="{Binding MenuBar.IsPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{loc:Loc MenuBar.File.OpenRecentPacks}" Style="{StaticResource RecentPacksMenuItem}"
                           ToolTip="{loc:MenuToolTip MenuBar.File.OpenRecentPacks}"
-                          Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
+                          Visibility="{Binding MenuBar.IsPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{Binding MenuBar.SaveCurrentEditorLabel}" Command="{Binding MenuBar.SaveCurrentEditorCommand}"
                           ToolTip="{Binding NoActiveProjectOrPackToolTip, TargetNullValue={loc:MenuToolTip MenuBar.File.Save}}" ToolTipService.ShowOnDisabled="True"
-                          Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
+                          Visibility="{Binding MenuBar.IsPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{Binding MenuBar.SaveCurrentEditorAsLabel}" Command="{Binding MenuBar.SaveCurrentEditorAsCommand}"
                           ToolTip="{Binding NoActiveProjectOrPackToolTip, TargetNullValue={loc:MenuToolTip MenuBar.File.SaveAs}}" ToolTipService.ShowOnDisabled="True"
-                          Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
+                          Visibility="{Binding MenuBar.IsPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{Binding MenuBar.SaveActivePackLabel}" Command="{Binding MenuBar.SaveActivePackCommand}"
                           ToolTip="{loc:MenuToolTip MenuBar.File.SavePack}"
-                          Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
+                          Visibility="{Binding MenuBar.IsPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{Binding MenuBar.SaveActivePackAsLabel}" Command="{Binding MenuBar.SaveActivePackAsCommand}"
                           ToolTip="{loc:MenuToolTip MenuBar.File.SavePackAs}"
-                          Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
+                          Visibility="{Binding MenuBar.IsPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{loc:Loc MenuBar.File.SaveAll}" Command="{Binding MenuBar.SaveAllCommand}"
                           ToolTip="{loc:MenuToolTip MenuBar.File.SaveAll}"
-                          Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
-                <Separator Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
+                          Visibility="{Binding MenuBar.IsPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
+                <Separator Visibility="{Binding MenuBar.IsPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
 
                 <MenuItem Header="{loc:Loc MenuBar.File.NewPack}" Command="{Binding MenuBar.CreateNewProjectCommand}"
                           ToolTip="{loc:MenuToolTip MenuBar.File.NewPack}"/>
@@ -102,7 +102,7 @@
                           ToolTip="{loc:MenuToolTip MenuBar.File.BuildPackForProject}"/>
                 <MenuItem Header="{loc:Loc MenuBar.File.BuildPacksForAllProjects}" Command="{Binding MenuBar.BuildPacksForAllProjectsCommand}"
                           ToolTip="{loc:MenuToolTip MenuBar.File.BuildPacksForAllProjects}"/>
-                <Separator Visibility="{Binding MenuBar.IsDirectPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
+                <Separator Visibility="{Binding MenuBar.IsPackEditingEnabled, Converter={StaticResource BoolToVisibility}}"/>
 
                 <MenuItem Header="{loc:Loc MenuBar.File.ImportReferencePack}" Command="{Binding MenuBar.ImportReferencePackCommand}"
                           ToolTip="{loc:MenuToolTip MenuBar.File.ImportReferencePack}"/>
@@ -121,18 +121,18 @@
                 
                 <MenuItem Header="{loc:Loc MenuBar.File.OpenRecentPacks}" Style="{StaticResource RecentPacksMenuItem}"
                           ToolTip="{loc:MenuToolTip MenuBar.File.OpenRecentPacks}"
-                          Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
+                          Visibility="{Binding MenuBar.IsPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
 
-                <Separator Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
+                <Separator Visibility="{Binding MenuBar.IsPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{Binding MenuBar.SaveCurrentEditorLabel}" Command="{Binding MenuBar.SaveCurrentEditorCommand}"
                           ToolTip="{Binding NoActiveProjectOrPackToolTip, TargetNullValue={loc:MenuToolTip MenuBar.File.Save}}" ToolTipService.ShowOnDisabled="True"
-                          Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
+                          Visibility="{Binding MenuBar.IsPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{Binding MenuBar.SaveCurrentEditorAsLabel}" Command="{Binding MenuBar.SaveCurrentEditorAsCommand}"
                           ToolTip="{Binding NoActiveProjectOrPackToolTip, TargetNullValue={loc:MenuToolTip MenuBar.File.SaveAs}}" ToolTipService.ShowOnDisabled="True"
-                          Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
+                          Visibility="{Binding MenuBar.IsPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
                 <MenuItem Header="{loc:Loc MenuBar.File.SaveAll}" Command="{Binding MenuBar.SaveAllCommand}"
                           ToolTip="{loc:MenuToolTip MenuBar.File.SaveAll}"
-                          Visibility="{Binding MenuBar.IsDirectPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
+                          Visibility="{Binding MenuBar.IsPackEditingDisabled, Converter={StaticResource BoolToVisibility}}"/>
 
                 <Separator/>
 

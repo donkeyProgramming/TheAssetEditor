@@ -44,14 +44,14 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         internal bool HasUnsavedChanges() => GetChangedPaths().Count > 0;
 
-        public override void SaveToDisk(string path, bool createBackup, GameInformation gameInformation)
+        public override void SaveToDisk(string path, GameInformation gameInformation)
         {
             // Writing over a pack another program changed would lose that program's changes. Saving it somewhere else is safe,
             // as the files are read from the folder.
             if (_packPath != null && string.Equals(Path.GetFullPath(path), Path.GetFullPath(_packPath), StringComparison.OrdinalIgnoreCase) && HasChangedOnDisk())
                 throw new IOException($"'{Path.GetFileName(path)}' was changed on disk by another program since AssetEditor last read or saved it, so saving over it would lose that program's changes. Right-click the pack and choose \"Reload from disk\" to pick up the changes, or save it somewhere else with Save As.");
 
-            base.SaveToDisk(path, createBackup, gameInformation);
+            base.SaveToDisk(path, gameInformation);
             _packPath = path;
             _packStamp = PackFileStamp.Read(path);
             _folder.WriteRecord(_packPath, _packStamp);

@@ -69,7 +69,7 @@ namespace Shared.TestUtility
             return pack;
         }
 
-        internal static void SavePack(PackFileContainer pack, string path) => pack.SaveToDisk(path, false, PackGame);
+        internal static void SavePack(PackFileContainer pack, string path) => pack.SaveToDisk(path, PackGame);
 
         internal static PackFileContainer CreateGamePack(string name, string? path = null) => PackFileContainer.CreateCaPackFile(name, FixtureGame, path);
 

@@ -89,7 +89,7 @@ namespace Test.MusicProjectEditor
 
             Directory.CreateDirectory(OutputDirectory);
             var packDiskPath = Path.Combine(OutputDirectory, "araby_music.pack");
-            packFileService.SavePackContainer(modPack, packDiskPath, false);
+            packFileService.SavePackContainer(modPack, packDiskPath);
 
             Console.WriteLine($"\nPack written to {packDiskPath}");
         }

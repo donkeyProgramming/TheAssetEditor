@@ -473,7 +473,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             file.DataSource = new FileSystemSource(absolutePath);
         }
 
-        public virtual void SaveToDisk(string path, bool createBackup, GameInformation gameInformation)
+        public virtual void SaveToDisk(string path, GameInformation gameInformation)
         {
             ValidateSaveLocation(path);
 
@@ -486,9 +486,6 @@ namespace Shared.Core.PackFiles.Models.Containers
             var tempPath = path + "_temp";
             if (_fileSystemAccess.FileExists(tempPath) && DirectoryHelper.IsFileLocked(tempPath))
                 throw new IOException($"Cannot access {tempPath} because another process has locked it.");
-
-            if (createBackup)
-                SaveUtility.CreateFileBackup(path);
 
             // Files are read one at a time as the pack is written, so a large project doesn't have to fit in memory
             var packFileVersion = effectiveGameInformation.GetPackFileVersion(ProjectFile.PackFileType);

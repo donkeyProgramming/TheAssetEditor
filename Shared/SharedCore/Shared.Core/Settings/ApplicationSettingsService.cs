@@ -54,12 +54,8 @@ namespace Shared.Core.Settings
         public Vector3 VertexSelectionColour { get; set; } = DefaultVertexSelectionColour;
         public string SelectedLangauge { get; set; } = "en";
 
-        // Opening a .pack for editing in place instead of through a project folder. Off by default.
-        public bool EnableDirectPackEditing { get; set; } = false;
-
-        // With direct editing, the first save after a pack is opened or reloaded keeps the version on disk
-        // next to it as <name>.pack1, like Blender's .blend1
-        public bool BackupPacksOnFirstSave { get; set; } = true;
+        // Opening and making .pack files to edit, as well as projects. Off by default.
+        public bool EnablePackEditing { get; set; } = false;
 
         // Each plugin's own settings, keyed by plugin id (IPluginRegistrar.AddSettings). Sections of plugins that
         // aren't loaded are kept as they are.

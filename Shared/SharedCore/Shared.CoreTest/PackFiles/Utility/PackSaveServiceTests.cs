@@ -4,7 +4,6 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.TestUtility;
 using Test.TestingUtility.TestUtility;
 
 namespace Shared.CoreTest.PackFiles.Utility
@@ -29,7 +28,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         PackSaveService Create(IPackFileContainer? active)
         {
             _packFileService.Setup(x => x.GetEditablePack()).Returns(active);
-            return new PackSaveService(_packFileService.Object, _dialogs.Object, PackFileServiceTestHelper.CreateSettings(), new LocalizationManager(), MockScopedLogger.Create());
+            return new PackSaveService(_packFileService.Object, _dialogs.Object, MockScopedLogger.Create());
         }
 
         static IPackFileContainer Pack(string? systemFilePath = null)
@@ -58,7 +57,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             .Setup(x => x.ShowSystemSaveFileDialog(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string>()))
             .Returns(new SystemSaveFileDialogResult(result, filePath));
 
-        void VerifyNothingSaved() => _packFileService.Verify(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
+        void VerifyNothingSaved() => _packFileService.Verify(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>()), Times.Never);
 
         [Test]
         public void The_active_pack_and_project_are_told_apart()
@@ -90,7 +89,7 @@ namespace Shared.CoreTest.PackFiles.Utility
 
             Create(pack).SaveActivePack();
 
-            _packFileService.Verify(x => x.SavePackContainer(pack, PackPath, It.IsAny<bool>()), Times.Once);
+            _packFileService.Verify(x => x.SavePackContainer(pack, PackPath), Times.Once);
         }
 
         [Test]
@@ -111,7 +110,7 @@ namespace Shared.CoreTest.PackFiles.Utility
 
             Create(pack).SaveActivePackAs();
 
-            _packFileService.Verify(x => x.SavePackContainer(pack, SavedAsPath, false), Times.Once);
+            _packFileService.Verify(x => x.SavePackContainer(pack, SavedAsPath), Times.Once);
             _dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
         }
 
@@ -143,7 +142,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         {
             var pack = Pack();
             AnswerSaveDialog(true, SavedAsPath);
-            _packFileService.Setup(x => x.SavePackContainer(pack, SavedAsPath, false)).Throws(new IOException("disk full"));
+            _packFileService.Setup(x => x.SavePackContainer(pack, SavedAsPath)).Throws(new IOException("disk full"));
 
             Create(null).SaveAs(pack);
 
@@ -157,7 +156,7 @@ namespace Shared.CoreTest.PackFiles.Utility
 
             Create(project).BuildPackForActiveProject();
 
-            _packFileService.Verify(x => x.SavePackContainer(project, OutputPath("project"), false), Times.Once);
+            _packFileService.Verify(x => x.SavePackContainer(project, OutputPath("project")), Times.Once);
         }
 
         [Test]
@@ -179,9 +178,9 @@ namespace Shared.CoreTest.PackFiles.Utility
 
             service.SaveAllPacks();
 
-            _packFileService.Verify(x => x.SavePackContainer(first, Path.Combine(Path.GetTempPath(), "first.pack"), It.IsAny<bool>()), Times.Once);
-            _packFileService.Verify(x => x.SavePackContainer(second, Path.Combine(Path.GetTempPath(), "second.pack"), It.IsAny<bool>()), Times.Once);
-            _packFileService.Verify(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Exactly(2));
+            _packFileService.Verify(x => x.SavePackContainer(first, Path.Combine(Path.GetTempPath(), "first.pack")), Times.Once);
+            _packFileService.Verify(x => x.SavePackContainer(second, Path.Combine(Path.GetTempPath(), "second.pack")), Times.Once);
+            _packFileService.Verify(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>()), Times.Exactly(2));
         }
 
         [Test]
@@ -194,9 +193,9 @@ namespace Shared.CoreTest.PackFiles.Utility
 
             service.BuildPacksForAllProjects();
 
-            _packFileService.Verify(x => x.SavePackContainer(first, OutputPath("first"), false), Times.Once);
-            _packFileService.Verify(x => x.SavePackContainer(second, OutputPath("second"), false), Times.Once);
-            _packFileService.Verify(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Exactly(2));
+            _packFileService.Verify(x => x.SavePackContainer(first, OutputPath("first")), Times.Once);
+            _packFileService.Verify(x => x.SavePackContainer(second, OutputPath("second")), Times.Once);
+            _packFileService.Verify(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>()), Times.Exactly(2));
         }
     }
 }

@@ -13,7 +13,7 @@ namespace E2EVerification
 {
     // Opening a pack for direct editing, and making a new one: each is a temporary project, which opening writes into
     // the temporary folder and never into the pack.
-    public class DirectPackEditingTests
+    public class PackEditingTests
     {
         private string _dataDir = null!;
         private string _packPath = null!;
@@ -27,13 +27,13 @@ namespace E2EVerification
         [SetUp]
         public void Setup()
         {
-            _dataDir = Path.Combine(Path.GetTempPath(), "DirectPackEditing_" + Guid.NewGuid().ToString("N"));
+            _dataDir = Path.Combine(Path.GetTempPath(), "PackEditing_" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_dataDir);
             _packPath = Path.Combine(_dataDir, "mymod.pack");
             PackOnDisk.Write(_packPath, new Dictionary<string, string> { [@"db\units.tsv"] = "units" });
 
             _settings = new ApplicationSettingsService(Game.Warhammer3);
-            _settings.CurrentSettings.EnableDirectPackEditing = true;
+            _settings.CurrentSettings.EnablePackEditing = true;
             _packFileService = new Mock<IPackFileService>();
             _packFileService.Setup(x => x.AddContainer(It.IsAny<IPackFileContainer>(), It.IsAny<bool>()))
                 .Returns((IPackFileContainer container, bool _) => _added = container);
@@ -89,7 +89,7 @@ namespace E2EVerification
         [Test]
         public void Open_DirectEditingOff_DoesNothing()
         {
-            _settings.CurrentSettings.EnableDirectPackEditing = false;
+            _settings.CurrentSettings.EnablePackEditing = false;
 
             CreateOpenCommand().Open(_packPath);
 

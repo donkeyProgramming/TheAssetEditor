@@ -195,12 +195,9 @@ namespace AssetEditor.ViewModels
                 return;
             }
 
-            // Editing a .pack in place: say so, which game's rules a save follows, and when there is no backup
+            // Which game's rules a save follows
             var gameName = GameInformationDatabase.GetGameById(container.PackFileSettings.Game).DisplayName;
-            var text = string.Format(_localizationManager.Get("MainWindow.StatusBar.DirectPack"), container.Name, gameName);
-            if (_settingsService.CurrentSettings.BackupPacksOnFirstSave == false)
-                text += _localizationManager.Get("MainWindow.StatusBar.NoBackup");
-            EditablePackFile = text;
+            EditablePackFile = string.Format(_localizationManager.Get("MainWindow.StatusBar.ActivePack"), container.Name, gameName);
         }
     }
 }

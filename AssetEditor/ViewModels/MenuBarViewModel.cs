@@ -138,8 +138,8 @@ namespace AssetEditor.ViewModels
 
         // Read once: changing settings already asks for a restart. With direct editing on, the File menu
         // leads with the pack items, Open Recent and Save; the project items follow.
-        public bool IsDirectPackEditingEnabled => _settingsService.CurrentSettings.EnableDirectPackEditing;
-        public bool IsDirectPackEditingDisabled => IsDirectPackEditingEnabled == false;
+        public bool IsPackEditingEnabled => _settingsService.CurrentSettings.EnablePackEditing;
+        public bool IsPackEditingDisabled => IsPackEditingEnabled == false;
 
         [ObservableProperty] public partial string SaveCurrentEditorLabel { get; set; } = "";
 
@@ -354,7 +354,7 @@ namespace AssetEditor.ViewModels
                     // A pack last opened editable reopens for editing only while direct editing is on; otherwise
                     // it opens read-only like a reference pack
                     var openForEditing = info.IsReadOnly == false
-                        && _settingsService.CurrentSettings.EnableDirectPackEditing;
+                        && _settingsService.CurrentSettings.EnablePackEditing;
                     if (openForEditing)
                     {
                         _uiCommandFactory.Create<OpenPackForEditingCommand>().Open(info.Path);

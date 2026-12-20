@@ -85,7 +85,7 @@ namespace Shared.CoreTest.PackFiles.History
                 action();
         }
 
-        private void Save() => _packFileService.SavePackContainer(_container, _recycleBin + "\\saved.pack", createBackup: false);
+        private void Save() => _packFileService.SavePackContainer(_container, _recycleBin + "\\saved.pack");
 
         // Greyed out, and it does nothing if it is run all the same
         private void AssertUndoIsBlocked()

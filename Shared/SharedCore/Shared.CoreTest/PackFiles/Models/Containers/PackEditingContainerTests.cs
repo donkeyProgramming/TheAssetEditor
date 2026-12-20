@@ -50,7 +50,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             return pack;
         }
 
-        private void Save(PackEditingContainer pack, string? path = null) => _packFileService.SavePackContainer(pack, path ?? pack.SystemFilePath!, false);
+        private void Save(PackEditingContainer pack, string? path = null) => _packFileService.SavePackContainer(pack, path ?? pack.SystemFilePath!);
 
         private static Dictionary<string, string> ReadPack(string path) =>
             PackFileServiceTestHelper.LoadPack(path).GetAllFiles().ToDictionary(x => x.Key, x => System.Text.Encoding.ASCII.GetString(x.Value.DataSource.ReadData()));

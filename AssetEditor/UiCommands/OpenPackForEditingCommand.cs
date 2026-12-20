@@ -8,7 +8,7 @@ using Shared.Core.Settings;
 
 namespace AssetEditor.UiCommands
 {
-    // Direct pack editing: opens a .pack to be edited, which underneath unpacks it into a temporary project
+    // Pack editing: opens a .pack to be edited, which underneath unpacks it into a temporary project
     public class OpenPackForEditingCommand : IAeCommand
     {
         private readonly IPackFileService _packFileService;
@@ -45,7 +45,7 @@ namespace AssetEditor.UiCommands
 
         public void Open(string packPath)
         {
-            if (_settingsService.CurrentSettings.EnableDirectPackEditing == false)
+            if (_settingsService.CurrentSettings.EnablePackEditing == false)
                 return;
 
             // The loader skips a missing file, which would give an empty pack that saves over the old path

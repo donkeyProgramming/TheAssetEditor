@@ -3,7 +3,6 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.TestUtility;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
@@ -46,7 +45,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 
             CreateCommand(root, packFileService, dialogs).Execute();
 
-            packFileService.Verify(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>(), It.IsAny<bool>()), Times.Never);
+            packFileService.Verify(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>()), Times.Never);
         }
 
         [Test]
@@ -57,7 +56,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             CreateCommand(root, packFileService, dialogs).Execute();
 
             var container = TreeNodeHelper.GetPackFileContainer(root);
-            packFileService.Verify(x => x.SavePackContainer(container, SavedPath, false), Times.Once);
+            packFileService.Verify(x => x.SavePackContainer(container, SavedPath), Times.Once);
             dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
         }
 
@@ -65,7 +64,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         public void Execute_SaveFails_ShowsTheError()
         {
             var (root, packFileService, dialogs) = CreateSaveAs(new SystemSaveFileDialogResult(true, SavedPath));
-            packFileService.Setup(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>(), It.IsAny<bool>()))
+            packFileService.Setup(x => x.SavePackContainer(It.IsAny<IPackFileContainer>(), It.IsAny<string>()))
                 .Throws(new System.IO.IOException("disk full"));
 
             CreateCommand(root, packFileService, dialogs).Execute();
@@ -97,6 +96,6 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         }
 
         static PackSaveService CreateService(IPackFileService packFileService, IStandardDialogs dialogs) =>
-            new(packFileService, dialogs, PackFileServiceTestHelper.CreateSettings(), new LocalizationManager(), MockScopedLogger.Create());
+            new(packFileService, dialogs, MockScopedLogger.Create());
     }
 }
