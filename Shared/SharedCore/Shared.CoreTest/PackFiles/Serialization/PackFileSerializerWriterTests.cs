@@ -1,4 +1,8 @@
-﻿using System.Text;
+﻿using System.Runtime.InteropServices;
+using System.Text;
+using System.Windows.Interop;
+using System.Windows.Threading;
+using Shared.ByteParsing;
 using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
@@ -75,6 +79,131 @@ namespace Shared.CoreTest.PackFiles.Serialization
             var loadedPack = LoadFromMemory("test.pack", writeMs.ToArray(), gameInfo.Game);
             Assert.That(loadedPack.Header.DependantFiles, Is.EqualTo(new[] { "épée.pack", "战锤.pack" }));
             Assert.That(loadedPack.FindFile("file.txt"), Is.Not.Null);
+        }
+
+        [TestCase(Game.Warhammer2)]
+        [TestCase(Game.Troy)]
+        [TestCase(Game.Warhammer3)]
+        public void SaveToByteArray_ManyFilesOfDifferentSizes_KeepsEachFilesOwnContentInOrder(Game game)
+        {
+            var gameInfo = GameInformationDatabase.GetGameById(game);
+            var container = PackFileContainer.CreatePackFile("test", game, "test.pack", gameInfo.PackFileVersion);
+            var random = new Random(1);
+            var contents = new Dictionary<string, byte[]>();
+            string[] extensions = ["txt", "wem", "rigid_model_v2"];
+            for (var i = 0; i < 300; i++)
+            {
+                // Large files come just before small ones, so later files are often compressed first
+                var size = i % 10;
+                if (size == 0)
+                    size = 300_000;
+
+                var content = new byte[size];
+                random.NextBytes(content.AsSpan(0, content.Length / 2));
+                var path = $"folder\\file{i:D3}.{extensions[i % extensions.Length]}";
+                contents.Add(path, content);
+                container.AddOrUpdateFile(path, new PackFile(Path.GetFileName(path), new MemorySource(content)));
+            }
+
+            using var writeMs = new MemoryStream();
+            using var writer = new BinaryWriter(writeMs);
+            var written = PackFileSerializerWriter.SaveToByteArray("test.pack", container, writer, gameInfo);
+
+            Assert.That(written.Select(x => x.Path), Is.EqualTo(contents.Keys.OrderBy(x => x, PackFileSortHelper.PathComparer)));
+            Assert.That(written.Select(x => x.NewSource.Offset), Is.Ordered);
+
+            var loadedPack = LoadFromMemory("test.pack", writeMs.ToArray(), game);
+            foreach (var file in contents)
+            {
+                var source = (PackedFileSource)loadedPack.FindFile(file.Key)!.DataSource;
+                Assert.That(source.ReadData(writeMs), Is.EqualTo(file.Value), file.Key);
+            }
+        }
+
+        [Test]
+        public void SaveToByteArray_ReadsEachFileOnceOnTheCallingThread()
+        {
+            var gameInfo = GameInformationDatabase.GetGameById(Game.Warhammer3);
+            var container = PackFileContainer.CreatePackFile("test", gameInfo.Game, "test.pack", gameInfo.PackFileVersion);
+            var readingThreads = new List<int>();
+            for (var i = 0; i < 100; i++)
+                container.AddOrUpdateFile($"file{i}.txt", new PackFile($"file{i}.txt", new RecordingSource(readingThreads)));
+
+            using var writer = new BinaryWriter(new MemoryStream());
+            PackFileSerializerWriter.SaveToByteArray("test.pack", container, writer, gameInfo);
+
+            Assert.That(readingThreads, Is.EqualTo(Enumerable.Repeat(Environment.CurrentManagedThreadId, 100)));
+        }
+
+        // Handling one could reload a pack that is halfway through being saved
+        [Test]
+        [Apartment(ApartmentState.STA)]
+        public void SaveToByteArray_HandlesNoWindowMessagesUntilItHasFinished()
+        {
+            const int testMessage = 0x8001;
+            var messagesHandled = 0;
+            using var window = new HwndSource(new HwndSourceParameters("SaveToByteArray"));
+            window.AddHook((IntPtr handle, int message, IntPtr wParam, IntPtr lParam, ref bool handled) =>
+            {
+                if (message == testMessage)
+                    messagesHandled++;
+                return IntPtr.Zero;
+            });
+
+            var gameInfo = GameInformationDatabase.GetGameById(Game.Warhammer3);
+            var container = PackFileContainer.CreatePackFile("test", gameInfo.Game, "test.pack", gameInfo.PackFileVersion);
+            var content = new byte[500_000];
+            new Random(1).NextBytes(content);
+            for (var i = 0; i < 100; i++)
+                container.AddOrUpdateFile($"file{i}.txt", new PackFile($"file{i}.txt", new MemorySource(content)));
+
+            var windowHandle = window.Handle;
+            using var stopSending = new CancellationTokenSource();
+            var sender = new Thread(() =>
+            {
+                while (stopSending.IsCancellationRequested == false)
+                {
+                    SendNotifyMessage(windowHandle, testMessage, IntPtr.Zero, IntPtr.Zero);
+                    Thread.Sleep(1);
+                }
+            });
+            sender.Start();
+
+            using var writer = new BinaryWriter(new MemoryStream());
+            var messagesHandledWhileSaving = 0;
+            Dispatcher.CurrentDispatcher.Invoke(() =>
+            {
+                messagesHandled = 0;
+                PackFileSerializerWriter.SaveToByteArray("test.pack", container, writer, gameInfo);
+                messagesHandledWhileSaving = messagesHandled;
+            });
+
+            Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+            stopSending.Cancel();
+            sender.Join();
+
+            Assert.That(messagesHandledWhileSaving, Is.Zero);
+            Assert.That(messagesHandled, Is.GreaterThan(0), "the messages are handled after the save");
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool SendNotifyMessage(IntPtr windowHandle, uint message, IntPtr wParam, IntPtr lParam);
+
+        private class RecordingSource(List<int> readingThreads) : IDataSource
+        {
+            private readonly byte[] _data = Encoding.ASCII.GetBytes("content");
+
+            public long Size => _data.Length;
+            public CompressionFormat CompressionFormat => CompressionFormat.None;
+
+            public byte[] ReadData()
+            {
+                readingThreads.Add(Environment.CurrentManagedThreadId);
+                return _data;
+            }
+
+            public byte[] PeekData(int size) => _data[..Math.Min(size, _data.Length)];
+            public ByteChunk ReadDataAsChunk() => new(_data);
         }
 
         // Troy only skips the PFH6 subheader when finding the file index of a mod pack with no flags

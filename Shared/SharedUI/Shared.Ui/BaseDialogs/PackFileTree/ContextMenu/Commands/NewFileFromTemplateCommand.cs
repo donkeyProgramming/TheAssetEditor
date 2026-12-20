@@ -1,9 +1,9 @@
-using System.IO;
 using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.History;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
+using Shared.Core.PackFiles.Utility;
 using Shared.Core.Plugins;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree.Utility;
@@ -50,7 +50,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
             if (name.EndsWith(template.Extension, StringComparison.OrdinalIgnoreCase) == false)
                 name += template.Extension;
 
-            if (IsValidName(name) == false)
+            if (PathNormalization.IsValidName(name) == false)
             {
                 standardDialogs.ShowDialogBox(string.Format(localization.Get("PackFileTree.NewFile.InvalidName"), name), localization.Get("Dialog.ErrorTitle"));
                 return;
@@ -70,9 +70,5 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands
                 packFileService.AddFilesToPack(container, [new NewPackFileEntry(folder, file)]);
             _logger.Here().Information($"Created '{path}' from plugin '{template.PluginId}''s {template.Extension} template in '{CommandLoggingHelper.DescribePack(container)}'");
         }
-
-        // Only the name: the folder is the one the menu was opened on
-        static bool IsValidName(string name) =>
-            name.IndexOfAny(Path.GetInvalidFileNameChars()) == -1 && name.Trim('.').Length > 0 && name != "." && name != "..";
     }
 }

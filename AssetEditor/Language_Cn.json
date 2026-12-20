@@ -484,6 +484,7 @@
   "Dialog.FolderName.Empty": "文件夹名称不能为空。",
   "Dialog.FolderName.Exists": "此处已存在名为“{0}”的文件夹。",
   "Dialog.FolderName.InvalidCharacter": "文件夹名称不能包含字符 {0}",
+  "Dialog.FolderName.Invalid": "“{0}”不能用作文件夹名称。",
   "Dialog.Exception.Copied": "错误信息已复制到剪贴板。",
   "HelpButton.NoDocumentationTitle": "没有文档",
   "HelpButton.NoDocumentation": "此编辑器暂无文档。",
