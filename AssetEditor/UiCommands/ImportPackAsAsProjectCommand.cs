@@ -87,7 +87,7 @@ namespace AssetEditor.UiCommands
             }
 
             var systemContainer = _systemFolderContainerFactory.Create(project.FilePath);
-            // Refused, e.g. already open or no game packs loaded: don't make a project that isn't loaded the editable pack
+            // Refused, e.g. already open: don't make a project that isn't loaded the editable pack
             if (_packFileService.AddContainer(systemContainer) == null)
             {
                 (systemContainer as IDisposable)?.Dispose();
