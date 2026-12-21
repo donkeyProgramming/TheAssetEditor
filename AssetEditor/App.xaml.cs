@@ -32,6 +32,7 @@ namespace AssetEditor
     public partial class App : Application, IAssetEditorMain
     {
         IServiceProvider? _serviceProvider;
+        RunningInstance? _runningInstance;
         bool _isMainWindowShown;
         bool _hasStartupFailed;
 
@@ -60,10 +61,20 @@ namespace AssetEditor
 
         private void Start(StartupEventArgs e)
         {
+            var projectFilePath = ProjectFileAssociation.FindProjectFile(e.Args);
+            // First, so that a copy started only to hand its file over closes before doing anything else
+            if (projectFilePath != null && RunningInstance.HandOver(projectFilePath))
+            {
+                Shutdown();
+                return;
+            }
+
+            _runningInstance = new RunningInstance();
+            _runningInstance.Start();
+
             ApplicationStateRecorder.Initialize();
             PackFileLog.IsLoggingEnabled = false;
 
-            var projectFilePath = ProjectFileAssociation.FindProjectFile(e.Args);
             // Windows starts AssetEditor in the folder of the file that was double-clicked, which would keep that folder in use
             Environment.CurrentDirectory = AppContext.BaseDirectory;
 
@@ -151,8 +162,23 @@ namespace AssetEditor
             _ = CheckForRevokedPlugins();
 
             // Last, as a project that can't be opened throws, which would skip whatever came after
+            _runningInstance.StartOpening(path => Dispatcher.BeginInvoke(() => OpenHandedOverFile(path)));
             if (projectFilePath != null)
                 uiCommandFactory.Create<OpenProjectCommand>().Open(projectFilePath);
+        }
+
+        private void OpenHandedOverFile(string path)
+        {
+            if (_serviceProvider == null || MainWindow == null)
+                return;
+
+            if (MainWindow.WindowState == WindowState.Minimized)
+                SystemCommands.RestoreWindow(MainWindow);
+            MainWindow.Activate();
+
+            var projectFilePath = ProjectFileAssociation.FindProjectFile([path]);
+            if (projectFilePath != null)
+                _serviceProvider.GetRequiredService<IUiCommandFactory>().Create<OpenProjectCommand>().Open(projectFilePath);
         }
 
         private static void RegisterProjectFiles()
@@ -237,6 +263,7 @@ namespace AssetEditor
 
         protected override void OnExit(ExitEventArgs e)
         {
+            _runningInstance?.Dispose();
             DisposeServices();
             base.OnExit(e);
         }
