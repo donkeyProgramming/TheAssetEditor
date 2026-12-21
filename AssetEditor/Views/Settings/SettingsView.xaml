@@ -139,8 +139,8 @@
                     <TextBlock Grid.Row="3" Grid.Column="0" Text="{loc:Loc SettingsWindow.ShowCaWems}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.ShowCaWemsTooltip}"/>
                     <CheckBox Grid.Row="3" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding ShowCAWemFiles, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" ToolTip="{loc:Loc SettingsWindow.ShowCaWemsTooltip}"/>
 
-                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:Loc SettingsWindow.EnablePackEditing}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.EnablePackEditingTooltip}"/>
-                    <CheckBox Grid.Row="4" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding EnablePackEditing, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" ToolTip="{loc:Loc SettingsWindow.EnablePackEditingTooltip}"/>
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:Loc SettingsWindow.AlwaysEditPacksDirectly}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.AlwaysEditPacksDirectlyTooltip}"/>
+                    <CheckBox Grid.Row="4" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding AlwaysEditPacksDirectly, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" ToolTip="{loc:Loc SettingsWindow.AlwaysEditPacksDirectlyTooltip}"/>
 
                     <TextBlock Grid.Row="5" Grid.Column="0" Text="{loc:Loc SettingsWindow.MaxRecentPackFiles}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.MaxRecentPackFilesTooltip}"/>
                     <StackPanel Grid.Row="5" Grid.Column="1" Orientation="Horizontal" Margin="0, 0, 0, 5">

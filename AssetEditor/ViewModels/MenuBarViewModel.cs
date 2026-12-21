@@ -131,15 +131,9 @@ namespace AssetEditor.ViewModels
         [RelayCommand] private void OpenSettingsWindow() => _uiCommandFactory.Create<OpenSettingsDialogCommand>().Execute();
         [RelayCommand] private void OpenProjectFolder() => _uiCommandFactory.Create<OpenProjectCommand>().Execute();
         [RelayCommand] private void ImportPackAsProject() => _uiCommandFactory.Create<ImportPackAsAsProjectCommand>().Execute();
-        [RelayCommand] private void ImportReferencePack() => _uiCommandFactory.Create<ImportReferencePackCommand>().Execute();
         [RelayCommand] private void CreateNewProject() => _uiCommandFactory.Create<CreateNewProjectCommand>().Execute();
-        [RelayCommand] private void OpenPackForEditing() => _uiCommandFactory.Create<OpenPackForEditingCommand>().Execute();
+        [RelayCommand] private void OpenPack() => _uiCommandFactory.Create<OpenPackCommand>().Execute();
         [RelayCommand] private void CreateNewPack() => _uiCommandFactory.Create<CreateNewPackCommand>().Execute();
-
-        // Read once: changing settings already asks for a restart. With direct editing on, the File menu
-        // leads with the pack items, Open Recent and Save; the project items follow.
-        public bool IsPackEditingEnabled => _settingsService.CurrentSettings.EnablePackEditing;
-        public bool IsPackEditingDisabled => IsPackEditingEnabled == false;
 
         [ObservableProperty] public partial string SaveCurrentEditorLabel { get; set; } = "";
 
@@ -315,15 +309,15 @@ namespace AssetEditor.ViewModels
         [RelayCommand] private static void ClearAssetEditorFolder() => ApplicationFolderCleaner.Clear(DirectoryHelper.ApplicationDirectory);
 
         [RelayCommand]
-        private void ClearProjectFileAssociation()
+        private void ClearFileAssociations()
         {
             try
             {
-                ProjectFileAssociation.Unregister();
+                FileAssociations.Unregister();
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
             {
-                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("ClearProjectFileAssociation.Failed"), exception.Message), _localizationManager.Get("Dialog.ErrorTitle"));
+                _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("ClearFileAssociations.Failed"), exception.Message), _localizationManager.Get("Dialog.ErrorTitle"));
             }
         }
 
@@ -351,13 +345,10 @@ namespace AssetEditor.ViewModels
                         return;
                     }
 
-                    // A pack last opened editable reopens for editing only while direct editing is on; otherwise
-                    // it opens read-only like a reference pack
-                    var openForEditing = info.IsReadOnly == false
-                        && _settingsService.CurrentSettings.EnablePackEditing;
-                    if (openForEditing)
+                    // A pack reopens editable or read-only, as it was last open
+                    if (info.IsReadOnly == false)
                     {
-                        _uiCommandFactory.Create<OpenPackForEditingCommand>().Open(info.Path);
+                        _uiCommandFactory.Create<OpenPackForEditingCommand>(x => x.Configure(info.Path)).Execute();
                         return;
                     }
 

@@ -61,9 +61,9 @@ namespace AssetEditor
 
         private void Start(StartupEventArgs e)
         {
-            var projectFilePath = ProjectFileAssociation.FindProjectFile(e.Args);
+            var filePath = FileAssociations.FindFile(e.Args);
             // First, so that a copy started only to hand its file over closes before doing anything else
-            if (projectFilePath != null && RunningInstance.HandOver(projectFilePath))
+            if (filePath != null && RunningInstance.HandOver(filePath))
             {
                 Shutdown();
                 return;
@@ -154,8 +154,8 @@ namespace AssetEditor
             ShowPluginFailures();
 
 #if !DEBUG
-            // A development build would take project files over from the installed one
-            RegisterProjectFiles();
+            // A development build would take project files and packs over from the installed one
+            RegisterFileTypes();
 #endif
             if (settingsService.CurrentSettings.CheckForUpdatesAtStartup)
                 _ = CheckVersion(uiCommandFactory, settingsService.CurrentSettings.SkippedUpdateVersion);
@@ -163,8 +163,8 @@ namespace AssetEditor
 
             // Last, as a project that can't be opened throws, which would skip whatever came after
             _runningInstance.StartOpening(path => Dispatcher.BeginInvoke(() => OpenHandedOverFile(path)));
-            if (projectFilePath != null)
-                uiCommandFactory.Create<OpenProjectCommand>().Open(projectFilePath);
+            if (filePath != null)
+                OpenFile(uiCommandFactory, filePath);
         }
 
         private void OpenHandedOverFile(string path)
@@ -176,20 +176,28 @@ namespace AssetEditor
                 SystemCommands.RestoreWindow(MainWindow);
             MainWindow.Activate();
 
-            var projectFilePath = ProjectFileAssociation.FindProjectFile([path]);
-            if (projectFilePath != null)
-                _serviceProvider.GetRequiredService<IUiCommandFactory>().Create<OpenProjectCommand>().Open(projectFilePath);
+            var filePath = FileAssociations.FindFile([path]);
+            if (filePath != null)
+                OpenFile(_serviceProvider.GetRequiredService<IUiCommandFactory>(), filePath);
         }
 
-        private static void RegisterProjectFiles()
+        private static void OpenFile(IUiCommandFactory uiCommandFactory, string filePath)
+        {
+            if (FileAssociations.IsPack(filePath))
+                uiCommandFactory.Create<OpenPackCommand>().Open(filePath);
+            else
+                uiCommandFactory.Create<OpenProjectCommand>().Open(filePath);
+        }
+
+        private static void RegisterFileTypes()
         {
             try
             {
-                ProjectFileAssociation.Register();
+                FileAssociations.Register();
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
             {
-                Logging.Create<App>().Here().Error(exception, "Registering the project file type with Windows failed");
+                Logging.Create<App>().Here().Error(exception, "Registering the file types with Windows failed");
             }
         }
 

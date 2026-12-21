@@ -2,7 +2,6 @@ using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
-using Shared.Core.Settings;
 
 namespace AssetEditor.UiCommands
 {
@@ -12,28 +11,22 @@ namespace AssetEditor.UiCommands
         private readonly IPackFileService _packFileService;
         private readonly PackEditingContainerFactory _packEditingContainerFactory;
         private readonly IStandardDialogs _standardDialogs;
-        private readonly ApplicationSettingsService _settingsService;
         private readonly LocalizationManager _localizationManager;
 
         public CreateNewPackCommand(
             IPackFileService packFileService,
             PackEditingContainerFactory packEditingContainerFactory,
             IStandardDialogs standardDialogs,
-            ApplicationSettingsService settingsService,
             LocalizationManager localizationManager)
         {
             _packFileService = packFileService;
             _packEditingContainerFactory = packEditingContainerFactory;
             _standardDialogs = standardDialogs;
-            _settingsService = settingsService;
             _localizationManager = localizationManager;
         }
 
         public void Execute()
         {
-            if (_settingsService.CurrentSettings.EnablePackEditing == false)
-                return;
-
             var input = _standardDialogs.ShowTextInputDialog(_localizationManager.Get("CreateNewPackCommand.Title"));
             if (input.Result == false)
                 return;

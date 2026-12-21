@@ -38,10 +38,13 @@ namespace Shared.Ui.BaseDialogs
                 Title = _localizationManager.Get("NewProjectWindow.SelectPackfileDescription"),
                 Filter = "Pack files (*.pack)|*.pack|All files (*.*)|*.*"
             };
-            if (dialog.ShowDialog(this) != true)
-                return;
+            if (dialog.ShowDialog(this) == true)
+                SetPackfile(dialog.FileName);
+        }
 
-            Project.PackfilePath = dialog.FileName;
+        public void SetPackfile(string packfilePath)
+        {
+            Project.PackfilePath = packfilePath;
             PackfileTextBox.Text = Project.PackfilePath;
             NameTextBox.Text = Project.Name;
             ShowPaths();

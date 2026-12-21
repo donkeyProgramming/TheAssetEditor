@@ -67,16 +67,18 @@ namespace Shared.CoreTest.Settings
             Assert.That(settings.CurrentSettings.StartMaximised, Is.True);
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public void Load_DirectPackEditingFrom081_IsKeptAsPackEditing(bool isEnabled)
+        // Editing packs is now chosen for each pack, so the old switch for it doesn't turn on Always edit packs directly
+        [TestCase("EnableDirectPackEditing")]
+        [TestCase("EnablePackEditing")]
+        public void Load_OldPackEditingSwitch_LeavesAlwaysEditPacksDirectlyOff(string oldName)
         {
             var settings = new ApplicationSettingsService();
 
-            settings.LoadFromJsonOrReset($$"""{ "EnableDirectPackEditing": {{isEnabled.ToString().ToLowerInvariant()}}, "BackupPacksOnFirstSave": false }""");
+            settings.LoadFromJsonOrReset($$"""{ "{{oldName}}": true, "StartMaximised": true }""");
 
             Assert.That(settings.HasResetUnreadableSettings, Is.False);
-            Assert.That(settings.CurrentSettings.EnablePackEditing, Is.EqualTo(isEnabled));
+            Assert.That(settings.CurrentSettings.StartMaximised, Is.True);
+            Assert.That(settings.CurrentSettings.AlwaysEditPacksDirectly, Is.False);
         }
 
         // As saved by 0.79, with the numbers of its own enums

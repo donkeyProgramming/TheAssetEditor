@@ -47,6 +47,14 @@ namespace AssetEditor.UiCommands
                 Create(window.Project);
         }
 
+        public void Open(string packPath)
+        {
+            var window = new NewProjectWindow(_projectFileService, _fileSystemAccess, _localizationManager, isFromPackfile: true);
+            window.SetPackfile(packPath);
+            if (window.ShowDialog() == true)
+                Create(window.Project);
+        }
+
         public void Create(NewProjectDetails project)
         {
             var destinationFolder = project.FolderPath;

@@ -11,6 +11,7 @@ using Shared.Core.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.ErrorHandling.Exceptions;
 using Shared.Core.Plugins;
+using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 
 namespace AssetEditor
 {
@@ -22,9 +23,13 @@ namespace AssetEditor
             serviceCollection.AddScoped<MainViewModel>();
 
             serviceCollection.AddTransient<CreateNewProjectCommand>();
+            serviceCollection.AddTransient<MakePackEditableCommand>();
+            serviceCollection.AddTransient<MakePackReadOnlyCommand>();
+            serviceCollection.AddTransient<CreateProjectFromPackCommand>();
             serviceCollection.AddTransient<OpenPackForEditingCommand>();
             serviceCollection.AddTransient<CreateNewPackCommand>();
             serviceCollection.AddTransient<OpenGamePackCommand>();
+            serviceCollection.AddTransient<OpenPackCommand>();
             serviceCollection.AddTransient<ImportPackAsAsProjectCommand>();
             serviceCollection.AddTransient<ImportReferencePackCommand>();
             serviceCollection.AddTransient<OpenProjectCommand>();
@@ -56,12 +61,23 @@ namespace AssetEditor
             serviceCollection.AddSingleton(new StartupTaskRegistration(typeof(PackEditingFolderCleaner)));
 
             serviceCollection.AddSingleton<TouchedFilesRecorder>();
+            serviceCollection.AddSingleton<IPackFileContextMenuRegistration, PackFileContextMenuRegistration>();
 
             serviceCollection.AddScoped<IExceptionInformationProvider, CurrentEditorExceptionInfoProvider>();
             serviceCollection.AddScoped<IExceptionInformationProvider, PluginExceptionInfoProvider>();
 
 
             RegisterAllAsInterface<IDeveloperConfiguration>(serviceCollection, ServiceLifetime.Transient);
+        }
+    }
+
+    public class PackFileContextMenuRegistration : IPackFileContextMenuRegistration
+    {
+        public void Register(PackFileContextMenuRegistry registry)
+        {
+            registry.RegisterPackFileContextMenuItem<MakePackEditableCommand>(ContextMenuType.MainApplication, path: "", priority: 15, ContextMenuCluster.PackFileOperation);
+            registry.RegisterPackFileContextMenuItem<MakePackReadOnlyCommand>(ContextMenuType.MainApplication, path: "", priority: 15, ContextMenuCluster.PackFileOperation);
+            registry.RegisterPackFileContextMenuItem<CreateProjectFromPackCommand>(ContextMenuType.MainApplication, path: "", priority: 16, ContextMenuCluster.PackFileOperation);
         }
     }
 }

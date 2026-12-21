@@ -1,5 +1,6 @@
 ﻿using AssetEditor.UiCommands;
 using Moq;
+using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
@@ -7,6 +8,7 @@ using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.Settings;
+using Shared.Ui.BaseDialogs.PackFileTree;
 using Test.TestingUtility.Shared;
 
 namespace E2EVerification
@@ -33,7 +35,6 @@ namespace E2EVerification
             PackOnDisk.Write(_packPath, new Dictionary<string, string> { [@"db\units.tsv"] = "units" });
 
             _settings = new ApplicationSettingsService(Game.Warhammer3);
-            _settings.CurrentSettings.EnablePackEditing = true;
             _packFileService = new Mock<IPackFileService>();
             _packFileService.Setup(x => x.AddContainer(It.IsAny<IPackFileContainer>(), It.IsAny<bool>()))
                 .Returns((IPackFileContainer container, bool _) => _added = container);
@@ -54,9 +55,29 @@ namespace E2EVerification
                 Directory.Delete(_dataDir, true);
         }
 
-        private OpenPackForEditingCommand CreateOpenCommand() => new(_packFileService.Object, _loader.Object, _factory, _dialogs.Object, _settings, new LocalizationManager());
+        private OpenPackForEditingCommand CreateOpenCommand() => new(_packFileService.Object, _loader.Object, _factory, _dialogs.Object, new LocalizationManager());
 
-        private CreateNewPackCommand CreateNewCommand() => new(_packFileService.Object, _factory, _dialogs.Object, _settings, new LocalizationManager());
+        private void OpenForEditing()
+        {
+            var command = CreateOpenCommand();
+            command.Configure(_packPath);
+            command.Execute();
+        }
+
+        private CreateNewPackCommand CreateNewCommand() => new(_packFileService.Object, _factory, _dialogs.Object, new LocalizationManager());
+
+        // The factory hands out the command for opening a pack for editing, configured as the caller asks
+        private Mock<IUiCommandFactory> CreateUiCommandFactory()
+        {
+            var uiCommandFactory = new Mock<IUiCommandFactory>();
+            uiCommandFactory.Setup(x => x.Create(It.IsAny<Action<OpenPackForEditingCommand>?>())).Returns((Action<OpenPackForEditingCommand>? configure) =>
+            {
+                var command = CreateOpenCommand();
+                configure?.Invoke(command);
+                return command;
+            });
+            return uiCommandFactory;
+        }
 
         private void LoaderLoadsThePack() =>
             _loader.Setup(x => x.CreateFromPackFile(PackFileContainerType.Normal, _packPath, false)).Returns(() => PackOnDisk.Load(_packPath));
@@ -75,7 +96,7 @@ namespace E2EVerification
             LoaderLoadsThePack();
             var packBytes = File.ReadAllBytes(_packPath);
 
-            CreateOpenCommand().Open(_packPath);
+            OpenForEditing();
 
             _packFileService.Verify(x => x.AddContainer(It.IsAny<PackEditingContainer>(), true), Times.Once);
             var pack = (PackEditingContainer)_added!;
@@ -87,14 +108,28 @@ namespace E2EVerification
         }
 
         [Test]
-        public void Open_DirectEditingOff_DoesNothing()
+        public void Open_GamePack_OpensItReadOnlyAndSaysWhy()
         {
-            _settings.CurrentSettings.EnablePackEditing = false;
+            var container = new Mock<IPackFileContainer>().Object;
+            _loader.Setup(x => x.IsGamePack(_packPath)).Returns(true);
+            _loader.Setup(x => x.CreateFromPackFile(PackFileContainerType.Normal, _packPath, true)).Returns(container);
 
-            CreateOpenCommand().Open(_packPath);
+            OpenForEditing();
 
-            _loader.VerifyNoOtherCalls();
-            _packFileService.Verify(x => x.AddContainer(It.IsAny<IPackFileContainer>(), It.IsAny<bool>()), Times.Never);
+            _packFileService.Verify(x => x.AddContainer(container, false), Times.Once);
+            _loader.Verify(x => x.CreateFromPackFile(PackFileContainerType.Normal, _packPath, false), Times.Never);
+            _dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+        }
+
+        [Test]
+        public void OpenPack_AlwaysEditPacksDirectly_OpensItForEditing()
+        {
+            LoaderLoadsThePack();
+            _settings.CurrentSettings.AlwaysEditPacksDirectly = true;
+
+            new OpenPackCommand(CreateUiCommandFactory().Object, _dialogs.Object, _loader.Object, _settings).Open(_packPath);
+
+            _packFileService.Verify(x => x.AddContainer(It.IsAny<PackEditingContainer>(), true), Times.Once);
         }
 
         [Test]
@@ -102,7 +137,7 @@ namespace E2EVerification
         {
             _packFileService.Setup(x => x.IsPackFileLoaded(_packPath)).Returns(true);
 
-            CreateOpenCommand().Open(_packPath);
+            OpenForEditing();
 
             _loader.VerifyNoOtherCalls();
             _dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
@@ -113,7 +148,7 @@ namespace E2EVerification
         {
             File.Delete(_packPath);
 
-            CreateOpenCommand().Open(_packPath);
+            OpenForEditing();
 
             _loader.VerifyNoOtherCalls();
             _packFileService.Verify(x => x.AddContainer(It.IsAny<IPackFileContainer>(), It.IsAny<bool>()), Times.Never);
@@ -125,7 +160,7 @@ namespace E2EVerification
         {
             var container = LoaderReturnsReadOnly();
 
-            CreateOpenCommand().Open(_packPath);
+            OpenForEditing();
 
             _packFileService.Verify(x => x.AddContainer(container.Object, false), Times.Once);
             Assert.That(Directory.Exists(_factory.Root), Is.False);
@@ -137,7 +172,7 @@ namespace E2EVerification
             PackOnDisk.Write(_packPath, new Dictionary<string, string> { ["models"] = "file", [@"models\inner.dds"] = "file in a folder of the same name" });
             LoaderLoadsThePack();
 
-            CreateOpenCommand().Open(_packPath);
+            OpenForEditing();
 
             var pack = (PackEditingContainer)_added!;
             Assert.That(pack.IsReadOnly, Is.False);
@@ -152,7 +187,7 @@ namespace E2EVerification
             LoaderLoadsThePack();
             _packFileService.Setup(x => x.AddContainer(It.IsAny<IPackFileContainer>(), It.IsAny<bool>())).Returns((IPackFileContainer?)null);
 
-            CreateOpenCommand().Open(_packPath);
+            OpenForEditing();
 
             Assert.That(Directory.EnumerateDirectories(_factory.Root).Select(PackEditingFolder.IsInUse), Is.All.False);
         }
@@ -181,6 +216,224 @@ namespace E2EVerification
 
             _packFileService.Verify(x => x.AddContainer(It.IsAny<IPackFileContainer>(), It.IsAny<bool>()), Times.Never);
             _dialogs.Verify(x => x.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+        }
+
+        private Mock<IPackFileContainer> OpenReadOnly(bool isCaPackFile = false, PackFileContainerType containerType = PackFileContainerType.Normal)
+        {
+            var container = new Mock<IPackFileContainer>();
+            container.SetupGet(x => x.Name).Returns("mymod");
+            container.SetupGet(x => x.IsReadOnly).Returns(true);
+            container.SetupGet(x => x.IsCaPackFile).Returns(isCaPackFile);
+            container.SetupGet(x => x.ContainerType).Returns(containerType);
+            container.SetupGet(x => x.SystemFilePath).Returns(_packPath);
+            return container;
+        }
+
+        private MakePackEditableCommand CreateMakePackEditableCommand()
+        {
+            return new MakePackEditableCommand(_packFileService.Object, _loader.Object, CreateUiCommandFactory().Object, new LocalizationManager());
+        }
+
+        [Test]
+        public void MakeEditable_OfferedOnAReadOnlyModPack()
+        {
+            var root = new RootTreeNode("mymod", OpenReadOnly().Object);
+
+            Assert.That(CreateMakePackEditableCommand().ShouldAdd(root), Is.True);
+        }
+
+        [Test]
+        public void MakeEditable_NotOfferedOnAGamePack()
+        {
+            var root = new RootTreeNode("mymod", OpenReadOnly(isCaPackFile: true).Object);
+
+            Assert.That(CreateMakePackEditableCommand().ShouldAdd(root), Is.False);
+        }
+
+        [Test]
+        public void MakeEditable_NotOfferedOnAPackTheGameManifestLists()
+        {
+            _loader.Setup(x => x.IsGamePack(_packPath)).Returns(true);
+            var root = new RootTreeNode("mymod", OpenReadOnly().Object);
+
+            Assert.That(CreateMakePackEditableCommand().ShouldAdd(root), Is.False);
+        }
+
+        [Test]
+        public void MakeEditable_NotOfferedOnAPackAlreadyEditable()
+        {
+            var container = OpenReadOnly();
+            container.SetupGet(x => x.IsReadOnly).Returns(false);
+            var root = new RootTreeNode("mymod", container.Object);
+
+            Assert.That(CreateMakePackEditableCommand().ShouldAdd(root), Is.False);
+        }
+
+        [Test]
+        public void MakeEditable_NotOfferedOnAProject()
+        {
+            var root = new RootTreeNode("mymod", OpenReadOnly(containerType: PackFileContainerType.SystemFolder).Object);
+
+            Assert.That(CreateMakePackEditableCommand().ShouldAdd(root), Is.False);
+        }
+
+        [Test]
+        public void MakeEditable_NotOfferedOnAFolder()
+        {
+            var root = new RootTreeNode("mymod", OpenReadOnly().Object);
+            var folder = new TreeNode("db", NodeType.Directory, root);
+            root.AddChild(folder);
+
+            Assert.That(CreateMakePackEditableCommand().ShouldAdd(folder), Is.False);
+        }
+
+        private MakePackReadOnlyCommand CreateMakePackReadOnlyCommand()
+        {
+            var uiCommandFactory = new Mock<IUiCommandFactory>();
+            uiCommandFactory.Setup(x => x.Create(It.IsAny<Action<ImportReferencePackCommand>?>())).Returns((Action<ImportReferencePackCommand>? configure) =>
+            {
+                var command = new ImportReferencePackCommand(_packFileService.Object, _loader.Object, _dialogs.Object, new LocalizationManager());
+                configure?.Invoke(command);
+                return command;
+            });
+            return new MakePackReadOnlyCommand(_packFileService.Object, uiCommandFactory.Object, new LocalizationManager());
+        }
+
+        private Mock<IPackFileContainer> OpenEditable()
+        {
+            var container = OpenReadOnly();
+            container.SetupGet(x => x.IsReadOnly).Returns(false);
+            return container;
+        }
+
+        [Test]
+        public void MakeReadOnly_OfferedOnAPackBeingEditedDirectly()
+        {
+            Assert.That(CreateMakePackReadOnlyCommand().ShouldAdd(new RootTreeNode("mymod", OpenEditable().Object)), Is.True);
+        }
+
+        [Test]
+        public void MakeReadOnly_NotOfferedOnAReadOnlyPack()
+        {
+            Assert.That(CreateMakePackReadOnlyCommand().ShouldAdd(new RootTreeNode("mymod", OpenReadOnly().Object)), Is.False);
+        }
+
+        [Test]
+        public void MakeReadOnly_NotOfferedOnANewPackWithoutAFile()
+        {
+            var container = OpenEditable();
+            container.SetupGet(x => x.SystemFilePath).Returns((string)null!);
+
+            Assert.That(CreateMakePackReadOnlyCommand().ShouldAdd(new RootTreeNode("mymod", container.Object)), Is.False);
+        }
+
+        [Test]
+        public void MakeReadOnly_NotOfferedOnAProject()
+        {
+            var container = OpenEditable();
+            container.SetupGet(x => x.ContainerType).Returns(PackFileContainerType.SystemFolder);
+
+            Assert.That(CreateMakePackReadOnlyCommand().ShouldAdd(new RootTreeNode("mymod", container.Object)), Is.False);
+        }
+
+        [Test]
+        public void MakeReadOnly_ClosesThePack_OpensItReadOnly()
+        {
+            var readOnly = new Mock<IPackFileContainer>().Object;
+            _loader.Setup(x => x.CreateFromPackFile(PackFileContainerType.Normal, _packPath, true)).Returns(readOnly);
+            var container = OpenEditable();
+            var command = CreateMakePackReadOnlyCommand();
+            command.Configure(new RootTreeNode("mymod", container.Object));
+
+            command.Execute();
+
+            _packFileService.Verify(x => x.UnloadPackContainer(container.Object), Times.Once);
+            _packFileService.Verify(x => x.AddContainer(readOnly, false), Times.Once);
+        }
+
+        [Test]
+        public void MakeReadOnly_KeptOpenWhenTheUserCancels_OpensNothing()
+        {
+            var container = OpenEditable();
+            _packFileService.Setup(x => x.IsPackFileLoaded(_packPath)).Returns(true);
+            var command = CreateMakePackReadOnlyCommand();
+            command.Configure(new RootTreeNode("mymod", container.Object));
+
+            command.Execute();
+
+            _loader.VerifyNoOtherCalls();
+            _packFileService.Verify(x => x.AddContainer(It.IsAny<IPackFileContainer>(), It.IsAny<bool>()), Times.Never);
+        }
+
+        private CreateProjectFromPackCommand CreateProjectFromPackCommand() => new(CreateUiCommandFactory().Object, new LocalizationManager());
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void CreateProjectFromPack_OfferedOnAnOpenPack(bool isReadOnly)
+        {
+            var container = OpenReadOnly();
+            container.SetupGet(x => x.IsReadOnly).Returns(isReadOnly);
+
+            Assert.That(CreateProjectFromPackCommand().ShouldAdd(new RootTreeNode("mymod", container.Object)), Is.True);
+        }
+
+        [Test]
+        public void CreateProjectFromPack_NotOfferedOnTheGameFiles()
+        {
+            Assert.That(CreateProjectFromPackCommand().ShouldAdd(new RootTreeNode("mymod", OpenReadOnly(isCaPackFile: true).Object)), Is.False);
+        }
+
+        [Test]
+        public void CreateProjectFromPack_NotOfferedOnAProject()
+        {
+            Assert.That(CreateProjectFromPackCommand().ShouldAdd(new RootTreeNode("mymod", OpenReadOnly(containerType: PackFileContainerType.SystemFolder).Object)), Is.False);
+        }
+
+        [Test]
+        public void CreateProjectFromPack_NotOfferedOnANewPackWithoutAFile()
+        {
+            var container = OpenReadOnly();
+            container.SetupGet(x => x.SystemFilePath).Returns((string)null!);
+
+            Assert.That(CreateProjectFromPackCommand().ShouldAdd(new RootTreeNode("mymod", container.Object)), Is.False);
+        }
+
+        [Test]
+        public void CreateProjectFromPack_NotOfferedOnAFolder()
+        {
+            var root = new RootTreeNode("mymod", OpenReadOnly().Object);
+            var folder = new TreeNode("db", NodeType.Directory, root);
+            root.AddChild(folder);
+
+            Assert.That(CreateProjectFromPackCommand().ShouldAdd(folder), Is.False);
+        }
+
+        [Test]
+        public void MakeEditable_ClosesTheReadOnlyPack_OpensItForEditing()
+        {
+            LoaderLoadsThePack();
+            var container = OpenReadOnly();
+            var command = CreateMakePackEditableCommand();
+            command.Configure(new RootTreeNode("mymod", container.Object));
+
+            command.Execute();
+
+            _packFileService.Verify(x => x.UnloadPackContainer(container.Object), Times.Once);
+            _packFileService.Verify(x => x.AddContainer(It.IsAny<PackEditingContainer>(), true), Times.Once);
+        }
+
+        [Test]
+        public void MakeEditable_KeptOpenWhenTheUserKeepsItsFiles_OpensNothing()
+        {
+            var container = OpenReadOnly();
+            _packFileService.Setup(x => x.IsPackFileLoaded(_packPath)).Returns(true);
+            var command = CreateMakePackEditableCommand();
+            command.Configure(new RootTreeNode("mymod", container.Object));
+
+            command.Execute();
+
+            _loader.VerifyNoOtherCalls();
+            _packFileService.Verify(x => x.AddContainer(It.IsAny<IPackFileContainer>(), It.IsAny<bool>()), Times.Never);
         }
     }
 }
