@@ -78,9 +78,9 @@ namespace Shared.Core.Games
         // without an example
         public string? SteamInstallFolder { get; init; }
 
-        public PackFileVersion GetPackFileVersion(PackFileCAType type)
+        public PackFileVersion GetPackFileVersion(PackFileType type)
         {
-            if (type == PackFileCAType.MOD && ModPackFileVersion.HasValue)
+            if (type == PackFileType.MOD && ModPackFileVersion.HasValue)
                 return ModPackFileVersion.Value;
             else
                 return PackFileVersion;

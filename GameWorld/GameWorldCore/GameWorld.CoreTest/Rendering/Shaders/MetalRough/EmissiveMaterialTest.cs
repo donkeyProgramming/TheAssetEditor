@@ -29,7 +29,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
             var appSettings = new ApplicationSettingsService(selectedGame);
             _pfs = PackFileServiceTestHelper.Create();
             // The editable pack the generated materials are saved into
-            _pfs.CreateNewPackFileContainer("output", PackFileCAType.MOD, true);
+            _pfs.CreateNewPackFileContainer("output", PackFileType.MOD, true);
 
             _abstractMaterialFactory = new CapabilityMaterialFactory(appSettings, null);
 

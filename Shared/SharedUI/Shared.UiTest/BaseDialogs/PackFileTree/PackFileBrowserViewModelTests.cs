@@ -336,7 +336,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
 
         private void CreatePackfiles(params (string Path, string FileName)[] files)
         {
-            var container = _packageFileService.CreateNewPackFileContainer("test.pack", PackFileCAType.MOD);
+            var container = _packageFileService.CreateNewPackFileContainer("test.pack", PackFileType.MOD);
             foreach (var (path, fileName) in files)
             {
                 var normalizedPath = path.ToLowerInvariant().Replace('/', '\\');
@@ -437,8 +437,8 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
         [Test]
         public void MainEditablePackChanged_UpdatesRootNode()
         {
-            var container1 = _packageFileService.CreateNewPackFileContainer("pack1.pack", PackFileCAType.MOD, true);
-            var container2 = _packageFileService.CreateNewPackFileContainer("pack2.pack", PackFileCAType.MOD);
+            var container1 = _packageFileService.CreateNewPackFileContainer("pack1.pack", PackFileType.MOD, true);
+            var container2 = _packageFileService.CreateNewPackFileContainer("pack2.pack", PackFileType.MOD);
 
             var root1 = _viewModel.Files.First(x => x.Name == "pack1.pack");
             var root2 = _viewModel.Files.First(x => x.Name == "pack2.pack");
@@ -523,7 +523,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
         [Test]
         public void AddFileToRootLevel_EnsureTreeViewUpdated()
         {
-            var container = _packageFileService.CreateNewPackFileContainer("test.pack", PackFileCAType.MOD, true);
+            var container = _packageFileService.CreateNewPackFileContainer("test.pack", PackFileType.MOD, true);
 
             var newFile = PackFile.CreateFromASCII("rootfile.txt", "content");
             _packageFileService.AddFilesToPack(container, [new NewPackFileEntry("", newFile)]);
@@ -539,7 +539,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
         [Test]
         public void AddSecondRootFileAfterExpandingInitiallyEmptyEditablePack_UpdatesMaterializedTree()
         {
-            var container = _packageFileService.CreateNewPackFileContainer("test.pack", PackFileCAType.MOD, true);
+            var container = _packageFileService.CreateNewPackFileContainer("test.pack", PackFileType.MOD, true);
 
             var firstFile = PackFile.CreateFromASCII("first.txt", "first");
             _packageFileService.AddFilesToPack(container, [new NewPackFileEntry("", firstFile)]);

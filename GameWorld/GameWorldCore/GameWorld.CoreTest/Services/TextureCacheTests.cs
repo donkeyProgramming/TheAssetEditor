@@ -43,7 +43,7 @@ namespace GameWorld.Core.Test.Services
             }));
 
             _pfs = PackFileServiceTestHelper.Create(globalHub.Object, messageDialogs: Mock.Of<IMessageDialogs>());
-            _pack = _pfs.CreateNewPackFileContainer("mod", PackFileCAType.MOD, true);
+            _pack = _pfs.CreateNewPackFileContainer("mod", PackFileType.MOD, true);
             _pfs.AddFilesToPack(_pack, [File("one", "a.dds"), File("two", "b.dds")]);
 
             _library = new ScopedResourceLibrary(new ResourceLibrary(_pfs), editorHub.Object, Mock.Of<IStandardDialogs>(), creator.Object);

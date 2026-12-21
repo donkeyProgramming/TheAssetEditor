@@ -63,7 +63,7 @@ namespace Shared.CoreTest.PackFiles.Utility
                 Game = Game.Warhammer3,
                 OutputPath = Path.Combine(_parent, "named.pack"),
                 EnablePackFileCorruptionDetection = true,
-                PackFileType = PackFileCAType.MOVIE,
+                PackFileType = PackFileType.MOVIE,
                 Dependencies = ["first.pack"],
                 PackIgnoredPaths = [@"Folder/NOTES.txt", @"folder\notes.txt", ""],
                 ProjectExcludedPaths = [".git", "work"]
@@ -82,7 +82,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             Assert.That(loaded.Game, Is.EqualTo(Game.Warhammer3));
             Assert.That(loaded.OutputPath, Is.EqualTo(Path.Combine(_parent, "named.pack")));
             Assert.That(loaded.EnablePackFileCorruptionDetection, Is.True);
-            Assert.That(loaded.PackFileType, Is.EqualTo(PackFileCAType.MOVIE));
+            Assert.That(loaded.PackFileType, Is.EqualTo(PackFileType.MOVIE));
             Assert.That(loaded.Dependencies, Is.EqualTo(new[] { "first.pack" }));
             Assert.That(loaded.PackIgnoredPaths, Is.EqualTo(new[] { @"folder\notes.txt" }));
             Assert.That(loaded.ProjectExcludedPaths, Is.EqualTo(new[] { ".git", "work" }));
@@ -111,7 +111,7 @@ namespace Shared.CoreTest.PackFiles.Utility
 
             Assert.That(loaded.Game, Is.EqualTo(Game.Unknown));
             Assert.That(loaded.OutputPath, Is.Null);
-            Assert.That(loaded.PackFileType, Is.EqualTo(PackFileCAType.MOD));
+            Assert.That(loaded.PackFileType, Is.EqualTo(PackFileType.MOD));
             Assert.That(loaded.Dependencies, Is.Empty);
             Assert.That(loaded.PackIgnoredPaths, Is.Empty);
             Assert.That(loaded.ProjectExcludedPaths, Is.EqualTo(new[] { ".git" }));
@@ -194,7 +194,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             Assert.That(project.ProjectFile.EnablePackFileCorruptionDetection, Is.True);
             Assert.That(project.ProjectFile.PackIgnoredPaths, Is.EqualTo(new[] { "notes.txt" }));
             Assert.That(project.ProjectFile.ProjectExcludedPaths, Is.EqualTo(new[] { ".git", "work" }));
-            Assert.That(project.ProjectFile.PackFileType, Is.EqualTo(PackFileCAType.MOVIE));
+            Assert.That(project.ProjectFile.PackFileType, Is.EqualTo(PackFileType.MOVIE));
             Assert.That(project.ProjectFile.Dependencies, Is.EqualTo(new[] { "first.pack" }));
             Assert.That(project.GetAllFiles().Keys, Is.EqualTo(new[] { "aeproject.json" }), "the old file is one of the project's files");
         }

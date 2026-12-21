@@ -39,7 +39,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             GameInformationDatabase.GetGameById(game);
             Name = name;
             var versionStr = PackFileVersionConverter.ToString(version);
-            Header = new PFHeader(versionStr, PackFileCAType.MOD);
+            Header = new PFHeader(versionStr, PackFileType.MOD);
             PackFileSettings.Game = game;
         }
 
@@ -166,7 +166,7 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         public static PackFileContainer CreatePackFile(string name, Game game, string? systemFilePath = null, PackFileVersion? version = null)
         {
-            return new PackFileContainer(name, game, version ?? GameInformationDatabase.GetGameById(game).GetPackFileVersion(PackFileCAType.MOD))
+            return new PackFileContainer(name, game, version ?? GameInformationDatabase.GetGameById(game).GetPackFileVersion(PackFileType.MOD))
             {
                 IsCaPackFile = false,
                 IsReadOnly = false,

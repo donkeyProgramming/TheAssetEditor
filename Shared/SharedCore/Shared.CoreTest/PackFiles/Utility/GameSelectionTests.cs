@@ -244,9 +244,9 @@ namespace Shared.CoreTest.PackFiles.Utility
             Assert.That(container.PackFileSettings.Game, Is.EqualTo(Game.Warhammer3));
         }
 
-        [TestCase(PackFileCAType.MOD, PackFileVersion.PFH6)]
-        [TestCase(PackFileCAType.MOVIE, PackFileVersion.PFH5)]
-        public void CreateNewPack_UsesTheSelectedGameAndPackType(PackFileCAType type, PackFileVersion version)
+        [TestCase(PackFileType.MOD, PackFileVersion.PFH6)]
+        [TestCase(PackFileType.MOVIE, PackFileVersion.PFH5)]
+        public void CreateNewPack_UsesTheSelectedGameAndPackType(PackFileType type, PackFileVersion version)
         {
             var service = PackFileServiceTestHelper.Create(settingsService: new ApplicationSettingsService(Game.Troy));
             var container = (PackFileContainer)service.CreateNewPackFileContainer("test", type);
@@ -263,7 +263,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             {
                 var settings = new ApplicationSettingsService(Game.Warhammer3);
                 var service = PackFileServiceTestHelper.Create(settingsService: settings);
-                var pack = service.CreateNewPackFileContainer("test", PackFileCAType.MOD, setEditablePack: true);
+                var pack = service.CreateNewPackFileContainer("test", PackFileType.MOD, setEditablePack: true);
                 var file = PackFile.CreateFromASCII("original.txt", "original");
                 service.AddFilesToPack(pack, [new NewPackFileEntry("", file)]);
                 service.SavePackContainer(pack, path);
@@ -291,12 +291,12 @@ namespace Shared.CoreTest.PackFiles.Utility
             var settings = new ApplicationSettingsService(Game.Warhammer3);
             var service = PackFileServiceTestHelper.Create(settingsService: settings);
             var warhammer3File = PackFile.CreateFromASCII(sharedPath, "Warhammer 3");
-            var warhammer3Pack = service.CreateNewPackFileContainer("Warhammer 3", PackFileCAType.MOD);
+            var warhammer3Pack = service.CreateNewPackFileContainer("Warhammer 3", PackFileType.MOD);
             service.AddFilesToPack(warhammer3Pack, [new NewPackFileEntry("", warhammer3File)]);
 
             settings.CurrentSettings.CurrentGame = Game.Warhammer2;
             var warhammer2File = PackFile.CreateFromASCII(sharedPath, "Warhammer 2");
-            var warhammer2Pack = service.CreateNewPackFileContainer("Warhammer 2", PackFileCAType.MOD);
+            var warhammer2Pack = service.CreateNewPackFileContainer("Warhammer 2", PackFileType.MOD);
             service.AddFilesToPack(warhammer2Pack, [new NewPackFileEntry("", warhammer2File)]);
 
             settings.CurrentSettings.CurrentGame = Game.Warhammer3;

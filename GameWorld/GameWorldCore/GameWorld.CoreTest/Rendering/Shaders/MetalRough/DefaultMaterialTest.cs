@@ -28,7 +28,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
         {
             _pfs = PackFileServiceTestHelper.Create();
             // The editable pack the generated materials are saved into
-            _pfs.CreateNewPackFileContainer("output", PackFileCAType.MOD, true);
+            _pfs.CreateNewPackFileContainer("output", PackFileType.MOD, true);
         }
 
         CapabilityMaterialFactory GetMaterialFactory(Game game)

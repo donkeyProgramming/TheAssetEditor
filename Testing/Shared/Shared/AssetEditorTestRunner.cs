@@ -124,7 +124,7 @@ namespace Test.TestingUtility.Shared
             AddContainer(container);
 
             if (createOutputPackFile)
-                return PackFileService.CreateNewPackFileContainer("TestOutput", PackFileCAType.MOD, true);
+                return PackFileService.CreateNewPackFileContainer("TestOutput", PackFileType.MOD, true);
             return null;
         }
 
@@ -160,13 +160,13 @@ namespace Test.TestingUtility.Shared
 
         public IPackFileContainer CreateOutputPack()
         {
-            return PackFileService.CreateNewPackFileContainer("TestOutput", PackFileCAType.MOD, true);
+            return PackFileService.CreateNewPackFileContainer("TestOutput", PackFileType.MOD, true);
         }
 
 
         public IPackFileContainer CreateEmptyPackFile(string packFileName, bool setAsEditable)
         {
-            return PackFileService.CreateNewPackFileContainer(packFileName, PackFileCAType.MOD, setAsEditable);
+            return PackFileService.CreateNewPackFileContainer(packFileName, PackFileType.MOD, setAsEditable);
         }
 
         public void Dispose()

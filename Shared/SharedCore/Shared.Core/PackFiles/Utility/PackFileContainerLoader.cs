@@ -80,7 +80,7 @@ namespace Shared.Core.PackFiles.Utility
         IPackFileContainer? CreateFromGame(PackFileContainerType type);
         IPackFileContainer? CreateFromGame(PackFileContainerType type, Game game);
         IPackFileContainer CreateFromSystemFolder(string folderPath);
-        bool IsGamePack(string packFilePath);
+        bool IsCaPack(string packFilePath);
     }
 
     class PackFileContainerLoader : IPackFileContainerLoader
@@ -152,7 +152,7 @@ namespace Shared.Core.PackFiles.Utility
 
         // A game's own packs are the ones its manifest lists, or without a manifest the ones that aren't mod packs,
         // as when the game's files are loaded.
-        public bool IsGamePack(string packFilePath)
+        public bool IsCaPack(string packFilePath)
         {
             var fullPath = Path.GetFullPath(packFilePath);
             var packFolder = Path.GetDirectoryName(fullPath);
@@ -283,7 +283,7 @@ namespace Shared.Core.PackFiles.Utility
         {
             using var stream = File.OpenRead(packFilePath);
             using var reader = new BinaryReader(stream, Encoding.ASCII);
-            return PackFileSerializerLoader.ReadHeader(reader, game).PackFileType == PackFileCAType.MOD;
+            return PackFileSerializerLoader.ReadHeader(reader, game).PackFileType == PackFileType.MOD;
         }
 
         private IPackFileContainer CreateFromCollection(PackFileContainerType type, string packFileSystemPath, List<string> fullPackFilePaths, string createdPackFileName, bool loadAsReadOnly, IDuplicateFileResolver duplicateFileResolver, Game game)

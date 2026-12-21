@@ -27,7 +27,7 @@ namespace AssetEditor.UiCommands
                 && container.IsCaPackFile == false
                 && container.ContainerType == PackFileContainerType.Normal
                 && File.Exists(container.SystemFilePath)
-                && packFileContainerLoader.IsGamePack(container.SystemFilePath) == false;
+                && packFileContainerLoader.IsCaPack(container.SystemFilePath) == false;
         }
 
         public bool IsEnabled(TreeNode node) => true;

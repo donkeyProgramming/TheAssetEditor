@@ -155,11 +155,11 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         }
 
         // New Project from Packfile keeps both, through the project being closed and opened again. Troy only has PFH6 mod packs.
-        [TestCase(Game.Warhammer3, PackFileCAType.MOVIE, PackFileVersion.PFH5)]
-        [TestCase(Game.Warhammer3, PackFileCAType.BOOT, PackFileVersion.PFH5)]
-        [TestCase(Game.Troy, PackFileCAType.MOVIE, PackFileVersion.PFH5)]
-        [TestCase(Game.Troy, PackFileCAType.MOD, PackFileVersion.PFH6)]
-        public void SaveToDisk_KeepsTheTypeAndDependenciesOfThePackItWasMadeFrom(Game game, PackFileCAType type, PackFileVersion expectedPackFileVersion)
+        [TestCase(Game.Warhammer3, PackFileType.MOVIE, PackFileVersion.PFH5)]
+        [TestCase(Game.Warhammer3, PackFileType.BOOT, PackFileVersion.PFH5)]
+        [TestCase(Game.Troy, PackFileType.MOVIE, PackFileVersion.PFH5)]
+        [TestCase(Game.Troy, PackFileType.MOD, PackFileVersion.PFH6)]
+        public void SaveToDisk_KeepsTheTypeAndDependenciesOfThePackItWasMadeFrom(Game game, PackFileType type, PackFileVersion expectedPackFileVersion)
         {
             var outputPath = Path.Combine(_outputDir, "output.pack");
             var pack = PackFileContainer.CreatePackFile("original", game);

@@ -124,7 +124,7 @@ namespace E2EVerification
         public void A_step_in_the_File_Explorer_is_greyed_out_while_it_is_blocked()
         {
             using var runner = new AppTestRunner();
-            var pack = runner.PackFileService.CreateNewPackFileContainer("mod", PackFileCAType.MOD);
+            var pack = runner.PackFileService.CreateNewPackFileContainer("mod", PackFileType.MOD);
             var file = PackFile.CreateFromASCII("sword.dds", "");
             using var menuBar = EditMenu(runner, () => null, EditArea.FileExplorer);
             using (runner.ServiceProvider.GetRequiredService<FileExplorerHistory>().Record("Create folder \"units\""))

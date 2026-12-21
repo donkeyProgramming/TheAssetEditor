@@ -65,7 +65,7 @@ namespace E2EVerification
         public void A_game_pack_opens_read_only_even_when_always_editing_packs_directly()
         {
             var container = new Mock<IPackFileContainer>().Object;
-            _loader.Setup(x => x.IsGamePack(_packPath)).Returns(true);
+            _loader.Setup(x => x.IsCaPack(_packPath)).Returns(true);
             _loader.Setup(x => x.CreateFromPackFile(PackFileContainerType.Normal, _packPath, true)).Returns(container);
             _settings.CurrentSettings.AlwaysEditPacksDirectly = true;
 

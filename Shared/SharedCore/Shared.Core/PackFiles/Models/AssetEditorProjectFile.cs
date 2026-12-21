@@ -24,7 +24,7 @@ namespace Shared.Core.PackFiles.Models
 
         // What the built pack gets in its header. A .pack keeps its own in PFHeader.
         [JsonPropertyOrder(-3)]
-        public PackFileCAType PackFileType { get; set; } = PackFileCAType.MOD;
+        public PackFileType PackFileType { get; set; } = PackFileType.MOD;
         public List<string> Dependencies { get => _dependencies; set => _dependencies = value ?? []; }
 
         /// <summary>Files that are in the project but not put into its built pack.</summary>

@@ -50,7 +50,7 @@ namespace Test.GltfImportExport.Importing.Importers.GltfImporterTest
             var pfs = PackFileServiceTestHelper.CreateFromFolder(TestData.InputPack);
             using var skeletonLookupHelper = new SkeletonAnimationLookUpHelper(pfs, new Mock<IGlobalEventHub>().Object);
             var importer = new GltfImporter(pfs, skeletonLookupHelper, new RmvMaterialBuilder());
-            var packFileContainer = pfs.CreateNewPackFileContainer("new", PackFileCAType.MOD);
+            var packFileContainer = pfs.CreateNewPackFileContainer("new", PackFileType.MOD);
             var settings = new GltfImporterSettings(TestData.InputGtlfFile, "skeletons", packFileContainer, Game.Warhammer3, true, true, true, true, true, 20.0f);
 
             var result = importer.Import(settings);

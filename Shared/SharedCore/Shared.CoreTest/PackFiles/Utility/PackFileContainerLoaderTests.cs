@@ -108,7 +108,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             File.Delete(Path.Combine(_tempGameDir, "manifest.txt"));
             var releasePackPath = Path.Combine(_tempGameDir, "release.pack");
             var releasePackBytes = File.ReadAllBytes(Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack"));
-            releasePackBytes[PackTypeOffset] = (byte)PackFileCAType.RELEASE;
+            releasePackBytes[PackTypeOffset] = (byte)PackFileType.RELEASE;
             File.WriteAllBytes(releasePackPath, releasePackBytes);
             var loader = CreateLoader();
 
@@ -125,7 +125,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             var packPath = Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack");
             var packBytes = File.ReadAllBytes(packPath);
 
-            packBytes[PackTypeOffset] = (byte)PackFileCAType.RELEASE;
+            packBytes[PackTypeOffset] = (byte)PackFileType.RELEASE;
             File.WriteAllBytes(packPath, packBytes);
             var loader = CreateLoader();
 
@@ -145,34 +145,34 @@ namespace Shared.CoreTest.PackFiles.Utility
         }
 
         [Test]
-        public void IsGamePack_ManifestListsIt_IsTrue()
+        public void IsCaPack_ManifestListsIt_IsTrue()
         {
-            Assert.That(CreateLoader().IsGamePack(Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack")), Is.True);
+            Assert.That(CreateLoader().IsCaPack(Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack")), Is.True);
         }
 
         [Test]
-        public void IsGamePack_ManifestDoesNotListIt_IsFalse()
+        public void IsCaPack_ManifestDoesNotListIt_IsFalse()
         {
             var modPackPath = Path.Combine(_tempGameDir, "mymod.pack");
             File.Copy(Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack"), modPackPath);
 
-            Assert.That(CreateLoader().IsGamePack(modPackPath), Is.False);
+            Assert.That(CreateLoader().IsCaPack(modPackPath), Is.False);
         }
 
         [Test]
-        public void IsGamePack_OutsideTheGameFolder_IsFalse()
+        public void IsCaPack_OutsideTheGameFolder_IsFalse()
         {
             var otherFolder = Path.Combine(_tempGameDir, "elsewhere");
             Directory.CreateDirectory(otherFolder);
             var packPath = Path.Combine(otherFolder, "Karl_and_celestialgeneral.pack");
             File.Copy(Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack"), packPath);
 
-            Assert.That(CreateLoader().IsGamePack(packPath), Is.False);
+            Assert.That(CreateLoader().IsCaPack(packPath), Is.False);
         }
 
-        [TestCase(PackFileCAType.RELEASE, true)]
-        [TestCase(PackFileCAType.MOD, false)]
-        public void IsGamePack_NoManifest_IsTrueForAReleasePack(PackFileCAType packType, bool isGamePack)
+        [TestCase(PackFileType.RELEASE, true)]
+        [TestCase(PackFileType.MOD, false)]
+        public void IsCaPack_NoManifest_IsTrueForAReleasePack(PackFileType packType, bool isGamePack)
         {
             File.Delete(Path.Combine(_tempGameDir, "manifest.txt"));
             var packPath = Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack");
@@ -180,7 +180,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             packBytes[PackTypeOffset] = (byte)packType;
             File.WriteAllBytes(packPath, packBytes);
 
-            Assert.That(CreateLoader().IsGamePack(packPath), Is.EqualTo(isGamePack));
+            Assert.That(CreateLoader().IsCaPack(packPath), Is.EqualTo(isGamePack));
         }
 
         [Test]
@@ -278,8 +278,8 @@ namespace Shared.CoreTest.PackFiles.Utility
         {
             var path = Path.Combine(_tempGameDir, "troy.pack");
             var troy = GameInformationDatabase.GetGameById(Game.Troy);
-            var pack = PackFileContainer.CreatePackFile("troy", Game.Troy, null, troy.GetPackFileVersion(PackFileCAType.MOD));
-            pack.Header.ByteMask = (int)PackFileCAType.MOD;
+            var pack = PackFileContainer.CreatePackFile("troy", Game.Troy, null, troy.GetPackFileVersion(PackFileType.MOD));
+            pack.Header.ByteMask = (int)PackFileType.MOD;
             pack.AddOrUpdateFile("a.txt", new PackFile("a.txt", new MemorySource([1, 2, 3])));
             pack.SaveToDisk(path, troy);
 

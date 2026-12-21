@@ -202,7 +202,7 @@ namespace Shared.CoreTest.PackFiles
             var container = PackFileServiceTestHelper.CreateGamePack("MyTest", "SystemPath");
             pfs.AddContainer(container);
 
-            var emptyPackFileContainer = pfs.CreateNewPackFileContainer("Custom", PackFileCAType.MOD, true);
+            var emptyPackFileContainer = pfs.CreateNewPackFileContainer("Custom", PackFileType.MOD, true);
 
             var containers = pfs.GetAllPackfileContainers();
             Assert.That(containers.Count(), Is.EqualTo(2));
@@ -215,8 +215,8 @@ namespace Shared.CoreTest.PackFiles
         public void CreateNewPackFileContainer_EmptyName_Throws()
         {
             var pfs = CreateServiceWithCaPack();
-            Assert.Throws<Exception>(() => pfs.CreateNewPackFileContainer("", PackFileCAType.MOD));
-            Assert.Throws<Exception>(() => pfs.CreateNewPackFileContainer("  ", PackFileCAType.MOD));
+            Assert.Throws<Exception>(() => pfs.CreateNewPackFileContainer("", PackFileType.MOD));
+            Assert.Throws<Exception>(() => pfs.CreateNewPackFileContainer("  ", PackFileType.MOD));
         }
 
         [Test]

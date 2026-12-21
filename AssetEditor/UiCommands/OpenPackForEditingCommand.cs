@@ -53,7 +53,7 @@ namespace AssetEditor.UiCommands
             }
 
             // Asked for by Always edit packs directly or Open Recent, as Make Editable isn't offered on one
-            if (_packFileContainerLoader.IsGamePack(_packPath))
+            if (_packFileContainerLoader.IsCaPack(_packPath))
             {
                 _standardDialogs.ShowDialogBox(string.Format(_localizationManager.Get("OpenPackForEditingCommand.GamePack"), Path.GetFileName(_packPath)), _localizationManager.Get("OpenPackForEditingCommand.Title"));
                 _packFileService.AddContainer(_packFileContainerLoader.CreateFromPackFile(PackFileContainerType.Normal, _packPath, true), false);

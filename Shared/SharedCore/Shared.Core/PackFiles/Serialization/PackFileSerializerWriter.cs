@@ -76,7 +76,7 @@ namespace Shared.Core.PackFiles.Serialization
 
                 // Troy only skips the subheader when finding the file index of a mod pack with no flags (byte mask 3),
                 // so any other pack, such as a mod pack with flags, is saved as PFH5 instead of PFH6
-                if (container.Header.ByteMask == (int)PackFileCAType.MOD)
+                if (container.Header.ByteMask == (int)PackFileType.MOD)
                     hasSubheader = true;
                 else
                     container.Header.Version = PackFileVersion.PFH5;

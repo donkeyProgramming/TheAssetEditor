@@ -1,5 +1,4 @@
 ﻿using GameWorld.Core.Rendering.Materials.Serialization;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.TestUtility;
@@ -200,8 +199,8 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         {
             // Arrange
             var pfs = PackFileServiceTestHelper.Create();
-            var firstPack = pfs.CreateNewPackFileContainer("first", PackFileCAType.RELEASE, false);
-            var lastPack = pfs.CreateNewPackFileContainer("last", PackFileCAType.MOD, true);
+            var firstPack = pfs.CreateNewPackFileContainer("first", PackFileType.RELEASE, false);
+            var lastPack = pfs.CreateNewPackFileContainer("last", PackFileType.MOD, true);
             var content = "PreContent0<name> customMaterialName </name>PostContent0";
             pfs.AddFilesToPack(firstPack, [new NewPackFileEntry("first/materials", PackFile.CreateFromASCII("material0.xml.material", content))]);
             pfs.AddFilesToPack(lastPack, [new NewPackFileEntry("last/materials", PackFile.CreateFromASCII("material0.xml.material", content))]);
@@ -220,8 +219,8 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         {
             // Arrange
             var pfs = PackFileServiceTestHelper.Create();
-            var firstPack = pfs.CreateNewPackFileContainer("first", PackFileCAType.RELEASE, false);
-            var lastPack = pfs.CreateNewPackFileContainer("last", PackFileCAType.MOD, true);
+            var firstPack = pfs.CreateNewPackFileContainer("first", PackFileType.RELEASE, false);
+            var lastPack = pfs.CreateNewPackFileContainer("last", PackFileType.MOD, true);
             var shadowedContent = "PreContent0<name> customMaterialName </name>PostContent0";
             pfs.AddFilesToPack(firstPack, [new NewPackFileEntry("content", PackFile.CreateFromASCII("material0.xml.material", shadowedContent))]);
             pfs.AddFilesToPack(lastPack, [new NewPackFileEntry("content", PackFile.CreateFromASCII("material0.xml.material", "PreContent1<name> customMaterialName </name>PostContent1"))]);

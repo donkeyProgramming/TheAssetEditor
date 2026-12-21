@@ -552,7 +552,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
             using var packStream = new MemoryStream();
             using var packWriter = new BinaryWriter(packStream);
             packWriter.Write(Encoding.ASCII.GetBytes(version.ToString()));
-            packWriter.Write((int)PackFileCAType.RELEASE);
+            packWriter.Write((int)PackFileType.RELEASE);
             packWriter.Write(0u);
             packWriter.Write(0u);
             packWriter.Write((uint)entries.Length);

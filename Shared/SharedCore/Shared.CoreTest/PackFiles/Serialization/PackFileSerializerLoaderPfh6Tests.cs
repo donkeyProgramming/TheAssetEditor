@@ -50,8 +50,8 @@ namespace Shared.CoreTest.PackFiles.Serialization
         {
             var path = Path.Combine(Path.GetTempPath(), $"troy_test_{Guid.NewGuid():N}.pack");
             var troy = GameInformationDatabase.GetGameById(Game.Troy);
-            var pack = PackFileContainer.CreatePackFile("troy", Game.Troy, null, troy.GetPackFileVersion(PackFileCAType.MOD));
-            pack.Header.ByteMask = (int)PackFileCAType.MOD;
+            var pack = PackFileContainer.CreatePackFile("troy", Game.Troy, null, troy.GetPackFileVersion(PackFileType.MOD));
+            pack.Header.ByteMask = (int)PackFileType.MOD;
             pack.AddOrUpdateFile(@"db\test\file.bin", new PackFile("file.bin", new MemorySource([1, 2, 3])));
             pack.SaveToDisk(path, troy);
             try

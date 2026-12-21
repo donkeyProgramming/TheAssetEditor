@@ -47,14 +47,14 @@ namespace Test.KitbashEditor.SceneSaving
         public void Setup()
         {
             _pfs = PackFileServiceTestHelper.Create();
-            _vanillaPack = _pfs.CreateNewPackFileContainer("vanilla", PackFileCAType.RELEASE, false);
+            _vanillaPack = _pfs.CreateNewPackFileContainer("vanilla", PackFileType.RELEASE, false);
             _vanillaPack.IsCaPackFile = true;
-            _otherPack = _pfs.CreateNewPackFileContainer("other_mod", PackFileCAType.MOD, false);
+            _otherPack = _pfs.CreateNewPackFileContainer("other_mod", PackFileType.MOD, false);
             _otherPack.IsReadOnly = true;
-            _warhammer2Pack = _pfs.CreateNewPackFileContainer("warhammer2", PackFileCAType.RELEASE, false);
+            _warhammer2Pack = _pfs.CreateNewPackFileContainer("warhammer2", PackFileType.RELEASE, false);
             _warhammer2Pack.IsCaPackFile = true;
             _warhammer2Pack.PackFileSettings.Game = Game.Warhammer2;
-            _editablePack = _pfs.CreateNewPackFileContainer("output", PackFileCAType.MOD, true);
+            _editablePack = _pfs.CreateNewPackFileContainer("output", PackFileType.MOD, true);
 
             _saveService = new FileSaveService(_pfs, null, MockScopedLogger.Create());
             _generator = new WsModelGeneratorService(_pfs, _saveService, MockScopedLogger.Create(), Mock.Of<IStandardDialogs>(), new LocalizationManager());

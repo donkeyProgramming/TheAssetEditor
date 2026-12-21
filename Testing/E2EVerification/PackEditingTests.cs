@@ -111,7 +111,7 @@ namespace E2EVerification
         public void Open_GamePack_OpensItReadOnlyAndSaysWhy()
         {
             var container = new Mock<IPackFileContainer>().Object;
-            _loader.Setup(x => x.IsGamePack(_packPath)).Returns(true);
+            _loader.Setup(x => x.IsCaPack(_packPath)).Returns(true);
             _loader.Setup(x => x.CreateFromPackFile(PackFileContainerType.Normal, _packPath, true)).Returns(container);
 
             OpenForEditing();
@@ -253,7 +253,7 @@ namespace E2EVerification
         [Test]
         public void MakeEditable_NotOfferedOnAPackTheGameManifestLists()
         {
-            _loader.Setup(x => x.IsGamePack(_packPath)).Returns(true);
+            _loader.Setup(x => x.IsCaPack(_packPath)).Returns(true);
             var root = new RootTreeNode("mymod", OpenReadOnly().Object);
 
             Assert.That(CreateMakePackEditableCommand().ShouldAdd(root), Is.False);

@@ -22,7 +22,7 @@ namespace GameWorld.Core.Test.Services
         static IPackFileService CreatePack(params string[] fileNames)
         {
             var pfs = PackFileServiceTestHelper.Create();
-            var container = pfs.CreateNewPackFileContainer("textures", PackFileCAType.MOD, true)!;
+            var container = pfs.CreateNewPackFileContainer("textures", PackFileType.MOD, true)!;
             pfs.AddFilesToPack(container, fileNames.Select(x => new NewPackFileEntry("tex", PackFile.CreateFromBytes(x, [1]))).ToList());
             return pfs;
         }

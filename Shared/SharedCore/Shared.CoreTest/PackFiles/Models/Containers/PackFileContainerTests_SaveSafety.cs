@@ -22,7 +22,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         public void SaveToDisk_UsesTheRegisteredGameConfiguration()
         {
             var service = PackFileServiceTestHelper.Create(settingsService: new ApplicationSettingsService(Game.Warhammer3));
-            var pack = (PackFileContainer)service.CreateNewPackFileContainer("test", PackFileCAType.MOD);
+            var pack = (PackFileContainer)service.CreateNewPackFileContainer("test", PackFileType.MOD);
             var content = new string('A', 5000);
             service.AddFilesToPack(pack, [new NewPackFileEntry("", PackFile.CreateFromASCII("file.txt", content))]);
             var supplied = new GameInformation

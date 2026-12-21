@@ -60,7 +60,7 @@ namespace GameWorld.Core.Test.Vfx
         static IPackFileService Pack(IEnumerable<NewPackFileEntry> entries)
         {
             var packFileService = PackFileServiceTestHelper.Create();
-            var container = packFileService.CreateNewPackFileContainer("output", PackFileCAType.MOD, true);
+            var container = packFileService.CreateNewPackFileContainer("output", PackFileType.MOD, true);
             packFileService.AddFilesToPack(container, entries.ToList());
             return packFileService;
         }

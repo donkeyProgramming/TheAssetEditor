@@ -92,7 +92,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         public void Save_WritesTheEdits_KeepsTypeAndDependencies_AddsNothing_KeepsNoBackup()
         {
             var original = PackFileServiceTestHelper.CreatePackFile("mymod", _packPath);
-            original.Header.ByteMask = (int)PackFileCAType.MOVIE;
+            original.Header.ByteMask = (int)PackFileType.MOVIE;
             original.Header.DependantFiles = ["needed.pack"];
             original.AddOrUpdateFile(@"db\a.txt", PackFile.CreateFromASCII("a.txt", "a1"));
             PackFileServiceTestHelper.SavePack(original, _packPath);
@@ -104,7 +104,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             var saved = PackFileServiceTestHelper.LoadPack(_packPath);
             Assert.That(ReadPack(_packPath), Is.EquivalentTo(new Dictionary<string, string> { [@"db\a.txt"] = "edited" }));
-            Assert.That(saved.Header.PackFileType, Is.EqualTo(PackFileCAType.MOVIE));
+            Assert.That(saved.Header.PackFileType, Is.EqualTo(PackFileType.MOVIE));
             Assert.That(saved.Header.DependantFiles, Is.EqualTo(new[] { "needed.pack" }));
             Assert.That(Directory.GetFileSystemEntries(_dir).Select(Path.GetFileName), Is.EquivalentTo(new[] { "mymod.pack", "Temp" }));
             Assert.That(_packFileService.HasUnsavedChanges(pack), Is.False);

@@ -72,7 +72,7 @@ namespace Test.MusicProjectEditor
             // Everything the run produces goes here, the same as the pack a modder has selected for
             // edit while working.
             var modPack = packFileService.CreateNewPackFileContainer(
-                "araby_music", PackFileCAType.MOD, setEditablePack: true);
+                "araby_music", PackFileType.MOD, setEditablePack: true);
 
             var wizard = RunTheWizard(packFileService);
             var audioProject = AddTheCulture(provider, wizard);

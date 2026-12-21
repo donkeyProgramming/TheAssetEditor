@@ -1,13 +1,10 @@
 using Moq;
-using Serilog;
 using Shared.Core.ErrorHandling;
 using Shared.Core.Events;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
-using Shared.Core.Services;
 using Shared.TestUtility;
 using Test.TestingUtility.TestUtility;
 
@@ -34,7 +31,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             var container = PackFileServiceTestHelper.CreateGamePack("MyTest", "SystemPath");
   
             _pfs.AddContainer(container);
-            _container = _pfs.CreateNewPackFileContainer("Output", PackFileCAType.MOD, true);
+            _container = _pfs.CreateNewPackFileContainer("Output", PackFileType.MOD, true);
 
             List<NewPackFileEntry> files = [
                 new NewPackFileEntry("folder\\subfolder", PackFile.CreateFromBytes("File0.test", [0])),

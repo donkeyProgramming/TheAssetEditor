@@ -19,13 +19,13 @@ namespace Test.VfxEditor
         public void Setup()
         {
             _packFileService = PackFileServiceTestHelper.Create();
-            var source = _packFileService.CreateNewPackFileContainer("source", PackFileCAType.MOD);
+            var source = _packFileService.CreateNewPackFileContainer("source", PackFileType.MOD);
             _packFileService.AddFilesToPack(source, [
                 new NewPackFileEntry("vfx", PackFile.CreateFromBytes("fx.xml", Fixtures.Utf16(Fixtures.Default))),
                 new NewPackFileEntry("vfx", PackFile.CreateFromBytes("lib.xml", Fixtures.Utf16(Fixtures.Effect(emitters: Fixtures.Emitters("t1", "t2"))))),
                 new NewPackFileEntry("vfx\\materials", PackFile.CreateFromBytes("m.xml", "<PROPERTY_SET/>"u8.ToArray())),
                 new NewPackFileEntry("vfx", PackFile.CreateFromBytes("broken.xml", "<vfx>"u8.ToArray()))]);
-            _output = _packFileService.CreateNewPackFileContainer("output", PackFileCAType.MOD, setEditablePack: true);
+            _output = _packFileService.CreateNewPackFileContainer("output", PackFileType.MOD, setEditablePack: true);
             _session = new VfxFileSession(_packFileService, new FileSaveService(_packFileService, Mock.Of<IPackFileDialogs>(), MockScopedLogger.Create()));
         }
 

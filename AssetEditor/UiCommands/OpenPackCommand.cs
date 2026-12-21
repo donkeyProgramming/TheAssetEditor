@@ -33,7 +33,7 @@ namespace AssetEditor.UiCommands
 
         public void Open(string packPath)
         {
-            if (_settingsService.CurrentSettings.AlwaysEditPacksDirectly && _packFileContainerLoader.IsGamePack(packPath) == false)
+            if (_settingsService.CurrentSettings.AlwaysEditPacksDirectly && _packFileContainerLoader.IsCaPack(packPath) == false)
                 _uiCommandFactory.Create<OpenPackForEditingCommand>(x => x.Configure(packPath)).Execute();
             else
                 _uiCommandFactory.Create<ImportReferencePackCommand>(x => x.Configure(packPath)).Execute();

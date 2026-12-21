@@ -143,7 +143,7 @@ namespace Shared.Core.PackFiles
             }
         }
 
-        public IPackFileContainer CreateNewPackFileContainer(string name, PackFileCAType type, bool setEditablePack = false)
+        public IPackFileContainer CreateNewPackFileContainer(string name, PackFileType type, bool setEditablePack = false)
         {
             if (string.IsNullOrWhiteSpace(name))
                 throw new Exception("Name can not be empty");

@@ -91,7 +91,7 @@ namespace E2EVerification
             var ownCopy = _editor.CurrentFile;
             var ownBytes = ownCopy.DataSource.ReadData();
 
-            var otherMod = _runner.PackFileService.CreateNewPackFileContainer("other", PackFileCAType.MOD);
+            var otherMod = _runner.PackFileService.CreateNewPackFileContainer("other", PackFileType.MOD);
             var otherCopy = PackFile.CreateFromBytes("mine.mproj", [.. ownBytes, (byte)' ']);
             _runner.PackFileService.AddFilesToPack(otherMod, [new NewPackFileEntry(@"audio\audio_projects", otherCopy)]);
             _editor.LoadFile(otherCopy);

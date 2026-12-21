@@ -3,7 +3,7 @@ using Shared.Core.PackFiles.Serialization;
 
 namespace Shared.Core.PackFiles.Models
 {
-    public enum PackFileCAType : uint
+    public enum PackFileType : uint
     {
         BOOT = 0,
         RELEASE = 1,
@@ -51,7 +51,7 @@ namespace Shared.Core.PackFiles.Models
         public bool HasEncryptedData { get => (ByteMask & PFHFlags.HAS_ENCRYPTED_DATA) != 0; }
         public bool HasIndexWithTimeStamp { get => (ByteMask & PFHFlags.HAS_INDEX_WITH_TIMESTAMPS) != 0; }
         public bool HasEncryptedIndex { get => (ByteMask & PFHFlags.HAS_ENCRYPTED_INDEX) != 0; }    // Used by Arena
-        public PackFileCAType PackFileType { get { return (PackFileCAType)(ByteMask & 15); } }
+        public PackFileType PackFileType { get { return (PackFileType)(ByteMask & 15); } }
 
         public List<string> DependantFiles { get; set; } = [];
 
@@ -63,7 +63,7 @@ namespace Shared.Core.PackFiles.Models
             Buffer = DefaultTimeStamp;
         }
 
-        public PFHeader(string version, PackFileCAType type)
+        public PFHeader(string version, PackFileType type)
         {
             StrVersion = version;
             ByteMask = (int)type;

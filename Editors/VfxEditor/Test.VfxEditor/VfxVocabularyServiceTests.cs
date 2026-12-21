@@ -13,7 +13,7 @@ namespace Test.VfxEditor
 
         static void AddCaPack(PackFileService service, params PackFile[] files)
         {
-            var pack = service.CreateNewPackFileContainer("ca", PackFileCAType.RELEASE);
+            var pack = service.CreateNewPackFileContainer("ca", PackFileType.RELEASE);
             service.AddFilesToPack(pack, files.Select(f => new NewPackFileEntry("vfx", f)).ToList());
             pack.IsCaPackFile = true;
         }

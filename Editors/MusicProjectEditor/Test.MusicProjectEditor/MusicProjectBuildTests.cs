@@ -28,7 +28,7 @@ namespace Test.MusicProjectEditor
             _provider = VanillaBankReader.CreateProvider();
             _packFileService = _provider.GetRequiredService<IPackFileService>();
 
-            var game = _packFileService.CreateNewPackFileContainer("game", PackFileCAType.RELEASE);
+            var game = _packFileService.CreateNewPackFileContainer("game", PackFileType.RELEASE);
             if (VanillaBankReader.HasInstall)
             {
                 _packFileService.AddFilesToPack(game,
@@ -39,7 +39,7 @@ namespace Test.MusicProjectEditor
             }
             game.IsCaPackFile = true; // read-only from here on
 
-            _packFileService.CreateNewPackFileContainer("mod", PackFileCAType.MOD, setEditablePack: true);
+            _packFileService.CreateNewPackFileContainer("mod", PackFileType.MOD, setEditablePack: true);
         }
 
         [TearDown]
@@ -95,7 +95,7 @@ namespace Test.MusicProjectEditor
             BitConverter.GetBytes(int.MaxValue).CopyTo(corrupted, 8); // the first string's length
 
             // A later game pack, so its copy is the one the game would load.
-            var patch = _packFileService.CreateNewPackFileContainer("patch", PackFileCAType.RELEASE);
+            var patch = _packFileService.CreateNewPackFileContainer("patch", PackFileType.RELEASE);
             _packFileService.AddFilesToPack(patch, [new NewPackFileEntry(@"audio\scripts", PackFile.CreateFromBytes("battle_music.dat", corrupted))]);
             patch.IsCaPackFile = true;
 

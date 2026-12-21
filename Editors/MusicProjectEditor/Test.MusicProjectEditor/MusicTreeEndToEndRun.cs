@@ -40,7 +40,7 @@ namespace Test.MusicProjectEditor
             var packFileService = provider.GetRequiredService<IPackFileService>();
             foreach (var packName in new[] { "audio_base_bnk.pack", "audio_base.pack" })
                 VanillaBankReader.OpenPack(provider, VanillaBankReader.DataPack(packName));
-            packFileService.CreateNewPackFileContainer("araby_tree", PackFileCAType.MOD, setEditablePack: true);
+            packFileService.CreateNewPackFileContainer("araby_tree", PackFileType.MOD, setEditablePack: true);
 
             var everywhereWav = ImportWav(packFileService, "araby_everywhere.wav");
             var specialWav = ImportWav(packFileService, "araby_special.wav");
@@ -110,7 +110,7 @@ namespace Test.MusicProjectEditor
             var packFileService = provider.GetRequiredService<IPackFileService>();
             foreach (var packName in new[] { "audio_base_bnk.pack", "audio_base.pack" })
                 VanillaBankReader.OpenPack(provider, VanillaBankReader.DataPack(packName));
-            packFileService.CreateNewPackFileContainer("araby_campaign_tree", PackFileCAType.MOD, setEditablePack: true);
+            packFileService.CreateNewPackFileContainer("araby_campaign_tree", PackFileType.MOD, setEditablePack: true);
 
             var everywhereWav = ImportWav(packFileService, "araby_everywhere.wav");
             var specialWav = ImportWav(packFileService, "araby_special.wav");
