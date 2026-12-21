@@ -41,7 +41,8 @@
     <p>
         An existing project can be opened by:<br />
         1. Open an exising project by selecting "Open project" <b>(Option 3 in image)</b> and picking its <code>.aeproj</code> file.<br />
-        2. Double-click its <code>.aeproj</code> file in Windows. This works once AssetEditor has been started. If another program opens instead, right-click the file, select "Open with" and pick AssetEditor. "File > Clear .aeproj File Association" removes AssetEditor from that list until it is next started.
+        2. Double-click its <code>.aeproj</code> file in Windows. This works once AssetEditor has been started. If another program opens instead, right-click the file, select "Open with" and pick AssetEditor. "File > Clear File Associations" removes AssetEditor from that list until it is next started.
+        If AssetEditor is already running, the project opens in it rather than in a second AssetEditor.
     </p>
     <p>
         Projects made before AssetEditor 0.82 have a file called <code>aeproject.json</code> instead. Pick that file to open one.
@@ -71,12 +72,12 @@
     <h3>Accesssing files from other packfiles</h3>
     <p>
         Game files can be loaded using the "Open game files"<b>(Option 4 in image)</b>. Loading a packfile this way will not make it editable, but the files can be copied to the main packfile. This is useful for modding, as you can copy files from the game into your mod.
-        AssetEditor requires a game packfile to be loaded before a project can be created. This is because the game files are required for a lot of the functionality in AssetEditor, and without them, the user would not be able to create a mod.
+        Projects and packs open without the game files too, as the game selected in Settings is all AssetEditor needs to read and write them. Many editors use files from the game, though, and won't find them until the game files are loaded.
 
         Game files are typically located in the "data" folder of the game installation. The user can select the "data" folder, and AssetEditor will automatically load all packfiles in that folder for the prefered game.
     </p>
     <p>
-        Other packfiles/mods can be added as references using the "Open packfile" <b>(Option 5 in image)</b>. This will open a packfile and make it available for copying files from. The packfile will not be editable.
+        Other packfiles/mods can be added as references using "File &gt; Open Pack" and choosing <b>Open Pack</b> (see "Opening a .pack" below). This will open a packfile and make it available for copying files from. The packfile will not be editable.
     </p>
 
     <h3>The Editable pack</h3>
@@ -126,11 +127,30 @@
     </p>
     <img src="Images\AssetEditor_packfilewithchanges.png">
 
+    <h2>Opening a .pack</h2>
+    <p>
+        Once AssetEditor has been started, it is one of the programs Windows offers for <code>.pack</code> files. If no other program opens packs, double-clicking one opens it in AssetEditor.
+        If another program already does, such as RPFM, it stays the one that opens them: right-click the pack, select "Open with" and pick AssetEditor.
+        "File > Clear File Associations" removes AssetEditor from both lists until it is next started, and leaves the other programs as they are.
+        If AssetEditor is already running, the pack opens in it rather than in a second AssetEditor.
+    </p>
+    <p>
+        Whether it comes from Windows or from "File &gt; Open Pack", the pack opens read-only, to look through it and copy files out.
+        To edit it, see "Editing .pack files" below. The pack is opened for the game selected in Settings.
+        One of the game's own packs, one its <code>manifest.txt</code> lists, always opens read-only.
+    </p>
+    <p>
+        To make a project of an open pack, right-click it in the File Explorer and select <b>Create project from Packfile</b>.
+        This is the same as "File &gt; Create project from Packfile", with the pack already chosen.
+    </p>
+
     <h2>Editing .pack files (advanced)</h2>
     <p>
-        If you would rather edit a .pack without making a project of it, for example because you also work on it in RPFM, turn on <b>Settings &rarr; Pack files &rarr; Also edit .pack files</b>.
-        Restart AssetEditor afterwards. Projects keep working as before; you can use both.<br />
-        The File menu then starts with <b>New Pack...</b>, <b>Open Pack...</b>, <b>Open Recent</b> and <b>Save active pack or project</b>, with the project items below them.
+        If you would rather edit a .pack without making a project of it, for example because you also work on it in RPFM, open it with <b>Open Pack</b>,
+        then right-click it in the File Explorer and select <b>Make Editable</b>. The game's own packs can't be edited this way.
+        <b>Make Read-Only</b> on the same menu turns it back, asking first about any unsaved changes.
+        To open every pack ready to edit, turn on <b>Settings &rarr; Pack files &rarr; Always edit packs directly</b>. <b>File &gt; New Pack</b> makes a new pack to edit the same way.
+        Projects keep working as before; you can use both. <b>File &gt; Open Recent</b> reopens a pack the way it was last open, ready to edit or read-only.<br />
         The status bar shows "Active pack: mymod.pack" and which game's rules a save follows.
     </p>
     <p>
