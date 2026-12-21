@@ -145,6 +145,45 @@ namespace Shared.CoreTest.PackFiles.Utility
         }
 
         [Test]
+        public void IsGamePack_ManifestListsIt_IsTrue()
+        {
+            Assert.That(CreateLoader().IsGamePack(Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack")), Is.True);
+        }
+
+        [Test]
+        public void IsGamePack_ManifestDoesNotListIt_IsFalse()
+        {
+            var modPackPath = Path.Combine(_tempGameDir, "mymod.pack");
+            File.Copy(Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack"), modPackPath);
+
+            Assert.That(CreateLoader().IsGamePack(modPackPath), Is.False);
+        }
+
+        [Test]
+        public void IsGamePack_OutsideTheGameFolder_IsFalse()
+        {
+            var otherFolder = Path.Combine(_tempGameDir, "elsewhere");
+            Directory.CreateDirectory(otherFolder);
+            var packPath = Path.Combine(otherFolder, "Karl_and_celestialgeneral.pack");
+            File.Copy(Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack"), packPath);
+
+            Assert.That(CreateLoader().IsGamePack(packPath), Is.False);
+        }
+
+        [TestCase(PackFileCAType.RELEASE, true)]
+        [TestCase(PackFileCAType.MOD, false)]
+        public void IsGamePack_NoManifest_IsTrueForAReleasePack(PackFileCAType packType, bool isGamePack)
+        {
+            File.Delete(Path.Combine(_tempGameDir, "manifest.txt"));
+            var packPath = Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack");
+            var packBytes = File.ReadAllBytes(packPath);
+            packBytes[PackTypeOffset] = (byte)packType;
+            File.WriteAllBytes(packPath, packBytes);
+
+            Assert.That(CreateLoader().IsGamePack(packPath), Is.EqualTo(isGamePack));
+        }
+
+        [Test]
         public void LoadAllCaFiles_NoCacheExists_ShowsNotFoundDialogAndWaitCursor()
         {
             var loader = CreateLoader();
