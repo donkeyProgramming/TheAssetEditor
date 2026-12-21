@@ -299,7 +299,7 @@ namespace GameWorld.Core.Test.Services
             public static async Task<PackSetup> Create()
             {
                 var hub = new DirectEventHub();
-                var packFileService = PackFileServiceTestHelper.Create(hub, enforceGameFilesMustBeLoaded: false);
+                var packFileService = PackFileServiceTestHelper.Create(hub);
                 var pack = PackFileServiceTestHelper.CreatePackFile("mod");
                 foreach (var (path, skeleton) in new[] { (ModSkeleton, "mod_skeleton"), (LoadedAnimation, "human_skeleton"), (WalkAnimation, "human_skeleton") })
                     pack.AddOrUpdateFile(path, new PackFile(Path.GetFileName(path), new MemorySource(AnimBytes(skeleton))));

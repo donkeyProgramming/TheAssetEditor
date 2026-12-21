@@ -127,7 +127,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         [Test]
         public void AddContainer_DifferentGame_ThrowsWithoutLoadingIt()
         {
-            var service = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false, settingsService: new ApplicationSettingsService(Game.Warhammer3));
+            var service = PackFileServiceTestHelper.Create(settingsService: new ApplicationSettingsService(Game.Warhammer3));
             var container = PackFileContainer.CreatePackFile("test", Game.Warhammer2);
 
             Assert.Throws<GameMismatchException>(() => service.AddContainer(container));
@@ -163,7 +163,7 @@ namespace Shared.CoreTest.PackFiles.Utility
                 try
                 {
                     // Only another game's packs are loaded here, which on its own would refuse the active game's project
-                    var service = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false, settingsService: settings);
+                    var service = PackFileServiceTestHelper.Create(settingsService: settings);
                     Assert.That(service.AddContainer(gameFiles), Is.SameAs(gameFiles));
                     Assert.That(gameFiles.PackFileSettings.Game, Is.EqualTo(otherGame));
                     var projectPath = Path.Combine(directory, "project");
@@ -198,7 +198,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         [TestCase(true)]
         public void AddContainer_UnknownRecordedGame_ThrowsWithoutAssigningAGame(bool isCaPackFile)
         {
-            var service = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false, settingsService: new ApplicationSettingsService(Game.Warhammer3));
+            var service = PackFileServiceTestHelper.Create(settingsService: new ApplicationSettingsService(Game.Warhammer3));
             // As a pack whose settings record no game would be
             var container = PackFileContainer.CreatePackFile("unassigned", Game.Warhammer3);
             container.PackFileSettings.Game = Game.Unknown;
@@ -262,7 +262,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             try
             {
                 var settings = new ApplicationSettingsService(Game.Warhammer3);
-                var service = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false, settingsService: settings);
+                var service = PackFileServiceTestHelper.Create(settingsService: settings);
                 var pack = service.CreateNewPackFileContainer("test", PackFileCAType.MOD, setEditablePack: true);
                 var file = PackFile.CreateFromASCII("original.txt", "original");
                 service.AddFilesToPack(pack, [new NewPackFileEntry("", file)]);
@@ -289,7 +289,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         {
             const string sharedPath = "shared.txt";
             var settings = new ApplicationSettingsService(Game.Warhammer3);
-            var service = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false, settingsService: settings);
+            var service = PackFileServiceTestHelper.Create(settingsService: settings);
             var warhammer3File = PackFile.CreateFromASCII(sharedPath, "Warhammer 3");
             var warhammer3Pack = service.CreateNewPackFileContainer("Warhammer 3", PackFileCAType.MOD);
             service.AddFilesToPack(warhammer3Pack, [new NewPackFileEntry("", warhammer3File)]);

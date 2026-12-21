@@ -32,6 +32,7 @@ namespace AssetEditor
     public partial class App : Application, IAssetEditorMain
     {
         IServiceProvider? _serviceProvider;
+        RunningInstance? _runningInstance;
         bool _isMainWindowShown;
         bool _hasStartupFailed;
 
@@ -60,10 +61,20 @@ namespace AssetEditor
 
         private void Start(StartupEventArgs e)
         {
+            var filePath = FileAssociations.FindFile(e.Args);
+            // First, so that a copy started only to hand its file over closes before doing anything else
+            if (filePath != null && RunningInstance.HandOver(filePath))
+            {
+                Shutdown();
+                return;
+            }
+
+            _runningInstance = new RunningInstance();
+            _runningInstance.Start();
+
             ApplicationStateRecorder.Initialize();
             PackFileLog.IsLoggingEnabled = false;
 
-            var projectFilePath = ProjectFileAssociation.FindProjectFile(e.Args);
             // Windows starts AssetEditor in the folder of the file that was double-clicked, which would keep that folder in use
             Environment.CurrentDirectory = AppContext.BaseDirectory;
 
@@ -143,27 +154,50 @@ namespace AssetEditor
             ShowPluginFailures();
 
 #if !DEBUG
-            // A development build would take project files over from the installed one
-            RegisterProjectFiles();
+            // A development build would take project files and packs over from the installed one
+            RegisterFileTypes();
 #endif
             if (settingsService.CurrentSettings.CheckForUpdatesAtStartup)
                 _ = CheckVersion(uiCommandFactory, settingsService.CurrentSettings.SkippedUpdateVersion);
             _ = CheckForRevokedPlugins();
 
             // Last, as a project that can't be opened throws, which would skip whatever came after
-            if (projectFilePath != null)
-                uiCommandFactory.Create<OpenProjectCommand>().Open(projectFilePath);
+            _runningInstance.StartOpening(path => Dispatcher.BeginInvoke(() => OpenHandedOverFile(path)));
+            if (filePath != null)
+                OpenFile(uiCommandFactory, filePath);
         }
 
-        private static void RegisterProjectFiles()
+        private void OpenHandedOverFile(string path)
+        {
+            if (_serviceProvider == null || MainWindow == null)
+                return;
+
+            if (MainWindow.WindowState == WindowState.Minimized)
+                SystemCommands.RestoreWindow(MainWindow);
+            MainWindow.Activate();
+
+            var filePath = FileAssociations.FindFile([path]);
+            if (filePath != null)
+                OpenFile(_serviceProvider.GetRequiredService<IUiCommandFactory>(), filePath);
+        }
+
+        private static void OpenFile(IUiCommandFactory uiCommandFactory, string filePath)
+        {
+            if (FileAssociations.IsPack(filePath))
+                uiCommandFactory.Create<OpenPackCommand>().Open(filePath);
+            else
+                uiCommandFactory.Create<OpenProjectCommand>().Open(filePath);
+        }
+
+        private static void RegisterFileTypes()
         {
             try
             {
-                ProjectFileAssociation.Register();
+                FileAssociations.Register();
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SecurityException)
             {
-                Logging.Create<App>().Here().Error(exception, "Registering the project file type with Windows failed");
+                Logging.Create<App>().Here().Error(exception, "Registering the file types with Windows failed");
             }
         }
 
@@ -237,6 +271,7 @@ namespace AssetEditor
 
         protected override void OnExit(ExitEventArgs e)
         {
+            _runningInstance?.Dispose();
             DisposeServices();
             base.OnExit(e);
         }

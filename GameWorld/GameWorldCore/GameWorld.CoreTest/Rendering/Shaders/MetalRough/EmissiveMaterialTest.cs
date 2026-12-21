@@ -3,7 +3,6 @@ using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Rendering.Materials.Serialization;
 using GameWorld.Core.Test.TestUtility.Material;
 using Microsoft.Xna.Framework;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
@@ -28,7 +27,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
         {
             var selectedGame = Game.Warhammer3;
             var appSettings = new ApplicationSettingsService(selectedGame);
-            _pfs = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
+            _pfs = PackFileServiceTestHelper.Create();
             // The editable pack the generated materials are saved into
             _pfs.CreateNewPackFileContainer("output", PackFileCAType.MOD, true);
 

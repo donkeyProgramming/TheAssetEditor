@@ -54,8 +54,8 @@ namespace Shared.Core.Settings
         public Vector3 VertexSelectionColour { get; set; } = DefaultVertexSelectionColour;
         public string SelectedLangauge { get; set; } = "en";
 
-        // Opening and making .pack files to edit, as well as projects. Off by default.
-        public bool EnablePackEditing { get; set; } = false;
+        // Open Pack opens a pack ready to edit instead of read-only
+        public bool AlwaysEditPacksDirectly { get; set; } = false;
 
         // Each plugin's own settings, keyed by plugin id (IPluginRegistrar.AddSettings). Sections of plugins that
         // aren't loaded are kept as they are.

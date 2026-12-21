@@ -52,7 +52,7 @@ namespace Shared.CoreTest.Editors
         [Test]
         public void The_File_Explorers_steps_are_used_while_it_has_focus()
         {
-            var packFileService = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
+            var packFileService = PackFileServiceTestHelper.Create();
             var pack = packFileService.AddContainer(PackFileServiceTestHelper.CreatePackFile("mod"))!;
             var history = PackFileServiceTestHelper.CreateHistory(packFileService);
             using (history.Record("Import \"sword.dds\""))

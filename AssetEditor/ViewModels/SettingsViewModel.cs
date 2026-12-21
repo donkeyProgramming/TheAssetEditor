@@ -41,7 +41,7 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] private bool _loadCaPacksByDefault;
         [ObservableProperty] private bool _showCAWemFiles;
         [ObservableProperty] private bool _onlyLoadLod0ForReferenceMeshes;
-        [ObservableProperty] private bool _enablePackEditing;
+        [ObservableProperty] private bool _alwaysEditPacksDirectly;
         [ObservableProperty] private double _cameraZoomSpeed;
         [ObservableProperty] private double _cameraOrbitSpeed;
         [ObservableProperty] private double _cameraPanSpeed;
@@ -93,7 +93,7 @@ namespace AssetEditor.ViewModels
             LoadCaPacksByDefault = _settingsService.CurrentSettings.LoadCaPacksByDefault;
             ShowCAWemFiles = _settingsService.CurrentSettings.ShowCAWemFiles;
             OnlyLoadLod0ForReferenceMeshes = _settingsService.CurrentSettings.OnlyLoadLod0ForReferenceMeshes;
-            EnablePackEditing = _settingsService.CurrentSettings.EnablePackEditing;
+            AlwaysEditPacksDirectly = _settingsService.CurrentSettings.AlwaysEditPacksDirectly;
             CameraZoomSpeed = _settingsService.CurrentSettings.CameraZoomSpeed;
             CameraOrbitSpeed = _settingsService.CurrentSettings.CameraOrbitSpeed;
             CameraPanSpeed = _settingsService.CurrentSettings.CameraPanSpeed;
@@ -143,7 +143,7 @@ namespace AssetEditor.ViewModels
             _settingsService.CurrentSettings.OnlyLoadLod0ForReferenceMeshes = OnlyLoadLod0ForReferenceMeshes;
             // A game that isn't listed here keeps its folder
             _settingsService.CurrentSettings.GameDirectories.RemoveAll(x => GameDirectores.Any(item => item.Game == x.Game));
-            _settingsService.CurrentSettings.EnablePackEditing = EnablePackEditing;
+            _settingsService.CurrentSettings.AlwaysEditPacksDirectly = AlwaysEditPacksDirectly;
             _settingsService.CurrentSettings.CameraZoomSpeed = ClampCameraSpeed(CameraZoomSpeed);
             _settingsService.CurrentSettings.CameraOrbitSpeed = ClampCameraSpeed(CameraOrbitSpeed);
             _settingsService.CurrentSettings.CameraPanSpeed = ClampCameraSpeed(CameraPanSpeed);

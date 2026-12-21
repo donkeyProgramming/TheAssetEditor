@@ -80,6 +80,7 @@ namespace Shared.Core.PackFiles.Utility
         IPackFileContainer? CreateFromGame(PackFileContainerType type);
         IPackFileContainer? CreateFromGame(PackFileContainerType type, Game game);
         IPackFileContainer CreateFromSystemFolder(string folderPath);
+        bool IsGamePack(string packFilePath);
     }
 
     class PackFileContainerLoader : IPackFileContainerLoader
@@ -147,6 +148,31 @@ namespace Shared.Core.PackFiles.Utility
             container.IsReadOnly = true;
             _logger.Here().Warning($"Opened '{container.SystemFilePath}' read-only: {reason}");
             _messageDialogs.ShowDialogBox($"'{container.Name}' was opened read-only because AssetEditor can't save it safely: {reason}.", "Opened read-only");
+        }
+
+        // A game's own packs are the ones its manifest lists, or without a manifest the ones that aren't mod packs,
+        // as when the game's files are loaded.
+        public bool IsGamePack(string packFilePath)
+        {
+            var fullPath = Path.GetFullPath(packFilePath);
+            var packFolder = Path.GetDirectoryName(fullPath);
+            foreach (var gameDirectory in _settingsService.CurrentSettings.GameDirectories)
+            {
+                if (string.IsNullOrWhiteSpace(gameDirectory.Path) || Directory.Exists(gameDirectory.Path) == false)
+                    continue;
+
+                var gameDataFolder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(gameDirectory.Path));
+                if (string.Equals(gameDataFolder, packFolder, StringComparison.OrdinalIgnoreCase) == false)
+                    continue;
+
+                var gamePackPaths = ManifestHelper.GetPackFilesFromManifest(gameDataFolder, out var manifestFileFound);
+                if (manifestFileFound)
+                    return gamePackPaths.Any(path => string.Equals(Path.GetFullPath(path), fullPath, StringComparison.OrdinalIgnoreCase));
+
+                return IsModPack(fullPath, gameDirectory.Game) == false;
+            }
+
+            return false;
         }
 
         private void ValidateGameCompatibility(PackFileContainer packContainer, Game game, string packFilePath)
@@ -235,7 +261,7 @@ namespace Shared.Core.PackFiles.Utility
             {
                 _logger.Here().Warning($"Loading pack files for {gameName} without manifest.txt. Mod packs are skipped.");
                 packfileResolver = new CustomPackDuplicateFileResolver(_messageDialogs);
-                fullPackFilePaths = fullPackFilePaths.Where(path => !IsModPack(path, game)).ToList();
+                fullPackFilePaths = fullPackFilePaths.Where(path => !IsSkippedModPack(path, game)).ToList();
             }
 
             var container = CreateFromCollection(type, gameDataFolder, fullPackFilePaths, $"All Game Packs - {gameName}", true, packfileResolver, game);
@@ -244,15 +270,20 @@ namespace Shared.Core.PackFiles.Utility
             return container;
         }
 
-        private static bool IsModPack(string packFilePath, Game game)
+        private static bool IsSkippedModPack(string packFilePath, Game game)
         {
-            using var stream = File.OpenRead(packFilePath);
-            using var reader = new BinaryReader(stream, Encoding.ASCII);
-            var isModPack = PackFileSerializerLoader.ReadHeader(reader, game).PackFileType == PackFileCAType.MOD;
+            var isModPack = IsModPack(packFilePath, game);
             if (isModPack)
                 _logger.Here().Information($"Skipping mod pack '{packFilePath}' as it is in the game folder and there is no manifest.txt.");
 
             return isModPack;
+        }
+
+        private static bool IsModPack(string packFilePath, Game game)
+        {
+            using var stream = File.OpenRead(packFilePath);
+            using var reader = new BinaryReader(stream, Encoding.ASCII);
+            return PackFileSerializerLoader.ReadHeader(reader, game).PackFileType == PackFileCAType.MOD;
         }
 
         private IPackFileContainer CreateFromCollection(PackFileContainerType type, string packFileSystemPath, List<string> fullPackFilePaths, string createdPackFileName, bool loadAsReadOnly, IDuplicateFileResolver duplicateFileResolver, Game game)

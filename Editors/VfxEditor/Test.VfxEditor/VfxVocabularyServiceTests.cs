@@ -1,6 +1,5 @@
 using Editors.VfxEditor.Vocabulary;
 using Moq;
-using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
@@ -10,7 +9,7 @@ namespace Test.VfxEditor
 {
     class VfxVocabularyServiceTests
     {
-        static PackFileService Service() => PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
+        static PackFileService Service() => PackFileServiceTestHelper.Create();
 
         static void AddCaPack(PackFileService service, params PackFile[] files)
         {

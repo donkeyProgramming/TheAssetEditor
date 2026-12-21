@@ -27,7 +27,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             _globalEventHub = new GlobalEventHub(new ScopedEventHubs(_scopeRepo.Object));
             _eventHub = new LocalScopeEventHub(_globalEventHub, MockScopedLogger.Create());
 
-            _packFileService = PackFileServiceTestHelper.Create(_globalEventHub, enforceGameFilesMustBeLoaded: false);
+            _packFileService = PackFileServiceTestHelper.Create(_globalEventHub);
             _history = PackFileServiceTestHelper.CreateHistory(_packFileService, _globalEventHub);
 
             _scopeRepo.Setup(x => x.GetRequiredServiceRootScope<IEventHub>()).Returns(_eventHub);

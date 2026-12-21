@@ -47,6 +47,14 @@ namespace AssetEditor.UiCommands
                 Create(window.Project);
         }
 
+        public void Open(string packPath)
+        {
+            var window = new NewProjectWindow(_projectFileService, _fileSystemAccess, _localizationManager, isFromPackfile: true);
+            window.SetPackfile(packPath);
+            if (window.ShowDialog() == true)
+                Create(window.Project);
+        }
+
         public void Create(NewProjectDetails project)
         {
             var destinationFolder = project.FolderPath;
@@ -87,7 +95,7 @@ namespace AssetEditor.UiCommands
             }
 
             var systemContainer = _systemFolderContainerFactory.Create(project.FilePath);
-            // Refused, e.g. already open or no game packs loaded: don't make a project that isn't loaded the editable pack
+            // Refused, e.g. already open: don't make a project that isn't loaded the editable pack
             if (_packFileService.AddContainer(systemContainer) == null)
             {
                 (systemContainer as IDisposable)?.Dispose();

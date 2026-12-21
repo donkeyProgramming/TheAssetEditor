@@ -167,7 +167,6 @@ namespace Shared.CoreTest.PackFiles
         {
             // Arrange
             var pfs = PackFileServiceTestHelper.Create(null);
-            pfs.EnforceGameFilesMustBeLoaded = false;
             var caPack = pfs.AddContainer(PackFileServiceTestHelper.CreateReadOnlyPack("CaPackFile"));
 
             var newFiles = new List<NewPackFileEntry>

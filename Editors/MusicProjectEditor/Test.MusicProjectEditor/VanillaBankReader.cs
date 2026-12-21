@@ -59,9 +59,6 @@ namespace Test.MusicProjectEditor
             if (dataDirectory != null)
                 settings.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(Game.Warhammer3, dataDirectory));
 
-            // The tests often open a mod pack on its own, which the service would refuse
-            ((PackFileService)provider.GetRequiredService<IPackFileService>()).EnforceGameFilesMustBeLoaded = false;
-
             return provider;
         }
 

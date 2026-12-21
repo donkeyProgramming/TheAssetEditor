@@ -59,19 +59,53 @@ namespace Shared.CoreTest.PackFiles
         }
 
         [Test]
-        public void AddContainer_CaPackFileNotSet()
+        public void AddContainer_NoGamePacksLoaded_PackOpensAsEditable()
         {
+            // Load game file on startup can be off, and the game chosen in Settings is all a pack needs
             var eventHub = new Mock<IGlobalEventHub>();
-            var dialogProvider = new Mock<IMessageDialogs>();
-            var pfs = PackFileServiceTestHelper.Create(eventHub.Object, messageDialogs: dialogProvider.Object);
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
             var container = PackFileServiceTestHelper.CreatePackFile("MyTest", "SystemPath");
-            pfs.AddContainer(container);
 
-            var containers = pfs.GetAllPackfileContainers();
-            Assert.That(containers.Count, Is.EqualTo(0));
+            var result = pfs.AddContainer(container, true);
+
+            Assert.That(result, Is.EqualTo(container));
+            Assert.That(pfs.GetAllPackfileContainers(), Is.EqualTo(new[] { container }));
+            Assert.That(pfs.GetEditablePack(), Is.EqualTo(container));
+            eventHub.Verify(m => m.PublishGlobalEvent(new PackFileContainerAddedEvent(container)), Times.Once);
+        }
+
+        [Test]
+        public void AddContainer_NoGamePacksLoaded_ReadOnlyPackOpens()
+        {
+            var pfs = CreateService();
+            var reference = PackFileServiceTestHelper.CreateReadOnlyPack("Reference", "reference.pack");
+
+            var result = pfs.AddContainer(reference);
+
+            Assert.That(result, Is.EqualTo(reference));
             Assert.That(pfs.GetEditablePack(), Is.Null);
-            eventHub.Verify(m => m.PublishGlobalEvent(new PackFileContainerAddedEvent(container)), Times.Never);
-            dialogProvider.Verify(m => m.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+        }
+
+        [Test]
+        public void AddContainer_NoGamePacksLoaded_ProjectOpensAsEditable()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "AssetEditorTests", Guid.NewGuid().ToString());
+            Directory.CreateDirectory(folder);
+            try
+            {
+                var pfs = CreateService();
+                var project = PackFileServiceTestHelper.OpenProject(folder, new FileSystemAccess());
+
+                var result = pfs.AddContainer(project, true);
+
+                Assert.That(result, Is.EqualTo(project));
+                Assert.That(pfs.GetEditablePack(), Is.EqualTo(project));
+                project.Dispose();
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
         }
 
         [Test]
@@ -212,19 +246,6 @@ namespace Shared.CoreTest.PackFiles
 
             Assert.That(result, Is.Not.Null);
             Assert.That(pfs.GetAllPackfileContainers().Count, Is.EqualTo(3));
-        }
-
-        [Test]
-        public void AddContainer_EnforceGameFilesDisabled_AllowsNonCaFirst()
-        {
-            var pfs = CreateService();
-            pfs.AllowPacksWithoutGameFiles();
-
-            var container = PackFileServiceTestHelper.CreatePackFile("Custom", "path");
-            var result = pfs.AddContainer(container);
-
-            Assert.That(result, Is.Not.Null);
-            Assert.That(pfs.GetAllPackfileContainers().Count, Is.EqualTo(1));
         }
 
         [Test]

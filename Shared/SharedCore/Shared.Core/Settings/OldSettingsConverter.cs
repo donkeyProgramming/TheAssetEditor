@@ -5,8 +5,7 @@ using Shared.Core.Games;
 namespace Shared.Core.Settings
 {
     /// <summary>Turns a settings file saved by an older version into the current format. 0.79 and earlier saved enums as
-    /// numbers, and numbered the games differently, and 0.80 and 0.81 called pack editing direct pack editing. Settings
-    /// already in the current format are left as they are.</summary>
+    /// numbers, and numbered the games differently. Settings already in the current format are left as they are.</summary>
     internal static class OldSettingsConverter
     {
         // The games by the numbers 0.79 gave them. Null is a game AssetEditor has no support for.
@@ -31,7 +30,6 @@ namespace Shared.Core.Settings
         private const int UnknownGame = -1;
         private const string SaveDefaults = "ModelSaveDefaultsPerGame";
         private const string KitbashPlugin = "kitbash";
-        private const string DirectPackEditing = "EnableDirectPackEditing";
 
         /// <summary>Throws a <see cref="JsonException"/> if the text isn't JSON. A number that 0.79 never saved is left
         /// in place, for the caller to reject.</summary>
@@ -55,7 +53,6 @@ namespace Shared.Core.Settings
             });
 
             MoveKitbashSaveDefaults(settings);
-            RenameSetting(settings, DirectPackEditing, nameof(ApplicationSettings.EnablePackEditing));
 
             return settings.ToJsonString();
         }
@@ -73,17 +70,6 @@ namespace Shared.Core.Settings
                 settings[nameof(ApplicationSettings.Plugins)] = plugins = [];
             if (plugins.ContainsKey(KitbashPlugin) == false)
                 plugins[KitbashPlugin] = new JsonObject { [SaveDefaults] = saveDefaults };
-        }
-
-        private static void RenameSetting(JsonObject settings, string oldName, string newName)
-        {
-            if (settings.ContainsKey(oldName) == false)
-                return;
-
-            var value = settings[oldName];
-            settings.Remove(oldName);
-            if (settings.ContainsKey(newName) == false)
-                settings[newName] = value;
         }
 
         private static void ConvertItems(JsonNode? list, Func<JsonObject, bool> convertOrDrop)

@@ -27,9 +27,6 @@ namespace Shared.Core.PackFiles
 
         public bool EnableFileLookUpEvents { get; set; } = false;
 
-        // Only tests turn this off, to open a pack without the game's own
-        internal bool EnforceGameFilesMustBeLoaded { get; set; } = true;
-
         public PackFileService(IGlobalEventHub? globalEventHub, IMessageDialogs messageDialogs, ApplicationSettingsService settingsService)
         {
             _globalEventHub = globalEventHub;
@@ -99,16 +96,6 @@ namespace Shared.Core.PackFiles
                 gameInformation = _settingsService.GameInformation;
 
             GameInformationDatabase.ValidateGame(gameInformation, pf.PackFileSettings.Game);
-            if (EnforceGameFilesMustBeLoaded)
-            {
-                var caPacksLoaded = _packFileContainers.Count(x => x.IsCaPackFile && x.PackFileSettings.Game == gameInformation.Game);
-                if (caPacksLoaded == 0 && pf.IsCaPackFile == false)
-                {
-                    _logger.Here().Warning($"Rejected loading pack file '{DescribeContainer(pf)}' because no CA pack files are loaded yet");
-                    _messageDialogs.ShowDialogBox("You are trying to load a pack file before loading CA packfile. Most editors EXPECT the CA packfiles to be loaded and will cause issues if they are not.\nFile not loaded!", "Error");
-                    return null;
-                }
-            }
 
             // Check if already added! Normalize paths so the same pack loaded via a
             // differently-cased or non-canonical path is still detected as a duplicate.
