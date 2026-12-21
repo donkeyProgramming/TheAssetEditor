@@ -41,7 +41,7 @@ namespace Shared.CoreTest.PackFiles.History
             scopeRepository.Setup(x => x.GetRequiredServiceRootScope<IEventHub>()).Returns(new Mock<IEventHub>().Object);
             scopeRepository.Setup(x => x.GetEditorHandles()).Returns([]);
             _eventHub = new GlobalEventHub(new ScopedEventHubs(scopeRepository.Object));
-            _packFileService = PackFileServiceTestHelper.Create(_eventHub, enforceGameFilesMustBeLoaded: false);
+            _packFileService = PackFileServiceTestHelper.Create(_eventHub);
             _history = PackFileServiceTestHelper.CreateHistory(_packFileService, _eventHub);
 
             _container = IsProject

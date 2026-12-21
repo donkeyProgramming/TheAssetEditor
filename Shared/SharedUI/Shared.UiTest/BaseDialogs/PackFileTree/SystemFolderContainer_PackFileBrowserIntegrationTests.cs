@@ -51,7 +51,6 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
         public void Setup()
         {
             _runner = new AssetEditorTestRunner([]);
-            _runner.PackFileService.AllowPacksWithoutGameFiles();
             _packFileService = _runner.PackFileService;
 
             // As the main window creates its file tree

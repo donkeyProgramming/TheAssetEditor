@@ -179,7 +179,7 @@ public class GltfToRmvImporterViewModelTests
     [Test]
     public async Task ImportAsync_IsOneStepToUndo()
     {
-        var packFileService = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
+        var packFileService = PackFileServiceTestHelper.Create();
         var pack = packFileService.AddContainer(PackFileServiceTestHelper.CreatePackFile("test"))!;
         var history = PackFileServiceTestHelper.CreateHistory(packFileService);
         var importer = new TestImporter(ImportResult.Success([]), () =>

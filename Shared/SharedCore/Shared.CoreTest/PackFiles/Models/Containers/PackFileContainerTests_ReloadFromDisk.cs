@@ -86,7 +86,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         public void PackFileService_Reload_PublishesReloadedWithTheKeptEdits()
         {
             var eventHub = new Mock<IGlobalEventHub>();
-            var pfs = PackFileServiceTestHelper.Create(eventHub.Object, enforceGameFilesMustBeLoaded: false);
+            var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
             var pack = PackFileServiceTestHelper.LoadPack(_packPath);
             pfs.AddContainer(pack);
             var edited = pack.FindFile(@"folder\a.txt")!;
@@ -105,7 +105,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void HasUnsavedChanges_AfterDeleteOrRename_IsTrueUntilSaved()
         {
-            var pfs = PackFileServiceTestHelper.Create(null, enforceGameFilesMustBeLoaded: false);
+            var pfs = PackFileServiceTestHelper.Create(null);
             var pack = PackFileServiceTestHelper.LoadPack(_packPath);
             pfs.AddContainer(pack);
             Assert.That(pfs.HasUnsavedChanges(pack), Is.False);
@@ -144,7 +144,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [Test]
         public void HasUnsavedChanges_AfterSave_IsFalse()
         {
-            var pfs = PackFileServiceTestHelper.Create(null, enforceGameFilesMustBeLoaded: false);
+            var pfs = PackFileServiceTestHelper.Create(null);
             var pack = PackFileServiceTestHelper.LoadPack(_packPath);
             pfs.AddContainer(pack);
             pack.SaveFileData(pack.FindFile(@"folder\a.txt")!, System.Text.Encoding.ASCII.GetBytes("AE EDIT"));

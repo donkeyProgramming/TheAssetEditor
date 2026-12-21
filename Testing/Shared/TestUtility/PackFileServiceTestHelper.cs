@@ -26,8 +26,6 @@ namespace Shared.TestUtility
     // PackFileService is internal, so this is too; the test projects that use it are named at the top of the file
     public static class PackFileServiceTestHelper
     {
-        public static void AllowPacksWithoutGameFiles(this IPackFileService packFileService) => ((PackFileService)packFileService).EnforceGameFilesMustBeLoaded = false;
-
         // The format and game satisfy the pack I/O contract for fixtures whose assertions are independent of both.
         private const Game FixtureGame = Game.Warhammer3;
 
@@ -75,8 +73,8 @@ namespace Shared.TestUtility
 
         // A PackFileService whose message boxes fail the test. The default one calls MessageBox.Show, which in a test
         // run opens a modal window nobody can close, so testhost hangs instead of failing
-        internal static PackFileService Create(IGlobalEventHub? globalEventHub = null, bool enforceGameFilesMustBeLoaded = true, ApplicationSettingsService? settingsService = null, IMessageDialogs? messageDialogs = null) =>
-            new(globalEventHub, messageDialogs ?? new FailingMessageDialogs(), settingsService ?? CreateSettings()) { EnforceGameFilesMustBeLoaded = enforceGameFilesMustBeLoaded };
+        internal static PackFileService Create(IGlobalEventHub? globalEventHub = null, ApplicationSettingsService? settingsService = null, IMessageDialogs? messageDialogs = null) =>
+            new(globalEventHub, messageDialogs ?? new FailingMessageDialogs(), settingsService ?? CreateSettings());
 
         public static FileExplorerHistory CreateHistory(IPackFileService packFileService, IGlobalEventHub? globalEventHub = null, IMessageDialogs? messageDialogs = null) =>
             new(packFileService, globalEventHub ?? new Mock<IGlobalEventHub>().Object, messageDialogs ?? new FailingMessageDialogs());

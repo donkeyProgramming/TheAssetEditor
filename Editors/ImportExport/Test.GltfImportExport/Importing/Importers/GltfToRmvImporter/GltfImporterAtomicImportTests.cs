@@ -10,8 +10,6 @@ using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
-using Shared.Core.Services;
-using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.Types;
 using Shared.GameFormats.RigidModel.Vertex;
@@ -128,7 +126,7 @@ public class GltfImporterAtomicImportTests
         try
         {
             var destination = PackFileServiceTestHelper.CreatePackFile("test");
-            var packFileService = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
+            var packFileService = PackFileServiceTestHelper.Create();
             packFileService.AddContainer(destination);
             var importer = new GltfImporter(
                 packFileService,
@@ -218,7 +216,7 @@ public class GltfImporterAtomicImportTests
         var game = PackFileServiceTestHelper.CreateGamePack("data");
         game.FileList[$@"animations\skeletons\{skeletonName}.anim"] = new PackFile($"{skeletonName}.anim", new MemorySource([1, 2, 3]));
         var destination = PackFileServiceTestHelper.CreatePackFile("test");
-        var packFileService = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
+        var packFileService = PackFileServiceTestHelper.Create();
         packFileService.AddContainer(game);
         packFileService.AddContainer(destination);
         return (packFileService, destination);

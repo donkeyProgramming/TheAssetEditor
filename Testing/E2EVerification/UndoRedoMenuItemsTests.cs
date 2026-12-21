@@ -5,7 +5,6 @@ using Shared.Core.Editors;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.History;
 using Shared.Core.PackFiles.Models;
-using Shared.TestUtility;
 
 namespace E2EVerification
 {
@@ -125,7 +124,6 @@ namespace E2EVerification
         public void A_step_in_the_File_Explorer_is_greyed_out_while_it_is_blocked()
         {
             using var runner = new AppTestRunner();
-            runner.PackFileService.AllowPacksWithoutGameFiles();
             var pack = runner.PackFileService.CreateNewPackFileContainer("mod", PackFileCAType.MOD);
             var file = PackFile.CreateFromASCII("sword.dds", "");
             using var menuBar = EditMenu(runner, () => null, EditArea.FileExplorer);

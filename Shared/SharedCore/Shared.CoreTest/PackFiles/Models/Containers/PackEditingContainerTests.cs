@@ -32,7 +32,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             {
                 Root = Path.Combine(_dir, "Temp")
             };
-            _packFileService = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
+            _packFileService = PackFileServiceTestHelper.Create();
         }
 
         [TearDown]

@@ -18,7 +18,7 @@ namespace Test.VfxEditor
         [SetUp]
         public void Setup()
         {
-            _packFileService = PackFileServiceTestHelper.Create(enforceGameFilesMustBeLoaded: false);
+            _packFileService = PackFileServiceTestHelper.Create();
             var source = _packFileService.CreateNewPackFileContainer("source", PackFileCAType.MOD);
             _packFileService.AddFilesToPack(source, [
                 new NewPackFileEntry("vfx", PackFile.CreateFromBytes("fx.xml", Fixtures.Utf16(Fixtures.Default))),

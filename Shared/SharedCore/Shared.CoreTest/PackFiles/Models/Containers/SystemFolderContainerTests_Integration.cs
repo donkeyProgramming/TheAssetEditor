@@ -155,7 +155,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var projectContainer = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
 
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(karlContainer);
             pfs.AddContainer(projectContainer, true);
 
@@ -252,7 +251,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var projectContainer = PackFileServiceTestHelper.OpenProject(projectDir, _fileSystemAccess, watcher.Object);
 
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(projectContainer, true);
 
             var candidatePaths = projectContainer.GetAllFiles().Keys.OrderBy(x => x).Take(3).ToList();
@@ -310,7 +308,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             container.PackFileSettings.EnablePackFileCorruptionDetection = false;
 
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container, true);
 
             pfs.AddFilesToPack(container,
@@ -358,7 +355,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             container.PackFileSettings.OutputPath = overridePackPath;
 
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container, true);
 
             // Act: emulate caller honoring OutputPath
@@ -391,7 +387,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, watcher.Object);
 
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container, true);
 
             var outputPackPath = Path.Combine(_tempDir, "locked_output.pack");
@@ -435,7 +430,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // Register with PackFileService
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container);
 
             // Add a file via service
@@ -488,7 +482,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, mockWatcher.Object);
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container);
             Assert.That(container.GetFileCount(), Is.EqualTo(1));
 
@@ -541,7 +534,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, mockWatcher.Object);
             container.PackFileSettings.EnablePackFileCorruptionDetection = false;
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container);
 
             // Rename file
@@ -586,7 +578,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             source.AddOrUpdateFile(@"scripts\new_script.lua", new PackFile("new_script.lua", new MemorySource("lua content"u8.ToArray())));
 
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(source);
             pfs.AddContainer(target);
 
@@ -620,7 +611,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             source.AddOrUpdateFile(@"data\added_file.bin", new PackFile("added_file.bin", new MemorySource(new byte[] { 1, 2, 3, 4 })));
 
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(source);
             pfs.AddContainer(target);
 
@@ -680,7 +670,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             // Save SystemFolderContainer
             var sysPackPath = Path.Combine(_tempDir, "sys_output.pack");
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(sysContainer);
             pfs.SavePackContainer(sysContainer, sysPackPath);
 
@@ -751,7 +740,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
 
             // ... and is consistent with the persisted pack
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
-            pfs.AllowPacksWithoutGameFiles();
             pfs.AddContainer(container);
 
             var packPath = Path.Combine(_tempDir, "sorted_output.pack");
@@ -811,7 +799,6 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, mockWatcher.Object);
 
             var pfs = PackFileServiceTestHelper.Create(eventHub.Object);
-            pfs.EnforceGameFilesMustBeLoaded = false;
             pfs.AddContainer(container);
 
             // Add a file into a folder with spaces and mixed case

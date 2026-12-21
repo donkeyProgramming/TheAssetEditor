@@ -58,7 +58,7 @@ namespace Shared.CoreTest.PackFiles
             _eventHub = new Mock<IGlobalEventHub>();
 
             _messageDialogs = new Mock<IMessageDialogs>();
-            _pfs = PackFileServiceTestHelper.Create(_eventHub.Object, enforceGameFilesMustBeLoaded: false, messageDialogs: _messageDialogs.Object);
+            _pfs = PackFileServiceTestHelper.Create(_eventHub.Object, messageDialogs: _messageDialogs.Object);
         }
 
         [TearDown]
