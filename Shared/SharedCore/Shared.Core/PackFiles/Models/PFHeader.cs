@@ -50,7 +50,7 @@ namespace Shared.Core.PackFiles.Models
         public bool HasExtendedHeader { get => (ByteMask & PFHFlags.HAS_EXTENDED_HEADER) != 0; }
         public bool HasEncryptedData { get => (ByteMask & PFHFlags.HAS_ENCRYPTED_DATA) != 0; }
         public bool HasIndexWithTimeStamp { get => (ByteMask & PFHFlags.HAS_INDEX_WITH_TIMESTAMPS) != 0; }
-        public bool HasEncryptedIndex { get => (ByteMask & PFHFlags.HAS_ENCRYPTED_INDEX) != 0; }    // Used by Arena
+        public bool HasEncryptedIndex { get => (ByteMask & PFHFlags.HAS_ENCRYPTED_INDEX) != 0; }    // Only Arena has ever used an encrypted file list
         public PackFileType PackFileType { get { return (PackFileType)(ByteMask & 15); } }
 
         public List<string> DependantFiles { get; set; } = [];

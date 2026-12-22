@@ -163,8 +163,8 @@
     <p>
         The pack itself doesn't change until you save it (File &rarr; Save active pack or project, or right-click the pack &rarr; Save). Like a project's pack, it is saved without a backup.
         Every pack AssetEditor saves is written to a temporary file and read back first, and only replaces the old pack if every file in it is exactly what was meant to be written.
-        The active game's rules decide which files are stored compressed, and that goes for files you didn't edit too. What is in them stays the same. A pack AssetEditor can't write back safely
-        (encrypted, or the same file path listed twice) opens read-only, with a message saying why.
+        The active game's rules decide which files are stored compressed, and that goes for files you didn't edit too. What is in them stays the same. An encrypted pack is saved encrypted, as it was.
+        A pack AssetEditor can't write back safely (one whose file list is encrypted, or with the same file path listed twice) opens read-only, with a message saying why.
     </p>
 
     <h3>Working alongside RPFM</h3>

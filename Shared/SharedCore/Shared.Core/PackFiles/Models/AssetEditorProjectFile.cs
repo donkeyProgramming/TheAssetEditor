@@ -25,10 +25,13 @@ namespace Shared.Core.PackFiles.Models
         // What the built pack gets in its header. A .pack keeps its own in PFHeader.
         [JsonPropertyOrder(-3)]
         public PackFileType PackFileType { get; set; } = PackFileType.MOD;
+        // The built pack's files are encrypted, as some of the game's own packs' are
+        [JsonPropertyOrder(-3)]
+        public bool IsEncrypted { get; set; }
         public List<string> Dependencies { get => _dependencies; set => _dependencies = value ?? []; }
 
         /// <summary>Files that are in the project but not put into its built pack.</summary>
-        public List<string> PackIgnoredPaths { get => _packIgnoredPaths; set => _packIgnoredPaths = NormalizeFiles(value); }
+        public List<string> PackIgnoredPaths { get => _packIgnoredPaths; set => _packIgnoredPaths = NormaliseFiles(value); }
 
         /// <summary>Files and folders that are not loaded at all: they are not in the tree, not watched and not packed. Defaults
         /// to .git, so a project kept in git does not pack its history.</summary>
@@ -42,18 +45,18 @@ namespace Shared.Core.PackFiles.Models
 
         public static bool IsOld(string path) => string.Equals(Path.GetFileName(path), OldFileName, StringComparison.OrdinalIgnoreCase);
 
-        // The header's flags are left out: they describe how the original file was encrypted and timestamped
-        public void CopyTypeAndDependencies(IPackFileContainer pack)
+        // The header's other flags are left out: an encrypted file list and timestamps can't be written
+        public void CopyPackHeader(IPackFileContainer pack)
         {
             if (pack is not PackFileContainer packFileContainer)
                 throw new ArgumentException($"'{pack.Name}' isn't a .pack, so it has no header to copy from.", nameof(pack));
 
             PackFileType = packFileContainer.Header.PackFileType;
+            IsEncrypted = packFileContainer.Header.HasEncryptedData;
             Dependencies = [.. packFileContainer.Header.DependantFiles];
         }
 
-        public bool IsIgnoredByPack(string relativePath) =>
-            PackIgnoredPaths.Contains(PathNormalization.NormalizeFileName(relativePath), StringComparer.OrdinalIgnoreCase);
+        public bool IsIgnoredByPack(string relativePath) => PackIgnoredPaths.Contains(PathNormalization.NormalizeFileName(relativePath), StringComparer.OrdinalIgnoreCase);
 
         public bool IsExcludedFromProject(string relativePath)
         {
@@ -67,7 +70,7 @@ namespace Shared.Core.PackFiles.Models
             return false;
         }
 
-        private static List<string> NormalizeFiles(IEnumerable<string>? files)
+        private static List<string> NormaliseFiles(IEnumerable<string>? files)
         {
             return (files ?? [])
                 .Where(x => string.IsNullOrWhiteSpace(x) == false)

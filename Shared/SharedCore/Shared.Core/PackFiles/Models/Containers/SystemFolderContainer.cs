@@ -491,6 +491,10 @@ namespace Shared.Core.PackFiles.Models.Containers
             var packFileVersion = effectiveGameInformation.GetPackFileVersion(ProjectFile.PackFileType);
             var transientContainer = PackFileContainer.CreatePackFile(Name, effectiveGameInformation.Game, path, packFileVersion);
             transientContainer.Header.ByteMask = (int)ProjectFile.PackFileType;
+
+            if (ProjectFile.IsEncrypted)
+                transientContainer.Header.ByteMask |= PFHFlags.HAS_ENCRYPTED_DATA;
+
             transientContainer.Header.DependantFiles = [.. ProjectFile.Dependencies];
             transientContainer.PackFileSettings.EnablePackFileCorruptionDetection = PackFileSettings.EnablePackFileCorruptionDetection;
 

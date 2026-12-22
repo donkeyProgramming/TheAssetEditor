@@ -64,8 +64,9 @@ namespace Shared.Core.PackFiles.Serialization
             var packFileName = container.Name;
             _logger.Here().Information("Saving packfile {PackFileName} v={PackFileVersion} with {NumFiles} files to {OutputFileName}. Current game = {Game}", packFileName, container.Header.Version, numFiles, outputFileName, currentGameInformation.DisplayName);
 
-            if (container.Header.HasEncryptedData || container.Header.HasEncryptedIndex)
-                throw new InvalidOperationException("Saving encrypted packs is not supported.");
+            // Only Arena has ever used an encrypted file list
+            if (container.Header.HasEncryptedIndex)
+                throw new InvalidOperationException("Saving packs with an encrypted file list is not supported.");
 
             var hasSubheader = false;
             var entryVersion = container.Header.Version;
@@ -92,7 +93,7 @@ namespace Shared.Core.PackFiles.Serialization
 
             // Write the core of the file
             SerialiseFileTable(fileMetaDataTable, container, entryVersion, writer);
-            var sourceUpdates = SerialiseFileBlob(outputFileName, fileMetaDataTable, entryVersion, writer, currentGameInformation.Game);
+            var sourceUpdates = SerialiseFileBlob(outputFileName, fileMetaDataTable, entryVersion, container.Header.HasEncryptedData, writer, currentGameInformation.Game);
             VerifyWrittenPack(outputFileName, writer, sourceUpdates, currentGameInformation.Game);
 
             if (enableCorruptionDetection)
@@ -428,7 +429,7 @@ namespace Shared.Core.PackFiles.Serialization
             _logger.Here().Information("Finished SerialiseFileTable");
         }
 
-        static List<PackFileSourceUpdate> SerialiseFileBlob(string outputFileName, List<PackFileWriteInformation> fileMetaDataTabel, PackFileVersion version, BinaryWriter writer, Game game)
+        static List<PackFileSourceUpdate> SerialiseFileBlob(string outputFileName, List<PackFileWriteInformation> fileMetaDataTabel, PackFileVersion version, bool isEncrypted, BinaryWriter writer, Game game)
         {
             _logger.Here().Information("Starting SerialiseFileBlob");
 
@@ -451,7 +452,7 @@ namespace Shared.Core.PackFiles.Serialization
                 while (pendingFiles.Count > 0 && (pendingFiles.Count >= Environment.ProcessorCount || pendingSize + size > MaxPendingSize))
                 {
                     var nextFile = pendingFiles.Dequeue();
-                    sourceUpdates.Add(WriteFile(nextFile, packedFileSourceParent, hasUncompressedSizePrefix, writer));
+                    sourceUpdates.Add(WriteFile(nextFile, packedFileSourceParent, hasUncompressedSizePrefix, isEncrypted, writer, game));
                     pendingSize -= nextFile.UncompressedSize;
                 }
 
@@ -469,16 +470,20 @@ namespace Shared.Core.PackFiles.Serialization
 
             // Write the remaining files
             foreach (var file in pendingFiles)
-                sourceUpdates.Add(WriteFile(file, packedFileSourceParent, hasUncompressedSizePrefix, writer));
+                sourceUpdates.Add(WriteFile(file, packedFileSourceParent, hasUncompressedSizePrefix, isEncrypted, writer, game));
 
             _logger.Here().Information("Finished SerialiseFileBlob");
             return sourceUpdates;
         }
 
-        private static PackFileSourceUpdate WriteFile(PendingFile file, PackedFileSourceParent packedFileSourceParent, bool hasUncompressedSizePrefix, BinaryWriter writer)
+        private static PackFileSourceUpdate WriteFile(PendingFile file, PackedFileSourceParent packedFileSourceParent, bool hasUncompressedSizePrefix, bool isEncrypted, BinaryWriter writer, Game game)
         {
             var fileMetaData = file.WriteInformation;
             var data = file.Data.GetAwaiter().GetResult();
+
+            if (isEncrypted)
+                data = EncryptFile(fileMetaData, data, game);
+
             uint uncompressedSize = 0;
             var shouldCompress = fileMetaData.CompressionInfo.IntendedCompressionFormat != CompressionFormat.None;
             if (shouldCompress)
@@ -505,7 +510,7 @@ namespace Shared.Core.PackFiles.Serialization
                 packedFileSourceParent,
                 offset,
                 data.Length,
-                false, // We do not encrypt
+                isEncrypted,
                 shouldCompress,
                 fileMetaData.CompressionInfo.IntendedCompressionFormat,
                 uncompressedSize)
@@ -529,6 +534,17 @@ namespace Shared.Core.PackFiles.Serialization
                 return packedFileSource.ReadDataWithoutDecompressing();
 
             return dataSource.ReadData();
+        }
+
+        private static byte[] EncryptFile(PackFileWriteInformation fileMetaData, byte[] data, Game game)
+        {
+            var encryptedData = FileEncryption.Encrypt(data, game);
+
+            // Sanity check
+            if (!FileEncryption.Decrypt(encryptedData, game).AsSpan().SequenceEqual(data))
+                throw new InvalidDataException($"'{fileMetaData.FullFileName}' does not decrypt to the same content, so the pack was not saved.");
+
+            return encryptedData;
         }
 
         private static byte[] CompressFile(PackFileWriteInformation fileMetaData, byte[] uncompressedData, bool hasUncompressedSizePrefix)

@@ -64,6 +64,7 @@ namespace Shared.CoreTest.PackFiles.Utility
                 OutputPath = Path.Combine(_parent, "named.pack"),
                 EnablePackFileCorruptionDetection = true,
                 PackFileType = PackFileType.MOVIE,
+                IsEncrypted = true,
                 Dependencies = ["first.pack"],
                 PackIgnoredPaths = [@"Folder/NOTES.txt", @"folder\notes.txt", ""],
                 ProjectExcludedPaths = [".git", "work"]
@@ -72,7 +73,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             var json = ReadJson(path);
             Assert.That(json.EnumerateObject().Select(x => x.Name), Is.EqualTo(new[]
             {
-                "Version", "Game", "PackFileType", "OutputPath", "EnablePackFileCorruptionDetection", "Dependencies", "PackIgnoredPaths", "ProjectExcludedPaths"
+                "Version", "Game", "PackFileType", "IsEncrypted", "OutputPath", "EnablePackFileCorruptionDetection", "Dependencies", "PackIgnoredPaths", "ProjectExcludedPaths"
             }));
             Assert.That(json.GetProperty("Version").GetInt32(), Is.EqualTo(1));
             Assert.That(json.GetProperty("Game").GetString(), Is.EqualTo("Warhammer3"));
@@ -83,6 +84,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             Assert.That(loaded.OutputPath, Is.EqualTo(Path.Combine(_parent, "named.pack")));
             Assert.That(loaded.EnablePackFileCorruptionDetection, Is.True);
             Assert.That(loaded.PackFileType, Is.EqualTo(PackFileType.MOVIE));
+            Assert.That(loaded.IsEncrypted, Is.True);
             Assert.That(loaded.Dependencies, Is.EqualTo(new[] { "first.pack" }));
             Assert.That(loaded.PackIgnoredPaths, Is.EqualTo(new[] { @"folder\notes.txt" }));
             Assert.That(loaded.ProjectExcludedPaths, Is.EqualTo(new[] { ".git", "work" }));
@@ -186,7 +188,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             Assert.That(newPath, Is.EqualTo(Path.Combine(_folder, "my mod v1.2.aeproj")));
             Assert.That(FileNames(), Is.EqualTo(new[] { "aeproject.json", "my mod v1.2.aeproj" }));
             Assert.That(File.ReadAllText(oldPath), Is.EqualTo(oldText), "older versions can still open it");
-            Assert.That(ReadJson(Path.Combine(_folder, "my mod v1.2.aeproj")).EnumerateObject().Count(), Is.EqualTo(8), "none of the old names are kept");
+            Assert.That(ReadJson(Path.Combine(_folder, "my mod v1.2.aeproj")).EnumerateObject().Count(), Is.EqualTo(9), "none of the old names are kept");
             using var project = Open();
             Assert.That(project.Name, Is.EqualTo("my mod v1.2"));
             Assert.That(project.ProjectFile.OutputPath, Is.EqualTo(Path.Combine(_parent, "old.pack")));

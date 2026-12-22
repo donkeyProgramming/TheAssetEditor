@@ -84,11 +84,41 @@ namespace Shared.CoreTest.PackFiles.Utility
             }
         }
 
+        [TestCaseSource(nameof(GamesWithFixturePacks))]
+        public void Save_EncryptedPack_SavesItEncryptedAsTheGameDoes(Game game)
+        {
+            var sourceContainer = LoadPack(s_packsByGame[game], game);
+            var outputPath = Path.Combine(Path.GetTempPath(), "EncryptionTests_" + Guid.NewGuid().ToString("N") + ".pack");
+            try
+            {
+                using (var stream = new FileStream(outputPath, FileMode.Create, FileAccess.ReadWrite))
+                using (var writer = new BinaryWriter(stream))
+                    PackFileSerializerWriter.SaveToByteArray(outputPath, sourceContainer, writer, GameInformationDatabase.GetGameById(game));
+
+                var saved = LoadPack(outputPath, game);
+                Assert.That(saved.Header.HasEncryptedData, Is.True);
+                Assert.That(saved.GetAllFiles(), Has.Count.EqualTo(3));
+                foreach (var entry in saved.GetAllFiles())
+                {
+                    var source = (PackedFileSource)entry.Value.DataSource;
+                    var plaintext = source.ReadData();
+                    Assert.That(source.IsEncrypted, Is.True, entry.Key);
+                    Assert.That(Encoding.ASCII.GetString(plaintext), Is.EqualTo(s_fileContent[Path.GetFileName(entry.Key)]), entry.Key);
+                    if (!source.IsCompressed)
+                        Assert.That(ReadCiphertext(source), Is.EqualTo(FileEncryption.Encrypt(plaintext, game)), entry.Key);
+                }
+            }
+            finally
+            {
+                File.Delete(outputPath);
+            }
+        }
+
         private static Dictionary<Game, string>.KeyCollection GamesWithFixturePacks() => s_packsByGame.Keys;
 
         private static PackFileContainer LoadPack(string fileName, Game game)
         {
-            var path = PathHelper.GetDataFile(fileName);
+            var path = Path.IsPathRooted(fileName) ? fileName : PathHelper.GetDataFile(fileName);
             using var stream = File.OpenRead(path);
             using var reader = new BinaryReader(stream);
             return PackFileSerializerLoader.Load(path, stream.Length, reader, new CustomPackDuplicateFileResolver(new FailingMessageDialogs()), game);

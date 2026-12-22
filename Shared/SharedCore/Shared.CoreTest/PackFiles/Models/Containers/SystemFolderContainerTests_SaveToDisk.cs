@@ -168,7 +168,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var projectFolder = Path.Combine(_tempDir, "folder");
             using (var project = new SystemFolderContainer(AssetEditorProjectFileService.GetDefaultPath(projectFolder), game, new FileSystemAccess()))
             {
-                project.ProjectFile.CopyTypeAndDependencies(pack);
+                project.ProjectFile.CopyPackHeader(pack);
                 project.SaveSettings();
             }
 
@@ -182,6 +182,31 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             Assert.That(loaded.Header.Version, Is.EqualTo(expectedPackFileVersion));
             Assert.That(loaded.Header.DependantFiles, Is.EqualTo(new[] { "first.pack", "second.pack" }));
             Assert.That(loaded.FindFile("filea.txt")!.DataSource.ReadData(), Is.EqualTo("content A"u8.ToArray()));
+        }
+
+        [Test]
+        public void SaveToDisk_PackItWasMadeFromIsEncrypted_SavesEncrypted()
+        {
+            var outputPath = Path.Combine(_outputDir, "output.pack");
+            var pack = PackFileContainer.CreatePackFile("original", _gameInfo.Game);
+            pack.Header.ByteMask = (int)PackFileType.MOD | PFHFlags.HAS_ENCRYPTED_DATA;
+            _container.ProjectFile.CopyPackHeader(pack);
+
+            _container.SaveToDisk(outputPath, _gameInfo);
+
+            using var fileStream = File.OpenRead(outputPath);
+            using var reader = new BinaryReader(fileStream);
+            var loaded = PackFileSerializerLoader.Load(outputPath, fileStream.Length, reader, new CaPackDuplicateFileResolver(), _gameInfo.Game);
+            var source = (PackedFileSource)loaded.FindFile(@"folder\filea.txt")!.DataSource;
+            Assert.That(loaded.Header.HasEncryptedData, Is.True);
+            Assert.That(source.IsEncrypted, Is.True);
+            Assert.That(source.ReadData(), Is.EqualTo("content A"u8.ToArray()));
+            var storedBytes = new byte[source.Size];
+            fileStream.Position = source.Offset;
+            fileStream.ReadExactly(storedBytes);
+            var decryptedBytes = source.ReadDataWithoutDecompressing();
+            Assert.That(storedBytes, Is.Not.EqualTo(decryptedBytes));
+            Assert.That(storedBytes, Is.EqualTo(FileEncryption.Encrypt(decryptedBytes, _gameInfo.Game)));
         }
 
         [Test]

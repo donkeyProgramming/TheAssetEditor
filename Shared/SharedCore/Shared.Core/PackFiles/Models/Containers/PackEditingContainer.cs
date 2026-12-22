@@ -99,7 +99,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             _packExportService.Unpack(packFiles, FolderPath);
             TakeUnpackedFiles(packFiles.Keys, keptPaths);
 
-            ProjectFile.CopyTypeAndDependencies(pack);
+            ProjectFile.CopyPackHeader(pack);
             SaveSettings();
             _packStamp = packStamp;
             _folder.WriteRecord(_packPath, _packStamp);

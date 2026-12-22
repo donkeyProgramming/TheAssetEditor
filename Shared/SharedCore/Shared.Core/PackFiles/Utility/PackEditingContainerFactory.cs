@@ -64,7 +64,7 @@ namespace Shared.Core.PackFiles.Utility
                     packExportService.Unpack(files, folder.ProjectFolderPath);
 
                 var projectFile = CreateProjectFile();
-                projectFile.CopyTypeAndDependencies(pack);
+                projectFile.CopyPackHeader(pack);
                 projectFileService.Save(folder.ProjectFilePath, projectFile);
                 return CreateContainer(folder, pack.Name, packPath, packStamp, leftOut);
             }

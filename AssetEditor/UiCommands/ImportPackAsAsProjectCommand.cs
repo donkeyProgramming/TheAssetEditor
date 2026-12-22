@@ -77,7 +77,7 @@ namespace AssetEditor.UiCommands
                 OutputPath = project.OutputPath,
                 EnablePackFileCorruptionDetection = project.EnablePackFileCorruptionDetection
             };
-            projectFile.CopyTypeAndDependencies(packContainer);
+            projectFile.CopyPackHeader(packContainer);
 
             try
             {

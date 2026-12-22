@@ -128,8 +128,9 @@ namespace Shared.Core.PackFiles.Models.Containers
         // Checked when a pack is opened for editing, so nobody finds out on the first save.
         internal string? WhyCannotBeSaved()
         {
-            if (Header.HasEncryptedIndex || Header.HasEncryptedData)
-                return "it is encrypted";
+            // Only Arena has ever used an encrypted file list
+            if (Header.HasEncryptedIndex)
+                return "saving packs with an encrypted file list is not supported";
             return null;
         }
 
