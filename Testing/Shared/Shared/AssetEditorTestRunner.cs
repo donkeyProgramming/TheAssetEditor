@@ -164,9 +164,9 @@ namespace Test.TestingUtility.Shared
         }
 
 
-        public IPackFileContainer CreateEmptyPackFile(string packFileName, bool setAsEditable)
+        public IPackFileContainer CreateEmptyPackFile(string packFileName, bool setActive)
         {
-            return PackFileService.CreateNewPackFileContainer(packFileName, PackFileType.MOD, setAsEditable);
+            return PackFileService.CreateNewPackFileContainer(packFileName, PackFileType.MOD, setActive);
         }
 
         public void Dispose()

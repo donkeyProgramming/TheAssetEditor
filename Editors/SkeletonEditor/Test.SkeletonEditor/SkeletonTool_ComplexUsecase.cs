@@ -125,7 +125,7 @@ namespace Test.SkeletonEditor
         {
             skeletonEditor.Save();
 
-            var moddingPack = runner.PackFileService.GetEditablePack();
+            var moddingPack = runner.PackFileService.GetActiveContainer();
             var invFile = runner.PackFileService.FindFile(@"animations\skeletons\humanoid01.bone_inv_trans_mats", moddingPack);
             var skeletonFile = runner.PackFileService.FindFile(@"animations\skeletons\humanoid01.anim", moddingPack);
 

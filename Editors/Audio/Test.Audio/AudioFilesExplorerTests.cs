@@ -9,7 +9,7 @@ using Test.TestingUtility.Shared;
 
 namespace Test.Audio
 {
-    // The list of .wav files follows the editable pack
+    // The list of .wav files follows the active pack or project
     [Apartment(ApartmentState.STA)]
     internal class AudioFilesExplorerTests
     {
@@ -61,9 +61,9 @@ namespace Test.Audio
         }
 
         [Test]
-        public void WithNoEditablePack_NothingIsListed()
+        public void WithNoActivePackOrProject_NothingIsListed()
         {
-            _runner.PackFileService.SetEditablePack(null);
+            _runner.PackFileService.SetActiveContainer(null);
 
             Assert.That(ListedFiles(), Is.Empty);
             Assert.That(_explorer.IsImportWavFilesButtonEnabled, Is.False);

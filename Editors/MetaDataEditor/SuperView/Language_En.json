@@ -27,7 +27,7 @@
   "SuperView.Problems.PreviewFailed": "Could not be drawn: {0}",
   "SuperView.MissingMeta.NotInPacks": "The animation bin names this META file, but it is not in any loaded pack:",
   "SuperView.MissingMeta.Create": "Create empty META file",
-  "SuperView.MissingMeta.CreateTooltip": "Writes an empty META file at this path in the editable pack, so tags can be added to it",
+  "SuperView.MissingMeta.CreateTooltip": "Writes an empty META file at this path in the active pack or project, so tags can be added to it",
   "SuperView.MissingMeta.NotNamedAnimation": "No META file is named for this animation, so it has no tags to show.",
   "SuperView.MissingMeta.NotNamedPersistent": "The animation bin names no persistent META file.",
   "SuperView.EffectPreview.Header": "Effect preview",

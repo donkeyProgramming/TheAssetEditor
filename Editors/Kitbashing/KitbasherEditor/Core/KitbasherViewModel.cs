@@ -218,14 +218,14 @@ namespace Editors.KitbasherEditor.Core
 
         PackFile? FindSavedFile(string meshPath)
         {
-            var editablePack = _packFileService.GetEditablePack();
+            var activeContainer = _packFileService.GetActiveContainer();
             PackFile? mesh = null;
             if (_saveSettings.GeometryOutputType != GeometryStrategy.None)
-                mesh = _packFileService.FindFile(meshPath, editablePack);
+                mesh = _packFileService.FindFile(meshPath, activeContainer);
 
             PackFile? wsModel = null;
             if (_saveSettings.MaterialOutputType != MaterialStrategy.None)
-                wsModel = _packFileService.FindFile(Path.ChangeExtension(meshPath, ".wsmodel"), editablePack);
+                wsModel = _packFileService.FindFile(Path.ChangeExtension(meshPath, ".wsmodel"), activeContainer);
 
             if (string.Equals(CurrentFile?.Extension, ".wsmodel", StringComparison.InvariantCultureIgnoreCase))
                 return wsModel ?? mesh;

@@ -34,12 +34,12 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         }
 
         [Test]
-        public void Execute_DuplicatesFileIntoEditablePack()
+        public void Execute_DuplicatesFileIntoActivePack()
         {
             // Arrange
             var sourceContainer = AddPackFiles(false, "SourcePack", "c:\\source.pack", ["animation\\meta\\testfile.anm"]);
             var outputContainer = AddPackFiles(false, "OutputPack", "c:\\output.pack", []);
-            _packFileService.SetEditablePack(outputContainer);
+            _packFileService.SetActiveContainer(outputContainer);
 
             var viewModel = PackFileBrowser();
             var node = TreeNodeHelper.FindNode(viewModel, sourceContainer, "animation\\meta\\testfile.anm");
@@ -67,7 +67,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             // Arrange
             var sourceContainer = AddPackFiles(false, "SourcePack", "c:\\source.pack", ["animation\\meta\\" + fileName]);
             var outputContainer = AddPackFiles(false, "OutputPack", "c:\\output.pack", []);
-            _packFileService.SetEditablePack(outputContainer);
+            _packFileService.SetActiveContainer(outputContainer);
 
             var viewModel = PackFileBrowser();
             var node = TreeNodeHelper.FindNode(viewModel, sourceContainer, "animation\\meta\\" + fileName);
@@ -87,7 +87,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
         public void DuplicatingAgain_KeepsTheFirstCopy()
         {
             var container = AddPackFiles(false, "OutputPack", "c:\\output.pack", ["folder\\file.anm.meta"]);
-            _packFileService.SetEditablePack(container);
+            _packFileService.SetActiveContainer(container);
             var node = TreeNodeHelper.FindNode(PackFileBrowser(), container, "folder\\file.anm.meta");
             var command = new DuplicateFileCommand(_packFileService, _history, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(node);

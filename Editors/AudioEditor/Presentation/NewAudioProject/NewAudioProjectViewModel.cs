@@ -85,7 +85,7 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
 
         [RelayCommand] public void CreateAudioProject()
         {
-            if (_packFileService.GetEditablePack() == null)
+            if (_packFileService.GetActiveContainer() == null)
             {
                 CloseWindowAction();
                 return;

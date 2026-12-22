@@ -13,7 +13,7 @@ namespace Shared.Core.PackFiles.Events
     public abstract record PackFileContainerManipulationEvent();
     public record PackFileContainerAddedEvent(IPackFileContainer Container) : PackFileContainerManipulationEvent;
     public record PackFileContainerRemovedEvent(IPackFileContainer Container) : PackFileContainerManipulationEvent;
-    public record PackFileContainerSetAsMainEditableEvent(IPackFileContainer? Container);
+    public record ActiveContainerChangedEvent(IPackFileContainer? Container);
     public record PackFileContainerFilesUpdatedEvent(IPackFileContainer Container, List<PackFile> ChangedFiles) : PackFileContainerManipulationEvent;
     public record PackFileContainerFilesAddedEvent(IPackFileContainer Container, List<PackFile> AddedFiles) : PackFileContainerManipulationEvent
     {

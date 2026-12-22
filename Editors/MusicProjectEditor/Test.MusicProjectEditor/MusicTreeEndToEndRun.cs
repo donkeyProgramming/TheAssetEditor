@@ -40,7 +40,7 @@ namespace Test.MusicProjectEditor
             var packFileService = provider.GetRequiredService<IPackFileService>();
             foreach (var packName in new[] { "audio_base_bnk.pack", "audio_base.pack" })
                 VanillaBankReader.OpenPack(provider, VanillaBankReader.DataPack(packName));
-            packFileService.CreateNewPackFileContainer("araby_tree", PackFileType.MOD, setEditablePack: true);
+            packFileService.CreateNewPackFileContainer("araby_tree", PackFileType.MOD, setActive: true);
 
             var everywhereWav = ImportWav(packFileService, "araby_everywhere.wav");
             var specialWav = ImportWav(packFileService, "araby_special.wav");
@@ -110,7 +110,7 @@ namespace Test.MusicProjectEditor
             var packFileService = provider.GetRequiredService<IPackFileService>();
             foreach (var packName in new[] { "audio_base_bnk.pack", "audio_base.pack" })
                 VanillaBankReader.OpenPack(provider, VanillaBankReader.DataPack(packName));
-            packFileService.CreateNewPackFileContainer("araby_campaign_tree", PackFileType.MOD, setEditablePack: true);
+            packFileService.CreateNewPackFileContainer("araby_campaign_tree", PackFileType.MOD, setActive: true);
 
             var everywhereWav = ImportWav(packFileService, "araby_everywhere.wav");
             var specialWav = ImportWav(packFileService, "araby_special.wav");
@@ -213,7 +213,7 @@ namespace Test.MusicProjectEditor
         }
 
         static List<Shared.GameFormats.Wwise.Hirc.HircItem> ShippedHircs(IPackFileService packFileService) =>
-            [.. packFileService.GetEditablePack().GetAllFiles()
+            [.. packFileService.GetActiveContainer().GetAllFiles()
                 .Where(file => file.Key.EndsWith(".bnk", StringComparison.OrdinalIgnoreCase))
                 .SelectMany(file => BnkFile.CreateFromBytes(file.Value.DataSource.ReadData(), file.Key, false).HircChunk.HircItems)];
 
@@ -235,7 +235,7 @@ namespace Test.MusicProjectEditor
 
         static CAkMusicSwitchCntr_V136 ShippedContainer(IPackFileService packFileService, uint containerId)
         {
-            var banks = packFileService.GetEditablePack().GetAllFiles()
+            var banks = packFileService.GetActiveContainer().GetAllFiles()
                 .Where(file => file.Key.EndsWith(".bnk", StringComparison.OrdinalIgnoreCase));
             foreach (var (path, file) in banks)
             {

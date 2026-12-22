@@ -87,10 +87,10 @@ namespace Editors.Audio.Shared.Storage
             _cacheHelper = cacheHelper;
             _bnkLoader = bnkLoader;
             _eventHub = eventHub;
-            _eventHub.Register<PackFileContainerSetAsMainEditableEvent>(this, OnPackFileContainerSetAsMainEditable);
+            _eventHub.Register<ActiveContainerChangedEvent>(this, OnActiveContainerChanged);
         }
 
-        private void OnPackFileContainerSetAsMainEditable(PackFileContainerSetAsMainEditableEvent e)
+        private void OnActiveContainerChanged(ActiveContainerChangedEvent e)
         {
             if (e.Container == null || e.Container.IsCaPackFile || _loadedLayers.Count == 0)
                 return;
@@ -180,7 +180,7 @@ namespace Editors.Audio.Shared.Storage
                 return sources;
 
             var projectFilesFingerprint = _cacheHelper.ComputeFingerprint(projectFileContainers, "project files");
-            var editableContainer = _packFileService.GetEditablePack();
+            var editableContainer = _packFileService.GetActiveContainer();
             var cacheOwner = editableContainer ?? projectFileContainers[^1];
             var projectFilesLabel = cacheOwner.Name;
 

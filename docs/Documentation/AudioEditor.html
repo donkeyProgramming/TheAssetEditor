@@ -25,14 +25,14 @@
     <p>For a culture's music, use the <a href="MusicProjectEditor.html">Music Project Editor</a> instead.</p>
     <p>Workflow:
         <br>
-        <b>Create a project => Add wavs to the editable pack => Add events and voice lines => Compile => Ship the editable pack</b>
+        <b>Create a project => Add wavs to the active pack or project => Add events and voice lines => Compile => Ship the active pack or project</b>
     </p>
 
     <h2>Before you start</h2>
     <ul>
         <li>Load the game's packs. The editor reads the vanilla sound banks from them.</li>
-        <li>Select an editable pack. The project and everything Compile makes are saved into it.</li>
-        <li>Have your <code>.wav</code> files ready. The editor only lists wavs in the editable pack; <b>Import .wav
+        <li>Set an active pack or project. The project and everything Compile makes are saved into it.</li>
+        <li>Have your <code>.wav</code> files ready. The editor only lists wavs in the active pack or project; <b>Import .wav
         files</b> in its Audio Files Explorer copies them in from your computer.</li>
         <li>Open the editor from <b>Editors &rarr; Audio Editor</b>.</li>
     </ul>
@@ -63,7 +63,7 @@
         Events, and the State Groups. Select an item here to work on it. The search box and the filters narrow the
         tree: by Dialogue Event type or profile, <b>Show Edited Items Only</b>, and showing or hiding Action Events and
         Dialogue Events.</li>
-        <li><b>Audio Files Explorer</b> - the <code>.wav</code> files in the editable pack. <b>Import .wav files</b>
+        <li><b>Audio Files Explorer</b> - the <code>.wav</code> files in the active pack or project. <b>Import .wav files</b>
         copies wavs from your computer into the pack, under <code>audio\wavs</code>.</li>
         <li>The waveform of the selected audio file, with <b>Play</b> and <b>Pause</b>.</li>
     </ul>
@@ -130,7 +130,7 @@
     </ul>
 
     <h2 id="compiling">Compiling</h2>
-    <p><b>Compile Audio Project</b> saves the project, then writes into the editable pack, under
+    <p><b>Compile Audio Project</b> saves the project, then writes into the active pack or project, under
     <code>audio\wwise\&lt;language&gt;</code> (music under <code>audio\wwise</code>):</p>
     <ul>
         <li>a <code>.bnk</code> for each sound bank the project uses</li>

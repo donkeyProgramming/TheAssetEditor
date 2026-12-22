@@ -44,7 +44,7 @@ namespace Shared.CoreTest.Editors
         static EditorSaveService Create(int currentEditor, IPackFileContainer? activePack, IEditor[] tabs)
         {
             var packFileService = new Mock<IPackFileService>();
-            packFileService.Setup(x => x.GetEditablePack()).Returns(activePack);
+            packFileService.Setup(x => x.GetActiveContainer()).Returns(activePack);
             var editorManager = new Mock<IEditorManager>();
             editorManager.Setup(x => x.GetAllEditors()).Returns(tabs.ToList());
             editorManager.Setup(x => x.GetCurrentEditor()).Returns(tabs.ElementAtOrDefault(currentEditor));

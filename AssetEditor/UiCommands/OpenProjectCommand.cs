@@ -82,13 +82,13 @@ namespace AssetEditor.UiCommands
                 return;
             }
 
-            // Refused, e.g. already open: don't make a project that isn't loaded the editable pack
+            // Refused, e.g. already open: don't make a project that wasn't loaded the active one
             if (_packFileService.AddContainer(container) == null)
             {
                 (container as IDisposable)?.Dispose();
                 return;
             }
-            _packFileService.SetEditablePack(container);
+            _packFileService.SetActiveContainer(container);
         }
 
         // For a folder, an old project file, or one that isn't there any more, which may only have been renamed
