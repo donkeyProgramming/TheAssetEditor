@@ -347,7 +347,7 @@ namespace AnimationEditor.MountAnimationCreator
 
         bool SaveSlot()
         {
-            if (!CanPreview.Value || !Output.HasActiveContainer(_pfs, _standardDialogs, _loc))
+            if (!CanPreview.Value || !Output.HasEditablePack(_pfs, _standardDialogs, _loc))
                 return false;
 
             var newAnimation = CreateAnimationGenerator().GenerateMountAnimation(_mount.AnimationClip, _rider.AnimationClip);
@@ -358,7 +358,7 @@ namespace AnimationEditor.MountAnimationCreator
 
         public void BatchProcessUsingFragmentsAction()
         {
-            if (!CanBatchProcess.Value || !Output.HasActiveContainer(_pfs, _standardDialogs, _loc))
+            if (!CanBatchProcess.Value || !Output.HasEditablePack(_pfs, _standardDialogs, _loc))
                 return;
 
             var mountSet = Sets.MountSet;

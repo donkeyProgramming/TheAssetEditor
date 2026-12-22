@@ -88,7 +88,7 @@ namespace Test.CscEditor
         public void A_save_that_throws_keeps_the_unsaved_changes_and_says_so()
         {
             var editor = OpenEdited();
-            _runner.PackFileService.SetActiveContainer(null); // the save service throws when there's nowhere to save
+            _runner.PackFileService.SetEditablePack(null); // the save service throws when there's nowhere to save
 
             Assert.That(editor.Save(), Is.False);
             Assert.That(editor.HasUnsavedChanges, Is.True);

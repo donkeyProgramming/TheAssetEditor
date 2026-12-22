@@ -27,13 +27,13 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
             SelectedAnimationOutputFormat.PropertyChanged += (_, _) => Changed?.Invoke();
         }
 
-        /// <summary>Whether there is an active pack or project to save to. Tells the user when there isn't.</summary>
-        public bool HasActiveContainer(IPackFileService pfs, IStandardDialogs dialogs, LocalizationManager loc)
+        /// <summary>Whether there is an editable pack to save to. Tells the user when there isn't.</summary>
+        public bool HasEditablePack(IPackFileService pfs, IStandardDialogs dialogs, LocalizationManager loc)
         {
-            if (pfs.GetActiveContainer() != null)
+            if (pfs.GetEditablePack() != null)
                 return true;
 
-            dialogs.ShowDialogBox(loc.Get("Dialog.NoActivePackOrProject"), loc.Get("Dialog.ErrorTitle"));
+            dialogs.ShowDialogBox(loc.Get("Dialog.NoEditablePack"), loc.Get("Dialog.ErrorTitle"));
             return false;
         }
 

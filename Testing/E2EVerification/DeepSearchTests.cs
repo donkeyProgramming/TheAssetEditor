@@ -50,7 +50,7 @@ namespace E2EVerification
             Assert.That(Search("needle"), Is.EquivalentTo(new[] { gamePackPath, modPath }));
 
             var mod = _runner.PackFileService.GetAllPackfileContainers().Single(x => x.SystemFilePath == modPath);
-            _runner.PackFileService.SetActiveContainer(mod);
+            _runner.PackFileService.SetEditablePack(mod);
             _runner.PackFileService.SaveFile(mod.FindFile(@"data\file.txt")!, "pin"u8.ToArray());
 
             Assert.That(Search("needle"), Is.EqualTo(new[] { gamePackPath }));

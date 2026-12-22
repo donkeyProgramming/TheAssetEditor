@@ -41,7 +41,7 @@ namespace Editors.AnimationFragmentEditor.AnimationBatchExporter
             var containers = _pfs.GetActiveGamePackFileContainers();
             foreach (var item in containers)
             {
-                if (item == _pfs.GetActiveContainer())
+                if (item == _pfs.GetEditablePack())
                     continue;
                 PackfileList.Add(new PackFileListItem(item));
             }
@@ -49,10 +49,10 @@ namespace Editors.AnimationFragmentEditor.AnimationBatchExporter
 
         public void Process()
         {
-            var outputPack = _pfs.GetActiveContainer();
+            var outputPack = _pfs.GetEditablePack();
             if (outputPack == null)
             {
-                _standardDialogs.ShowDialogBox(_localizationManager.Get("Dialog.NoActivePackOrProject"), _localizationManager.Get("Dialog.ErrorTitle"));
+                _standardDialogs.ShowDialogBox(_localizationManager.Get("Dialog.NoEditablePack"), _localizationManager.Get("Dialog.ErrorTitle"));
                 return;
             }
 
@@ -79,12 +79,12 @@ namespace Editors.AnimationFragmentEditor.AnimationBatchExporter
 
                     var filesToAdd = convertedAnimFiles.Select(x => new NewPackFileEntry(x.directory, x.file)).ToList();
 
-                    _pfs.AddFilesToPack(_pfs.GetActiveContainer(), filesToAdd);
+                    _pfs.AddFilesToPack(_pfs.GetEditablePack(), filesToAdd);
 
                     _logger.Here().Information($"Saving inv matix files");
                     var invMatrixFileList = _pfs.FindAllWithExtention(".bone_inv_trans_mats", packfile.Container).Select(x => x.Pack).ToList();
                     foreach (var invMatrixFile in invMatrixFileList)
-                        _pfs.CopyFileFromOtherPackFile(packfile.Container, _pfs.GetFullPath(invMatrixFile), _pfs.GetActiveContainer());
+                        _pfs.CopyFileFromOtherPackFile(packfile.Container, _pfs.GetFullPath(invMatrixFile), _pfs.GetEditablePack());
                 }
             }
 

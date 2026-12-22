@@ -481,11 +481,11 @@ namespace Test.RiderAnimationEditor
         }
 
         [Test]
-        public void MakingASet_WithNoActivePackOrProject_SaysSo()
+        public void MakingASet_WithNoEditablePack_SaysSo()
         {
             using var opened = Open(AttachedSet);
-            opened.Runner.PackFileService.SetActiveContainer(null);
-            var noActivePackOrProject = ((LocalizationManager)opened.Runner.ServiceProvider.GetService(typeof(LocalizationManager))!).Get("Dialog.NoActivePackOrProject");
+            opened.Runner.PackFileService.SetEditablePack(null);
+            var noEditablePack = ((LocalizationManager)opened.Runner.ServiceProvider.GetService(typeof(LocalizationManager))!).Get("Dialog.NoEditablePack");
             opened.Editor.AttachPoint.SetAttachSkeleton(opened.Runner.PackFileService.FindFile(TechSkeleton)!);
             PickMountSlot(opened, "RUN_1");
             PickSaddleVertex(opened);
@@ -494,7 +494,7 @@ namespace Test.RiderAnimationEditor
             opened.Editor.AttachedMountChange.RefitSet();
             opened.Editor.AttachedRiders.ConvertSetToSynchronized();
 
-            opened.Runner.Dialogs.Verify(x => x.ShowDialogBox(noActivePackOrProject, It.IsAny<string>()), Times.Exactly(3));
+            opened.Runner.Dialogs.Verify(x => x.ShowDialogBox(noEditablePack, It.IsAny<string>()), Times.Exactly(3));
             opened.Runner.Dialogs.Verify(x => x.ShowTextInputDialog(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
         }
 

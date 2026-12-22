@@ -20,9 +20,9 @@ namespace Shared.Core.PackFiles.Utility
             _standardDialogs = standardDialogs;
         }
 
-        public IPackFileContainer? ActivePack => _packFileService.GetActiveContainer() is { ContainerType: PackFileContainerType.Normal } pack ? pack : null;
+        public IPackFileContainer? ActivePack => _packFileService.GetEditablePack() is { ContainerType: PackFileContainerType.Normal } pack ? pack : null;
 
-        public IPackFileContainer? ActiveProject => _packFileService.GetActiveContainer() is { ContainerType: PackFileContainerType.SystemFolder } project ? project : null;
+        public IPackFileContainer? ActiveProject => _packFileService.GetEditablePack() is { ContainerType: PackFileContainerType.SystemFolder } project ? project : null;
 
         public bool HasUnsavedChanges(IPackFileContainer? pack) => pack != null && _packFileService.HasUnsavedChanges(pack);
 

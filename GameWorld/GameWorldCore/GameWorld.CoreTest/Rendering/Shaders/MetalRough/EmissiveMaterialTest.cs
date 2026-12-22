@@ -28,7 +28,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
             var selectedGame = Game.Warhammer3;
             var appSettings = new ApplicationSettingsService(selectedGame);
             _pfs = PackFileServiceTestHelper.Create();
-            // The active pack or project the generated materials are saved into
+            // The editable pack the generated materials are saved into
             _pfs.CreateNewPackFileContainer("output", PackFileType.MOD, true);
 
             _abstractMaterialFactory = new CapabilityMaterialFactory(appSettings, null);

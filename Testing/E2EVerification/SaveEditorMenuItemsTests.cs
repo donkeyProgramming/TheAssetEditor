@@ -157,7 +157,7 @@ namespace E2EVerification
 
             // This window's scope isn't one the app passes global events on to
             var pack = runner.CreateOutputPack();
-            scope.ServiceProvider.GetRequiredService<IEventHub>().Publish(new ActiveContainerChangedEvent(pack));
+            scope.ServiceProvider.GetRequiredService<IEventHub>().Publish(new PackFileContainerSetAsMainEditableEvent(pack));
 
             Assert.That((menuBar.SaveCurrentEditorCommand.CanExecute(null), menuBar.SaveCurrentEditorAsCommand.CanExecute(null)), Is.EqualTo((true, true)));
             Assert.That((main.SaveEditorCommand.CanExecute(editor), main.SaveEditorAsCommand.CanExecute(editor)), Is.EqualTo((true, true)));

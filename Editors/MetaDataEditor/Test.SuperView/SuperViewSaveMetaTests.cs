@@ -17,7 +17,7 @@ namespace Test.SuperView
         [TearDown]
         public void DisposeRunner() => _runner.Dispose();
 
-        // A pack loaded after the active one has its own copy of the META, which wins a plain look-up of the path
+        // A pack loaded after the editable one has its own copy of the META, which wins a plain look-up of the path
         [Test]
         public void Saving_a_meta_keeps_the_saved_file_when_another_pack_overrides_its_path()
         {

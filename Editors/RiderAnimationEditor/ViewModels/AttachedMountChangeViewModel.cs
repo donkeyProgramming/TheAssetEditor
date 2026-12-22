@@ -148,7 +148,7 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
         public bool SaveSlot()
         {
             UpdateStates();
-            if (!_canRefitSlot || string.IsNullOrWhiteSpace(_rider.AnimationName.Value) || !_output.HasActiveContainer(_pfs, _dialogs, _loc))
+            if (!_canRefitSlot || string.IsNullOrWhiteSpace(_rider.AnimationName.Value) || !_output.HasEditablePack(_pfs, _dialogs, _loc))
                 return false;
 
             var result = Refit.Apply(_rider.AnimationClip, _mount.AnimationClip, _rider.Skeleton);
@@ -160,7 +160,7 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
         public void RefitSet()
         {
             UpdateStates();
-            if (!CanRefitSet.Value || !_output.HasActiveContainer(_pfs, _dialogs, _loc))
+            if (!CanRefitSet.Value || !_output.HasEditablePack(_pfs, _dialogs, _loc))
                 return;
 
             var riderSet = _sets.RiderSet;

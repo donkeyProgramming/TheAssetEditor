@@ -86,7 +86,7 @@ namespace E2EVerification
             Directory.CreateDirectory(_projectFolder);
             File.WriteAllText(Path.Combine(_projectFolder, "aeproject.json"), """{ "SaveLocationPath": "c:\\out\\mod.pack" }""");
             IPackFileContainer? active = null;
-            _packFileService.Setup(x => x.SetActiveContainer(It.IsAny<IPackFileContainer>())).Callback((IPackFileContainer? container) => active = container);
+            _packFileService.Setup(x => x.SetEditablePack(It.IsAny<IPackFileContainer>())).Callback((IPackFileContainer? container) => active = container);
 
             OpenRecentProject();
 
@@ -105,7 +105,7 @@ namespace E2EVerification
             File.WriteAllText(Path.Combine(_projectFolder, "a.aeproj"), "{}");
             File.WriteAllText(Path.Combine(_projectFolder, "b.aeproj"), "{}");
             IPackFileContainer? active = null;
-            _packFileService.Setup(x => x.SetActiveContainer(It.IsAny<IPackFileContainer>())).Callback((IPackFileContainer? container) => active = container);
+            _packFileService.Setup(x => x.SetEditablePack(It.IsAny<IPackFileContainer>())).Callback((IPackFileContainer? container) => active = container);
 
             OpenRecentProject(Path.Combine(_projectFolder, remembered));
 
@@ -121,7 +121,7 @@ namespace E2EVerification
             Directory.CreateDirectory(_projectFolder);
             File.WriteAllText(Path.Combine(_projectFolder, "new_name.aeproj"), "{}");
             IPackFileContainer? active = null;
-            _packFileService.Setup(x => x.SetActiveContainer(It.IsAny<IPackFileContainer>())).Callback((IPackFileContainer? container) => active = container);
+            _packFileService.Setup(x => x.SetEditablePack(It.IsAny<IPackFileContainer>())).Callback((IPackFileContainer? container) => active = container);
 
             OpenRecentProject(Path.Combine(_projectFolder, "old_name.aeproj"));
 

@@ -79,11 +79,11 @@ namespace Test.AnimatioReTarget
         public void With_no_editable_pack_it_says_so()
         {
             _context.Editor.UpdateAnimation();
-            _context.Runner.PackFileService.SetActiveContainer(null);
+            _context.Runner.PackFileService.SetEditablePack(null);
 
             _context.Editor.SaveManager.SaveAnimation();
 
-            _context.Runner.Dialogs.Verify(x => x.ShowDialogBox("AnimationReTarget.Batch.Error.ActivePackOrProjectRequired", It.IsAny<string>()), Times.Once);
+            _context.Runner.Dialogs.Verify(x => x.ShowDialogBox("AnimationReTarget.Batch.Error.EditablePackRequired", It.IsAny<string>()), Times.Once);
         }
 
         const string KarlPath = @"variantmeshes\wh_variantmodels\hu1\emp\emp_karl_franz\emp_karl_franz.wsmodel";

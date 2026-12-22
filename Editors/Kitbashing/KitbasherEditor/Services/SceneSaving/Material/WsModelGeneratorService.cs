@@ -36,16 +36,16 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Material
         {
             try
             {
-                if (_packFileService.GetActiveContainer() == null)
+                if (_packFileService.GetEditablePack() == null)
                 {
-                    _standardDialogs.ShowDialogBox(_localizationManager.Get("Dialog.NoActivePackOrProject"), _localizationManager.Get("Dialog.ErrorTitle"));
+                    _standardDialogs.ShowDialogBox(_localizationManager.Get("Dialog.NoEditablePack"), _localizationManager.Get("Dialog.ErrorTitle"));
                     return new WsMaterialResult(false, null, null); 
                 }
                
                 var wsModelData = CreateWsModel(wsMaterialGenerator, modelFilePath, meshInformation, regenerateMaterials);
 
                 var wsModelPath = Path.ChangeExtension(modelFilePath, ".wsmodel");
-                var existingWsModelFile = _packFileService.FindFile(wsModelPath, _packFileService.GetActiveContainer());
+                var existingWsModelFile = _packFileService.FindFile(wsModelPath, _packFileService.GetEditablePack());
                 _packFileSaveService.Save(wsModelPath, Encoding.UTF8.GetBytes(wsModelData), false);
               
                 return new WsMaterialResult(true, wsModelData, wsModelPath);

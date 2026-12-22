@@ -27,7 +27,7 @@ namespace Test.SuperView
 
         SceneObjectViewModel Root => _superView.SceneObjects[0];
 
-        // A META SuperView has not loaded: a copy of ATTACK_5's, as Throt.pack has no other, in the active pack or project
+        // A META SuperView has not loaded: a copy of ATTACK_5's, as Throt.pack has no other, in the editable pack
         PackFile OtherMeta()
         {
             const string folder = @"animations\battle\humanoid17\mine";

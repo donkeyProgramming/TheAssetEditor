@@ -113,14 +113,14 @@ namespace Shared.CoreTest.PackFiles
         }
 
         [Test]
-        public void SetActiveContainer_SystemFolder_Works()
+        public void SetEditablePack_SystemFolder_Works()
         {
             var container = CreateContainer();
             _pfs.AddContainer(container);
 
-            _pfs.SetActiveContainer(container);
+            _pfs.SetEditablePack(container);
 
-            Assert.That(_pfs.GetActiveContainer(), Is.EqualTo(container));
+            Assert.That(_pfs.GetEditablePack(), Is.EqualTo(container));
         }
 
         [Test]

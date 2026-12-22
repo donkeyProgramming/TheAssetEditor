@@ -570,7 +570,7 @@ namespace Test.Audio
 
             var packFileService = new Mock<IPackFileService>();
             packFileService.Setup(x => x.GetActiveGamePackFileContainers()).Returns([gameContainer.Object, projectContainer.Object]);
-            packFileService.Setup(x => x.GetActiveContainer()).Returns(projectContainer.Object);
+            packFileService.Setup(x => x.GetEditablePack()).Returns(projectContainer.Object);
 
             var settings = new ApplicationSettingsService(Game.Warhammer3);
             var bnkLoader = new BnkLoader(packFileService.Object);

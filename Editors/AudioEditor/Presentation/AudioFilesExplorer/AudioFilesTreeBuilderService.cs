@@ -1,4 +1,6 @@
-﻿using System.Collections.ObjectModel;
+﻿using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
 using Editors.Audio.AudioEditor.Presentation.Shared.Models;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
@@ -7,14 +9,14 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer
 {
     public interface IAudioFilesTreeBuilderService
     {
-        ObservableCollection<AudioFilesTreeNode> BuildTree(IPackFileService packFileService, IPackFileContainer activeContainer);
+        ObservableCollection<AudioFilesTreeNode> BuildTree(IPackFileService packFileService, IPackFileContainer editablePack);
     }
 
     public class AudioFilesTreeBuilderService() : IAudioFilesTreeBuilderService
     {
-        public ObservableCollection<AudioFilesTreeNode> BuildTree(IPackFileService packFileService, IPackFileContainer activeContainer)
+        public ObservableCollection<AudioFilesTreeNode> BuildTree(IPackFileService packFileService, IPackFileContainer editablePack)
         {
-            var wavFilePaths = packFileService.FindAllWithExtention(".wav", activeContainer)
+            var wavFilePaths = packFileService.FindAllWithExtention(".wav", editablePack)
                 .Select(x => x.FileName.Split('\\'))
                 .ToList();
 

@@ -156,7 +156,7 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
 
         public bool SaveConvertedAnimation()
         {
-            if (_converted == null || string.IsNullOrWhiteSpace(_rider.AnimationName.Value) || !_output.HasActiveContainer(_pfs, _dialogs, _loc))
+            if (_converted == null || string.IsNullOrWhiteSpace(_rider.AnimationName.Value) || !_output.HasEditablePack(_pfs, _dialogs, _loc))
                 return false;
 
             _output.Save(_pfs, _fileSaveService, _skeletonLookUp, _converted, _rider.Skeleton, _rider.AnimationName.Value);
@@ -170,7 +170,7 @@ namespace AnimationEditor.MountAnimationCreator.ViewModels
         void ConvertSet(bool toAttached)
         {
             UpdateStates();
-            if (!CanConvertSet.Value || !_output.HasActiveContainer(_pfs, _dialogs, _loc))
+            if (!CanConvertSet.Value || !_output.HasEditablePack(_pfs, _dialogs, _loc))
                 return;
 
             var riderSet = _sets.RiderSet;

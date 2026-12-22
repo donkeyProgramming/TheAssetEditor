@@ -73,7 +73,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             command.Execute();
             dialogs.Verify(x => x.ShowYesNoBox("PackFileTree.ConfirmClose", It.IsAny<string>()), Times.Once);
 
-            _packFileService.SetActiveContainer(container);
+            _packFileService.SetEditablePack(container);
             _packFileService.SaveFile(container.FindFile("file.txt")!, [1]);
             command.Execute();
             dialogs.Verify(x => x.ShowYesNoBox("EditorManager.UnsavedChanges", It.IsAny<string>()), Times.Once);

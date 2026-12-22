@@ -121,7 +121,7 @@ namespace E2EVerification
         [Test]
         public void Build_without_an_editable_pack_says_so()
         {
-            _runner.PackFileService.SetActiveContainer(null);
+            _runner.PackFileService.SetEditablePack(null);
 
             _editor.BuildCommand.Execute(null);
 

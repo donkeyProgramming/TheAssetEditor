@@ -20,7 +20,7 @@ namespace Shared.Core.PackFiles
         private readonly ApplicationSettingsService _settingsService;
 
         private readonly List<IPackFileContainerInternal> _packFileContainers = [];
-        private IWritablePackFileContainer? _activeContainer;
+        private IWritablePackFileContainer? _packFileContainerSelectedForEdit;
         private PackFileChangeSet? _recording;
 
         private readonly IMessageDialogs _messageDialogs;
@@ -85,7 +85,7 @@ namespace Shared.Core.PackFiles
             return false;
         }
 
-        public IPackFileContainer? AddContainer(IPackFileContainer container, bool setActive = false)
+        public IPackFileContainer? AddContainer(IPackFileContainer container, bool setToMainPackIfFirst = false)
         {
             var pf = CastContainer(container);
 
@@ -116,11 +116,11 @@ namespace Shared.Core.PackFiles
                 }
             }
 
-            AddContainerInternal(pf, setActive);
+            AddContainerInternal(pf, setToMainPackIfFirst);
             return pf;
         }
 
-        void AddContainerInternal(IPackFileContainerInternal container, bool setActive = false)
+        void AddContainerInternal(IPackFileContainerInternal container, bool setToMainPackIfFirst = false)
         {
             _packFileContainers.Add(container);
             if (container is SystemFolderContainer systemFolderContainer)
@@ -132,18 +132,18 @@ namespace Shared.Core.PackFiles
             }
 
             var notCaPacksLoaded = _packFileContainers.Count(x => !x.IsCaPackFile);
-            _logger.Here().Information($"Added pack file container '{DescribeContainer(container)}' (CA:{container.IsCaPackFile}). Loaded containers: {_packFileContainers.Count}, non-CA containers: {notCaPacksLoaded}");
+            _logger.Here().Information($"Added pack file container '{DescribeContainer(container)}' (CA:{container.IsCaPackFile}). Loaded containers: {_packFileContainers.Count}, editable containers: {notCaPacksLoaded}");
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerAddedEvent(container));
 
-            // A read-only pack can't be the active one; SetActiveContainer would throw after it was already added
-            if (container.IsCaPackFile == false && container.IsReadOnly == false && setActive)
+            // A read-only pack can't be the editable one; SetEditablePack would throw after it was already added
+            if (container.IsCaPackFile == false && container.IsReadOnly == false && setToMainPackIfFirst)
             {
-                _logger.Here().Information($"Setting '{DescribeContainer(container)}' as the active pack or project after load");
-                SetActiveContainer(container);
+                _logger.Here().Information($"Setting '{DescribeContainer(container)}' as editable pack after load");
+                SetEditablePack(container);
             }
         }
 
-        public IPackFileContainer CreateNewPackFileContainer(string name, PackFileType type, bool setActive = false)
+        public IPackFileContainer CreateNewPackFileContainer(string name, PackFileType type, bool setEditablePack = false)
         {
             if (string.IsNullOrWhiteSpace(name))
                 throw new Exception("Name can not be empty");
@@ -155,7 +155,7 @@ namespace Shared.Core.PackFiles
             newPackFile.Header.ByteMask = (int)type;
 
             _logger.Here().Information($"Creating new pack file container '{name}' with version '{versionString}' and type '{type}'");
-            AddContainerInternal(newPackFile, setActive);
+            AddContainerInternal(newPackFile, setEditablePack);
 
             return newPackFile;
         }
@@ -268,14 +268,14 @@ namespace Shared.Core.PackFiles
             }
         }
 
-        public void SetActiveContainer(IPackFileContainer? pf)
+        public void SetEditablePack(IPackFileContainer? pf)
         {
-            _activeContainer = pf != null ? RequireWritable(pf, "edit", _settingsService.GameInformation) : null;
-            _logger.Here().Information($"Active pack or project set to '{DescribeContainer(_activeContainer)}'");
-            _globalEventHub?.PublishGlobalEvent(new ActiveContainerChangedEvent(pf));
+            _packFileContainerSelectedForEdit = pf != null ? RequireWritable(pf, "edit", _settingsService.GameInformation) : null;
+            _logger.Here().Information($"Editable pack set to '{DescribeContainer(_packFileContainerSelectedForEdit)}'");
+            _globalEventHub?.PublishGlobalEvent(new PackFileContainerSetAsMainEditableEvent(pf));
         }
 
-        public IPackFileContainer? GetActiveContainer() => _activeContainer;
+        public IPackFileContainer? GetEditablePack() => _packFileContainerSelectedForEdit;
 
         public void UnloadPackContainer(IPackFileContainer pf)
         {
@@ -301,8 +301,8 @@ namespace Shared.Core.PackFiles
             }
 
             _packFileContainers.Remove(container);
-            if (_activeContainer == container)
-                SetActiveContainer(null);
+            if (_packFileContainerSelectedForEdit == container)
+                SetEditablePack(null);
 
             _logger.Here().Information($"Unloaded pack file container '{DescribeContainer(container)}'. Remaining containers: {_packFileContainers.Count}");
             _globalEventHub?.PublishGlobalEvent(new PackFileContainerRemovedEvent(container));
@@ -601,9 +601,9 @@ namespace Shared.Core.PackFiles
 
         public void SaveFile(PackFile file, byte[] data)
         {
-            var pf = _activeContainer;
+            var pf = _packFileContainerSelectedForEdit;
             if (pf == null)
-                throw new Exception("No active pack or project is set");
+                throw new Exception("No editable pack file is set");
             var gameInformation = _settingsService.GameInformation;
             GameInformationDatabase.ValidateGame(gameInformation, pf.PackFileSettings.Game);
             if (pf.IsReadOnly)

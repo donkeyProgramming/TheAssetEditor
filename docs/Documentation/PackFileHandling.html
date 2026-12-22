@@ -71,7 +71,7 @@
 
     <h3>Accesssing files from other packfiles</h3>
     <p>
-        Game files can be loaded using the "Open game files"<b>(Option 4 in image)</b>. Loading a packfile this way will not make it editable, but the files can be copied to the active pack or project. This is useful for modding, as you can copy files from the game into your mod.
+        Game files can be loaded using the "Open game files"<b>(Option 4 in image)</b>. Loading a packfile this way will not make it editable, but the files can be copied to the main packfile. This is useful for modding, as you can copy files from the game into your mod.
         Projects and packs open without the game files too, as the game selected in Settings is all AssetEditor needs to read and write them. Many editors use files from the game, though, and won't find them until the game files are loaded.
 
         Game files are typically located in the "data" folder of the game installation. The user can select the "data" folder, and AssetEditor will automatically load all packfiles in that folder for the prefered game.
@@ -80,11 +80,10 @@
         Other packfiles/mods can be added as references using "File &gt; Open Pack" and choosing <b>Open Pack</b> (see "Opening a .pack" below). This will open a packfile and make it available for copying files from. The packfile will not be editable.
     </p>
 
-    <h3>The active pack or project</h3>
+    <h3>The Editable pack</h3>
     <p>
-        Several packs and projects can be editable at once, but only one is active: saves and new files go to it. A pack or project opened for editing becomes the active one.
-        To change it, right click another active pack or project or project in the File Explorer and choose <b>Set as Active Pack</b> or <b>Set as Active Project</b>. A read-only pack can't be active: right click it and choose <b>Make Editable</b> first.
-        The active pack or project is shown in bold in the File Explorer, and its name is shown at the bottom of the window.
+        AssetEditor always have one main project/pack, which is the pack that is being edited. This pack is editable, and all changes are made to this pack. When a new packfile is opened, it becomes the main pack.
+        You can change the main pack by right clicking on a packfile in the packfile explorer and selecting "Set as main pack". The main pack is marked bold text in the packfile explore and the name displayed at the bottom.
     </p>
     <img src="Images\AssetEditor_PackfileHandling.png">
 
@@ -96,7 +95,7 @@
         Delete doesn't ask first, as <b>Edit &rarr; Undo</b> brings the item back.
         Delete moves the file or the whole folder to the Windows Recycle Bin, in a project and in a pack you are editing. You can also restore it from there.
         If Windows cannot recycle the item, AssetEditor shows an error and leaves it in place.
-        If a folder in a different packfile is selected, the user can right click and pick <b>Copy to Active Pack</b> or <b>Copy to Active Project</b>. This will copy the file or folder to the same location in the active pack or project. If a file with the same name already exists, AssetEditor asks before replacing it.
+        If a folder in a different packfile is selected, the user can right click and pick "Copy to main pack". This will copy the file or folder to the same location in the main pack. If a file with the same name already exists, AssetEditor asks before replacing it.
 
         <br />
 

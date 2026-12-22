@@ -5,7 +5,7 @@ using Test.TestingUtility.TestUtility;
 
 namespace Test.AnimatioReTarget
 {
-    // Output goes to the active pack or project
+    // Output goes to the editable pack
     public class BatchAnimationRetargetTests
     {
         const string BatchFolder = "animations\\battle\\batch-output";

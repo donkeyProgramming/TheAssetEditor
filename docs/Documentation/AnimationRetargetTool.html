@@ -23,7 +23,7 @@
     <h2>Before you start</h2>
     <ul>
         <li>Load the game's packs, and any mod packs with the models, skeletons and animations you need.</li>
-        <li>Set an active pack or project. Saved animations go into it.</li>
+        <li>Select an editable pack. Saved animations go into it.</li>
         <li>Open the tool from <b>Editors &rarr; Animation ReTarget Tool</b>.</li>
     </ul>
 
@@ -102,7 +102,7 @@
     <ul>
         <li><b>Save Prefix</b> - put in front of the file name. <b>prefix_</b> by default.</li>
         <li><b>Format</b> - the <code>.anim</code> version to save, 5 to 8. Warhammer 3 uses 7.</li>
-        <li><b>Save</b> - saves the animation made by the last <b>Apply Settings</b> to the active pack or project. It goes at the
+        <li><b>Save</b> - saves the animation made by the last <b>Apply Settings</b> to the editable pack. It goes at the
         source animation's path, with the source skeleton's name in the path replaced by the target's, and the prefix
         added to the file name. If the file exists, you are asked first.</li>
     </ul>
@@ -110,7 +110,7 @@
     <h3>Batch retarget</h3>
     <p><b>Batch Retarget</b> opens the same window, with or without an animation to save. Its <b>Batch retarget</b> section
     retargets several of the source skeleton's animations with the current bone
-    mapping, settings and format, and saves them to the active pack or project.</p>
+    mapping, settings and format, and saves them to the editable pack.</p>
     <ol>
         <li>Choose where they go:
             <ul>
@@ -119,7 +119,7 @@
                 holds it: <code>...\stand\idle.anim</code> is saved as <code>&lt;folder&gt;\stand\&lt;prefix&gt;idle.anim</code>.</li>
             </ul>
         </li>
-        <li>Tick <b>Overwrite existing files</b> to replace files that are already in the active pack or project. Off, they are
+        <li>Tick <b>Overwrite existing files</b> to replace files that are already in the editable pack. Off, they are
         skipped.</li>
         <li>Select <b>Batch retarget</b>, and tick the animations to retarget. Every animation made for the source
         skeleton is listed.</li>

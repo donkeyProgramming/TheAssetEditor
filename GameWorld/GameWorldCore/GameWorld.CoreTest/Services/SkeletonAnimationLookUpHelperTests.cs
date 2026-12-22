@@ -289,7 +289,7 @@ namespace GameWorld.Core.Test.Services
             Assert.That(setup.Helper.FindAnimationRefFromPackFile(setup.File(LoadedAnimation))!.Container, Is.SameAs(setup.Pack));
         }
 
-        // An active pack or project with a skeleton and two animations, in a real PackFileService whose events reach the helper
+        // An editable pack with a skeleton and two animations, in a real PackFileService whose events reach the helper
         sealed class PackSetup : IDisposable
         {
             public required PackFileService PackFileService { get; init; }

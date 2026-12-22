@@ -40,7 +40,7 @@ namespace AssetEditor.ViewModels
         public string? SafeModeText { get; }
         public string? SafeModeToolTip { get; }
         public bool IsSafeMode => SafeModeText != null;
-        [ObservableProperty] public partial string ActiveContainerStatus { get; set; }
+        [ObservableProperty] public partial string EditablePackFile { get; set; }
         [ObservableProperty] public partial bool IsPackFileExplorerVisible { get; set; } = true;
         [ObservableProperty] public partial GridLength FileTreeColumnWidth { get; set; } = new GridLength(0.28, GridUnitType.Star);
 
@@ -81,7 +81,7 @@ namespace AssetEditor.ViewModels
 
             EditorManager = editorManager;
 
-            eventHub.Register<ActiveContainerChangedEvent>(this, OnActiveProjectOrPackChanged);
+            eventHub.Register<PackFileContainerSetAsMainEditableEvent>(this, OnActiveProjectOrPackChanged);
             eventHub.Register<PackFileContainerRenamedEvent>(this, OnPackRenamed);
 
             FileTree = packFileBrowserBuilder.Create(ContextMenuType.MainApplication, showCaFiles: true, showFoldersOnly: false);
@@ -174,36 +174,30 @@ namespace AssetEditor.ViewModels
         public bool AllowDrop(IEditor node, IEditor targetNode = default, bool insertAfterTargetNode = default) => true;
         public bool Drop(IEditor node, IEditor targetNode = default, bool insertAfterTargetNode = default) => EditorManager.Drop(node, targetNode, insertAfterTargetNode);
 
-        private void OnActiveProjectOrPackChanged(ActiveContainerChangedEvent e)
+        private void OnActiveProjectOrPackChanged(PackFileContainerSetAsMainEditableEvent e)
         {
-            SetStatusBarActiveContainer(e);
+            SetStatusBarEditablePackFile(e);
             OnPropertyChanged(nameof(NoActiveProjectOrPackToolTip));
         }
 
         private void OnPackRenamed(PackFileContainerRenamedEvent e)
         {
-            if (e.Container == _packFileService.GetActiveContainer())
-                SetStatusBarActiveContainer(new ActiveContainerChangedEvent(e.Container));
+            if (e.Container == _packFileService.GetEditablePack())
+                SetStatusBarEditablePackFile(new PackFileContainerSetAsMainEditableEvent(e.Container));
         }
 
-        private void SetStatusBarActiveContainer(ActiveContainerChangedEvent e)
+        private void SetStatusBarEditablePackFile(PackFileContainerSetAsMainEditableEvent e)
         {
             var container = e.Container;
-            if (container == null)
+            if (container == null || container.ContainerType != PackFileContainerType.Normal)
             {
-                ActiveContainerStatus = _localizationManager.Get("MainWindow.StatusBar.NoActivePackOrProject");
-                return;
-            }
-
-            if (container.ContainerType != PackFileContainerType.Normal)
-            {
-                ActiveContainerStatus = string.Format(_localizationManager.Get("MainWindow.StatusBar.ActiveProject"), container.Name);
+                EditablePackFile = container != null ? $"Active project: {container.Name}" : "Active project: None set";
                 return;
             }
 
             // Which game's rules a save follows
             var gameName = GameInformationDatabase.GetGameById(container.PackFileSettings.Game).DisplayName;
-            ActiveContainerStatus = string.Format(_localizationManager.Get("MainWindow.StatusBar.ActivePack"), container.Name, gameName);
+            EditablePackFile = string.Format(_localizationManager.Get("MainWindow.StatusBar.ActivePack"), container.Name, gameName);
         }
     }
 }

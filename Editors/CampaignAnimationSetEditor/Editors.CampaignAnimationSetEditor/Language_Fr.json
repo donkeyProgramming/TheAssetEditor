@@ -1,4 +1,4 @@
 {
   "CampaignAnimationSetEditor.FreezeAnimRoot":  "Figer l'animroot d'un .anim",
-  "CampaignAnimationSetEditor.FreezeAnimRoot.Tooltip":  "Choisir un .anim, remettre à zéro son os animroot sur chaque image pour qu'il soit joué sur place, et enregistrer le résultat dans le pack ou projet actif."
+  "CampaignAnimationSetEditor.FreezeAnimRoot.Tooltip":  "Choisir un .anim, remettre à zéro son os animroot sur chaque image pour qu'il soit joué sur place, et enregistrer le résultat dans le pack modifiable."
 }

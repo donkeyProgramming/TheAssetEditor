@@ -242,7 +242,7 @@ namespace Editors.SuperView
 
         private void OnFileSaved(ScopedFileSavedEvent evnt)
         {
-            // The file that was written, in the active pack or project. Looking its path up in all the packs could find another
+            // The file that was written, in the editable pack. Looking its path up in all the packs could find another
             // pack's copy that overrides it.
             if (evnt.FileOwner == PersistentMetaEditor)
             {
@@ -445,7 +445,7 @@ namespace Editors.SuperView
                 _sceneObjectBuilder.SetMetaFile(_asset.Data, _asset.Data.MetaData, file);
         }
 
-        // An empty version 2 META, the version WH3's files use, at the path the slot names, in the active pack or project.
+        // An empty version 2 META, the version WH3's files use, at the path the slot names, in the editable pack.
         PackFile? CreateEmptyMetaFile(string path)
         {
             var bytes = _metaDataFileParser.GenerateBytes(2, new ParsedMetadataFile { Version = 2 });

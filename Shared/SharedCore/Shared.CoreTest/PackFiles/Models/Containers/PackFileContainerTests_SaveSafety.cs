@@ -49,7 +49,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             File.WriteAllText(path, "BEFORE");
             using var project = new SystemFolderContainer(AssetEditorProjectFileService.GetDefaultPath(folder), Game.Warhammer3, new Shared.Core.Services.FileSystemAccess());
             var service = PackFileServiceTestHelper.Create(settingsService: new ApplicationSettingsService(Game.Warhammer3));
-            service.SetActiveContainer(project);
+            service.SetEditablePack(project);
             project.PackFileSettings.Game = Game.Warhammer2;
 
             Assert.Throws<GameMismatchException>(() => service.SaveFile(project.FindFile("file.txt")!, Encoding.ASCII.GetBytes("AFTER")));

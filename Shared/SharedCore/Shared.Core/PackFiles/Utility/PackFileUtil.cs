@@ -71,9 +71,9 @@ namespace Shared.Core.PackFiles.Utility
                 packFileList.Add( new NewPackFileEntry(fileRef.PackFilePath, packfile));
             }
 
-            var activeContainer = pfs.GetActiveContainer();
-            Guard.IsNotNull(activeContainer, "GetActiveContainer returns null");
-            pfs.AddFilesToPack(activeContainer, packFileList);
+            var editablePack = pfs.GetEditablePack();
+            Guard.IsNotNull(editablePack, "EditablePack returns null");
+            pfs.AddFilesToPack(editablePack, packFileList);
             return packFileList.Select(x=>x.PackFile).ToList();
         }
 

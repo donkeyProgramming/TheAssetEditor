@@ -396,7 +396,7 @@ namespace Editor.VisualSkeletonEditor.SkeletonEditor
             if (result == null)
                 return false;
 
-            // The saved file may be a new one in the active pack or project, and that is the one to watch from now on
+            // The saved file may be a new one in the editable pack, and that is the one to watch from now on
             CurrentFile = result;
             DisplayName = result.Name;
             SkeletonName = _packFileService.GetFullPath(result);

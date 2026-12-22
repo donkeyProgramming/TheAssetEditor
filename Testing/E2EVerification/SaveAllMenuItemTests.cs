@@ -56,7 +56,7 @@ namespace E2EVerification
         {
             var packFileService = new Mock<IPackFileService>();
             packFileService.Setup(x => x.GetUnsavedPacks()).Returns(unsavedPacks.ToList());
-            packFileService.Setup(x => x.GetActiveContainer()).Returns(Pack());
+            packFileService.Setup(x => x.GetEditablePack()).Returns(Pack());
             return packFileService;
         }
 
@@ -85,7 +85,7 @@ namespace E2EVerification
         {
             using var runner = new AppTestRunner();
             var packFileService = Packs();
-            packFileService.Setup(x => x.GetActiveContainer()).Returns((IPackFileContainer?)null);
+            packFileService.Setup(x => x.GetEditablePack()).Returns((IPackFileContainer?)null);
             var menuBar = FileMenu(runner, [new SaveableEditor([]) { HasUnsavedChanges = true }], packFileService);
 
             Assert.That(menuBar.SaveAllCommand.CanExecute(null), Is.False);

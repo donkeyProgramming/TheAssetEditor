@@ -9,19 +9,19 @@ using Test.TestingUtility.TestUtility;
 namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
 {
     [TestFixture]
-    internal class CopyToActiveCommandTests : ContextMenuCommandTestBase
+    internal class CopyToEditablePackCommandTests : ContextMenuCommandTestBase
     {
         [Test]
-        public void ShouldAdd_ReturnsTrueWhenAnActivePackExists()
+        public void ShouldAdd_ReturnsTrueWhenEditablePackExists()
         {
             var source = AddPackFiles(false, "source", "c:\\source.pack", ["folder\\file.txt"]);
             var target = AddPackFiles(false, "target", "c:\\target.pack", []);
-            _packFileService.SetActiveContainer(target);
+            _packFileService.SetEditablePack(target);
 
             var viewModel = PackFileBrowser();
             var node = TreeNodeHelper.FindNode(viewModel, source, "folder\\file.txt");
 
-            var command = new CopyToActiveCommand(_packFileService, _history, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new CopyToEditablePackCommand(_packFileService, _history, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.ShouldAdd(node), Is.True);
         }
@@ -33,18 +33,18 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var viewModel = PackFileBrowser();
             var node = TreeNodeHelper.FindNode(viewModel, source, "folder\\file.txt");
 
-            var command = new CopyToActiveCommand(_packFileService, _history, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new CopyToEditablePackCommand(_packFileService, _history, new Mock<IStandardDialogs>().Object, new LocalizationManager(), MockScopedLogger.Create());
 
             Assert.That(command.IsEnabled(node), Is.True);
         }
 
         [Test]
-        public void Execute_CopiesChildFilesToActivePack()
+        public void Execute_CopiesChildFilesToEditablePack()
         {
             // Arrange
             var source = AddPackFiles(false, "source", "c:\\source.pack", ["folder\\file.txt"]);
             var target = AddPackFiles(false, "target", "c:\\target.pack", []);
-            _packFileService.SetActiveContainer(target);
+            _packFileService.SetEditablePack(target);
 
             var viewModel = PackFileBrowser();
             var root = viewModel.Files.First(x => (x as RootTreeNode)!.Owner == source);
@@ -55,7 +55,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             dialogs.Setup(x => x.ShowWaitCursor()).Returns(waitCursor.Object);
 
             // Act
-            var command = new CopyToActiveCommand(_packFileService, _history, dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new CopyToEditablePackCommand(_packFileService, _history, dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(folder);
 
             command.Execute();
@@ -77,11 +77,11 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var projectFileName = Path.GetFileName(folder.SettingsPath).ToLowerInvariant();
             var source = AddPackFiles(false, "source", "c:\\source.pack", [projectFileName, "other.aeproj", "folder\\file.txt"]);
             _packFileService.AddContainer(project);
-            _packFileService.SetActiveContainer(project);
+            _packFileService.SetEditablePack(project);
             var dialogs = new Mock<IStandardDialogs>();
             dialogs.Setup(x => x.ShowWaitCursor()).Returns(new Mock<IWaitCursor>().Object);
 
-            var command = new CopyToActiveCommand(_packFileService, _history, dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
+            var command = new CopyToEditablePackCommand(_packFileService, _history, dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
             command.Configure(PackFileBrowser().Files.First(x => (x as RootTreeNode)!.Owner == source));
             command.Execute();
 

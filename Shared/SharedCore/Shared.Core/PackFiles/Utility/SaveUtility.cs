@@ -4,11 +4,11 @@
     {
         public static bool IsFilenameUnique(IPackFileService pfs, string path)
         {
-            var activeContainer = pfs.GetActiveContainer();
-            if (activeContainer == null)
+            var editablePack = pfs.GetEditablePack();
+            if (editablePack == null)
                 throw new Exception("Can not check if filename is unique if no out packfile is selected");
 
-            var file = pfs.FindFile(path, pfs.GetActiveContainer());
+            var file = pfs.FindFile(path, pfs.GetEditablePack());
             return file == null;
         }
 

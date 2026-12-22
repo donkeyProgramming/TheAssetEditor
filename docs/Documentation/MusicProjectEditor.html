@@ -11,14 +11,14 @@
     <p>
         General workflow:
         <br>
-        <b>Add a culture => Give its events wavs => Build => Ship the active pack or project as a mod</b>
+        <b>Add a culture => Give its events wavs => Build => Ship the editable pack as a mod</b>
     </p>
 
     <h2>Before you start</h2>
     <ul>
         <li>Load the game's packs. The editor reads the vanilla music scripts and music banks from them.</li>
-        <li>Set an active pack or project. The project and everything Build makes are saved into it.</li>
-        <li>Add the wavs you want to use to the active pack or project. The editor only picks wavs from the loaded packs, not from disk.</li>
+        <li>Select an editable pack. The project and everything Build makes are saved into it.</li>
+        <li>Add the wavs you want to use to the editable pack. The editor only picks wavs from the loaded packs, not from disk.</li>
         <li>The culture's own mod has to set the culture's <b>audio_state</b> in <b>cultures_tables</b>. The music scripts match on that name. The editor does not change any database tables.</li>
     </ul>
 
@@ -70,7 +70,7 @@
     <p>The <b>Vanilla reference</b> tab shows what a vanilla culture has in the selected slot: each file, where it plays and how long it is. Select a file to hear it. This is a guide to how much music a slot normally gets.</p>
 
     <h2 id="building">Building</h2>
-    <p><b>Build</b> saves the project, then writes the following into the active pack or project:</p>
+    <p><b>Build</b> saves the project, then writes the following into the editable pack:</p>
     <ul>
         <li><b>battle_music.dat</b> and <b>campaign_music.dat</b>, rebuilt from the game's own copies with every culture in the project.</li>
         <li>The wavs, encoded to .wem.</li>

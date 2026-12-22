@@ -20,7 +20,7 @@ namespace Editors.Audio.AudioEditor.Core
     public interface IAudioEditorFileService
     {
         PackFile Save(AudioProjectFile audioProject, string filePath);
-        /// <summary>Asked before a new project is written to a path: true when the active pack or project has no file there, or
+        /// <summary>Asked before a new project is written to a path: true when the editable pack has no file there, or
         /// the user agrees to replace it.</summary>
         bool MayCreateAt(string filePath);
         /// <summary>Throws when the file can't be loaded.</summary>
@@ -54,8 +54,8 @@ namespace Editors.Audio.AudioEditor.Core
 
         public bool MayCreateAt(string filePath)
         {
-            var activeContainer = _packFileService.GetActiveContainer();
-            if (activeContainer == null || _packFileService.FindFile(filePath, activeContainer) == null)
+            var editablePack = _packFileService.GetEditablePack();
+            if (editablePack == null || _packFileService.FindFile(filePath, editablePack) == null)
                 return true;
             return _standardDialogs.ShowYesNoBox(string.Format(_localizationManager.Get("AudioEditor.ReplaceProject"), filePath), _localizationManager.Get("AudioEditor.ReplaceProject.Title")) == ShowMessageBoxResult.OK;
         }

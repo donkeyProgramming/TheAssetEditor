@@ -665,7 +665,7 @@ namespace Shared.CoreTest.PackFiles.History
         public void Undoing_leaves_another_change_changed()
         {
             Save();
-            _packFileService.SetActiveContainer(_container);
+            _packFileService.SetEditablePack(_container);
             _packFileService.SaveFile(Find("units\\sword.dds"), Encoding.ASCII.GetBytes("sharper"));
             Record(() => _packFileService.RenameDirectory(_container, "units", "armoury"));
             Record(() => _packFileService.DeleteFolder(_container, "armoury"));

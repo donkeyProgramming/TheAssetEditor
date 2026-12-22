@@ -43,7 +43,7 @@ namespace Editors.MusicProjectEditor.MusicProject
     ///                      whether the fragment is a call or a response.
     ///
     /// Only the game's own hircs are read, so music the project has already been built into the
-    /// active pack or project does not show up as vanilla.
+    /// editable pack does not show up as vanilla.
     ///
     /// The repository fills its caches on first use and is not safe to read from two threads, so
     /// this is meant to be called from the UI thread. Each Group is indexed once and then cached.

@@ -19,7 +19,7 @@ namespace Shared.Core.Editors
 
         public IEditor? CurrentEditor => editorManager.GetCurrentEditor();
 
-        public bool HasActiveProjectOrPack => packFileService.GetActiveContainer() != null;
+        public bool HasActiveProjectOrPack => packFileService.GetEditablePack() != null;
 
         public bool IsSaveable(IEditor? editor) => editor is ISaveEditor;
 
@@ -56,7 +56,7 @@ namespace Shared.Core.Editors
         private bool MayOverwriteProjectsCopy(PackFile file)
         {
             var openedFrom = packFileService.GetPackFileContainer(file);
-            var saveTo = packFileService.GetActiveContainer();
+            var saveTo = packFileService.GetEditablePack();
             if (openedFrom == null || saveTo == null || openedFrom == saveTo)
                 return true;
 
