@@ -30,6 +30,10 @@ namespace Shared.Core.PackFiles.Models.Containers
         // has to be the same object each time, as it is in the other containers.
         private readonly ConcurrentDictionary<string, WeakReference<PackFile>> _filesInUse = new();
 
+        // Handed out to every caller until the next Save, so callers must not change them
+        private SortedDictionary<string, List<string>>? _filesByFolder;
+        private (string Key, List<(string Path, PackFile File)> Files)? _lastSearch;
+
         public CacheStorageMode StorageMode { get; }
         public string? DbFilePath { get; }
         public string Name { get; set; }
@@ -88,6 +92,9 @@ namespace Shared.Core.PackFiles.Models.Containers
                     packed.Parent.EnsureGame(game);
             }
             _logger.Here().Information($"Saving cache for '{source.Name}' with {source.GetFileCount()} files");
+
+            // An open file can't be deleted
+            _db.Database.CloseConnection();
 
             // Use EF to create the schema
             using (var db = new CacheDbContext(_dbOptions))
@@ -177,6 +184,9 @@ namespace Shared.Core.PackFiles.Models.Containers
             SourcePackFilePaths = new HashSet<string>(source.SourcePackFilePaths);
             PackFileSettings.Game = source.PackFileSettings.Game;
 
+            _filesByFolder = null;
+            _lastSearch = null;
+
             // Recreate _db so this instance can be queried after Save()
             _db.Dispose();
             _db = new CacheDbContext(_dbOptions);
@@ -251,6 +261,9 @@ namespace Shared.Core.PackFiles.Models.Containers
                 SystemFilePath = cacheInfo.SystemFilePath,
             };
             container.PackFileSettings.Game = game;
+
+            // Without this EF opens and closes the cache file again for every query
+            container._db.Database.OpenConnection();
 
             if (!string.IsNullOrEmpty(cacheInfo.SourcePackFilePaths))
             {
@@ -399,18 +412,20 @@ namespace Shared.Core.PackFiles.Models.Containers
             if (file.DataSource is not PackedFileSource source)
                 return null;
 
+            // Names are stored in lowercase. Calling ToLower on the column would stop SQLite from using its index.
+            var lowerName = file.Name.ToLower();
             CachedFileEntity? entry;
             lock (_dbLock)
             {
                 entry = _db.Files.FirstOrDefault(f =>
+                    f.FileName == lowerName &&
                     f.SourcePackFilePath == source.Parent.FilePath &&
                     f.Offset == source.Offset &&
                     f.Size == source.Size &&
                     f.IsEncrypted == source.IsEncrypted &&
                     f.IsCompressed == source.IsCompressed &&
                     f.CompressionFormat == (int)source.CompressionFormat &&
-                    f.UncompressedSize == source.UncompressedSize &&
-                    f.FileName.ToLower() == file.Name.ToLower());
+                    f.UncompressedSize == source.UncompressedSize);
             }
 
             return entry?.RelativePath;
@@ -432,9 +447,12 @@ namespace Shared.Core.PackFiles.Models.Containers
 
         public List<(string Path, PackFile File)> SearchFiles(string? textFilter, IReadOnlyList<string>? extensions)
         {
-            List<CachedFileEntity> entries;
+            var key = string.Join('\0', [textFilter, .. extensions ?? []]);
             lock (_dbLock)
             {
+                if (_lastSearch?.Key == key)
+                    return _lastSearch.Value.Files;
+
                 IQueryable<CachedFileEntity> query = _db.Files;
 
                 if (extensions != null && extensions.Count > 0)
@@ -449,10 +467,10 @@ namespace Shared.Core.PackFiles.Models.Containers
                     query = query.Where(f => EF.Functions.Like(f.FileName, pattern));
                 }
 
-                entries = query.OrderBy(f => f.RelativePath).ToList();
+                var files = ToPackFiles(query.OrderBy(f => f.RelativePath).ToList());
+                _lastSearch = (key, files);
+                return files;
             }
-
-            return ToPackFiles(entries);
         }
 
         public SortedDictionary<string, List<string>> GetAllFilesByFolder()
@@ -460,6 +478,9 @@ namespace Shared.Core.PackFiles.Models.Containers
             var time = Stopwatch.StartNew();
             lock (_dbLock)
             {
+                if (_filesByFolder != null)
+                    return _filesByFolder;
+
                 var rows = _db.Files
                     .Select(f => new { f.FolderPath, f.FileName })
                     .ToList();
@@ -473,6 +494,7 @@ namespace Shared.Core.PackFiles.Models.Containers
                 }
 
                 _logger.Here().Information("Getting all files from cached container took {ElapsedMilliseconds} ms", time.ElapsedMilliseconds);
+                _filesByFolder = sorted;
                 return sorted;
             }
         }
