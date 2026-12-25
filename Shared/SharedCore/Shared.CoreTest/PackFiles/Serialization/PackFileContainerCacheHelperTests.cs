@@ -325,7 +325,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
             var dbOptions = CreateFileDbOptions();
             SaveCache("fp_try", container, dbOptions);
 
-            var result = (new PackFileContainerCacheHelper()).TryLoadFromCache(_dbFilePath, "fp_try");
+            using var result = (new PackFileContainerCacheHelper()).TryLoadFromCache(_dbFilePath, "fp_try");
             Assert.That(result, Is.Not.Null);
             Assert.That(result.Name, Is.EqualTo("TryLoad Test"));
         }
@@ -397,7 +397,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
             Assert.That(oldResult, Is.Null);
 
             // New fingerprint should work
-            var newResult = CachedPackFileContainer.CreateFromFingerPrint(dbOptions, "fp2");
+            using var newResult = CachedPackFileContainer.CreateFromFingerPrint(dbOptions, "fp2");
             Assert.That(newResult, Is.Not.Null);
             Assert.That(newResult.Name, Is.EqualTo("Version2"));
             Assert.That(newResult.GetFileCount(), Is.EqualTo(1));
