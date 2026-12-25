@@ -938,6 +938,19 @@ namespace GameWorld.Core.Test.Vfx
             Assert.That(xs.Max() - xs.Min(), Is.EqualTo(across).Within(1e-3));
         }
 
+        // One pixel per metre. A wide flare already spanning the limit keeps its size even when its height falls below it.
+        [TestCase(4f, 1f, 4f, 1f)]
+        [TestCase(1f, 0.5f, 2f, 1f)]
+        [TestCase(1f, 4f, 2f, 8f)]
+        public void RenderSizeLimiter_UsesTheWidthAndPreservesAspectRatio(float width, float height, float expectedWidth, float expectedHeight)
+        {
+            var camera = DownMinusZ with { Position = new Vector3(0, 0, 100), PixelScale = 100 };
+            var flare = RedHalfAlpha with { Size = new Vector2(width, height) };
+            var vertices = ParticleRenderItem.Quads(new EmitterSettings { MinPixels = 2 }, camera, [flare]);
+            var span = vertices[2].Position - vertices[0].Position;
+            Assert.That(new[] { span.X, span.Y }, Is.EqualTo(new[] { expectedWidth, expectedHeight }).Within(1e-4));
+        }
+
         [Test]
         public void UvRect_AtlasCellThenFlipbookCell()
         {
