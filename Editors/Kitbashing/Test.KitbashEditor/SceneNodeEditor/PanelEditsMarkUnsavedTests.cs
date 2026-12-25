@@ -1,7 +1,7 @@
 using Editors.KitbasherEditor;
 using Editors.KitbasherEditor.Core;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh;
-using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Tint;
+using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Sections;
 using GameWorld.Core.Components;
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.SceneNodes;
@@ -52,7 +52,12 @@ namespace Test.KitbashEditor.SceneNodeEditor
         public void Changing_a_texture_path_is_a_change()
         {
             var material = _panels.WsMaterial!;
-            var texture = material.MetalRough?.BaseColour ?? material.SpecGloss!.DiffuseMap;
+            var texture = material.Sections
+                .SelectMany(x => x.Rows)
+                .SelectMany(x => x.Fields)
+                .OfType<TextureFieldViewModel>()
+                .First(x => x.IsEnabled)
+                .Editor;
             texture.Path = "test_mask.dds";
             Assert.That(_editor.HasUnsavedChanges, Is.True);
         }
@@ -61,9 +66,11 @@ namespace Test.KitbashEditor.SceneNodeEditor
         public void Changing_one_axis_of_a_material_vector_is_a_change()
         {
             // Karl's material has no tint
-            var tint = new TintViewModel(new TintCapability(), _runner.GetRequiredServiceInCurrentEditorScope<IEventHub>(), _mesh);
+            var factory = _runner.GetRequiredServiceInCurrentEditorScope<CapabilitySectionFactory>();
+            var tint = factory.Create(new TintCapability(), _mesh)!;
+            var tintMask = tint.Rows.SelectMany(x => x.Fields).OfType<Vector4FieldViewModel>().First().Editor;
 
-            tint.TintMask.X.Value += 0.5;
+            tintMask.X.Value += 0.5;
 
             Assert.That(_editor.HasUnsavedChanges, Is.True);
         }

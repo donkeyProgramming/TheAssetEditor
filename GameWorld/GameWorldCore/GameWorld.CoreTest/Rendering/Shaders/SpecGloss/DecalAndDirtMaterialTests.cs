@@ -1,4 +1,4 @@
-using GameWorld.Core.Rendering.Materials;
+﻿using GameWorld.Core.Rendering.Materials;
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Rendering.Materials.Serialization;
 using GameWorld.Core.Rendering.Materials.Shaders;
@@ -35,7 +35,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
             // Assert
             Assert.That(material.Type, Is.EqualTo(CapabilityMaterialsEnum.SpecGlossPbr_Advanced));
 
-            var typedMaterial = material as AdvancedRmvMaterial;
+            var typedMaterial = material as SpecGloss_AdvancedRmvMaterial;
             Assert.That(typedMaterial, Is.Not.Null);
 
             var capability = typedMaterial.GetCapability<AdvancedMaterialCapability>();
@@ -64,7 +64,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.SpecGloss
             // Assert
             Assert.That(material.Type, Is.EqualTo(CapabilityMaterialsEnum.SpecGlossPbr_Advanced));
 
-            var typedMaterial = material as AdvancedRmvMaterial;
+            var typedMaterial = material as SpecGloss_AdvancedRmvMaterial;
             Assert.That(typedMaterial, Is.Not.Null);
 
             var capability = typedMaterial.GetCapability<AdvancedMaterialCapability>();

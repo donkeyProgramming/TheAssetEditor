@@ -1,4 +1,4 @@
-using GameWorld.Core.Rendering.Materials;
+﻿using GameWorld.Core.Rendering.Materials;
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Test.TestUtility;
 using Shared.Core.Games;
@@ -24,7 +24,7 @@ namespace GameWorld.Core.Test.Rendering.Materials
             var abstractMaterialFactory = new CapabilityMaterialFactory(appSettings, null);
             var material = abstractMaterialFactory.Create(rmvMaterial, null);
 
-            Assert.That(material, Is.TypeOf<Core.Rendering.Materials.Shaders.MetalRough.DefaultMaterial>());
+            Assert.That(material, Is.TypeOf<Core.Rendering.Materials.Shaders.MetalRough.MetalRough_DefaultMaterial>());
 
             var defaultCapabiliy = material.TryGetCapability<MetalRoughCapability>();
             Assert.That(defaultCapabiliy, Is.Not.Null);
@@ -60,7 +60,7 @@ namespace GameWorld.Core.Test.Rendering.Materials
             var abstractMaterialFactory = new CapabilityMaterialFactory(appSettings, null);
             var material = abstractMaterialFactory.Create(null, wsMaterial);
 
-            Assert.That(material, Is.TypeOf<Core.Rendering.Materials.Shaders.MetalRough.DefaultMaterial>());
+            Assert.That(material, Is.TypeOf<Core.Rendering.Materials.Shaders.MetalRough.MetalRough_DefaultMaterial>());
 
             var defaultCapabiliy = material.TryGetCapability<MetalRoughCapability>();
             Assert.That(defaultCapabiliy, Is.Not.Null);
@@ -93,7 +93,7 @@ namespace GameWorld.Core.Test.Rendering.Materials
             var abstractMaterialFactory = new CapabilityMaterialFactory(appSettings, null);
             var material = abstractMaterialFactory.Create(rmvMaterial, wsMaterial);
 
-            Assert.That(material, Is.TypeOf<Core.Rendering.Materials.Shaders.MetalRough.EmissiveMaterial>());
+            Assert.That(material, Is.TypeOf<Core.Rendering.Materials.Shaders.MetalRough.MetalRough_EmissiveMaterial>());
 
             var emissiveCapability = material.TryGetCapability<EmissiveCapability>();
             Assert.That(emissiveCapability, Is.Not.Null);
@@ -111,7 +111,7 @@ namespace GameWorld.Core.Test.Rendering.Materials
             var abstractMaterialFactory = new CapabilityMaterialFactory(appSettings, null);
             var material = abstractMaterialFactory.Create(rmvMaterial, null);
 
-            Assert.That(material, Is.TypeOf<Core.Rendering.Materials.Shaders.MetalRough.DefaultMaterial>());
+            Assert.That(material, Is.TypeOf<Core.Rendering.Materials.Shaders.MetalRough.MetalRough_DefaultMaterial>());
         }
 
         [Test]
@@ -130,7 +130,7 @@ namespace GameWorld.Core.Test.Rendering.Materials
             var abstractMaterialFactory = new CapabilityMaterialFactory(appSettings, null);
             var material = abstractMaterialFactory.Create(rmvMaterial, wsMaterial);
 
-            Assert.That(material, Is.TypeOf<Core.Rendering.Materials.Shaders.MetalRough.EmissiveMaterial>());
+            Assert.That(material, Is.TypeOf<Core.Rendering.Materials.Shaders.MetalRough.MetalRough_EmissiveMaterial>());
         }
 
         [Test]
@@ -145,7 +145,7 @@ namespace GameWorld.Core.Test.Rendering.Materials
             var abstractMaterialFactory = new CapabilityMaterialFactory(appSettings, null);
             var material = abstractMaterialFactory.Create(rmvMaterial, null);
 
-            Assert.That(material, Is.TypeOf<Core.Rendering.Materials.Shaders.SpecGloss.DefaultMaterial>());
+            Assert.That(material, Is.TypeOf<Core.Rendering.Materials.Shaders.SpecGloss.SpecGloss_DefaultMaterial>());
 
             var defaultCapabiliy = material.TryGetCapability<SpecGlossCapability>();
             Assert.That(defaultCapabiliy, Is.Not.Null);
@@ -175,7 +175,7 @@ namespace GameWorld.Core.Test.Rendering.Materials
             var abstractMaterialFactory = new CapabilityMaterialFactory(appSettings, null);
             var material = abstractMaterialFactory.Create(rmvMaterial, null);
             
-            Assert.That(material, Is.TypeOf<Core.Rendering.Materials.Shaders.SpecGloss.AdvancedRmvMaterial>());
+            Assert.That(material, Is.TypeOf<Core.Rendering.Materials.Shaders.SpecGloss.SpecGloss_AdvancedRmvMaterial>());
             
             var specGlossCap = material.TryGetCapability<SpecGlossCapability>();
             Assert.That(specGlossCap, Is.Not.Null);

@@ -72,7 +72,7 @@ namespace Test.KitbashEditor.LoadAndSave
             var sceneManager = editor!.SceneExplorer.SceneManager;
             var meshNode = SceneNodeHelper.GetChildrenOfType<Rmv2MeshNode>(sceneManager.RootNode)[index];
 
-            var meshMaterial = (meshNode.Material as AdvancedRmvMaterial)!;
+            var meshMaterial = (meshNode.Material as SpecGloss_AdvancedRmvMaterial)!;
             var mainCap = meshMaterial.GetCapability<SpecGlossCapability>();
             var advCap = meshMaterial.GetCapability<AdvancedMaterialCapability>();
 

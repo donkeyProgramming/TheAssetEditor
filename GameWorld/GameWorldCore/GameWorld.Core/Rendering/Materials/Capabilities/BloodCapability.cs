@@ -1,4 +1,5 @@
-﻿using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
+﻿using GameWorld.Core.Rendering.Materials.Capabilities.Metadata;
+using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
 using GameWorld.Core.Rendering.Materials.Serialization;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -8,11 +9,22 @@ using Shared.GameFormats.WsModel;
 
 namespace GameWorld.Core.Rendering.Materials.Capabilities
 {
+    [MaterialSection("KitbashTool.BloodView", order: 3)]
     public class BloodCapability : ICapability
     {
+        [UseForEqualCompare]
+        [MaterialField("ReceivesBlood")]
         public bool UseBlood { get; set; } = true;
+
+        [UseForEqualCompare]
+        [MaterialField("BloodUvScale")]
         public Vector2 UvScale { get; set; } = new Vector2(1);
+
+        [UseForEqualCompare]
+        [MaterialField("BloodMapTexture")]
         public TextureInput BloodMask { get; set; } = new TextureInput(TextureType.Blood);
+
+        [HideInEditor]
         public float PreviewBlood { get; set; } = 0;
 
         public void Apply(Effect effect, IScopedResourceLibrary resourceLibrary)
@@ -32,24 +44,6 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities
 
         public void Initialize(WsModelMaterialFile? wsModelMaterial, IRmvMaterial rmvMaterial) => BloodCapabilitySerialize.Initialize(this, wsModelMaterial, rmvMaterial);
         public void SerializeToWsModel(WsMaterialTemplateEditor templateHandler) => BloodCapabilitySerialize.SerializeToWsModel(this, templateHandler);
-
-        public (bool Result, string Message) AreEqual(ICapability otherCap)
-        {
-            if (otherCap is not BloodCapability typedCap)
-                throw new System.Exception($"Comparing {GetType} against {otherCap?.GetType()}");
-
-            if (!CompareHelper.Compare(UseBlood, typedCap.UseBlood, nameof(UseBlood), out var res0))
-                return res0;
-
-            if (!CompareHelper.Compare(BloodMask, typedCap.BloodMask, nameof(BloodMask), out var res1))
-                return res1;
-
-            if (!CompareHelper.Compare(UvScale, typedCap.UvScale, nameof(UvScale), out var res2))
-                return res2;
-
-
-            return (true, "");
-        }
     }
 
 
