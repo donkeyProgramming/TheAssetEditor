@@ -1,6 +1,4 @@
-﻿using System;
-using GameWorld.Core.Rendering.Materials.Capabilities.Metadata;
-using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
+﻿using GameWorld.Core.Rendering.Materials.Capabilities.Metadata;
 using GameWorld.Core.Rendering.Materials.Serialization;
 using Microsoft.Xna.Framework.Graphics;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
@@ -8,7 +6,7 @@ using Shared.GameFormats.WsModel;
 
 namespace GameWorld.Core.Rendering.Materials.Capabilities
 {
-    public abstract class MaterialBaseCapability : ICapability
+    public abstract class MaterialBaseCapability : IAlphaCapability
     {
         [UseForEqualCompare]
         public bool UseAlpha { get; set; }

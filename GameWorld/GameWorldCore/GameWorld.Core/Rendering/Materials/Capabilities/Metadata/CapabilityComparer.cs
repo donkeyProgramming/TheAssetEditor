@@ -33,7 +33,7 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities.Metadata
 
         static IReadOnlyList<PropertyInfo> BuildProperties(Type type)
         {
-            var properties = CapabilityDescriptorBuilder.GetOrderedProperties(type)
+            var properties = CapabilityReflection.GetOrderedProperties(type)
                 .Where(x => x.GetCustomAttribute<UseForEqualCompareAttribute>() != null)
                 .ToList();
 
@@ -48,7 +48,7 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities.Metadata
             return properties;
         }
 
-        static bool IsSupported(Type type)
+        public static bool IsSupported(Type type)
         {
             if (type.IsArray)
                 return IsSupported(type.GetElementType()!);
@@ -80,18 +80,7 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities.Metadata
                 return (true, "");
             }
 
-            var ok = self switch
-            {
-                bool value => CompareHelper.Compare(value, (bool)other, name, out var result0) ? (true, "") : result0,
-                float value => CompareHelper.Compare(value, (float)other, name, out var result1) ? (true, "") : result1,
-                Vector2 value => CompareHelper.Compare(value, (Vector2)other, name, out var result2) ? (true, "") : result2,
-                Vector3 value => CompareHelper.Compare(value, (Vector3)other, name, out var result3) ? (true, "") : result3,
-                Vector4 value => CompareHelper.Compare(value, (Vector4)other, name, out var result4) ? (true, "") : result4,
-                TextureInput value => CompareHelper.Compare(value, (TextureInput)other, name, out var result5) ? (true, "") : result5,
-                _ => self.Equals(other) ? (true, "") : (false, $"{name} - Different values ({self} vs {other})"),
-            };
-
-            return ok;
+            return CompareHelper.Compare(self, other, name);
         }
     }
 }

@@ -25,20 +25,24 @@
                 <TextBox Margin="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus}" MaxLength="8" Width="{Binding InputWidth}" VerticalContentAlignment="Center" HorizontalAlignment="Left" HorizontalContentAlignment="Right"/>
             </DataTemplate>
 
-            <DataTemplate DataType="{x:Type local:Vector2FieldViewModel}">
-                <mathviews:Vector2View DataContext="{Binding Editor}"/>
+            <DataTemplate DataType="{x:Type local:EditorFieldViewModel}">
+                <ContentControl Content="{Binding Editor}"/>
             </DataTemplate>
 
-            <DataTemplate DataType="{x:Type local:Vector4FieldViewModel}">
-                <mathviews:Vector4View Vector4="{Binding Editor}"/>
+            <DataTemplate DataType="{x:Type mathviews:Vector2ViewModel}">
+                <mathviews:Vector2View/>
             </DataTemplate>
 
-            <DataTemplate DataType="{x:Type local:ColourFieldViewModel}">
-                <colourpickerbutton:ColourPickerButtonView DataContext="{Binding Editor}" Margin="5,0,5,0" HorizontalAlignment="Left" Width="20" Height="20"/>
+            <DataTemplate DataType="{x:Type mathviews:Vector4ViewModel}">
+                <mathviews:Vector4View Vector4="{Binding}"/>
             </DataTemplate>
 
-            <DataTemplate DataType="{x:Type local:TextureFieldViewModel}">
-                <userinterface:ShaderTextureView DataContext="{Binding Editor}"/>
+            <DataTemplate DataType="{x:Type colourpickerbutton:ColourPickerViewModel}">
+                <colourpickerbutton:ColourPickerButtonView Margin="5,0,5,0" HorizontalAlignment="Left" Width="20" Height="20"/>
+            </DataTemplate>
+
+            <DataTemplate DataType="{x:Type userinterface:ShaderTextureViewModel}">
+                <userinterface:ShaderTextureView/>
             </DataTemplate>
 
             <!-- The editors on a row, side by side. The last one fills the rest of the row -->

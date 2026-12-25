@@ -1,4 +1,5 @@
 ﻿using GameWorld.Core.Rendering.Materials.Capabilities;
+using GameWorld.Core.Rendering.Materials.Capabilities.Metadata;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Shared.GameFormats.RigidModel;
@@ -137,7 +138,7 @@ namespace GameWorld.Core.Rendering.Materials.Shaders
                 if (ownCap.GetType() != otherCap.GetType())
                     throw new Exception($"Comparing material {Type} and {other.Type}. They have different caps in index {i} {ownCap.GetType()} vs {otherCap}");
 
-                var res = ownCap.AreEqual(otherCap);
+                var res = CapabilityComparer.AreEqual(ownCap, otherCap);
                 if (res.Result == false)
                     return res;
             }

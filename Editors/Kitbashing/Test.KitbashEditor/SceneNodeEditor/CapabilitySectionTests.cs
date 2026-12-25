@@ -3,12 +3,15 @@ using Editors.KitbasherEditor;
 using Editors.KitbasherEditor.Core;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Sections;
+using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.ShaderTexture;
 using GameWorld.Core.Components;
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Rendering.Materials.Capabilities.Metadata;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.Commands;
 using Shared.Core.Services;
+using Shared.Ui.BaseDialogs.ColourPickerButton;
+using Shared.Ui.BaseDialogs.MathViews;
 using Test.KitbashEditor.LoadAndSave;
 using Test.TestingUtility.Shared;
 
@@ -75,10 +78,10 @@ namespace Test.KitbashEditor.SceneNodeEditor
         {
             var capability = new TintCapability();
             var section = _factory.Create(capability, _mesh)!;
-            var colours = Fields(section).OfType<ColourFieldViewModel>().ToList();
+            var colours = Fields(section).Editors<ColourPickerViewModel>().ToList();
             Assert.That(colours, Has.Count.EqualTo(4)); // The tint colour, then the three faction colours
 
-            colours[2].Editor.PickedColor = System.Windows.Media.Color.FromRgb(0, 0, 255);
+            colours[2].PickedColor = System.Windows.Media.Color.FromRgb(0, 0, 255);
 
             Assert.That(capability.FactionColours[0], Is.EqualTo(new Microsoft.Xna.Framework.Vector3(1, 0, 0)));
             Assert.That(capability.FactionColours[1].Z, Is.GreaterThan(0.9f));
@@ -93,7 +96,7 @@ namespace Test.KitbashEditor.SceneNodeEditor
             var capability = new TintCapability();
             var section = _factory.Create(capability, _mesh)!;
 
-            Fields(section).OfType<Vector4FieldViewModel>().First().Editor.X.Value = 0.25;
+            Fields(section).Editors<Vector4ViewModel>().First().X.Value = 0.25;
 
             Assert.That(capability.DiffuseTintMask.X, Is.EqualTo(0.25f));
         }
@@ -105,8 +108,8 @@ namespace Test.KitbashEditor.SceneNodeEditor
             var section = _factory.Create(capability, _mesh)!;
             var fields = Fields(section).ToList();
             var useDirt = fields.OfType<BoolFieldViewModel>().First();
-            var dirtMap = fields.OfType<TextureFieldViewModel>().First();
-            var uvScale = fields.OfType<Vector2FieldViewModel>().Single();
+            var dirtMap = fields.WithEditor<ShaderTextureViewModel>().First();
+            var uvScale = fields.WithEditor<Vector2ViewModel>().Single();
 
             Assert.That(dirtMap.IsEnabled, Is.False);
             Assert.That(uvScale.IsEnabled, Is.False);

@@ -1,6 +1,7 @@
 using System.Reflection;
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Rendering.Materials.Capabilities.Metadata;
+using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
 using Microsoft.Xna.Framework;
 
 namespace GameWorld.Core.Test.Rendering.Materials.Capabilities.Metadata
@@ -8,7 +9,7 @@ namespace GameWorld.Core.Test.Rendering.Materials.Capabilities.Metadata
     [TestFixture]
     public class CapabilityComparerTests
     {
-        static (bool Result, string Message) Compare(ICapability a, ICapability b) => a.AreEqual(b);
+        static (bool Result, string Message) Compare(ICapability a, ICapability b) => CapabilityComparer.AreEqual(a, b);
 
         static EmissiveCapability CreateNonDefaultEmissive()
         {
@@ -258,6 +259,94 @@ namespace GameWorld.Core.Test.Rendering.Materials.Capabilities.Metadata
             var (result, message) = Compare(cap, cap.Clone());
 
             Assert.That(result, Is.True, message);
+        }
+
+        // Properties that are deliberately not part of the comparison. Any other property of a supported type must be marked [UseForEqualCompare]
+        static readonly HashSet<string> s_excludedTypes = [nameof(TintCapability), nameof(AnimationCapability), nameof(CommonShaderParametersCapability)];
+        static readonly HashSet<string> s_excludedProperties =
+        [
+            $"{nameof(MaterialBaseCapability)}.{nameof(MaterialBaseCapability.ScaleMult)}",
+            $"{nameof(MetalRoughCapability)}.{nameof(MetalRoughCapability.Distortion)}",
+            $"{nameof(MetalRoughCapability)}.{nameof(MetalRoughCapability.DistortionNoise)}",
+            $"{nameof(MetalRoughCapability)}.{nameof(MetalRoughCapability.ApplyBuildingBlend)}",
+            $"{nameof(BloodCapability)}.{nameof(BloodCapability.PreviewBlood)}",
+        ];
+
+        static object MutateValue(object value) => value switch
+        {
+            bool x => !x,
+            int x => x + 1,
+            float x => x + 1,
+            string x => x + "_changed",
+            Enum x => Enum.GetValues(x.GetType()).Cast<object>().First(y => y.Equals(x) == false),
+            Vector2 x => x + new Vector2(1),
+            Vector3 x => x + new Vector3(1),
+            Vector4 x => x + new Vector4(1),
+            TextureInput x => x.Clone().Also(y => y.TexturePath += "_changed"),
+            _ => throw new NotSupportedException($"Can not change a {value.GetType()}"),
+        };
+
+        // Changes every value of the property, in place when it is an array or texture
+        static void Mutate(object capability, PropertyInfo property)
+        {
+            var value = property.GetValue(capability)!;
+            if (value is Array array)
+            {
+                for (var i = 0; i < array.Length; i++)
+                    array.SetValue(MutateValue(array.GetValue(i)!), i);
+            }
+            else if (value is TextureInput texture)
+            {
+                texture.TexturePath += "_changed";
+            }
+            else
+            {
+                property.SetValue(capability, MutateValue(value));
+            }
+        }
+
+        static IEnumerable<TestCaseData> ComparedProperties() => CapabilityTypes()
+            .SelectMany(type => CapabilityComparer.GetComparedProperties(type).Select(property => new TestCaseData(type, property.Name).SetName($"{type.Name}_{property.Name}_is_compared")));
+
+        [TestCaseSource(nameof(ComparedProperties))]
+        public void Changing_a_compared_property_is_detected_and_named(Type type, string propertyName)
+        {
+            var a = (ICapability)Activator.CreateInstance(type)!;
+            var b = (ICapability)Activator.CreateInstance(type)!;
+            Mutate(b, type.GetProperty(propertyName)!);
+
+            var (result, message) = Compare(a, b);
+
+            Assert.That(result, Is.False);
+            Assert.That(message, Does.StartWith(propertyName));
+        }
+
+        [TestCaseSource(nameof(CapabilityTypes))]
+        public void Clone_copies_every_compared_property(Type type)
+        {
+            var original = (ICapability)Activator.CreateInstance(type)!;
+            foreach (var property in CapabilityComparer.GetComparedProperties(type))
+                Mutate(original, property);
+
+            var (result, message) = Compare(original, original.Clone());
+
+            Assert.That(result, Is.True, message);
+        }
+
+        [TestCaseSource(nameof(CapabilityTypes))]
+        public void Every_property_that_could_be_compared_is_marked_or_explicitly_excluded(Type type)
+        {
+            if (s_excludedTypes.Contains(type.Name))
+                return;
+
+            var unmarked = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+                .Where(x => x.CanRead && x.CanWrite && CapabilityComparer.IsSupported(x.PropertyType))
+                .Where(x => x.GetCustomAttribute<UseForEqualCompareAttribute>() == null)
+                .Select(x => $"{x.DeclaringType!.Name}.{x.Name}")
+                .Where(x => s_excludedProperties.Contains(x) == false)
+                .ToArray();
+
+            Assert.That(unmarked, Is.Empty, "Mark with [UseForEqualCompare], or add to the exclusions of this test");
         }
 
         [Test]

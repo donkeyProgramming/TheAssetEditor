@@ -1,7 +1,4 @@
 using CommunityToolkit.Mvvm.ComponentModel;
-using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.ShaderTexture;
-using Shared.Ui.BaseDialogs.ColourPickerButton;
-using Shared.Ui.BaseDialogs.MathViews;
 
 namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Sections
 {
@@ -30,34 +27,33 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Secti
         partial void OnValueChanged(float value) => onChanged(value);
     }
 
-    public class Vector2FieldViewModel(Vector2ViewModel editor, string? inlineLabel) : FieldViewModel(inlineLabel)
+    /// <summary>A field edited by an existing view model (vector, colour or texture). The view picks the control from the type of the <see cref="Editor"/>.</summary>
+    public class EditorFieldViewModel(object editor, string? inlineLabel) : FieldViewModel(inlineLabel)
     {
-        public Vector2ViewModel Editor { get; } = editor;
+        public object Editor { get; } = editor;
     }
 
-    public class Vector4FieldViewModel(Vector4ViewModel editor, string? inlineLabel) : FieldViewModel(inlineLabel)
+    public class FieldRowViewModel : ObservableObject
     {
-        public Vector4ViewModel Editor { get; } = editor;
-    }
-
-    public class ColourFieldViewModel(ColourPickerViewModel editor, string? inlineLabel) : FieldViewModel(inlineLabel)
-    {
-        public ColourPickerViewModel Editor { get; } = editor;
-    }
-
-    public class TextureFieldViewModel(ShaderTextureViewModel editor, string? inlineLabel) : FieldViewModel(inlineLabel)
-    {
-        public ShaderTextureViewModel Editor { get; } = editor;
-    }
-
-    public partial class FieldRowViewModel(string label, IReadOnlyList<FieldViewModel> fields) : ObservableObject
-    {
-        public string Label { get; } = label;
-        public IReadOnlyList<FieldViewModel> Fields { get; } = fields;
+        public string Label { get; }
+        public IReadOnlyList<FieldViewModel> Fields { get; }
 
         /// <summary>The label is greyed out when none of the editors on the row are enabled.</summary>
-        [ObservableProperty] bool _isEnabled = fields.Any(x => x.IsEnabled);
+        public bool IsEnabled => Fields.Any(x => x.IsEnabled);
 
-        public void RefreshEnabled() => IsEnabled = Fields.Any(x => x.IsEnabled);
+        public FieldRowViewModel(string label, IReadOnlyList<FieldViewModel> fields)
+        {
+            Label = label;
+            Fields = fields;
+
+            foreach (var field in fields)
+            {
+                field.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(FieldViewModel.IsEnabled))
+                        OnPropertyChanged(nameof(IsEnabled));
+                };
+            }
+        }
     }
 }

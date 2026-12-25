@@ -2,11 +2,13 @@ using Editors.KitbasherEditor;
 using Editors.KitbasherEditor.Core;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Sections;
+using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.ShaderTexture;
 using GameWorld.Core.Components;
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.Commands;
 using Shared.Core.Events;
+using Shared.Ui.BaseDialogs.MathViews;
 using Test.KitbashEditor.LoadAndSave;
 using Test.TestingUtility.Shared;
 
@@ -55,10 +57,10 @@ namespace Test.KitbashEditor.SceneNodeEditor
             var texture = material.Sections
                 .SelectMany(x => x.Rows)
                 .SelectMany(x => x.Fields)
-                .OfType<TextureFieldViewModel>()
+                .WithEditor<ShaderTextureViewModel>()
                 .First(x => x.IsEnabled)
                 .Editor;
-            texture.Path = "test_mask.dds";
+            ((ShaderTextureViewModel)texture).Path = "test_mask.dds";
             Assert.That(_editor.HasUnsavedChanges, Is.True);
         }
 
@@ -68,7 +70,7 @@ namespace Test.KitbashEditor.SceneNodeEditor
             // Karl's material has no tint
             var factory = _runner.GetRequiredServiceInCurrentEditorScope<CapabilitySectionFactory>();
             var tint = factory.Create(new TintCapability(), _mesh)!;
-            var tintMask = tint.Rows.SelectMany(x => x.Fields).OfType<Vector4FieldViewModel>().First().Editor;
+            var tintMask = tint.Rows.SelectMany(x => x.Fields).Editors<Vector4ViewModel>().First();
 
             tintMask.X.Value += 0.5;
 

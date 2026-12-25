@@ -6,6 +6,9 @@ using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.MainEditable;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Sections;
+using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.ShaderTexture;
+using Test.KitbashEditor;
+using Shared.Ui.BaseDialogs.MathViews;
 using Editors.KitbasherEditor.Events;
 using Editors.KitbasherEditor.Services;
 using Editors.KitbasherEditor.Services.SceneSaving;
@@ -103,6 +106,10 @@ namespace Test.KitbashEditor.Core
         private static T Field<T>(MeshEditorViewModel panel, int sectionOrder, int index = 0) where T : FieldViewModel
             => panel.WsMaterial!.Sections.Single(x => x.Order == sectionOrder).Rows.SelectMany(x => x.Fields).OfType<T>().ElementAt(index);
 
+        // Same, for the vector, colour and texture editors
+        private static T Editor<T>(MeshEditorViewModel panel, int sectionOrder, int index = 0)
+            => panel.WsMaterial!.Sections.Single(x => x.Order == sectionOrder).Rows.SelectMany(x => x.Fields).Editors<T>().ElementAt(index);
+
         private static readonly (string Name, Action<MeshEditorViewModel> Change)[] s_savedMeshChanges =
         [
             ("vertex type", x => x.Mesh!.VertexType = x.Mesh.VertexType == UiVertexFormat.Cinematic ? UiVertexFormat.Weighted : UiVertexFormat.Cinematic),
@@ -110,14 +117,14 @@ namespace Test.KitbashEditor.Core
             ("animation matrix override", x => x.Animation!.AnimationMatrixOverride = 3),
             ("alpha", x => { var alpha = Field<BoolFieldViewModel>(x, MetalRoughSection); alpha.Value = !alpha.Value; }),
             ("blood", x => { var blood = Field<BoolFieldViewModel>(x, BloodSection); blood.Value = !blood.Value; }),
-            ("blood scale", x => Field<Vector2FieldViewModel>(x, BloodSection).Editor.X.TextValue = "7"),
+            ("blood scale", x => Editor<Vector2ViewModel>(x, BloodSection).X.TextValue = "7"),
             ("material type", x => x.WsMaterial!.CurrentMaterialType = CapabilityMaterialsEnum.MetalRoughPbr_Emissive),
         ];
 
         private static readonly (string Name, Action<MeshEditorViewModel> Change)[] s_previewMeshChanges =
         [
             ("pivot point", x => x.Mesh!.DrawPivotPoint = true),
-            ("show texture", x => { var texture = Field<TextureFieldViewModel>(x, MetalRoughSection).Editor; texture.ShouldRenderTexture = !texture.ShouldRenderTexture; }),
+            ("show texture", x => { var texture = Editor<ShaderTextureViewModel>(x, MetalRoughSection); texture.ShouldRenderTexture = !texture.ShouldRenderTexture; }),
         ];
 
         [Test]
