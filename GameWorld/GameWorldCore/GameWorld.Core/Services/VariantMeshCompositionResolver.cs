@@ -21,14 +21,14 @@ public interface IVariantMeshCompositionResolver
 public sealed class VariantMeshCompositionResolver : IVariantMeshCompositionResolver
 {
     private readonly IPackFileService _packFileService;
-    private readonly IModelAssetResolver _modelAssetResolver;
+    private readonly ComplexMeshLoader _loader;
 
     public VariantMeshCompositionResolver(
         IPackFileService packFileService,
-        IModelAssetResolver? modelAssetResolver = null)
+        ComplexMeshLoader? complexMeshLoader = null)
     {
         _packFileService = packFileService;
-        _modelAssetResolver = modelAssetResolver ?? new ModelAssetResolver(packFileService);
+        _loader = complexMeshLoader ?? new ComplexMeshLoader(packFileService);
     }
 
     public ResolvedVariantMeshComposition Resolve(PackFile inputFile)
@@ -265,7 +265,7 @@ public sealed class VariantMeshCompositionResolver : IVariantMeshCompositionReso
 
         try
         {
-            var asset = _modelAssetResolver.Resolve(candidateFile);
+            var asset = _loader.LoadModel(candidateFile);
             var node = new ResolvedVariantMeshNode(
                 GetDefinitionKey(candidateFile),
                 candidateFile,
@@ -355,7 +355,7 @@ public sealed class ResolvedVariantMeshNode
     public string Key { get; }
     public PackFile SourceFile { get; }
     public string? ModelReference { get; }
-    public ResolvedModelAsset? ModelAsset { get; set; }
+    public ComplexMesh? ModelAsset { get; set; }
     public ResolvedVariantMeshNode? ResolvedModelReference { get; set; }
     public List<ResolvedVariantMeshSlot> Slots { get; } = [];
 

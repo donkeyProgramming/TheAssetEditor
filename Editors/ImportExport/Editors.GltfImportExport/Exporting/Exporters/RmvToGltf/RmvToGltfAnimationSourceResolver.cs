@@ -42,16 +42,16 @@ public interface IGltfAnimationCatalogResolver
 /// </summary>
 public sealed class GltfAnimationCatalogResolver : IGltfAnimationCatalogResolver
 {
-    private readonly IModelAssetResolver _modelAssetResolver;
+    private readonly ComplexMeshLoader _complexMeshLoader;
     private readonly IVariantMeshCompositionResolver _variantMeshResolver;
     private readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
 
     public GltfAnimationCatalogResolver(
-        IModelAssetResolver modelAssetResolver,
+        ComplexMeshLoader complexMeshLoader,
         IVariantMeshCompositionResolver variantMeshResolver,
         ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper)
     {
-        _modelAssetResolver = modelAssetResolver;
+        _complexMeshLoader = complexMeshLoader;
         _variantMeshResolver = variantMeshResolver;
         _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
     }
@@ -92,8 +92,8 @@ public sealed class GltfAnimationCatalogResolver : IGltfAnimationCatalogResolver
     {
         try
         {
-            var asset = _modelAssetResolver.Resolve(inputFile);
-            var diagnostics = new List<string>(asset.Diagnostics);
+            var asset = _complexMeshLoader.LoadModel(inputFile);
+            var diagnostics = new List<string>(asset.Metadata.Diagnostics);
             var skeletonName = SelectSharedSkeletonName([asset], diagnostics);
             return new RmvToGltfAnimationSource(skeletonName, diagnostics);
         }
@@ -189,11 +189,11 @@ public sealed class GltfAnimationCatalogResolver : IGltfAnimationCatalogResolver
     /// they must not silently change the animation source.
     /// </summary>
     internal static string? SelectSharedSkeletonName(
-        IEnumerable<ResolvedModelAsset> assets,
+        IEnumerable<ComplexMesh> assets,
         ICollection<string>? diagnostics = null)
     {
         var names = assets
-            .Select(x => x.Model.Header.SkeletonName)
+            .Select(x => x.SkeletonName)
             .Where(x => string.IsNullOrWhiteSpace(x) == false)
             .ToList();
         var selected = names.FirstOrDefault();
@@ -231,5 +231,5 @@ public sealed class GltfAnimationCatalogResolver : IGltfAnimationCatalogResolver
 }
 
 internal sealed record RmvToGltfResolvedComponent(
-    ResolvedModelAsset Asset,
+    ComplexMesh Asset,
     string AttachmentPoint);

@@ -50,7 +50,7 @@ public class VmdSkeletonExportTests
             new GltfSkeletonBuilder(packFileService),
             animationBuilder,
             skeletonLookup.Object,
-            new Mock<IModelAssetResolver>().Object,
+            new ComplexMeshLoader(),
             compositionResolver.Object);
 
         exporter.Export(new RmvToGltfExporterSettings(
@@ -121,7 +121,7 @@ public class VmdSkeletonExportTests
             new GltfSkeletonBuilder(packFileService),
             new CountingAnimationBuilder(packFileService),
             skeletonLookup.Object,
-            new Mock<IModelAssetResolver>().Object,
+            new ComplexMeshLoader(),
             compositionResolver.Object);
 
         exporter.Export(new RmvToGltfExporterSettings(
@@ -145,7 +145,7 @@ public class VmdSkeletonExportTests
         Assert.That(saver.ModelRoot.LogicalSkins, Has.Count.EqualTo(1));
     }
 
-    private static ResolvedModelAsset CreateAsset(
+    private static ComplexMesh CreateAsset(
         PackFile input,
         string modelName = "synthetic",
         string skeletonName = "test_skeleton",
@@ -179,8 +179,7 @@ public class VmdSkeletonExportTests
             ModelList = [new[] { model }],
             LodHeaders = [LodHeaderFactory.Create().CreateEmpty(RmvVersionEnum.RMV2_V6, 0, 0, 0)]
         };
-        var part = new ResolvedModelPart(0, 0, model, ResolvedModelMaterial.Create(material));
-        return new ResolvedModelAsset(input, input, null, null, rmv, [new[] { part }], []);
+        return new ComplexMeshLoader().LoadModel(rmv, input.Name);
     }
 
     private static CommonVertex CreateVertex(Vector3 position, bool weighted = false)
@@ -224,11 +223,11 @@ public class VmdSkeletonExportTests
         public List<TextureResult> HandleTextures(RmvFile rmvFile, RmvToGltfExporterSettings settings)
             => [];
 
-        public List<TextureResult> HandleTextures(ResolvedModelAsset asset, RmvToGltfExporterSettings settings)
+        public List<TextureResult> HandleTextures(ComplexMesh asset, RmvToGltfExporterSettings settings)
             => [];
 
         public List<TextureResult> HandleTextures(
-            ResolvedModelAsset asset,
+            ComplexMesh asset,
             RmvToGltfExporterSettings settings,
             GltfTextureExportSession session)
             => [];

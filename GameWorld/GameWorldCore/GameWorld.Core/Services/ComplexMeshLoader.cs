@@ -10,9 +10,9 @@ using static Shared.GameFormats.Vmd.VariantMeshDefinition;
 
 namespace GameWorld.Core.Services;
 
-public sealed class ComplexMeshLoader(IPackFileService files, IModelAssetResolver resolver, IScopedLogger scopedLogger)
+public sealed class ComplexMeshLoader(IPackFileService? files = null, IScopedLogger? scopedLogger = null)
 {
-    private readonly ILogger _logger = scopedLogger.ForContext<ComplexMeshLoader>();
+    private readonly ILogger? _logger = scopedLogger?.ForContext<ComplexMeshLoader>();
 
     public ComplexMesh Load(PackFile file, bool onlyLoadFirstMesh = false)
     {
@@ -33,45 +33,44 @@ public sealed class ComplexMeshLoader(IPackFileService files, IModelAssetResolve
                 return variant;
             }
 
-            var asset = resolver.Resolve(file);
-            var model = LoadModel(asset, attachment);
+            var model = LoadModel(file, attachment);
             if (!file.Extension.Equals(".wsmodel", StringComparison.OrdinalIgnoreCase))
                 return model;
 
             return new ComplexMesh("WsModel - " + file.Name, ComplexMeshKind.WsModel)
             {
                 Children = { model },
-                DeclaredShaderPaths = DeclaredShaders(asset)
+                DeclaredShaderPaths = DeclaredShaders(model)
             };
         }
         catch (Exception exception)
         {
-            var owner = files.GetPackFileContainer(file);
+            var owner = files?.GetPackFileContainer(file);
             var message = $"Failed to load file : '{file.Name}' from '{owner?.Name}' - IsCa:{owner?.IsCaPackFile}";
-            _logger.Here().Error(exception, message);
+            _logger?.Here().Error(exception, message);
             throw new InvalidDataException(message, exception);
         }
     }
 
     // An incomplete mapping falls back to RMV2 for rendering, but the preview still reports declared shaders.
-    private IReadOnlyList<string> DeclaredShaders(ResolvedModelAsset asset)
+    private IReadOnlyList<string> DeclaredShaders(ComplexMesh asset)
     {
-        if (asset.WsModel == null) return [];
-        var materials = asset.MaterialsByLod.SelectMany(lod => lod).ToList();
+        if (asset.Metadata.WsModel is not { } wsModel) return [];
+        var materials = asset.Lods.SelectMany(lod => lod).Select(part => part.Material).ToList();
         if (materials.Any(x => x.WsModelMaterialPath != null))
             return materials.Select(x => x.ShaderPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
         var shaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var path in asset.WsModel.MaterialList.Select(x => x.MaterialPath).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var path in wsModel.MaterialList.Select(x => x.MaterialPath).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             try
             {
-                if (files.FindFile(path) is { } material)
+                if (files?.FindFile(path) is { } material)
                     shaders.Add(new WsModelMaterialFile(material).ShaderPath);
             }
             catch (Exception e)
             {
-                _logger.Here().Warning($"Cannot read shader declaration from '{path}': {e.Message}");
+                _logger?.Here().Warning($"Cannot read shader declaration from '{path}': {e.Message}");
             }
         }
         return shaders.ToList();
@@ -81,10 +80,10 @@ public sealed class ComplexMeshLoader(IPackFileService files, IModelAssetResolve
     {
         void AddReference(ComplexMesh target, string path, string bone)
         {
-            var file = files.FindFile(path.ToLowerInvariant());
+            var file = files?.FindFile(path.ToLowerInvariant());
             if (file == null || active.Contains(file))
             {
-                _logger.Here().Warning($"Skipping missing or circular model reference '{path}'");
+                _logger?.Here().Warning($"Skipping missing or circular model reference '{path}'");
                 return;
             }
             target.Children.Add(LoadFile(file, bone, firstOnly, active));
@@ -119,36 +118,140 @@ public sealed class ComplexMeshLoader(IPackFileService files, IModelAssetResolve
         }
     }
 
-    public ComplexMesh LoadModel(ResolvedModelAsset asset, string attachment = "") =>
-        CreateModel(files.GetFullPath(asset.GeometryFile), asset.Model.Header.SkeletonName, asset.PartsByLod, asset.Diagnostics, attachment);
-
-    public ComplexMesh LoadModel(RmvFile model, string path, WsModelFile? wsModel = null)
+    /// <summary>Load a single model without the scene grouping used for WSModel and variant files.</summary>
+    public ComplexMesh LoadModel(PackFile input, string attachment = "")
     {
-        var resolved = resolver.ResolveMaterials(model, wsModel, path);
-        return CreateModel(path, model.Header.SkeletonName, resolved.PartsByLod, resolved.Diagnostics, string.Empty);
+        ArgumentNullException.ThrowIfNull(input);
+        var geometry = input;
+        WsModelFile? wsModel = null;
+        if (input.Extension.Equals(".wsmodel", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                wsModel = new WsModelFile(input);
+            }
+            catch (Exception e)
+            {
+                throw new InvalidDataException($"Unable to read WSModel '{input.Name}'.", e);
+            }
+            if (string.IsNullOrWhiteSpace(wsModel.GeometryPath))
+                throw new InvalidDataException($"WSModel '{input.Name}' does not specify a geometry file.");
+            geometry = files?.FindFile(wsModel.GeometryPath)
+                ?? throw new InvalidDataException($"WSModel '{input.Name}' references missing geometry '{wsModel.GeometryPath}'.");
+        }
+        else if (!input.Extension.Equals(".rigid_model_v2", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException($"Unsupported model input '{input.Name}'. Expected a .rigid_model_v2 or .wsmodel file.");
+
+        RmvFile model;
+        try
+        {
+            model = ModelFactory.Create().Load(geometry.DataSource.ReadData());
+        }
+        catch (Exception e)
+        {
+            throw new InvalidDataException($"Unable to read geometry '{geometry.Name}'.", e);
+        }
+        return CreateModel(model, files?.GetFullPath(geometry) ?? geometry.Name, wsModel, input, geometry, attachment);
     }
 
-    private ComplexMesh CreateModel(string path, string skeleton, IReadOnlyList<IReadOnlyList<ResolvedModelPart>> lods,
-        IReadOnlyList<string> diagnostics, string attachment)
-    {
-        foreach (var diagnostic in diagnostics)
-            _logger.Here().Warning(diagnostic);
+    public ComplexMesh LoadModel(RmvFile model, string path, WsModelFile? wsModel = null) =>
+        CreateModel(model, path, wsModel, null, null, string.Empty);
 
-        var model = new ComplexMesh(Path.GetFileName(path), ComplexMeshKind.Model) { SkeletonName = skeleton, AttachmentPointName = attachment };
-        foreach (var lod in lods)
+    private ComplexMesh CreateModel(RmvFile model, string path, WsModelFile? wsModel, PackFile? input, PackFile? geometry, string attachment)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var diagnostics = new List<string>();
+        var wsFile = wsModel == null ? null : input;
+        if (wsModel == null && path.EndsWith(".rigid_model_v2", StringComparison.OrdinalIgnoreCase)
+            && files?.FindFile(Path.ChangeExtension(path, ".wsmodel")) is { } sibling)
         {
-            var parts = new List<ComplexMeshPart>(lod.Count);
-            foreach (var part in lod)
+            try
             {
-                var name = part.Model.Material.ModelName;
-                var supported = CanShowInScene(part.Model);
-                if (!supported)
-                    _logger.Here().Warning($"Unsupported mesh {part.PartIndex} in LOD {part.LodIndex} of {path}: {part.Model.Material.MaterialId}");
-                parts.Add(new ComplexMeshPart(string.IsNullOrWhiteSpace(name) ? Path.GetFileNameWithoutExtension(path) : name, skeleton, supported, part));
+                wsModel = new WsModelFile(sibling);
+                wsFile = sibling;
             }
-            model.Lods.Add(parts);
+            catch (Exception e)
+            {
+                diagnostics.Add($"Unable to read sibling WSModel '{sibling.Name}'; using RMV2 materials. {e.Message}");
+            }
         }
-        return model;
+
+        var mesh = new ComplexMesh(Path.GetFileName(path), ComplexMeshKind.Model)
+        {
+            SkeletonName = model.Header.SkeletonName,
+            AttachmentPointName = attachment,
+            Metadata = new ComplexMeshMetadata
+            {
+                Model = model,
+                InputFile = input,
+                GeometryFile = geometry,
+                WsModelFile = wsFile,
+                WsModel = wsModel,
+                Diagnostics = diagnostics
+            }
+        };
+        var mappings = wsModel == null ? null : MaterialMappings(model, wsModel, wsFile?.Name ?? path, diagnostics);
+        var fallbackName = Path.GetFileNameWithoutExtension(path);
+        for (var lod = 0; lod < model.ModelList.Length; lod++)
+        {
+            var models = model.ModelList[lod];
+            var parts = new List<ComplexMeshPart>(models.Length);
+            for (var index = 0; index < models.Length; index++)
+            {
+                var source = models[index];
+                var materialPath = mappings?[(lod, index)];
+                var wsMaterial = materialPath == null ? null : LoadMaterial(materialPath, source, lod, index, diagnostics);
+                var material = ComplexMeshMaterial.Create(source.Material, wsMaterial, materialPath, files);
+                var part = new ComplexMeshPart(lod, index, source, material, mesh.SkeletonName, fallbackName);
+                if (!part.IsRenderable)
+                    _logger?.Here().Warning($"Unsupported mesh {index} in LOD {lod} of {path}: {source.Material.MaterialId}");
+                parts.Add(part);
+            }
+            mesh.Lods.Add(parts);
+        }
+        foreach (var diagnostic in diagnostics)
+            _logger?.Here().Warning(diagnostic);
+        return mesh;
+    }
+
+    // Ignore entries for absent geometry, but never apply a partial or ambiguous set of overrides.
+    private static Dictionary<(int, int), string>? MaterialMappings(RmvFile model, WsModelFile wsModel, string path, List<string> diagnostics)
+    {
+        var mappings = new Dictionary<(int, int), string>();
+        foreach (var entry in wsModel.MaterialList)
+        {
+            if ((uint)entry.LodIndex >= model.ModelList.Length || (uint)entry.PartIndex >= model.ModelList[entry.LodIndex].Length)
+                continue;
+            if (!mappings.TryAdd((entry.LodIndex, entry.PartIndex), entry.MaterialPath))
+            {
+                diagnostics.Add($"WSModel '{path}' contains duplicate material mappings; using RMV2 materials.");
+                return null;
+            }
+        }
+        if (mappings.Count == model.ModelList.Sum(lod => lod.Length))
+            return mappings;
+        diagnostics.Add($"WSModel '{path}' does not contain one material mapping for every RMV2 LOD/part; using RMV2 materials.");
+        return null;
+    }
+
+    private WsModelMaterialFile? LoadMaterial(string path, RmvModel source, int lod, int index, List<string> diagnostics)
+    {
+        if (files?.FindFile(path) is not { } file)
+        {
+            diagnostics.Add($"WSModel material '{path}' for LOD {lod}, part {index} was not found; using RMV2 material.");
+            return null;
+        }
+        try
+        {
+            var material = new WsModelMaterialFile(file);
+            BuildingTextureLayers.PickTextures(material, source);
+            return material;
+        }
+        catch (Exception e)
+        {
+            diagnostics.Add($"Unable to read WSModel material '{path}' for LOD {lod}, part {index}; using RMV2 material. {e.Message}");
+            return null;
+        }
     }
 
     // Other custom layouts contain channels the editor would lose when saving ordinary geometry.

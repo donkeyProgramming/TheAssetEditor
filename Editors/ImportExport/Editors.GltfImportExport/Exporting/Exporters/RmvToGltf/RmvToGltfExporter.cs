@@ -25,7 +25,7 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
         private readonly GltfSkeletonBuilder _gltfSkeletonBuilder;
         private readonly GltfAnimationBuilder _gltfAnimationBuilder;
         private readonly ISkeletonAnimationLookUpHelper _skeletonLookUpHelper;
-        private readonly IModelAssetResolver _modelAssetResolver;
+        private readonly ComplexMeshLoader _complexMeshLoader;
         private readonly IVariantMeshCompositionResolver? _variantMeshResolver;
         // Without these, an export whose skeleton is missing goes on without asking
         private readonly IStandardDialogs? _standardDialogs;
@@ -40,7 +40,7 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
             GltfSkeletonBuilder gltfSkeletonsBuilder,
             GltfAnimationBuilder gltfAnimationCreator,
             ISkeletonAnimationLookUpHelper skeletonLookUpHelper,
-            IModelAssetResolver? modelAssetResolver = null)
+            ComplexMeshLoader? complexMeshLoader = null)
             : this(
                 gltfSaver,
                 gltfMeshBuilder,
@@ -48,7 +48,7 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
                 gltfSkeletonsBuilder,
                 gltfAnimationCreator,
                 skeletonLookUpHelper,
-                modelAssetResolver,
+                complexMeshLoader,
                 null)
         {
         }
@@ -60,7 +60,7 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
             GltfSkeletonBuilder gltfSkeletonsBuilder,
             GltfAnimationBuilder gltfAnimationCreator,
             ISkeletonAnimationLookUpHelper skeletonLookUpHelper,
-            IModelAssetResolver? modelAssetResolver,
+            ComplexMeshLoader? complexMeshLoader,
             IVariantMeshCompositionResolver? variantMeshResolver,
             IStandardDialogs? standardDialogs = null,
             LocalizationManager? localizationManager = null)
@@ -71,7 +71,7 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
             _gltfSkeletonBuilder = gltfSkeletonsBuilder;
             _gltfAnimationBuilder = gltfAnimationCreator;
             _skeletonLookUpHelper = skeletonLookUpHelper;
-            _modelAssetResolver = modelAssetResolver ?? new ModelAssetResolver();
+            _complexMeshLoader = complexMeshLoader ?? new ComplexMeshLoader();
             _variantMeshResolver = variantMeshResolver;
             _standardDialogs = standardDialogs;
             _localizationManager = localizationManager;
@@ -100,8 +100,8 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
                 return;
             }
 
-            var resolvedAsset = _modelAssetResolver.Resolve(settings.InputModelFile);
-            foreach (var diagnostic in resolvedAsset.Diagnostics)
+            var resolvedAsset = _complexMeshLoader.LoadModel(settings.InputModelFile);
+            foreach (var diagnostic in resolvedAsset.Metadata.Diagnostics)
                 _logger.Here().Warning(diagnostic);
 
             var outputScene = ModelRoot.CreateModel();
@@ -368,7 +368,7 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
 
             return modelParts.Select(modelPart =>
             {
-                var componentSkeletonName = modelPart.Asset.Model.Header.SkeletonName;
+                var componentSkeletonName = modelPart.Asset.SkeletonName;
                 var canUseSharedSkeleton = string.Equals(
                     componentSkeletonName,
                     sharedSkeletonName,
@@ -377,7 +377,7 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
                 if (!canUseSharedSkeleton && string.IsNullOrWhiteSpace(componentSkeletonName) == false)
                 {
                     _logger.Here().Warning(
-                        $"VMD component '{modelPart.Asset.InputFile.Name}' uses skeleton '{componentSkeletonName}', "
+                        $"VMD component '{modelPart.Asset.Metadata.InputFile?.Name ?? modelPart.Asset.Name}' uses skeleton '{componentSkeletonName}', "
                         + $"which differs from shared skeleton '{sharedSkeletonName}'; exporting it without skinning.");
                 }
 
@@ -412,7 +412,7 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
         }
 
         private sealed record ExportModelPart(
-            ResolvedModelAsset Asset,
+            ComplexMesh Asset,
             string AttachmentPoint,
             string NamePrefix,
             bool UseSharedSkeleton,

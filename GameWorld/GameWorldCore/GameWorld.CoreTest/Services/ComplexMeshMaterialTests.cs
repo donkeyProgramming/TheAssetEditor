@@ -1,5 +1,5 @@
-using GameWorld.Core.Test.TestUtility;
 using GameWorld.Core.Services;
+using GameWorld.Core.Test.TestUtility;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Shared.GameFormats.RigidModel.Types;
@@ -7,7 +7,7 @@ using Shared.GameFormats.WsModel;
 
 namespace GameWorld.Core.Test.Services;
 
-public class ModelAssetResolverTests
+public class ComplexMeshMaterialTests
 {
     [Test]
     public void EffectiveMaterialUsesWsModelTexturesAndKeepsRmvFallbacks()
@@ -25,7 +25,7 @@ public class ModelAssetResolverTests
             }
         };
 
-        var resolved = ResolvedModelMaterial.Create(rmvMaterial, wsMaterial, "materials/body.material");
+        var resolved = ComplexMeshMaterial.Create(rmvMaterial, wsMaterial, "materials/body.material");
 
         Assert.That(resolved.UsesWsModelMaterial, Is.True);
         Assert.That(resolved.Alpha, Is.True);
@@ -40,7 +40,7 @@ public class ModelAssetResolverTests
         var rmvMaterial = RmvMaterialHelper.Create(ModelMaterialEnum.weighted);
         rmvMaterial.SetTexture(TextureType.Diffuse, "textures/rmv_diffuse.dds");
 
-        var resolved = ResolvedModelMaterial.Create(rmvMaterial);
+        var resolved = ComplexMeshMaterial.Create(rmvMaterial);
 
         Assert.That(resolved.UsesWsModelMaterial, Is.False);
         Assert.That(resolved.Alpha, Is.False);
@@ -54,7 +54,7 @@ public class ModelAssetResolverTests
         var rmvMaterial = (WeightedMaterial)RmvMaterialHelper.Create(ModelMaterialEnum.weighted);
         rmvMaterial.IntParams.Set(WeightedParamterIds.IntParams_Alpha_index, alphaValue);
 
-        var resolved = ResolvedModelMaterial.Create(rmvMaterial);
+        var resolved = ComplexMeshMaterial.Create(rmvMaterial);
 
         Assert.That(resolved.HasExplicitAlpha, Is.True);
         Assert.That(resolved.Alpha, Is.EqualTo(expectedAlpha));
@@ -66,7 +66,7 @@ public class ModelAssetResolverTests
         var rmvMaterial = (WeightedMaterial)RmvMaterialHelper.Create(ModelMaterialEnum.weighted);
         rmvMaterial.IntParams.Set(WeightedParamterIds.IntParams_Alpha_index, 1);
 
-        var resolved = ResolvedModelMaterial.Create(rmvMaterial, new WsModelMaterialFile { Alpha = false });
+        var resolved = ComplexMeshMaterial.Create(rmvMaterial, new WsModelMaterialFile { Alpha = false });
 
         Assert.That(resolved.HasExplicitAlpha, Is.True);
         Assert.That(resolved.Alpha, Is.False);
@@ -75,7 +75,7 @@ public class ModelAssetResolverTests
     [Test]
     public void EffectiveMaterialLeavesUnknownRmvAlphaSafe()
     {
-        var resolved = ResolvedModelMaterial.Create(RmvMaterialHelper.Create(ModelMaterialEnum.custom_terrain));
+        var resolved = ComplexMeshMaterial.Create(RmvMaterialHelper.Create(ModelMaterialEnum.custom_terrain));
 
         Assert.That(resolved.HasExplicitAlpha, Is.False);
         Assert.That(resolved.Alpha, Is.False);

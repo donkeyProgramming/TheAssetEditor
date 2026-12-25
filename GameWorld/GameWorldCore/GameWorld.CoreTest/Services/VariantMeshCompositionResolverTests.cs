@@ -1,10 +1,8 @@
-﻿using GameWorld.Core.Services;
+﻿using System.IO;
+using GameWorld.Core.Services;
 using Moq;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.GameFormats.RigidModel;
-using Shared.GameFormats.RigidModel.LodHeader;
-using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Shared.TestUtility;
 using Test.TestingUtility.TestUtility;
 
@@ -17,34 +15,30 @@ public class VariantMeshCompositionResolverTests
     [Test]
     public void SelectsFirstCandidateThatLoadsSuccessfully()
     {
-        var first = PackFile.CreateFromASCII("first.rigid_model_v2", "first");
-        var second = PackFile.CreateFromASCII("second.rigid_model_v2", "second");
+        var first = PackFile.CreateFromBytes("first.rigid_model_v2", [0, 1, 2]);
+        var second = CreateModel("second.rigid_model_v2");
+        var skipped = CreateModel("third.rigid_model_v2");
         var root = PackFile.CreateFromASCII("root.variantmeshdefinition", """
             <VARIANT_MESH>
               <SLOT name="weapon" attach_point="hand">
                 <VARIANT_MESH_REFERENCE definition="first.rigid_model_v2" />
                 <VARIANT_MESH_REFERENCE definition="second.rigid_model_v2" />
+                <VARIANT_MESH_REFERENCE definition="third.rigid_model_v2" />
               </SLOT>
             </VARIANT_MESH>
             """);
 
-        var files = new[] { root, first, second };
-        var packFileService = CreatePackFileService(files);
-        var modelResolver = new Mock<IModelAssetResolver>(MockBehavior.Strict);
-        modelResolver
-            .Setup(x => x.Resolve(first))
-            .Throws(new ModelAssetResolutionException("broken first candidate"));
-        modelResolver
-            .Setup(x => x.Resolve(second))
-            .Returns(CreatePlaceholderAsset(second));
+        var packFileService = CreatePackFileService(root, first, second, skipped);
 
-        var result = new VariantMeshCompositionResolver(packFileService.Object, modelResolver.Object).Resolve(root);
+        var result = new VariantMeshCompositionResolver(packFileService.Object).Resolve(root);
 
         Assert.That(result.HasRenderableContent, Is.True);
         Assert.That(result.Root!.Slots, Has.Count.EqualTo(1));
         Assert.That(result.Root.Slots[0].AttachmentPoint, Is.EqualTo("hand"));
-        Assert.That(result.Root.Slots[0].SelectedChild!.ModelAsset!.InputFile, Is.SameAs(second));
-        Assert.That(result.Diagnostics.Any(x => x.Contains("broken first candidate", StringComparison.Ordinal)), Is.True);
+        Assert.That(result.Root.Slots[0].SelectedChild!.SourceFile, Is.SameAs(second));
+        Assert.That(result.Diagnostics.Any(x => x.Contains(first.Name, StringComparison.OrdinalIgnoreCase)
+            && x.Contains("could not be loaded", StringComparison.OrdinalIgnoreCase)), Is.True);
+        VerifyNotLookedUp(packFileService, skipped);
     }
 
     [Test]
@@ -66,7 +60,7 @@ public class VariantMeshCompositionResolverTests
             """);
 
         var packFileService = CreatePackFileService(root, child);
-        var result = new VariantMeshCompositionResolver(packFileService.Object, new Mock<IModelAssetResolver>().Object).Resolve(root);
+        var result = new VariantMeshCompositionResolver(packFileService.Object).Resolve(root);
 
         Assert.That(result.HasRenderableContent, Is.False);
         Assert.That(result.Diagnostics.Any(x => x.Contains("cycle", StringComparison.OrdinalIgnoreCase)), Is.True);
@@ -86,19 +80,15 @@ public class VariantMeshCompositionResolverTests
         var child = PackFile.CreateFromASCII("Models\\Child.variantmeshdefinition", """
             <VARIANT_MESH model="models/Body.rigid_model_v2" />
             """);
-        var model = PackFile.CreateFromASCII("Models\\Body.rigid_model_v2", "body");
+        var model = CreateModel("Models\\Body.rigid_model_v2");
         var packFileService = CreatePackFileService(root, child, model);
-        var modelResolver = new Mock<IModelAssetResolver>(MockBehavior.Strict);
-        modelResolver
-            .Setup(x => x.Resolve(model))
-            .Returns(CreatePlaceholderAsset(model));
 
-        var result = new VariantMeshCompositionResolver(packFileService.Object, modelResolver.Object).Resolve(root);
+        var result = new VariantMeshCompositionResolver(packFileService.Object).Resolve(root);
 
         Assert.That(result.HasRenderableContent, Is.True);
         var selectedChild = result.Root!.Slots.Single().SelectedChild;
         Assert.That(selectedChild, Is.Not.Null);
-        Assert.That(selectedChild!.ResolvedModelReference!.ModelAsset!.InputFile, Is.SameAs(model));
+        Assert.That(selectedChild!.ResolvedModelReference!.SourceFile, Is.SameAs(model));
         Assert.That(result.Diagnostics, Is.Empty);
     }
 
@@ -112,15 +102,13 @@ public class VariantMeshCompositionResolverTests
               </SLOT>
             </VARIANT_MESH>
             """);
-        var nestedCandidate = PackFile.CreateFromASCII("Models\\Child.rigid_model_v2", "child");
+        var nestedCandidate = CreateModel("Models\\Child.rigid_model_v2");
         var packFileService = CreatePackFileService(root, nestedCandidate);
-        var modelResolver = new Mock<IModelAssetResolver>(MockBehavior.Strict);
 
-        var result = new VariantMeshCompositionResolver(packFileService.Object, modelResolver.Object).Resolve(root);
+        var result = new VariantMeshCompositionResolver(packFileService.Object).Resolve(root);
 
         Assert.That(result.HasRenderableContent, Is.False);
-        Assert.That(modelResolver.Invocations, Is.Empty,
-            "Root-relative lookup must not reinterpret a missing candidate as relative to the VMD folder.");
+        VerifyNotLookedUp(packFileService, nestedCandidate);
         Assert.That(result.Diagnostics.Any(x => x.Contains("Child.rigid_model_v2", StringComparison.OrdinalIgnoreCase)), Is.True);
     }
 
@@ -131,7 +119,7 @@ public class VariantMeshCompositionResolverTests
         var definition = packFileService.FindFile(@"variantmeshes\_variantmodels\man\shield\celtic_oval_patterns.variantmeshdefinition");
         Assert.That(definition, Is.Not.Null);
 
-        var result = new VariantMeshCompositionResolver(packFileService, new ModelAssetResolver(packFileService)).Resolve(definition!);
+        var result = new VariantMeshCompositionResolver(packFileService).Resolve(definition!);
 
         Assert.That(result.HasRenderableContent, Is.True);
         Assert.That(result.Root!.Slots, Has.Count.EqualTo(1));
@@ -142,8 +130,7 @@ public class VariantMeshCompositionResolverTests
         // intentionally traverses that node before its slot children.
         var selectedChild = result.Root.Slots[0].SelectedChild!;
         Assert.That(selectedChild.ResolvedModelReference, Is.Not.Null);
-        Assert.That(selectedChild.ResolvedModelReference!.ModelAsset, Is.Not.Null);
-        Assert.That(selectedChild.ResolvedModelReference.ModelAsset!.FirstLod, Is.Not.Empty);
+        Assert.That(selectedChild.ResolvedModelReference!.HasRenderableContent, Is.True);
     }
 
     private static Mock<IPackFileService> CreatePackFileService(params PackFile[] files)
@@ -157,23 +144,16 @@ public class VariantMeshCompositionResolverTests
         return mock;
     }
 
-    private static ResolvedModelAsset CreatePlaceholderAsset(PackFile file)
+    private static PackFile CreateModel(string name)
     {
-        var model = new RmvModel
-        {
-            Material = new WeightedMaterial(),
-            Mesh = new RmvMesh { VertexList = [], IndexList = [] }
-        };
-        var header = new RmvFileHeader { Version = RmvVersionEnum.RMV2_V6, LodCount = 1 };
-        header.SkeletonName = string.Empty;
-        var rmv = new RmvFile
-        {
-            Header = header,
-            ModelList = new[] { new[] { model } },
-            LodHeaders = new[] { LodHeaderFactory.Create().CreateEmpty(RmvVersionEnum.RMV2_V6, 0, 0, 0) }
-        };
-        var part = new ResolvedModelPart(0, 0, model, ResolvedModelMaterial.Create(model.Material));
-        return new(file, file, null, null, rmv, new[] { new[] { part } }, []);
+        var path = PathHelper.GetDataFile(Path.Combine("Ion_Pack", "ION_head.rigid_model_v2"));
+        return PackFile.CreateFromBytes(name, File.ReadAllBytes(path));
+    }
+
+    private static void VerifyNotLookedUp(Mock<IPackFileService> service, PackFile candidate)
+    {
+        service.Verify(x => x.FindFile(It.Is<string>(path => Normalize(path) == Normalize(candidate.Name)),
+            It.IsAny<IPackFileContainer?>()), Times.Never);
     }
 
     private static string Normalize(string path)

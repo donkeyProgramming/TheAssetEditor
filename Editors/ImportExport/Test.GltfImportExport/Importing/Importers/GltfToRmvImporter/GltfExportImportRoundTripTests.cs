@@ -41,7 +41,7 @@ public class GltfExportImportRoundTripTests
             new GltfSkeletonBuilder(pfs),
             new GltfAnimationBuilder(pfs),
             skeletonLookup,
-            new ModelAssetResolver(pfs));
+            new ComplexMeshLoader(pfs));
 
         var folder = Path.Combine(Path.GetTempPath(), $"ae-roundtrip-{Guid.NewGuid():N}");
         Directory.CreateDirectory(folder);

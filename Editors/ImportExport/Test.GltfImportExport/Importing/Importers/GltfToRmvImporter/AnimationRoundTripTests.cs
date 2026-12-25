@@ -96,7 +96,7 @@ public class AnimationRoundTripTests
         var textureHandler = new Mock<IGltfTextureHandler>();
         textureHandler
             .Setup(handler => handler.HandleTextures(
-                It.IsAny<ResolvedModelAsset>(),
+                It.IsAny<ComplexMesh>(),
                 It.IsAny<RmvToGltfExporterSettings>(),
                 It.IsAny<GltfTextureExportSession>()))
             .Returns([]);

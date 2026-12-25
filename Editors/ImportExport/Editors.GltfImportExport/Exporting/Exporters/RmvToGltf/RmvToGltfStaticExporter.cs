@@ -14,18 +14,18 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
         private readonly IGltfSceneSaver _gltfSaver;
         private readonly GltfStaticMeshBuilder _gltfMeshBuilder;
         private readonly IGltfTextureHandler _gltfTextureHandler;
-        private readonly IModelAssetResolver _modelAssetResolver;
+        private readonly ComplexMeshLoader _complexMeshLoader;
 
         public RmvToGltfStaticExporter(
             IGltfSceneSaver gltfSaver,
             GltfStaticMeshBuilder gltfMeshBuilder,
             IGltfTextureHandler gltfTextureHandler,
-            IModelAssetResolver? modelAssetResolver = null)
+            ComplexMeshLoader? complexMeshLoader = null)
         {
             _gltfSaver = gltfSaver;
             _gltfMeshBuilder = gltfMeshBuilder;
             _gltfTextureHandler = gltfTextureHandler;
-            _modelAssetResolver = modelAssetResolver ?? new ModelAssetResolver();
+            _complexMeshLoader = complexMeshLoader ?? new ComplexMeshLoader();
         }
 
         internal ExportSupportEnum CanExportFile(PackFile file)
@@ -41,8 +41,8 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
         {
             LogSettings(settings);
 
-            var resolvedAsset = _modelAssetResolver.Resolve(settings.InputModelFile);
-            foreach (var diagnostic in resolvedAsset.Diagnostics)
+            var resolvedAsset = _complexMeshLoader.LoadModel(settings.InputModelFile);
+            foreach (var diagnostic in resolvedAsset.Metadata.Diagnostics)
                 _logger.Here().Warning(diagnostic);
 
             var outputScene = ModelRoot.CreateModel();

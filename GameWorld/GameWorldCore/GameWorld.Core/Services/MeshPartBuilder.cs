@@ -17,12 +17,11 @@ public sealed class MeshPartBuilder(MeshBuilderService meshes, CapabilityMateria
         {
             foreach (var part in parts.Where(x => x.IsRenderable))
             {
-                var source = part.Source;
-                var resolved = source.Material;
-                var rmv = source.Model.Material.Clone();
+                var resolved = part.Material;
+                var rmv = part.Model.Material.Clone();
                 rmv.ModelName = part.Name;
                 var shader = materials.Create(resolved.SourceMaterial, resolved.WsModelMaterial);
-                var geometry = meshes.BuildMeshFromRmvModel(source.Model, part.SkeletonName);
+                var geometry = meshes.BuildMeshFromRmvModel(part.Model, part.SkeletonName);
                 result.Add(new MeshPart(geometry, rmv, shader, part.Name));
                 if (resolved.WsModelMaterial != null && !string.IsNullOrWhiteSpace(resolved.WsModelMaterialPath))
                     shader.RememberLoadedFrom(resolved.WsModelMaterialPath, geometry.VertexFormat);

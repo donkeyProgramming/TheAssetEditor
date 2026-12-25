@@ -1,5 +1,6 @@
-﻿using Shared.GameFormats.RigidModel.Types;
-using Shared.GameFormats.RigidModel.Vertex;
+﻿using Shared.Core.PackFiles.Models;
+using Shared.GameFormats.RigidModel;
+using Shared.GameFormats.WsModel;
 
 namespace GameWorld.Core.Services;
 
@@ -13,9 +14,12 @@ public sealed class ComplexMesh(string name, ComplexMeshKind kind)
     public IReadOnlyList<string> DeclaredShaderPaths { get; init; } = [];
     public List<ComplexMesh> Children { get; } = [];
     public List<IReadOnlyList<ComplexMeshPart>> Lods { get; } = [];
+    public IReadOnlyList<ComplexMeshPart> FirstLod => Lods.FirstOrDefault() ?? [];
+
+    public ComplexMeshMetadata Metadata { get; init; } = ComplexMeshMetadata.Empty;
 
     public IEnumerable<ComplexMeshPart> FirstLodParts() => Kind == ComplexMeshKind.Model
-        ? Lods.FirstOrDefault() ?? []
+        ? FirstLod
         : Children.SelectMany(child => child.FirstLodParts());
 
     // Match the scene's breadth-first skeleton choice: prefer the base model over nested attachments.
@@ -36,12 +40,29 @@ public sealed class ComplexMesh(string name, ComplexMeshKind kind)
 
 public enum ComplexMeshKind { Variant, WsModel, Model, Slots, Slot }
 
-/// <summary>One source part, including unsupported parts so the original LOD indices remain intact.</summary>
-public sealed class ComplexMeshPart(string name, string skeletonName, bool isRenderable, ResolvedModelPart source)
+/// <summary>Source data and loading diagnostics. In-memory models need not have pack files.</summary>
+public sealed class ComplexMeshMetadata
 {
-    public string Name { get; } = name;
+    internal static ComplexMeshMetadata Empty { get; } = new();
+
+    public RmvFile? Model { get; init; }
+    public PackFile? InputFile { get; init; }
+    public PackFile? GeometryFile { get; init; }
+    public PackFile? WsModelFile { get; init; }
+    public WsModelFile? WsModel { get; init; }
+    public IReadOnlyList<string> Diagnostics { get; init; } = [];
+}
+
+/// <summary>One source part, including unsupported parts so the original LOD indices remain intact.</summary>
+public sealed class ComplexMeshPart(int lodIndex, int partIndex, RmvModel model, ComplexMeshMaterial material,
+    string skeletonName, string fallbackName)
+{
+    public int LodIndex { get; } = lodIndex;
+    public int PartIndex { get; } = partIndex;
+    public RmvModel Model { get; } = model;
+    public ComplexMeshMaterial Material { get; } = material;
+    public string Name { get; } = string.IsNullOrWhiteSpace(model.Material.ModelName) ? fallbackName : model.Material.ModelName;
     public string SkeletonName { get; } = skeletonName;
-    public bool IsRenderable { get; } = isRenderable;
-    public string ShaderPath => Source.Material.ShaderPath;
-    internal ResolvedModelPart Source { get; } = source;
+    public bool IsRenderable { get; } = ComplexMeshLoader.CanShowInScene(model);
+    public string ShaderPath => Material.ShaderPath;
 }

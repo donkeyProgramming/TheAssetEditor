@@ -77,7 +77,7 @@ namespace GameWorld.Core.Test.Services
         {
             var pfs = CreatePack("ram_base_colour.dds", "ram_material_map.dds");
 
-            var textures = ResolvedModelMaterial.Create(CreateWh2Material(), packFileService: pfs).Textures;
+            var textures = ComplexMeshMaterial.Create(CreateWh2Material(), packFileService: pfs).Textures;
 
             Assert.That(textures, Is.EquivalentTo(new Dictionary<TextureType, string>
             {

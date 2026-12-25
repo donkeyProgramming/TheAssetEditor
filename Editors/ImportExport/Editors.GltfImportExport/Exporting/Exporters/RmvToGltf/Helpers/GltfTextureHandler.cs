@@ -38,9 +38,9 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers
     public interface IGltfTextureHandler
     {
         public List<TextureResult> HandleTextures(RmvFile rmvFile, RmvToGltfExporterSettings settings);
-        public List<TextureResult> HandleTextures(ResolvedModelAsset asset, RmvToGltfExporterSettings settings)
-            => HandleTextures(asset.Model, settings);
-        public List<TextureResult> HandleTextures(ResolvedModelAsset asset, RmvToGltfExporterSettings settings, GltfTextureExportSession session)
+        public List<TextureResult> HandleTextures(ComplexMesh asset, RmvToGltfExporterSettings settings)
+            => HandleTextures(asset.Metadata.Model ?? throw new InvalidDataException("Missing RMV model for glTF export."), settings);
+        public List<TextureResult> HandleTextures(ComplexMesh asset, RmvToGltfExporterSettings settings, GltfTextureExportSession session)
             => HandleTextures(asset, settings);
     }
 
@@ -93,10 +93,10 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers
         /// has already merged those values with the RMV2 material, matching the
         /// viewport's fallback behavior.
         /// </summary>
-        public List<TextureResult> HandleTextures(ResolvedModelAsset asset, RmvToGltfExporterSettings settings)
+        public List<TextureResult> HandleTextures(ComplexMesh asset, RmvToGltfExporterSettings settings)
             => HandleTextures(asset, settings, new GltfTextureExportSession(collisionSafe: false));
 
-        public List<TextureResult> HandleTextures(ResolvedModelAsset asset, RmvToGltfExporterSettings settings, GltfTextureExportSession session)
+        public List<TextureResult> HandleTextures(ComplexMesh asset, RmvToGltfExporterSettings settings, GltfTextureExportSession session)
         {
             var output = new List<TextureResult>();
 
