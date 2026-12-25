@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using GameWorld.Core.Services;
 using Moq;
 using Shared.Core.PackFiles;
@@ -8,7 +8,7 @@ using Test.TestingUtility.TestUtility;
 
 namespace GameWorld.Core.Test.Services;
 
-public class VariantMeshCompositionResolverTests
+public class ComplexMeshVariantTests
 {
     private readonly string _romePack = PathHelper.GetDataFolder("Data\\Rome_Man_And_Shield_Pack");
 
@@ -30,15 +30,33 @@ public class VariantMeshCompositionResolverTests
 
         var packFileService = CreatePackFileService(root, first, second, skipped);
 
-        var result = new VariantMeshCompositionResolver(packFileService.Object).Resolve(root);
+        var result = new ComplexMeshLoader(packFileService.Object).LoadForExport(root);
 
-        Assert.That(result.HasRenderableContent, Is.True);
-        Assert.That(result.Root!.Slots, Has.Count.EqualTo(1));
-        Assert.That(result.Root.Slots[0].AttachmentPoint, Is.EqualTo("hand"));
-        Assert.That(result.Root.Slots[0].SelectedChild!.SourceFile, Is.SameAs(second));
-        Assert.That(result.Diagnostics.Any(x => x.Contains(first.Name, StringComparison.OrdinalIgnoreCase)
+        var selected = result.Models().Single();
+        Assert.That(selected.FirstLod, Is.Not.Empty);
+        Assert.That(selected.AttachmentPointName, Is.EqualTo("hand"));
+        Assert.That(selected.Metadata.InputFile, Is.SameAs(second));
+        Assert.That(result.Metadata.Diagnostics.Any(x => x.Contains(first.Name, StringComparison.OrdinalIgnoreCase)
             && x.Contains("could not be loaded", StringComparison.OrdinalIgnoreCase)), Is.True);
         VerifyNotLookedUp(packFileService, skipped);
+    }
+
+    [Test]
+    public void EmptyInlineAlternativeDoesNotHidePreviewFallback()
+    {
+        var root = PackFile.CreateFromASCII("root.variantmeshdefinition", """
+            <VARIANT_MESH>
+              <SLOT name="body">
+                <VARIANT_MESH><SLOT name="missing"><VARIANT_MESH model="missing.rigid_model_v2" /></SLOT></VARIANT_MESH>
+                <VARIANT_MESH_REFERENCE definition="body.rigid_model_v2" />
+              </SLOT>
+            </VARIANT_MESH>
+            """);
+        var model = CreateModel("body.rigid_model_v2");
+        var loader = new ComplexMeshLoader(CreatePackFileService(root, model).Object);
+        var preview = loader.Load(root, onlyLoadFirstMesh: true);
+        var slot = preview.Children.Single().Children.Single();
+        Assert.That(slot.Children.Single().Metadata.InputFile, Is.SameAs(model));
     }
 
     [Test]
@@ -60,11 +78,11 @@ public class VariantMeshCompositionResolverTests
             """);
 
         var packFileService = CreatePackFileService(root, child);
-        var result = new VariantMeshCompositionResolver(packFileService.Object).Resolve(root);
+        var result = new ComplexMeshLoader(packFileService.Object).LoadForExport(root);
 
-        Assert.That(result.HasRenderableContent, Is.False);
-        Assert.That(result.Diagnostics.Any(x => x.Contains("cycle", StringComparison.OrdinalIgnoreCase)), Is.True);
-        Assert.That(result.Diagnostics.Any(x => x.Contains("root.variantmeshdefinition", StringComparison.OrdinalIgnoreCase)), Is.True);
+        Assert.That(result.Models(), Is.Empty);
+        Assert.That(result.Metadata.Diagnostics.Any(x => x.Contains("cycle", StringComparison.OrdinalIgnoreCase)), Is.True);
+        Assert.That(result.Metadata.Diagnostics.Any(x => x.Contains("root.variantmeshdefinition", StringComparison.OrdinalIgnoreCase)), Is.True);
     }
 
     [Test]
@@ -83,13 +101,12 @@ public class VariantMeshCompositionResolverTests
         var model = CreateModel("Models\\Body.rigid_model_v2");
         var packFileService = CreatePackFileService(root, child, model);
 
-        var result = new VariantMeshCompositionResolver(packFileService.Object).Resolve(root);
+        var result = new ComplexMeshLoader(packFileService.Object).LoadForExport(root);
 
-        Assert.That(result.HasRenderableContent, Is.True);
-        var selectedChild = result.Root!.Slots.Single().SelectedChild;
-        Assert.That(selectedChild, Is.Not.Null);
-        Assert.That(selectedChild!.ResolvedModelReference!.SourceFile, Is.SameAs(model));
-        Assert.That(result.Diagnostics, Is.Empty);
+        var selected = result.Models().Single();
+        Assert.That(selected.Metadata.InputFile, Is.SameAs(model));
+        Assert.That(selected.AttachmentPointName, Is.EqualTo("hand"));
+        Assert.That(result.Metadata.Diagnostics, Is.Empty);
     }
 
     [Test]
@@ -105,11 +122,11 @@ public class VariantMeshCompositionResolverTests
         var nestedCandidate = CreateModel("Models\\Child.rigid_model_v2");
         var packFileService = CreatePackFileService(root, nestedCandidate);
 
-        var result = new VariantMeshCompositionResolver(packFileService.Object).Resolve(root);
+        var result = new ComplexMeshLoader(packFileService.Object).LoadForExport(root);
 
-        Assert.That(result.HasRenderableContent, Is.False);
+        Assert.That(result.Models(), Is.Empty);
         VerifyNotLookedUp(packFileService, nestedCandidate);
-        Assert.That(result.Diagnostics.Any(x => x.Contains("Child.rigid_model_v2", StringComparison.OrdinalIgnoreCase)), Is.True);
+        Assert.That(result.Metadata.Diagnostics.Any(x => x.Contains("Child.rigid_model_v2", StringComparison.OrdinalIgnoreCase)), Is.True);
     }
 
     [Test]
@@ -119,18 +136,10 @@ public class VariantMeshCompositionResolverTests
         var definition = packFileService.FindFile(@"variantmeshes\_variantmodels\man\shield\celtic_oval_patterns.variantmeshdefinition");
         Assert.That(definition, Is.Not.Null);
 
-        var result = new VariantMeshCompositionResolver(packFileService).Resolve(definition!);
+        var result = new ComplexMeshLoader(packFileService).LoadForExport(definition!);
 
-        Assert.That(result.HasRenderableContent, Is.True);
-        Assert.That(result.Root!.Slots, Has.Count.EqualTo(1));
-        Assert.That(result.Root.Slots[0].SelectedChild, Is.Not.Null);
-
-        // The tracked slot contains an inline VARIANT_MESH node whose model
-        // attribute is represented by ResolvedModelReference.  The exporter
-        // intentionally traverses that node before its slot children.
-        var selectedChild = result.Root.Slots[0].SelectedChild!;
-        Assert.That(selectedChild.ResolvedModelReference, Is.Not.Null);
-        Assert.That(selectedChild.ResolvedModelReference!.HasRenderableContent, Is.True);
+        Assert.That(result.Children.Single().Children.Single().Kind, Is.EqualTo(ComplexMeshKind.Slot));
+        Assert.That(result.Models().First().FirstLod, Is.Not.Empty);
     }
 
     private static Mock<IPackFileService> CreatePackFileService(params PackFile[] files)

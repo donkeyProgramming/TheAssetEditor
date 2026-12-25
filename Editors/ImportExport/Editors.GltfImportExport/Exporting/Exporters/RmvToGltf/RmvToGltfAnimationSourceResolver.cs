@@ -35,24 +35,19 @@ public interface IGltfAnimationCatalogResolver
 }
 
 /// <summary>
-/// Resolves the animation catalog using the same model, VMD composition, and
-/// skeleton lookup services as the exporter. VMD components are visited in the
-/// same order as exporter flattening: the node's model, its model reference,
-/// then selected slot children.
+/// Resolves the animation catalog using the same model order and skeleton
+/// lookup as the exporter.
 /// </summary>
 public sealed class GltfAnimationCatalogResolver : IGltfAnimationCatalogResolver
 {
     private readonly ComplexMeshLoader _complexMeshLoader;
-    private readonly IVariantMeshCompositionResolver _variantMeshResolver;
     private readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
 
     public GltfAnimationCatalogResolver(
         ComplexMeshLoader complexMeshLoader,
-        IVariantMeshCompositionResolver variantMeshResolver,
         ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper)
     {
         _complexMeshLoader = complexMeshLoader;
-        _variantMeshResolver = variantMeshResolver;
         _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
     }
 
@@ -107,10 +102,10 @@ public sealed class GltfAnimationCatalogResolver : IGltfAnimationCatalogResolver
 
     private RmvToGltfAnimationSource ResolveVariantMeshSource(PackFile inputFile)
     {
-        ResolvedVariantMeshComposition composition;
+        ComplexMesh composition;
         try
         {
-            composition = _variantMeshResolver.Resolve(inputFile);
+            composition = _complexMeshLoader.LoadForExport(inputFile);
         }
         catch (Exception exception)
         {
@@ -119,68 +114,16 @@ public sealed class GltfAnimationCatalogResolver : IGltfAnimationCatalogResolver
                 [$"Unable to resolve VariantMeshDefinition '{inputFile.Name}' for animation export: {exception.Message}"]);
         }
 
-        var diagnostics = new List<string>(composition.Diagnostics);
-
-        if (composition.Root == null || composition.HasRenderableContent == false)
+        var diagnostics = new List<string>(composition.Metadata.Diagnostics);
+        var assets = composition.Models().ToList();
+        if (assets.Count == 0)
         {
             diagnostics.Add($"VariantMeshDefinition '{inputFile.Name}' has no renderable model components.");
             return new RmvToGltfAnimationSource(null, diagnostics);
         }
 
-        var assets = EnumerateComponents(composition.Root)
-            .Select(x => x.Asset)
-            .ToList();
         var skeletonName = SelectSharedSkeletonName(assets, diagnostics);
         return new RmvToGltfAnimationSource(skeletonName, diagnostics);
-    }
-
-    /// <summary>
-    /// Returns composed model components in the export order.  Keeping this
-    /// traversal shared avoids the UI selecting animations for a different
-    /// VMD root skeleton than the exporter uses.
-    /// </summary>
-    internal static IEnumerable<RmvToGltfResolvedComponent> EnumerateComponents(ResolvedVariantMeshNode node)
-    {
-        if (node.ModelAsset != null)
-            yield return new RmvToGltfResolvedComponent(node.ModelAsset, string.Empty);
-
-        if (node.ResolvedModelReference != null)
-        {
-            foreach (var component in EnumerateComponents(node.ResolvedModelReference))
-                yield return component;
-        }
-
-        foreach (var slot in node.Slots)
-        {
-            if (slot.SelectedChild == null)
-                continue;
-
-            foreach (var component in EnumerateComponents(slot.SelectedChild, slot.AttachmentPoint))
-                yield return component;
-        }
-    }
-
-    private static IEnumerable<RmvToGltfResolvedComponent> EnumerateComponents(
-        ResolvedVariantMeshNode node,
-        string attachmentPoint)
-    {
-        if (node.ModelAsset != null)
-            yield return new RmvToGltfResolvedComponent(node.ModelAsset, attachmentPoint);
-
-        if (node.ResolvedModelReference != null)
-        {
-            foreach (var component in EnumerateComponents(node.ResolvedModelReference, attachmentPoint))
-                yield return component;
-        }
-
-        foreach (var slot in node.Slots)
-        {
-            if (slot.SelectedChild == null)
-                continue;
-
-            foreach (var component in EnumerateComponents(slot.SelectedChild, slot.AttachmentPoint))
-                yield return component;
-        }
     }
 
     /// <summary>
@@ -230,6 +173,5 @@ public sealed class GltfAnimationCatalogResolver : IGltfAnimationCatalogResolver
     }
 }
 
-internal sealed record RmvToGltfResolvedComponent(
-    ComplexMesh Asset,
-    string AttachmentPoint);
+
+

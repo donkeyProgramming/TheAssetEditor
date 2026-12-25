@@ -26,13 +26,10 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
         private readonly GltfAnimationBuilder _gltfAnimationBuilder;
         private readonly ISkeletonAnimationLookUpHelper _skeletonLookUpHelper;
         private readonly ComplexMeshLoader _complexMeshLoader;
-        private readonly IVariantMeshCompositionResolver? _variantMeshResolver;
         // Without these, an export whose skeleton is missing goes on without asking
         private readonly IStandardDialogs? _standardDialogs;
         private readonly LocalizationManager? _localizationManager;
 
-        // Keep the pre-composition constructor signature intact. The
-        // composition resolver is an additive dependency for VMD exports.
         public RmvToGltfExporter(
             IGltfSceneSaver gltfSaver,
             GltfMeshBuilder gltfMeshBuilder,
@@ -40,28 +37,7 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
             GltfSkeletonBuilder gltfSkeletonsBuilder,
             GltfAnimationBuilder gltfAnimationCreator,
             ISkeletonAnimationLookUpHelper skeletonLookUpHelper,
-            ComplexMeshLoader? complexMeshLoader = null)
-            : this(
-                gltfSaver,
-                gltfMeshBuilder,
-                gltfTextureHandler,
-                gltfSkeletonsBuilder,
-                gltfAnimationCreator,
-                skeletonLookUpHelper,
-                complexMeshLoader,
-                null)
-        {
-        }
-
-        public RmvToGltfExporter(
-            IGltfSceneSaver gltfSaver,
-            GltfMeshBuilder gltfMeshBuilder,
-            IGltfTextureHandler gltfTextureHandler,
-            GltfSkeletonBuilder gltfSkeletonsBuilder,
-            GltfAnimationBuilder gltfAnimationCreator,
-            ISkeletonAnimationLookUpHelper skeletonLookUpHelper,
-            ComplexMeshLoader? complexMeshLoader,
-            IVariantMeshCompositionResolver? variantMeshResolver,
+            ComplexMeshLoader? complexMeshLoader = null,
             IStandardDialogs? standardDialogs = null,
             LocalizationManager? localizationManager = null)
         {
@@ -72,7 +48,6 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
             _gltfAnimationBuilder = gltfAnimationCreator;
             _skeletonLookUpHelper = skeletonLookUpHelper;
             _complexMeshLoader = complexMeshLoader ?? new ComplexMeshLoader();
-            _variantMeshResolver = variantMeshResolver;
             _standardDialogs = standardDialogs;
             _localizationManager = localizationManager;
         }
@@ -142,24 +117,21 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
 
         private void ExportVariantMesh(RmvToGltfExporterSettings settings)
         {
-            if (_variantMeshResolver == null)
-                throw new InvalidOperationException("VariantMeshDefinition export requires the variant mesh composition resolver.");
-
-            var composition = _variantMeshResolver.Resolve(settings.InputModelFile);
-            foreach (var diagnostic in composition.Diagnostics)
+            var composition = _complexMeshLoader.LoadForExport(settings.InputModelFile);
+            var diagnostics = composition.Metadata.Diagnostics;
+            foreach (var diagnostic in diagnostics)
                 _logger.Here().Warning(diagnostic);
 
-            if (!composition.HasRenderableContent || composition.Root == null)
+            var modelParts = composition.Models()
+                .Select((model, index) => new ExportModelPart(model, model.AttachmentPointName, $"vmd_part_{index:D3}", false, true))
+                .ToList();
+            if (modelParts.Count == 0)
             {
-                var details = composition.Diagnostics.Count == 0
-                    ? "No renderable model candidates were found."
-                    : string.Join(Environment.NewLine, composition.Diagnostics);
+                var details = "No renderable model candidates were found.";
+                if (diagnostics.Count != 0)
+                    details = string.Join(Environment.NewLine, diagnostics);
                 throw new InvalidOperationException($"Unable to resolve VariantMeshDefinition '{settings.InputModelFile.Name}'. {details}");
             }
-
-            var modelParts = FlattenModelParts(composition.Root);
-            if (modelParts.Count == 0)
-                throw new InvalidOperationException($"VariantMeshDefinition '{settings.InputModelFile.Name}' contains no renderable models.");
 
             var outputScene = ModelRoot.CreateModel();
             var skeleton = CreateSharedSkeleton(
@@ -230,22 +202,6 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf
 
             var gltfSkeleton = _gltfSkeletonBuilder.CreateSkeleton(skeletonFile, outputScene, settings);
             return gltfSkeleton;
-        }
-
-        private List<ExportModelPart> FlattenModelParts(ResolvedVariantMeshNode node)
-        {
-            var output = new List<ExportModelPart>();
-            var nextIndex = 0;
-            foreach (var component in GltfAnimationCatalogResolver.EnumerateComponents(node))
-            {
-                output.Add(new ExportModelPart(
-                    component.Asset,
-                    component.AttachmentPoint,
-                    $"vmd_part_{nextIndex++:D3}",
-                    false,
-                    true));
-            }
-            return output;
         }
 
         private List<ExportedMesh> BuildMeshes(
