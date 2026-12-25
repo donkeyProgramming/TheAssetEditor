@@ -21,6 +21,7 @@ namespace Editors.Shared.Core.Common
         private readonly IPackFileService _packFileService;
         private readonly AnimationsContainerComponent _animationsContainerComponent;
         private readonly ComplexMeshLoader _complexMeshLoader;
+        private readonly SceneNodeBuilder _sceneNodeBuilder;
         private readonly IEventHub _eventHub;
 
         public SceneObjectEditor(IWpfGame mainScene,
@@ -28,6 +29,7 @@ namespace Editors.Shared.Core.Common
             IPackFileService packFileService,
             AnimationsContainerComponent animationsContainerComponent,
             ComplexMeshLoader complexMeshLoader,
+            SceneNodeBuilder sceneNodeBuilder,
             IEventHub eventHub)
         {
             _mainScene = mainScene;
@@ -35,6 +37,7 @@ namespace Editors.Shared.Core.Common
             _packFileService = packFileService;
             _animationsContainerComponent = animationsContainerComponent;
             _complexMeshLoader = complexMeshLoader;
+            _sceneNodeBuilder = sceneNodeBuilder;
             _eventHub = eventHub;
         }
 
@@ -63,27 +66,23 @@ namespace Editors.Shared.Core.Common
         {
             _logger.Here().Information($"Loading reference model - {_packFileService.GetFullPath(file)}");
 
-            var loadedNode = _complexMeshLoader.Load(file, sceneObject.Player, true, true);
-            if (loadedNode == null)
-            {
-                _logger.Here().Error("Unable to load model");
-                return;
-            }
+            var metadata = _complexMeshLoader.Load(file, onlyLoadFirstMesh: true);
 
             PackFile? skeletonFile = null;
             if (updateSkeleton)
             {
-                var skeletonName = SceneNodeHelper.GetSkeletonName(loadedNode);
+                var skeletonName = metadata.GetSkeletonName();
                 skeletonFile = _packFileService.FindFile($"animations\\skeletons\\{skeletonName}.anim");
             }
 
             var dropsAnimation = updateSkeleton && WouldChangeSkeleton(sceneObject, skeletonFile);
             var hasSomethingToDrop = sceneObject.AnimationClip != null || sceneObject.MetaData != null || sceneObject.PersistMetaData != null;
 
-            // The loaded node isn't in the scene yet, so declining leaves everything as it was
+            // Avoid allocating geometry if the user declines the skeleton change.
             if (askBeforeDroppingAnimation && dropsAnimation && hasSomethingToDrop && sceneObject.CanReplaceAnimation() == false)
                 return;
 
+            var loadedNode = _sceneNodeBuilder.CreateFromComplexMesh(metadata, sceneObject.Player, onlyLoadRootNode: true);
             if (sceneObject.MainNode != null)
             {
                 foreach (var t in sceneObject.MetaDataItems)

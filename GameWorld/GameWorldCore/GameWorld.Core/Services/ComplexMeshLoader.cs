@@ -1,202 +1,159 @@
 ﻿using System.IO;
-using GameWorld.Core.Animation;
-using GameWorld.Core.SceneNodes;
 using Shared.Core.ErrorHandling;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
+using Shared.GameFormats.RigidModel;
+using Shared.GameFormats.RigidModel.MaterialHeaders;
 using Shared.GameFormats.Vmd;
+using Shared.GameFormats.WsModel;
 using static Shared.GameFormats.Vmd.VariantMeshDefinition;
 
-namespace GameWorld.Core.Services
+namespace GameWorld.Core.Services;
+
+public sealed class ComplexMeshLoader(IPackFileService files, IModelAssetResolver resolver, IScopedLogger scopedLogger)
 {
-    public class ComplexMeshLoader
+    private readonly ILogger _logger = scopedLogger.ForContext<ComplexMeshLoader>();
+
+    public ComplexMesh Load(PackFile file, bool onlyLoadFirstMesh = false)
     {
-        private readonly ILogger _logger;
-        private readonly IPackFileService _packFileService;
-        private readonly Rmv2ModelNodeLoader _rmv2ModelNodeLoader;
-        private readonly IModelAssetResolver _modelAssetResolver;
+        ArgumentNullException.ThrowIfNull(file);
+        return LoadFile(file, string.Empty, onlyLoadFirstMesh, new HashSet<PackFile>());
+    }
 
-        public ComplexMeshLoader(
-            Rmv2ModelNodeLoader rmv2ModelNodeLoader,
-            IPackFileService packFileService,
-            IScopedLogger scopedLogger,
-            IModelAssetResolver? modelAssetResolver = null)
+    private ComplexMesh LoadFile(PackFile file, string attachment, bool firstOnly, HashSet<PackFile> active)
+    {
+        try
         {
-            _logger = scopedLogger.ForContext<ComplexMeshLoader>();
-            _packFileService = packFileService;
-            _rmv2ModelNodeLoader = rmv2ModelNodeLoader;
-            _modelAssetResolver = modelAssetResolver ?? new ModelAssetResolver(packFileService);
-        }
+            if (file.Extension.Equals(".variantmeshdefinition", StringComparison.OrdinalIgnoreCase))
+            {
+                var variant = new ComplexMesh(file.Name, ComplexMeshKind.Variant);
+                active.Add(file);
+                AppendVariant(VariantMeshDefinitionLoader.Load(file), variant, attachment, firstOnly, active);
+                active.Remove(file);
+                return variant;
+            }
 
-        public SceneNode Load(PackFile file, SceneNode? parent, AnimationPlayer player, bool onlyLoadRootNode, bool onlyLoadFirstMesh)
+            var asset = resolver.Resolve(file);
+            var model = LoadModel(asset, attachment);
+            if (!file.Extension.Equals(".wsmodel", StringComparison.OrdinalIgnoreCase))
+                return model;
+
+            return new ComplexMesh("WsModel - " + file.Name, ComplexMeshKind.WsModel)
+            {
+                Children = { model },
+                DeclaredShaderPaths = DeclaredShaders(asset)
+            };
+        }
+        catch (Exception exception)
         {
-            return Load(file, parent, player, null, onlyLoadRootNode, onlyLoadFirstMesh);
+            var owner = files.GetPackFileContainer(file);
+            var message = $"Failed to load file : '{file.Name}' from '{owner?.Name}' - IsCa:{owner?.IsCaPackFile}";
+            _logger.Here().Error(exception, message);
+            throw new InvalidDataException(message, exception);
         }
+    }
 
-        public SceneNode Load(PackFile file, AnimationPlayer player, bool onlyLoadRootNode, bool onlyLoadFirstMesh)
-        {
-            return Load(file, null, player, null, onlyLoadRootNode, onlyLoadFirstMesh);
-        }
+    // An incomplete mapping falls back to RMV2 for rendering, but the preview still reports declared shaders.
+    private IReadOnlyList<string> DeclaredShaders(ResolvedModelAsset asset)
+    {
+        if (asset.WsModel == null) return [];
+        var materials = asset.MaterialsByLod.SelectMany(lod => lod).ToList();
+        if (materials.Any(x => x.WsModelMaterialPath != null))
+            return materials.Select(x => x.ShaderPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-        SceneNode Load(PackFile file, SceneNode? parent, AnimationPlayer player, string? attachmentPointName, bool onlyLoadRootNode, bool onlyLoadFirstMesh)
+        var shaders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var path in asset.WsModel.MaterialList.Select(x => x.MaterialPath).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             try
             {
-                if (file == null)
-                    throw new Exception("File is null in SceneLoader::Load");
-
-                _logger.Here().Information($"Attempting to load file {file.Name}");
-
-                switch (file.Extension)
-                {
-                    case ".variantmeshdefinition":
-                        LoadVariantMesh(file, ref parent, player, attachmentPointName, onlyLoadRootNode, onlyLoadFirstMesh);
-                        break;
-
-                    case ".rigid_model_v2":
-                        LoadRigidMesh(file, ref parent, player, attachmentPointName, onlyLoadRootNode);
-                        break;
-
-                    case ".wsmodel":
-                        LoadWsModel(file, ref parent, player, attachmentPointName, onlyLoadRootNode);
-                        break;
-                    default:
-                        throw new Exception("Unknown mesh extention");
-                }
-
-                return parent!;
+                if (files.FindFile(path) is { } material)
+                    shaders.Add(new WsModelMaterialFile(material).ShaderPath);
             }
             catch (Exception e)
             {
-                var packFileOwner = _packFileService.GetPackFileContainer(file);
-                var errorMessage = $"Failed to load file : '{file.Name}' from '{packFileOwner?.Name}' - IsCa:{packFileOwner?.IsCaPackFile}";
-                _logger.Here().Error(errorMessage);
-                _logger.Here().Error("Error : " + e.ToString());
-
-                throw new Exception(errorMessage, e);
+                _logger.Here().Warning($"Cannot read shader declaration from '{path}': {e.Message}");
             }
         }
+        return shaders.ToList();
+    }
 
-        void Load(string path, SceneNode parent, AnimationPlayer player, string? attachmentPointName, bool onlyLoadRootNode, bool onlyLoadFirstMesh)
+    private void AppendVariant(VariantMesh mesh, ComplexMesh parent, string attachment, bool firstOnly, HashSet<PackFile> active)
+    {
+        void AddReference(ComplexMesh target, string path, string bone)
         {
-            var file = _packFileService.FindFile(path);
-            if (file == null)
+            var file = files.FindFile(path.ToLowerInvariant());
+            if (file == null || active.Contains(file))
             {
-                _logger.Here().Error($"File {path} not found");
+                _logger.Here().Warning($"Skipping missing or circular model reference '{path}'");
                 return;
             }
-
-            Load(file, parent, player, attachmentPointName, onlyLoadRootNode, onlyLoadFirstMesh);
+            target.Children.Add(LoadFile(file, bone, firstOnly, active));
         }
 
-
-        void LoadVariantMesh(PackFile file, ref SceneNode? parent, AnimationPlayer player, string? attachmentPointName, bool onlyLoadRootNode, bool onlyLoadFirstMesh)
+        if (mesh.ChildSlots.Count > 0)
         {
-            var variantMeshElement = new VariantMeshNode(file.Name);
-            if (parent == null)
-                parent = variantMeshElement;
-            else
-                parent.AddObject(variantMeshElement);
-
-            
-            var meshFile = VariantMeshDefinitionLoader.Load(file);
-            LoadVariantMesh(meshFile, variantMeshElement, player, attachmentPointName, onlyLoadRootNode, onlyLoadFirstMesh);
+            var slots = new ComplexMesh("Slots", ComplexMeshKind.Slots);
+            parent.Children.Add(slots);
+            parent = slots;
         }
+        if (!string.IsNullOrWhiteSpace(mesh.ModelReference))
+            AddReference(parent, mesh.ModelReference, attachment);
 
-        void LoadVariantMesh(VariantMesh mesh, SceneNode root, AnimationPlayer player, string? attachmentPointName, bool onlyLoadRootNode, bool onlyLoadFirstMesh)
+        foreach (var slot in mesh.ChildSlots)
         {
-            if (mesh.ChildSlots.Count != 0)
-                root = root.AddObject(new SlotsNode("Slots"));
-
-            // Load model
-            if (string.IsNullOrWhiteSpace(mesh.ModelReference) != true)
-                Load(mesh.ModelReference.ToLower(), root, player, attachmentPointName, onlyLoadRootNode, onlyLoadFirstMesh);
-
-            foreach (var slot in mesh.ChildSlots)
+            var bone = slot.AttachmentPoint ?? string.Empty;
+            var group = new ComplexMesh($"{slot.Name} {bone}", ComplexMeshKind.Slot) { AttachmentPointName = bone };
+            parent.Children.Add(group);
+            // Preview only: stop before resolving unused alternatives, not before loading all parts of the chosen model.
+            bool Done() => firstOnly && group.FirstLodParts().Any(part => part.IsRenderable);
+            foreach (var child in slot.ChildMeshes)
             {
-                var slotNode = root.AddObject(new SlotNode(slot.Name + " " + slot.AttachmentPoint, slot.AttachmentPoint));
-
-               
-                foreach (var childMesh in slot.ChildMeshes)
-                {
-                    if (onlyLoadFirstMesh)
-                    {
-                        var meshNodes = SceneNodeHelper.GetChildrenOfType<Rmv2MeshNode>(slotNode);
-                        if (meshNodes.Any())
-                            break;
-                    }
-
-                    LoadVariantMesh(childMesh, slotNode, player, slot.AttachmentPoint, onlyLoadRootNode, onlyLoadFirstMesh);
-                }
-
-                foreach (var meshReference in slot.ChildReferences)
-                {
-                    if (onlyLoadFirstMesh)
-                    {
-                        var meshNodes = SceneNodeHelper.GetChildrenOfType<Rmv2MeshNode>(slotNode);
-                        if (meshNodes.Any())
-                            break;
-                    }
-
-                    Load(meshReference.Reference.ToLower(), slotNode, player, slot.AttachmentPoint, onlyLoadRootNode, onlyLoadFirstMesh);
-                }
-
-                for (var i = 0; i < slotNode.Children.Count(); i++)
-                {
-                    slotNode.Children[i].IsVisible = i == 0;
-                    slotNode.Children[i].IsExpanded = false;
-
-                    if (slotNode.Name.Contains("stump_"))
-                    {
-                        slotNode.IsVisible = false;
-                        slotNode.IsExpanded = false;
-                    }
-                }
+                if (Done()) break;
+                AppendVariant(child, group, bone, firstOnly, active);
             }
-        }
-
-        Rmv2ModelNode LoadRigidMesh(PackFile file, ref SceneNode? parent, AnimationPlayer player, string? attachmentPointName, bool onlyLoadRootNode)
-        {
-            var asset = _modelAssetResolver.Resolve(file);
-            return LoadRigidMesh(asset, ref parent, player, attachmentPointName, onlyLoadRootNode);
-        }
-
-        Rmv2ModelNode LoadRigidMesh(ResolvedModelAsset asset, ref SceneNode? parent, AnimationPlayer player, string? attachmentPointName, bool onlyLoadRootNode)
-        {
-            var modelFullPath = _packFileService.GetFullPath(asset.GeometryFile);
-            var modelNode = new Rmv2ModelNode(Path.GetFileName(asset.GeometryFile.Name));
-            var lodNodes = _rmv2ModelNodeLoader.CreateModelNodesFromAsset(asset, modelFullPath, onlyLoadRootNode);
-            foreach (var lodNode in lodNodes)
+            foreach (var reference in slot.ChildReferences)
             {
-                SceneNodeHelper
-                    .GetChildrenOfType<Rmv2MeshNode>(lodNode)
-                    .ForEach(x => x.AnimationPlayer = player);
-
-                modelNode.AddObject(lodNode);
+                if (Done()) break;
+                AddReference(group, reference.Reference, bone);
             }
-
-
-            foreach (var mesh in modelNode.GetMeshNodes(0))
-                mesh.AttachmentPointName = attachmentPointName ?? string.Empty;
-
-            if (parent == null)
-                parent = modelNode;
-            else
-                parent.AddObject(modelNode);
-
-            return modelNode;
-        }
-
-        void LoadWsModel(PackFile file, ref SceneNode? parent, AnimationPlayer player, string? attachmentPointName, bool onlyLoadRootNode)
-        {
-            var wsModelNode = new WsModelGroup("WsModel - " + file.Name);
-            if (parent == null)
-                parent = wsModelNode;
-            else
-                parent.AddObject(wsModelNode);
-
-            var modelAsBase = wsModelNode as SceneNode;
-            _ = LoadRigidMesh(_modelAssetResolver.Resolve(file), ref modelAsBase, player, attachmentPointName, onlyLoadRootNode);
         }
     }
+
+    public ComplexMesh LoadModel(ResolvedModelAsset asset, string attachment = "") =>
+        CreateModel(files.GetFullPath(asset.GeometryFile), asset.Model.Header.SkeletonName, asset.PartsByLod, asset.Diagnostics, attachment);
+
+    public ComplexMesh LoadModel(RmvFile model, string path, WsModelFile? wsModel = null)
+    {
+        var resolved = resolver.ResolveMaterials(model, wsModel, path);
+        return CreateModel(path, model.Header.SkeletonName, resolved.PartsByLod, resolved.Diagnostics, string.Empty);
+    }
+
+    private ComplexMesh CreateModel(string path, string skeleton, IReadOnlyList<IReadOnlyList<ResolvedModelPart>> lods,
+        IReadOnlyList<string> diagnostics, string attachment)
+    {
+        foreach (var diagnostic in diagnostics)
+            _logger.Here().Warning(diagnostic);
+
+        var model = new ComplexMesh(Path.GetFileName(path), ComplexMeshKind.Model) { SkeletonName = skeleton, AttachmentPointName = attachment };
+        foreach (var lod in lods)
+        {
+            var parts = new List<ComplexMeshPart>(lod.Count);
+            foreach (var part in lod)
+            {
+                var name = part.Model.Material.ModelName;
+                var supported = CanShowInScene(part.Model);
+                if (!supported)
+                    _logger.Here().Warning($"Unsupported mesh {part.PartIndex} in LOD {part.LodIndex} of {path}: {part.Model.Material.MaterialId}");
+                parts.Add(new ComplexMeshPart(string.IsNullOrWhiteSpace(name) ? Path.GetFileNameWithoutExtension(path) : name, skeleton, supported, part));
+            }
+            model.Lods.Add(parts);
+        }
+        return model;
+    }
+
+    // Other custom layouts contain channels the editor would lose when saving ordinary geometry.
+    public static bool CanShowInScene(RmvModel model) => model.Material is WeightedMaterial
+        && model.Mesh.VertexList.Length != 0
+        && ModelMaterialEnumHelper.TryGetToolVertexFormat(model.Material.BinaryVertexFormat, out _)
+        && (model.Mesh.VertexLayout == null || model.Material.BinaryVertexFormat == VertexFormat.RMV2_V9_Static);
 }

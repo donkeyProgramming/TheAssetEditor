@@ -2,13 +2,11 @@ using GameWorld.Core.Animation;
 using GameWorld.Core.Rendering.Geometry;
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Rendering.Materials.Shaders;
-using GameWorld.Core.SceneNodes;
+using GameWorld.Core.Services;
 using Microsoft.Xna.Framework;
 using Shared.Core.PackFiles;
 using Shared.GameFormats.Animation;
-using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.RigidModel;
-using Shared.GameFormats.WsModel;
 
 namespace GameWorld.Core.Vfx
 {
@@ -24,7 +22,7 @@ namespace GameWorld.Core.Vfx
     {
         static readonly VfxModel s_none = new([], new BoundingBox());
         static readonly Matrix[] s_bindPose = Enumerable.Repeat(Matrix.Identity, 256).ToArray();
-        readonly Func<string, SceneNode?> _load;
+        readonly Func<string, IReadOnlyList<MeshPart>?> _load;
         readonly Dictionary<string, VfxModel> _models = [];
         readonly Func<string, AnimationFile?>? _loadAnimation;
         readonly Action<string>? _log;
@@ -32,10 +30,38 @@ namespace GameWorld.Core.Vfx
 
         /// <summary>loadAnimation: an AnimFile or a skeleton (animations/skeletons/name.anim) by path, null (said by itself) when
         /// missing; without it every model holds its bind pose.</summary>
-        public VfxMeshCache(Func<string, SceneNode?> load, Func<string, AnimationFile?>? loadAnimation = null, Action<string>? log = null) =>
+        public VfxMeshCache(Func<string, IReadOnlyList<MeshPart>?> load, Func<string, AnimationFile?>? loadAnimation = null, Action<string>? log = null) =>
             (_load, _loadAnimation, _log) = (load, loadAnimation, log);
 
         static string Key(string path) => path.Replace('/', '\\').ToLowerInvariant();
+
+        public static VfxMeshCache FromPack(IPackFileService files, ComplexMeshLoader loader, MeshPartBuilder parts, Action<string> log)
+        {
+            return new VfxMeshCache(LoadRigid, PackAnimationLoader(files, log), log);
+
+            IReadOnlyList<MeshPart>? LoadRigid(string path)
+            {
+                if (files.FindFile(path) is not { } file)
+                {
+                    log($"rigid model {path} is not in the loaded packs");
+                    return null;
+                }
+                try
+                {
+                    var model = loader.Load(file);
+                    var firstLod = model.FirstLodParts().Where(part => part.IsRenderable).ToList();
+                    var shaders = model.DeclaredShaderPaths.Concat(firstLod.Select(part => part.ShaderPath));
+                    foreach (var shader in shaders.Where(VfxConventions.IsCustomShader).Distinct(StringComparer.OrdinalIgnoreCase))
+                        log($"rigid model {path} names {shader}, one of CA's own shaders the preview cannot run: drawn as a plain lit mesh");
+                    return parts.Build(firstLod);
+                }
+                catch (Exception e)
+                {
+                    log($"rigid model {path} did not load: {e.Message}");
+                    return null;
+                }
+            }
+        }
 
         public VfxModel Get(string path)
         {
@@ -43,13 +69,9 @@ namespace GameWorld.Core.Vfx
             if (_models.TryGetValue(key, out var known))
                 return known;
 
-            var root = _load(path);
-            var models = root == null ? [] : root is Rmv2ModelNode single ? [single] : SceneNodeHelper.GetChildrenOfType<Rmv2ModelNode>(root);
-            var meshes = models
-                .SelectMany(model => model.GetLodNodes().OrderBy(lod => lod.LodValue).Take(1))
-                .SelectMany(lod => SceneNodeHelper.GetChildrenOfType<Rmv2MeshNode>(lod))
+            var meshes = (_load(path) ?? [])
                 .Select(BindPose)
-                .Select(mesh => (mesh.Geometry, (IShader)mesh.Material, Matrix.CreateTranslation(mesh.PivotPoint) * mesh.ModelMatrix))
+                .Select(mesh => (mesh.Geometry, (IShader)mesh.Material, Matrix.CreateTranslation(mesh.RmvMaterial.PivotPoint)))
                 .ToList();
             return _models[key] = meshes.Count == 0 ? s_none
                 : new VfxModel(meshes, meshes.Select(x => x.Geometry.BoundingBox).Aggregate(BoundingBox.CreateMerged),
@@ -96,25 +118,6 @@ namespace GameWorld.Core.Vfx
             }
         }
 
-        /// <summary>The custom shaders (VfxConventions.IsCustomShader) a wsmodel's materials name: the preview draws those meshes
-        /// plain and lit. Empty for any other model, and for a wsmodel that does not read, whose load says so.</summary>
-        public static IReadOnlyList<string> CustomShaders(IPackFileService packFileService, string path)
-        {
-            if (!path.EndsWith(".wsmodel", StringComparison.OrdinalIgnoreCase) || packFileService.FindFile(path) is not { } file)
-                return [];
-            try
-            {
-                return new WsModelFile(file).MaterialList
-                    .Select(x => packFileService.FindFile(x.MaterialPath)).OfType<PackFile>()
-                    .Select(x => new WsModelMaterialFile(x).ShaderPath)
-                    .Where(VfxConventions.IsCustomShader).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            }
-            catch (Exception)
-            {
-                return [];
-            }
-        }
-
         /// <summary>Loads an AnimFile or a skeleton from the loaded packs; missing or unreadable, null and one log line.</summary>
         public static Func<string, AnimationFile?> PackAnimationLoader(IPackFileService packFileService, Action<string> log) => path =>
         {
@@ -134,9 +137,8 @@ namespace GameWorld.Core.Vfx
             }
         };
 
-        // A mesh node fills its material's bone transforms when it renders itself; drawn from here it never does, and a
-        // material with none set throws. The model holds its bind pose.
-        static Rmv2MeshNode BindPose(Rmv2MeshNode mesh)
+        // Particles render directly, so initialize bone transforms before the first draw.
+        static MeshPart BindPose(MeshPart mesh)
         {
             if (mesh.Material.TryGetCapability<AnimationCapability>() is { } animation)
                 (animation.AnimationTransforms, animation.AnimationWeightCount, animation.ApplyAnimation) = (s_bindPose, mesh.Geometry.WeightCount, false);

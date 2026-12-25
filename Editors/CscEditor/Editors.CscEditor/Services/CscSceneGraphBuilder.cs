@@ -72,6 +72,7 @@ namespace Editors.CscEditor.Services
         readonly IPackFileService _packFileService;
         readonly SceneManager _sceneManager;
         readonly ComplexMeshLoader _complexMeshLoader;
+        readonly SceneNodeBuilder _sceneNodeBuilder;
         readonly AnimationsContainerComponent _animationsContainer;
         readonly ISkeletonAnimationLookUpHelper _skeletonLookUp;
         readonly CscPlaybackContext _context;
@@ -92,6 +93,7 @@ namespace Editors.CscEditor.Services
             IPackFileService packFileService,
             SceneManager sceneManager,
             ComplexMeshLoader complexMeshLoader,
+            SceneNodeBuilder sceneNodeBuilder,
             AnimationsContainerComponent animationsContainer,
             ISkeletonAnimationLookUpHelper skeletonLookUp,
             CscPlaybackContext context)
@@ -99,6 +101,7 @@ namespace Editors.CscEditor.Services
             _packFileService = packFileService;
             _sceneManager = sceneManager;
             _complexMeshLoader = complexMeshLoader;
+            _sceneNodeBuilder = sceneNodeBuilder;
             _animationsContainer = animationsContainer;
             _skeletonLookUp = skeletonLookUp;
             _context = context;
@@ -570,15 +573,11 @@ namespace Editors.CscEditor.Services
                     return;
                 }
 
-                var loaded = _complexMeshLoader.Load(file, player, onlyLoadRootNode: true, onlyLoadFirstMesh: false);
-                if (loaded == null)
-                {
-                    node.AddObject(new CscBoxDummyNode("Model_LoadFailed", Color.Red, 0.5f));
-                    return;
-                }
+                var metadata = _complexMeshLoader.Load(file);
+                var loaded = _sceneNodeBuilder.CreateFromComplexMesh(metadata, player, onlyLoadRootNode: true);
 
                 node.AddObject(loaded);
-                ResolveBindSkeleton(content, loaded);
+                ResolveBindSkeleton(content, metadata.GetSkeletonName());
                 WireAttachmentResolvers(node, content);
             }
             catch (Exception e)
@@ -592,11 +591,10 @@ namespace Editors.CscEditor.Services
         /// bone-attached children and attach_point meshes are positioned correctly even before -
         /// or without - an animation being bound. Ad-hoc skeletons ("building") have no skeleton
         /// file; they stay null here and get their skeleton from the .anim when one is bound.</summary>
-        void ResolveBindSkeleton(CscModelContent content, SceneNode loaded)
+        void ResolveBindSkeleton(CscModelContent content, string skeletonName)
         {
             try
             {
-                var skeletonName = SceneNodeHelper.GetSkeletonName(loaded);
                 if (string.IsNullOrWhiteSpace(skeletonName))
                     return;
 

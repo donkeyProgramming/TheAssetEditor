@@ -1,13 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using GameWorld.Core.Rendering.Geometry;
-using GameWorld.Core.Rendering.Materials.Shaders;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
 using Serilog;
 using Shared.Core.PackFiles;
-using Shared.GameFormats.RigidModel.MaterialHeaders;
 
 namespace Editors.BmdEditor.Services
 {
@@ -15,7 +12,7 @@ namespace Editors.BmdEditor.Services
     /// Loads each prop model once and shares its LOD 0 geometry between every prop that uses it. A model's GPU
     /// buffers are freed when the last <see cref="SharedPropMeshNode"/> using it leaves the scene.
     /// </summary>
-    public class BmdPropMeshCache(IPackFileService packFileService, Rmv2ModelNodeLoader rmv2ModelNodeLoader, IModelAssetResolver modelAssetResolver)
+    public class BmdPropMeshCache(IPackFileService packFileService, ComplexMeshLoader loader, MeshPartBuilder partBuilder)
     {
         private readonly ILogger _logger = Log.ForContext<BmdPropMeshCache>();
         private readonly Dictionary<string, PropModel> _models = new(StringComparer.OrdinalIgnoreCase);
@@ -35,8 +32,6 @@ namespace Editors.BmdEditor.Services
             public string? FailureReason { get; }
             internal int UseCount { get; set; }
         }
-
-        public sealed record MeshPart(MeshObject Geometry, IRmvMaterial RmvMaterial, CapabilityMaterial Material, string Name);
 
         /// <summary>The model at <paramref name="path"/>, loaded on first request. A model that is
         /// missing or fails to load is remembered too, so its other copies don't retry.</summary>
@@ -97,17 +92,8 @@ namespace Editors.BmdEditor.Services
 
             try
             {
-                var resolvedAsset = modelAssetResolver.Resolve(modelFile);
-                var modelFullPath = packFileService.GetFullPath(resolvedAsset.GeometryFile);
-
-                // Only LOD 0 is drawn, so only LOD 0 is built.
-                var lodNode = rmv2ModelNodeLoader.CreateModelNodesFromAsset(resolvedAsset, modelFullPath, onlyLoadRootNode: true).FirstOrDefault();
-                if (lodNode == null)
-                    return new PropModel(path, [], "No LOD nodes found");
-
-                var parts = lodNode.Children.OfType<Rmv2MeshNode>()
-                    .Select(mesh => new MeshPart(mesh.Geometry, mesh.RmvMaterial, mesh.Material, mesh.Name))
-                    .ToList();
+                var metadata = loader.Load(modelFile);
+                var parts = partBuilder.Build(metadata.FirstLodParts());
                 return new PropModel(path, parts, parts.Count == 0 ? "No meshes found" : null);
             }
             catch (Exception ex)
@@ -126,7 +112,7 @@ namespace Editors.BmdEditor.Services
         private readonly BmdPropMeshCache.PropModel _model;
         private bool _inUse;
 
-        internal SharedPropMeshNode(BmdPropMeshCache cache, BmdPropMeshCache.PropModel model, BmdPropMeshCache.MeshPart part)
+        internal SharedPropMeshNode(BmdPropMeshCache cache, BmdPropMeshCache.PropModel model, MeshPart part)
             : base(part.Geometry, part.RmvMaterial, part.Material.Clone(), null!)
         {
             _cache = cache;

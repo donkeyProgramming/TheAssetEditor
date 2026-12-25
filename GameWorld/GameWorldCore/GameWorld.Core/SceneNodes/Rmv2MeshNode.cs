@@ -52,7 +52,7 @@ namespace GameWorld.Core.SceneNodes
         public Matrix AttachmentOuterWorld { get; set; } = Matrix.Identity;
 
     
-        public Rmv2MeshNode(MeshObject meshObject, IRmvMaterial material, CapabilityMaterial shader, AnimationPlayer animationPlayer)
+        public Rmv2MeshNode(MeshObject meshObject, IRmvMaterial material, CapabilityMaterial shader, AnimationPlayer? animationPlayer)
         {
             RmvMaterial = material;
             AnimationPlayer = animationPlayer;

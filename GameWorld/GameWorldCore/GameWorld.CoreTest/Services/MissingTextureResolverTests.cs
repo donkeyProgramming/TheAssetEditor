@@ -1,6 +1,5 @@
 using GameWorld.Core.Rendering.Materials;
 using GameWorld.Core.Rendering.Materials.Capabilities;
-using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Services;
 using GameWorld.Core.Test.TestUtility;
 using GameWorld.Core.Test.Vfx;
@@ -101,10 +100,8 @@ namespace GameWorld.Core.Test.Services
             var pfs = packs.Runner.PackFileService;
             var model = ModelFactory.Create().Load(pfs.FindFile(path)!.DataSource.ReadData());
 
-            var meshes = scope.ServiceProvider.GetRequiredService<Rmv2ModelNodeLoader>()
-                .CreateModelNodesFromFile(model, path, false)
-                .SelectMany(x => x.Children.OfType<Rmv2MeshNode>())
-                .ToList();
+            var metadata = scope.ServiceProvider.GetRequiredService<ComplexMeshLoader>().LoadModel(model, path);
+            var meshes = scope.ServiceProvider.GetRequiredService<MeshPartBuilder>().Build(metadata.Lods.SelectMany(lod => lod));
 
             Assert.That(meshes, Is.Not.Empty);
             Assert.Multiple(() =>
