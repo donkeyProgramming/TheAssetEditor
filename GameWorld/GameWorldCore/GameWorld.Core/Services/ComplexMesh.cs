@@ -18,9 +18,12 @@ public sealed class ComplexMesh(string name, ComplexMeshKind kind)
 
     public ComplexMeshMetadata Metadata { get; init; } = ComplexMeshMetadata.Empty;
 
-    public IEnumerable<ComplexMeshPart> FirstLodParts() => Kind == ComplexMeshKind.Model
-        ? FirstLod
-        : Children.SelectMany(child => child.FirstLodParts());
+    /// <summary>Model leaves in definition order, with each base model before its attachments.</summary>
+    public IEnumerable<ComplexMesh> Models() => Kind == ComplexMeshKind.Model
+        ? [this]
+        : Children.SelectMany(child => child.Models());
+
+    public IEnumerable<ComplexMeshPart> FirstLodParts() => Models().SelectMany(model => model.FirstLod);
 
     // Match the scene's breadth-first skeleton choice: prefer the base model over nested attachments.
     public string GetSkeletonName()

@@ -20,22 +20,13 @@ public class VmdSkeletonExportTests
     [Test]
     public void VmdExportsSkeletonWithoutAnimationsAndBuildsSelectedAnimationsOnce()
     {
-        var input = PackFile.CreateFromASCII("root.variantmeshdefinition", "<VARIANT_MESH />");
-        var asset = CreateAsset(input);
-        var root = new ResolvedVariantMeshNode("root", input, null) { ModelAsset = asset };
-        var secondInput = PackFile.CreateFromASCII("second.rigid_model_v2", "second");
-        root.Slots.Add(new ResolvedVariantMeshSlot("second", string.Empty)
-        {
-            SelectedChild = new ResolvedVariantMeshNode("second", secondInput, null)
-            {
-                ModelAsset = CreateAsset(secondInput, "second")
-            }
-        });
-        var composition = new ResolvedVariantMeshComposition(input, root, []);
-        var compositionResolver = new Mock<IVariantMeshCompositionResolver>();
-        compositionResolver.Setup(x => x.Resolve(input)).Returns(composition);
-
-        var packFileService = new Mock<IPackFileService>().Object;
+        var input = PackFile.CreateFromASCII("root.variantmeshdefinition", """
+            <VARIANT_MESH model="synthetic.rigid_model_v2">
+                <SLOT name="second"><VARIANT_MESH model="second.rigid_model_v2" /></SLOT>
+            </VARIANT_MESH>
+            """);
+        var packFileService = VmdTestFiles.CreateService(
+            input, VmdTestFiles.CreateModel("synthetic"), VmdTestFiles.CreateModel("second"));
         var skeletonFile = CreateSkeletonFile();
         var skeletonLookup = new Mock<ISkeletonAnimationLookUpHelper>();
         skeletonLookup
@@ -50,8 +41,7 @@ public class VmdSkeletonExportTests
             new GltfSkeletonBuilder(packFileService),
             animationBuilder,
             skeletonLookup.Object,
-            new ComplexMeshLoader(),
-            compositionResolver.Object);
+            new ComplexMeshLoader(packFileService));
 
         exporter.Export(new RmvToGltfExporterSettings(
             input,
@@ -90,25 +80,15 @@ public class VmdSkeletonExportTests
     [Test]
     public void DoesNotSkinComponentAgainstDifferentNamedSharedSkeleton()
     {
-        var rootInput = PackFile.CreateFromASCII("root.variantmeshdefinition", "<VARIANT_MESH />");
-        var childInput = PackFile.CreateFromASCII("child.rigid_model_v2", "child");
-        var root = new ResolvedVariantMeshNode("root", rootInput, null)
-        {
-            ModelAsset = CreateAsset(rootInput, "root", "test_skeleton", weighted: true)
-        };
-        root.Slots.Add(new ResolvedVariantMeshSlot("child", string.Empty)
-        {
-            SelectedChild = new ResolvedVariantMeshNode("child", childInput, null)
-            {
-                ModelAsset = CreateAsset(childInput, "child", "other_skeleton", weighted: true, matrixIndex: 0)
-            }
-        });
-
-        var composition = new ResolvedVariantMeshComposition(rootInput, root, []);
-        var compositionResolver = new Mock<IVariantMeshCompositionResolver>();
-        compositionResolver.Setup(x => x.Resolve(rootInput)).Returns(composition);
-
-        var packFileService = new Mock<IPackFileService>().Object;
+        var rootInput = PackFile.CreateFromASCII("root.variantmeshdefinition", """
+            <VARIANT_MESH model="root.rigid_model_v2">
+                <SLOT name="child"><VARIANT_MESH model="child.rigid_model_v2" /></SLOT>
+            </VARIANT_MESH>
+            """);
+        var packFileService = VmdTestFiles.CreateService(
+            rootInput,
+            VmdTestFiles.CreateModel("root", weighted: true),
+            VmdTestFiles.CreateModel("child", "other_skeleton", weighted: true, matrixIndex: 0));
         var skeletonLookup = new Mock<ISkeletonAnimationLookUpHelper>();
         skeletonLookup
             .Setup(x => x.GetSkeletonFileFromName("test_skeleton"))
@@ -121,8 +101,7 @@ public class VmdSkeletonExportTests
             new GltfSkeletonBuilder(packFileService),
             new CountingAnimationBuilder(packFileService),
             skeletonLookup.Object,
-            new ComplexMeshLoader(),
-            compositionResolver.Object);
+            new ComplexMeshLoader(packFileService));
 
         exporter.Export(new RmvToGltfExporterSettings(
             rootInput,
@@ -143,65 +122,6 @@ public class VmdSkeletonExportTests
         Assert.That(childNode.VisualParent, Is.Null,
             "A differing component skeleton must not interpret its MatrixIndex against the shared root skeleton.");
         Assert.That(saver.ModelRoot.LogicalSkins, Has.Count.EqualTo(1));
-    }
-
-    private static ComplexMesh CreateAsset(
-        PackFile input,
-        string modelName = "synthetic",
-        string skeletonName = "test_skeleton",
-        bool weighted = false,
-        int matrixIndex = -1)
-    {
-        var material = new WeightedMaterial { ModelName = modelName, MatrixIndex = matrixIndex };
-        var model = new RmvModel
-        {
-            Material = material,
-            Mesh = new RmvMesh
-            {
-                VertexList =
-                [
-                    CreateVertex(new Vector3(0, 0, 0), weighted),
-                    CreateVertex(new Vector3(1, 0, 0), weighted),
-                    CreateVertex(new Vector3(0, 1, 0), weighted)
-                ],
-                IndexList = [0, 1, 2]
-            }
-        };
-        var header = new RmvFileHeader
-        {
-            Version = RmvVersionEnum.RMV2_V6,
-            LodCount = 1,
-            SkeletonName = skeletonName
-        };
-        var rmv = new RmvFile
-        {
-            Header = header,
-            ModelList = [new[] { model }],
-            LodHeaders = [LodHeaderFactory.Create().CreateEmpty(RmvVersionEnum.RMV2_V6, 0, 0, 0)]
-        };
-        return new ComplexMeshLoader().LoadModel(rmv, input.Name);
-    }
-
-    private static CommonVertex CreateVertex(Vector3 position, bool weighted = false)
-    {
-        var vertex = new CommonVertex
-        {
-            Position = new Microsoft.Xna.Framework.Vector4(position.X, position.Y, position.Z, 1),
-            Normal = Microsoft.Xna.Framework.Vector3.UnitZ,
-            Tangent = Microsoft.Xna.Framework.Vector3.UnitX,
-            Uv = Microsoft.Xna.Framework.Vector2.Zero,
-            BoneIndex = new byte[4],
-            BoneWeight = new float[4]
-        };
-
-        if (weighted)
-        {
-            vertex.WeightCount = 1;
-            vertex.BoneIndex[0] = 0;
-            vertex.BoneWeight[0] = 1;
-        }
-
-        return vertex;
     }
 
     private static AnimationFile CreateSkeletonFile()
@@ -250,5 +170,79 @@ public class VmdSkeletonExportTests
         {
             BuildCount++;
         }
+    }
+}
+
+internal static class VmdTestFiles
+{
+    public static IPackFileService CreateService(params PackFile[] files)
+    {
+        var service = new Mock<IPackFileService>();
+        foreach (var file in files)
+            service.Setup(x => x.FindFile(file.Name, null)).Returns(file);
+        return service.Object;
+    }
+
+    public static PackFile CreateModel(
+        string modelName,
+        string skeletonName = "test_skeleton",
+        bool weighted = false,
+        int matrixIndex = -1)
+    {
+        var material = new WeightedMaterial { ModelName = modelName, MatrixIndex = matrixIndex };
+        var format = UiVertexFormat.Static;
+        if (weighted)
+            format = UiVertexFormat.Weighted;
+        material.UpdateInternalState(format);
+        var model = new RmvModel
+        {
+            CommonHeader = RmvCommonHeader.CreateDefault(),
+            Material = material,
+            Mesh = new RmvMesh
+            {
+                VertexList =
+                [
+                    CreateVertex(new Vector3(0, 0, 0), weighted),
+                    CreateVertex(new Vector3(1, 0, 0), weighted),
+                    CreateVertex(new Vector3(0, 1, 0), weighted)
+                ],
+                IndexList = [0, 1, 2]
+            }
+        };
+        model.UpdateModelTypeFlag(material.MaterialId);
+        var header = new RmvFileHeader
+        {
+            _fileType = "RMV2"u8.ToArray(),
+            Version = RmvVersionEnum.RMV2_V6,
+            LodCount = 1,
+            SkeletonName = skeletonName
+        };
+        var rmv = new RmvFile
+        {
+            Header = header,
+            ModelList = [new[] { model }],
+            LodHeaders = [LodHeaderFactory.Create().CreateEmpty(RmvVersionEnum.RMV2_V6, 0, 0, 0)]
+        };
+        rmv.RecalculateOffsets();
+        return PackFile.CreateFromBytes($"{modelName}.rigid_model_v2", ModelFactory.Create().Save(rmv));
+    }
+
+    private static CommonVertex CreateVertex(Vector3 position, bool weighted = false)
+    {
+        var vertex = new CommonVertex
+        {
+            Position = new Microsoft.Xna.Framework.Vector4(position.X, position.Y, position.Z, 1),
+            Normal = Microsoft.Xna.Framework.Vector3.UnitZ,
+            BiNormal = Microsoft.Xna.Framework.Vector3.UnitY,
+            Tangent = Microsoft.Xna.Framework.Vector3.UnitX,
+            Uv = Microsoft.Xna.Framework.Vector2.Zero,
+            BoneIndex = weighted ? [0, 0] : [],
+            BoneWeight = weighted ? [1, 0] : []
+        };
+
+        if (weighted)
+            vertex.WeightCount = 2;
+
+        return vertex;
     }
 }

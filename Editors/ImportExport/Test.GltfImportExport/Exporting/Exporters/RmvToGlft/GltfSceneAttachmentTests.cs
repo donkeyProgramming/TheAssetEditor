@@ -158,8 +158,7 @@ public class GltfSceneAttachmentTests
             new GltfSkeletonBuilder(packFileService),
             new GltfAnimationBuilder(packFileService),
             skeletonLookup,
-            new ComplexMeshLoader(packFileService),
-            null);
+            new ComplexMeshLoader(packFileService));
     }
 
     private static Node GetMeshNode(ModelRoot model, string name)

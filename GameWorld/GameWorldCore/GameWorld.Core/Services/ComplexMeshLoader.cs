@@ -14,27 +14,50 @@ public sealed class ComplexMeshLoader(IPackFileService? files = null, IScopedLog
 {
     private readonly ILogger? _logger = scopedLogger?.ForContext<ComplexMeshLoader>();
 
-    public ComplexMesh Load(PackFile file, bool onlyLoadFirstMesh = false)
+    private enum Selection { All, Preview, Export }
+
+    public ComplexMesh Load(PackFile file, bool onlyLoadFirstMesh = false) =>
+        Load(file, onlyLoadFirstMesh ? Selection.Preview : Selection.All);
+
+    // Export can use source parts even when the viewport does not support their vertex layout.
+    public ComplexMesh LoadForExport(PackFile file) => Load(file, Selection.Export);
+
+    private ComplexMesh Load(PackFile file, Selection selection)
     {
         ArgumentNullException.ThrowIfNull(file);
-        return LoadFile(file, string.Empty, onlyLoadFirstMesh, new HashSet<PackFile>());
+        return LoadFile(file, string.Empty, selection, new HashSet<string>(StringComparer.OrdinalIgnoreCase), []);
     }
 
-    private ComplexMesh LoadFile(PackFile file, string attachment, bool firstOnly, HashSet<PackFile> active)
+    private ComplexMesh LoadFile(PackFile file, string attachment, Selection selection, HashSet<string> active, List<string> diagnostics)
     {
         try
         {
             if (file.Extension.Equals(".variantmeshdefinition", StringComparison.OrdinalIgnoreCase))
             {
-                var variant = new ComplexMesh(file.Name, ComplexMeshKind.Variant);
-                active.Add(file);
-                AppendVariant(VariantMeshDefinitionLoader.Load(file), variant, attachment, firstOnly, active);
-                active.Remove(file);
+                var variant = new ComplexMesh(file.Name, ComplexMeshKind.Variant)
+                {
+                    Metadata = new ComplexMeshMetadata { InputFile = file, Diagnostics = diagnostics }
+                };
+                var key = NormalizePath(files?.TryGetFullPath(file) ?? file.Name);
+                if (!active.Add(key))
+                {
+                    diagnostics.Add($"VariantMeshDefinition cycle detected at '{key}'.");
+                    _logger?.Here().Warning(diagnostics[^1]);
+                    return variant;
+                }
+                try
+                {
+                    AppendVariant(VariantMeshDefinitionLoader.Load(file), variant, attachment, selection, active, diagnostics);
+                }
+                finally
+                {
+                    active.Remove(key);
+                }
                 return variant;
             }
 
             var model = LoadModel(file, attachment);
-            if (!file.Extension.Equals(".wsmodel", StringComparison.OrdinalIgnoreCase))
+            if (selection == Selection.Export || !file.Extension.Equals(".wsmodel", StringComparison.OrdinalIgnoreCase))
                 return model;
 
             return new ComplexMesh("WsModel - " + file.Name, ComplexMeshKind.WsModel)
@@ -76,18 +99,35 @@ public sealed class ComplexMeshLoader(IPackFileService? files = null, IScopedLog
         return shaders.ToList();
     }
 
-    private void AppendVariant(VariantMesh mesh, ComplexMesh parent, string attachment, bool firstOnly, HashSet<PackFile> active)
+    private static string NormalizePath(string path) => path.Replace('/', '\\').Trim().TrimStart('\\').ToLowerInvariant();
+
+    private void AppendVariant(VariantMesh mesh, ComplexMesh parent, string attachment, Selection selection,
+        HashSet<string> active, List<string> diagnostics)
     {
         void AddReference(ComplexMesh target, string path, string bone)
         {
-            var file = files?.FindFile(path.ToLowerInvariant());
-            if (file == null || active.Contains(file))
+            var file = files?.FindFile(NormalizePath(path));
+            if (file == null)
             {
-                _logger?.Here().Warning($"Skipping missing or circular model reference '{path}'");
+                diagnostics.Add($"Candidate '{path}' in '{target.Name}' was not found.");
+                _logger?.Here().Warning(diagnostics[^1]);
                 return;
             }
-            target.Children.Add(LoadFile(file, bone, firstOnly, active));
+            try
+            {
+                var child = LoadFile(file, bone, selection, active, diagnostics);
+                if (child.Kind == ComplexMeshKind.Variant && child.Children.Count == 0)
+                    return;
+                if (selection == Selection.All || child.FirstLodParts().Any(Selectable))
+                    target.Children.Add(child);
+            }
+            catch (InvalidDataException e) when (selection != Selection.All)
+            {
+                diagnostics.Add($"Candidate '{path}' in '{target.Name}' could not be loaded; trying the next candidate. {e.InnerException?.Message ?? e.Message}");
+            }
         }
+
+        bool Selectable(ComplexMeshPart part) => selection == Selection.Export || part.IsRenderable;
 
         if (mesh.ChildSlots.Count > 0)
         {
@@ -103,18 +143,22 @@ public sealed class ComplexMeshLoader(IPackFileService? files = null, IScopedLog
             var bone = slot.AttachmentPoint ?? string.Empty;
             var group = new ComplexMesh($"{slot.Name} {bone}", ComplexMeshKind.Slot) { AttachmentPointName = bone };
             parent.Children.Add(group);
-            // Preview only: stop before resolving unused alternatives, not before loading all parts of the chosen model.
-            bool Done() => firstOnly && group.FirstLodParts().Any(part => part.IsRenderable);
+            bool Done() => selection != Selection.All && group.FirstLodParts().Any(Selectable);
             foreach (var child in slot.ChildMeshes)
             {
                 if (Done()) break;
-                AppendVariant(child, group, bone, firstOnly, active);
+                AppendVariant(child, group, bone, selection, active, diagnostics);
+                // The scene shows the first child, so an empty inline group must not hide a later fallback.
+                if (selection != Selection.All && !Done())
+                    group.Children.Clear();
             }
             foreach (var reference in slot.ChildReferences)
             {
                 if (Done()) break;
                 AddReference(group, reference.Reference, bone);
             }
+            if (selection != Selection.All && !Done() && (slot.ChildMeshes.Count > 0 || slot.ChildReferences.Count > 0))
+                diagnostics.Add($"No candidate could be resolved for slot '{slot.Name}'.");
         }
     }
 

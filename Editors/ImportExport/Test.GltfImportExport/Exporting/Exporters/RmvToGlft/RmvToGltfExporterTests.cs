@@ -31,7 +31,6 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
             var materialExporter = new Mock<IDdsToMaterialPngExporter>();
             var eventHub = new Mock<IGlobalEventHub>();
             using var skeletonLookup = new SkeletonAnimationLookUpHelper(pfs, eventHub.Object);
-            var compositionResolver = new VariantMeshCompositionResolver(pfs, new ComplexMeshLoader(pfs));
             var sceneSaver = new TestGltfSceneSaver();
             var exporter = new RmvToGltfExporter(
                 sceneSaver,
@@ -40,8 +39,7 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
                 new GltfSkeletonBuilder(pfs),
                 new GltfAnimationBuilder(pfs),
                 skeletonLookup,
-                new ComplexMeshLoader(pfs),
-                compositionResolver);
+                new ComplexMeshLoader(pfs));
 
             exporter.Export(new RmvToGltfExporterSettings(
                 definition!,
@@ -71,7 +69,6 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
             var materialExporter = new Mock<IDdsToMaterialPngExporter>();
             var eventHub = new Mock<IGlobalEventHub>();
             using var skeletonLookup = new SkeletonAnimationLookUpHelper(pfs, eventHub.Object);
-            var compositionResolver = new VariantMeshCompositionResolver(pfs, new ComplexMeshLoader(pfs));
             var exporter = new RmvToGltfExporter(
                 new FileGltfSceneSaver(),
                 new GltfMeshBuilder(),
@@ -79,8 +76,7 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
                 new GltfSkeletonBuilder(pfs),
                 new GltfAnimationBuilder(pfs),
                 skeletonLookup,
-                new ComplexMeshLoader(pfs),
-                compositionResolver);
+                new ComplexMeshLoader(pfs));
 
             try
             {

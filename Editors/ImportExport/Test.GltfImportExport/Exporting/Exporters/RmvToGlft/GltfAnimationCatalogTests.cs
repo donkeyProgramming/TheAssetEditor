@@ -1,16 +1,12 @@
-using Editors.Shared.Core.ImportExport.Exporting;
 using System.Collections.ObjectModel;
 using Editors.GltfImportExport.Exporting.Exporters.RmvToGltf;
 using Editors.GltfImportExport.Exporting.Presentation.RmvToGltf;
+using Editors.Shared.Core.ImportExport.Exporting;
 using GameWorld.Core.Services;
 using Moq;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Models.FileSources;
-using Shared.GameFormats.RigidModel;
-using Shared.GameFormats.RigidModel.LodHeader;
-using Shared.GameFormats.RigidModel.MaterialHeaders;
 
 namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft;
 
@@ -30,7 +26,6 @@ public class GltfAnimationCatalogTests
 
         var resolver = new GltfAnimationCatalogResolver(
             new ComplexMeshLoader(packFileService.Object),
-            new Mock<IVariantMeshCompositionResolver>().Object,
             lookup.Object);
 
         var catalog = resolver.Resolve(input);
@@ -45,36 +40,23 @@ public class GltfAnimationCatalogTests
     [Test]
     public void VmdCatalogUsesExporterOrderAndReportsDifferentComponentSkeletons()
     {
-        var input = PackFile.CreateFromASCII("root.variantmeshdefinition", "root");
-        var root = new ResolvedVariantMeshNode("root", input, null)
-        {
-            ResolvedModelReference = new ResolvedVariantMeshNode(
-                "nested",
-                PackFile.CreateFromASCII("nested.variantmeshdefinition", "nested"),
-                null)
-            {
-                ModelAsset = CreateComponent("nested_skeleton", "nested.rigid_model_v2")
-            }
-        };
-        root.Slots.Add(new ResolvedVariantMeshSlot("fallback", "hand_joint")
-        {
-            SelectedChild = new ResolvedVariantMeshNode(
-                "component",
-                PackFile.CreateFromASCII("component.rigid_model_v2", "component"),
-                null)
-            {
-                ModelAsset = CreateComponent("other_skeleton", "component.rigid_model_v2")
-            }
-        });
-
-        var composition = new ResolvedVariantMeshComposition(input, root, []);
-        var compositionResolver = new Mock<IVariantMeshCompositionResolver>();
-        compositionResolver.Setup(x => x.Resolve(input)).Returns(composition);
+        var input = PackFile.CreateFromASCII("root.variantmeshdefinition", """
+            <VARIANT_MESH model="nested.variantmeshdefinition">
+                <SLOT name="fallback" attach_point="hand_joint">
+                    <VARIANT_MESH model="component.rigid_model_v2" />
+                </SLOT>
+            </VARIANT_MESH>
+            """);
+        var nested = PackFile.CreateFromASCII("nested.variantmeshdefinition", """
+            <VARIANT_MESH model="nested.rigid_model_v2" />
+            """);
+        var files = VmdTestFiles.CreateService(input, nested,
+            VmdTestFiles.CreateModel("nested", "nested_skeleton"),
+            VmdTestFiles.CreateModel("component", "other_skeleton"));
         var lookup = CreateLookup("nested_skeleton", out _);
 
         var resolver = new GltfAnimationCatalogResolver(
-            new ComplexMeshLoader(),
-            compositionResolver.Object,
+            new ComplexMeshLoader(files),
             lookup.Object);
 
         var catalog = resolver.Resolve(input);
@@ -125,7 +107,6 @@ public class GltfAnimationCatalogTests
         var exportService = new CapturingExporter();
         var catalogResolver = new GltfAnimationCatalogResolver(
             new ComplexMeshLoader(),
-            new Mock<IVariantMeshCompositionResolver>().Object,
             lookup.Object);
         var viewModel = new RmvToGltfExporterViewModel(
             exportService,
@@ -161,31 +142,8 @@ public class GltfAnimationCatalogTests
         return lookup;
     }
 
-    private static ComplexMesh CreateComponent(string skeleton, string path)
-    {
-        var model = CreateModel(skeleton);
-        model.ModelList[0] = [new RmvModel { Material = new WeightedMaterial(), Mesh = new RmvMesh { VertexList = [], IndexList = [] } }];
-        return new ComplexMeshLoader().LoadModel(model, path);
-    }
-
     private static PackFile CreateGeometryFile()
-        => new("model.rigid_model_v2", new MemorySource(ModelFactory.Create().Save(CreateModel("direct_skeleton"))));
-
-    private static RmvFile CreateModel(string skeletonName)
-    {
-        return new RmvFile
-        {
-            Header = new RmvFileHeader
-            {
-                _fileType = "RMV2"u8.ToArray(),
-                Version = RmvVersionEnum.RMV2_V6,
-                SkeletonName = skeletonName,
-                LodCount = 1
-            },
-            ModelList = [[]],
-            LodHeaders = [LodHeaderFactory.Create().CreateEmpty(RmvVersionEnum.RMV2_V6, 0, 0, 0)]
-        };
-    }
+        => VmdTestFiles.CreateModel("model", "direct_skeleton");
 
     private sealed class TrackingExporter : IExporterViewModel
     {

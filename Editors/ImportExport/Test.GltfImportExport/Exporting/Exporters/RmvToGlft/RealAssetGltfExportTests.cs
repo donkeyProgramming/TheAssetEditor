@@ -19,7 +19,7 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft;
 /// <summary>
 /// End-to-end coverage against the small tracked packs used by the exporter
 /// tests. These tests intentionally use the production pack loader, DDS
-/// converters, composition resolver, skeleton lookup, animation builder, and
+/// converters, complex mesh loader, skeleton lookup, animation builder, and
 /// scene saver instead of texture/saver mocks.
 /// </summary>
 public class RealAssetGltfExportTests
@@ -149,21 +149,19 @@ public class RealAssetGltfExportTests
         Assert.That(animation, Is.Not.Null, "The deterministic tracked humanoid17 animation was not found in the pack.");
 
         var complexMeshLoader = new ComplexMeshLoader(packFileService);
-        var composition = new VariantMeshCompositionResolver(packFileService, complexMeshLoader).Resolve(input!);
-        Assert.That(composition.Root, Is.Not.Null);
-        Assert.That(composition.HasRenderableContent, Is.True);
-
-        var components = GltfAnimationCatalogResolver.EnumerateComponents(composition.Root!).ToList();
-        var expectedComponents = components
+        var composition = complexMeshLoader.LoadForExport(input!);
+        Assert.That(composition, Is.Not.Null);
+        var expectedComponents = composition.Models()
             .Select((component, index) => new
             {
                 Component = component,
                 MeshNamePrefix = $"vmd_part_{index:D3}_"
             })
             .ToList();
-        var expectedMeshCount = expectedComponents.Sum(component => component.Component.Asset.FirstLod.Count);
+        Assert.That(expectedComponents, Is.Not.Empty);
+        var expectedMeshCount = expectedComponents.Sum(component => component.Component.FirstLod.Count);
         var expectedAttachmentCount = expectedComponents.Count(component =>
-            string.IsNullOrWhiteSpace(component.Component.AttachmentPoint) == false);
+            string.IsNullOrWhiteSpace(component.Component.AttachmentPointName) == false);
         Assert.That(expectedMeshCount, Is.GreaterThan(1), "The tracked Throt composition should contain multiple model parts.");
         Assert.That(expectedAttachmentCount, Is.GreaterThan(0),
             "The tracked Throt composition should exercise an attachment point.");
@@ -201,8 +199,8 @@ public class RealAssetGltfExportTests
                 var nodesForComponent = componentNodes
                     .Where(node => node.Name.StartsWith(expectedComponent.MeshNamePrefix, StringComparison.Ordinal))
                     .ToList();
-                Assert.That(nodesForComponent, Has.Count.EqualTo(expectedComponent.Component.Asset.FirstLod.Count),
-                    $"The component '{expectedComponent.Component.Asset.Metadata.InputFile?.Name}' did not retain its generated {expectedComponent.MeshNamePrefix} mesh prefix.");
+                Assert.That(nodesForComponent, Has.Count.EqualTo(expectedComponent.Component.FirstLod.Count),
+                    $"The component '{expectedComponent.Component.Metadata.InputFile?.Name}' did not retain its generated {expectedComponent.MeshNamePrefix} mesh prefix.");
             }
             var skinnedNodes = componentNodes.Where(node => node.Skin != null).ToList();
             Assert.That(skinnedNodes, Is.Not.Empty);
@@ -257,7 +255,7 @@ public class RealAssetGltfExportTests
                 "The selected animation must target the shared skin hierarchy rather than another node set.");
 
             var declaredAttachments = expectedComponents
-                .Where(component => string.IsNullOrWhiteSpace(component.Component.AttachmentPoint) == false)
+                .Where(component => string.IsNullOrWhiteSpace(component.Component.AttachmentPointName) == false)
                 .ToList();
             var attachedNodes = new List<Node>();
             foreach (var expectedComponent in declaredAttachments)
@@ -265,7 +263,7 @@ public class RealAssetGltfExportTests
                 var nodesForComponent = componentNodes
                     .Where(node => node.Name.StartsWith(expectedComponent.MeshNamePrefix, StringComparison.Ordinal))
                     .ToList();
-                var expectedAttachmentPoint = expectedComponent.Component.AttachmentPoint;
+                var expectedAttachmentPoint = expectedComponent.Component.AttachmentPointName;
 
                 Assert.That(nodesForComponent.All(node =>
                     node.VisualParent != null
@@ -302,7 +300,6 @@ public class RealAssetGltfExportTests
         complexMeshLoader ??= new ComplexMeshLoader(packFileService);
         var materialExporter = new DdsToMaterialPngExporter(packFileService, new SystemImageSaveHandler());
         var normalExporter = new DdsToNormalPngExporter(packFileService, new SystemImageSaveHandler());
-        var compositionResolver = new VariantMeshCompositionResolver(packFileService, complexMeshLoader);
 
         return new RmvToGltfExporter(
             new GltfSceneSaver(dialogs),
@@ -311,8 +308,7 @@ public class RealAssetGltfExportTests
             new GltfSkeletonBuilder(packFileService),
             new GltfAnimationBuilder(packFileService),
             skeletonLookup,
-            complexMeshLoader,
-            compositionResolver);
+            complexMeshLoader);
     }
 
     private static byte[] DecodeDds(IPackFileService packFileService, string path)

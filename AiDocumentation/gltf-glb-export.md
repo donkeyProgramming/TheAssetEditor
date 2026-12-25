@@ -53,7 +53,7 @@ RMV2 or WSModel
   -> ComplexMesh + ComplexMeshPart + ComplexMeshMaterial
                                   \
 VMD                                -> RmvToGltfExporter
-  -> IVariantMeshCompositionResolver  -> mesh/material/texture builders
+  -> ComplexMeshLoader.LoadForExport  -> mesh/material/texture builders
   -> default renderable tree           -> shared skeleton + selected animations
                                       -> GltfSceneSaver
                                       -> .gltf or .glb
@@ -68,7 +68,7 @@ keeping future non-UI consumers possible.
 | File/class | Responsibility |
 | --- | --- |
 | `GameWorld.Core/Services/ComplexMeshLoader.cs` | Loads RMV2/WSModel geometry, sibling WSModels, complete material mappings and diagnostics into `ComplexMesh`. |
-| `GameWorld.Core/Services/VariantMeshCompositionResolver.cs` | Parses VMDs, chooses the first renderable candidate in viewport order, recursively resolves nested definitions, preserves attachment names, and detects cycles. |
+| `GameWorld.Core/Services/ComplexMesh.cs` | `Models()` enumerates the selected model leaves in definition order, preserving attachment names. Export selects the first candidate with source parts in LOD 0, even if the viewport cannot display them. |
 | `GameWorld.Core/Services/ComplexMeshMaterial.cs` | Combines RMV2 and WSModel textures and alpha state for each part. |
 | `Shared/GameFiles/Vmd/VariantMeshDefinition.cs` | Makes child collections safe when optional XML elements are absent. |
 
@@ -153,7 +153,7 @@ dotnet test .\Editors\ImportExport\Test.TextureImportExport\Test.TextureImportEx
 Focused resolver tests:
 
 ```powershell
-dotnet test .\GameWorld\GameWorldCore\GameWorld.CoreTest\GameWorld.CoreTest.csproj --configuration Release --no-restore --filter "FullyQualifiedName~ComplexMesh|FullyQualifiedName~VariantMeshCompositionResolverTests|FullyQualifiedName~SkeletonAnimationLookUpHelperTests|FullyQualifiedName~SkeletonAnimationLookUpHelperKarlPackTests"
+dotnet test .\GameWorld\GameWorldCore\GameWorld.CoreTest\GameWorld.CoreTest.csproj --configuration Release --no-restore --filter "FullyQualifiedName~ComplexMesh|FullyQualifiedName~SkeletonAnimationLookUpHelperTests|FullyQualifiedName~SkeletonAnimationLookUpHelperKarlPackTests"
 ```
 
 The focused Windows reruns recorded during implementation passed (GLB cleanup 5/5, resolver
@@ -247,7 +247,7 @@ Use stacked PRs so each diff tells one story:
    also be submitted independently.
 2. **WSModel-aware glTF/GLB export** — `ComplexMeshLoader`, renderer parity, effective
    materials, `.glb` save selection/cleanup, and WSModel tests.
-3. **Composed VMD export** — `IVariantMeshCompositionResolver`, VMD flattening, collision-safe
+3. **Composed VMD export** — `ComplexMeshLoader.LoadForExport`, VMD flattening, collision-safe
    texture sessions, attachments/shared skin, parser null safety, and VMD tests. Depends on 2.
 4. **Animation selection UI for model exports** — shared catalog resolution, source-aware
    exporter initialization, UI controls/localization, and catalog/view-model tests. Depends on
