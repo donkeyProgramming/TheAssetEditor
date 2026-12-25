@@ -1,21 +1,16 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Shared.Core.Misc;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 
 namespace Shared.Ui.BaseDialogs.PackFileTree
 {
-    public class SearchFilter : NotifyPropertyChangedImpl, IDataErrorInfo, IDisposable
+    public class SearchFilter : NotifyPropertyChangedImpl, IDisposable
     {
-        public string Error { get; set; } = string.Empty;
-        public string this[string columnName] => ApplyFilter(FilterText);
-
         private readonly ObservableCollection<RootTreeNode> _rootNodes;
         private readonly IMessageDialogs? _messageDialogs;
 
@@ -95,7 +90,7 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             }
         }
 
-        string ApplyFilter(string text)
+        void ApplyFilter(string text)
         {
             using var _ = _messageDialogs?.ShowWaitCursor();
             var rootNodes = _rootNodes.ToList();
@@ -109,11 +104,8 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
                 {
                     foreach (var rootNode in rootNodes)
                     {
-                        var container = rootNode.Owner;
-                        var matchingFiles = container.SearchFiles(textFilter, _extensionFilter);
-                        if (_pathFilter != null)
-                            matchingFiles = matchingFiles.Where(file => _pathFilter(file.Path)).ToList();
-                        RebuildTreeFromSearchResults(rootNode, matchingFiles);
+                        foreach (var child in rootNode.Children)
+                            ShowMatches(child, textFilter);
                     }
                 }
 
@@ -149,8 +141,6 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
 
                 FilterCleared?.Invoke();
             }
-
-            return "";
         }
 
         public void Reapply()
@@ -165,50 +155,29 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             ApplyFilter(FilterText);
         }
 
-        private void RebuildTreeFromSearchResults(TreeNode rootNode, List<(string Path, PackFile File)> matchingFiles)
+        // Shows the files that match and the folders that lead to them, and hides the rest
+        private bool ShowMatches(TreeNode node, string? textFilter)
         {
-            // Mark all currently-loaded nodes as not visible
-            SetVisibilityRecursive(rootNode, false);
-            rootNode.IsVisible = true;
-
-            if (matchingFiles.Count == 0)
-                return;
-
-            // Build the visible tree directly from paths — no container calls
-            foreach (var (path, _) in matchingFiles)
+            var isMatch = false;
+            if (node.NodeType == NodeType.File)
+                isMatch = IsMatch(node, textFilter);
+            else
             {
-                MarkPathVisibleFromData(rootNode, path);
+                foreach (var child in node.Children)
+                    isMatch |= ShowMatches(child, textFilter);
             }
+
+            node.IsVisible = isMatch;
+            return isMatch;
         }
 
-        private void MarkPathVisibleFromData(TreeNode rootNode, string filePath)
+        private bool IsMatch(TreeNode file, string? textFilter)
         {
-            var current = rootNode;
-            var segments = filePath.Split('\\', StringSplitOptions.RemoveEmptyEntries);
-            current.IsVisible = true;
-
-            for (var i = 0; i < segments.Length - 1; i++)
-            {
-                var segmentName = segments[i];
-                var child = current.Children.FirstOrDefault(
-                    c => c.Name.Equals(segmentName, StringComparison.OrdinalIgnoreCase) && c.NodeType == NodeType.Directory);
-
-                if (child == null)
-                    return;
-
-                child.IsVisible = true;
-                current = child;
-            }
-
-            var fileName = segments[^1];
-            var fileNode = current.Children.FirstOrDefault(
-                c => c.Name.Equals(fileName, StringComparison.OrdinalIgnoreCase)
-                    && c.NodeType == NodeType.File);
-
-            if (fileNode == null)
-                return;
-
-            fileNode.IsVisible = true;
+            if (textFilter != null && !file.Name.Contains(textFilter, StringComparison.OrdinalIgnoreCase))
+                return false;
+            if (_extensionFilter?.Count > 0 && !_extensionFilter.Any(x => file.Name.Contains(x, StringComparison.OrdinalIgnoreCase)))
+                return false;
+            return _pathFilter == null || _pathFilter(file.GetFullPath());
         }
 
         private static void SetVisibilityRecursive(TreeNode node, bool visible)
