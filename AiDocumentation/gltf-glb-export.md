@@ -49,8 +49,8 @@ silently offer clips for a different component skeleton.
 
 ```text
 RMV2 or WSModel
-  -> IModelAssetResolver
-  -> ResolvedModelAsset + ResolvedModelMaterial
+  -> ComplexMeshLoader.LoadModel
+  -> ComplexMesh + ComplexMeshPart + ComplexMeshMaterial
                                   \
 VMD                                -> RmvToGltfExporter
   -> IVariantMeshCompositionResolver  -> mesh/material/texture builders
@@ -67,9 +67,9 @@ keeping future non-UI consumers possible.
 
 | File/class | Responsibility |
 | --- | --- |
-| `GameWorld.Core/Services/ModelAssetResolver.cs` | Resolves RMV2/WSModel geometry, sibling WSModels, complete material mappings, effective textures, alpha state, and diagnostics. |
+| `GameWorld.Core/Services/ComplexMeshLoader.cs` | Loads RMV2/WSModel geometry, sibling WSModels, complete material mappings and diagnostics into `ComplexMesh`. |
 | `GameWorld.Core/Services/VariantMeshCompositionResolver.cs` | Parses VMDs, chooses the first renderable candidate in viewport order, recursively resolves nested definitions, preserves attachment names, and detects cycles. |
-| `GameWorld.Core/Services/WsModelMaterialProvider.cs` | Compatibility adapter for older callers. New code should use `IModelAssetResolver`; the type remains present to avoid breaking consumers. |
+| `GameWorld.Core/Services/ComplexMeshMaterial.cs` | Combines RMV2 and WSModel textures and alpha state for each part. |
 | `Shared/GameFiles/Vmd/VariantMeshDefinition.cs` | Makes child collections safe when optional XML elements are absent. |
 
 The renderer path (`Rmv2ModelNodeLoader`, `ComplexMeshLoader`, `KitbashSceneCreator`, and
@@ -90,7 +90,7 @@ it prevents export and viewport material rules from drifting apart.
 
 ### Material rules
 
-`ResolvedModelMaterial` begins with the RMV2 texture table and overlays every WSModel
+`ComplexMeshMaterial` begins with the RMV2 texture table and overlays every WSModel
 texture slot, including explicit empty slots. An empty override therefore disables the
 RMV2 texture instead of accidentally falling back to it. WSModel mappings must cover every
 RMV2 LOD/part exactly once; otherwise resolution uses RMV2 materials and records a
@@ -153,7 +153,7 @@ dotnet test .\Editors\ImportExport\Test.TextureImportExport\Test.TextureImportEx
 Focused resolver tests:
 
 ```powershell
-dotnet test .\GameWorld\GameWorldCore\GameWorld.CoreTest\GameWorld.CoreTest.csproj --configuration Release --no-restore --filter "FullyQualifiedName~ModelAssetResolverTests|FullyQualifiedName~VariantMeshCompositionResolverTests|FullyQualifiedName~SkeletonAnimationLookUpHelperTests|FullyQualifiedName~SkeletonAnimationLookUpHelperKarlPackTests"
+dotnet test .\GameWorld\GameWorldCore\GameWorld.CoreTest\GameWorld.CoreTest.csproj --configuration Release --no-restore --filter "FullyQualifiedName~ComplexMesh|FullyQualifiedName~VariantMeshCompositionResolverTests|FullyQualifiedName~SkeletonAnimationLookUpHelperTests|FullyQualifiedName~SkeletonAnimationLookUpHelperKarlPackTests"
 ```
 
 The focused Windows reruns recorded during implementation passed (GLB cleanup 5/5, resolver
@@ -245,7 +245,7 @@ Use stacked PRs so each diff tells one story:
 
 1. **DDS channel-order prerequisite** — the `TextureHelper` fix and regression test. This can
    also be submitted independently.
-2. **WSModel-aware glTF/GLB export** — `IModelAssetResolver`, renderer parity, effective
+2. **WSModel-aware glTF/GLB export** — `ComplexMeshLoader`, renderer parity, effective
    materials, `.glb` save selection/cleanup, and WSModel tests.
 3. **Composed VMD export** — `IVariantMeshCompositionResolver`, VMD flattening, collision-safe
    texture sessions, attachments/shared skin, parser null safety, and VMD tests. Depends on 2.

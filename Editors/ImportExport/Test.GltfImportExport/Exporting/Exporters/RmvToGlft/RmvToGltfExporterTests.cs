@@ -31,7 +31,7 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
             var materialExporter = new Mock<IDdsToMaterialPngExporter>();
             var eventHub = new Mock<IGlobalEventHub>();
             using var skeletonLookup = new SkeletonAnimationLookUpHelper(pfs, eventHub.Object);
-            var compositionResolver = new VariantMeshCompositionResolver(pfs, new ModelAssetResolver(pfs));
+            var compositionResolver = new VariantMeshCompositionResolver(pfs, new ComplexMeshLoader(pfs));
             var sceneSaver = new TestGltfSceneSaver();
             var exporter = new RmvToGltfExporter(
                 sceneSaver,
@@ -40,7 +40,7 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
                 new GltfSkeletonBuilder(pfs),
                 new GltfAnimationBuilder(pfs),
                 skeletonLookup,
-                new ModelAssetResolver(pfs),
+                new ComplexMeshLoader(pfs),
                 compositionResolver);
 
             exporter.Export(new RmvToGltfExporterSettings(
@@ -71,7 +71,7 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
             var materialExporter = new Mock<IDdsToMaterialPngExporter>();
             var eventHub = new Mock<IGlobalEventHub>();
             using var skeletonLookup = new SkeletonAnimationLookUpHelper(pfs, eventHub.Object);
-            var compositionResolver = new VariantMeshCompositionResolver(pfs, new ModelAssetResolver(pfs));
+            var compositionResolver = new VariantMeshCompositionResolver(pfs, new ComplexMeshLoader(pfs));
             var exporter = new RmvToGltfExporter(
                 new FileGltfSceneSaver(),
                 new GltfMeshBuilder(),
@@ -79,7 +79,7 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
                 new GltfSkeletonBuilder(pfs),
                 new GltfAnimationBuilder(pfs),
                 skeletonLookup,
-                new ModelAssetResolver(pfs),
+                new ComplexMeshLoader(pfs),
                 compositionResolver);
 
             try
@@ -121,7 +121,7 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
                 new GltfSkeletonBuilder(pfs),
                 new GltfAnimationBuilder(pfs),
                 skeletonLookupHelper,
-                new ModelAssetResolver(pfs));
+                new ComplexMeshLoader(pfs));
             var mesh = pfs.FindFile(_rmvFilePathKarl);
 
             // The scene saver only records the scene, so nothing is written to this path
@@ -149,11 +149,11 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
             var wsModel = pfs.FindFile(_wsModelFilePathKarl);
             Assert.That(wsModel, Is.Not.Null);
 
-            var resolved = new ModelAssetResolver(pfs).Resolve(wsModel!);
+            var resolved = new ComplexMeshLoader(pfs).LoadModel(wsModel!);
 
-            Assert.That(resolved.InputFile, Is.SameAs(wsModel));
-            Assert.That(resolved.UsesWsModel, Is.True);
-            Assert.That(resolved.GeometryFile.Name, Does.EndWith("emp_karl_franz.rigid_model_v2"));
+            Assert.That(resolved.Metadata.InputFile, Is.SameAs(wsModel));
+            Assert.That(resolved.Metadata.WsModel, Is.Not.Null);
+            Assert.That(resolved.Metadata.GeometryFile?.Name, Does.EndWith("emp_karl_franz.rigid_model_v2"));
             Assert.That(resolved.FirstLod, Has.Count.EqualTo(4));
             Assert.That(resolved.FirstLod.All(x => x.Material.UsesWsModelMaterial), Is.True);
         }
@@ -165,10 +165,10 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
             var rmv = pfs.FindFile(_rmvFilePathKarl);
             Assert.That(rmv, Is.Not.Null);
 
-            var resolved = new ModelAssetResolver(pfs).Resolve(rmv!);
+            var resolved = new ComplexMeshLoader(pfs).LoadModel(rmv!);
 
-            Assert.That(resolved.WsModelFile, Is.Not.Null);
-            Assert.That(pfs.GetFullPath(resolved.WsModelFile!), Does.EndWith("emp_karl_franz.wsmodel"));
+            Assert.That(resolved.Metadata.WsModelFile, Is.Not.Null);
+            Assert.That(pfs.GetFullPath(resolved.Metadata.WsModelFile!), Does.EndWith("emp_karl_franz.wsmodel"));
             Assert.That(resolved.FirstLod, Has.Count.EqualTo(4));
             Assert.That(resolved.FirstLod.All(x => x.Material.UsesWsModelMaterial), Is.True);
         }
@@ -178,8 +178,8 @@ namespace Test.GltfImportExport.Exporting.Exporters.RmvToGlft
         {
             var pfs = PackFileServiceTestHelper.CreateFromFolder(_inputPackFileKarl);
             var wsModel = pfs.FindFile(_wsModelFilePathKarl)!;
-            var asset = new ModelAssetResolver(pfs).Resolve(wsModel);
-            var selectedTexture = asset.MaterialsByLod[0][1].GetTexture(TextureType.BaseColour);
+            var asset = new ComplexMeshLoader(pfs).LoadModel(wsModel);
+            var selectedTexture = asset.FirstLod[1].Material.GetTexture(TextureType.BaseColour);
             Assert.That(selectedTexture, Is.EqualTo("VariantMeshes/wh_variantmodels/hu1/emp/emp_karl_franz/tex/emp_karl_franz_body_01_base_colour.dds"));
 
             var materialPaths = new List<string>();

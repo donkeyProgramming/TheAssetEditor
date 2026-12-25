@@ -25,7 +25,6 @@ namespace Editors.KitbasherEditor.Services
         private readonly ComplexMeshLoader _complexMeshLoader;
         private readonly SceneManager _sceneManager;
         private readonly SceneNodeBuilder _sceneNodeBuilder;
-        private readonly IModelAssetResolver _modelAssetResolver;
         private readonly GeometrySaveSettings _saveSettings;
         private readonly IStandardDialogs _standardDialogs;
         private readonly KitbashSettings _kitbashSettings;
@@ -40,8 +39,7 @@ namespace Editors.KitbasherEditor.Services
             GeometrySaveSettings saveSettings,
             IScopedLogger scopedLogger,
             IStandardDialogs standardDialogs,
-            KitbashSettings kitbashSettings,
-            IModelAssetResolver? modelAssetResolver = null)
+            KitbashSettings kitbashSettings)
         {
             _logger = scopedLogger.ForContext<KitbashSceneCreator>();
             _standardDialogs = standardDialogs;
@@ -56,7 +54,6 @@ namespace Editors.KitbasherEditor.Services
             // A new model starts from the save choices and LOD setup last saved with for this game
             kitbashSettings.ApplyDefaults(saveSettings, settingsService.CurrentSettings.CurrentGame);
             kitbashSettings.GetLodSetup(settingsService.CurrentSettings.CurrentGame)?.ApplyTo(saveSettings);
-            _modelAssetResolver = modelAssetResolver ?? new ModelAssetResolver(packFileService);
         }
 
         // The skeleton, editable model and reference group every Kitbash scene has. A tab opened from the Editors menu
@@ -89,11 +86,10 @@ namespace Editors.KitbasherEditor.Services
                 return;
             }
 
-            var resolvedAsset = _modelAssetResolver.Resolve(file);
-            var rmv = resolvedAsset.Model;
-            var geometryFullPath = _packFileService.GetFullPath(resolvedAsset.GeometryFile);
-            var modelMetadata = _complexMeshLoader.LoadModel(resolvedAsset);
-            var lodNodes = _sceneNodeBuilder.CreateLods(modelMetadata, _kitbasherRootScene.Player);
+            var mesh = _complexMeshLoader.LoadModel(file);
+            var rmv = mesh.Metadata.Model!;
+            var geometryFullPath = _packFileService.GetFullPath(mesh.Metadata.GeometryFile!);
+            var lodNodes = _sceneNodeBuilder.CreateLods(mesh, _kitbasherRootScene.Player);
             
             mainNode.Children.Clear();
             foreach(var lodNode in lodNodes)

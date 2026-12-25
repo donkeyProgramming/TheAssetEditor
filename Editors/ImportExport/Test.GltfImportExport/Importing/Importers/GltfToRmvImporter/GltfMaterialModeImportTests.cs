@@ -118,8 +118,8 @@ public class GltfMaterialModeImportTests
                 true);
             var modelRoot = ModelRoot.CreateModel();
             var scene = modelRoot.UseScene("default");
-            // The exporter reads each part's alpha flag through the model resolver, as RmvToGltfExporter does.
-            var resolvedModel = new ModelAssetResolver().Resolve(new PackFile(
+            // Read each part's alpha flag through the same loader as RmvToGltfExporter.
+            var resolvedModel = new ComplexMeshLoader().LoadModel(new PackFile(
                 "source.rigid_model_v2",
                 new MemorySource(ModelFactory.Create().Save(original))));
             var meshes = new GltfMeshBuilder().Build(

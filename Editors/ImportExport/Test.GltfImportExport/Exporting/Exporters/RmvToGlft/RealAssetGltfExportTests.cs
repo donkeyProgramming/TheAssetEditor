@@ -41,7 +41,7 @@ public class RealAssetGltfExportTests
         var input = packFileService.FindFile(KarlWsModelPath);
         Assert.That(input, Is.Not.Null, "The tracked Karl WSModel was not found in the pack.");
 
-        var asset = new ModelAssetResolver(packFileService).Resolve(input!);
+        var asset = new ComplexMeshLoader(packFileService).LoadModel(input!);
         var texturedPart = asset.FirstLod.FirstOrDefault(part =>
             part.Material.GetTexture(TextureType.BaseColour) != null
             && part.Material.GetTexture(TextureType.Mask) != null);
@@ -148,8 +148,8 @@ public class RealAssetGltfExportTests
         Assert.That(input, Is.Not.Null, "The tracked Throt VariantMeshDefinition was not found in the pack.");
         Assert.That(animation, Is.Not.Null, "The deterministic tracked humanoid17 animation was not found in the pack.");
 
-        var modelResolver = new ModelAssetResolver(packFileService);
-        var composition = new VariantMeshCompositionResolver(packFileService, modelResolver).Resolve(input!);
+        var complexMeshLoader = new ComplexMeshLoader(packFileService);
+        var composition = new VariantMeshCompositionResolver(packFileService, complexMeshLoader).Resolve(input!);
         Assert.That(composition.Root, Is.Not.Null);
         Assert.That(composition.HasRenderableContent, Is.True);
 
@@ -173,7 +173,7 @@ public class RealAssetGltfExportTests
         var dialogs = new Mock<IStandardDialogs>();
         var eventHub = new Mock<IGlobalEventHub>();
         using var skeletonLookup = new SkeletonAnimationLookUpHelper(packFileService, eventHub.Object);
-        var exporter = CreateProductionExporter(packFileService, dialogs.Object, skeletonLookup, modelResolver);
+        var exporter = CreateProductionExporter(packFileService, dialogs.Object, skeletonLookup, complexMeshLoader);
 
         try
         {
@@ -202,7 +202,7 @@ public class RealAssetGltfExportTests
                     .Where(node => node.Name.StartsWith(expectedComponent.MeshNamePrefix, StringComparison.Ordinal))
                     .ToList();
                 Assert.That(nodesForComponent, Has.Count.EqualTo(expectedComponent.Component.Asset.FirstLod.Count),
-                    $"The component '{expectedComponent.Component.Asset.InputFile.Name}' did not retain its generated {expectedComponent.MeshNamePrefix} mesh prefix.");
+                    $"The component '{expectedComponent.Component.Asset.Metadata.InputFile?.Name}' did not retain its generated {expectedComponent.MeshNamePrefix} mesh prefix.");
             }
             var skinnedNodes = componentNodes.Where(node => node.Skin != null).ToList();
             Assert.That(skinnedNodes, Is.Not.Empty);
@@ -297,12 +297,12 @@ public class RealAssetGltfExportTests
         IPackFileService packFileService,
         IStandardDialogs dialogs,
         ISkeletonAnimationLookUpHelper skeletonLookup,
-        IModelAssetResolver? modelResolver = null)
+        ComplexMeshLoader? complexMeshLoader = null)
     {
-        modelResolver ??= new ModelAssetResolver(packFileService);
+        complexMeshLoader ??= new ComplexMeshLoader(packFileService);
         var materialExporter = new DdsToMaterialPngExporter(packFileService, new SystemImageSaveHandler());
         var normalExporter = new DdsToNormalPngExporter(packFileService, new SystemImageSaveHandler());
-        var compositionResolver = new VariantMeshCompositionResolver(packFileService, modelResolver);
+        var compositionResolver = new VariantMeshCompositionResolver(packFileService, complexMeshLoader);
 
         return new RmvToGltfExporter(
             new GltfSceneSaver(dialogs),
@@ -311,7 +311,7 @@ public class RealAssetGltfExportTests
             new GltfSkeletonBuilder(packFileService),
             new GltfAnimationBuilder(packFileService),
             skeletonLookup,
-            modelResolver,
+            complexMeshLoader,
             compositionResolver);
     }
 

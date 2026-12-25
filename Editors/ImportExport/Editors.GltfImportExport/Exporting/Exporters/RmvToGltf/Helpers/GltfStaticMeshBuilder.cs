@@ -16,14 +16,15 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers
         public List<IMeshBuilder<MaterialBuilder>> Build(RmvFile rmv2, List<TextureResult> textures, RmvToGltfExporterSettings settings)
             => Build(rmv2, textures, settings, null);
 
-        public List<IMeshBuilder<MaterialBuilder>> Build(ResolvedModelAsset asset, List<TextureResult> textures, RmvToGltfExporterSettings settings)
-            => Build(asset.Model, textures, settings, asset.FirstLod.Select(x => x.Material).ToArray());
+        public List<IMeshBuilder<MaterialBuilder>> Build(ComplexMesh asset, List<TextureResult> textures, RmvToGltfExporterSettings settings)
+            => Build(asset.Metadata.Model ?? throw new InvalidDataException("Missing RMV model for glTF export."),
+                textures, settings, asset.FirstLod.Select(x => x.Material).ToArray());
 
         private List<IMeshBuilder<MaterialBuilder>> Build(
             RmvFile rmv2,
             List<TextureResult> textures,
             RmvToGltfExporterSettings settings,
-            IReadOnlyList<ResolvedModelMaterial>? effectiveMaterials)
+            IReadOnlyList<ComplexMeshMaterial>? effectiveMaterials)
         {
             var lodLevel = rmv2.ModelList.First();
 
@@ -151,7 +152,7 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers
             RmvToGltfExporterSettings settings,
             string materialName,
             List<TextureResult> texturesForModel,
-            ResolvedModelMaterial? effectiveMaterial = null,
+            ComplexMeshMaterial? effectiveMaterial = null,
             bool hasMaskTexture = false)
         {
             // Option 4: Material Enhancement with proper PBR setup

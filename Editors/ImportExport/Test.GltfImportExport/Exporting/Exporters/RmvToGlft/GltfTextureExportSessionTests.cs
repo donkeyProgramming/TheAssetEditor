@@ -5,7 +5,6 @@ using Editors.GltfImportExport.Exporting.Exporters.RmvToGltf;
 using Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers;
 using GameWorld.Core.Services;
 using Moq;
-using Shared.Core.PackFiles.Models;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.LodHeader;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
@@ -39,7 +38,7 @@ public class GltfTextureExportSessionTests
             var handler = new GltfTextureHandler(new Mock<IDdsToNormalPngExporter>().Object, materialExporter.Object);
             var asset = CreateAsset("textures/same/shared.dds", "textures/same/shared.dds");
             var settings = new RmvToGltfExporterSettings(
-                asset.InputFile,
+                asset.Metadata.InputFile,
                 [],
                 Path.Combine(outputDirectory, "model.glb"),
                 true,
@@ -85,7 +84,7 @@ public class GltfTextureExportSessionTests
                 "textures/first/shared.dds",
                 "textures/second/shared.dds");
             var settings = new RmvToGltfExporterSettings(
-                asset.InputFile,
+                asset.Metadata.InputFile,
                 [],
                 Path.Combine(outputDirectory, "model.glb"),
                 true,
@@ -138,7 +137,7 @@ public class GltfTextureExportSessionTests
                 "textures/body_base_colour.dds",
                 "textures/body_mask.dds");
             var settings = new RmvToGltfExporterSettings(
-                asset.InputFile,
+                asset.Metadata.InputFile,
                 [],
                 outputPath,
                 true,
@@ -202,7 +201,7 @@ public class GltfTextureExportSessionTests
         }
     }
 
-    private static ResolvedModelAsset CreateAsset(string firstTexture, string secondTexture)
+    private static ComplexMesh CreateAsset(string firstTexture, string secondTexture)
     {
         var firstModel = CreateModel("first", firstTexture);
         var secondModel = CreateModel("second", secondTexture);
@@ -216,13 +215,7 @@ public class GltfTextureExportSessionTests
             LodHeaders = new[] { LodHeaderFactory.Create().CreateEmpty(RmvVersionEnum.RMV2_V6, 0, 0, 0) }
         };
 
-        var parts = new[]
-        {
-            new ResolvedModelPart(0, 0, firstModel, ResolvedModelMaterial.Create(firstModel.Material)),
-            new ResolvedModelPart(0, 1, secondModel, ResolvedModelMaterial.Create(secondModel.Material))
-        };
-        var input = PackFile.CreateFromASCII("model.rigid_model_v2", "model");
-        return new ResolvedModelAsset(input, input, null, null, rmv, new[] { parts }, []);
+        return new ComplexMeshLoader().LoadModel(rmv, "model.rigid_model_v2");
     }
 
     private static RmvModel CreateModel(string name, string texture)
@@ -236,7 +229,7 @@ public class GltfTextureExportSessionTests
         };
     }
 
-    private static ResolvedModelAsset CreateTexturedAsset(string baseColourPath, string maskPath)
+    private static ComplexMesh CreateTexturedAsset(string baseColourPath, string maskPath)
     {
         var material = new WeightedMaterial { ModelName = "textured" };
         material.SetTexture(TextureType.BaseColour, baseColourPath);
@@ -268,9 +261,7 @@ public class GltfTextureExportSessionTests
             ModelList = [new[] { model }],
             LodHeaders = [LodHeaderFactory.Create().CreateEmpty(RmvVersionEnum.RMV2_V6, 0, 0, 0)]
         };
-        var input = PackFile.CreateFromASCII("textured.rigid_model_v2", "textured");
-        var part = new ResolvedModelPart(0, 0, model, ResolvedModelMaterial.Create(material));
-        return new ResolvedModelAsset(input, input, null, null, rmv, [new[] { part }], []);
+        return new ComplexMeshLoader().LoadModel(rmv, "textured.rigid_model_v2");
     }
 
     private static CommonVertex CreateVertex(float x, float y, float z)

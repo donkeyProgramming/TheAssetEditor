@@ -150,7 +150,6 @@ public class GltfSceneAttachmentTests
         var normalExporter = new Mock<IDdsToNormalPngExporter>().Object;
         var materialExporter = new Mock<IDdsToMaterialPngExporter>().Object;
         var skeletonLookup = new Mock<ISkeletonAnimationLookUpHelper>().Object;
-        var modelResolver = new Mock<IModelAssetResolver>().Object;
 
         return new RmvToGltfExporter(
             saver,
@@ -159,7 +158,7 @@ public class GltfSceneAttachmentTests
             new GltfSkeletonBuilder(packFileService),
             new GltfAnimationBuilder(packFileService),
             skeletonLookup,
-            modelResolver,
+            new ComplexMeshLoader(packFileService),
             null);
     }
 

@@ -1,3 +1,4 @@
+using System.IO;
 using System.Numerics;
 using Editors.GltfImportExport.Common;
 using GameWorld.Core.Services;
@@ -19,26 +20,27 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers
         // consumers. Composed VMD exports use the overload below to provide a
         // stable per-part name prefix.
         public List<IMeshBuilder<MaterialBuilder>> Build(
-            ResolvedModelAsset asset,
+            ComplexMesh asset,
             List<TextureResult> textures,
             RmvToGltfExporterSettings settings,
             bool willHaveSkeleton = true)
             => Build(asset, textures, settings, willHaveSkeleton, null);
 
         public List<IMeshBuilder<MaterialBuilder>> Build(
-            ResolvedModelAsset asset,
+            ComplexMesh asset,
             List<TextureResult> textures,
             RmvToGltfExporterSettings settings,
             bool willHaveSkeleton,
             string? namePrefix)
-            => Build(asset.Model, textures, settings, willHaveSkeleton, asset.FirstLod.Select(x => x.Material).ToArray(), namePrefix);
+            => Build(asset.Metadata.Model ?? throw new InvalidDataException("Missing RMV model for glTF export."),
+                textures, settings, willHaveSkeleton, asset.FirstLod.Select(x => x.Material).ToArray(), namePrefix);
 
         private List<IMeshBuilder<MaterialBuilder>> Build(
             RmvFile rmv2,
             List<TextureResult> textures,
             RmvToGltfExporterSettings settings,
             bool willHaveSkeleton,
-            IReadOnlyList<ResolvedModelMaterial>? effectiveMaterials,
+            IReadOnlyList<ComplexMeshMaterial>? effectiveMaterials,
             string? namePrefix = null)
         {
             var lodLevel = rmv2.ModelList.First();
@@ -187,7 +189,7 @@ namespace Editors.GltfImportExport.Exporting.Exporters.RmvToGltf.Helpers
             RmvToGltfExporterSettings settings,
             string materialName,
             List<TextureResult> texturesForModel,
-            ResolvedModelMaterial? effectiveMaterial = null)
+            ComplexMeshMaterial? effectiveMaterial = null)
         {
             var material = new MaterialBuilder(materialName)
                   .WithDoubleSide(true)
