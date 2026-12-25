@@ -46,6 +46,7 @@ namespace GameWorld.Core
             // Services
             serviceCollection.AddSingleton<ISkeletonAnimationLookUpHelper, SkeletonAnimationLookUpHelper>();
             serviceCollection.AddScoped<MeshBuilderService>();
+            serviceCollection.AddScoped<SceneNodeBuilder>();
             serviceCollection.AddScoped<FocusSelectableObjectService>();
             serviceCollection.AddScoped<ComplexMeshLoader>();
             serviceCollection.AddScoped<IModelAssetResolver, ModelAssetResolver>();
@@ -53,7 +54,7 @@ namespace GameWorld.Core
             serviceCollection.AddTransient<MaterialToWsMaterialFactory>();
             serviceCollection.AddScoped<IExceptionInformationProvider, GraphicsResourceExceptionInfoProvider>();
 
-            serviceCollection.AddScoped<Rmv2ModelNodeLoader>();
+            serviceCollection.AddScoped<MeshPartBuilder>();
 
             // Shader
             serviceCollection.AddScoped<CapabilityMaterialFactory>(); 

@@ -18,6 +18,7 @@ namespace Editors.VfxEditor.Preview
         readonly IPackFileService _packFileService;
         readonly SceneManager _sceneManager;
         readonly ComplexMeshLoader _meshLoader;
+        readonly SceneNodeBuilder _sceneNodeBuilder;
         readonly VfxTextureCache _textures;
         readonly VfxMeshCache _meshes;
         readonly ResourceLibrary _resourceLibrary;
@@ -27,14 +28,15 @@ namespace Editors.VfxEditor.Preview
         Func<float, Matrix> _effectWorldAt = _ => Matrix.Identity;
         string? _modelProblem;
 
-        public VfxPreviewComponent(IPackFileService packFileService, SceneManager sceneManager, ComplexMeshLoader meshLoader, ResourceLibrary resourceLibrary)
+        public VfxPreviewComponent(IPackFileService packFileService, SceneManager sceneManager, ComplexMeshLoader meshLoader, SceneNodeBuilder sceneNodeBuilder, MeshPartBuilder partBuilder, ResourceLibrary resourceLibrary)
         {
             _resourceLibrary = resourceLibrary;
             _packFileService = packFileService;
             _sceneManager = sceneManager;
             _meshLoader = meshLoader;
+            _sceneNodeBuilder = sceneNodeBuilder;
             _textures = new VfxTextureCache(ParticleRenderItem.PackTextureLoader(packFileService, _lines.Add));
-            _meshes = new VfxMeshCache(LoadRigid, VfxMeshCache.PackAnimationLoader(packFileService, _lines.Add), _lines.Add);
+            _meshes = VfxMeshCache.FromPack(packFileService, meshLoader, partBuilder, _lines.Add);
         }
 
         public float Time { get; private set; }
@@ -118,7 +120,8 @@ namespace Editors.VfxEditor.Preview
             ClearModel();
             try
             {
-                Model = _sceneManager.RootNode.AddObject(_meshLoader.Load(file, new AnimationPlayer(), onlyLoadRootNode: true, onlyLoadFirstMesh: false));
+                var metadata = _meshLoader.Load(file);
+                Model = _sceneManager.RootNode.AddObject(_sceneNodeBuilder.CreateFromComplexMesh(metadata, new AnimationPlayer(), onlyLoadRootNode: true));
             }
             catch (Exception e)
             {
@@ -145,24 +148,6 @@ namespace Editors.VfxEditor.Preview
             _node.Parent?.RemoveObject(_node);
             _node.RenderItem.Dispose();
             _node = null;
-        }
-
-        // A rigid particle's model, through the same loader as the guide model; null (and a line) when it is missing or broken.
-        SceneNode? LoadRigid(string path)
-        {
-            if (_packFileService.FindFile(path) is not { } file)
-                return null;
-            foreach (var shader in VfxMeshCache.CustomShaders(_packFileService, path))
-                _lines.Add($"rigid model {path} names {shader}, one of CA's own shaders the preview cannot run: drawn as a plain lit mesh");
-            try
-            {
-                return _meshLoader.Load(file, new AnimationPlayer(), onlyLoadRootNode: true, onlyLoadFirstMesh: false);
-            }
-            catch (Exception e)
-            {
-                _lines.Add($"rigid model {path} did not load: {e.Message}");
-                return null;
-            }
         }
 
         /// <summary>Files changed in a pack: let go of the textures and models loaded from them, so the next draw loads the new ones.</summary>

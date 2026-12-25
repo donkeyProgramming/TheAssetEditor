@@ -1,5 +1,4 @@
 ﻿using GameWorld.Core.Rendering;
-using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Vfx;
 using System.IO;
 using Microsoft.Xna.Framework;
@@ -771,7 +770,7 @@ namespace GameWorld.Core.Test.Vfx
         public void MeshCache_LoadsEachModelOnce()
         {
             var loads = 0;
-            using var cache = new VfxMeshCache(path => { loads++; return path == "missing" ? null : new GroupNode("empty"); });
+            using var cache = new VfxMeshCache(path => { loads++; return path == "missing" ? null : []; });
             cache.Get("vfx/a.wsmodel");
             cache.Get(@"VFX\A.wsmodel");
             cache.Get("missing");
@@ -789,7 +788,7 @@ namespace GameWorld.Core.Test.Vfx
         public void MeshCache_ForgetsEveryModelWhenAModelFileChanges(string changed, int loads)
         {
             var count = 0;
-            using var cache = new VfxMeshCache(path => { count++; return new GroupNode("empty"); });
+            using var cache = new VfxMeshCache(path => { count++; return []; });
             cache.Get("vfx/models/a.wsmodel");
             cache.Forget(changed);
             cache.Get("vfx/models/a.wsmodel");
@@ -1014,7 +1013,7 @@ namespace GameWorld.Core.Test.Vfx
         public void DepthPass_DrawsTheRigidModels()
         {
             var asked = new List<string>();
-            using var meshes = new VfxMeshCache(path => { asked.Add(path); return new GroupNode("empty"); });
+            using var meshes = new VfxMeshCache(path => { asked.Add(path); return []; });
             var rigid = Filling(null);
             rigid.Rigid = [new VfxRigidEntry("vfx/models/rock.wsmodel", new Vector3(0.5f), null)];
             using var item = new ParticleRenderItem(Particles(rigid), NoTextures(), () => Shader, meshes);

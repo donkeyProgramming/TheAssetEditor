@@ -46,6 +46,7 @@ namespace Editors.SuperView.Visualisation
     {
         private readonly ILogger _logger = Logging.Create<MetaDataBuilder>();
         private readonly ComplexMeshLoader _complexMeshLoader;
+        private readonly SceneNodeBuilder _sceneNodeBuilder;
         private readonly RenderEngineComponent _resourceLibrary;
         private readonly ResourceLibrary _shaders;
         private readonly ISkeletonAnimationLookUpHelper _skeletonAnimationLookUpHelper;
@@ -86,6 +87,8 @@ namespace Editors.SuperView.Visualisation
         private static readonly HashSet<string> s_loggedVfxMessages = [];
 
         public MetaDataBuilder(ComplexMeshLoader complexMeshLoader,
+            SceneNodeBuilder sceneNodeBuilder,
+            MeshPartBuilder partBuilder,
             RenderEngineComponent resourceLibrary,
             ISkeletonAnimationLookUpHelper skeletonAnimationLookUpHelper,
             IPackFileService packFileService,
@@ -94,39 +97,19 @@ namespace Editors.SuperView.Visualisation
         {
             _shaders = shaders;
             _complexMeshLoader = complexMeshLoader;
+            _sceneNodeBuilder = sceneNodeBuilder;
             _resourceLibrary = resourceLibrary;
             _skeletonAnimationLookUpHelper = skeletonAnimationLookUpHelper;
             _packFileService = packFileService;
             _animationsContainerComponent = animationsContainerComponent;
             _vfxTextures = new VfxTextureCache(ParticleRenderItem.PackTextureLoader(packFileService, LogOnce));
-            _vfxMeshes = new VfxMeshCache(LoadRigid, VfxMeshCache.PackAnimationLoader(packFileService, LogOnce), LogOnce);
+            _vfxMeshes = VfxMeshCache.FromPack(packFileService, complexMeshLoader, partBuilder, LogOnce);
         }
 
         public void Dispose()
         {
             _vfxTextures.Dispose();
             _vfxMeshes.Dispose();
-        }
-
-        // A rigid particle's model, through the scene's mesh loader; null (logged once) when it is missing or broken.
-        SceneNode? LoadRigid(string path)
-        {
-            if (_packFileService.FindFile(path) is not { } file)
-            {
-                LogOnce($"rigid model {path} is not in the loaded packs");
-                return null;
-            }
-            foreach (var shader in VfxMeshCache.CustomShaders(_packFileService, path))
-                LogOnce($"rigid model {path} names {shader}, one of CA's own shaders the preview cannot run: drawn as a plain lit mesh");
-            try
-            {
-                return _complexMeshLoader.Load(file, new AnimationPlayer(), onlyLoadRootNode: true, onlyLoadFirstMesh: false);
-            }
-            catch (Exception e)
-            {
-                LogOnce($"rigid model {path} did not load: {e.Message}");
-                return null;
-            }
         }
 
         public void Forget(IEnumerable<string> paths)
@@ -340,10 +323,12 @@ namespace Editors.SuperView.Visualisation
             var propPlayer = new AnimationPlayer();
 
             // Configure the mesh
-            var loadedNode = _complexMeshLoader.Load(meshPath, new GroupNode(propName), propPlayer, true, true); 
+            var metadata = _complexMeshLoader.Load(meshPath, onlyLoadFirstMesh: true);
+            var loadedNode = new GroupNode(propName);
+            loadedNode.AddObject(_sceneNodeBuilder.CreateFromComplexMesh(metadata, propPlayer, onlyLoadRootNode: true));
 
             // Configure animation
-            var skeletonName = animationPath == null ? null : SceneNodeHelper.GetSkeletonName(loadedNode);
+            var skeletonName = animationPath == null ? null : metadata.GetSkeletonName();
             if (skeletonName == "")
             {
                 Problem(tag, "SuperView.Problems.StaticPropAnimation", modelName);
