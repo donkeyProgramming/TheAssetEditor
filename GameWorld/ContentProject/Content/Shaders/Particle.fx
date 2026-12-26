@@ -249,19 +249,24 @@ float4 MainPS(VertexShaderOutput input) : COLOR
 	// its alpha linearised. The colour stays as stored: this shader works in the screen's gamma.
 	a = Linear(a);
 
-	// ps_gradient, read as a gradient map: the texel's red picks a colour off the strip. Its alpha is multiplied by the
-	// strip's there, or with alpha_mapping is put through the strip's alpha itself.
+	// ps_gradient: red selects the colour. Only alpha_mapping looks up the opacity, using the texel's own alpha.
 	if (UseGradient > 0)
 	{
-		float4 picked = Ramp(rgb.r);
-		rgb = picked.rgb;
-		a = GradientMapsAlpha > 0 ? Ramp(a).a : a * picked.a;
+		rgb = Ramp(rgb.r).rgb;
+		if (GradientMapsAlpha > 0)
+			a = saturate(Ramp(a).a);
 	}
 
-	// ps_alpha_crush: alpha under the particle's crush level goes. A sharp crush cuts there and keeps what is over; a soft
-	// one stretches what is left back over 0..1, so the texture thins from its faint edges in.
+	// ps_alpha_crush: sharp_transition tests the remapped opacity, including the particle's own fade.
 	float crush = input.Extra.w;
-	a = CrushSharp > 0 ? (a > crush ? a : 0) : saturate((a - crush) / max(1 - crush, 0.0001));
+	if (CrushSharp > 0)
+	{
+		float remapped = saturate(a * input.Colour.a - crush) / (saturate(1 - crush) + 0.001);
+		a = remapped >= crush ? remapped : 0;
+		input.Colour.a = 1;
+	}
+	else
+		a = saturate((a - crush) / max(1 - crush, 0.0001));
 
 	// ps_soft_edge, as CA's ps_main reads it: fades in, linearly, over soft_factor metres of view depth in front of the solid
 	// scene, shrunk for a particle under a metre across by scale_strength, as VfxConventions.SoftDistance has it in front of the
@@ -298,6 +303,9 @@ float4 MainPS(VertexShaderOutput input) : COLOR
 		return Bright(float4(Premultiplied > 0 ? rgb * a : rgb, a));
 	}
 
+	// Sharp particles arrive straight, so apply the blend weight here just as for overlay.
+	if (CrushSharp > 0 && Premultiplied > 0)
+		input.Colour.a = OverlayAlphaWeight;
 	return Bright(float4(Premultiplied > 0 ? rgb * a : rgb, a) * input.Colour);
 }
 
