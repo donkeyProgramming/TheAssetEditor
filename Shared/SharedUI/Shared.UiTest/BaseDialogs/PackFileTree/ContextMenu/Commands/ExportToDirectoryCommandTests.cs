@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Moq;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
@@ -85,7 +86,8 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             dialogs.Setup(x => x.ShowSystemFolderBrowserDialog()).Returns(new SystemBrowseFolderDialogResult(true, @"C:\export"));
             dialogs.Setup(x => x.ShowPackExportFilterDialog(It.IsAny<PackExportAnalysis>()))
                 .Returns((PackExportAnalysis a) => new PackExportFilter(a, ["data", ""], [".wav"]));
-            var written = new List<string>();
+            // Export writes several files at once
+            var written = new ConcurrentBag<string>();
             var fileSystem = new Mock<IFileSystemAccess>();
             fileSystem.Setup(x => x.FileWriteAllBytesCreatingDirectory(It.IsAny<string>(), It.IsAny<byte[]>())).Callback((string file, byte[] _) => written.Add(file));
 
@@ -115,7 +117,8 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree.ContextMenu.Commands
             var dialogs = new Mock<IStandardDialogs>();
             dialogs.Setup(x => x.ShowSystemFolderBrowserDialog()).Returns(new SystemBrowseFolderDialogResult(true, @"C:\export"));
             dialogs.Setup(x => x.ShowPackExportFilterDialog(It.IsAny<PackExportAnalysis>())).Returns((PackExportAnalysis a) => IncludeEverything(a));
-            var written = new List<string>();
+            // Export writes several files at once
+            var written = new ConcurrentBag<string>();
             var fileSystem = new Mock<IFileSystemAccess>();
             fileSystem.Setup(x => x.FileWriteAllBytesCreatingDirectory(It.IsAny<string>(), It.IsAny<byte[]>())).Callback((string file, byte[] _) => written.Add(file));
             var command = new ExportToDirectoryCommand(new PackExportService(fileSystem.Object), dialogs.Object, new LocalizationManager(), MockScopedLogger.Create());
