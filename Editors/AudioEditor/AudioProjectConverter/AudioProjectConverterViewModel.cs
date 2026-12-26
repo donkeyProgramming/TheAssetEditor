@@ -68,9 +68,9 @@ namespace Editors.Audio.AudioProjectConverter
 
         [RelayCommand] public void ProcessAudioProjectConversion()
         {
-            var currentGame = _applicationSettingsService.CurrentSettings.CurrentGame;
-            if (currentGame != Game.Warhammer3)
-                throw new NotImplementedException($"The Audio Editor does not support the selected game.");
+            var activeGame = _applicationSettingsService.CurrentSettings.ActiveGame;
+            if (activeGame != Game.Warhammer3)
+                throw new NotImplementedException($"The Audio Editor does not support the active game.");
 
             var filePath = $"{OutputDirectoryPath}\\{AudioProjectName}.aproj";
             if (!_audioEditorFileService.MayCreateAt(filePath))

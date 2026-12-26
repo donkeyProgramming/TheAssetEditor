@@ -24,7 +24,7 @@ namespace E2EVerification
             _active = null;
             _packFileService = new Mock<IPackFileService>();
             _packFileService.Setup(x => x.AddContainer(It.IsAny<IPackFileContainer>(), It.IsAny<bool>())).Returns((IPackFileContainer container, bool _) => container);
-            _packFileService.Setup(x => x.SetEditablePack(It.IsAny<IPackFileContainer>())).Callback((IPackFileContainer? container) => _active = container);
+            _packFileService.Setup(x => x.SetActiveContainer(It.IsAny<IPackFileContainer>())).Callback((IPackFileContainer? container) => _active = container);
             _dialogs = new Mock<IStandardDialogs>();
         }
 

@@ -1,5 +1,4 @@
 ﻿using System.Drawing;
-using Shared.Core.Services;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Security.Cryptography;
@@ -7,6 +6,7 @@ using Editors.TextureImportExport.Importing.Importers.PngToDds;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.Services;
 using Shared.GameFormats.RigidModel;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
 using SharpGLTF.Schema2;
@@ -140,7 +140,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
 
                 if (itText.Texture == null) continue;
 
-                var game = settings.SelectedGame;
+                var game = settings.ActiveGame;
                 
                 var texturePackFolder = GetTexturePackFolder(settings, source.ModelName, postFixString);
                 var shouldConvert = textureType switch
@@ -172,7 +172,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
                 assignedTextureTypes.Add(textureType);
             }
 
-            if (settings.SelectedGame != Game.Warhammer3)
+            if (settings.ActiveGame != Game.Warhammer3)
                 return;
 
             foreach (var (textureType, postFix) in s_neutralTextures)
@@ -263,7 +263,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
             var ddsPackFile = PngToDdsImporter.Import(
                 imageStream,
                 textureType,
-                settings.SelectedGame,
+                settings.ActiveGame,
                 Path.GetFileName(texturePath),
                 shouldConvert,
                 alphaThreshold);
@@ -274,7 +274,7 @@ namespace Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper
                 textureType,
                 texturePath,
                 ddsPackFile,
-                settings.SelectedGame,
+                settings.ActiveGame,
                 shouldConvert,
                 alphaThreshold);
         }

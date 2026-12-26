@@ -24,7 +24,7 @@
   "AnimPackEditor.TextError": "无法保存 {0}：\n{1}",
   "AnimPackEditor.FileExists": "{0} 已存在。请使用其他名称。",
   "AnimationBatchExporter.ConfirmReplaceTitle": "替换文件",
-  "AnimationBatchExporter.ConfirmReplace": "可编辑 Pack 中与转换后文件同名的文件将被替换。要继续吗？",
+  "AnimationBatchExporter.ConfirmReplace": "当前 pack 或项目中与转换后文件同名的文件将被替换。要继续吗？",
   "MetaJsonsReport.DoneTitle": "报告已完成",
   "MetaJsonsReport.Done": "文件已写入：\n{0}"
 }

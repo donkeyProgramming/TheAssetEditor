@@ -38,7 +38,7 @@ namespace E2EVerification
         static Mock<IPackFileService> Packs(IPackFileContainer? active, params IPackFileContainer[] projects)
         {
             var packFileService = new Mock<IPackFileService>();
-            packFileService.Setup(x => x.GetEditablePack()).Returns(active);
+            packFileService.Setup(x => x.GetActiveContainer()).Returns(active);
             packFileService.Setup(x => x.GetProjects()).Returns(projects.ToList());
             return packFileService;
         }

@@ -352,7 +352,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             var targetPackFileVersion = effectiveGameInformation.GetPackFileVersion(Header.PackFileType);
             if (Header.Version != targetPackFileVersion)
             {
-                _logger.Here().Information("Overriding pack header version from {CurrentVersion} to {TargetVersion} based on the selected game {Game}", Header.Version, targetPackFileVersion, effectiveGameInformation.DisplayName);
+                _logger.Here().Information("Overriding pack header version from {CurrentVersion} to {TargetVersion} based on the active game {Game}", Header.Version, targetPackFileVersion, effectiveGameInformation.DisplayName);
                 Header.Version = targetPackFileVersion;
             }
 

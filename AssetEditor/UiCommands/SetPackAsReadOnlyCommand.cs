@@ -2,7 +2,6 @@ using System.IO;
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
@@ -10,12 +9,12 @@ using Shared.Ui.BaseDialogs.PackFileTree.Utility;
 
 namespace AssetEditor.UiCommands
 {
-    /// <summary>Reopens a mod pack opened read-only so it can be edited directly.</summary>
-    public class MakePackEditableCommand(IPackFileService packFileService, IPackFileContainerLoader packFileContainerLoader, IUiCommandFactory uiCommandFactory, LocalizationManager localizationManager) : IContextMenuCommand
+    /// <summary>Reopens a pack being edited directly as read-only, the reverse of Set as Editable.</summary>
+    public class SetPackAsReadOnlyCommand(IPackFileService packFileService, IUiCommandFactory uiCommandFactory, LocalizationManager localizationManager) : IContextMenuCommand
     {
         private TreeNode _node = null!;
 
-        public string GetDisplayName(TreeNode node) => localizationManager.Get("PackFileTree.ContextMenu.MakeEditable");
+        public string GetDisplayName(TreeNode node) => localizationManager.Get("PackFileTree.ContextMenu.SetAsReadOnly");
 
         public bool ShouldAdd(TreeNode node)
         {
@@ -23,11 +22,10 @@ namespace AssetEditor.UiCommands
             if (node.NodeType != NodeType.Root || container == null)
                 return false;
 
-            return container.IsReadOnly
+            return container.IsReadOnly == false
                 && container.IsCaPackFile == false
                 && container.ContainerType == PackFileContainerType.Normal
-                && File.Exists(container.SystemFilePath)
-                && packFileContainerLoader.IsCaPack(container.SystemFilePath) == false;
+                && File.Exists(container.SystemFilePath);
         }
 
         public bool IsEnabled(TreeNode node) => true;
@@ -44,13 +42,14 @@ namespace AssetEditor.UiCommands
             if (container == null || packPath == null)
                 return;
 
+            // Closing it asks about unsaved changes, as closing the pack does
             packFileService.UnloadPackContainer(container);
 
-            // Still loaded when the user chose to keep its files open
+            // Still loaded when the user chose to keep it open
             if (packFileService.IsPackFileLoaded(packPath))
                 return;
 
-            uiCommandFactory.Create<OpenPackForEditingCommand>(x => x.Configure(packPath)).Execute();
+            uiCommandFactory.Create<ImportReferencePackCommand>(x => x.Configure(packPath)).Execute();
         }
     }
 }

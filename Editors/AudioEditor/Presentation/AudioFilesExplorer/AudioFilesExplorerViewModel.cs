@@ -1,27 +1,22 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.IO;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Editors.Audio.AudioEditor.Commands.AudioFilesExplorer;
 using Editors.Audio.AudioEditor.Core;
-using Editors.Audio.Shared.Events;
 using Editors.Audio.AudioEditor.Events.AudioProjectExplorer;
-using Editors.Audio.WaveformVisualiser.Events;
 using Editors.Audio.AudioEditor.Presentation.Shared.Models;
+using Editors.Audio.Shared.Events;
+using Editors.Audio.WaveformVisualiser.Events;
 using Shared.Core.Events;
 using Shared.Core.PackFiles;
+using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.Core.Services;
 using Shared.Ui.Common;
-using Shared.Core.PackFiles.Events;
 
 namespace Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer
 {
@@ -36,7 +31,7 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer
         private readonly IStandardDialogs _standardDialogs;
         private readonly LocalizationManager _localizationManager;
 
-        // Where Import .wav files puts the files in the editable pack.
+        // Where Import .wav files puts the files in the active pack or project.
         public const string ImportedWavFolder = @"audio\wavs";
 
         [ObservableProperty] private string _audioFilesExplorerLabel;
@@ -72,7 +67,7 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer
 
             _eventHub.Register<AudioProjectExplorerNodeSelectedEvent>(this, OnAudioProjectExplorerNodeSelected);
             _eventHub.Register<AudioFilesChangedEvent>(this, OnAudioFilesChanged);
-            _eventHub.Register<PackFileContainerSetAsMainEditableEvent>(this, x => OnPackFileContainerSetAsMainEditable(x.Container));
+            _eventHub.Register<ActiveContainerChangedEvent>(this, x => OnActiveContainerChanged(x.Container));
             _eventHub.Register<PackFileContainerFilesAddedEvent>(this, x => OnPackFilesChanged(x.Container));
             _eventHub.Register<PackFileContainerFilesRemovedEvent>(this, x => OnPackFilesChanged(x.Container));
             _eventHub.Register<PackFileContainerFolderRemovedEvent>(this, x => OnPackFilesChanged(x.Container));
@@ -82,14 +77,14 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer
 
             AudioFilesExplorerLabel = $"Audio Files Explorer";
 
-            var editablePack = _packFileService.GetEditablePack();
-            if (editablePack == null)
+            var activeContainer = _packFileService.GetActiveContainer();
+            if (activeContainer == null)
                 return;
 
             IsImportWavFilesButtonEnabled = true;
-            AudioFilesExplorerLabel = $"Audio Files Explorer - {WpfHelpers.DuplicateUnderscores(editablePack.Name)}";
+            AudioFilesExplorerLabel = $"Audio Files Explorer - {WpfHelpers.DuplicateUnderscores(activeContainer.Name)}";
 
-            AudioFilesTree = _audioFilesTreeBuilder.BuildTree(_packFileService, editablePack);
+            AudioFilesTree = _audioFilesTreeBuilder.BuildTree(_packFileService, activeContainer);
             SetupIsExpandedHandlers(AudioFilesTree);
 
             CacheRootWaveformVisualisations();
@@ -150,7 +145,7 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer
 
         private void OnAudioFilesChanged(AudioFilesChangedEvent e) => SetButtonEnablement();
 
-        private void OnPackFileContainerSetAsMainEditable(IPackFileContainer packFileContainer)
+        private void OnActiveContainerChanged(IPackFileContainer packFileContainer)
         {
             if (packFileContainer == null)
             {
@@ -166,10 +161,10 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer
             RefreshAudioFilesTree(packFileContainer);
         }
 
-        // Only the editable pack is shown; another pack changing must not replace its tree
+        // Only the active pack or project is shown; another pack changing must not replace its tree
         private void OnPackFilesChanged(IPackFileContainer packFileContainer)
         {
-            if (packFileContainer == _packFileService.GetEditablePack())
+            if (packFileContainer == _packFileService.GetActiveContainer())
                 RefreshAudioFilesTree(packFileContainer);
         }
 
@@ -292,11 +287,11 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer
             _uiCommandFactory.Create<SetAudioFilesCommand>(x => x.Configure(selectedWavs, true)).Execute();
         }
 
-        // Copies .wav files from disk into the editable pack, which is the only pack this explorer lists.
+        // Copies .wav files from disk into the active pack or project, which is the only pack this explorer lists.
         [RelayCommand] public void ImportWavFiles()
         {
-            var editablePack = _packFileService.GetEditablePack();
-            if (editablePack == null)
+            var activeContainer = _packFileService.GetActiveContainer();
+            if (activeContainer == null)
                 return;
 
             var result = _standardDialogs.ShowSystemOpenFileDialog(true, "Wav files (*.wav)|*.wav");
@@ -306,7 +301,7 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer
             // Adding a file replaces one of the same name, so ask before replacing an earlier import
             var filePaths = result.FilePaths.ToList();
             var existing = filePaths
-                .Where(path => _packFileService.FindFile(Path.Combine(ImportedWavFolder, Path.GetFileName(path)), editablePack) != null)
+                .Where(path => _packFileService.FindFile(Path.Combine(ImportedWavFolder, Path.GetFileName(path)), activeContainer) != null)
                 .ToList();
             if (existing.Count > 0)
             {
@@ -321,7 +316,7 @@ namespace Editors.Audio.AudioEditor.Presentation.AudioFilesExplorer
             var files = filePaths
                 .Select(path => new NewPackFileEntry(ImportedWavFolder, new PackFile(Path.GetFileName(path), new MemorySource(File.ReadAllBytes(path)))))
                 .ToList();
-            _packFileService.AddFilesToPack(editablePack, files);
+            _packFileService.AddFilesToPack(activeContainer, files);
         }
 
         [RelayCommand] public void PlayWav()

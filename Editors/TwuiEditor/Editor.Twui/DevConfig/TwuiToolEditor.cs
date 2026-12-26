@@ -22,7 +22,7 @@ namespace Editors.Twui.DevConfig
 
         public void OverrideSettings(ApplicationSettings currentSettings)
         {
-            currentSettings.CurrentGame = Game.Warhammer3;
+            currentSettings.ActiveGame = Game.Warhammer3;
             currentSettings.ShowCAWemFiles = false;
             currentSettings.LoadCaPacksByDefault = true;
 

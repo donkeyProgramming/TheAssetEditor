@@ -1,7 +1,4 @@
 #nullable disable
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Editors.MusicProjectEditor.MusicProject.Models;
 using Editors.MusicProjectEditor.MusicProject.Script;
 using Shared.Core.PackFiles;
@@ -16,7 +13,7 @@ namespace Editors.MusicProjectEditor.MusicProject.Compiler
         /// that stopped it.</summary>
         MusicScriptBuildResult Build(IReadOnlyList<MusicCulture> musicCultures);
 
-        /// <summary>Builds the scripts and saves them into the editable pack. Returns the problems,
+        /// <summary>Builds the scripts and saves them into the active pack or project. Returns the problems,
         /// none if they were saved.</summary>
         IReadOnlyList<string> BuildAndSave(IReadOnlyList<MusicCulture> musicCultures);
     }

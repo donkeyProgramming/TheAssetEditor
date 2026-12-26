@@ -20,7 +20,7 @@ namespace Editors.Audio.AudioEditor.Core
     public interface IAudioEditorFileService
     {
         PackFile Save(AudioProjectFile audioProject, string filePath);
-        /// <summary>Asked before a new project is written to a path: true when the editable pack has no file there, or
+        /// <summary>Asked before a new project is written to a path: true when the active pack or project has no file there, or
         /// the user agrees to replace it.</summary>
         bool MayCreateAt(string filePath);
         /// <summary>Throws when the file can't be loaded.</summary>
@@ -54,8 +54,8 @@ namespace Editors.Audio.AudioEditor.Core
 
         public bool MayCreateAt(string filePath)
         {
-            var editablePack = _packFileService.GetEditablePack();
-            if (editablePack == null || _packFileService.FindFile(filePath, editablePack) == null)
+            var activeContainer = _packFileService.GetActiveContainer();
+            if (activeContainer == null || _packFileService.FindFile(filePath, activeContainer) == null)
                 return true;
             return _standardDialogs.ShowYesNoBox(string.Format(_localizationManager.Get("AudioEditor.ReplaceProject"), filePath), _localizationManager.Get("AudioEditor.ReplaceProject.Title")) == ShowMessageBoxResult.OK;
         }
@@ -91,9 +91,9 @@ namespace Editors.Audio.AudioEditor.Core
             // We add the Audio Project name as a suffix to all SoundBank names so if the Audio Project name has changed we need to update them
             _audioEditorIntegrityService.EnsureCorrectSoundBankNames(audioProject, fileNameWithoutExtension);
 
-            var currentGame = _applicationSettingsService.CurrentSettings.CurrentGame;
-            if (currentGame != Game.Warhammer3)
-                throw new NotImplementedException($"The Audio Editor does not support the selected game.");
+            var activeGame = _applicationSettingsService.CurrentSettings.ActiveGame;
+            if (activeGame != Game.Warhammer3)
+                throw new NotImplementedException($"The Audio Editor does not support the active game.");
 
             // We create a 'dirty' Audio Project to display the whole model in the Audio Project Explorer rather than
             // just the clean data from the loaded Audio Project as any unused parts are removed when it's saved

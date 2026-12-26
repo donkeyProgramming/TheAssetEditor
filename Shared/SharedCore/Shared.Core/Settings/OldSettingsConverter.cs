@@ -38,9 +38,12 @@ namespace Shared.Core.Settings
             if (JsonNode.Parse(json) is not JsonObject settings)
                 return json;
 
+            // Older versions called the active game the current game
+            RenameSetting(settings, "CurrentGame", nameof(ApplicationSettings.ActiveGame));
+
             // A game without support is dropped, so the default one is used
-            if (ConvertGame(settings, nameof(ApplicationSettings.CurrentGame)) == false)
-                settings.Remove(nameof(ApplicationSettings.CurrentGame));
+            if (ConvertGame(settings, nameof(ApplicationSettings.ActiveGame)) == false)
+                settings.Remove(nameof(ApplicationSettings.ActiveGame));
 
             ConvertEnum<ThemeType>(settings, nameof(ApplicationSettings.Theme));
             ConvertEnum<BackgroundColour>(settings, nameof(ApplicationSettings.RenderEngineBackgroundColour));
@@ -55,6 +58,12 @@ namespace Shared.Core.Settings
             MoveKitbashSaveDefaults(settings);
 
             return settings.ToJsonString();
+        }
+
+        private static void RenameSetting(JsonObject settings, string oldName, string newName)
+        {
+            if (settings.Remove(oldName, out var value) && settings.ContainsKey(newName) == false)
+                settings[newName] = value;
         }
 
         // Kitbash's save dialog choices were among the main settings before plugins had their own sections

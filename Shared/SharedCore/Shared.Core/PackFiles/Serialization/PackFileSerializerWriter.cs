@@ -41,10 +41,10 @@ namespace Shared.Core.PackFiles.Serialization
 
         // Returns the new data sources rather than applying them: they point into outputFileName,
         // which only holds this layout once the caller has moved the written file into place
-        public static IReadOnlyList<PackFileSourceUpdate> SaveToByteArray(string outputFileName, PackFileContainer container, BinaryWriter writer, GameInformation currentGameInformation)
+        public static IReadOnlyList<PackFileSourceUpdate> SaveToByteArray(string outputFileName, PackFileContainer container, BinaryWriter writer, GameInformation gameInformation)
         {
-            GameInformationDatabase.GetGameById(currentGameInformation.Game);
-            GameInformationDatabase.ValidateGame(currentGameInformation, container.PackFileSettings.Game);
+            GameInformationDatabase.GetGameById(gameInformation.Game);
+            GameInformationDatabase.ValidateGame(gameInformation, container.PackFileSettings.Game);
             var stopWatch = Stopwatch.StartNew();
 
             var enableCorruptionDetection = container.PackFileSettings.EnablePackFileCorruptionDetection;
@@ -54,7 +54,7 @@ namespace Shared.Core.PackFiles.Serialization
             foreach (var file in sortedFiles.Select(x => x.Value))
             {
                 if (file.DataSource is PackedFileSource source)
-                    source.Parent.EnsureGame(currentGameInformation.Game);
+                    source.Parent.EnsureGame(gameInformation.Game);
             }
 
             if (enableCorruptionDetection)
@@ -62,7 +62,7 @@ namespace Shared.Core.PackFiles.Serialization
 
             var numFiles = sortedFiles.Count;
             var packFileName = container.Name;
-            _logger.Here().Information("Saving packfile {PackFileName} v={PackFileVersion} with {NumFiles} files to {OutputFileName}. Current game = {Game}", packFileName, container.Header.Version, numFiles, outputFileName, currentGameInformation.DisplayName);
+            _logger.Here().Information("Saving packfile {PackFileName} v={PackFileVersion} with {NumFiles} files to {OutputFileName}. Game = {Game}", packFileName, container.Header.Version, numFiles, outputFileName, gameInformation.DisplayName);
 
             // Only Arena has ever used an encrypted file list
             if (container.Header.HasEncryptedIndex)
@@ -70,7 +70,7 @@ namespace Shared.Core.PackFiles.Serialization
 
             var hasSubheader = false;
             var entryVersion = container.Header.Version;
-            if (currentGameInformation.Game == Game.Troy && container.Header.Version == PackFileVersion.PFH6)
+            if (gameInformation.Game == Game.Troy && container.Header.Version == PackFileVersion.PFH6)
             {
                 // Troy PFH6 packs have PFH5 style file entries
                 entryVersion = PackFileVersion.PFH5;
@@ -83,7 +83,7 @@ namespace Shared.Core.PackFiles.Serialization
                     container.Header.Version = PackFileVersion.PFH5;
             }
 
-            var fileMetaDataTable = BuildMetaDataTable(sortedFiles, container, currentGameInformation);
+            var fileMetaDataTable = BuildMetaDataTable(sortedFiles, container, gameInformation);
             var headerSpecificBytes = ComputeFileHeaderSpecificByte(container, entryVersion);
             var fileNamesOffset = ComputeFileNameOffset(headerSpecificBytes, fileMetaDataTable, entryVersion);
 
@@ -93,11 +93,11 @@ namespace Shared.Core.PackFiles.Serialization
 
             // Write the core of the file
             SerialiseFileTable(fileMetaDataTable, container, entryVersion, writer);
-            var sourceUpdates = SerialiseFileBlob(outputFileName, fileMetaDataTable, entryVersion, container.Header.HasEncryptedData, writer, currentGameInformation.Game);
-            VerifyWrittenPack(outputFileName, writer, sourceUpdates, currentGameInformation.Game);
+            var sourceUpdates = SerialiseFileBlob(outputFileName, fileMetaDataTable, entryVersion, container.Header.HasEncryptedData, writer, gameInformation.Game);
+            VerifyWrittenPack(outputFileName, writer, sourceUpdates, gameInformation.Game);
 
             if (enableCorruptionDetection)
-                ValidateCorruptionDetectionFiles(outputFileName, writer, currentGameInformation.Game);
+                ValidateCorruptionDetectionFiles(outputFileName, writer, gameInformation.Game);
             
             stopWatch.Stop();
             _logger.Here().Information("Saving packfile {PackFileName} completed in {ElapsedMilliseconds} ms", packFileName, stopWatch.ElapsedMilliseconds);
@@ -320,11 +320,11 @@ namespace Shared.Core.PackFiles.Serialization
             return fileNamesOffset;
         }
          
-        public static FileCompressionInfo DetermineFileCompression(GameInformation currentGameInformation, string fullFileName, CompressionFormat currentFileCompressionFormat)
+        public static FileCompressionInfo DetermineFileCompression(GameInformation gameInformation, string fullFileName, CompressionFormat currentFileCompressionFormat)
         {
-            var gameSupportsCompression = currentGameInformation.SupportsCompression();
+            var gameSupportsCompression = gameInformation.SupportsCompression();
 
-            var targetFileCompressionFormat = FileCompression.GetCompressionFormat(currentGameInformation, fullFileName);
+            var targetFileCompressionFormat = FileCompression.GetCompressionFormat(gameInformation, fullFileName);
             var isFileCompressed = currentFileCompressionFormat != CompressionFormat.None;
 
             if (isFileCompressed == false)
@@ -359,7 +359,7 @@ namespace Shared.Core.PackFiles.Serialization
             }
         }
 
-        public static List<PackFileWriteInformation> BuildMetaDataTable(IList<KeyValuePair<string, PackFile>> sortedFiles, PackFileContainer container, GameInformation currentGameInformation)
+        public static List<PackFileWriteInformation> BuildMetaDataTable(IList<KeyValuePair<string, PackFile>> sortedFiles, PackFileContainer container, GameInformation gameInformation)
         {
             _logger.Here().Information("Starting to build FileTable");
 
@@ -367,7 +367,7 @@ namespace Shared.Core.PackFiles.Serialization
             foreach (var file in sortedFiles)
             {
                 var packFile = file.Value;
-                var fileCompressionInfo = DetermineFileCompression(currentGameInformation, file.Key, packFile.DataSource.CompressionFormat);
+                var fileCompressionInfo = DetermineFileCompression(gameInformation, file.Key, packFile.DataSource.CompressionFormat);
                 filesToWrite.Add(new PackFileWriteInformation(packFile, file.Key, 0, fileCompressionInfo));
             }
 

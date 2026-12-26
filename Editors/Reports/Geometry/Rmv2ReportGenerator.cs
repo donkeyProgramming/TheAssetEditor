@@ -6,7 +6,6 @@ using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.GameFormats.RigidModel;
@@ -37,7 +36,7 @@ namespace Editors.Reports.Geometry
 
         public void Create(string outputDir = @"c:\temp\AssReports\rmv\")
         {
-            var gameName = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.CurrentGame).DisplayName;
+            var gameName = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.ActiveGame).DisplayName;
             var gameDirectory = gameName;
             
             var fileList = _pfs.FindAllWithExtention(".rigid_model_v2").Select(x => x.Pack).ToList();

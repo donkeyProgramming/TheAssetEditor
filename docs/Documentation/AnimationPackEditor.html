@@ -28,7 +28,7 @@
         that holds the selected set in a tab, or goes to its tab if it is already open.</li>
         <li>To start a new one, use <b>File &rarr; New AnimPack (Warhammer III)</b> or <b>New AnimPack (Three Kingdoms)</b>
         in the main menu. It asks for a name and adds an empty
-        <code>animations/database/battle/bin/&lt;name&gt;.animpack</code> to the editable pack.</li>
+        <code>animations/database/battle/bin/&lt;name&gt;.animpack</code> to the active pack or project.</li>
     </ul>
 
     <h2>The editor window</h2>
@@ -124,14 +124,14 @@
     <p>The Animation Batch Exporter converts every animation in one or more packs to another <code>.anim</code> version,
     for example to use animations from another game. Open it from <b>Editors &rarr; Animation Batch Exporter</b>.</p>
     <ol>
-        <li>Select an editable pack. The converted animations are saved into it.</li>
+        <li>Set an active pack or project. The converted animations are saved into it.</li>
         <li>Under <b>Packfiles to convert</b>, tick the packs to convert. Every loaded pack except the editable one is
         listed, and all of them start ticked: untick the ones you don't want, or every animation in the game will be
         converted into your mod.</li>
         <li>Pick the <b>Output format</b>: the <code>.anim</code> version to write, 5 to 8. Warhammer 3 uses 7.</li>
         <li>Select <b>Apply</b> and confirm.</li>
     </ol>
-    <p>Each animation is saved at the same path in the editable pack, replacing any file already there. The packs'
+    <p>Each animation is saved at the same path in the active pack or project, replacing any file already there. The packs'
     <code>.bone_inv_trans_mats</code> files are copied along with them. When it is done, a list shows the animations that
     couldn't be converted and why.</p>
 </body>

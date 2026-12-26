@@ -348,7 +348,7 @@ namespace Editors.MusicProjectEditor.ViewModels
         }
 
         /// <summary>Adds a wav from the loaded packs to the selected event. The wav has to be in a
-        /// pack already - add it to the editable pack first if it is only on disk.</summary>
+        /// pack already - add it to the active pack or project first if it is only on disk.</summary>
         [RelayCommand]
         void AddAudio()
         {
@@ -402,7 +402,7 @@ namespace Editors.MusicProjectEditor.ViewModels
             Edited();
         }
 
-        /// <summary>Saves the project and compiles it into the editable pack: both music scripts
+        /// <summary>Saves the project and compiles it into the active pack or project: both music scripts
         /// rebuilt from the game's own copies with every culture wired in, and the music spliced
         /// into the vanilla banks it has to live in, with its wems and event data.</summary>
         [RelayCommand]
@@ -413,11 +413,11 @@ namespace Editors.MusicProjectEditor.ViewModels
 
             if (!_editorSaveService.HasActiveProjectOrPack)
             {
-                _dialogs.ShowDialogBox("No editable pack is selected, so the music project has nowhere to be saved.", "Build");
+                _dialogs.ShowDialogBox("No active pack or project is selected, so the music project has nowhere to be saved.", "Build");
                 return;
             }
 
-            // As File > Save does, which asks before replacing the editable pack's own copy
+            // As File > Save does, which asks before replacing the active pack or project's own copy
             if (!_editorSaveService.Save(this))
                 return;
 
@@ -427,7 +427,7 @@ namespace Editors.MusicProjectEditor.ViewModels
                     _musicProjectCompilerService.Compile(_audioProject.Clean(), CurrentFile.Name);
 
                 StatusText = $"Built {MusicScriptBuildService.BattleScriptPath}, {MusicScriptBuildService.CampaignScriptPath} " +
-                             $"and the music banks into {_packFileService.GetEditablePack()!.Name}";
+                             $"and the music banks into {_packFileService.GetActiveContainer()!.Name}";
             }
             catch (Exception e)
             {

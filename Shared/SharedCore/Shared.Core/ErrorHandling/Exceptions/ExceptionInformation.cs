@@ -3,7 +3,7 @@ using Shared.Core.Settings;
 
 namespace Shared.Core.ErrorHandling.Exceptions
 {
-    public record ExceptionPackFileContainerInfo(bool IsMainEditable, bool IsCa, string Name, string? SystemPath);
+    public record ExceptionPackFileContainerInfo(bool IsActive, bool IsCa, string Name, string? SystemPath);
     public record ExceptionInstance(string Message, string[] StackTrace);
     /// <summary>A plugin, for the report: its id, name, version, whether it comes with AssetEditor, the folder it was loaded from, and the AssetEditor version it was built for, if it says.</summary>
     public record ExceptionPluginInfo(string Id, string Name, string Version, bool IsBuiltIn, string? Folder, string? BuiltForVersion)
@@ -18,7 +18,7 @@ namespace Shared.Core.ErrorHandling.Exceptions
         public List<ExceptionPackFileContainerInfo> ActivePackFiles { get; set; } = [];
 
         // General info
-        public Game CurrentGame { get; set; }
+        public Game ActiveGame { get; set; }
 
         public ApplicationSettings? Settings { get; set; }
         public uint NumberOfOpenEditors { get; set; }

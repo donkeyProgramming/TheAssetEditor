@@ -759,9 +759,9 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
         private void CreateSystemFolderContainer()
         {
             _mockWatcher = new Mock<IFileSystemWatcher>();
-            _container = new SystemFolderContainer(AssetEditorProjectFileService.GetDefaultPath(_tempDir), _runner.ServiceProvider.GetRequiredService<ApplicationSettingsService>().CurrentSettings.CurrentGame, _fileSystemAccess, _mockWatcher.Object);
+            _container = new SystemFolderContainer(AssetEditorProjectFileService.GetDefaultPath(_tempDir), _runner.ServiceProvider.GetRequiredService<ApplicationSettingsService>().CurrentSettings.ActiveGame, _fileSystemAccess, _mockWatcher.Object);
             _packFileService.AddContainer(_container);
-            _packFileService.SetEditablePack(_container);
+            _packFileService.SetActiveContainer(_container);
 
             _rootNode = _viewModel.Files.First(x => x.Owner == _container);
         }
@@ -787,7 +787,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
                 _mockWatcher = new Mock<IFileSystemWatcher>();
                 _container = PackFileServiceTestHelper.OpenProject(_tempDir, _fileSystemAccess, _mockWatcher.Object);
                 _packFileService.AddContainer(_container);
-                _packFileService.SetEditablePack(_container);
+                _packFileService.SetActiveContainer(_container);
                 _rootNode = _viewModel.Files.First(x => x.Owner == _container);
             }
         }

@@ -37,7 +37,7 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] private ColourPickerViewModel _vertexSelectionColour;
         [ObservableProperty] private bool _startMaximised;
         [ObservableProperty] private bool _checkForUpdatesAtStartup;
-        [ObservableProperty] private Game _currentGame;
+        [ObservableProperty] private Game _activeGame;
         [ObservableProperty] private bool _loadCaPacksByDefault;
         [ObservableProperty] private bool _showCAWemFiles;
         [ObservableProperty] private bool _onlyLoadLod0ForReferenceMeshes;
@@ -89,7 +89,7 @@ namespace AssetEditor.ViewModels
             CheckForUpdatesAtStartup = _settingsService.CurrentSettings.CheckForUpdatesAtStartup;
             var selectableGames = GameInformationDatabase.GetSelectableGames(Debugger.IsAttached).OrderBy(game => game.DisplayName).ToList();
             Games = new ObservableCollection<Game>(selectableGames.Select(game => game.Game));
-            CurrentGame = _settingsService.CurrentSettings.CurrentGame;
+            ActiveGame = _settingsService.CurrentSettings.ActiveGame;
             LoadCaPacksByDefault = _settingsService.CurrentSettings.LoadCaPacksByDefault;
             ShowCAWemFiles = _settingsService.CurrentSettings.ShowCAWemFiles;
             OnlyLoadLod0ForReferenceMeshes = _settingsService.CurrentSettings.OnlyLoadLod0ForReferenceMeshes;
@@ -136,7 +136,7 @@ namespace AssetEditor.ViewModels
             _settingsService.CurrentSettings.VertexSelectionColour = VertexSelectionColour.SelectedColour;
             _settingsService.CurrentSettings.StartMaximised = StartMaximised;
             _settingsService.CurrentSettings.CheckForUpdatesAtStartup = CheckForUpdatesAtStartup;
-            _settingsService.CurrentSettings.CurrentGame = CurrentGame;
+            _settingsService.CurrentSettings.ActiveGame = ActiveGame;
             _settingsService.CurrentSettings.LoadCaPacksByDefault = LoadCaPacksByDefault;
             _settingsService.CurrentSettings.ShowCAWemFiles = ShowCAWemFiles;
             _settingsService.CurrentSettings.SelectedLangauge = SelectedLanguage;

@@ -39,7 +39,7 @@ namespace Editors.Audio.Shared.Storage.CacheDatabase
         {
             using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             var fingerprintedFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            Append(hash, $"game:{_applicationSettingsService.CurrentSettings.CurrentGame};kind:{cacheKind};");
+            Append(hash, $"game:{_applicationSettingsService.CurrentSettings.ActiveGame};kind:{cacheKind};");
 
             for (var containerIndex = 0; containerIndex < containers.Count; containerIndex++)
             {

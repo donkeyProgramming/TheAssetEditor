@@ -61,12 +61,12 @@ namespace Shared.Ui.BaseDialogs.StandardDialog.ExceptionHandling
                 if (editorName.Contains("ViewModel", StringComparison.InvariantCultureIgnoreCase))
                     editorName = editorName.Replace("ViewModel", "", StringComparison.InvariantCultureIgnoreCase);
             }
-            Title = $"{editorName}Error - v{extendedExceptionInformation.AssetEditorVersion} {extendedExceptionInformation.CurrentGame}";
+            Title = $"{editorName}Error - v{extendedExceptionInformation.AssetEditorVersion} {extendedExceptionInformation.ActiveGame}";
 
             var extraInfo = new StringBuilder();
             extraInfo.AppendLine("Packed Files:");
             foreach (var item in extendedExceptionInformation.ActivePackFiles)
-                extraInfo.AppendLine($"\t'{item.Name}' @ '{item.SystemPath}' IsCa:{item.IsCa} IsMain:{item.IsMainEditable}");
+                extraInfo.AppendLine($"\t'{item.Name}' @ '{item.SystemPath}' IsCa:{item.IsCa} IsActive:{item.IsActive}");
 
             if (extendedExceptionInformation.PluginsInStackTrace.Count != 0)
             {

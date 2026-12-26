@@ -6,7 +6,6 @@ using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.GameFormats.Bmd;
@@ -28,7 +27,7 @@ namespace Editors.Reports.Bmd
 
         public void Create(string? outputDir = null)
         {
-            var gameName = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.CurrentGame).DisplayName;
+            var gameName = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.ActiveGame).DisplayName;
             var timeStamp = DateTime.Now.ToString("yyyyMMddHHmmssfff");
             outputDir = $"{DirectoryHelper.ReportsDirectory}\\Bmd\\{gameName}_{timeStamp}\\";
             

@@ -103,7 +103,7 @@ namespace Test.TestingUtility.Shared
                 throw new InvalidOperationException("Plugins failed to register: " + string.Join("; ", failed.Select(x => $"{x.Id}: {x.Message}")));
 
             var settings = ServiceProvider.GetRequiredService<ApplicationSettingsService>();
-            settings.CurrentSettings.CurrentGame = game;
+            settings.CurrentSettings.ActiveGame = game;
 
             var wpfGame = ServiceProvider.GetRequiredService<IWpfGame>();
             var resourceLibrary = ServiceProvider.GetRequiredService<ResourceLibrary>();
@@ -164,9 +164,9 @@ namespace Test.TestingUtility.Shared
         }
 
 
-        public IPackFileContainer CreateEmptyPackFile(string packFileName, bool setAsEditable)
+        public IPackFileContainer CreateEmptyPackFile(string packFileName, bool setActive)
         {
-            return PackFileService.CreateNewPackFileContainer(packFileName, PackFileType.MOD, setAsEditable);
+            return PackFileService.CreateNewPackFileContainer(packFileName, PackFileType.MOD, setActive);
         }
 
         public void Dispose()

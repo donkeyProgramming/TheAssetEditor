@@ -79,9 +79,9 @@ namespace Editors.AnimatioReTarget.Editor.Saving
                 return false;
             }
 
-            if (_pfs.GetEditablePack() == null)
+            if (_pfs.GetActiveContainer() == null)
             {
-                _standardDialogs.ShowDialogBox(_loc.Get("AnimationReTarget.Batch.Error.EditablePackRequired"));
+                _standardDialogs.ShowDialogBox(_loc.Get("AnimationReTarget.Batch.Error.ActivePackOrProjectRequired"));
                 return false;
             }
 
@@ -134,7 +134,7 @@ namespace Editors.AnimatioReTarget.Editor.Saving
         // Batches are started in the same window, and need no generated animation
         [RelayCommand] void BatchRetarget() => ShowSaveSettings();
 
-        // Batch retarget, written to the editable pack
+        // Batch retarget, written to the active pack or project
 
         public bool CanBatchRetarget(out string errorMessage)
         {
@@ -144,8 +144,8 @@ namespace Editors.AnimatioReTarget.Editor.Saving
                 errorMessage = _loc.Get("AnimationReTarget.Batch.Error.InvalidSpeed");
             else if (!_boneManager.FlatBones.Any(x => x.HasMapping && x.MappedIndex >= 0))
                 errorMessage = _loc.Get("AnimationReTarget.Batch.Error.MappingRequired");
-            else if (_pfs.GetEditablePack() == null)
-                errorMessage = _loc.Get("AnimationReTarget.Batch.Error.EditablePackRequired");
+            else if (_pfs.GetActiveContainer() == null)
+                errorMessage = _loc.Get("AnimationReTarget.Batch.Error.ActivePackOrProjectRequired");
             else
                 errorMessage = string.Empty;
 
@@ -200,7 +200,7 @@ namespace Editors.AnimatioReTarget.Editor.Saving
 
         BatchAnimationRetargetResult ExecuteBatch(BatchAnimationRetargetRequest request, IProgress<BatchProgress>? progress, CancellationToken cancellationToken)
         {
-            var outputPack = _pfs.GetEditablePack()!;
+            var outputPack = _pfs.GetActiveContainer()!;
 
             // Plan every output path first. A path that collides with an earlier item, or that already exists when
             // not overwriting, is skipped

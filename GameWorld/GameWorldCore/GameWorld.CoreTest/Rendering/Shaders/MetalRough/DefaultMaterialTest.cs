@@ -27,7 +27,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
         public void Setup()
         {
             _pfs = PackFileServiceTestHelper.Create();
-            // The editable pack the generated materials are saved into
+            // The active pack or project the generated materials are saved into
             _pfs.CreateNewPackFileContainer("output", PackFileType.MOD, true);
         }
 

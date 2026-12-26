@@ -58,17 +58,17 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
         // Materials are shared (dedup, mesh-based names), so only overwrite one nothing else can be using
         public bool CanWriteMaterial(string wsMaterialPath, string ownerWsModelPath)
         {
-            var editablePack = _packFileService.GetEditablePack();
+            var activeContainer = _packFileService.GetActiveContainer();
             foreach (var container in _packFileService.GetActiveGamePackFileContainers())
             {
-                if (container != editablePack && container.ContainsFile(wsMaterialPath))
+                if (container != activeContainer && container.ContainsFile(wsMaterialPath))
                     return false;
             }
 
-            if (editablePack == null || editablePack.ContainsFile(wsMaterialPath) == false)
+            if (activeContainer == null || activeContainer.ContainsFile(wsMaterialPath) == false)
                 return true;
 
-            _wsModelsByMaterialPath ??= LoadWsModelReferences(editablePack);
+            _wsModelsByMaterialPath ??= LoadWsModelReferences(activeContainer);
             if (_wsModelsByMaterialPath.TryGetValue(PathNormalization.NormalizeFileName(wsMaterialPath), out var users) == false)
                 return true;
 
@@ -76,7 +76,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
             return users.All(x => x == owner);
         }
 
-        // Whether a wsmodel in the editable pack can point at the file without copying it: it ships in that pack or with the game.
+        // Whether a wsmodel in the active pack or project can point at the file without copying it: it ships in that pack or with the game.
         // A file from any other pack (another mod, another game's packs opened for porting) may not be there when the mod is used.
         public bool CanReferenceMaterial(string wsMaterialPath)
         {
@@ -90,7 +90,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
 
         bool CanReferenceFrom(IPackFileContainer container)
         {
-            if (container == _packFileService.GetEditablePack())
+            if (container == _packFileService.GetActiveContainer())
                 return true;
 
             // Game packs carry their game when AE loads them, so another game's (File > Open ... packs) don't count

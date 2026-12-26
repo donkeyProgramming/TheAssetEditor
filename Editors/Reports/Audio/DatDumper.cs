@@ -3,7 +3,6 @@ using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
-using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
 using Shared.GameFormats.Dat;
 
@@ -71,7 +70,7 @@ namespace Editors.Reports.Audio
 
         private SoundDatFile LoadDatFile(PackFile datFile)
         {
-            if (_applicationSettingsService.CurrentSettings.CurrentGame == Game.Attila)
+            if (_applicationSettingsService.CurrentSettings.ActiveGame == Game.Attila)
                 return DatFileParser.Parse(datFile, true);
             else
                 return DatFileParser.Parse(datFile, false);

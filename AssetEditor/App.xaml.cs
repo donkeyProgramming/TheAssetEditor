@@ -223,7 +223,7 @@ namespace AssetEditor
 
         private void LoadCAPackFiles(ApplicationSettingsService settingsService)
         {
-            var gamePath = settingsService.GetGamePathForCurrentGame();
+            var gamePath = settingsService.GetGamePathForActiveGame();
             if (gamePath != null)
             {
                 var packfileService = _serviceProvider.GetRequiredService<IPackFileService>();

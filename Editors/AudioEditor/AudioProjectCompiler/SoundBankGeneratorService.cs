@@ -1,7 +1,6 @@
 ﻿using System.Data;
 using System.IO;
 using Editors.Audio.AudioEditor.Core;
-using Editors.Audio.Shared.AudioProject;
 using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
@@ -58,7 +57,7 @@ namespace Editors.Audio.AudioProjectCompiler
                 if (_hircGeneratorServiceFactoryInstance != null)
                     return _hircGeneratorServiceFactoryInstance;
 
-                var gameInformation = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.CurrentGame);
+                var gameInformation = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.ActiveGame);
                 if (gameInformation.BankGeneratorVersion == BankGeneratorVersion.Unsupported)
                     throw new Exception($"Generating sound banks is not supported for {gameInformation.DisplayName}. Select a supported game (e.g. Warhammer III) in the settings.");
 
@@ -441,7 +440,7 @@ namespace Editors.Audio.AudioProjectCompiler
 
         private void WriteSoundBank(uint id, uint languageId, string fileName, string filePath, List<HircItem> hircItems)
         {
-            var gameInformation = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.CurrentGame);
+            var gameInformation = GameInformationDatabase.GetGameById(_applicationSettingsService.CurrentSettings.ActiveGame);
             var bankGeneratorVersion = (uint)gameInformation.BankGeneratorVersion;
             var wwiseProjectId = (uint)gameInformation.WwiseProjectId;
 

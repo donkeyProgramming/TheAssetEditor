@@ -327,9 +327,7 @@ namespace AssetEditor.ViewModels
 
             RecentPackFiles.Clear();
             var menuItemViewModels = settings.RecentPackFiles.Select(info => new RecentPackFileItem(
-                info.Path,
-                info.ContainerType,
-                info.IsReadOnly,
+                GetRecentPackFileHeader(info),
                 () =>
                 {
                     if (info.ContainerType == PackFileContainerType.SystemFolder)
@@ -368,6 +366,17 @@ namespace AssetEditor.ViewModels
             {
                 RecentPackFiles.Add(menuItem);
             }
+        }
+
+        private string GetRecentPackFileHeader(RecentPackFileInfo info)
+        {
+            var key = "MenuBar.File.OpenRecent.Pack";
+            if (info.ContainerType == PackFileContainerType.SystemFolder)
+                key = "MenuBar.File.OpenRecent.Project";
+            else if (info.IsReadOnly)
+                key = "MenuBar.File.OpenRecent.ReadOnlyPack";
+
+            return string.Format(_localizationManager.Get(key), Path.GetFileName(info.Path));
         }
 
         /// <summary>The items plugins added to one menu, with a separator between groups.</summary>

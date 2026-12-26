@@ -34,13 +34,13 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] public partial IEditorManager EditorManager { get; set; }
         [ObservableProperty] public partial bool IsClosingWithoutPrompt { get; set; }
         [ObservableProperty] public partial string ApplicationTitle { get; set; }
-        [ObservableProperty] public partial string CurrentGame { get; set; }
+        [ObservableProperty] public partial string ActiveGame { get; set; }
         /// <summary>Says that AssetEditor was started without the user's plugins (Shift held, or --no-plugins), so that
         /// it doesn't look broken. Null when it wasn't, or there were none to leave out.</summary>
         public string? SafeModeText { get; }
         public string? SafeModeToolTip { get; }
         public bool IsSafeMode => SafeModeText != null;
-        [ObservableProperty] public partial string EditablePackFile { get; set; }
+        [ObservableProperty] public partial string ActiveContainerStatus { get; set; }
         [ObservableProperty] public partial bool IsPackFileExplorerVisible { get; set; } = true;
         [ObservableProperty] public partial GridLength FileTreeColumnWidth { get; set; } = new GridLength(0.28, GridUnitType.Star);
 
@@ -81,7 +81,7 @@ namespace AssetEditor.ViewModels
 
             EditorManager = editorManager;
 
-            eventHub.Register<PackFileContainerSetAsMainEditableEvent>(this, OnActiveProjectOrPackChanged);
+            eventHub.Register<ActiveContainerChangedEvent>(this, OnActiveProjectOrPackChanged);
             eventHub.Register<PackFileContainerRenamedEvent>(this, OnPackRenamed);
 
             FileTree = packFileBrowserBuilder.Create(ContextMenuType.MainApplication, showCaFiles: true, showFoldersOnly: false);
@@ -101,7 +101,7 @@ namespace AssetEditor.ViewModels
                 SafeModeText = localizationManager.Get("MainWindow.SafeMode");
                 SafeModeToolTip = localizationManager.Get("MainWindow.SafeMode.ToolTip");
             }
-            CurrentGame = $"Current game: {GameInformationDatabase.GetGameById(applicationSettingsService.CurrentSettings.CurrentGame).DisplayName}";
+            ActiveGame = string.Format(localizationManager.Get("MainWindow.StatusBar.ActiveGame"), applicationSettingsService.GameInformation.DisplayName);
         }
 
         [RelayCommand] private void TogglePackFileExplorer()
@@ -174,30 +174,36 @@ namespace AssetEditor.ViewModels
         public bool AllowDrop(IEditor node, IEditor targetNode = default, bool insertAfterTargetNode = default) => true;
         public bool Drop(IEditor node, IEditor targetNode = default, bool insertAfterTargetNode = default) => EditorManager.Drop(node, targetNode, insertAfterTargetNode);
 
-        private void OnActiveProjectOrPackChanged(PackFileContainerSetAsMainEditableEvent e)
+        private void OnActiveProjectOrPackChanged(ActiveContainerChangedEvent e)
         {
-            SetStatusBarEditablePackFile(e);
+            SetStatusBarActiveContainer(e);
             OnPropertyChanged(nameof(NoActiveProjectOrPackToolTip));
         }
 
         private void OnPackRenamed(PackFileContainerRenamedEvent e)
         {
-            if (e.Container == _packFileService.GetEditablePack())
-                SetStatusBarEditablePackFile(new PackFileContainerSetAsMainEditableEvent(e.Container));
+            if (e.Container == _packFileService.GetActiveContainer())
+                SetStatusBarActiveContainer(new ActiveContainerChangedEvent(e.Container));
         }
 
-        private void SetStatusBarEditablePackFile(PackFileContainerSetAsMainEditableEvent e)
+        private void SetStatusBarActiveContainer(ActiveContainerChangedEvent e)
         {
             var container = e.Container;
-            if (container == null || container.ContainerType != PackFileContainerType.Normal)
+            if (container == null)
             {
-                EditablePackFile = container != null ? $"Active project: {container.Name}" : "Active project: None set";
+                ActiveContainerStatus = _localizationManager.Get("MainWindow.StatusBar.NoActivePackOrProject");
+                return;
+            }
+
+            if (container.ContainerType != PackFileContainerType.Normal)
+            {
+                ActiveContainerStatus = string.Format(_localizationManager.Get("MainWindow.StatusBar.ActiveProject"), container.Name);
                 return;
             }
 
             // Which game's rules a save follows
             var gameName = GameInformationDatabase.GetGameById(container.PackFileSettings.Game).DisplayName;
-            EditablePackFile = string.Format(_localizationManager.Get("MainWindow.StatusBar.ActivePack"), container.Name, gameName);
+            ActiveContainerStatus = string.Format(_localizationManager.Get("MainWindow.StatusBar.ActivePack"), container.Name, gameName);
         }
     }
 }

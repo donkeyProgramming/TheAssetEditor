@@ -30,7 +30,7 @@
         <li><b>Theme</b> - dark or light colours.</li>
         <li><b>Start maximised</b> - opens the main window maximised.</li>
         <li>
-            <b>Selected game</b> - the game you're modding. Its packs are loaded at startup, new packs are saved in its
+            <b>Active game</b> - the game you're modding. Its packs are loaded at startup, new packs are saved in its
             format, and some tools work differently for it.
         </li>
         <li>
@@ -38,14 +38,14 @@
             version, and offers it. Nothing is installed unless you click <b>Update</b>. See <a href="#updates">Updates</a>.
         </li>
         <li>
-            <b>Game Files</b> - each game's <code>data</code> folder, the one that holds its .pack files. Only the selected
+            <b>Game Files</b> - each game's <code>data</code> folder, the one that holds its .pack files. Only the active
             game's folder is needed. Click <b>...</b> to choose it. An empty box shows an example of where that game's
             folder usually is.
         </li>
     </ul>
 
     <div class="note">
-        If the selected game or its folder is wrong, parts of AssetEditor won't work as expected.
+        If the active game or its folder is wrong, parts of AssetEditor won't work as expected.
     </div>
 
     <h2>Pack files</h2>
@@ -54,7 +54,7 @@
     </figure>
     <ul>
         <li>
-            <b>Load game file on startup</b> - loads the selected game's packs when AssetEditor starts, so their files can
+            <b>Load game file on startup</b> - loads the active game's packs when AssetEditor starts, so their files can
             be browsed and used. Turn it off to start faster.
         </li>
         <li><b>Show WEM files</b> - lists the .wem audio files of the game's own packs in the pack tree. There are many.</li>
@@ -118,7 +118,7 @@
     <h2>Reset to defaults</h2>
     <p>
         <b>Reset to defaults</b> puts the settings on the General, Pack files, Viewport and Storage tabs back as they were
-        when AssetEditor was installed, after asking. That clears the game folders too, so set the selected game's folder
+        when AssetEditor was installed, after asking. That clears the game folders too, so set the active game's folder
         again afterwards. The language, the plugins and their settings, and the recent files are kept. Restart AssetEditor
         afterwards.
     </p>

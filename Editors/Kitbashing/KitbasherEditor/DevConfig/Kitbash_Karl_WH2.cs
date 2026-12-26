@@ -27,7 +27,7 @@ namespace Editors.KitbasherEditor.DevConfig
 
         public void OverrideSettings(ApplicationSettings currentSettings)
         {
-            currentSettings.CurrentGame = Game.Warhammer2;
+            currentSettings.ActiveGame = Game.Warhammer2;
             currentSettings.LoadCaPacksByDefault = true;
             //var packFile = ResourceLoader.GetDevelopmentDataFolder() + "\\Karl_and_celestialgeneral.pack";
             //_packFileService.Load(packFile, false, true);
@@ -73,7 +73,7 @@ namespace Editors.KitbasherEditor.DevConfig
         public void OverrideSettings(ApplicationSettings currentSettings)
         {
             currentSettings.LoadCaPacksByDefault = true;
-            currentSettings.CurrentGame = Game.Warhammer3;
+            currentSettings.ActiveGame = Game.Warhammer3;
         }
     }*/
 }

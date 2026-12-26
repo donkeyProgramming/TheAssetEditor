@@ -27,7 +27,7 @@
     <h2>Before you start</h2>
     <ul>
         <li>Load the game's packs. SuperView reads the models, animation bins, animations, META files and VFX from them.</li>
-        <li>Select an editable pack. Saved META files go into it.</li>
+        <li>Set an active pack or project. Saved META files go into it.</li>
         <li>Open SuperView from <b>Editors &rarr; SuperView</b>.</li>
     </ul>
 
@@ -67,7 +67,7 @@
     <code>DISABLE_PERSISTENT_VFX</code> drops only the persistent <code>EFFECT</code> tags. SuperView draws what the game
     would use.</p>
     <p>If a slot names a META file that is not in any loaded pack, its tab says so and offers <b>Create empty META file</b>.
-    This writes an empty META file at that path in the editable pack, so tags can be added to it. If the slot names no META
+    This writes an empty META file at that path in the active pack or project, so tags can be added to it. If the slot names no META
     file at all, the tab says so.</p>
 
     <h2 id="tags">Editing tags</h2>
@@ -155,7 +155,7 @@
     </ul>
 
     <h2 id="saving">Saving</h2>
-    <p><b>File &rarr; Save</b> writes the META files you changed to the editable pack, at the same paths. Saving a vanilla
+    <p><b>File &rarr; Save</b> writes the META files you changed to the active pack or project, at the same paths. Saving a vanilla
     META file this way puts your edited copy in your mod. A file without changes isn't written, so the persistent META,
     which every animation in the bin shares, isn't copied into your mod by accident. Closing SuperView with unsaved
     changes asks first.</p>

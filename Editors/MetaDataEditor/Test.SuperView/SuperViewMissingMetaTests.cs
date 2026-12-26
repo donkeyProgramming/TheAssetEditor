@@ -47,7 +47,7 @@ namespace Test.SuperView
         }
 
         [Test]
-        public void CreatingIt_WritesAnEmptyMetaAtThatPathInTheEditablePack_AndOpensIt()
+        public void CreatingIt_WritesAnEmptyMetaAtThatPathInTheActivePack_AndOpensIt()
         {
             SelectSlot("ATTACK_3");
             _superView.CreateAnimationMetaFile();

@@ -1,7 +1,6 @@
 ﻿using System.Globalization;
 using Shared.Core.ErrorHandling;
 using Shared.Core.ErrorHandling.Exceptions;
-using Shared.Core.Services;
 using Shared.Core.Settings;
 
 namespace Shared.Core.Services
@@ -25,7 +24,7 @@ namespace Shared.Core.Services
 
         void CreateGeneralInfo(ExceptionInformation extendedException)
         {
-            extendedException.CurrentGame = _settingsService.CurrentSettings.CurrentGame;
+            extendedException.ActiveGame = _settingsService.CurrentSettings.ActiveGame;
             extendedException.Settings = _settingsService.CurrentSettings;
             extendedException.NumberOfOpenedEditors = ApplicationStateRecorder.GetNumberOfOpenedEditors();
             extendedException.RunTimeInSeconds = ApplicationStateRecorder.GetApplicationRunTimeInSec();

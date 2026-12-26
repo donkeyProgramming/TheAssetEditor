@@ -246,7 +246,7 @@ namespace Shared.CoreTest.PackFiles.Utility
 
         [TestCase(PackFileType.MOD, PackFileVersion.PFH6)]
         [TestCase(PackFileType.MOVIE, PackFileVersion.PFH5)]
-        public void CreateNewPack_UsesTheSelectedGameAndPackType(PackFileType type, PackFileVersion version)
+        public void CreateNewPack_UsesTheActiveGameAndPackType(PackFileType type, PackFileVersion version)
         {
             var service = PackFileServiceTestHelper.Create(settingsService: new ApplicationSettingsService(Game.Troy));
             var container = (PackFileContainer)service.CreateNewPackFileContainer("test", type);
@@ -256,20 +256,20 @@ namespace Shared.CoreTest.PackFiles.Utility
         }
 
         [Test]
-        public void ChangingTheSelectedGame_RejectsEditsReloadAndSaveOfTheOpenPack()
+        public void ChangingTheActiveGame_RejectsEditsReloadAndSaveOfTheOpenPack()
         {
             var path = Path.Combine(Path.GetTempPath(), $"PackGame_{Guid.NewGuid():N}.pack");
             try
             {
                 var settings = new ApplicationSettingsService(Game.Warhammer3);
                 var service = PackFileServiceTestHelper.Create(settingsService: settings);
-                var pack = service.CreateNewPackFileContainer("test", PackFileType.MOD, setEditablePack: true);
+                var pack = service.CreateNewPackFileContainer("test", PackFileType.MOD, setActive: true);
                 var file = PackFile.CreateFromASCII("original.txt", "original");
                 service.AddFilesToPack(pack, [new NewPackFileEntry("", file)]);
                 service.SavePackContainer(pack, path);
                 var originalBytes = File.ReadAllBytes(path);
 
-                settings.CurrentSettings.CurrentGame = Game.Warhammer2;
+                settings.CurrentSettings.ActiveGame = Game.Warhammer2;
 
                 Assert.Throws<GameMismatchException>(() => service.SaveFile(file, "changed"u8.ToArray()));
                 Assert.Throws<GameMismatchException>(() => service.ReloadPackContainer(pack));
@@ -294,12 +294,12 @@ namespace Shared.CoreTest.PackFiles.Utility
             var warhammer3Pack = service.CreateNewPackFileContainer("Warhammer 3", PackFileType.MOD);
             service.AddFilesToPack(warhammer3Pack, [new NewPackFileEntry("", warhammer3File)]);
 
-            settings.CurrentSettings.CurrentGame = Game.Warhammer2;
+            settings.CurrentSettings.ActiveGame = Game.Warhammer2;
             var warhammer2File = PackFile.CreateFromASCII(sharedPath, "Warhammer 2");
             var warhammer2Pack = service.CreateNewPackFileContainer("Warhammer 2", PackFileType.MOD);
             service.AddFilesToPack(warhammer2Pack, [new NewPackFileEntry("", warhammer2File)]);
 
-            settings.CurrentSettings.CurrentGame = Game.Warhammer3;
+            settings.CurrentSettings.ActiveGame = Game.Warhammer3;
 
             Assert.That(service.GetAllPackfileContainers(), Is.EquivalentTo(new[] { warhammer3Pack, warhammer2Pack }));
             Assert.That(service.GetActiveGamePackFileContainers(), Is.EqualTo(new[] { warhammer3Pack }));

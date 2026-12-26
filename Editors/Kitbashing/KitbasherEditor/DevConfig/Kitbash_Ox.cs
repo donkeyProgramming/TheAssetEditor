@@ -3,7 +3,6 @@ using Shared.Core.DevConfig;
 using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.PackFiles.Utility;
 using Shared.Core.Settings;
 using Shared.EmbeddedResources;
@@ -31,7 +30,7 @@ namespace Editors.KitbasherEditor.DevConfig
 
         public void OverrideSettings(ApplicationSettings currentSettings)
         {
-            currentSettings.CurrentGame = Game.Warhammer3;
+            currentSettings.ActiveGame = Game.Warhammer3;
             currentSettings.LoadCaPacksByDefault = false;
             var packFile = ResourceLoader.GetDevelopmentDataFolder() + "\\cinderbreath.pack";
 
@@ -80,7 +79,7 @@ namespace Editors.KitbasherEditor.DevConfig
         public void OverrideSettings(ApplicationSettings currentSettings)
         {
             currentSettings.LoadCaPacksByDefault = true;
-            currentSettings.CurrentGame = Game.Warhammer3;
+            currentSettings.ActiveGame = Game.Warhammer3;
         }
     }*/
 }

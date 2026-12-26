@@ -144,7 +144,7 @@
   "AudioFilesExplorer.Tooltips.SetAudioFiles": "Set the selected audio files as the audio files in the Settings.",
   "AudioFilesExplorer.Tooltips.AddToAudioFiles": "Add the selected audio files to the audio files already set in the Settings.",
   "AudioFilesExplorer.ImportWavFiles": "Import .wav files",
-  "AudioFilesExplorer.Tooltips.ImportWavFiles": "Copy .wav files from your computer into the editable pack, under audio\\wavs, so they appear here.",
+  "AudioFilesExplorer.Tooltips.ImportWavFiles": "Copy .wav files from your computer into the active pack or project, under audio\\wavs, so they appear here.",
   "AudioFilesExplorer.ImportWavFiles.ReplaceExisting": "These files are already in audio\\wavs:\n\n{0}\n\nReplace them? No imports only the other files.",
 
   "AudioProjectViewer.EditRow": "Edit Row",

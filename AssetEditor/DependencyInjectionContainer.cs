@@ -23,8 +23,8 @@ namespace AssetEditor
             serviceCollection.AddScoped<MainViewModel>();
 
             serviceCollection.AddTransient<CreateNewProjectCommand>();
-            serviceCollection.AddTransient<MakePackEditableCommand>();
-            serviceCollection.AddTransient<MakePackReadOnlyCommand>();
+            serviceCollection.AddTransient<SetPackAsEditableCommand>();
+            serviceCollection.AddTransient<SetPackAsReadOnlyCommand>();
             serviceCollection.AddTransient<CreateProjectFromPackCommand>();
             serviceCollection.AddTransient<OpenPackForEditingCommand>();
             serviceCollection.AddTransient<CreateNewPackCommand>();
@@ -75,8 +75,8 @@ namespace AssetEditor
     {
         public void Register(PackFileContextMenuRegistry registry)
         {
-            registry.RegisterPackFileContextMenuItem<MakePackEditableCommand>(ContextMenuType.MainApplication, path: "", priority: 15, ContextMenuCluster.PackFileOperation);
-            registry.RegisterPackFileContextMenuItem<MakePackReadOnlyCommand>(ContextMenuType.MainApplication, path: "", priority: 15, ContextMenuCluster.PackFileOperation);
+            registry.RegisterPackFileContextMenuItem<SetPackAsEditableCommand>(ContextMenuType.MainApplication, path: "", priority: 15, ContextMenuCluster.PackFileOperation);
+            registry.RegisterPackFileContextMenuItem<SetPackAsReadOnlyCommand>(ContextMenuType.MainApplication, path: "", priority: 15, ContextMenuCluster.PackFileOperation);
             registry.RegisterPackFileContextMenuItem<CreateProjectFromPackCommand>(ContextMenuType.MainApplication, path: "", priority: 16, ContextMenuCluster.PackFileOperation);
         }
     }

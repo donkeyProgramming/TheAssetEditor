@@ -62,7 +62,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         [TestCase(Game.RomeRemastered)]
         public void LoadPack_InvalidActiveGame_ThrowsBeforeReading(Game game)
         {
-            _settingsService.CurrentSettings.CurrentGame = game;
+            _settingsService.CurrentSettings.ActiveGame = game;
             var loader = CreateLoader();
 
             Assert.Throws<InvalidOperationException>(() => loader.CreateFromPackFile(PackFileContainerType.Normal, "missing.pack", false));
@@ -74,7 +74,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         {
             var loader = CreateLoader();
 
-            _settingsService.CurrentSettings.CurrentGame = Game.Unknown;
+            _settingsService.CurrentSettings.ActiveGame = Game.Unknown;
             Assert.Throws<InvalidOperationException>(() => loader.CreateFromGame(PackFileContainerType.Normal));
         }
 
@@ -401,7 +401,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         [TestCase(false)]
         public void LoadEncryptedPackWithDifferentKeystream_ShowsGameMismatch(bool loadAsReadOnly)
         {
-            _settingsService.CurrentSettings.CurrentGame = Game.Warhammer;
+            _settingsService.CurrentSettings.ActiveGame = Game.Warhammer;
             var loader = CreateLoader();
             var activeGame = GameInformationDatabase.GetGameById(Game.Warhammer);
 
@@ -419,7 +419,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         [TestCase(false)]
         public void LoadCompatibleEncryptedPack_DoesNotShowGameMismatch(bool loadAsReadOnly)
         {
-            _settingsService.CurrentSettings.CurrentGame = Game.Attila;
+            _settingsService.CurrentSettings.ActiveGame = Game.Attila;
             var loader = CreateLoader();
 
             loader.CreateFromPackFile(

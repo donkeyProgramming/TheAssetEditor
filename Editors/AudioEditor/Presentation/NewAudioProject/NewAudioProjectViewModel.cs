@@ -85,15 +85,15 @@ namespace Editors.Audio.AudioEditor.Presentation.NewAudioProject
 
         [RelayCommand] public void CreateAudioProject()
         {
-            if (_packFileService.GetEditablePack() == null)
+            if (_packFileService.GetActiveContainer() == null)
             {
                 CloseWindowAction();
                 return;
             }
 
-            var currentGame = _applicationSettingsService.CurrentSettings.CurrentGame;
-            if (currentGame != Game.Warhammer3)
-                throw new NotImplementedException($"The Audio Editor does not support the selected game.");
+            var activeGame = _applicationSettingsService.CurrentSettings.ActiveGame;
+            if (activeGame != Game.Warhammer3)
+                throw new NotImplementedException($"The Audio Editor does not support the active game.");
 
             var audioProjectFileNameWithoutSpaces = AudioProjectFileName.Replace(" ", "_");
             var filePath = $"{AudioProjectDirectory}\\{audioProjectFileNameWithoutSpaces}.aproj";

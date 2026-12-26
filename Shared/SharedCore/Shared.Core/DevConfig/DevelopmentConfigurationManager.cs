@@ -27,7 +27,7 @@ namespace Shared.Core.DevConfig
             if (_activeConfig != null)
             {
                 var newPackFile = _packFileService.CreateNewPackFileContainer("CustomPackFile", PackFileType.MOD);
-                _packFileService.SetEditablePack(newPackFile);
+                _packFileService.SetActiveContainer(newPackFile);
             }
         }
 

@@ -236,7 +236,7 @@ namespace Test.SkeletonEditor
         void AnswerSaveDialogWith(string path) =>
             _runner.PackFileDialogs.Setup(x => x.DisplaySaveDialog(It.IsAny<IPackFileService>(), It.IsAny<List<string>>())).Returns(new SaveDialogResult(true, null, path));
 
-        // A skeleton opened from another pack is saved as a copy in the editable project. The editor follows that copy,
+        // A skeleton opened from another pack is saved as a copy in the active project. The editor follows that copy,
         // so a later change to it on disk is noticed
         [Test]
         public void Save_KeepsWatchingTheSavedFile()
