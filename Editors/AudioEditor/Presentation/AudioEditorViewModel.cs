@@ -296,13 +296,13 @@ namespace Editors.Audio.AudioEditor.Presentation
             return true;
         }
 
-        // For the editor's own commands that save. As File > Save does, which asks before replacing the editable pack's own copy.
+        // For the editor's own commands that save. As File > Save does, which asks before replacing the active pack or project's own copy.
         private bool SaveFirst()
         {
             if (_editorSaveService.HasActiveProjectOrPack)
                 return _editorSaveService.Save(this);
 
-            _standardDialogs.ShowDialogBox(_localizationManager.Get("Dialog.NoEditablePack"), _localizationManager.Get("Dialog.ErrorTitle"));
+            _standardDialogs.ShowDialogBox(_localizationManager.Get("Dialog.NoActivePackOrProject"), _localizationManager.Get("Dialog.ErrorTitle"));
             return false;
         }
 

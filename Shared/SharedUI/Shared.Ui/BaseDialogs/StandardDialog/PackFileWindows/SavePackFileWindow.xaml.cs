@@ -106,11 +106,11 @@ namespace Shared.Ui.BaseDialogs.StandardDialog.PackFile
             return PathNormalization.WithExtension(path, extensions[0]);
         }
 
-        // Saving goes to the editable pack, whichever pack the folder or file was picked in
+        // Saving goes to the active pack or project, whichever pack the folder or file was picked in
         internal static Core.PackFiles.Models.PackFile? FindFileToReplace(string path, IPackFileService packfileService)
         {
-            var editablePack = packfileService.GetEditablePack();
-            return editablePack == null ? null : packfileService.FindFile(path, editablePack);
+            var activeContainer = packfileService.GetActiveContainer();
+            return activeContainer == null ? null : packfileService.FindFile(path, activeContainer);
         }
 
         private static string GetSelectedDirectoryPath(TreeNode? selectedNode)

@@ -43,7 +43,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
                 ? PackFileServiceTestHelper.OpenProject(_folder, FileSystemTestHelper.CreateWithRecycleBin(_recycleBin).Object)
                 : PackFileServiceTestHelper.CreatePackFile("mod");
             _packFileService.AddContainer(_container);
-            _packFileService.SetEditablePack(_container);
+            _packFileService.SetActiveContainer(_container);
             _tree = PackFileBrowser();
             _packFileService.AddFilesToPack(_container, [File("units", "Sword.dds", "sword"), File("units\\deep", "axe.dds", "axe"), File("", "root.txt", "root")]);
             _packFileService.SavePackContainer(_container, _folder + ".pack");

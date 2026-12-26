@@ -95,13 +95,13 @@ namespace AssetEditor.UiCommands
             }
 
             var systemContainer = _systemFolderContainerFactory.Create(project.FilePath);
-            // Refused, e.g. already open: don't make a project that isn't loaded the editable pack
+            // Refused, e.g. already open: don't make a project that wasn't loaded the active one
             if (_packFileService.AddContainer(systemContainer) == null)
             {
                 (systemContainer as IDisposable)?.Dispose();
                 return;
             }
-            _packFileService.SetEditablePack(systemContainer);
+            _packFileService.SetActiveContainer(systemContainer);
 
             if (leftOut.Count > 0)
                 _standardDialogs.ShowDialogBox("These files were left out of the project, because a folder on disk can't hold them as they are in the pack:\n\n" + PackExportService.ListPaths(leftOut), "Create project from Packfile");

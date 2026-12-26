@@ -3,7 +3,6 @@ using Editors.Audio.Shared.AudioProject.Models;
 using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Editors.Audio.Shared.Wwise.Generators;
-using Editors.Audio.Shared.Wwise.Generators.Hirc.V136;
 using Editors.MusicProjectEditor.GameInformation;
 using Editors.MusicProjectEditor.MusicProject;
 using Editors.MusicProjectEditor.MusicProject.Models;
@@ -22,7 +21,7 @@ namespace Editors.MusicProjectEditor.Wwise.Generators
     public interface IMusicSoundBankGeneratorService
     {
         /// <summary>Splices a music project's events and hierarchy into the vanilla .bnks they belong
-        /// in and saves those to the editable pack. Throws, before writing anything, if the game no
+        /// in and saves those to the active pack or project. Throws, before writing anything, if the game no
         /// longer has something the music relies on.</summary>
         void GenerateSoundBanks(SoundBank soundBank, MusicProjectData music);
     }

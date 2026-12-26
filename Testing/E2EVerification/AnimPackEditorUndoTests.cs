@@ -72,7 +72,7 @@ namespace E2EVerification
             var editor = Open();
             var open = editor.CurrentFile;
             var broken = PackFile.CreateFromBytes("broken.animpack", [1, 2, 3]);
-            _runner.PackFileService.AddFilesToPack(_runner.PackFileService.GetEditablePack()!, [new NewPackFileEntry("animations", broken)]);
+            _runner.PackFileService.AddFilesToPack(_runner.PackFileService.GetActiveContainer()!, [new NewPackFileEntry("animations", broken)]);
 
             Assert.That(() => editor.LoadFile(broken), Throws.Exception);
 
@@ -147,7 +147,7 @@ namespace E2EVerification
             skeleton.Header.Version = 7;
             skeleton.Header.SkeletonName = "humanoid01";
             skeleton.AnimationParts.Add(new AnimationFile.AnimationPart());
-            _runner.PackFileService.AddFilesToPack(_runner.PackFileService.GetEditablePack()!,
+            _runner.PackFileService.AddFilesToPack(_runner.PackFileService.GetActiveContainer()!,
             [
                 new NewPackFileEntry("animations/skeletons", PackFile.CreateFromBytes("humanoid01.anim", AnimationFile.ConvertToBytes(skeleton))),
                 new NewPackFileEntry("animations/locomotion_graphs", PackFile.CreateFromBytes("entity_locomotion_graph.xml", [1])),
@@ -395,7 +395,7 @@ namespace E2EVerification
             Assert.That(editor.DisplayName, Is.EqualTo("mine.animpack"));
             Assert.That(editor.HasUnsavedChanges, Is.False);
 
-            var project = _runner.PackFileService.GetEditablePack()!;
+            var project = _runner.PackFileService.GetActiveContainer()!;
             _runner.PackFileService.RenameFile(project, editor.CurrentFile, "renamed.animpack");
             Assert.That(editor.DisplayName, Is.EqualTo("renamed.animpack"));
 

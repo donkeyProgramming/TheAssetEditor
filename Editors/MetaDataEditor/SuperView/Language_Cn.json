@@ -27,7 +27,7 @@
   "SuperView.Problems.PreviewFailed": "无法建立三维预览：{0}",
   "SuperView.MissingMeta.NotInPacks": "动画 bin 引用了此 META 文件，但所有已加载的 pack 中都找不到它：",
   "SuperView.MissingMeta.Create": "创建空 META 文件",
-  "SuperView.MissingMeta.CreateTooltip": "在可编辑的 pack 中按此路径写入一个空 META 文件，之后即可向其中添加标签",
+  "SuperView.MissingMeta.CreateTooltip": "在当前 pack 或项目中按此路径写入一个空 META 文件，之后即可向其中添加标签",
   "SuperView.MissingMeta.NotNamedAnimation": "此动画没有指定 META 文件，因此没有可显示的标签。",
   "SuperView.MissingMeta.NotNamedPersistent": "动画 bin 没有指定持久 META 文件。",
   "SuperView.EffectPreview.Header": "特效预览",

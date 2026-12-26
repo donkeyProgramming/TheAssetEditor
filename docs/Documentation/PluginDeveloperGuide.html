@@ -617,7 +617,7 @@ services.AddTransient&lt;IImporterViewModel, PngToDdsImporterViewModel&gt;();
 </tr>
 <tr>
 <td><code>IFileSaveService</code></td>
-<td>Save bytes to the editable pack, asking where when needed (<code>Save</code>, <code>SaveAs</code>, <code>SaveOpenFile</code>)</td>
+<td>Save bytes to the active pack or project, asking where when needed (<code>Save</code>, <code>SaveAs</code>, <code>SaveOpenFile</code>)</td>
 </tr>
 <tr>
 <td><code>IStandardDialogs</code></td>
@@ -655,7 +655,7 @@ and the exception report include it.</p>
   anything that belongs to an editor. <code>Publish</code> reaches only that tab; <code>PublishGlobalEvent</code> reaches every hub.</li>
 <li><strong><code>IGlobalEventHub</code></strong> is for singletons. A subscriber stays registered, and stays alive, until it calls
   <code>UnRegister</code>.</li>
-<li>The pack events are in <code>Shared.Core.PackFiles.Events</code>: a pack added, removed or reloaded, the editable pack
+<li>The pack events are in <code>Shared.Core.PackFiles.Events</code>: a pack added, removed or reloaded, the active pack or project
   changed, files added, updated, removed or renamed, folders removed or renamed, a pack saved, and files changed on
   disk. <code>EditorFilesOpenedEvent</code> (in <code>Shared.Core.Editors</code>) says an editor opened files.</li>
 <li>If a handler throws, AE logs the exception and goes on to the next handler. The publisher never sees it. The

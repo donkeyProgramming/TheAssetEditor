@@ -843,14 +843,14 @@ namespace Editors.VfxEditor.ViewModels
 
         public bool SaveAs() => Store(_session.SaveAs);
 
-        // Ctrl+S. As File > Save does, which asks before replacing the editable pack's own copy.
+        // Ctrl+S. As File > Save does, which asks before replacing the active pack or project's own copy.
         [RelayCommand]
         void SaveFile()
         {
             if (_editorSaveService.HasActiveProjectOrPack)
                 _editorSaveService.Save(this);
             else
-                Save();   // reports that there is no editable pack
+                Save();   // reports that there is no active pack or project
         }
 
         public bool CanUndo => _session.Document?.CanUndo == true;
@@ -888,7 +888,7 @@ namespace Editors.VfxEditor.ViewModels
             catch (Exception e)
             {
                 _logger.Error(e, "Saving {Name} failed", _session.EffectName);
-                _dialogs.ShowExceptionWindow(e, "The effect was not saved. Is an editable pack selected?");
+                _dialogs.ShowExceptionWindow(e, "The effect was not saved. Is an active pack or project selected?");
                 return false;
             }
         }

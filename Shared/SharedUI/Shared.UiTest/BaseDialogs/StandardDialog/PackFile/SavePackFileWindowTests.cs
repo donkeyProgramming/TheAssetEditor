@@ -1,6 +1,5 @@
 ﻿using Moq;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models.Containers;
 using Shared.Core.PackFiles.Models.FileSources;
 using Shared.TestUtility;
 using Shared.Ui.BaseDialogs.PackFileTree;
@@ -61,14 +60,14 @@ namespace Shared.UiTest.BaseDialogs.StandardDialog.PackFile
         }
 
         [Test]
-        public void FindFileToReplace_LooksInTheEditablePack()
+        public void FindFileToReplace_LooksInTheActivePack()
         {
             var editable = PackFileServiceTestHelper.CreatePackFile("test.pack", "test.pack");
             var existing = new Shared.Core.PackFiles.Models.PackFile("a.txt", new MemorySource([1]));
             var packFileService = new Mock<IPackFileService>();
             Assert.That(SavePackFileWindow.FindFileToReplace("a.txt", packFileService.Object), Is.Null);
 
-            packFileService.Setup(x => x.GetEditablePack()).Returns(editable);
+            packFileService.Setup(x => x.GetActiveContainer()).Returns(editable);
             packFileService.Setup(x => x.FindFile("a.txt", editable)).Returns(existing);
 
             Assert.That(SavePackFileWindow.FindFileToReplace("a.txt", packFileService.Object), Is.SameAs(existing));

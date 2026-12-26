@@ -234,14 +234,14 @@ namespace Test.Audio
         }
 
         [Test]
-        public void Compile_WithNoEditablePack_SaysSo()
+        public void Compile_WithNoActivePackOrProject_SaysSo()
         {
             CreateProject();
-            _runner.PackFileService.SetEditablePack(null);
+            _runner.PackFileService.SetActiveContainer(null);
 
             _editor.CompileAudioProject();
 
-            _runner.Dialogs.Verify(x => x.ShowDialogBox("Dialog.NoEditablePack", It.IsAny<string>()), Times.Once);
+            _runner.Dialogs.Verify(x => x.ShowDialogBox("Dialog.NoActivePackOrProject", It.IsAny<string>()), Times.Once);
             Assert.That(_mod.GetFileCount(), Is.EqualTo(1), "nothing was compiled");
         }
 

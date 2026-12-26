@@ -24,7 +24,7 @@
   "AnimPackEditor.TextError": "{0} can't be saved:\n{1}",
   "AnimPackEditor.FileExists": "There is already a file at {0}. Choose another name.",
   "AnimationBatchExporter.ConfirmReplaceTitle": "Replace files",
-  "AnimationBatchExporter.ConfirmReplace": "Files in the editable pack with the same names as the converted ones will be replaced. Continue?",
+  "AnimationBatchExporter.ConfirmReplace": "Files in the active pack or project with the same names as the converted ones will be replaced. Continue?",
   "MetaJsonsReport.DoneTitle": "Report finished",
   "MetaJsonsReport.Done": "The files were written to:\n{0}"
 }

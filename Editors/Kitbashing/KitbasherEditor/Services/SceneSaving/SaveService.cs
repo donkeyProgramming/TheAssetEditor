@@ -42,9 +42,9 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
 
         public SaveResult Save(MainEditableNode mainNode, GeometrySaveSettings settings)
         {
-            if (_packFileService.GetEditablePack() == null)
+            if (_packFileService.GetActiveContainer() == null)
             {
-                _standardDialogs.ShowDialogBox(_localizationManager.Get("Dialog.NoEditablePack"), _localizationManager.Get("Dialog.ErrorTitle"));
+                _standardDialogs.ShowDialogBox(_localizationManager.Get("Dialog.NoActivePackOrProject"), _localizationManager.Get("Dialog.ErrorTitle"));
                 return new SaveResult(false, null, null, null, null);
             }
 

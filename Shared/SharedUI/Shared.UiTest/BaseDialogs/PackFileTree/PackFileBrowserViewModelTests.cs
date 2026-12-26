@@ -11,7 +11,7 @@
 //   - PackFileContainerFilesUpdatedEvent ? updates Name/UnsavedChanged on renamed files
 //   - PackFileContainerFolderRemovedEvent ? removes folder nodes and subtrees
 //   - PackFileContainerFolderRenamedEvent ? renames the target folder and marks its branch dirty
-//   - PackFileContainerSetAsMainEditableEvent ? toggles IsMainEditabelPack on roots
+//   - ActiveContainerChangedEvent ? toggles IsMainEditabelPack on roots
 //   - PackFileContainerSavedEvent ? clears UnsavedChanged across the loaded tree
 //
 // SearchFilter only changes visibility and expansion state. It no longer relies on node
@@ -435,7 +435,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
         }
 
         [Test]
-        public void MainEditablePackChanged_UpdatesRootNode()
+        public void ActiveContainerChanged_UpdatesRootNode()
         {
             var container1 = _packageFileService.CreateNewPackFileContainer("pack1.pack", PackFileType.MOD, true);
             var container2 = _packageFileService.CreateNewPackFileContainer("pack2.pack", PackFileType.MOD);
@@ -446,7 +446,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             Assert.That(root1.IsMainEditabelPack, Is.True);
             Assert.That(root2.IsMainEditabelPack, Is.False);
 
-            _packageFileService.SetEditablePack(container2);
+            _packageFileService.SetActiveContainer(container2);
 
             Assert.That(root1.IsMainEditabelPack, Is.False);
             Assert.That(root2.IsMainEditabelPack, Is.True);
@@ -545,7 +545,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             _packageFileService.AddFilesToPack(container, [new NewPackFileEntry("", firstFile)]);
 
             var root = _viewModel.Files.First(x => x.Name == "test.pack");
-            Assert.That(root.IsMainEditabelPack, Is.True, "The new pack should be the editable pack for this scenario");
+            Assert.That(root.IsMainEditabelPack, Is.True, "The new pack should be the active pack or project for this scenario");
 
             root.IsNodeExpanded = true;
 

@@ -9,7 +9,7 @@ using Shared.Core.PackFiles.Utility;
 namespace Editors.VfxEditor
 {
     /// <summary>The open file: its document, where it lives, and saving through the AssetEditor's save
-    /// service. Save writes to this path in the editable pack, so a file opened from CA's packs is created there.</summary>
+    /// service. Save writes to this path in the active pack or project, so a file opened from CA's packs is created there.</summary>
     public sealed class VfxFileSession(IPackFileService packFileService, IFileSaveService fileSaveService)
     {
         const string TextEditorHint = "Open it with the Text Editor instead.";

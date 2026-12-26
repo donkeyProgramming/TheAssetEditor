@@ -65,7 +65,7 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             var pack = LoadPack();
             _packFileService.AddContainer(pack);
             AddPackFiles(false, "after", "after.pack", @"x\after.txt");
-            _packFileService.SetEditablePack(pack);
+            _packFileService.SetActiveContainer(pack);
             var browser = PackFileBrowser();
 
             _packFileService.SaveFile(pack.FindFile(@"folder\a.txt")!, Encoding.ASCII.GetBytes("AE EDIT"));

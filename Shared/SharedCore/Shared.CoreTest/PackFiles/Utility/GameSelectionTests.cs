@@ -263,7 +263,7 @@ namespace Shared.CoreTest.PackFiles.Utility
             {
                 var settings = new ApplicationSettingsService(Game.Warhammer3);
                 var service = PackFileServiceTestHelper.Create(settingsService: settings);
-                var pack = service.CreateNewPackFileContainer("test", PackFileType.MOD, setEditablePack: true);
+                var pack = service.CreateNewPackFileContainer("test", PackFileType.MOD, setActive: true);
                 var file = PackFile.CreateFromASCII("original.txt", "original");
                 service.AddFilesToPack(pack, [new NewPackFileEntry("", file)]);
                 service.SavePackContainer(pack, path);

@@ -86,7 +86,7 @@ namespace E2EVerification
             Directory.CreateDirectory(_projectFolder);
             File.WriteAllText(Path.Combine(_projectFolder, "aeproject.json"), """{ "SaveLocationPath": "c:\\out\\mod.pack" }""");
             IPackFileContainer? active = null;
-            _packFileService.Setup(x => x.SetEditablePack(It.IsAny<IPackFileContainer>())).Callback((IPackFileContainer? container) => active = container);
+            _packFileService.Setup(x => x.SetActiveContainer(It.IsAny<IPackFileContainer>())).Callback((IPackFileContainer? container) => active = container);
 
             OpenRecentProject();
 
@@ -105,7 +105,7 @@ namespace E2EVerification
             File.WriteAllText(Path.Combine(_projectFolder, "a.aeproj"), "{}");
             File.WriteAllText(Path.Combine(_projectFolder, "b.aeproj"), "{}");
             IPackFileContainer? active = null;
-            _packFileService.Setup(x => x.SetEditablePack(It.IsAny<IPackFileContainer>())).Callback((IPackFileContainer? container) => active = container);
+            _packFileService.Setup(x => x.SetActiveContainer(It.IsAny<IPackFileContainer>())).Callback((IPackFileContainer? container) => active = container);
 
             OpenRecentProject(Path.Combine(_projectFolder, remembered));
 
@@ -121,7 +121,7 @@ namespace E2EVerification
             Directory.CreateDirectory(_projectFolder);
             File.WriteAllText(Path.Combine(_projectFolder, "new_name.aeproj"), "{}");
             IPackFileContainer? active = null;
-            _packFileService.Setup(x => x.SetEditablePack(It.IsAny<IPackFileContainer>())).Callback((IPackFileContainer? container) => active = container);
+            _packFileService.Setup(x => x.SetActiveContainer(It.IsAny<IPackFileContainer>())).Callback((IPackFileContainer? container) => active = container);
 
             OpenRecentProject(Path.Combine(_projectFolder, "old_name.aeproj"));
 
@@ -139,6 +139,26 @@ namespace E2EVerification
             OpenRecentProject(Path.Combine(_projectFolder, "deleted_project"));
 
             VerifyRefused();
+        }
+
+        [TestCase("en", PackFileContainerType.Normal, false, "my_mod.pack [Pack]")]
+        [TestCase("en", PackFileContainerType.Normal, true, "my_mod.pack [Pack, Read-Only]")]
+        [TestCase("en", PackFileContainerType.SystemFolder, false, "my_mod.aeproj [Project]")]
+        [TestCase("cn", PackFileContainerType.Normal, false, "my_mod.pack [Pack]")]
+        [TestCase("cn", PackFileContainerType.Normal, true, "my_mod.pack [Pack，只读]")]
+        [TestCase("cn", PackFileContainerType.SystemFolder, false, "my_mod.aeproj [项目]")]
+        public void The_list_says_what_each_entry_is(string language, PackFileContainerType containerType, bool isReadOnly, string expected)
+        {
+            using var runner = new AppTestRunner();
+            using var scope = runner.ServiceProvider.CreateScope();
+            scope.ServiceProvider.GetRequiredService<LocalizationManager>().LoadLanguage(language);
+            var fileName = containerType == PackFileContainerType.SystemFolder ? "my_mod.aeproj" : "my_mod.pack";
+            var settings = new ApplicationSettingsService(Game.Warhammer3);
+            settings.AddRecentlyOpenedPackFile(Path.Combine(_projectFolder, fileName), containerType, isReadOnly);
+
+            using var menuBar = ActivatorUtilities.CreateInstance<MenuBarViewModel>(scope.ServiceProvider, settings);
+
+            Assert.That(menuBar.RecentPackFiles.Single().Header, Is.EqualTo(expected));
         }
     }
 }
