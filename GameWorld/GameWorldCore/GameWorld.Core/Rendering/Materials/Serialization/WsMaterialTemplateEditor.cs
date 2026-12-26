@@ -59,7 +59,7 @@ namespace GameWorld.Core.Rendering.Materials.Serialization
             var alphaNamePart = "off";
             var fileName = "";
 
-            var baseCapability = capabilityMaterial.TryGetCapability<MaterialBaseCapability>();
+            var baseCapability = capabilityMaterial.TryGetCapability<IAlphaCapability>();
             if (baseCapability != null && baseCapability.UseAlpha)
             {
                 alphaShaderPart = "_alpha";

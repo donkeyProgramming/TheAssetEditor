@@ -3,10 +3,10 @@ using Microsoft.Xna.Framework.Graphics;
 
 namespace GameWorld.Core.Rendering.Materials.Shaders.MetalRough
 {
-    public class EmissiveMaterial : CapabilityMaterial
+    public class MetalRough_DefaultMaterial : CapabilityMaterial
     {
-        public EmissiveMaterial(IScopedResourceLibrary resourceLibrary)
-            : base(CapabilityMaterialsEnum.MetalRoughPbr_Emissive, ShaderTypes.Pbs_MetalRough, resourceLibrary)
+        public MetalRough_DefaultMaterial(IScopedResourceLibrary resourceLibrary)
+            : base(CapabilityMaterialsEnum.MetalRoughPbr_Default, ShaderTypes.Pbs_MetalRough, resourceLibrary)
         {
             Capabilities =
                 [
@@ -14,12 +14,10 @@ namespace GameWorld.Core.Rendering.Materials.Shaders.MetalRough
                     new MetalRoughCapability(),
                     new AnimationCapability(),
                     new BloodCapability(),
-                    new EmissiveCapability(),
                     //new TintCapability(),
                 ];
 
             _renderingTechniqueMap[RenderingTechnique.Normal] = "BasicColorDrawing";
-            _renderingTechniqueMap[RenderingTechnique.Emissive] = "GlowDrawing";
             _renderingTechniqueMap[RenderingTechnique.Depth] = "DepthDrawing";
         }
 
@@ -31,6 +29,6 @@ namespace GameWorld.Core.Rendering.Materials.Shaders.MetalRough
             base.OnApply(effect);
         }
 
-        protected override CapabilityMaterial CreateCloneInstance() => new EmissiveMaterial(_resourceLibrary);
+        protected override CapabilityMaterial CreateCloneInstance() => new MetalRough_DefaultMaterial(_resourceLibrary);
     }
 }

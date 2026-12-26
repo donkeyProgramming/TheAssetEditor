@@ -116,7 +116,7 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Lod.Strategies
                         mesh.Geometry.ChangeVertexType(UiVertexFormat.Weighted);
 
                     if (settings.OptimizeAlpha)
-                        mesh.Material.GetCapability<MaterialBaseCapability>().UseAlpha = false;
+                        mesh.Material.GetCapability<IAlphaCapability>().UseAlpha = false;
                 }
 
                 // Combine if possible 

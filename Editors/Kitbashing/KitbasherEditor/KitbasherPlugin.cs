@@ -20,6 +20,7 @@ using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Animation;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Geometry;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material;
+using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Sections;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Weighted;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Skeleton;
 using Editors.KitbasherEditor.Events.Handlers;
@@ -72,6 +73,7 @@ namespace Editors.KitbasherEditor
             serviceCollection.AddTransient<AnimationViewModel>();
             serviceCollection.AddTransient<WeightedMaterialViewModel>();
             serviceCollection.AddTransient<WsMaterialViewModel>();
+            serviceCollection.AddTransient<CapabilitySectionFactory>();
 
             // Commands
             serviceCollection.AddTransient<AssignMaterialFromOtherMeshCommand>();

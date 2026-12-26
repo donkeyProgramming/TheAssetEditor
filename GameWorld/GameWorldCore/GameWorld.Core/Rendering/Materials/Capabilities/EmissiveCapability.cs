@@ -1,4 +1,5 @@
-﻿using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
+﻿using GameWorld.Core.Rendering.Materials.Capabilities.Metadata;
+using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
 using GameWorld.Core.Rendering.Materials.Serialization;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -8,27 +9,58 @@ using Shared.GameFormats.WsModel;
 
 namespace GameWorld.Core.Rendering.Materials.Capabilities
 {
+    [MaterialSection("KitbashTool.Emissive", order: 5)]
     public class EmissiveCapability : ICapability
     {
+        // Declared in the order the panel shows them
+        [UseForEqualCompare]
         public TextureInput Emissive { get; set; } = new TextureInput(TextureType.Emissive);
+        [UseForEqualCompare]
         public TextureInput EmissiveDistortion { get; set; } = new TextureInput(TextureType.EmissiveDistortion);
 
+        [UseForEqualCompare]
         public Vector2 EmissiveDirection { get; set; } = new Vector2(1);
 
+        [UseForEqualCompare]
+        [MaterialField("DistortStrength")]
         public float EmissiveDistortStrength { get; set; } = 1;
+
+        [UseForEqualCompare]
+        [MaterialField("FresnelStrength")]
         public float EmissiveFresnelStrength { get; set; } = 1;
 
-        public float EmissiveSpeed { get; set; } = 1;
-        public float EmissivePulseSpeed { get; set; } = 1;
-        public float EmissivePulseStrength { get; set; } = 1;
+        [UseForEqualCompare]
+        public Vector3 EmissiveTint { get; set; } = new Vector3(1, 0, 0);
 
         // Colents, where the Alpha is used as time (0-1). RedGreenBlueTime
+        [UseForEqualCompare]
+        [MaterialField("Gradient{n}")]
+        [MaterialRow("Gradient{n}")]
         public Vector3[] GradientColours { get; set; } = [new Vector3(0), new Vector3(0.25f), new Vector3(0.75f), new Vector3(1)];
+
+        [UseForEqualCompare]
+        [MaterialRow("Gradient{n}", inlineLabel: "Time")]
         public float[] GradientTimes { get; set; } = [0, 0.33f, 0.66f, 1];
 
+        [UseForEqualCompare]
+        [MaterialField("Speed")]
+        public float EmissiveSpeed { get; set; } = 1;
+
+        [UseForEqualCompare]
+        [MaterialField("PulseSpeed")]
+        public float EmissivePulseSpeed { get; set; } = 1;
+
+        [UseForEqualCompare]
+        [MaterialField("PulseStrength")]
+        public float EmissivePulseStrength { get; set; } = 1;
+
+        [UseForEqualCompare]
+        [MaterialField("Strength")]
         public float EmissiveStrength { get; set; } = 1;
+
+        [UseForEqualCompare]
+        [MaterialField("Tiling")]
         public Vector2 EmissiveTiling { get; set; } = new Vector2(1);
-        public Vector3 EmissiveTint { get; set; } = new Vector3(1, 0, 0);
 
         public void Apply(Effect effect, IScopedResourceLibrary resourceLibrary)
         {
@@ -66,46 +98,6 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities
 
         public void Initialize(WsModelMaterialFile? wsModelMaterial, IRmvMaterial rmvMaterial) => EmissiveCapabilitySerializer.Initialize(this, wsModelMaterial, rmvMaterial);
         public void SerializeToWsModel(WsMaterialTemplateEditor templateHandler) => EmissiveCapabilitySerializer.SerializeToWsModel(this, templateHandler);
-
-        public (bool Result, string Message) AreEqual(ICapability otherCap)
-        {
-            if (otherCap is not EmissiveCapability typedCap)
-                throw new System.Exception($"Comparing {GetType} against {otherCap?.GetType()}");
-
-            if (!CompareHelper.Compare(Emissive, typedCap.Emissive, nameof(Emissive), out var res0))
-                return res0;
-            if (!CompareHelper.Compare(EmissiveDistortion, typedCap.EmissiveDistortion, nameof(EmissiveDistortion), out var res1))
-                return res1;
-            if (!CompareHelper.Compare(EmissiveDirection, typedCap.EmissiveDirection, nameof(EmissiveDirection), out var res2))
-                return res2;
-            if (!CompareHelper.Compare(EmissiveDistortStrength, typedCap.EmissiveDistortStrength, nameof(EmissiveDistortStrength), out var res3))
-                return res3;
-            if (!CompareHelper.Compare(EmissiveFresnelStrength, typedCap.EmissiveFresnelStrength, nameof(EmissiveFresnelStrength), out var res4))
-                return res4;
-            if (!CompareHelper.Compare(EmissiveSpeed, typedCap.EmissiveSpeed, nameof(EmissiveSpeed), out var res5))
-                return res5;
-            if (!CompareHelper.Compare(EmissivePulseSpeed, typedCap.EmissivePulseSpeed, nameof(EmissivePulseSpeed), out var res6))
-                return res6;
-            if (!CompareHelper.Compare(EmissivePulseStrength, typedCap.EmissivePulseStrength, nameof(EmissivePulseStrength), out var res7))
-                return res7;
-
-            for (var i = 0; i < 4; i++)
-            {
-                if (!CompareHelper.Compare(GradientColours[i], typedCap.GradientColours[i], nameof(GradientColours), out var res8))
-                    return res8;
-                if (!CompareHelper.Compare(GradientTimes[i], typedCap.GradientTimes[i], nameof(GradientTimes), out var res9))
-                    return res9;
-            }
-
-            if (!CompareHelper.Compare(EmissiveStrength, typedCap.EmissiveStrength, nameof(EmissiveStrength), out var res10))
-                return res10;
-            if (!CompareHelper.Compare(EmissiveTiling, typedCap.EmissiveTiling, nameof(EmissiveTiling), out var res11))
-                return res11;
-            if (!CompareHelper.Compare(EmissiveTint, typedCap.EmissiveTint, nameof(EmissiveTint), out var res12))
-                return res12;
-
-            return (true, "");
-        }
     }
 
     public static class EmissiveCapabilitySerializer 

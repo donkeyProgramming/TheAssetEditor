@@ -1,4 +1,5 @@
 ﻿using System;
+using GameWorld.Core.Rendering.Materials.Capabilities.Metadata;
 using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -9,18 +10,38 @@ using Shared.GameFormats.WsModel;
 
 namespace GameWorld.Core.Rendering.Materials.Capabilities
 {
+    [MaterialSection("KitbashTool.AdvancedRmv", order: 2)]
     public class AdvancedMaterialCapability : ICapability
     {
+        [UseForEqualCompare]
         public bool UseDirt { get; set; } = true;
+        [UseForEqualCompare]
         public bool UseDecal { get; set; } = false;
+        [UseForEqualCompare]
         public bool UseSkin { get; set; } = false;
 
+        [UseForEqualCompare]
+        [EnabledWhen(nameof(UseDirt))]
         public TextureInput DirtMap { get; set; } = new TextureInput(TextureType.Decal_dirtmap);
+
+        [UseForEqualCompare]
+        [EnabledWhen(nameof(UseDirt))]
         public TextureInput DirtMask { get; set; } = new TextureInput(TextureType.Decal_dirtmask);
-        public TextureInput DecalMask { get; set; } = new TextureInput(TextureType.Decal_mask);
+
+        [UseForEqualCompare]
+        [EnabledWhen(nameof(UseSkin))]
         public TextureInput SkinMask { get; set; } = new TextureInput(TextureType.Skin_mask);
 
+        [UseForEqualCompare]
+        [EnabledWhen(nameof(UseDecal))]
+        public TextureInput DecalMask { get; set; } = new TextureInput(TextureType.Decal_mask);
+
+        [UseForEqualCompare]
+        [EnabledWhen(nameof(UseDirt), nameof(UseSkin))]
         public Vector2 UvScale { get; set; } = new Vector2(1);
+
+        [UseForEqualCompare]
+        [EnabledWhen(nameof(UseDecal))]
         public Vector4 TextureTransform { get; set; } = new Vector4(0, 0, 0, 0);
 
         public void Apply(Effect effect, IScopedResourceLibrary resourceLibrary)
@@ -46,41 +67,6 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities
 
         public void Initialize(WsModelMaterialFile? wsModelMaterial, IRmvMaterial rmvMaterial) => AdvancedMaterialCapabilitySerializer.Initialize(this, wsModelMaterial, rmvMaterial);  
         public void SerializeToRmvMaterial(IRmvMaterial rmvMaterial) => AdvancedMaterialCapabilitySerializer.SerializeToRmvMaterial(this, rmvMaterial);
-
-        public (bool Result, string Message) AreEqual(ICapability otherCap)
-        {
-            if (otherCap is not AdvancedMaterialCapability typedCap)
-                throw new Exception($"Comparing {GetType} against {otherCap?.GetType()}");
-
-            if (!CompareHelper.Compare(DirtMap, typedCap.DirtMap, nameof(DirtMap), out var res0))
-                return res0;
-
-            if (!CompareHelper.Compare(DirtMask, typedCap.DirtMask, nameof(DirtMask), out var res1))
-                return res1;
-
-            if (!CompareHelper.Compare(DecalMask, typedCap.DecalMask, nameof(DirtMask), out var res2))
-                return res2;
-
-            if (!CompareHelper.Compare(SkinMask, typedCap.SkinMask, nameof(SkinMask), out var res_skin))
-                return res_skin;
-
-            if (!CompareHelper.Compare(UvScale, typedCap.UvScale, nameof(UvScale), out var res3))
-                return res3;
-
-            if (!CompareHelper.Compare(TextureTransform, typedCap.TextureTransform, nameof(TextureTransform), out var res4))
-                return res4;
-
-            if (!CompareHelper.Compare(UseDecal, typedCap.UseDecal, nameof(TextureTransform), out var res5))
-                return res5;
-
-            if (!CompareHelper.Compare(UseDirt, typedCap.UseDirt, nameof(TextureTransform), out var res6))
-                return res6;
-
-            if (!CompareHelper.Compare(UseSkin, typedCap.UseSkin, nameof(TextureTransform), out var res7))
-                return res7;
-
-            return (true, "");
-        }
     }
 
 

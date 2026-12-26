@@ -1,85 +1,54 @@
 ﻿using CommunityToolkit.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
-using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.AdvancedRmv;
-using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Blood;
-using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Emissive;
-using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.MetalRough;
-using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.SpecGloss;
-using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Tint;
+using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Sections;
 using Editors.KitbasherEditor.Events;
-using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Rendering;
 using GameWorld.Core.Rendering.Materials;
-using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.Rendering.Materials.Shaders;
 using GameWorld.Core.SceneNodes;
 using Shared.Core.Events;
-using Shared.Core.PackFiles;
-using Shared.Core.Services;
 
 namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material
 {
     public partial class WsMaterialViewModel : ObservableObject
     {
-        private readonly IUiCommandFactory _uiCommandFactory;
         private readonly SelectionManager _selectionManager;
-        private readonly SceneManager _sceneManager;
-        private readonly IPackFileService _packFileService;
-        private readonly IScopedResourceLibrary _resourceLibrary;
         private readonly CapabilityMaterialFactory _materialFactory;
-        private readonly IPackFileDialogs _packFileDialogs;
-        private readonly IStandardDialogs _standardDialogs;
-        private readonly LocalizationManager _localizationManager;
+        private readonly CapabilitySectionFactory _sectionFactory;
         private readonly IEventHub _eventHub;
         Rmv2MeshNode? _currentNode;
 
         [ObservableProperty] List<CapabilityMaterialsEnum> _possibleMaterialTypes;
         [ObservableProperty] CapabilityMaterialsEnum? _currentMaterialType;
 
-        [ObservableProperty] MetalRoughViewModel? _metalRough;
-        [ObservableProperty] SpecGlossViewModel? _specGloss;
-        [ObservableProperty] AdvancedRmvMaterialViewModel? _advanceRvmMaterial;
-        [ObservableProperty] BloodViewModel? _blood;
-        [ObservableProperty] EmissiveViewModel? _emissive;
+        /// <summary>One editor for each capability of the material that can be edited, in display order.</summary>
+        [ObservableProperty] List<CapabilitySectionViewModel> _sections = [];
 
-        [ObservableProperty] public partial TintViewModel? Tint { get; set; }
-
-        public WsMaterialViewModel(IUiCommandFactory uiCommandFactory, 
-            SelectionManager selectionManager, 
-            SceneManager sceneManager, 
-            IPackFileService packFileService, 
-            IScopedResourceLibrary resourceLibrary, 
-            CapabilityMaterialFactory abstractMaterialFactory, 
-            IPackFileDialogs packFileDialogs,
-            IStandardDialogs standardDialogs,
-            LocalizationManager localizationManager,
+        public WsMaterialViewModel(
+            SelectionManager selectionManager,
+            CapabilityMaterialFactory abstractMaterialFactory,
+            CapabilitySectionFactory sectionFactory,
             IEventHub eventHub)
         {
-            _uiCommandFactory = uiCommandFactory;
             _selectionManager = selectionManager;
-            _sceneManager = sceneManager;
-            _packFileService = packFileService;
-            _resourceLibrary = resourceLibrary;
             _materialFactory = abstractMaterialFactory;
-            _packFileDialogs = packFileDialogs;
-            _standardDialogs = standardDialogs;
-            _localizationManager = localizationManager;
+            _sectionFactory = sectionFactory;
             _eventHub = eventHub;
             _possibleMaterialTypes = _materialFactory.GetPossibleMaterials();
         }
+
         internal void Initialize(Rmv2MeshNode node)
         {
             _currentNode = node;
             var material = _currentNode.Material;
             CurrentMaterialType = material.Type;
 
-            MetalRough = CreateCapabilityView<MetalRoughCapability, MetalRoughViewModel>(material, (cap) => new MetalRoughViewModel(cap, _uiCommandFactory, _packFileService, _resourceLibrary, _packFileDialogs, _standardDialogs, _localizationManager, _eventHub, _currentNode));
-            SpecGloss = CreateCapabilityView<SpecGlossCapability, SpecGlossViewModel>(material, (cap) => new SpecGlossViewModel(cap, _uiCommandFactory, _packFileService, _resourceLibrary, _packFileDialogs, _standardDialogs, _localizationManager, _eventHub, _currentNode));
-            AdvanceRvmMaterial = CreateCapabilityView<AdvancedMaterialCapability, AdvancedRmvMaterialViewModel>(material, (cap) => new AdvancedRmvMaterialViewModel(cap, _uiCommandFactory, _packFileService, _resourceLibrary, _packFileDialogs, _standardDialogs, _localizationManager, _eventHub, _currentNode));
-            Blood = CreateCapabilityView<BloodCapability, BloodViewModel>(material, (cap) => new BloodViewModel(cap, _uiCommandFactory, _packFileService, _resourceLibrary, _packFileDialogs, _standardDialogs, _localizationManager, _eventHub, _currentNode));
-            Emissive = CreateCapabilityView<EmissiveCapability, EmissiveViewModel>(material, (cap) => new EmissiveViewModel(cap, _uiCommandFactory, _packFileService, _resourceLibrary, _packFileDialogs, _standardDialogs, _localizationManager, _eventHub, _currentNode));
-            Tint = CreateCapabilityView<TintCapability, TintViewModel>(material, (cap) => new TintViewModel(cap, _eventHub, _currentNode));
+            Sections = material.Capabilities
+                .Select(x => _sectionFactory.Create(x, node))
+                .OfType<CapabilitySectionViewModel>()
+                .OrderBy(x => x.Order)
+                .ToList();
         }
 
         partial void OnCurrentMaterialTypeChanged(CapabilityMaterialsEnum? oldValue, CapabilityMaterialsEnum? newValue)
@@ -96,16 +65,6 @@ namespace Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material
             var oldState = _selectionManager.GetStateCopy();
             _selectionManager.CreateSelectionSate(GeometrySelectionMode.Object, null);
             _selectionManager.SetState(oldState);
-        }
-
-        TViewModel? CreateCapabilityView<T, TViewModel>(CapabilityMaterial material, Func<T, TViewModel> creator)
-            where T : class, ICapability
-            where TViewModel : class
-        {
-            var capability = material.TryGetCapability<T>();
-            if (capability != null)
-                return creator(capability);
-            return null;
         }
     }
 }

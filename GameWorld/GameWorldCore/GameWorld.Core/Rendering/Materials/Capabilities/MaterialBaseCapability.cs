@@ -1,5 +1,4 @@
-﻿using System;
-using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
+﻿using GameWorld.Core.Rendering.Materials.Capabilities.Metadata;
 using GameWorld.Core.Rendering.Materials.Serialization;
 using Microsoft.Xna.Framework.Graphics;
 using Shared.GameFormats.RigidModel.MaterialHeaders;
@@ -7,9 +6,12 @@ using Shared.GameFormats.WsModel;
 
 namespace GameWorld.Core.Rendering.Materials.Capabilities
 {
-    public abstract class MaterialBaseCapability : ICapability
+    public abstract class MaterialBaseCapability : IAlphaCapability
     {
+        [UseForEqualCompare]
         public bool UseAlpha { get; set; }
+
+        [HideInEditor]
         public float ScaleMult { get; set; } = 1;
 
         public virtual void Apply(Effect effect, IScopedResourceLibrary resourceLibrary)
@@ -18,17 +20,6 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities
         }
 
         public abstract ICapability Clone();
-     
-        public virtual (bool Result, string Message) AreEqual(ICapability otherCap)
-        {
-            if (otherCap is not MaterialBaseCapability typedCap)
-                throw new Exception($"Comparing {GetType} against {otherCap?.GetType()}");
-
-            if (!CompareHelper.Compare(UseAlpha, typedCap.UseAlpha, nameof(UseAlpha), out var res))
-                return res;
-
-            return (true, "");
-        }
 
         public virtual void Initialize(WsModelMaterialFile? wsModelMaterial, IRmvMaterial rmvMaterial) { }
 

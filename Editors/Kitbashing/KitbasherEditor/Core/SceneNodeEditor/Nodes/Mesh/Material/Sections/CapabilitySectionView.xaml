@@ -1,0 +1,85 @@
+<UserControl x:Class="Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Sections.CapabilitySectionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Sections"
+             xmlns:userinterface="clr-namespace:Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.ShaderTexture"
+             xmlns:mathviews="clr-namespace:Shared.Ui.BaseDialogs.MathViews;assembly=Shared.Ui"
+             xmlns:colourpickerbutton="clr-namespace:Shared.Ui.BaseDialogs.ColourPickerButton;assembly=Shared.Ui"
+             xmlns:basedialogs="clr-namespace:Shared.Ui.BaseDialogs;assembly=Shared.Ui"
+             mc:Ignorable="d" 
+             d:DesignHeight="450" d:DesignWidth="800">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="..\ModelMaterialResources.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- The editor of each kind of field -->
+            <DataTemplate DataType="{x:Type local:BoolFieldViewModel}">
+                <CheckBox Margin="0,2,2,2" IsChecked="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+            </DataTemplate>
+
+            <DataTemplate DataType="{x:Type local:FloatFieldViewModel}">
+                <TextBox Margin="2" Text="{Binding Value, UpdateSourceTrigger=LostFocus}" MaxLength="8" Width="{Binding InputWidth}" VerticalContentAlignment="Center" HorizontalAlignment="Left" HorizontalContentAlignment="Right"/>
+            </DataTemplate>
+
+            <DataTemplate DataType="{x:Type local:EditorFieldViewModel}">
+                <ContentControl Content="{Binding Editor}"/>
+            </DataTemplate>
+
+            <DataTemplate DataType="{x:Type mathviews:Vector2ViewModel}">
+                <mathviews:Vector2View/>
+            </DataTemplate>
+
+            <DataTemplate DataType="{x:Type mathviews:Vector4ViewModel}">
+                <mathviews:Vector4View Vector4="{Binding}"/>
+            </DataTemplate>
+
+            <DataTemplate DataType="{x:Type colourpickerbutton:ColourPickerViewModel}">
+                <colourpickerbutton:ColourPickerButtonView Margin="5,0,5,0" HorizontalAlignment="Left" Width="20" Height="20"/>
+            </DataTemplate>
+
+            <DataTemplate DataType="{x:Type userinterface:ShaderTextureViewModel}">
+                <userinterface:ShaderTextureView/>
+            </DataTemplate>
+
+            <!-- The editors on a row, side by side. The last one fills the rest of the row -->
+            <DataTemplate x:Key="FieldTemplate">
+                <DockPanel IsEnabled="{Binding IsEnabled}">
+                    <Label DockPanel.Dock="Left" Content="{Binding InlineLabel}" Visibility="{Binding InlineLabel, Converter={StaticResource NullToVisibilityConverter}}"/>
+                    <ContentControl Content="{Binding}"/>
+                </DockPanel>
+            </DataTemplate>
+
+            <DataTemplate x:Key="RowTemplate">
+                <basedialogs:AeAttribute LabelText="{Binding Label}" LabelWidth="{StaticResource labelWidth}" IsEnabled="{Binding IsEnabled}">
+                    <ItemsControl ItemsSource="{Binding Fields}" ItemTemplate="{StaticResource FieldTemplate}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <DockPanel LastChildFill="True"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemContainerStyle>
+                            <Style TargetType="ContentPresenter">
+                                <Setter Property="DockPanel.Dock" Value="Left"/>
+                            </Style>
+                        </ItemsControl.ItemContainerStyle>
+                    </ItemsControl>
+                </basedialogs:AeAttribute>
+            </DataTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Expander DockPanel.Dock="Top" IsExpanded="True">
+        <Expander.Header>
+            <DockPanel DockPanel.Dock="Top" Background="{DynamicResource GroupBox.Header.Static.Background}">
+                <Label Content="{Binding Title}" FontSize="{StaticResource HeaderFontSize}" Width="{StaticResource HeaderLabelLength}"/>
+                <Separator/>
+            </DockPanel>
+        </Expander.Header>
+
+        <ItemsControl Margin="0,2,0,0" ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource RowTemplate}"/>
+    </Expander>
+</UserControl>

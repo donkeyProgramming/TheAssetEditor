@@ -1,4 +1,5 @@
-﻿using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
+﻿using GameWorld.Core.Rendering.Materials.Capabilities.Metadata;
+using GameWorld.Core.Rendering.Materials.Capabilities.Utility;
 using GameWorld.Core.Rendering.Materials.Serialization;
 using GameWorld.Core.Services;
 using Microsoft.Xna.Framework.Graphics;
@@ -8,19 +9,29 @@ using Shared.GameFormats.WsModel;
 
 namespace GameWorld.Core.Rendering.Materials.Capabilities
 {
+    [MaterialSection("KitbashTool.MetalRough", order: 0)]
     public class MetalRoughCapability : MaterialBaseCapability
     {
+        [UseForEqualCompare]
         public TextureInput BaseColour { get; set; } = new TextureInput(TextureType.BaseColour);
+        [UseForEqualCompare]
         public TextureInput MaterialMap { get; set; } = new TextureInput(TextureType.MaterialMap);
+        [UseForEqualCompare]
         public TextureInput NormalMap { get; set; } = new TextureInput(TextureType.Normal);
+        [UseForEqualCompare]
         public TextureInput Mask { get; set; } = new TextureInput(TextureType.Mask);
+
+        [HideInEditor]
         public TextureInput Distortion { get; set; } = new TextureInput(TextureType.Distortion);
+
+        [HideInEditor]
         public TextureInput DistortionNoise { get; set; } = new TextureInput(TextureType.DistortionNoise);
 
         /// <summary>Set for a building material that holds lists of textures; the ones above are then one pick from each list.</summary>
         public BuildingBlend? BuildingBlend { get; set; }
 
         /// <summary>Set by the mesh before each draw. See CapabilityMaterial.KeepsBuildingBlend.</summary>
+        [HideInEditor]
         public bool ApplyBuildingBlend { get; set; } = true;
 
         public override void Apply(Effect effect, IScopedResourceLibrary resourceLibrary)
@@ -56,23 +67,6 @@ namespace GameWorld.Core.Rendering.Materials.Capabilities
         public override void SerializeToWsModel(WsMaterialTemplateEditor templateHandler) => MetalRoughCapabilitySerializer.SerializeToWsModel(this, templateHandler);
 
         public override void SerializeToRmvMaterial(IRmvMaterial rmvMaterial) => MetalRoughCapabilitySerializer.SerializeToRmvMaterial(this, rmvMaterial);
-
-        public override (bool Result, string Message) AreEqual(ICapability otherCap)
-        {
-            if (otherCap is not MetalRoughCapability typedCap)
-                throw new System.Exception($"Comparing {GetType} against {otherCap?.GetType()}");
-
-            if (!CompareHelper.Compare(BaseColour, typedCap.BaseColour, nameof(BaseColour), out var res0))
-                return res0;
-            if (!CompareHelper.Compare(MaterialMap, typedCap.MaterialMap, nameof(MaterialMap), out var res1))
-                return res1;
-            if (!CompareHelper.Compare(NormalMap, typedCap.NormalMap, nameof(NormalMap), out var res2))
-                return res2;
-            if (!CompareHelper.Compare(Mask, typedCap.Mask, nameof(Mask), out var res3))
-                return res3;
-
-            return base.AreEqual(otherCap);
-        }
     }
 
     public static class MetalRoughCapabilitySerializer

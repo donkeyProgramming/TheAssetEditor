@@ -5,6 +5,10 @@ using Editors.KitbasherEditor.Core.SceneExplorer;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.MainEditable;
 using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh;
+using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.Sections;
+using Editors.KitbasherEditor.Core.SceneNodeEditor.Nodes.Mesh.Material.ShaderTexture;
+using Test.KitbashEditor;
+using Shared.Ui.BaseDialogs.MathViews;
 using Editors.KitbasherEditor.Events;
 using Editors.KitbasherEditor.Services;
 using Editors.KitbasherEditor.Services.SceneSaving;
@@ -92,22 +96,35 @@ namespace Test.KitbashEditor.Core
             _runner.GetRequiredServiceInCurrentEditorScope<SelectionManager>().SetState(selection);
         }
 
+        // The sections are ordered by the Order of their MaterialSection attribute
+        private const int MetalRoughSection = 0;
+        private const int AdvancedSection = 2;
+        private const int BloodSection = 3;
+        private const int EmissiveSection = 5;
+
+        // The nth editor of a kind in a section, in the order the properties are declared
+        private static T Field<T>(MeshEditorViewModel panel, int sectionOrder, int index = 0) where T : FieldViewModel
+            => panel.WsMaterial!.Sections.Single(x => x.Order == sectionOrder).Rows.SelectMany(x => x.Fields).OfType<T>().ElementAt(index);
+
+        // Same, for the vector, colour and texture editors
+        private static T Editor<T>(MeshEditorViewModel panel, int sectionOrder, int index = 0)
+            => panel.WsMaterial!.Sections.Single(x => x.Order == sectionOrder).Rows.SelectMany(x => x.Fields).Editors<T>().ElementAt(index);
+
         private static readonly (string Name, Action<MeshEditorViewModel> Change)[] s_savedMeshChanges =
         [
             ("vertex type", x => x.Mesh!.VertexType = x.Mesh.VertexType == UiVertexFormat.Cinematic ? UiVertexFormat.Weighted : UiVertexFormat.Cinematic),
             ("reduce on LOD generation", x => x.Mesh!.ReduceMeshOnLodGeneration = !x.Mesh.ReduceMeshOnLodGeneration),
             ("animation matrix override", x => x.Animation!.AnimationMatrixOverride = 3),
-            ("alpha", x => x.WsMaterial!.MetalRough!.UseAlpha = !x.WsMaterial.MetalRough.UseAlpha),
-            ("blood", x => x.WsMaterial!.Blood!.UseBlood = !x.WsMaterial.Blood.UseBlood),
-            ("blood scale", x => x.WsMaterial!.Blood!.BloodUvScale.X.TextValue = "7"),
+            ("alpha", x => { var alpha = Field<BoolFieldViewModel>(x, MetalRoughSection); alpha.Value = !alpha.Value; }),
+            ("blood", x => { var blood = Field<BoolFieldViewModel>(x, BloodSection); blood.Value = !blood.Value; }),
+            ("blood scale", x => Editor<Vector2ViewModel>(x, BloodSection).X.TextValue = "7"),
             ("material type", x => x.WsMaterial!.CurrentMaterialType = CapabilityMaterialsEnum.MetalRoughPbr_Emissive),
         ];
 
         private static readonly (string Name, Action<MeshEditorViewModel> Change)[] s_previewMeshChanges =
         [
             ("pivot point", x => x.Mesh!.DrawPivotPoint = true),
-            ("show texture", x => x.WsMaterial!.MetalRough!.BaseColour.ShouldRenderTexture = !x.WsMaterial.MetalRough.BaseColour.ShouldRenderTexture),
-            ("blood preview", x => x.WsMaterial!.Blood!.BloodPreview.TextValue = "0.5"),
+            ("show texture", x => { var texture = Editor<ShaderTextureViewModel>(x, MetalRoughSection); texture.ShouldRenderTexture = !texture.ShouldRenderTexture; }),
         ];
 
         [Test]
@@ -148,9 +165,11 @@ namespace Test.KitbashEditor.Core
             Select<MeshEditorViewModel>(editor, mesh).WsMaterial!.CurrentMaterialType = CapabilityMaterialsEnum.MetalRoughPbr_Emissive;
             editor.Save();
 
-            var emissive = Select<MeshEditorViewModel>(editor, mesh).WsMaterial!.Emissive!;
+            var panel = Select<MeshEditorViewModel>(editor, mesh);
+            // The second gradient time. Only the gradient times have an inline label
+            var gradientTime = panel.WsMaterial!.Sections.Single(x => x.Order == EmissiveSection).Rows.SelectMany(x => x.Fields).OfType<FloatFieldViewModel>().Where(x => x.InlineLabel != null).ElementAt(1);
             Assert.That(editor.HasUnsavedChanges, Is.False);
-            emissive.GradientTime1 = 0.5f;
+            gradientTime.Value = 0.5f;
             Assert.That(editor.HasUnsavedChanges, Is.True);
         }
 
@@ -160,10 +179,11 @@ namespace Test.KitbashEditor.Core
             var editor = Open(TestFiles.RmvFilePathKarl);
             var mesh = Model.GetMeshesInLod(0, false)[0];
             Select<MeshEditorViewModel>(editor, mesh).WsMaterial!.CurrentMaterialType = CapabilityMaterialsEnum.SpecGlossPbr_Advanced;
-            var material = Select<MeshEditorViewModel>(editor, mesh).WsMaterial!;
+            var panel = Select<MeshEditorViewModel>(editor, mesh);
             editor.HasUnsavedChanges = false;
 
-            material.AdvanceRvmMaterial!.UseDirt = !material.AdvanceRvmMaterial.UseDirt;
+            var useDirt = Field<BoolFieldViewModel>(panel, AdvancedSection);
+            useDirt.Value = !useDirt.Value;
             Assert.That(editor.HasUnsavedChanges, Is.True);
         }
 

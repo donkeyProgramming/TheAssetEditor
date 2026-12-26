@@ -107,10 +107,10 @@ namespace GameWorld.Core.Rendering.Materials
         {
             return type switch
             {
-                CapabilityMaterialsEnum.MetalRoughPbr_Default => new Shaders.MetalRough.DefaultMaterial(_resourceLibrary),
-                CapabilityMaterialsEnum.MetalRoughPbr_Emissive => new Shaders.MetalRough.EmissiveMaterial(_resourceLibrary),
-                CapabilityMaterialsEnum.SpecGlossPbr_Default => new Shaders.SpecGloss.DefaultMaterial(_resourceLibrary),
-                CapabilityMaterialsEnum.SpecGlossPbr_Advanced => new Shaders.SpecGloss.AdvancedRmvMaterial(_resourceLibrary),
+                CapabilityMaterialsEnum.MetalRoughPbr_Default => new Shaders.MetalRough.MetalRough_DefaultMaterial(_resourceLibrary),
+                CapabilityMaterialsEnum.MetalRoughPbr_Emissive => new Shaders.MetalRough.MetalRough_EmissiveMaterial(_resourceLibrary),
+                CapabilityMaterialsEnum.SpecGlossPbr_Default => new Shaders.SpecGloss.SpecGloss_DefaultMaterial(_resourceLibrary),
+                CapabilityMaterialsEnum.SpecGlossPbr_Advanced => new Shaders.SpecGloss.SpecGloss_AdvancedRmvMaterial(_resourceLibrary),
 
                 _ => throw new Exception($"Material of type {type} is not supported by {nameof(CapabilityMaterialFactory)}"),
             };
