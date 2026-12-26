@@ -59,9 +59,9 @@
                         <TextBlock Grid.Row="4" Grid.Column="0" Text="{loc:Loc SettingsWindow.StartMaximised}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.StartMaximisedTooltip}"/>
                         <CheckBox Grid.Row="4" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding StartMaximised, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" ToolTip="{loc:Loc SettingsWindow.StartMaximisedTooltip}"/>
 
-                        <TextBlock Grid.Row="5" Grid.Column="0"  Text="{loc:Loc SettingsWindow.SelectedGame}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.SelectedGameTooltip}"/>
-                        <ComboBox Grid.Row="5" Grid.Column="1" Width="150" Margin="0, 0, 0, 5" SelectedItem="{Binding CurrentGame, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
-                                  ItemsSource="{Binding Games}" ItemTemplate="{StaticResource SettingsEnumConverterTemplate}" ToolTip="{loc:Loc SettingsWindow.SelectedGameTooltip}"/>
+                        <TextBlock Grid.Row="5" Grid.Column="0"  Text="{loc:Loc SettingsWindow.ActiveGame}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.ActiveGameTooltip}"/>
+                        <ComboBox Grid.Row="5" Grid.Column="1" Width="150" Margin="0, 0, 0, 5" SelectedItem="{Binding ActiveGame, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                  ItemsSource="{Binding Games}" ItemTemplate="{StaticResource SettingsEnumConverterTemplate}" ToolTip="{loc:Loc SettingsWindow.ActiveGameTooltip}"/>
 
                         <TextBlock Grid.Row="6" Grid.Column="0" Text="{loc:Loc SettingsWindow.CheckForUpdatesAtStartup}" Margin="5, 0, 0, 0" ToolTip="{loc:Loc SettingsWindow.CheckForUpdatesAtStartupTooltip}"/>
                         <CheckBox Grid.Row="6" Grid.Column="1" Margin="-1, 0, 0, 5" IsChecked="{Binding CheckForUpdatesAtStartup, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" ToolTip="{loc:Loc SettingsWindow.CheckForUpdatesAtStartupTooltip}"/>

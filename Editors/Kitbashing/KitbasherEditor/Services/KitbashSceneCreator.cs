@@ -52,8 +52,8 @@ namespace Editors.KitbasherEditor.Services
             _saveSettings = saveSettings;
             _kitbashSettings = kitbashSettings;
             // A new model starts from the save choices and LOD setup last saved with for this game
-            kitbashSettings.ApplyDefaults(saveSettings, settingsService.CurrentSettings.CurrentGame);
-            kitbashSettings.GetLodSetup(settingsService.CurrentSettings.CurrentGame)?.ApplyTo(saveSettings);
+            kitbashSettings.ApplyDefaults(saveSettings, settingsService.CurrentSettings.ActiveGame);
+            kitbashSettings.GetLodSetup(settingsService.CurrentSettings.ActiveGame)?.ApplyTo(saveSettings);
         }
 
         // The skeleton, editable model and reference group every Kitbash scene has. A tab opened from the Editors menu
@@ -107,7 +107,7 @@ namespace Editors.KitbasherEditor.Services
 
             // A save that keeps the model's LODs needs the model's own LOD settings
             var keepsModelLods = _saveSettings.LodGenerationMethod == LodStrategy.NoLodGeneration;
-            var rememberedLodSetup = keepsModelLods ? null : _kitbashSettings.GetLodSetup(_settingsService.CurrentSettings.CurrentGame);
+            var rememberedLodSetup = keepsModelLods ? null : _kitbashSettings.GetLodSetup(_settingsService.CurrentSettings.ActiveGame);
             _saveSettings.InitializeLodSettings(rmv.LodHeaders, rememberedLodSetup);
         }
 

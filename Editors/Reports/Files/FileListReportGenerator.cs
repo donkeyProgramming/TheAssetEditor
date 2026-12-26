@@ -51,7 +51,7 @@ namespace Editors.Reports.Files
         {
             var outputFolder = DirectoryHelper.ReportsDirectory + "\\FileList";
             DirectoryHelper.EnsureCreated(outputFolder);
-            var gameName = GameInformationDatabase.GetGameById(_settingsService.CurrentSettings.CurrentGame).DisplayName;
+            var gameName = GameInformationDatabase.GetGameById(_settingsService.CurrentSettings.ActiveGame).DisplayName;
             var outputFileName = $"{gameName} {DateTime.Now.ToString("yyyyMMddHHmmssfff")}.csv";
             var outputFilePath = $"{outputFolder}\\{outputFileName}";
 
@@ -115,7 +115,7 @@ namespace Editors.Reports.Files
             var oldData = LoadFile(oldFilePath);
             var newData = LoadFile(newFilePath);
 
-            var gameName = GameInformationDatabase.GetGameById(_settingsService.CurrentSettings.CurrentGame).DisplayName;
+            var gameName = GameInformationDatabase.GetGameById(_settingsService.CurrentSettings.ActiveGame).DisplayName;
             var gameFolder = $"{gameName}_fileCompare_{DateTime.Now.ToString("yyyyMMddHHmmss")}";
 
             var outputFolder = DirectoryHelper.ReportsDirectory + "\\FileList\\" + gameFolder;

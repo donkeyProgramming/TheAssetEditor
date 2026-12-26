@@ -17,7 +17,7 @@ namespace Editors.Audio.DevConfig
 
         public void OverrideSettings(ApplicationSettings currentSettings)
         {
-            currentSettings.CurrentGame = Game.Warhammer3;
+            currentSettings.ActiveGame = Game.Warhammer3;
             currentSettings.LoadCaPacksByDefault = true;
             currentSettings.ShowCAWemFiles = false;
         }

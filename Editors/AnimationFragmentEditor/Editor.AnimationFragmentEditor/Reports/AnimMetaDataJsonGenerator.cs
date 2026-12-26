@@ -52,7 +52,7 @@ namespace Editors.AnimationFragmentEditor.Reports
 
         public void Create()
         {
-            var gameName = GameInformationDatabase.GetGameById(_settingsService.CurrentSettings.CurrentGame).DisplayName;
+            var gameName = GameInformationDatabase.GetGameById(_settingsService.CurrentSettings.ActiveGame).DisplayName;
             var timeStamp = DateTime.Now.ToString("yyyyMMddHHmmssfff");
             var gameOutputDir = $"{DirectoryHelper.ReportsDirectory}\\MetaDataJsons\\{gameName}_{timeStamp}\\";
             if (Directory.Exists(gameOutputDir))

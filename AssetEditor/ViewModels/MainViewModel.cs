@@ -34,7 +34,7 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] public partial IEditorManager EditorManager { get; set; }
         [ObservableProperty] public partial bool IsClosingWithoutPrompt { get; set; }
         [ObservableProperty] public partial string ApplicationTitle { get; set; }
-        [ObservableProperty] public partial string CurrentGame { get; set; }
+        [ObservableProperty] public partial string ActiveGame { get; set; }
         /// <summary>Says that AssetEditor was started without the user's plugins (Shift held, or --no-plugins), so that
         /// it doesn't look broken. Null when it wasn't, or there were none to leave out.</summary>
         public string? SafeModeText { get; }
@@ -101,7 +101,7 @@ namespace AssetEditor.ViewModels
                 SafeModeText = localizationManager.Get("MainWindow.SafeMode");
                 SafeModeToolTip = localizationManager.Get("MainWindow.SafeMode.ToolTip");
             }
-            CurrentGame = $"Current game: {GameInformationDatabase.GetGameById(applicationSettingsService.CurrentSettings.CurrentGame).DisplayName}";
+            ActiveGame = string.Format(localizationManager.Get("MainWindow.StatusBar.ActiveGame"), applicationSettingsService.GameInformation.DisplayName);
         }
 
         [RelayCommand] private void TogglePackFileExplorer()

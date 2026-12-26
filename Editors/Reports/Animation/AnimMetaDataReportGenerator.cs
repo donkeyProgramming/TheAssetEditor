@@ -5,7 +5,6 @@ using Shared.Core.Events;
 using Shared.Core.Games;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Utility;
 using Shared.Core.Services;
 using Shared.Core.Settings;
 using Shared.GameFormats.AnimationMeta.Parsing;
@@ -46,7 +45,7 @@ namespace Editors.Reports.Animation
 
         public void Create()
         {
-            var gameName = GameInformationDatabase.GetGameById(_settingsService.CurrentSettings.CurrentGame).DisplayName;
+            var gameName = GameInformationDatabase.GetGameById(_settingsService.CurrentSettings.ActiveGame).DisplayName;
             var timeStamp = DateTime.Now.ToString("yyyyMMddHHmmssfff");
             var gameOutputDir = $"{DirectoryHelper.ReportsDirectory}\\MetaData\\{gameName}_{timeStamp}\\";
             var gameOutputDirFailed = $"{gameOutputDir}\\Failed\\";

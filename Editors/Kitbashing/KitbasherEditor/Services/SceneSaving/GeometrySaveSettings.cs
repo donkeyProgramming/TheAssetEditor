@@ -37,10 +37,10 @@ namespace Editors.KitbasherEditor.Services.SceneSaving
                 Game.Warhammer3, Game.ThreeKingdoms,    // Actually rmv8, but not supported by AE for now
                 Game.Pharaoh, Game.PharaohDynasties, Game.Troy, Game.Warhammer2, Game.Warhammer];
 
-            if (rmv7Games.Contains(_applicationSettingsService.CurrentSettings.CurrentGame) == false)
+            if (rmv7Games.Contains(_applicationSettingsService.CurrentSettings.ActiveGame) == false)
                 GeometryOutputType = GeometryStrategy.Rmv6;
 
-            MaterialOutputType = _applicationSettingsService.CurrentSettings.CurrentGame switch
+            MaterialOutputType = _applicationSettingsService.CurrentSettings.ActiveGame switch
             {
                 Game.Warhammer3 => MaterialStrategy.WsModel_Warhammer3,
                 Game.Warhammer2 => MaterialStrategy.WsModel_Warhammer2,

@@ -26,15 +26,15 @@ namespace GameWorld.Core.Test.Rendering.Materials.Serialization
         [SetUp]
         public void Setup()
         {
-            var selectedGame = Game.Warhammer3;
-            var appSettings = new ApplicationSettingsService(selectedGame);
-            _pfs = PackFileServiceTestHelper.CreateFromDataFolder("Data\\Karl_and_celestialgeneral_Pack", selectedGame);
+            var activeGame = Game.Warhammer3;
+            var appSettings = new ApplicationSettingsService(activeGame);
+            _pfs = PackFileServiceTestHelper.CreateFromDataFolder("Data\\Karl_and_celestialgeneral_Pack", activeGame);
 
             var saveHelper = new FileSaveService(_pfs, null, MockScopedLogger.Create());
             var materialRepo = new WsMaterialRepository(_pfs);
             _outputPack = _pfs.CreateNewPackFileContainer("output", PackFileType.MOD, true);
             var materialFactory = new CapabilityMaterialFactory(appSettings, null);
-            _wsMaterialSerializer = new MaterialToWsMaterialSerializer(saveHelper, materialRepo, selectedGame);
+            _wsMaterialSerializer = new MaterialToWsMaterialSerializer(saveHelper, materialRepo, activeGame);
 
             // Create a material and give it some textures
             _testMaterial = materialFactory.CreateMaterial(CapabilityMaterialsEnum.MetalRoughPbr_Default);

@@ -61,7 +61,7 @@ namespace Shared.Ui.BaseDialogs.StandardDialog.ExceptionHandling
                 if (editorName.Contains("ViewModel", StringComparison.InvariantCultureIgnoreCase))
                     editorName = editorName.Replace("ViewModel", "", StringComparison.InvariantCultureIgnoreCase);
             }
-            Title = $"{editorName}Error - v{extendedExceptionInformation.AssetEditorVersion} {extendedExceptionInformation.CurrentGame}";
+            Title = $"{editorName}Error - v{extendedExceptionInformation.AssetEditorVersion} {extendedExceptionInformation.ActiveGame}";
 
             var extraInfo = new StringBuilder();
             extraInfo.AppendLine("Packed Files:");

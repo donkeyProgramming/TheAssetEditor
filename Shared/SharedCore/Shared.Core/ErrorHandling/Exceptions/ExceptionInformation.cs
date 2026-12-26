@@ -18,7 +18,7 @@ namespace Shared.Core.ErrorHandling.Exceptions
         public List<ExceptionPackFileContainerInfo> ActivePackFiles { get; set; } = [];
 
         // General info
-        public Game CurrentGame { get; set; }
+        public Game ActiveGame { get; set; }
 
         public ApplicationSettings? Settings { get; set; }
         public uint NumberOfOpenEditors { get; set; }

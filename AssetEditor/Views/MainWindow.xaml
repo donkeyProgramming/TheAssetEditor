@@ -313,7 +313,7 @@
             </StatusBarItem>
 
             <StatusBarItem Grid.Column="2">
-                <TextBlock Text="{Binding CurrentGame}" Margin="5, 0, 5, 5"/>
+                <TextBlock Text="{Binding ActiveGame}" Margin="5, 0, 5, 5"/>
             </StatusBarItem>
 
             <StatusBarItem Grid.Column="3">

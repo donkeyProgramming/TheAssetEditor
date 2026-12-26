@@ -61,7 +61,7 @@ namespace Editors.MusicProjectEditor.Wwise.Generators
             _amsFragmentMergeService = amsFragmentMergeService;
             _amsMusicLayout = amsMusicLayout;
 
-            var bankGeneratorVersion = (uint)GameInformationDatabase.GetGameById(applicationSettingsService.CurrentSettings.CurrentGame).BankGeneratorVersion;
+            var bankGeneratorVersion = (uint)GameInformationDatabase.GetGameById(applicationSettingsService.CurrentSettings.ActiveGame).BankGeneratorVersion;
             _hircGeneratorServiceFactory = HircGeneratorServiceFactory.CreateFactory(bankGeneratorVersion);
         }
 

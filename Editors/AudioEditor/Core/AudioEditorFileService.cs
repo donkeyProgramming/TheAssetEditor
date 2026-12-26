@@ -91,9 +91,9 @@ namespace Editors.Audio.AudioEditor.Core
             // We add the Audio Project name as a suffix to all SoundBank names so if the Audio Project name has changed we need to update them
             _audioEditorIntegrityService.EnsureCorrectSoundBankNames(audioProject, fileNameWithoutExtension);
 
-            var currentGame = _applicationSettingsService.CurrentSettings.CurrentGame;
-            if (currentGame != Game.Warhammer3)
-                throw new NotImplementedException($"The Audio Editor does not support the selected game.");
+            var activeGame = _applicationSettingsService.CurrentSettings.ActiveGame;
+            if (activeGame != Game.Warhammer3)
+                throw new NotImplementedException($"The Audio Editor does not support the active game.");
 
             // We create a 'dirty' Audio Project to display the whole model in the Audio Project Explorer rather than
             // just the clean data from the loaded Audio Project as any unused parts are removed when it's saved

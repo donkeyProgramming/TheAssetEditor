@@ -1,14 +1,8 @@
-﻿using System.Windows.Forms.Design;
-using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
+﻿using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
 using Shared.Core.DevConfig;
 using Shared.Core.Games;
 using Shared.Core.PackFiles;
-using Shared.Core.Services;
 using Shared.Core.Settings;
-using Shared.GameFormats;
-using Shared.GameFormats.RigidModel;
-using Shared.GameFormats.RigidModel.LodHeader;
-using SharpGLTF.Schema2;
 
 namespace Editors.GltfImportExport.DevConfig
 {
@@ -32,7 +26,7 @@ namespace Editors.GltfImportExport.DevConfig
         public void OverrideSettings(ApplicationSettings currentSettings)
         {
             currentSettings.LoadCaPacksByDefault = true;
-            currentSettings.CurrentGame = Game.Warhammer3;
+            currentSettings.ActiveGame = Game.Warhammer3;
         }
     }
 }

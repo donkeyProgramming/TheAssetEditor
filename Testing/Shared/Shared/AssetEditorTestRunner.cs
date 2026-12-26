@@ -103,7 +103,7 @@ namespace Test.TestingUtility.Shared
                 throw new InvalidOperationException("Plugins failed to register: " + string.Join("; ", failed.Select(x => $"{x.Id}: {x.Message}")));
 
             var settings = ServiceProvider.GetRequiredService<ApplicationSettingsService>();
-            settings.CurrentSettings.CurrentGame = game;
+            settings.CurrentSettings.ActiveGame = game;
 
             var wpfGame = ServiceProvider.GetRequiredService<IWpfGame>();
             var resourceLibrary = ServiceProvider.GetRequiredService<ResourceLibrary>();

@@ -86,7 +86,7 @@ namespace Editors.Shared.Core.ImportExport.Importing
             var importer = SelectedImporter;
             var inputFile = _inputFile;
             var container = _destPackFileContainer;
-            var game = _applicationSettings.CurrentSettings.CurrentGame;
+            var game = _applicationSettings.CurrentSettings.ActiveGame;
             var progress = new Progress<TaskProgress>(ApplyProgress);
 
             ProgressStatus = "Importing...";

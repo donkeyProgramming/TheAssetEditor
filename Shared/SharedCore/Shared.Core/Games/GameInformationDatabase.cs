@@ -290,7 +290,7 @@ namespace Shared.Core.Games
             if (game != Game.Unknown && Games.TryGetValue(game, out var information))
                 return information;
 
-            throw new InvalidOperationException($"A supported game must be selected before processing files. The selected game is {game}.");
+            throw new InvalidOperationException($"A supported game must be selected before processing files. The game given is {game}.");
         }
 
 

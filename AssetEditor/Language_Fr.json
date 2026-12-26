@@ -2,7 +2,7 @@
     "SettingsWindow.SelectedLanguage":  "Langue sélectionnée",
     "SettingsWindow.Theme":  "Thème",
     "SettingsWindow.StartMaximised":  "Démarrer maximisé",
-    "SettingsWindow.SelectedGame":  "Jeu sélectionné",
+    "SettingsWindow.ActiveGame":  "Jeu actif",
     "SettingsWindow.LoadGameFileOnStartup":  "Charger le fichier du jeu au démarrage",
     "SettingsWindow.ShowCaWems":  "Afficher les fichiers audio CA (.wem)",
     "SettingsWindow.Rendering":  "Rendu",

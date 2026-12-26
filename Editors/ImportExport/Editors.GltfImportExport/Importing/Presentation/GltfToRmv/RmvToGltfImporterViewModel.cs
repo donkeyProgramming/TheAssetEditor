@@ -1,11 +1,9 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
-using Shared.Core.Services;
-using Editors.GltfImportExport.Importing;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv;
 using Editors.GltfImportExport.Importing.Importers.GltfToRmv.Helper;
-using Editors.GltfImportExport.Importing.Presentation.RmvToGltf;
 using Shared.Core.Games;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.Services;
 using Shared.Ui.Common.DataTemplates;
 
 namespace Editors.GltfImportExport.Importing.Presentation.RmvToGltf
@@ -60,7 +58,7 @@ namespace Editors.GltfImportExport.Importing.Presentation.RmvToGltf
                 InputGltfFile: importSource.Name,
                 DestinationPackPath: outputPath,
                 DestinationPackFileContainer: packFileContainer,
-                SelectedGame: game,
+                ActiveGame: game,
                 ImportMeshes: ImportMeshes,
                 ImportMaterials: ImportMaterials,
                 ConvertMaterialFromBlenderType: ConvertFromBlenderMaterialMap,

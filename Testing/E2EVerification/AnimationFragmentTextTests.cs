@@ -72,11 +72,11 @@ namespace E2EVerification
         // changed in Settings
         [TestCase(Game.Troy, Game.Warhammer2)]
         [TestCase(Game.Warhammer2, Game.Troy)]
-        public void Slots_are_named_by_the_game_the_AnimPack_is_from(Game game, Game selectedGame)
+        public void Slots_are_named_by_the_game_the_AnimPack_is_from(Game game, Game activeGame)
         {
             using var runner = new AppTestRunner();
             var settings = runner.ServiceProvider.GetRequiredService<ApplicationSettingsService>().CurrentSettings;
-            settings.CurrentGame = game;
+            settings.ActiveGame = game;
             var slots = AnimationSlots.For(game);
             var fragment = new AnimationFragmentFile("animations/test.frg", null!, game) { Skeletons = new StringArrayTable("humanoid01", "humanoid01") };
             fragment.Fragments.Add(new AnimationSetEntry { Slot = slots.GetFromId(600), Skeleton = "humanoid01" });
@@ -84,7 +84,7 @@ namespace E2EVerification
             animPack.AddFile(fragment);
             var gamesPack = runner.CreateOutputPack();
             runner.PackFileService.AddFilesToPack(gamesPack, [new NewPackFileEntry("animations", PackFile.CreateFromBytes("test.animpack", AnimationPackSerializer.ConvertToBytes(animPack)))]);
-            settings.CurrentGame = selectedGame;
+            settings.ActiveGame = activeGame;
             runner.CreateOutputPack();
 
             var file = runner.PackFileService.FindFile(@"animations\test.animpack", gamesPack)!;

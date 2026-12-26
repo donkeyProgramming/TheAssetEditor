@@ -56,7 +56,7 @@ namespace Shared.Core.PackFiles
 
         private IEnumerable<IPackFileContainerInternal> GetContainersForActiveGame()
         {
-            var game = _settingsService.CurrentSettings.CurrentGame;
+            var game = _settingsService.CurrentSettings.ActiveGame;
             return _packFileContainers.Where(container => container.PackFileSettings.Game == game);
         }
 
@@ -658,7 +658,7 @@ namespace Shared.Core.PackFiles
         {
             if (container == null)
             {
-                var activeGame = _settingsService.CurrentSettings.CurrentGame;
+                var activeGame = _settingsService.CurrentSettings.ActiveGame;
                 for (var i = _packFileContainers.Count - 1; i >= 0; i--)
                 {
                     var candidate = _packFileContainers[i];

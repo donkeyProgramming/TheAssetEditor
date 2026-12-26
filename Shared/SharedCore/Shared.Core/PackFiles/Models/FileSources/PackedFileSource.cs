@@ -17,10 +17,10 @@ namespace Shared.Core.PackFiles.Models.FileSources
 
         public void EnsureGame(Game game)
         {
-            var selectedGame = GameInformationDatabase.GetGameById(game);
+            var expectedGame = GameInformationDatabase.GetGameById(game);
             var sourceGame = GameInformationDatabase.GetGameById(Game);
             if (Game != game)
-                throw new InvalidOperationException($"The source uses {sourceGame.DisplayName}, but the selected game is {selectedGame.DisplayName}.");
+                throw new InvalidOperationException($"The source uses {sourceGame.DisplayName}, but {expectedGame.DisplayName} was expected.");
         }
 
         public void EnsureUnchanged()

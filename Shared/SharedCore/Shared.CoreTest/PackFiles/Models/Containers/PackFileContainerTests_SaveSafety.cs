@@ -149,11 +149,11 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         }
 
         [Test]
-        public void SaveToDisk_AllFilesFollowSelectedGamesCompressionRules()
+        public void SaveToDisk_AllFilesFollowTheGamesCompressionRules()
         {
             var pack = LoadFromDisk(_packPath);
 
-            // An untouched uncompressed entry must also follow the selected game's compression rules.
+            // An untouched uncompressed entry must also follow the game's compression rules.
             var blobPath = Path.Combine(_dir, "blob.bin");
             var luaContent = new string('S', 600);
             File.WriteAllText(blobPath, luaContent);
@@ -194,7 +194,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
         [TestCase(CompressionFormat.Lzma1)]
         [TestCase(CompressionFormat.Lz4)]
         [TestCase(CompressionFormat.Zstd)]
-        public void ReadData_UsesSelectedGamesPayloadLayoutWithoutDetectingAnAlternative(CompressionFormat format)
+        public void ReadData_UsesTheGamesPayloadLayoutWithoutDetectingAnAlternative(CompressionFormat format)
         {
             var content = Encoding.ASCII.GetBytes(new string('A', 5000));
             var path = Path.Combine(_dir, "compressed.bin");

@@ -13,7 +13,7 @@ namespace Shared.CoreTest.Settings
 
             var saved = JsonDocument.Parse(settings.ToJson()).RootElement;
 
-            Assert.That(saved.GetProperty(nameof(ApplicationSettings.CurrentGame)).GetString(), Is.EqualTo(nameof(Game.Warhammer3)));
+            Assert.That(saved.GetProperty(nameof(ApplicationSettings.ActiveGame)).GetString(), Is.EqualTo(nameof(Game.Warhammer3)));
         }
 
         [TestCase("\"NotAGame\"")]
@@ -24,10 +24,10 @@ namespace Shared.CoreTest.Settings
         {
             var settings = new ApplicationSettingsService();
 
-            settings.LoadFromJsonOrReset($$"""{ "CurrentGame": {{game}}, "StartMaximised": true }""");
+            settings.LoadFromJsonOrReset($$"""{ "ActiveGame": {{game}}, "StartMaximised": true }""");
 
             Assert.That(settings.HasResetUnreadableSettings, Is.True);
-            Assert.That(settings.CurrentSettings.CurrentGame, Is.EqualTo(new ApplicationSettings().CurrentGame));
+            Assert.That(settings.CurrentSettings.ActiveGame, Is.EqualTo(new ApplicationSettings().ActiveGame));
             Assert.That(settings.CurrentSettings.StartMaximised, Is.False);
         }
 
@@ -52,7 +52,7 @@ namespace Shared.CoreTest.Settings
             settings.LoadFromJsonOrReset(json);
 
             Assert.That(settings.HasResetUnreadableSettings, Is.True);
-            Assert.That(settings.CurrentSettings.CurrentGame, Is.EqualTo(Game.Warhammer3));
+            Assert.That(settings.CurrentSettings.ActiveGame, Is.EqualTo(Game.Warhammer3));
         }
 
         [Test]
@@ -60,11 +60,26 @@ namespace Shared.CoreTest.Settings
         {
             var settings = new ApplicationSettingsService();
 
+            settings.LoadFromJsonOrReset("""{ "ActiveGame": "Rome2", "StartMaximised": true }""");
+
+            Assert.That(settings.HasResetUnreadableSettings, Is.False);
+            Assert.That(settings.CurrentSettings.ActiveGame, Is.EqualTo(Game.Rome2));
+            Assert.That(settings.CurrentSettings.StartMaximised, Is.True);
+        }
+
+        [Test]
+        public void Load_ActiveGameUnderItsOldName_IsKeptUnderTheNewOne()
+        {
+            var settings = new ApplicationSettingsService();
+
             settings.LoadFromJsonOrReset("""{ "CurrentGame": "Rome2", "StartMaximised": true }""");
 
             Assert.That(settings.HasResetUnreadableSettings, Is.False);
-            Assert.That(settings.CurrentSettings.CurrentGame, Is.EqualTo(Game.Rome2));
+            Assert.That(settings.CurrentSettings.ActiveGame, Is.EqualTo(Game.Rome2));
             Assert.That(settings.CurrentSettings.StartMaximised, Is.True);
+            var saved = JsonDocument.Parse(settings.ToJson()).RootElement;
+            Assert.That(saved.GetProperty("ActiveGame").GetString(), Is.EqualTo(nameof(Game.Rome2)));
+            Assert.That(saved.TryGetProperty("CurrentGame", out _), Is.False);
         }
 
         // Editing packs is now chosen for each pack, so the old switch for it doesn't turn on Always edit packs directly
@@ -121,7 +136,7 @@ namespace Shared.CoreTest.Settings
             Assert.Multiple(() =>
             {
                 Assert.That(settings.HasResetUnreadableSettings, Is.False);
-                Assert.That(current.CurrentGame, Is.EqualTo(Game.Warhammer2));
+                Assert.That(current.ActiveGame, Is.EqualTo(Game.Warhammer2));
                 Assert.That(current.Theme, Is.EqualTo(ThemeType.LightTheme));
                 Assert.That(current.RenderEngineBackgroundColour, Is.EqualTo(BackgroundColour.Green));
                 Assert.That(current.StartMaximised, Is.True);
@@ -178,7 +193,7 @@ namespace Shared.CoreTest.Settings
             settings.LoadFromJsonOrReset($$"""{ "CurrentGame": {{savedGame}}, "StartMaximised": true }""");
 
             Assert.That(settings.HasResetUnreadableSettings, Is.False);
-            Assert.That(settings.CurrentSettings.CurrentGame, Is.EqualTo(new ApplicationSettings().CurrentGame));
+            Assert.That(settings.CurrentSettings.ActiveGame, Is.EqualTo(new ApplicationSettings().ActiveGame));
             Assert.That(settings.CurrentSettings.StartMaximised, Is.True);
         }
 

@@ -25,8 +25,8 @@ namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
         [SetUp]
         public void Setup()
         {
-            var selectedGame = Game.Warhammer3;
-            var appSettings = new ApplicationSettingsService(selectedGame);
+            var activeGame = Game.Warhammer3;
+            var appSettings = new ApplicationSettingsService(activeGame);
             _pfs = PackFileServiceTestHelper.Create();
             // The active pack or project the generated materials are saved into
             _pfs.CreateNewPackFileContainer("output", PackFileType.MOD, true);
@@ -35,7 +35,7 @@ namespace GameWorld.Core.Test.Rendering.Shaders.MetalRough
 
             var saveHelper = new FileSaveService(_pfs, null, MockScopedLogger.Create());
             var materialRepo = new WsMaterialRepository(_pfs);
-            _wsMaterialSerializer = new MaterialToWsMaterialSerializer(saveHelper, materialRepo, selectedGame);
+            _wsMaterialSerializer = new MaterialToWsMaterialSerializer(saveHelper, materialRepo, activeGame);
         }
 
         [Test]

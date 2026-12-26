@@ -47,7 +47,7 @@ namespace Editors.GltfImportExport.DevConfig
        public void OverrideSettings(ApplicationSettings currentSettings)
        {
            currentSettings.LoadCaPacksByDefault = true;
-           currentSettings.CurrentGame = Game.Warhammer3;
+           currentSettings.ActiveGame = Game.Warhammer3;
        }
    }
 }
