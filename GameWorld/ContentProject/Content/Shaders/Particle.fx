@@ -249,13 +249,12 @@ float4 MainPS(VertexShaderOutput input) : COLOR
 	// its alpha linearised. The colour stays as stored: this shader works in the screen's gamma.
 	a = Linear(a);
 
-	// ps_gradient, read as a gradient map: the texel's red picks a colour off the strip. Its alpha is multiplied by the
-	// strip's there, or with alpha_mapping is put through the strip's alpha itself.
+	// ps_gradient: red selects the colour. Only alpha_mapping looks up the opacity, using the texel's own alpha.
 	if (UseGradient > 0)
 	{
-		float4 picked = Ramp(rgb.r);
-		rgb = picked.rgb;
-		a = GradientMapsAlpha > 0 ? Ramp(a).a : a * picked.a;
+		rgb = Ramp(rgb.r).rgb;
+		if (GradientMapsAlpha > 0)
+			a = saturate(Ramp(a).a);
 	}
 
 	// ps_alpha_crush: alpha under the particle's crush level goes. A sharp crush cuts there and keeps what is over; a soft

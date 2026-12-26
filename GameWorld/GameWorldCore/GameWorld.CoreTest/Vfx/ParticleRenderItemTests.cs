@@ -491,6 +491,25 @@ namespace GameWorld.Core.Test.Vfx
             Assert.That(new[] { pixel.X, pixel.Y, pixel.Z }, Is.EqualTo(new[] { 0.5f, 0f, 1f }).Within(0.03));
         }
 
+        // Alpha 128 decodes to 0.216. Only alpha_mapping sends it through the descending alpha curve.
+        [TestCase(false, 0.216f)]
+        [TestCase(true, 0.784f)]
+        public void Gradient_OnlyRemapsAlphaWhenEnabled(bool mapAlpha, float expected)
+        {
+            using var texture = new Texture2D(_device, 1, 1);
+            texture.SetData(new[] { new Color(128, 128, 128, 128) });
+            var camera = ParticleRenderItem.CameraAxes.From(View, Matrix.Identity);
+            var settings = new EmitterSettings
+            {
+                Gradient = VfxCurve.Constant(1, 1, 1),
+                GradientAlpha = VfxCurve.Parse("a,0,0;0,1,linear,linear,0,0,0,0,0;1,0,linear,linear,0,0,0,0,0:a,0;0,0"),
+                GradientMapsAlpha = mapAlpha
+            };
+            var particle = RedHalfAlpha with { Alpha = 1 };
+            var pixel = Render(() => ParticleRenderItem.DrawEmitter(_device, Shader, View, Matrix.Identity, camera, settings, texture, [particle]), Color.Transparent);
+            Assert.That(pixel.W, Is.EqualTo(expected).Within(0.01));
+        }
+
         // CA's vs_translation_velocity_v2 (fx/particle_vfx_library.hlsl). The camera at the origin looks down -Z at a particle 10 m
         // off, moving 10 m/s at a stretch of 1 per m/s, capped at 3. Head-on is 5 degrees off the view, as a muzzle flash seen down
         // its barrel is.
