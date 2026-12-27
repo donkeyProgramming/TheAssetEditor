@@ -687,6 +687,30 @@ namespace GameWorld.Core.Test.Vfx
             Assert.That(Shift(HazeOver(item, At(5), Ramp)), Is.EqualTo(0.02f * 512 * share).Within(0.5));
         }
 
+        // One second per loop, from +X to a flat normal and back. Halfway between them the unit normal tilts
+        // by 45 degrees, so the shift is sin(45)^3 of the full shift. Blending the encoded texels gives only 1/8.
+        [TestCase(0.25f, true, 0.35355f)]
+        [TestCase(0.75f, true, 0.35355f)]
+        [TestCase(0.25f, false, 1f)]
+        public void Distortion_BlendsDecodedNormalsAcrossCells(float age, bool blend, float share)
+        {
+            using var cache = new VfxTextureCache((device, _) =>
+            {
+                var sheet = new Texture2D(device, 2, 1);
+                sheet.SetData(new[] { new Color(255, 127, 0, 255), new Color(255, 127, 0, 127) });
+                return sheet;
+            });
+            var settings = Filling("normal", distortion: true);
+            settings.Animated = true;
+            settings.FixedSpeed = true;
+            settings.CellsX = 2;
+            settings.CellBlend = blend;
+            var simulator = new ParticleSimulator([settings], 1, _ => Matrix.Identity);
+            simulator.AdvanceTo(ParticleSimulator.Step + age);
+            using var item = new ParticleRenderItem(simulator, cache, () => Shader);
+            Assert.That(Shift(HazeOver(item, At(5), Ramp)), Is.EqualTo(0.02f * HazeWidth * share).Within(0.5));
+        }
+
         // The screen pass moves each pixel; it does not lay a moved copy over the scene. At half alpha the haze moves the centre 2.6
         // pixels, onto blue: a copy laid over at half alpha left it half red.
         [Test]

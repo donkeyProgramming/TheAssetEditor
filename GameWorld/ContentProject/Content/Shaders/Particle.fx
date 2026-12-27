@@ -314,6 +314,7 @@ struct DistortionOutput
 	float4 Position : SV_POSITION;
 	float4 Colour : COLOR0;
 	float2 Uv : TEXCOORD0;
+	float3 NextUvBlend : TEXCOORD1;
 };
 
 DistortionOutput DistortionVS(in VertexShaderInput input)
@@ -322,7 +323,14 @@ DistortionOutput DistortionVS(in VertexShaderInput input)
 	output.Position = mul(input.Position, WorldViewProjection);
 	output.Colour = input.Colour;
 	output.Uv = input.Uv;
+	output.NextUvBlend = input.Extra.xyz;
 	return output;
+}
+
+float3 DistortionNormal(float2 uv)
+{
+	float2 xy = tex2D(TextureSampler, uv).ag * 2 - 1;
+	return float3(xy, sqrt(max(1 - dot(xy, xy), 0)));
 }
 
 // CA's ps_distortion_alphablend and fx_hdr_to_screen: the map is DXT5nm, x in alpha and y in green (red is unused, and 255 in
@@ -331,8 +339,11 @@ DistortionOutput DistortionVS(in VertexShaderInput input)
 // y is added down the screen as CA adds it. One particle's shift only; CA sums overlapping ones in its buffer first.
 float4 DistortionPS(DistortionOutput input) : COLOR
 {
-	float2 xy = tex2D(TextureSampler, input.Uv).ag * 2 - 1;
-	float3 n = normalize(float3(xy, sqrt(max(1 - dot(xy, xy), 0))));
+	// Decode both cells before blending. Opposing normals can cancel at the midpoint.
+	float3 n = DistortionNormal(input.Uv);
+	if (input.NextUvBlend.z > 0)
+		n = lerp(n, DistortionNormal(input.NextUvBlend.xy), input.NextUvBlend.z);
+	n *= rsqrt(max(dot(n, n), 1e-8));
 	float cover = saturate(input.Colour.a) * length(n.xy);
 	float2 offset = n.xy * cover * cover * Reach;
 	return tex2D(SceneSampler, input.Position.xy * InverseSceneSize + offset);
