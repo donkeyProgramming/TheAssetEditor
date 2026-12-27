@@ -86,8 +86,7 @@ namespace GameWorld.Core.Vfx
             }
         }
 
-        // A vfx material's first texture in a slot named for a diffuse or base colour (t_xml_particle_diffuse_2048_only,
-        // t_xml_diffuse_base_colour, ...). Null when the material is not in the packs or names none: the fire's carry only alpha masks.
+        // Prefer a material's first diffuse or base colour. Some materials carry only alpha masks.
         string? ColourTexture(string? material)
         {
             if (string.IsNullOrEmpty(material) || _packFileService.FindFile(material) is not { } file)
@@ -95,10 +94,23 @@ namespace GameWorld.Core.Vfx
             try
             {
                 using var stream = new System.IO.MemoryStream(file.DataSource.ReadData());
-                return XDocument.Load(stream).Descendants("texture")
+                var document = XDocument.Load(stream);
+                var textures = document.Descendants("texture");
+                var colour = textures
                     .Where(t => t.Element("slot")?.Value is { } slot && (slot.Contains("diffuse", StringComparison.OrdinalIgnoreCase) || slot.Contains("base_colour", StringComparison.OrdinalIgnoreCase)))
                     .Select(t => t.Element("source")?.Value.Trim())
                     .FirstOrDefault(source => !string.IsNullOrEmpty(source));
+                if (colour != null)
+                    return colour;
+
+                // Nagash's fog and ghosts use the particle slot for colour alongside noise and distortion maps.
+                var shader = document.Root?.Element("shader")?.Value.Trim().Replace('\\', '/').ToLowerInvariant();
+                if (shader is not ("shaders/vfx/vfx_particle_fog.xml.shader" or "shaders/vfx/vfx_particle_fog_shrouded.xml.shader"))
+                    return null;
+                return textures
+                    .Where(t => string.Equals(t.Element("slot")?.Value.Trim(), "t_xml_particle_texture", StringComparison.OrdinalIgnoreCase))
+                    .Select(t => t.Element("source")?.Value.Trim())
+                    .FirstOrDefault(source => !string.IsNullOrEmpty(source) && _packFileService.FindFile(source) != null);
             }
             catch (Exception)   // a broken material draws nothing, as one with no colour texture does
             {

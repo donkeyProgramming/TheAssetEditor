@@ -426,6 +426,43 @@ namespace GameWorld.Core.Test.Vfx
             Assert.That(blood.Skipped, Has.One.Matches<string>(x => x.Contains("ps_custom_shader") && x.Contains("wh3_blood_spurt_01")));
         }
 
+        // Nagash's fog and ghosts use the particle texture for colour alongside distortion and noise maps.
+        [TestCase("shaders/vfx/vfx_particle_fog.xml.shader", "t_xml_noise_texture", "vfx/textures/fog.dds")]
+        [TestCase(@"SHADERS\VFX\vfx_particle_fog_shrouded.xml.shader", "t_xml_noise_texture", "vfx/textures/fog.dds")]
+        [TestCase("shaders/vfx/vfx_particle_fog.xml.shader", "t_xml_base_colour", "vfx/textures/other.dds")]
+        [TestCase("shaders/vfx/vfx_particle_fog_other.xml.shader", "t_xml_noise_texture", null)]
+        public void CustomShaderChain_UsesParticleTextureOnlyAsAFogFallback(string shader, string otherSlot, string expected)
+        {
+            var fog = ReadFog(shader, $"""
+                <texture><slot>t_xml_distortion_texture</slot><source>vfx/textures/other.dds</source></texture>
+                <texture><slot>t_xml_particle_texture</slot><source>vfx/textures/fog.dds</source></texture>
+                <texture><slot>{otherSlot}</slot><source>vfx/textures/other.dds</source></texture>
+                """);
+            Assert.That((fog.Draws, fog.Texture), Is.EqualTo((expected != null, expected)));
+            Assert.That(fog.Skipped, Has.One.Matches<string>(x => x.Contains("ps_custom_shader")));
+        }
+
+        [TestCase("t_xml_noise_texture", "vfx/textures/fog.dds")]
+        [TestCase("t_xml_particle_texture_mask", "vfx/textures/fog.dds")]
+        [TestCase("t_xml_particle_texture", "vfx/textures/missing.dds")]
+        [TestCase("t_xml_particle_texture", " ")]
+        public void CustomShaderChain_SkipsFogWithoutAParticleTexture(string slot, string source)
+        {
+            var fog = ReadFog("shaders/vfx/vfx_particle_fog.xml.shader", $"<texture><slot>{slot}</slot><source>{source}</source></texture>");
+            Assert.That(fog.Draws, Is.False);
+            Assert.That(fog.Skipped, Has.One.Matches<string>(x => x.Contains("no colour texture")));
+        }
+
+        static EmitterSettings ReadFog(string shader, string textures)
+        {
+            var material = $"<material><shader>{shader}</shader><textures>{textures}</textures></material>";
+            var chain = SmokeWithout("""<modifier fragment="ps_custom_shader"><property name="material" type="file" path="vfx\materials\fog.xml.material"/></modifier>""");
+            var pack = Pack(("fx.xml", Xml(emitters: Emitter("smoke"), chains: chain)),
+                ("materials/fog.xml.material", System.Text.Encoding.UTF8.GetBytes(material)),
+                ("textures/fog.dds", [1]), ("textures/other.dds", [2]));
+            return new VfxResolver(pack).Resolve("fx", new Random(1)).Emitters.Select(EmitterSettings.From).Single();
+        }
+
         // The five vanilla drawn chains with no ps_texture all belong to emitters named "sound": they carry a sound and
         // show nothing, where a white quad each was drawn.
         [Test]
