@@ -454,7 +454,9 @@ namespace GameWorld.Core.Vfx
         {
             var (alphaWeight, brightness) = VfxConventions.Blend(s.AdditiveMul);
             alpha = Math.Clamp(alpha, 0, 1);
-            return s.Premultiplied && !s.Lit && !s.Overlay
+            // A sharp crush needs the particle's unweighted alpha, even for a fully additive particle.
+            var sharp = s.CrushSharp && !s.Distortion;
+            return s.Premultiplied && !s.Lit && !s.Overlay && !sharp
                 ? new Color(new Vector4(rgb * alpha * brightness, alpha * alphaWeight))
                 : new Color(new Vector4(s.Overlay ? rgb : rgb * brightness, alpha));
         }
