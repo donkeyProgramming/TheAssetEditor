@@ -26,7 +26,7 @@ namespace Test.KitbashEditor.Interactions
         private SelectionManager _selection = null!;
         private SceneManager _scene = null!;
         private CommandManager _commands = null!;
-        private IKitbashMeshEditService _service = null!;
+        private KitbashMeshEditService _service = null!;
         private Rmv2MeshNode _mesh = null!;
         private Mock<IGraphicsCardGeometry> _graphics = null!;
         private VertexPositionNormalTextureCustom[] _uploadedVertices = null!;
@@ -45,7 +45,7 @@ namespace Test.KitbashEditor.Interactions
             _selection = Get<SelectionManager>();
             _scene = Get<SceneManager>();
             _commands = Get<CommandManager>();
-            _service = Get<IKitbashMeshEditService>();
+            _service = Get<KitbashMeshEditService>();
 
             _graphics = new Mock<IGraphicsCardGeometry>();
             _graphics.Setup(context => context.RebuildVertexBuffer(It.IsAny<VertexPositionNormalTextureCustom[]>(), It.IsAny<VertexDeclaration>()))

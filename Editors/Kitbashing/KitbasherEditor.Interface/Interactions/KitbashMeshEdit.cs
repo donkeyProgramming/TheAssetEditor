@@ -1,10 +1,9 @@
 using GameWorld.Core.Rendering;
-using GameWorld.Core.SceneNodes;
 
 namespace Editors.KitbasherEditor.Interactions
 {
     /// <summary>
-    /// A complete replacement of one mesh's vertex and index arrays. The service takes ownership of the arrays: the caller
+    /// A complete replacement of one mesh's vertex and index arrays. The host takes ownership of the arrays: the caller
     /// must allocate new arrays for every preview and must not change them afterwards.
     /// </summary>
     public sealed record KitbashMeshEdit(VertexPositionNormalTextureCustom[] Vertices, ushort[] Indices);
@@ -17,11 +16,13 @@ namespace Editors.KitbasherEditor.Interactions
     {
     }
 
-    public interface IKitbashMeshEditService
+    public static class KitbashMeshEditExtensions
     {
-        /// <summary>
-        /// Null when the mesh is not editable, not in the scene, has no geometry or no vertices, or when another mesh edit session is open.
-        /// </summary>
-        IKitbashMeshEditSession? TryBegin(Rmv2MeshNode mesh, string hintText);
+        /// <summary>Applies one edit to the leased mesh as a single undo step. False, with the mesh unchanged, when the edit was refused.</summary>
+        public static bool TryApplyEdit(this IKitbashToolLease lease, string hintText, KitbashMeshEdit edit)
+        {
+            using var session = lease.TryBeginEdit(hintText);
+            return session != null && session.TryReplacePreview(edit) && session.TryCommit();
+        }
     }
 }

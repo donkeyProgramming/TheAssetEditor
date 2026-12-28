@@ -54,7 +54,7 @@ namespace Test.KitbashEditor.Interactions
                 IndexArray = [0, 1, 2, 3, 4, 5],
             }, new WeightedMaterial(), null!, null!));
 
-            _viewModel = new UvEditorViewModel(_lock, _selection, Get<IEventHub>(), Get<IPackFileService>(), Get<LocalizationManager>(), Get<CommandManager>(), Get<IKitbashMeshEditService>());
+            _viewModel = new UvEditorViewModel(_lock, _selection, Get<IEventHub>(), Get<IPackFileService>(), Get<LocalizationManager>(), Get<CommandManager>());
             Assert.That(_viewModel.TryOpen(_mesh), Is.True);
         }
 

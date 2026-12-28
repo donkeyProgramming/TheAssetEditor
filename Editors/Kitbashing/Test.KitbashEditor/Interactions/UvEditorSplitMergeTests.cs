@@ -59,7 +59,7 @@ namespace Test.KitbashEditor.Interactions
                 IndexArray = [0, 1, 2, 0, 2, 3],
             }, new WeightedMaterial(), null!, null!));
 
-            _viewModel = new UvEditorViewModel(_lock, _selection, Get<IEventHub>(), Get<IPackFileService>(), Get<LocalizationManager>(), _commands, Get<IKitbashMeshEditService>());
+            _viewModel = new UvEditorViewModel(_lock, _selection, Get<IEventHub>(), Get<IPackFileService>(), Get<LocalizationManager>(), _commands);
             Assert.That(_viewModel.TryOpen(_mesh), Is.True);
         }
 
@@ -123,6 +123,29 @@ namespace Test.KitbashEditor.Interactions
 
             Assert.That(_commands.TryRedo(), Is.True);
             Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(6), "the split points stay separate after redo");
+        }
+
+        [Test]
+        public void Split_OnAMeshWithDuplicatedVertices_ThenUndo_LeavesNoSplitPointsBehind()
+        {
+            // The quad of the other tests plus a triangle that has its own copy (4) of vertex 1, so vertex 1 is one UV point with it
+            _viewModel.Dispose();
+            var mesh = _scene.RootNode.AddObject(new Rmv2MeshNode(new MeshObject(new Mock<IGraphicsCardGeometry>().Object, "")
+            {
+                VertexArray = [Vertex(0, 0, 0, 0), Vertex(1, 0, 1, 0), Vertex(1, 1, 1, 1), Vertex(0, 1, 0, 1), Vertex(1, 0, 1, 0), Vertex(2, 0, 2, 0), Vertex(2, 1, 2, 1)],
+                IndexArray = [0, 1, 2, 0, 2, 3, 4, 5, 6],
+            }, new WeightedMaterial(), null!, null!));
+            _viewModel = new UvEditorViewModel(_lock, _selection, Get<IEventHub>(), Get<IPackFileService>(), Get<LocalizationManager>(), _commands);
+            Assert.That(_viewModel.TryOpen(mesh), Is.True);
+            var pointsBefore = _viewModel.Topology!.Channel(UvChannel.Uv0).PointCount;
+            SelectPhysical(0, 1, 2);
+
+            Assert.That(_viewModel.Split(), Is.True, _viewModel.ErrorText);
+            Assert.That(mesh.Geometry.VertexArray.Length, Is.GreaterThan(7));
+            Assert.That(_commands.TryUndo(), Is.True);
+
+            Assert.That(mesh.Geometry.VertexArray.Length, Is.EqualTo(7));
+            Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(pointsBefore), "the points are the ones a fresh load of the mesh has");
         }
 
         [Test]

@@ -18,7 +18,6 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
     public sealed class UvCanvas : FrameworkElement
     {
         private const float PickRadius = 8f;
-        private const double DragThreshold = 4;
         private const float ZoomStep = 1.2f;
         private const float BoxPaddingPixels = 8f;
         private const float HandleHitRadius = 7f;
@@ -56,14 +55,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
         private bool _fitted;
         private UvChannel _fittedChannel;
 
-        private Point? _leftStart;
-        private Point _leftCurrent;
-        private bool _boxing;
-        private bool _pressedOnPoint;
-        private bool _moveStarted;
-        private bool _moveRefused;
-        private UvBoxHandle _handle;
-        private UvSelectionBox? _handleBox;
+        private UvDragGesture? _drag;
         private Point? _panLast;
 
         public UvCanvas()
@@ -217,7 +209,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             var bottomRight = _view.ToScreen(Vector2.One);
             var unitRect = new Rect(new Point(topLeft.X, topLeft.Y), new Point(bottomRight.X, bottomRight.Y));
             DrawTexture(dc, unitRect);
-            if (_viewModel?.ShowGrid == true)
+            if (_viewModel?.Display.ShowGrid == true)
                 DrawGrid(dc, bounds);
             dc.DrawRectangle(null, UnitSquarePen, unitRect);
 
@@ -254,27 +246,28 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             DrawPoints(dc, channelTopology, _viewModel.Selection, bounds, moving, transform);
             DrawSelectionBox(dc, channelTopology);
 
-            if (_boxing && _leftStart is { } start)
-                dc.DrawRectangle(BoxFill, BoxPen, new Rect(start, _leftCurrent));
+            if (_drag is { Boxing: true } drag)
+                dc.DrawRectangle(BoxFill, BoxPen, new Rect(drag.Start, drag.Current));
         }
 
         private void DrawTexture(DrawingContext dc, Rect unitRect)
         {
-            var image = _viewModel?.TextureImage;
-            if (image == null || _viewModel == null)
+            var display = _viewModel?.Display;
+            var image = display?.TextureImage;
+            if (image == null || display == null)
             {
                 _textureBitmap = null;
                 _textureBitmapVersion = -1;
                 return;
             }
 
-            if (_textureBitmap == null || _textureBitmapVersion != _viewModel.TextureVersion)
+            if (_textureBitmap == null || _textureBitmapVersion != display.TextureVersion)
             {
-                var pixels = image.Render(_viewModel.ChannelMask);
+                var pixels = image.Render(display.ChannelMask);
                 var bitmap = BitmapSource.Create(image.Width, image.Height, 96, 96, PixelFormats.Bgra32, null, pixels, image.Width * 4);
                 bitmap.Freeze();
                 _textureBitmap = bitmap;
-                _textureBitmapVersion = _viewModel.TextureVersion;
+                _textureBitmapVersion = display.TextureVersion;
             }
 
             // Pixels are shown as blocks once a texel is larger than 2 screen pixels, and smoothed otherwise
@@ -284,7 +277,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             using (var groupContext = group.Open())
             {
                 // UV outside 0..1 samples the texture again, so the texture repeats around the unit square, dimmed so the real tile stays clear
-                if (_viewModel.ShowRepeat && unitRect.Width >= 8 && unitRect.Height >= 8)
+                if (display.ShowRepeat && unitRect.Width >= 8 && unitRect.Height >= 8)
                 {
                     var repeated = new ImageBrush(_textureBitmap)
                     {
@@ -447,32 +440,27 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
 
             if (e.ChangedButton == MouseButton.Left)
             {
-                _leftStart = e.GetPosition(this);
-                _leftCurrent = _leftStart.Value;
-                _boxing = false;
-                _moveStarted = false;
-                _moveRefused = false;
-                _handle = UvBoxHandle.None;
-                _handleBox = null;
+                var drag = new UvDragGesture(e.GetPosition(this));
                 var insideBox = false;
                 if (_viewModel is { IsMoving: false, Topology: { } topology })
                 {
                     var box = CurrentBox(topology.Channel(_viewModel.SelectedChannel));
-                    var hit = box?.HitTest(_view, ToVector(_leftStart.Value), HandleHitRadius, BoxPaddingPixels, RotateOffsetPixels) ?? UvBoxHandle.None;
+                    var hit = box?.HitTest(_view, ToVector(drag.Start), HandleHitRadius, BoxPaddingPixels, RotateOffsetPixels) ?? UvBoxHandle.None;
                     if (hit == UvBoxHandle.Inside)
                     {
                         insideBox = true;
                     }
                     else if (hit != UvBoxHandle.None)
                     {
-                        _handle = hit;
-                        _handleBox = box;
+                        drag.Handle = hit;
+                        drag.HandleBox = box;
                     }
                 }
 
                 // A press on a point selects it first. A press inside the box, on empty space, drags the whole selection, unless Shift or Ctrl asks for a rubber band
                 var modifiers = Keyboard.Modifiers.HasFlag(ModifierKeys.Control) || Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
-                _pressedOnPoint = _handle == UvBoxHandle.None && (PressOnPoint(_leftStart.Value) || (insideBox && !modifiers));
+                drag.PressedOnPoint = !drag.OnHandle && (PressOnPoint(drag.Start) || (insideBox && !modifiers));
+                _drag = drag;
                 CaptureMouse();
             }
             else if (e.ChangedButton is MouseButton.Middle or MouseButton.Right)
@@ -493,40 +481,26 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
                 _panLast = position;
                 InvalidateVisual();
             }
-            else if (_leftStart is { } start)
+            else if (_drag is { } drag)
             {
-                _leftCurrent = position;
-                var dragged = (position - start).Length >= DragThreshold;
+                drag.Current = position;
 
-                if (_handle != UvBoxHandle.None && _handleBox != null && _viewModel != null)
+                if (_viewModel != null && (drag.OnHandle || drag.PressedOnPoint))
                 {
-                    if (dragged && !_moveStarted && !_moveRefused)
+                    if (drag.EnsureMoveStarted(_viewModel))
                     {
-                        _moveStarted = _viewModel.BeginMove();
-                        _moveRefused = !_moveStarted;
+                        if (drag.OnHandle && drag.HandleBox != null)
+                            _viewModel.UpdateTransform(HandleTransform(drag.HandleBox, drag.Handle, drag.Start, position));
+                        else
+                            _viewModel.UpdateMove(new Vector2((float)(position.X - drag.Start.X), (float)(position.Y - drag.Start.Y)) / _view.Zoom);
                     }
 
-                    if (_moveStarted)
-                        _viewModel.UpdateTransform(HandleTransform(_handleBox, _handle, start, position));
                     return;
                 }
 
-                if (_pressedOnPoint && _viewModel != null)
-                {
-                    if (dragged && !_moveStarted && !_moveRefused)
-                    {
-                        _moveStarted = _viewModel.BeginMove();
-                        _moveRefused = !_moveStarted;
-                    }
-
-                    if (_moveStarted)
-                        _viewModel.UpdateMove(new Vector2((float)(position.X - start.X), (float)(position.Y - start.Y)) / _view.Zoom);
-                    return;
-                }
-
-                if (!_boxing && dragged)
-                    _boxing = true;
-                if (_boxing)
+                if (!drag.Boxing && drag.Dragged)
+                    drag.Boxing = true;
+                if (drag.Boxing)
                     InvalidateVisual();
             }
             else
@@ -569,7 +543,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
         protected override void OnMouseLeave(MouseEventArgs e)
         {
             base.OnMouseLeave(e);
-            if (_leftStart == null)
+            if (_drag == null)
                 Cursor = null;
         }
 
@@ -593,26 +567,16 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
         {
             base.OnMouseUp(e);
 
-            if (e.ChangedButton == MouseButton.Left && _leftStart is { } start)
+            if (e.ChangedButton == MouseButton.Left && _drag is { } drag)
             {
                 var end = e.GetPosition(this);
-                var wasBoxing = _boxing;
-                var moved = _moveStarted;
-                var refused = _moveRefused;
-                var onHandle = _handle != UvBoxHandle.None;
-                _leftStart = null;
-                _boxing = false;
-                _pressedOnPoint = false;
-                _moveStarted = false;
-                _moveRefused = false;
-                _handle = UvBoxHandle.None;
-                _handleBox = null;
+                _drag = null;
 
                 // The move is kept before the capture goes, because losing the capture in the middle of a drag cancels it
-                if (moved)
+                if (drag.MoveStarted)
                     _viewModel?.CommitMove();
-                else if (!refused && !onHandle)
-                    Select(start, end, wasBoxing);
+                else if (!drag.MoveRefused && !drag.OnHandle)
+                    Select(drag.Start, end, drag.Boxing);
                 ReleaseMouseCapture();
                 InvalidateVisual();
             }
@@ -686,13 +650,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
         /// <summary>Esc, or losing the mouse in the middle of a drag: the mesh goes back to what it was.</summary>
         private void AbortMove()
         {
-            _leftStart = null;
-            _boxing = false;
-            _pressedOnPoint = false;
-            _moveStarted = false;
-            _moveRefused = false;
-            _handle = UvBoxHandle.None;
-            _handleBox = null;
+            _drag = null;
             _viewModel?.CancelMove();
             if (IsMouseCaptured)
                 ReleaseMouseCapture();

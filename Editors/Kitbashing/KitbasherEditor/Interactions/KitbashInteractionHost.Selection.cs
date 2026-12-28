@@ -214,15 +214,6 @@ namespace Editors.KitbasherEditor.Interactions
             return true;
         }
 
-        private bool IsAttached(ISceneNode node)
-        {
-            while (node.Parent is { } parent)
-            {
-                if (!parent.Children.Contains(node))
-                    return false;
-                node = parent;
-            }
-            return ReferenceEquals(node, _scene.RootNode);
-        }
+        private bool IsAttached(ISceneNode node) => node.IsAttachedTo(_scene.RootNode);
     }
 }

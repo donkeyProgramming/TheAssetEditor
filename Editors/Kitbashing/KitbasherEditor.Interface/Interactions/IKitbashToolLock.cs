@@ -19,13 +19,8 @@ namespace Editors.KitbasherEditor.Interactions
     /// </summary>
     public interface IKitbashToolLock
     {
-        bool IsLocked { get; }
-
-        /// <summary>The lock was taken or released.</summary>
-        event Action? Changed;
-
         /// <summary>Null when another tool holds the lock or <paramref name="mesh"/> is not an editable mesh in the scene.</summary>
-        IKitbashToolLease? TryAcquire(Rmv2MeshNode mesh, string owner);
+        IKitbashToolLease? TryAcquire(Rmv2MeshNode mesh);
     }
 
     public interface IKitbashToolLease : IDisposable
@@ -35,5 +30,11 @@ namespace Editors.KitbasherEditor.Interactions
 
         /// <summary>Raised once, on the thread that ended it, when the lease ends for any reason but the owner disposing it.</summary>
         event Action<KitbashToolLeaseEnd>? Ended;
+
+        /// <summary>
+        /// Starts a preview of new vertex and index arrays for the leased mesh. Null when the lease is not active, the mesh is not editable,
+        /// not in the scene, has no geometry or no vertices, or when another edit session is open. Only one tool edits at a time.
+        /// </summary>
+        IKitbashMeshEditSession? TryBeginEdit(string hintText);
     }
 }

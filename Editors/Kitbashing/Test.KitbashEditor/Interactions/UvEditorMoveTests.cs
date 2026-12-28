@@ -64,7 +64,7 @@ namespace Test.KitbashEditor.Interactions
             }, new WeightedMaterial(), null!, null!));
             _uploaded = _mesh.Geometry.VertexArray.ToArray();
 
-            _viewModel = new UvEditorViewModel(_lock, _selection, Get<IEventHub>(), Get<IPackFileService>(), Get<LocalizationManager>(), _commands, Get<IKitbashMeshEditService>());
+            _viewModel = new UvEditorViewModel(_lock, _selection, Get<IEventHub>(), Get<IPackFileService>(), Get<LocalizationManager>(), _commands);
             Assert.That(_viewModel.TryOpen(_mesh), Is.True);
         }
 

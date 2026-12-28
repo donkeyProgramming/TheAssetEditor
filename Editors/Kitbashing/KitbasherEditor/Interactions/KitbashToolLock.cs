@@ -34,9 +34,11 @@ namespace Editors.KitbasherEditor.Interactions
         private readonly GizmoComponent _gizmo;
         private readonly IEventHub _events;
         private readonly IServiceProvider _services;
+        private readonly KitbashMeshEditService _edit;
         private Lease? _active;
 
-        public KitbashToolLock(CommandManager commands, SceneManager scene, SelectionManager selection, GizmoComponent gizmo, IEventHub events, IServiceProvider services)
+        public KitbashToolLock(CommandManager commands, SceneManager scene, SelectionManager selection, GizmoComponent gizmo, IEventHub events,
+            IServiceProvider services, KitbashMeshEditService edit)
         {
             _commands = commands;
             _scene = scene;
@@ -44,9 +46,12 @@ namespace Editors.KitbasherEditor.Interactions
             _gizmo = gizmo;
             _events = events;
             _services = services;
+            _edit = edit;
         }
 
         public bool IsLocked => _active != null;
+
+        /// <summary>The lock was taken or released. Not raised when the editor closes, because the scope is being torn down.</summary>
         public event Action? Changed;
 
         public static bool IsActionAllowed(Type commandType) => s_allowedActions.Contains(commandType);
@@ -56,12 +61,12 @@ namespace Editors.KitbasherEditor.Interactions
         {
             if (!IsLocked)
                 return null;
-            if (commandType == typeof(OpenUvEditorCommand))
-                return true;
-            return IsActionAllowed(commandType) ? null : false;
+            if (!IsActionAllowed(commandType))
+                return false;
+            return commandType == typeof(OpenUvEditorCommand) ? true : null;
         }
 
-        public IKitbashToolLease? TryAcquire(Rmv2MeshNode mesh, string owner)
+        public IKitbashToolLease? TryAcquire(Rmv2MeshNode mesh)
         {
             ArgumentNullException.ThrowIfNull(mesh);
             if (_active != null || !mesh.IsEditable || !IsAttached(mesh))
@@ -90,16 +95,7 @@ namespace Editors.KitbasherEditor.Interactions
                 End(lease, KitbashToolLeaseEnd.MeshRemoved);
         }
 
-        private bool IsAttached(ISceneNode node)
-        {
-            while (node.Parent is { } parent)
-            {
-                if (!parent.Children.Contains(node))
-                    return false;
-                node = parent;
-            }
-            return ReferenceEquals(node, _scene.RootNode);
-        }
+        private bool IsAttached(ISceneNode node) => node.IsAttachedTo(_scene.RootNode);
 
         private void End(Lease lease, KitbashToolLeaseEnd reason)
         {
@@ -112,18 +108,15 @@ namespace Editors.KitbasherEditor.Interactions
             _gizmo.SetToolLocked(false);
             lease.ReleaseHistory();
 
-            // Land in object mode on the mesh, so the user is back where they started. The vertex selection is not worth keeping
             if (reason != KitbashToolLeaseEnd.EditorClosed)
             {
+                // Land in object mode on the mesh, so the user is back where they started. The vertex selection is not worth keeping
                 var objects = new ObjectSelectionState();
                 if (IsAttached(lease.Mesh))
                     objects.ModifySelectionSingleObject(lease.Mesh, onlyRemove: false);
                 _selection.SetState(objects);
-            }
-
-            // The scope is being torn down, so nobody is left to update
-            if (reason != KitbashToolLeaseEnd.EditorClosed)
                 Changed?.Invoke();
+            }
 
             if (reason != KitbashToolLeaseEnd.Released)
                 lease.RaiseEnded(reason);
@@ -148,6 +141,8 @@ namespace Editors.KitbasherEditor.Interactions
             }
 
             public void RaiseEnded(KitbashToolLeaseEnd reason) => Ended?.Invoke(reason);
+
+            public IKitbashMeshEditSession? TryBeginEdit(string hintText) => IsActive ? owner._edit.TryBegin(Mesh, hintText) : null;
 
             public void Dispose() => owner.End(this, KitbashToolLeaseEnd.Released);
         }

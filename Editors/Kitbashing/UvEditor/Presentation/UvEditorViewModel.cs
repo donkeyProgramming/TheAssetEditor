@@ -1,6 +1,5 @@
 using Editors.KitbasherEditor.Interactions;
 using Editors.KitbasherEditor.UvEditor.Operations;
-using Editors.KitbasherEditor.UvEditor.Textures;
 using Editors.KitbasherEditor.UvEditor.Topology;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
@@ -17,17 +16,14 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
         private readonly IKitbashToolLock _toolLock;
         private readonly SelectionManager _selectionManager;
         private readonly IEventHub _eventHub;
-        private readonly IPackFileService _packFileService;
         private readonly LocalizationManager _localization;
         private readonly CommandManager _commands;
-        private readonly IKitbashMeshEditService _meshEdit;
-        private readonly Dictionary<string, UvTextureImage?> _imageCache = new(StringComparer.OrdinalIgnoreCase);
+        private readonly UvPointTagMemory _tags = new();
         private IKitbashToolLease? _lease;
         private IKitbashMeshEditSession? _moveSession;
         private IReadOnlyList<int> _movePoints = [];
         private UvAffine _moveTransform = UvAffine.Identity;
-        private readonly Dictionary<int, int> _pointTags = [];
-        private int _nextTag = 1;
+        private IReadOnlyDictionary<int, int> _activeTags = new Dictionary<int, int>();
         private bool _operationRunning;
         private bool _writingSceneSelection;
         private double _centerU;
@@ -43,17 +39,11 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
         private int _selectedPointCount;
         private string _errorText = "";
         private UvChannel _selectedChannel = UvChannel.Uv0;
-        private IReadOnlyList<UvTextureOption> _textures = [];
-        private UvTextureOption? _selectedTexture;
-        private bool _showRed = true;
-        private bool _showGreen = true;
-        private bool _showBlue = true;
-        private bool _showAlpha = true;
-        private bool _showGrid = true;
-        private bool _showRepeat = true;
-        private string _textureError = "";
 
         public Rmv2MeshNode? Target { get; private set; }
+
+        /// <summary>The texture, channel toggles, grid and repeat behind the mesh.</summary>
+        public UvTextureDisplay Display { get; }
         public UvTopology? Topology { get; private set; }
         public UvSelectionModel? Selection { get; private set; }
 
@@ -69,21 +59,24 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
         public event Action? SelectionChanged;
 
         /// <summary>The texture, its channel toggles or the grid changed. Nothing about the mesh changed.</summary>
-        public event Action? DisplayChanged;
+        public event Action? DisplayChanged
+        {
+            add => Display.Changed += value;
+            remove => Display.Changed -= value;
+        }
 
         /// <summary>The points that are being moved, scaled or rotated, or the transform they are under, changed.</summary>
         public event Action? PreviewChanged;
 
         public UvEditorViewModel(IKitbashToolLock toolLock, SelectionManager selectionManager, IEventHub eventHub, IPackFileService packFileService,
-            LocalizationManager localization, CommandManager commands, IKitbashMeshEditService meshEdit)
+            LocalizationManager localization, CommandManager commands)
         {
             _toolLock = toolLock;
             _selectionManager = selectionManager;
             _eventHub = eventHub;
-            _packFileService = packFileService;
             _localization = localization;
             _commands = commands;
-            _meshEdit = meshEdit;
+            Display = new UvTextureDisplay(packFileService, localization);
             _eventHub.Register<SelectionChangedEvent>(this, OnSceneSelectionChanged);
             _eventHub.Register<CommandStackChangedEvent>(this, _ => OnHistoryChanged());
             _eventHub.Register<CommandStackUndoEvent>(this, _ => OnHistoryChanged());
@@ -92,7 +85,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
         /// <summary>Takes the editor lock for <paramref name="mesh"/> and loads it. False when the editor is already locked or the mesh cannot be edited.</summary>
         public bool TryOpen(Rmv2MeshNode mesh)
         {
-            var lease = _toolLock.TryAcquire(mesh, "UV editor");
+            var lease = _toolLock.TryAcquire(mesh);
             if (lease == null)
                 return false;
 
@@ -136,129 +129,6 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
         public int SelectedPointCount { get => _selectedPointCount; private set => SetAndNotify(ref _selectedPointCount, value); }
         public string ErrorText { get => _errorText; private set => SetAndNotify(ref _errorText, value); }
 
-        /// <summary>The textures of the mesh material, after the entry that shows no texture.</summary>
-        public IReadOnlyList<UvTextureOption> Textures { get => _textures; private set => SetAndNotify(ref _textures, value); }
-
-        public UvTextureOption? SelectedTexture
-        {
-            get => _selectedTexture;
-            set
-            {
-                if (value == null || Equals(_selectedTexture, value))
-                    return;
-
-                _selectedTexture = value;
-                NotifyPropertyChanged(nameof(SelectedTexture));
-                LoadSelectedTexture();
-            }
-        }
-
-        /// <summary>The decoded selected texture, or null when none is selected or it could not be read.</summary>
-        public UvTextureImage? TextureImage { get; private set; }
-
-        /// <summary>Counts every change that needs the displayed bitmap to be rebuilt.</summary>
-        public int TextureVersion { get; private set; }
-
-        public string TextureError { get => _textureError; private set => SetAndNotify(ref _textureError, value); }
-
-        public UvChannelMask ChannelMask => new(_showRed, _showGreen, _showBlue, _showAlpha);
-
-        public bool ShowRed { get => _showRed; set => SetMask(ref _showRed, value); }
-        public bool ShowGreen { get => _showGreen; set => SetMask(ref _showGreen, value); }
-        public bool ShowBlue { get => _showBlue; set => SetMask(ref _showBlue, value); }
-        public bool ShowAlpha { get => _showAlpha; set => SetMask(ref _showAlpha, value); }
-
-        public bool ShowRepeat
-        {
-            get => _showRepeat;
-            set
-            {
-                if (_showRepeat == value)
-                    return;
-
-                _showRepeat = value;
-                NotifyPropertyChanged(nameof(ShowRepeat));
-                DisplayChanged?.Invoke();
-            }
-        }
-
-        public bool ShowGrid
-        {
-            get => _showGrid;
-            set
-            {
-                if (_showGrid == value)
-                    return;
-
-                _showGrid = value;
-                NotifyPropertyChanged(nameof(ShowGrid));
-                DisplayChanged?.Invoke();
-            }
-        }
-
-        private void SetMask(ref bool field, bool value, [System.Runtime.CompilerServices.CallerMemberName] string name = "")
-        {
-            if (field == value)
-                return;
-
-            field = value;
-            NotifyPropertyChanged(name);
-            TextureVersion++;
-            DisplayChanged?.Invoke();
-        }
-
-        private void LoadTextures(Rmv2MeshNode mesh)
-        {
-            var options = new List<UvTextureOption> { new(_localization.Get("KitbashTool.UvEditor.NoTexture"), null) };
-            options.AddRange(UvMeshTextures.From(mesh.Material?.Capabilities).Select(slot => new UvTextureOption(slot.DisplayName, slot)));
-            Textures = options;
-
-            _selectedTexture = options.Count > 1 ? options[1] : options[0];
-            NotifyPropertyChanged(nameof(SelectedTexture));
-            LoadSelectedTexture();
-        }
-
-        private void LoadSelectedTexture()
-        {
-            TextureError = "";
-            TextureImage = null;
-
-            var slot = _selectedTexture?.Slot;
-            if (slot != null)
-            {
-                if (!_imageCache.TryGetValue(slot.Path, out var image))
-                {
-                    image = ReadTexture(slot.Path);
-                    _imageCache[slot.Path] = image;
-                }
-
-                TextureImage = image;
-            }
-
-            TextureVersion++;
-            DisplayChanged?.Invoke();
-        }
-
-        private UvTextureImage? ReadTexture(string path)
-        {
-            var file = _packFileService.FindFile(path);
-            if (file == null)
-            {
-                TextureError = string.Format(_localization.Get("KitbashTool.UvEditor.TextureNotFound"), path);
-                return null;
-            }
-
-            try
-            {
-                return UvTextureImage.FromImageBytes(file.DataSource.ReadData());
-            }
-            catch (Exception e) when (e is not OutOfMemoryException)
-            {
-                TextureError = string.Format(_localization.Get("KitbashTool.UvEditor.TextureFailed"), path, e.Message);
-                return null;
-            }
-        }
-
         public UvChannel SelectedChannel
         {
             get => _selectedChannel;
@@ -270,8 +140,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
                 _selectedChannel = value;
                 Selection?.SetChannel(value);
                 NotifyPropertyChanged(nameof(SelectedChannel));
-                SelectedPointCount = Selection?.Count ?? 0;
-                UpdateCenter();
+                RefreshSelectionState();
                 GeometryChanged?.Invoke();
             }
         }
@@ -281,14 +150,12 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             Target = mesh;
             MeshName = mesh.Name;
             ErrorText = "";
-            _pointTags.Clear();
-            _nextTag = 1;
+            _tags.Clear();
 
             LoadTopology([]);
             ReadSceneSelection();
-            SelectedPointCount = Selection?.Count ?? 0;
-            UpdateCenter();
-            LoadTextures(mesh);
+            RefreshSelectionState();
+            Display.Load(mesh);
             GeometryChanged?.Invoke();
         }
 
@@ -298,8 +165,9 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             try
             {
                 var geometry = Target!.Geometry;
+                _activeTags = _tags.TagsOf(geometry.VertexArray, geometry.IndexArray);
                 var snapshot = UvMeshSnapshot.Create(geometry.VertexArray, geometry.IndexArray);
-                Topology = UvTopology.Build(snapshot, _pointTags);
+                Topology = UvTopology.Build(snapshot, _activeTags);
                 Selection = new UvSelectionModel(Topology, _selectedChannel);
                 Selection.SetFromPhysicalExact(keepPhysical);
             }
@@ -332,16 +200,27 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             var keep = Selection?.ToPhysicalExact() ?? [];
             ErrorText = "";
             LoadTopology(keep);
-            SelectedPointCount = Selection?.Count ?? 0;
-            UpdateCenter();
+            RefreshSelectionState();
             GeometryChanged?.Invoke();
         }
 
         private void OnHistoryChanged()
         {
             RefreshFromMesh();
+            NotifyHistoryState();
+        }
+
+        private void NotifyHistoryState()
+        {
             NotifyPropertyChanged(nameof(CanUndo));
             NotifyPropertyChanged(nameof(CanRedo));
+        }
+
+        /// <summary>The selection count and centre, and the buttons that depend on them.</summary>
+        private void RefreshSelectionState()
+        {
+            SelectedPointCount = Selection?.Count ?? 0;
+            UpdateCenter();
         }
 
         public bool CanUndo => _moveSession == null && _commands.CanUndo();
@@ -386,7 +265,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             if (Target == null || Topology == null || Selection == null || Selection.Count == 0)
                 return false;
 
-            var session = _meshEdit.TryBegin(Target, "Transform UV points");
+            var session = _lease?.TryBeginEdit("Transform UV points");
             if (session == null)
             {
                 ErrorText = _localization.Get("KitbashTool.UvEditor.CannotEdit");
@@ -453,10 +332,11 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
 
             if (changed && !committed)
                 ErrorText = _localization.Get("KitbashTool.UvEditor.MoveFailed");
+            else if (committed)
+                RememberTags(_activeTags);
 
             RefreshFromMesh(force: true);
-            NotifyPropertyChanged(nameof(CanUndo));
-            NotifyPropertyChanged(nameof(CanRedo));
+            NotifyHistoryState();
             return committed;
         }
 
@@ -583,13 +463,13 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             return RunOperation(result, "Split UV points", split: true, corners);
         }
 
-        /// <summary>Puts the selected points at their average position (or at <paramref name="target"/>) as one undo step. Points of the same vertex become one point.</summary>
-        public bool Merge(Vector2? target = null)
+        /// <summary>Puts the selected points at their average position as one undo step. Points of the same vertex become one point.</summary>
+        public bool Merge()
         {
             if (!CanOperate())
                 return false;
 
-            return RunOperation(UvOperations.Merge(Topology!, _selectedChannel, Selection!.Points(), target), "Merge UV points", split: false);
+            return RunOperation(UvOperations.Merge(Topology!, _selectedChannel, Selection!.Points()), "Merge UV points", split: false);
         }
 
         private bool CanOperate()
@@ -616,9 +496,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             }
 
             var changed = !Topology!.Mesh.Matches(result.Vertices!, result.Indices!);
-            var previousTags = new Dictionary<int, int>(_pointTags);
-            var previousNextTag = _nextTag;
-            UpdateTags(result.AffectedVertices, split);
+            var tags = TagsAfter(result.AffectedVertices, split);
 
             var committed = true;
             _operationRunning = true;
@@ -633,14 +511,9 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             }
 
             if (!committed)
-            {
-                _pointTags.Clear();
-                foreach (var (vertex, tag) in previousTags)
-                    _pointTags[vertex] = tag;
-                _nextTag = previousNextTag;
                 return false;
-            }
 
+            RememberTags(tags);
             RefreshFromMesh(force: true);
             if (split && Selection != null)
             {
@@ -648,66 +521,53 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
                 var detached = splitCorners?.Select(corner => (int)result.Indices![corner]).Distinct().ToList() ?? [];
                 Selection.SetFromPhysicalExact(detached);
                 WriteSceneSelection();
-                SelectedPointCount = Selection.Count;
-                UpdateCenter();
+                RefreshSelectionState();
                 SelectionChanged?.Invoke();
             }
 
-            NotifyPropertyChanged(nameof(CanUndo));
-            NotifyPropertyChanged(nameof(CanRedo));
+            NotifyHistoryState();
             return true;
         }
 
         private bool CommitOperation(string hint, UvOperationResult result)
         {
-            var session = _meshEdit.TryBegin(Target!, hint);
-            if (session == null)
-            {
-                ErrorText = _localization.Get("KitbashTool.UvEditor.CannotEdit");
-                return false;
-            }
+            if (_lease != null && _lease.TryApplyEdit(hint, new KitbashMeshEdit(result.Vertices!, result.Indices!)))
+                return true;
 
-            try
-            {
-                if (!session.TryReplacePreview(new KitbashMeshEdit(result.Vertices!, result.Indices!)))
-                {
-                    session.Cancel();
-                    ErrorText = _localization.Get("KitbashTool.UvEditor.OperationFailed");
-                    return false;
-                }
-
-                if (session.TryCommit())
-                    return true;
-
-                ErrorText = _localization.Get("KitbashTool.UvEditor.OperationFailed");
-                return false;
-            }
-            finally
-            {
-                session.Dispose();
-            }
+            ErrorText = _localization.Get("KitbashTool.UvEditor.OperationFailed");
+            return false;
         }
 
         /// <summary>
         /// A split gives the vertices of the detached side a tag of their own, so they stay a point of their own while the UV is still the same.
         /// A merge gives the merged vertices of one logical vertex a shared tag, so they become one point.
         /// </summary>
-        private void UpdateTags(IReadOnlyList<int> affected, bool split)
+        private Dictionary<int, int> TagsAfter(IReadOnlyList<int> affected, bool split)
         {
+            var tags = new Dictionary<int, int>(_activeTags);
             if (split)
             {
-                var tag = _nextTag++;
+                var tag = _tags.NewTag();
                 foreach (var vertex in affected)
-                    _pointTags[vertex] = tag;
-                return;
+                    tags[vertex] = tag;
+                return tags;
             }
 
             foreach (var group in affected.GroupBy(vertex => Topology!.LogicalOfPhysical(vertex)))
             {
-                var tag = _nextTag++;
+                var tag = _tags.NewTag();
                 foreach (var vertex in group)
-                    _pointTags[vertex] = tag;
+                    tags[vertex] = tag;
             }
+
+            return tags;
+        }
+
+        /// <summary>Ties the tags to the mesh as it is now, so an undo or redo that brings the same data back also brings the same tags back.</summary>
+        private void RememberTags(IReadOnlyDictionary<int, int> tags)
+        {
+            var geometry = Target!.Geometry;
+            _tags.Remember(geometry.VertexArray, geometry.IndexArray, tags);
         }
 
         private string OperationMessage(UvOperationError error) => error switch
@@ -729,8 +589,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             if (Selection.Apply(points, mode))
                 WriteSceneSelection();
 
-            SelectedPointCount = Selection.Count;
-            UpdateCenter();
+            RefreshSelectionState();
             SelectionChanged?.Invoke();
         }
 
@@ -745,8 +604,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
 
             if (Selection.SetFromPhysical(state.SelectedVertices))
             {
-                SelectedPointCount = Selection.Count;
-                UpdateCenter();
+                RefreshSelectionState();
                 SelectionChanged?.Invoke();
             }
         }

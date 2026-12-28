@@ -65,7 +65,7 @@ namespace Test.KitbashEditor.Interactions
             var changes = 0;
             _lock.Changed += () => changes++;
 
-            using var lease = _lock.TryAcquire(_mesh, "test");
+            using var lease = _lock.TryAcquire(_mesh);
 
             Assert.That(lease, Is.Not.Null);
             Assert.That(lease!.IsActive, Is.True);
@@ -73,13 +73,13 @@ namespace Test.KitbashEditor.Interactions
             Assert.That(changes, Is.EqualTo(1));
             Assert.That(_selection.GetState(), Is.TypeOf<VertexSelectionState>());
             Assert.That(_selection.GetState().GetSingleSelectedObject(), Is.SameAs(_mesh));
-            Assert.That(_lock.TryAcquire(_other, "second"), Is.Null);
+            Assert.That(_lock.TryAcquire(_other), Is.Null);
         }
 
         [Test]
         public void Release_UnlocksAndSelectsTheMeshInObjectMode()
         {
-            var lease = _lock.TryAcquire(_mesh, "test")!;
+            var lease = _lock.TryAcquire(_mesh)!;
             var ended = 0;
             lease.Ended += _ => ended++;
 
@@ -90,13 +90,13 @@ namespace Test.KitbashEditor.Interactions
             Assert.That(ended, Is.Zero);
             Assert.That(_selection.GetState(), Is.TypeOf<ObjectSelectionState>());
             Assert.That(_selection.GetState().GetSingleSelectedObject(), Is.SameAs(_mesh));
-            Assert.That(_lock.TryAcquire(_other, "again"), Is.Not.Null);
+            Assert.That(_lock.TryAcquire(_other), Is.Not.Null);
         }
 
         [Test]
         public void WhileLocked_OtherSelectionsAreIgnoredAndTheLeasedMeshIsAccepted()
         {
-            using var lease = _lock.TryAcquire(_mesh, "test");
+            using var lease = _lock.TryAcquire(_mesh);
 
             var objects = new ObjectSelectionState();
             objects.ModifySelectionSingleObject(_other, onlyRemove: false);
@@ -119,7 +119,7 @@ namespace Test.KitbashEditor.Interactions
             _commands.ExecuteCommand(before.Object);
             Assert.That(_commands.CanUndo(), Is.True);
 
-            using (_lock.TryAcquire(_mesh, "test"))
+            using (_lock.TryAcquire(_mesh))
             {
                 var refused = new Mock<IAeUndoCommandCommand>();
                 _commands.ExecuteCommand(refused.Object);
@@ -136,7 +136,7 @@ namespace Test.KitbashEditor.Interactions
         {
             Assert.That(_lock.ActionOverride(typeof(DeleteObjectCommand)), Is.Null);
 
-            using var lease = _lock.TryAcquire(_mesh, "test");
+            using var lease = _lock.TryAcquire(_mesh);
 
             Assert.That(_lock.ActionOverride(typeof(DeleteObjectCommand)), Is.False);
             Assert.That(_lock.ActionOverride(typeof(ObjectSelectionModeCommand)), Is.False);
@@ -147,7 +147,7 @@ namespace Test.KitbashEditor.Interactions
         [Test]
         public void RemovingTheMeshEndsTheLeaseAndFreesEverything()
         {
-            var lease = _lock.TryAcquire(_mesh, "test")!;
+            var lease = _lock.TryAcquire(_mesh)!;
             KitbashToolLeaseEnd? reason = null;
             lease.Ended += r => reason = r;
 
@@ -158,13 +158,13 @@ namespace Test.KitbashEditor.Interactions
             Assert.That(lease.IsActive, Is.False);
             Assert.That(_selection.GetState(), Is.TypeOf<ObjectSelectionState>());
             Assert.That(_selection.GetState().SelectionCount(), Is.Zero);
-            Assert.That(_lock.TryAcquire(_other, "next"), Is.Not.Null);
+            Assert.That(_lock.TryAcquire(_other), Is.Not.Null);
         }
 
         [Test]
         public void RemovingAnotherMeshKeepsTheLease()
         {
-            var lease = _lock.TryAcquire(_mesh, "test")!;
+            var lease = _lock.TryAcquire(_mesh)!;
 
             _other.Parent!.RemoveObject(_other);
 
@@ -175,7 +175,7 @@ namespace Test.KitbashEditor.Interactions
         [Test]
         public void ClosingTheEditorEndsTheLease()
         {
-            var lease = _lock.TryAcquire(_mesh, "test")!;
+            var lease = _lock.TryAcquire(_mesh)!;
             KitbashToolLeaseEnd? reason = null;
             lease.Ended += r => reason = r;
 
@@ -192,7 +192,7 @@ namespace Test.KitbashEditor.Interactions
             var loose = new Rmv2MeshNode(new MeshObject(Mock.Of<IGraphicsCardGeometry>(), "") { VertexArray = Quad(), IndexArray = [0, 1, 2] },
                 new WeightedMaterial(), null!, null!);
 
-            Assert.That(_lock.TryAcquire(loose, "test"), Is.Null);
+            Assert.That(_lock.TryAcquire(loose), Is.Null);
             Assert.That(_lock.IsLocked, Is.False);
             Assert.That(_commands.TryLock(_ => true), Is.Not.Null);
         }

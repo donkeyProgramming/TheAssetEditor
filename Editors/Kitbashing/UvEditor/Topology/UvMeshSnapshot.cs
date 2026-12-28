@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using GameWorld.Core.Rendering;
 using Microsoft.Xna.Framework;
+using Shared.GameFormats.RigidModel;
 
 namespace Editors.KitbasherEditor.UvEditor.Topology
 {
@@ -13,9 +14,6 @@ namespace Editors.KitbasherEditor.UvEditor.Topology
     /// <summary>An owned copy of a mesh's vertex and index arrays. The UV editor reads from this and never from the live mesh.</summary>
     public sealed class UvMeshSnapshot
     {
-        /// <summary>Indices are <see cref="ushort"/>, so a mesh cannot address more vertices than this.</summary>
-        public const int MaxVertexCount = ushort.MaxValue + 1;
-
         public VertexPositionNormalTextureCustom[] Vertices { get; }
         public ushort[] Indices { get; }
 
@@ -35,8 +33,8 @@ namespace Editors.KitbasherEditor.UvEditor.Topology
             ArgumentNullException.ThrowIfNull(vertices);
             ArgumentNullException.ThrowIfNull(indices);
 
-            if (vertices.Count > MaxVertexCount)
-                throw new ArgumentException($"A mesh can not have more than {MaxVertexCount} vertices (has {vertices.Count}).", nameof(vertices));
+            if (vertices.Count > RmvMesh.MaxVertexCount)
+                throw new ArgumentException($"A mesh can not have more than {RmvMesh.MaxVertexCount} vertices (has {vertices.Count}).", nameof(vertices));
             if (indices.Count % 3 != 0)
                 throw new ArgumentException($"The index count ({indices.Count}) is not a multiple of 3.", nameof(indices));
 

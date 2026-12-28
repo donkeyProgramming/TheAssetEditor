@@ -53,7 +53,7 @@ namespace Editors.KitbasherEditor
         public override void ConfigureServices(IServiceCollection serviceCollection)
         {
             serviceCollection.AddUvEditor();
-            serviceCollection.AddScoped<IKitbashMeshEditService, KitbashMeshEditService>();
+            serviceCollection.AddScoped<KitbashMeshEditService>();
             serviceCollection.AddScoped<KitbashToolLock>();
             serviceCollection.AddScoped<IKitbashToolLock>(x => x.GetRequiredService<KitbashToolLock>());
 

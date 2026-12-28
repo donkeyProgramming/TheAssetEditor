@@ -36,15 +36,15 @@
             <Label Content="{Binding SelectedPointCount}" VerticalAlignment="Center"/>
             <Label Margin="16,0,0,0" Content="{loc:Loc KitbashTool.UvEditor.Texture}" VerticalAlignment="Center"/>
             <ComboBox Width="260" VerticalAlignment="Center"
-                      ItemsSource="{Binding Textures}"
-                      SelectedItem="{Binding SelectedTexture}"
+                      ItemsSource="{Binding Display.Textures}"
+                      SelectedItem="{Binding Display.SelectedTexture}"
                       DisplayMemberPath="DisplayName"/>
-            <CheckBox Margin="8,0,0,0" VerticalAlignment="Center" Content="R" IsChecked="{Binding ShowRed}"/>
-            <CheckBox Margin="6,0,0,0" VerticalAlignment="Center" Content="G" IsChecked="{Binding ShowGreen}"/>
-            <CheckBox Margin="6,0,0,0" VerticalAlignment="Center" Content="B" IsChecked="{Binding ShowBlue}"/>
-            <CheckBox Margin="6,0,0,0" VerticalAlignment="Center" Content="A" IsChecked="{Binding ShowAlpha}"/>
-            <CheckBox Margin="12,0,0,0" VerticalAlignment="Center" Content="{loc:Loc KitbashTool.UvEditor.Grid}" IsChecked="{Binding ShowGrid}"/>
-            <CheckBox Margin="12,0,0,0" VerticalAlignment="Center" Content="{loc:Loc KitbashTool.UvEditor.Repeat}" ToolTip="{loc:Loc KitbashTool.UvEditor.RepeatTip}" IsChecked="{Binding ShowRepeat}"/>
+            <CheckBox Margin="8,0,0,0" VerticalAlignment="Center" Content="R" IsChecked="{Binding Display.ShowRed}"/>
+            <CheckBox Margin="6,0,0,0" VerticalAlignment="Center" Content="G" IsChecked="{Binding Display.ShowGreen}"/>
+            <CheckBox Margin="6,0,0,0" VerticalAlignment="Center" Content="B" IsChecked="{Binding Display.ShowBlue}"/>
+            <CheckBox Margin="6,0,0,0" VerticalAlignment="Center" Content="A" IsChecked="{Binding Display.ShowAlpha}"/>
+            <CheckBox Margin="12,0,0,0" VerticalAlignment="Center" Content="{loc:Loc KitbashTool.UvEditor.Grid}" IsChecked="{Binding Display.ShowGrid}"/>
+            <CheckBox Margin="12,0,0,0" VerticalAlignment="Center" Content="{loc:Loc KitbashTool.UvEditor.Repeat}" ToolTip="{loc:Loc KitbashTool.UvEditor.RepeatTip}" IsChecked="{Binding Display.ShowRepeat}"/>
         </WrapPanel>
 
         <Border Grid.Row="1" BorderThickness="1" BorderBrush="Gray">
@@ -57,6 +57,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -95,7 +96,7 @@
                      IsEnabled="{Binding HasSelection}" KeyDown="CenterBox_KeyDown"
                      Text="{Binding CenterV, StringFormat={}{0:0.#####}, UpdateSourceTrigger=LostFocus}"/>
             <TextBlock Grid.Row="10" Grid.ColumnSpan="2" Margin="4" MaxWidth="260" TextWrapping="Wrap" Text="{Binding ErrorText}"/>
-            <TextBlock Grid.Row="11" Grid.ColumnSpan="2" Margin="4" MaxWidth="260" TextWrapping="Wrap" Text="{Binding TextureError}"/>
+            <TextBlock Grid.Row="11" Grid.ColumnSpan="2" Margin="4" MaxWidth="260" TextWrapping="Wrap" Text="{Binding Display.TextureError}"/>
         </Grid>
     </Grid>
 </windowhandling:AssetEditorWindow>

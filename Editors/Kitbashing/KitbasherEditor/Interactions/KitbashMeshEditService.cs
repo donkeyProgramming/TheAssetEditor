@@ -5,27 +5,26 @@ using GameWorld.Core.Rendering.Geometry;
 using GameWorld.Core.SceneNodes;
 using Microsoft.Xna.Framework;
 using Shared.Core.Events;
+using Shared.GameFormats.RigidModel;
 
 namespace Editors.KitbasherEditor.Interactions
 {
     /// <summary>
-    /// Host side of <see cref="IKitbashMeshEditService"/>. Replaces the whole vertex and index arrays of one mesh as a preview, and registers one
+    /// Host side of <see cref="IKitbashToolLease.TryBeginEdit"/>. Replaces the whole vertex and index arrays of one mesh as a preview, and registers one
     /// before/after snapshot command on commit. Snapshots are private copies: the transform session writes into the live arrays in place,
-    /// so the command must never share an array with the mesh.
+    /// so the command must never share an array with the mesh. Tools reach it through their lease, not directly.
     /// </summary>
-    internal sealed class KitbashMeshEditService(CommandManager commands, SceneManager scene, SelectionManager selection) : IKitbashMeshEditService
+    public sealed class KitbashMeshEditService(CommandManager commands, SceneManager scene, SelectionManager selection)
     {
-        /// <summary>Indices are <see cref="ushort"/>.</summary>
-        internal const int MaxVertexCount = ushort.MaxValue + 1;
-
         private KitbashMeshEditSession? _active;
 
+        /// <summary>Null when the mesh is not editable, not in the scene, has no geometry or no vertices, or when another edit session is open.</summary>
         public IKitbashMeshEditSession? TryBegin(Rmv2MeshNode mesh, string hintText)
         {
             ArgumentNullException.ThrowIfNull(mesh);
             if (_active != null || !mesh.IsEditable || !IsAttached(mesh) ||
                 mesh.Geometry is not { } geometry || geometry.GetGeometryContext() == null ||
-                geometry.VertexArray.Length == 0 || geometry.VertexArray.Length > MaxVertexCount)
+                geometry.VertexArray.Length == 0 || geometry.VertexArray.Length > RmvMesh.MaxVertexCount)
                 return null;
 
             var hint = string.IsNullOrWhiteSpace(hintText) ? "Kitbash mesh edit" : hintText;
@@ -33,16 +32,7 @@ namespace Editors.KitbasherEditor.Interactions
             return _active;
         }
 
-        internal bool IsAttached(ISceneNode node)
-        {
-            while (node.Parent is { } parent)
-            {
-                if (!parent.Children.Contains(node))
-                    return false;
-                node = parent;
-            }
-            return ReferenceEquals(node, scene.RootNode);
-        }
+        internal bool IsAttached(ISceneNode node) => node.IsAttachedTo(scene.RootNode);
 
         internal bool TryRegister(IRedoableCommand command) => commands.TryRegisterApplied(command, true);
 
@@ -114,7 +104,7 @@ namespace Editors.KitbasherEditor.Interactions
         internal static bool IsValid(KitbashMeshEdit? draft)
         {
             if (draft?.Vertices is not { } vertices || draft.Indices is not { } indices ||
-                vertices.Length == 0 || vertices.Length > MaxVertexCount || indices.Length % 3 != 0)
+                vertices.Length == 0 || vertices.Length > RmvMesh.MaxVertexCount || indices.Length % 3 != 0)
                 return false;
 
             foreach (var index in indices)

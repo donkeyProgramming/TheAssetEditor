@@ -14,6 +14,9 @@ namespace Test.UvEditor
         private static Vector2 Uv0(VertexPositionNormalTextureCustom vertex) => vertex.TextureCoordinate;
         private static Vector2 Uv1(VertexPositionNormalTextureCustom vertex) => vertex.TextureCoordinate1;
 
+        private static UvOperationResult Move(UvTopology topology, UvChannel channel, IEnumerable<int> points, Vector2 delta) =>
+            UvOperations.Transform(topology, channel, points, UvAffine.Translation(delta));
+
         [Test]
         public void Move_Uv0_ChangesOnlyUv0OfTheSelectedPoints()
         {
@@ -21,7 +24,7 @@ namespace Test.UvEditor
             var uv0 = topology.Channel(UvChannel.Uv0);
             var points = new[] { uv0.PointOfPhysical(0), uv0.PointOfPhysical(2) };
 
-            var result = UvOperations.Move(topology, UvChannel.Uv0, points, new Vector2(0.25f, -0.5f));
+            var result = Move(topology, UvChannel.Uv0, points, new Vector2(0.25f, -0.5f));
 
             Assert.That(result.Succeeded, Is.True);
             var before = topology.Mesh.Vertices;
@@ -43,7 +46,7 @@ namespace Test.UvEditor
             var topology = Build(TestMeshes.Cube(separateIslands: false));
             var uv1 = topology.Channel(UvChannel.Uv1);
 
-            var result = UvOperations.Move(topology, UvChannel.Uv1, [uv1.PointOfPhysical(5)], new Vector2(2, 3));
+            var result = Move(topology, UvChannel.Uv1, [uv1.PointOfPhysical(5)], new Vector2(2, 3));
 
             var before = topology.Mesh.Vertices;
             var after = result.Vertices!;
@@ -69,7 +72,7 @@ namespace Test.UvEditor
             var uv0 = topology.Channel(UvChannel.Uv0);
             Assert.That(uv0.PointOfPhysical(0), Is.EqualTo(uv0.PointOfPhysical(3)));
 
-            var result = UvOperations.Move(topology, UvChannel.Uv0, [uv0.PointOfPhysical(0)], new Vector2(0.1f, 0));
+            var result = Move(topology, UvChannel.Uv0, [uv0.PointOfPhysical(0)], new Vector2(0.1f, 0));
 
             Assert.That(Uv0(result.Vertices![0]), Is.EqualTo(new Vector2(0.6f, 0.5f)));
             Assert.That(Uv0(result.Vertices[3]), Is.EqualTo(new Vector2(0.6f, 0.5f)));
@@ -84,7 +87,7 @@ namespace Test.UvEditor
             var siblings = uv0.PointsOfLogical(logical);
             Assert.That(siblings.Count, Is.GreaterThan(1));
 
-            var result = UvOperations.Move(topology, UvChannel.Uv0, [siblings[0]], new Vector2(0.5f, 0.5f));
+            var result = Move(topology, UvChannel.Uv0, [siblings[0]], new Vector2(0.5f, 0.5f));
 
             foreach (var physical in uv0.PhysicalOfPoint(siblings[0]))
                 Assert.That(Uv0(result.Vertices![physical]), Is.EqualTo(Uv0(topology.Mesh.Vertices[physical]) + new Vector2(0.5f, 0.5f)));
@@ -99,7 +102,7 @@ namespace Test.UvEditor
             var verticesBefore = topology.Mesh.Vertices.ToArray();
             var indicesBefore = topology.Mesh.Indices.ToArray();
 
-            var result = UvOperations.Move(topology, UvChannel.Uv0, [0, 1], Vector2.One);
+            var result = Move(topology, UvChannel.Uv0, [0, 1], Vector2.One);
 
             Assert.That(result.Vertices, Is.Not.SameAs(topology.Mesh.Vertices));
             Assert.That(result.Indices, Is.Not.SameAs(topology.Mesh.Indices));
@@ -113,7 +116,7 @@ namespace Test.UvEditor
         {
             var topology = Build(TestMeshes.Quad());
 
-            var result = UvOperations.Move(topology, UvChannel.Uv0, [1, 1, 1], new Vector2(0.5f, 0));
+            var result = Move(topology, UvChannel.Uv0, [1, 1, 1], new Vector2(0.5f, 0));
 
             Assert.That(Uv0(result.Vertices![1]), Is.EqualTo(Uv0(topology.Mesh.Vertices[1]) + new Vector2(0.5f, 0)));
         }
@@ -123,7 +126,7 @@ namespace Test.UvEditor
         {
             var topology = Build(TestMeshes.Quad());
 
-            var result = UvOperations.Move(topology, UvChannel.Uv0, [0, 1, 2, 3], Vector2.Zero);
+            var result = Move(topology, UvChannel.Uv0, [0, 1, 2, 3], Vector2.Zero);
 
             Assert.That(result.Vertices, Is.EqualTo(topology.Mesh.Vertices));
         }
@@ -133,8 +136,8 @@ namespace Test.UvEditor
         {
             var topology = Build(TestMeshes.Quad());
 
-            Assert.That(UvOperations.Move(topology, UvChannel.Uv0, [], Vector2.One).Error, Is.EqualTo(UvOperationError.NothingSelected));
-            Assert.That(UvOperations.Move(topology, UvChannel.Uv0, [-1, 99], Vector2.One).Error, Is.EqualTo(UvOperationError.NothingSelected));
+            Assert.That(Move(topology, UvChannel.Uv0, [], Vector2.One).Error, Is.EqualTo(UvOperationError.NothingSelected));
+            Assert.That(Move(topology, UvChannel.Uv0, [-1, 99], Vector2.One).Error, Is.EqualTo(UvOperationError.NothingSelected));
         }
 
         [Test]
@@ -142,8 +145,8 @@ namespace Test.UvEditor
         {
             var topology = Build(TestMeshes.Quad());
 
-            Assert.That(UvOperations.Move(topology, UvChannel.Uv0, [0], new Vector2(float.NaN, 0)).Error, Is.EqualTo(UvOperationError.InvalidValue));
-            Assert.That(UvOperations.Move(topology, UvChannel.Uv0, [0], new Vector2(0, float.PositiveInfinity)).Error, Is.EqualTo(UvOperationError.InvalidValue));
+            Assert.That(Move(topology, UvChannel.Uv0, [0], new Vector2(float.NaN, 0)).Error, Is.EqualTo(UvOperationError.InvalidValue));
+            Assert.That(Move(topology, UvChannel.Uv0, [0], new Vector2(0, float.PositiveInfinity)).Error, Is.EqualTo(UvOperationError.InvalidValue));
         }
 
         [Test]
@@ -153,7 +156,7 @@ namespace Test.UvEditor
             vertices[1].TextureCoordinate = new Vector2(float.MaxValue, 0);
             var topology = Build((vertices, indices));
 
-            var result = UvOperations.Move(topology, UvChannel.Uv0, [0, 1], new Vector2(float.MaxValue, 0));
+            var result = Move(topology, UvChannel.Uv0, [0, 1], new Vector2(float.MaxValue, 0));
 
             Assert.That(result.Error, Is.EqualTo(UvOperationError.InvalidValue));
             Assert.That(result.Vertices, Is.Null);

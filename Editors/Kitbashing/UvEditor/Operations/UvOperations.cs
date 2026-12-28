@@ -1,6 +1,7 @@
 using Editors.KitbasherEditor.UvEditor.Topology;
 using GameWorld.Core.Rendering;
 using Microsoft.Xna.Framework;
+using Shared.GameFormats.RigidModel;
 
 namespace Editors.KitbasherEditor.UvEditor.Operations
 {
@@ -49,19 +50,8 @@ namespace Editors.KitbasherEditor.UvEditor.Operations
     public static class UvOperations
     {
         /// <summary>
-        /// Moves the selected UV points of one channel by <paramref name="delta"/>. Every physical vertex of a point moves, nothing else changes:
+        /// Applies <paramref name="transform"/> to the selected UV points of one channel. Every physical vertex of a point is transformed, nothing else changes:
         /// not the other channel, not other points of the same logical vertex, not any other attribute.
-        /// </summary>
-        public static UvOperationResult Move(UvTopology topology, UvChannel channel, IEnumerable<int> points, Vector2 delta)
-        {
-            if (!IsFinite(delta))
-                return UvOperationResult.Failure(UvOperationError.InvalidValue);
-
-            return Transform(topology, channel, points, UvAffine.Translation(delta));
-        }
-
-        /// <summary>
-        /// Applies <paramref name="transform"/> to the selected UV points of one channel, with the same guarantees as <see cref="Move"/>.
         /// The transform has to be given in absolute UV coordinates (pivot included), so it always starts from the baseline snapshot.
         /// </summary>
         public static UvOperationResult Transform(UvTopology topology, UvChannel channel, IEnumerable<int> points, UvAffine transform)
@@ -120,7 +110,7 @@ namespace Editors.KitbasherEditor.UvEditor.Operations
         /// Detaches the selected corners from the UV points they share with other corners. For every physical vertex that is used by selected and by other
         /// corners, a full copy (all attributes, both UV channels) is appended and only the selected corners are redirected to it. 3D geometry does not change.
         /// Points whose corners are all selected are left alone. Refused when no corner is selected, when there is nothing to detach, or when the new
-        /// vertex count would pass <see cref="UvMeshSnapshot.MaxVertexCount"/>, in which case nothing is built.
+        /// vertex count would pass <see cref="RmvMesh.MaxVertexCount"/>, in which case nothing is built.
         /// </summary>
         public static UvOperationResult Split(UvTopology topology, UvChannel channel, IEnumerable<int> corners)
         {
@@ -158,7 +148,7 @@ namespace Editors.KitbasherEditor.UvEditor.Operations
 
             if (copies.Count == 0)
                 return UvOperationResult.Failure(UvOperationError.NothingToSplit);
-            if (mesh.VertexCount + copies.Count > UvMeshSnapshot.MaxVertexCount)
+            if (mesh.VertexCount + copies.Count > RmvMesh.MaxVertexCount)
                 return UvOperationResult.Failure(UvOperationError.VertexLimitExceeded);
 
             var vertices = new VertexPositionNormalTextureCustom[mesh.VertexCount + copies.Count];
@@ -179,10 +169,10 @@ namespace Editors.KitbasherEditor.UvEditor.Operations
         }
 
         /// <summary>
-        /// Puts every selected UV point of one channel at the same position: <paramref name="target"/>, or the average of the points. Only that UV channel of the
+        /// Puts every selected UV point of one channel at the average position of the points. Only that UV channel of the
         /// involved physical vertices changes. Vertices are not joined and the 3D geometry does not change. Needs at least two distinct points.
         /// </summary>
-        public static UvOperationResult Merge(UvTopology topology, UvChannel channel, IEnumerable<int> points, Vector2? target = null)
+        public static UvOperationResult Merge(UvTopology topology, UvChannel channel, IEnumerable<int> points)
         {
             ArgumentNullException.ThrowIfNull(topology);
             ArgumentNullException.ThrowIfNull(points);
@@ -194,23 +184,14 @@ namespace Editors.KitbasherEditor.UvEditor.Operations
             if (selected.Count < 2)
                 return UvOperationResult.Failure(UvOperationError.NotEnoughPoints);
 
-            Vector2 position;
-            if (target is { } given)
+            double sumU = 0, sumV = 0;
+            foreach (var point in selected)
             {
-                position = given;
-            }
-            else
-            {
-                double sumU = 0, sumV = 0;
-                foreach (var point in selected)
-                {
-                    sumU += channelTopology.PositionOfPoint(point).X;
-                    sumV += channelTopology.PositionOfPoint(point).Y;
-                }
-
-                position = new Vector2((float)(sumU / selected.Count), (float)(sumV / selected.Count));
+                sumU += channelTopology.PositionOfPoint(point).X;
+                sumV += channelTopology.PositionOfPoint(point).Y;
             }
 
+            var position = new Vector2((float)(sumU / selected.Count), (float)(sumV / selected.Count));
             if (!IsFinite(position))
                 return UvOperationResult.Failure(UvOperationError.InvalidValue);
 

@@ -2,6 +2,7 @@ using Editors.KitbasherEditor.UvEditor.Operations;
 using Editors.KitbasherEditor.UvEditor.Topology;
 using GameWorld.Core.Rendering;
 using Microsoft.Xna.Framework;
+using Shared.GameFormats.RigidModel;
 
 namespace Test.UvEditor
 {
@@ -116,7 +117,7 @@ namespace Test.UvEditor
             if (accepted)
             {
                 Assert.That(result.Succeeded, Is.True);
-                Assert.That(result.Vertices!.Length, Is.EqualTo(UvMeshSnapshot.MaxVertexCount));
+                Assert.That(result.Vertices!.Length, Is.EqualTo(RmvMesh.MaxVertexCount));
             }
             else
             {
@@ -149,17 +150,6 @@ namespace Test.UvEditor
         }
 
         [Test]
-        public void Merge_ToAGivenTarget_UsesIt()
-        {
-            var topology = Build(Quad());
-
-            var result = UvOperations.Merge(topology, UvChannel.Uv0, [1, 3], new Vector2(3, 4));
-
-            Assert.That(result.Vertices![1].TextureCoordinate, Is.EqualTo(new Vector2(3, 4)));
-            Assert.That(result.Vertices[3].TextureCoordinate, Is.EqualTo(new Vector2(3, 4)));
-        }
-
-        [Test]
         public void Merge_JoinsTheSeamPointsOfOneVertexAfterTheTopologyIsRebuilt()
         {
             var topology = Build(TestMeshes.Cube(separateIslands: true));
@@ -182,14 +172,6 @@ namespace Test.UvEditor
             Assert.That(UvOperations.Merge(topology, UvChannel.Uv0, []).Error, Is.EqualTo(UvOperationError.NothingSelected));
             Assert.That(UvOperations.Merge(topology, UvChannel.Uv0, [1, 1, 1]).Error, Is.EqualTo(UvOperationError.NotEnoughPoints));
             Assert.That(UvOperations.Merge(topology, UvChannel.Uv0, [1, 99]).Error, Is.EqualTo(UvOperationError.NotEnoughPoints));
-        }
-
-        [Test]
-        public void Merge_ToATargetThatIsNotFinite_IsRefused()
-        {
-            var topology = Build(Quad());
-
-            Assert.That(UvOperations.Merge(topology, UvChannel.Uv0, [0, 1], new Vector2(float.NaN, 0)).Error, Is.EqualTo(UvOperationError.InvalidValue));
         }
     }
 }
