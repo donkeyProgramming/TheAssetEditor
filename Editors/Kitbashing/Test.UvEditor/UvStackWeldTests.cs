@@ -217,14 +217,15 @@ namespace Test.UvEditor
         public void StackAndWeld_AreRestoredByTheMemoryOfTheStatesBeforeAndAfter(bool weld)
         {
             var memory = new UvTopologyMemory();
+            var meshId = new object();
             var mesh = TestMeshes.Quad();
-            var topology = Build(mesh, memory.HintsOf(mesh.Vertices, mesh.Indices));
+            var topology = Build(mesh, memory.HintsOf(meshId, mesh.Vertices, mesh.Indices));
             var result = weld ? UvOperations.Weld(topology, UvChannel.Uv0, QuadPoints(topology)) : UvOperations.Stack(topology, UvChannel.Uv0, QuadPoints(topology));
-            memory.Remember(result.Vertices!, result.Indices!, result.Hints!);
+            memory.Remember(meshId, result.Vertices!, result.Indices!, result.Hints!);
 
-            var after = Build((result.Vertices!, result.Indices!), memory.HintsOf(result.Vertices!, result.Indices!));
-            var undone = Build(mesh, memory.HintsOf(mesh.Vertices, mesh.Indices));
-            var redone = Build((result.Vertices!, result.Indices!), memory.HintsOf(result.Vertices!, result.Indices!));
+            var after = Build((result.Vertices!, result.Indices!), memory.HintsOf(meshId, result.Vertices!, result.Indices!));
+            var undone = Build(mesh, memory.HintsOf(meshId, mesh.Vertices, mesh.Indices));
+            var redone = Build((result.Vertices!, result.Indices!), memory.HintsOf(meshId, result.Vertices!, result.Indices!));
 
             Assert.That(undone.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(4));
             Assert.That(redone.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(after.Channel(UvChannel.Uv0).PointCount));

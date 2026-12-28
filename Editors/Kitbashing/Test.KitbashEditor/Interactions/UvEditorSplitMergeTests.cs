@@ -228,20 +228,48 @@ namespace Test.KitbashEditor.Interactions
         }
 
         [Test]
-        public void Weld_OfASplitPair_JoinsThemAgainWithoutAnUndoStep()
+        public void Weld_OfCoincidentSplitPoints_IsAnIndependentUndoableOperation()
         {
-            var before = _mesh.Geometry.VertexArray.ToArray();
+            var original = _mesh.Geometry.VertexArray.ToArray();
+            var originalIndices = _mesh.Geometry.IndexArray.ToArray();
             SelectPhysical(0, 1, 2);
             _viewModel.Split();
+            var split = _mesh.Geometry.VertexArray.ToArray();
+            var splitIndices = _mesh.Geometry.IndexArray.ToArray();
             SelectPhysical(0, 4);
             Assert.That(_viewModel.CanWeld, Is.True);
 
             Assert.That(_viewModel.Weld(), Is.True);
 
-            Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(5));
-            Assert.That(_commands.TryUndo(), Is.True, "only the split is in the history");
-            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(before));
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(split), "the weld changed no vertex");
+            Assert.That(_mesh.Geometry.IndexArray, Is.EqualTo(splitIndices));
+            var welded = _viewModel.Topology!.Channel(UvChannel.Uv0);
+            Assert.That(welded.PointCount, Is.EqualTo(5));
+            Assert.That(welded.PointOfPhysical(0), Is.EqualTo(welded.PointOfPhysical(4)));
+            Assert.That(_commands.UndoDescription, Is.EqualTo("Weld UV points"));
+
+            Assert.That(_commands.TryUndo(), Is.True, "reverses the weld only");
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(split), "the split is still there");
+            Assert.That(_mesh.Geometry.IndexArray, Is.EqualTo(splitIndices));
+            var apart = _viewModel.Topology!.Channel(UvChannel.Uv0);
+            Assert.That(apart.PointCount, Is.EqualTo(6));
+            Assert.That(apart.PointOfPhysical(0), Is.Not.EqualTo(apart.PointOfPhysical(4)));
+            Assert.That(_viewModel.Topology.LogicalOfPhysical(4), Is.EqualTo(_viewModel.Topology.LogicalOfPhysical(0)), "the copy is still the same 3D vertex");
+            Assert.That(_commands.UndoDescription, Is.EqualTo("Split UV points"));
+
+            Assert.That(_commands.TryUndo(), Is.True, "reverses the split");
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(original));
+            Assert.That(_mesh.Geometry.IndexArray, Is.EqualTo(originalIndices));
+            Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(4));
             Assert.That(_commands.CanUndo(), Is.False);
+
+            Assert.That(_commands.TryRedo(), Is.True);
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(split));
+            Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(6), "the split without the weld");
+
+            Assert.That(_commands.TryRedo(), Is.True);
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(split));
+            Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(5), "welded again");
         }
 
         [Test]
@@ -321,9 +349,9 @@ namespace Test.KitbashEditor.Interactions
         }
 
         [Test]
-        public void EditorWithoutTheMemory_ReadsAnUnmovedSplitAsPlainMeshData()
+        public void EditorWithoutTheMemory_GetsTheTopologyOfAnUnmovedSplitFromTheHost()
         {
-            // What a loaded model is like: the mesh format has no room for the topology, so only the data is known
+            // The host keeps the topology with the edit, so the memory of the UV editor is only a fallback
             SelectPhysical(0, 1, 2);
             _viewModel.Split();
             _viewModel.Dispose();
@@ -331,7 +359,20 @@ namespace Test.KitbashEditor.Interactions
 
             Assert.That(reopened.TryOpen(_mesh), Is.True);
 
-            Assert.That(reopened.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(4), "same position, same UV and a common edge: one point, as in any loaded model");
+            Assert.That(reopened.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(6));
+        }
+
+        [Test]
+        public void UnmovedSplit_ReadAsPlainMeshData_IsOnePointAsInAnyLoadedModel()
+        {
+            // What a loaded model is like: the mesh format has no room for the topology, so only the data is known
+            SelectPhysical(0, 1, 2);
+            _viewModel.Split();
+            var geometry = _mesh.Geometry;
+
+            var plain = UvTopology.Build(UvMeshSnapshot.Create(geometry.VertexArray, geometry.IndexArray));
+
+            Assert.That(plain.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(4), "same position, same UV and a common edge: one point");
         }
 
         private void AssertCopyIsVertexZero()

@@ -20,6 +20,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
         private readonly CommandManager _commands;
         private readonly UvTopologyMemory _memory;
         private IKitbashToolLease? _lease;
+        private object? _loadedState;
         private IKitbashMeshEditSession? _moveSession;
         private IReadOnlyList<int> _movePoints = [];
         private UvAffine _moveTransform = UvAffine.Identity;
@@ -166,14 +167,21 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             {
                 var geometry = Target!.Geometry;
                 var snapshot = UvMeshSnapshot.Create(geometry.VertexArray, geometry.IndexArray);
-                Topology = UvTopology.Build(snapshot, _memory.HintsOf(geometry.VertexArray, geometry.IndexArray));
+                var hints = ResolveHints();
+                Topology = UvTopology.Build(snapshot, hints);
                 Selection = new UvSelectionModel(Topology, _selectedChannel);
                 Selection.SetFromPhysicalExact(keepPhysical);
+
+                // The state an undo of the first edit goes back to has to be known by the host before that edit, also when it was only inferred
+                _lease?.RememberToolState(Topology.Hints);
+                _loadedState = _lease?.ToolState ?? hints;
+                RememberHints(Topology.Hints);
             }
             catch (ArgumentException e)
             {
                 Topology = null;
                 Selection = null;
+                _loadedState = null;
                 ErrorText = e.Message;
             }
 
@@ -186,6 +194,19 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             Uv1SeamCount = Topology?.Channel(UvChannel.Uv1).SeamCount ?? 0;
         }
 
+        /// <summary>
+        /// What is known about the points of the mesh as it is now. The host is asked first: it keeps the state with every edit, so undo and redo bring back the topology together
+        /// with the arrays, also when an edit changed nothing but the topology. The memory is the fallback, and then the topology is inferred from the data.
+        /// </summary>
+        private UvTopologyHints ResolveHints()
+        {
+            if (_lease?.ToolState is UvTopologyHints fromHost)
+                return fromHost;
+
+            var geometry = Target!.Geometry;
+            return _memory.HintsOf(Target, geometry.VertexArray, geometry.IndexArray);
+        }
+
         /// <summary>Reads the mesh again when it is not what the topology was built from, for example after an undo. The selection stays.</summary>
         public void RefreshFromMesh(bool force = false)
         {
@@ -193,7 +214,8 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
                 return;
 
             var geometry = Target.Geometry;
-            if (!force && Topology != null && Topology.Mesh.Matches(geometry.VertexArray, geometry.IndexArray))
+            var topologyChanged = _lease?.ToolState is { } state && !ReferenceEquals(state, _loadedState);
+            if (!force && !topologyChanged && Topology != null && Topology.Mesh.Matches(geometry.VertexArray, geometry.IndexArray))
                 return;
 
             var keep = Selection?.ToPhysicalExact() ?? [];
@@ -296,7 +318,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
                 return;
             }
 
-            if (!_moveSession.TryReplacePreview(new KitbashMeshEdit(result.Vertices!, result.Indices!)))
+            if (!_moveSession.TryReplacePreview(new KitbashMeshEdit(result.Vertices!, result.Indices!) { ToolState = result.Hints }))
             {
                 ErrorText = _localization.Get("KitbashTool.UvEditor.MoveFailed");
                 return;
@@ -509,7 +531,9 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
                 return false;
             }
 
-            var changed = !Topology!.Mesh.Matches(result.Vertices!, result.Indices!);
+            // A weld of points that already share their UV changes the topology and not the arrays. It is an edit all the same, with an undo step of its own.
+            // A stack of points that were already apart only gets other tags and changes nothing, so it leaves no step.
+            var changed = !Topology!.Mesh.Matches(result.Vertices!, result.Indices!) || ChangesTopology(result);
 
             var committed = true;
             _operationRunning = true;
@@ -526,7 +550,8 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             if (!committed)
                 return false;
 
-            RememberHints(result.Hints!);
+            if (changed)
+                RememberHints(result.Hints!);
             RefreshFromMesh(force: true);
             if (split && Selection != null)
             {
@@ -542,20 +567,35 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             return true;
         }
 
+        /// <summary>True when the result groups the vertices into other UV points or logical vertices than the topology that is loaded, with the arrays as they are.</summary>
+        private bool ChangesTopology(UvOperationResult result)
+        {
+            try
+            {
+                var next = UvTopology.Build(UvMeshSnapshot.Create(result.Vertices!, result.Indices!), result.Hints);
+                return !next.HasSameStructureAs(Topology!);
+            }
+            catch (ArgumentException)
+            {
+                return true;
+            }
+        }
+
+        /// <summary>The arrays and the topology go to the host in one edit: one undo step that brings back both, and nothing is changed when the host refuses it.</summary>
         private bool CommitOperation(string hint, UvOperationResult result)
         {
-            if (_lease != null && _lease.TryApplyEdit(hint, new KitbashMeshEdit(result.Vertices!, result.Indices!)))
+            if (_lease != null && _lease.TryApplyEdit(hint, new KitbashMeshEdit(result.Vertices!, result.Indices!) { ToolState = result.Hints }))
                 return true;
 
             ErrorText = _localization.Get("KitbashTool.UvEditor.OperationFailed");
             return false;
         }
 
-        /// <summary>Ties the hints to the mesh as it is now, so an undo or redo that brings the same data back also brings the same points and logical vertices back.</summary>
+        /// <summary>Ties the hints to this mesh as it is now, as the fallback for when the host has none for these arrays.</summary>
         private void RememberHints(UvTopologyHints hints)
         {
             var geometry = Target!.Geometry;
-            _memory.Remember(geometry.VertexArray, geometry.IndexArray, hints);
+            _memory.Remember(Target, geometry.VertexArray, geometry.IndexArray, hints);
         }
 
         private string OperationMessage(UvOperationError error) => error switch

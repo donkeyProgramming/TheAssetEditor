@@ -207,14 +207,15 @@ namespace Test.UvEditor
         {
             // The view model asks the memory for the hints of whatever arrays the history put on the mesh
             var memory = new UvTopologyMemory();
+            var meshId = new object();
             var (before, beforeIndices) = BowTie();
-            var topology = Build(before, beforeIndices, memory.HintsOf(before, beforeIndices));
+            var topology = Build(before, beforeIndices, memory.HintsOf(meshId, before, beforeIndices));
             var split = UvOperations.Split(topology, UvChannel.Uv0, [0, 1, 2]);
-            memory.Remember(split.Vertices!, split.Indices!, split.Hints!);
-            var afterSplit = Build(split.Vertices!, split.Indices!, memory.HintsOf(split.Vertices!, split.Indices!));
+            memory.Remember(meshId, split.Vertices!, split.Indices!, split.Hints!);
+            var afterSplit = Build(split.Vertices!, split.Indices!, memory.HintsOf(meshId, split.Vertices!, split.Indices!));
 
-            var undone = Build(before, beforeIndices, memory.HintsOf(before, beforeIndices));
-            var redone = Build(split.Vertices!, split.Indices!, memory.HintsOf(split.Vertices!, split.Indices!));
+            var undone = Build(before, beforeIndices, memory.HintsOf(meshId, before, beforeIndices));
+            var redone = Build(split.Vertices!, split.Indices!, memory.HintsOf(meshId, split.Vertices!, split.Indices!));
 
             Assert.That(undone.LogicalCount, Is.EqualTo(topology.LogicalCount));
             for (var physical = 0; physical < before.Length; physical++)

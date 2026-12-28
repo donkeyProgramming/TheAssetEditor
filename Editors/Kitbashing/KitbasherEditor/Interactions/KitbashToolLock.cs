@@ -164,6 +164,14 @@ namespace Editors.KitbasherEditor.Interactions
 
             public IKitbashMeshEditSession? TryBeginEdit(string hintText) => IsActive ? owner._edit.TryBegin(Mesh, hintText) : null;
 
+            public object? ToolState => IsActive ? owner._edit.ToolStateOf(Mesh) : null;
+
+            public void RememberToolState(object state)
+            {
+                if (IsActive)
+                    owner._edit.RememberToolState(Mesh, state);
+            }
+
             public void Dispose() => owner.End(this, KitbashToolLeaseEnd.Released);
         }
     }

@@ -36,5 +36,17 @@ namespace Editors.KitbasherEditor.Interactions
         /// not in the scene, has no geometry or no vertices, or when another edit session is open. Only one tool edits at a time.
         /// </summary>
         IKitbashMeshEditSession? TryBeginEdit(string hintText);
+
+        /// <summary>
+        /// The <see cref="KitbashMeshEdit.ToolState"/> the host holds for the leased mesh: the one of the last edit, undo or redo that wrote it, or one given to
+        /// <see cref="RememberToolState"/>. Null when there is none, or when the mesh arrays are not the ones it was kept for any more.
+        /// </summary>
+        object? ToolState { get; }
+
+        /// <summary>
+        /// Keeps a state the tool derived from the mesh as it is now, unless the host already has one for these arrays. It is not an edit and does not touch the history,
+        /// but it is what an undo goes back to, so the tool gives it before its first edit.
+        /// </summary>
+        void RememberToolState(object state);
     }
 }

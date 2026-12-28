@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.Rendering;
@@ -13,10 +14,33 @@ namespace Editors.KitbasherEditor.Interactions
     /// Host side of <see cref="IKitbashToolLease.TryBeginEdit"/>. Replaces the whole vertex and index arrays of one mesh as a preview, and registers one
     /// before/after snapshot command on commit. Snapshots are private copies: the transform session writes into the live arrays in place,
     /// so the command must never share an array with the mesh. Tools reach it through their lease, not directly.
+    /// The service also holds the <see cref="KitbashMeshEdit.ToolState"/> of each mesh, with the arrays it was made for. The command of an edit carries the state from before and after
+    /// next to the arrays, so undo and redo restore both in one step, and an edit that changes only the state is still an edit with an undo entry of its own.
     /// </summary>
     public sealed class KitbashMeshEditService(CommandManager commands, SceneManager scene, SelectionManager selection)
     {
+        private readonly ConditionalWeakTable<Rmv2MeshNode, ToolStateSlot> _toolStates = new();
         private KitbashMeshEditSession? _active;
+
+        private sealed record ToolStateSlot(object State, MeshState Geometry);
+
+        /// <summary>The state kept for the mesh, but only while the mesh still has the arrays it was kept for. The slot belongs to the mesh instance, so no other mesh can see it.</summary>
+        internal object? ToolStateOf(Rmv2MeshNode mesh) =>
+            _toolStates.TryGetValue(mesh, out var slot) && mesh.Geometry is { } geometry && slot.Geometry.SameAs(geometry) ? slot.State : null;
+
+        internal void RememberToolState(Rmv2MeshNode mesh, object state)
+        {
+            if (mesh.Geometry is { } geometry && ToolStateOf(mesh) == null)
+                SetToolState(mesh, state, MeshState.Capture(geometry));
+        }
+
+        internal void SetToolState(Rmv2MeshNode mesh, object? state, MeshState geometry)
+        {
+            if (state == null)
+                _toolStates.Remove(mesh);
+            else
+                _toolStates.AddOrUpdate(mesh, new ToolStateSlot(state, geometry));
+        }
 
         /// <summary>Null when the mesh is not editable, not in the scene, has no geometry or no vertices, or when another edit session is open.</summary>
         public IKitbashMeshEditSession? TryBegin(Rmv2MeshNode mesh, string hintText)
@@ -152,7 +176,9 @@ namespace Editors.KitbasherEditor.Interactions
         private readonly MeshObject _geometry;
         private readonly string _hint;
         private readonly MeshState _baseline;
+        private readonly object? _baselineToolState;
         private MeshState _preview;
+        private object? _previewToolState;
         private bool _closed;
 
         internal KitbashMeshEditSession(KitbashMeshEditService service, Rmv2MeshNode mesh, MeshObject geometry, string hint)
@@ -163,6 +189,7 @@ namespace Editors.KitbasherEditor.Interactions
             _hint = hint;
             _baseline = MeshState.Capture(geometry);
             _preview = _baseline;
+            _baselineToolState = service.ToolStateOf(mesh);
         }
 
         /// <summary>The mesh is still in the scene and still holds exactly what the last preview wrote.</summary>
@@ -178,6 +205,7 @@ namespace Editors.KitbasherEditor.Interactions
             var next = new MeshState(draft.Vertices, draft.Indices);
             _service.Write(_mesh, _geometry, _preview, next);
             _preview = next;
+            _previewToolState = draft.ToolState;
             return true;
         }
 
@@ -191,10 +219,17 @@ namespace Editors.KitbasherEditor.Interactions
                 return false;
             }
 
-            var changed = !_baseline.SameAs(_preview);
+            // An edit is a change of the arrays or of the tool state. The state is only written with the command, so a cancelled preview leaves both as they were.
+            var arraysChanged = !_baseline.SameAs(_preview);
+            var toolState = _previewToolState ?? (arraysChanged ? null : _baselineToolState);
+            var changed = arraysChanged || !Equals(toolState, _baselineToolState);
             var after = changed ? _preview.Clone() : null;
             Finish();
-            return after != null && _service.TryRegister(new MeshEditCommand(_hint, _mesh, _baseline, after, _service));
+            if (after == null || !_service.TryRegister(new MeshEditCommand(_hint, _mesh, _baseline, _baselineToolState, after, toolState, _service)))
+                return false;
+
+            _service.SetToolState(_mesh, toolState, after);
+            return true;
         }
 
         public void Cancel()
@@ -219,7 +254,8 @@ namespace Editors.KitbasherEditor.Interactions
             _service.Finished(this);
         }
 
-        private sealed class MeshEditCommand(string hint, Rmv2MeshNode mesh, MeshState before, MeshState after, KitbashMeshEditService service) : IRedoableCommand
+        private sealed class MeshEditCommand(string hint, Rmv2MeshNode mesh, MeshState before, object? beforeToolState, MeshState after, object? afterToolState,
+            KitbashMeshEditService service) : IRedoableCommand
         {
             public string HintText => hint;
             public bool IsMutation => true;
@@ -236,7 +272,10 @@ namespace Editors.KitbasherEditor.Interactions
                     throw new CommandHistoryMismatchException(
                         $"'{hint}' no longer matches the mesh '{mesh.Name}', so it was removed from the history.");
 
-                service.Write(mesh, geometry, expected, target.Clone());
+                // An edit of the tool state alone has the same arrays on both sides, so there is nothing to write
+                if (!expected.SameAs(target))
+                    service.Write(mesh, geometry, expected, target.Clone());
+                service.SetToolState(mesh, undo ? beforeToolState : afterToolState, target);
             }
         }
     }

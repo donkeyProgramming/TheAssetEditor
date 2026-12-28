@@ -66,6 +66,39 @@ namespace Editors.KitbasherEditor.UvEditor.Topology
 
         public int LogicalOfPhysical(int physicalVertex) => _logicalOfPhysical[physicalVertex];
 
+        /// <summary>
+        /// True when both group the physical vertices the same way: the same logical vertices, and in both channels the same UV points. Tag numbers do not matter, only what they
+        /// group, so an operation that only gives the points other tags (a stack of points that were already apart) is not a change of the topology.
+        /// </summary>
+        public bool HasSameStructureAs(UvTopology other)
+        {
+            ArgumentNullException.ThrowIfNull(other);
+            if (PhysicalCount != other.PhysicalCount || LogicalCount != other.LogicalCount)
+                return false;
+
+            for (var vertex = 0; vertex < PhysicalCount; vertex++)
+            {
+                if (_logicalOfPhysical[vertex] != other._logicalOfPhysical[vertex])
+                    return false;
+            }
+
+            foreach (var channel in new[] { UvChannel.Uv0, UvChannel.Uv1 })
+            {
+                var mine = Channel(channel);
+                var theirs = other.Channel(channel);
+                if (mine.PointCount != theirs.PointCount)
+                    return false;
+
+                for (var vertex = 0; vertex < PhysicalCount; vertex++)
+                {
+                    if (mine.PointOfPhysical(vertex) != theirs.PointOfPhysical(vertex))
+                        return false;
+                }
+            }
+
+            return true;
+        }
+
         public IReadOnlyList<int> PhysicalOfLogical(int logicalVertex) => _physicalOfLogical[logicalVertex];
 
         /// <summary>Index buffer slots (triangle * 3 + k) that reference the physical vertex.</summary>
