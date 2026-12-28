@@ -1,4 +1,5 @@
-﻿using Microsoft.Xna.Framework;
+﻿using System.Runtime.Intrinsics;
+using Microsoft.Xna.Framework;
 using Shared.ByteParsing;
 using Shared.GameFormats.RigidModel.Transforms;
 namespace Shared.GameFormats.RigidModel.Vertex
@@ -200,60 +201,18 @@ namespace Shared.GameFormats.RigidModel.Vertex
         }
         public struct MyHalfVector4 { public Half X; public Half Y; public Half Z; public Half W; }
 
+        // Every value of W the encoder can choose: 1 up to 2, in steps of a half-float's mantissa
+        private static readonly float[] s_wCandidates = Enumerable.Range(0, 1024).Select(i => 1 + i / 1024.0f).ToArray();
+
         public static (Half X, Half Y, Half Z, Half W) ConvertertVertexToHalfExtraPrecision(Vector4 vertexOriginal)
         {
-            const uint halfMantissaMax = 1024;
+            if (!IsWithingFloat16Range(vertexOriginal))
+                throw new Exception("Input vertex cannot be converted to float16");
 
-            float bestValueForW = 0;
-            float currentSmallestError = float.MaxValue;
+            if (!IsResultValid(new Vector3(vertexOriginal.X, vertexOriginal.Y, vertexOriginal.Z)))
+                throw new Exception("Result is out range for conversin to float16");
 
-            // Brute force, checking all 1024 half-float mantissa values for "w"
-            for (ushort iMantissaCounter = 0; iMantissaCounter < halfMantissaMax; iMantissaCounter++)
-            {
-                if (!IsWithingFloat16Range(vertexOriginal))
-                    throw new Exception("Input vertex cannot be converted to float16");
-
-                // fill the mantissa bits with value from 1.0 to 2.0
-                float testW = (float)(1.0 + ((float)iMantissaCounter / 1024.0f));
-                
-                // Normalize the original values by dividing by w
-                var normalizedVertex = new Vector3() {
-                    X = vertexOriginal.X / testW,
-                    Y = vertexOriginal.Y / testW,
-                    Z = vertexOriginal.Z / testW
-                };
-
-                if (!IsResultValid(normalizedVertex))
-                    throw new Exception("Result is out range for conversin to float16");
-
-                // Convert normalized values to half-float            
-                var halfVertexNormalized = new MyHalfVector4()
-                {
-                    X = HalfConversion.FromFloat(normalizedVertex.X),
-                    Y = HalfConversion.FromFloat(normalizedVertex.Y),
-                    Z = HalfConversion.FromFloat(normalizedVertex.Z),
-                    W = HalfConversion.FromFloat(testW)
-                };   
-
-                // Recover the original values by multiplying with w
-                var recoveredVertex = new Vector3() {
-                    X = (float)halfVertexNormalized.X * (float)halfVertexNormalized.W, 
-                    Y = (float)halfVertexNormalized.Y * (float)halfVertexNormalized.W, 
-                    Z = (float)halfVertexNormalized.Z * (float)halfVertexNormalized.W
-                };
-                                
-                float error =
-                    Math.Abs(vertexOriginal.X - recoveredVertex.X) +
-                    Math.Abs(vertexOriginal.Y - recoveredVertex.Y) +
-                    Math.Abs(vertexOriginal.Z - recoveredVertex.Z);
-
-                // Check if this w gives a better (smaller) error
-                if (error < currentSmallestError)
-                {
-                    currentSmallestError = error;
-                    bestValueForW = testW;
-                }
-            }
+            var bestValueForW = FindBestW(vertexOriginal.X, vertexOriginal.Y, vertexOriginal.Z);
 
             // Normalize the original values by dividing by the BEST w
             var normalizedFinal = new Vector3()
@@ -271,6 +230,63 @@ namespace Shared.GameFormats.RigidModel.Vertex
             outHalfVertex.W = HalfConversion.FromFloat(bestValueForW);
 
             return (outHalfVertex.X, outHalfVertex.Y, outHalfVertex.Z, outHalfVertex.W);
+        }
+
+        // The W that gives the position back with the smallest error: the first of them if several tie, 0 if none has a
+        // finite error. Tries eight candidates at a time.
+        private static float FindBestW(float x, float y, float z)
+        {
+            var allX = Vector256.Create(x);
+            var allY = Vector256.Create(y);
+            var allZ = Vector256.Create(z);
+
+            var smallestErrors = Vector256.Create(float.MaxValue);
+            var bestWs = Vector256<float>.Zero;
+            for (var i = 0; i < s_wCandidates.Length; i += Vector256<float>.Count)
+            {
+                var w = Vector256.Create(s_wCandidates, i);
+                var error =
+                    Vector256.Abs(allX - TruncateToHalf(allX / w) * w) +
+                    Vector256.Abs(allY - TruncateToHalf(allY / w) * w) +
+                    Vector256.Abs(allZ - TruncateToHalf(allZ / w) * w);
+
+                var isBetter = Vector256.LessThan(error, smallestErrors);
+                smallestErrors = Vector256.ConditionalSelect(isBetter, error, smallestErrors);
+                bestWs = Vector256.ConditionalSelect(isBetter, w, bestWs);
+            }
+
+            // Each lane has the first best of its own candidates. The smallest W is the earliest candidate.
+            var smallestError = float.MaxValue;
+            var bestW = 0.0f;
+            for (var lane = 0; lane < Vector256<float>.Count; lane++)
+            {
+                var error = smallestErrors[lane];
+                if (error < smallestError || (error == smallestError && bestWs[lane] < bestW))
+                {
+                    smallestError = error;
+                    bestW = bestWs[lane];
+                }
+            }
+
+            return bestW;
+        }
+
+        // The same as (float)HalfConversion.FromFloat(value), for eight values at once
+        private static Vector256<float> TruncateToHalf(Vector256<float> value)
+        {
+            const float smallestNormalHalf = 1 / 16384.0f; // 2^-14
+            const float subnormalHalfStep = 1 / 16777216.0f; // 2^-24
+            const float firstTooLargeForHalf = 65536;
+
+            var magnitude = Vector256.Abs(value);
+            var sign = value ^ magnitude;
+
+            var normal = (magnitude.AsUInt32() & Vector256.Create(0xffffe000u)).AsSingle();
+            var subnormal = Vector256.Floor(magnitude / subnormalHalfStep) * subnormalHalfStep;
+
+            var result = Vector256.ConditionalSelect(Vector256.LessThan(magnitude, Vector256.Create(smallestNormalHalf)), subnormal, normal);
+            result = Vector256.ConditionalSelect(Vector256.GreaterThanOrEqual(magnitude, Vector256.Create(firstTooLargeForHalf)), Vector256.Create(float.PositiveInfinity), result);
+            return result | sign;
         }
 
         private static bool IsResultValid(Vector3 input)
