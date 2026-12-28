@@ -223,12 +223,34 @@ namespace Editors.KitbasherEditor.Interactions
             var arraysChanged = !_baseline.SameAs(_preview);
             var toolState = _previewToolState ?? (arraysChanged ? null : _baselineToolState);
             var changed = arraysChanged || !Equals(toolState, _baselineToolState);
-            var after = changed ? _preview.Clone() : null;
-            Finish();
-            if (after == null || !_service.TryRegister(new MeshEditCommand(_hint, _mesh, _baseline, _baselineToolState, after, toolState, _service)))
+            if (!changed)
+            {
+                Cancel();
                 return false;
+            }
+
+            // The session stays open until the command is in the history: a refused or failed registration must be able to put the baseline back.
+            var after = _preview.Clone();
+            bool registered;
+            try
+            {
+                registered = _service.TryRegister(new MeshEditCommand(_hint, _mesh, _baseline, _baselineToolState, after, toolState, _service));
+            }
+            catch (Exception failure)
+            {
+                try { Cancel(); }
+                catch (Exception restoreFailure) { throw new AggregateException(failure, restoreFailure); }
+                throw;
+            }
+
+            if (!registered)
+            {
+                Cancel();
+                return false;
+            }
 
             _service.SetToolState(_mesh, toolState, after);
+            Finish();
             return true;
         }
 

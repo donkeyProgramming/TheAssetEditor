@@ -354,6 +354,47 @@ namespace Test.KitbashEditor.Interactions
 
         private T Get<T>() where T : notnull => _runner.GetRequiredServiceInCurrentEditorScope<T>();
 
+        [Test]
+        public void Commit_WhenTheHistoryRefusesTheCommand_RestoresTheMeshAndTheToolStateAndLeavesNoStep()
+        {
+            var vertices = _mesh.Geometry.VertexArray.ToArray();
+            var indices = _mesh.Geometry.IndexArray.ToArray();
+            _service.RememberToolState(_mesh, "baseline");
+            var probe = new CommitsWhileReplaying();
+            Assert.That(_commands.TryRegisterApplied(probe, hasChanges: true), Is.True);
+            var session = Begin();
+            Assert.That(session.TryReplacePreview(SplitEdit() with { ToolState = "preview" }), Is.True);
+            probe.Session = session;
+
+            // The history refuses a registration made while it replays, so the commit inside the replay fails.
+            Assert.That(_commands.TryUndo(), Is.True);
+
+            Assert.That(probe.Committed, Is.False);
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(vertices));
+            Assert.That(_mesh.Geometry.IndexArray, Is.EqualTo(indices));
+            Assert.That(_uploadedVertices, Is.EqualTo(vertices));
+            Assert.That(_uploadedIndices, Is.EqualTo(indices));
+            Assert.That(_service.ToolStateOf(_mesh), Is.EqualTo("baseline"));
+            Assert.That(_commands.CanUndo(), Is.False, "no entry for the refused edit");
+            Assert.That(_commands.RedoDescription, Is.EqualTo("Probe"), "only the undone probe is left to redo");
+
+            using var next = Begin();
+            Assert.That(next.TryReplacePreview(SplitEdit()), Is.True);
+            Assert.That(next.TryCommit(), Is.True);
+            Assert.That(_commands.CanUndo(), Is.True);
+        }
+
+        private sealed class CommitsWhileReplaying : IRedoableCommand
+        {
+            public IKitbashMeshEditSession? Session { get; set; }
+            public bool? Committed { get; private set; }
+            public string HintText => "Probe";
+            public bool IsMutation => false;
+            public void Execute() { }
+            public void Redo() { }
+            public void Undo() => Committed = Session?.TryCommit();
+        }
+
         private IKitbashMeshEditSession Begin()
         {
             var session = _service.TryBegin(_mesh, "Test edit");
