@@ -26,6 +26,7 @@
 
     <DockPanel>
         <local:SceneExplorerTreeView x:Name="TheTreeView"
+            IsEnabled="{Binding IsTreeEnabled}"
 
             EventHub="{Binding Path=EventHub, UpdateSourceTrigger=PropertyChanged}"
             SceneManager="{Binding Path=SceneManager, UpdateSourceTrigger=PropertyChanged}"

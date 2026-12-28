@@ -20,6 +20,9 @@
     <ProjectReference Include="..\..\..\Shared\SharedCore\Shared.Core\Shared.Core.csproj" />
     <ProjectReference Include="..\..\..\Shared\SharedUI\Shared.Ui\Shared.Ui.csproj" />
     <ProjectReference Include="..\..\Shared\Editors.Shared.Core\Editors.Shared.Core.csproj" />
+    <!-- Kitbash subtool contracts. Only Kitbash and its subtools use them, so they ship in this plugin's folder -->
+    <ProjectReference Include="..\KitbasherEditor.Interface\Editors.KitbasherEditor.Interface.csproj" Private="true" />
+    <ProjectReference Include="..\UvEditor\Editors.KitbasherEditor.UvEditor.csproj" Private="true" />
   </ItemGroup>
 
 

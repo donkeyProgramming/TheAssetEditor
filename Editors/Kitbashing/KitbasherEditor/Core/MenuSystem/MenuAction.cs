@@ -13,6 +13,10 @@ namespace Editors.KitbasherEditor.Core.MenuSystem
         public ActionEnabledRule EnableRule { get; set; }
         public NotifyAttr<bool> IsActionEnabled { get; set; } = new NotifyAttr<bool>(true);
 
+        /// <summary>While a tool owns the editor: false blocks the action, true enables it regardless of selection, null leaves it alone.</summary>
+        public Func<bool?>? LockOverride { get; set; }
+        public bool IsBlocked => LockOverride?.Invoke() == false;
+
         public void TriggerAction()
         {
             if (ActionTriggeredCallback != null)

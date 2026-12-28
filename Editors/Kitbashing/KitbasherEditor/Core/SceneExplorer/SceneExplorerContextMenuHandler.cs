@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Editors.KitbasherEditor.Commands;
 using Editors.KitbasherEditor.Events;
+using Editors.KitbasherEditor.Interactions;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Selection;
 using GameWorld.Core.SceneNodes;
@@ -17,18 +18,27 @@ namespace Editors.KitbasherEditor.Core.SceneExplorer
         private readonly SceneManager _sceneManager;
         private readonly IUiCommandFactory _commandFactory;
         private readonly SelectionManager _selectionManager;
+        private readonly KitbashToolLock _toolLock;
         ISceneNode _activeNode;
         IEnumerable<ISceneNode> _activeNodes;
 
         [ObservableProperty] ObservableCollection<ContextMenuItem?> _items = [];
 
-        public SceneExplorerContextMenuHandler(IEventHub eventHub, SceneManager sceneManager, IUiCommandFactory commandFactory, SelectionManager selectionManager)
+        public SceneExplorerContextMenuHandler(IEventHub eventHub, SceneManager sceneManager, IUiCommandFactory commandFactory, SelectionManager selectionManager, KitbashToolLock toolLock)
         {
             _eventHub = eventHub;
             _sceneManager = sceneManager;
             _commandFactory = commandFactory;
             _selectionManager = selectionManager;
+            _toolLock = toolLock;
             _eventHub.Register<SceneNodeSelectedEvent>(this, OnSelectionChanged);
+            _toolLock.Changed += OnToolLockChanged;
+        }
+
+        void OnToolLockChanged()
+        {
+            // Everything here edits the scene. Unlocking leaves the menu empty until the next selection
+            Items.Clear();
         }
 
         void OnSelectionChanged(SceneNodeSelectedEvent selectionChangedEvent)
@@ -37,7 +47,7 @@ namespace Editors.KitbasherEditor.Core.SceneExplorer
 
             Items.Clear();
 
-            if (!activeNodes.Any())
+            if (_toolLock.IsLocked || !activeNodes.Any())
                 return;
 
             _activeNodes = activeNodes;
@@ -237,6 +247,7 @@ namespace Editors.KitbasherEditor.Core.SceneExplorer
 
         public void Dispose()
         {
+            _toolLock.Changed -= OnToolLockChanged;
             _eventHub.UnRegister(this);
         }
     }

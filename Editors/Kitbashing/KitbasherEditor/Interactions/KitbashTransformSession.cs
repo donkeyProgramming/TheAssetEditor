@@ -296,20 +296,11 @@ namespace Editors.KitbasherEditor.Interactions
         {
             var geometry = target.Geometry;
             var attached = ReferenceEquals(target.Mesh.Geometry, geometry) && isAttached(target.Mesh);
-            if (!SameVertices(previous.Vertices, next.Vertices))
-            {
-                if (attached)
-                    geometry.RebuildVertexBuffer();
-                else
-                    geometry.BuildBoundingBox();
-            }
-            if (attached && !previous.Indices.AsSpan().SequenceEqual(next.Indices))
-                geometry.RebuildIndexBuffer();
+            KitbashMeshBuffers.Refresh(geometry, attached, previous.Vertices, previous.Indices, next.Vertices, next.Indices);
         }
 
         private static bool SameVertices(ReadOnlySpan<VertexPositionNormalTextureCustom> left,
-            ReadOnlySpan<VertexPositionNormalTextureCustom> right) =>
-            MemoryMarshal.AsBytes(left).SequenceEqual(MemoryMarshal.AsBytes(right));
+            ReadOnlySpan<VertexPositionNormalTextureCustom> right) => KitbashMeshBuffers.SameVertices(left, right);
 
         private static Vector3 Normalize(Vector3 vector) => vector == Vector3.Zero ? vector : Vector3.Normalize(vector);
 

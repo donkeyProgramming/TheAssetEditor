@@ -9,6 +9,7 @@ using Editors.KitbasherEditor.Core.MenuBarViews.Helpers;
 using Editors.KitbasherEditor.Core.MenuSystem;
 using Editors.KitbasherEditor.Interactions;
 using Editors.KitbasherEditor.UiCommands;
+using Editors.KitbasherEditor.UvEditor;
 using GameWorld.Core.Components.Selection;
 using Shared.Core.Events;
 using Shared.Core.Services;
@@ -26,14 +27,16 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
         internal KitbashInteractionHost? InteractionHost { get; set; }
 
         private readonly MenuItemVisibilityRuleEngine _menuItemVisibilityRuleEngine;
+        private readonly KitbashToolLock _toolLock;
         private readonly IUiCommandFactory _uiCommandFactory;
         private readonly LocalizationManager _localizationManager;
         private readonly ActionHotkeyHandler _hotKeyHandler = new ActionHotkeyHandler();
         private readonly Dictionary<Type, MenuAction> _uiCommands = new();
 
-        public MenuBarViewModel(IEventHub eventHub, MenuItemVisibilityRuleEngine menuItemVisibilityRuleEngine, TransformToolViewModel transformToolViewModel, IUiCommandFactory uiCommandFactory, LocalizationManager localizationManager)
+        public MenuBarViewModel(IEventHub eventHub, MenuItemVisibilityRuleEngine menuItemVisibilityRuleEngine, TransformToolViewModel transformToolViewModel, IUiCommandFactory uiCommandFactory, LocalizationManager localizationManager, KitbashToolLock toolLock)
         {
             _menuItemVisibilityRuleEngine = menuItemVisibilityRuleEngine;
+            _toolLock = toolLock;
             TransformTool = transformToolViewModel;
             _uiCommandFactory = uiCommandFactory;
             _localizationManager = localizationManager;
@@ -45,6 +48,7 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
             MenuItems = CreateToolbarMenu();
 
             eventHub.Register<SelectionChangedEvent>(this, OnSelectionChanged);
+            _toolLock.Changed += ValidateAll;
         }
 
         void RegisterActions()
@@ -96,6 +100,7 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
             RegisterUiCommand<ConvertFaceToVertexCommand>();
             RegisterUiCommand<OpenVertexDebuggerCommand>();
             RegisterUiCommand<OpenPhotoStudioCommand>();
+            RegisterUiCommand<OpenUvEditorCommand>();
         }
 
         ObservableCollection<ToolbarItem> CreateToolbarMenu()
@@ -123,6 +128,7 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
             builder.CreateToolBarItem<GroupItemsCommand>(toolsToolbar, _localizationManager.Get("KitbashTool.Menu.GroupSelection"));
             builder.CreateToolBarItem<ReduceMeshCommand>(toolsToolbar, _localizationManager.Get("KitbashTool.Menu.ReduceMesh"));
             builder.CreateToolBarItem<SortMeshesCommand>(toolsToolbar, _localizationManager.Get("KitbashTool.Menu.SortModels"));
+            builder.CreateToolBarItem<OpenUvEditorCommand>(toolsToolbar, _localizationManager.Get("KitbashTool.Menu.UvEditor"));
 
             var renderingToolbar = builder.CreateRootToolBar(_localizationManager.Get("KitbashTool.Menu.Rendering"));
             builder.CreateToolBarItem<FocusCameraCommand>(renderingToolbar, _localizationManager.Get("KitbashTool.Menu.FocusCamera"));
@@ -190,7 +196,7 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
         {
             if (_uiCommands.ContainsKey(typeof(T)))
                 throw new Exception($"Ui Action of type {typeof(T)} already added");
-            _uiCommands[typeof(T)] = new KitbasherMenuItem<T>(_uiCommandFactory);
+            _uiCommands[typeof(T)] = new KitbasherMenuItem<T>(_uiCommandFactory) { LockOverride = () => _toolLock.ActionOverride(typeof(T)) };
         }
 
         void RegisterHotkeys()
@@ -235,6 +241,11 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
                 throw new NotImplementedException("Unknown state");
 
             // Validate if tool button is visible
+            ValidateAll();
+        }
+
+        void ValidateAll()
+        {
             foreach (var button in CustomButtons)
                 _menuItemVisibilityRuleEngine.Validate(button);
 

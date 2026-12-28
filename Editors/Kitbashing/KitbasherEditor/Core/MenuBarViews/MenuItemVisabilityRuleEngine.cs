@@ -56,6 +56,13 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
 
         public void Validate(MenuAction action)
         {
+            var lockOverride = action.LockOverride?.Invoke();
+            if (lockOverride != null)
+            {
+                action.IsActionEnabled.Value = lockOverride.Value;
+                return;
+            }
+
             var rule = action.EnableRule;
             if (rule == ActionEnabledRule.Custom)
                 return;

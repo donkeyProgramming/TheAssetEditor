@@ -1,0 +1,203 @@
+using Editors.KitbasherEditor;
+using Editors.KitbasherEditor.Commands;
+using Editors.KitbasherEditor.Interactions;
+using Editors.KitbasherEditor.UvEditor.Presentation;
+using Editors.KitbasherEditor.UvEditor.Topology;
+using GameWorld.Core.Components;
+using GameWorld.Core.Components.Input;
+using GameWorld.Core.Components.Selection;
+using GameWorld.Core.Rendering;
+using GameWorld.Core.Rendering.Geometry;
+using GameWorld.Core.SceneNodes;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Moq;
+using Shared.Core.Commands;
+using Shared.Core.Events;
+using Shared.Core.PackFiles;
+using Shared.Core.Services;
+using Shared.GameFormats.RigidModel.MaterialHeaders;
+using Test.TestingUtility.Shared;
+
+namespace Test.KitbashEditor.Interactions
+{
+    /// <summary>Splitting and merging UV points from the UV editor: one undo step each, the 3D shape never changes.</summary>
+    [Apartment(ApartmentState.STA)]
+    public sealed class UvEditorSplitMergeTests
+    {
+        private AssetEditorTestRunner _runner = null!;
+        private SelectionManager _selection = null!;
+        private SceneManager _scene = null!;
+        private CommandManager _commands = null!;
+        private KitbashToolLock _lock = null!;
+        private Rmv2MeshNode _mesh = null!;
+        private UvEditorViewModel _viewModel = null!;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _runner = new AssetEditorTestRunner([new KitbasherPlugin()], configureServices: services =>
+            {
+                services.RemoveAll<IMouseComponent>();
+                services.AddScoped<IMouseComponent>(_ => Mock.Of<IMouseComponent>(mouse => mouse.GetScreenSize() == new Vector2(400, 300)));
+            });
+            _runner.CreateCaContainer();
+            _runner.CommandFactory.Create<OpenEditorCommand>().Execute(KitbasherPlugin.KitbashEditor);
+            _selection = Get<SelectionManager>();
+            _scene = Get<SceneManager>();
+            _commands = Get<CommandManager>();
+            _lock = Get<KitbashToolLock>();
+
+            var graphics = new Mock<IGraphicsCardGeometry>();
+
+            // A quad of two triangles (0,1,2) and (0,2,3) with continuous UV
+            _mesh = _scene.RootNode.AddObject(new Rmv2MeshNode(new MeshObject(graphics.Object, "")
+            {
+                VertexArray = [Vertex(0, 0, 0, 0), Vertex(1, 0, 1, 0), Vertex(1, 1, 1, 1), Vertex(0, 1, 0, 1)],
+                IndexArray = [0, 1, 2, 0, 2, 3],
+            }, new WeightedMaterial(), null!, null!));
+
+            _viewModel = new UvEditorViewModel(_lock, _selection, Get<IEventHub>(), Get<IPackFileService>(), Get<LocalizationManager>(), _commands, Get<IKitbashMeshEditService>());
+            Assert.That(_viewModel.TryOpen(_mesh), Is.True);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            _viewModel?.Dispose();
+            _lock?.Dispose();
+            _selection?.Dispose();
+            _scene?.Dispose();
+            _runner?.Dispose();
+        }
+
+        [Test]
+        public void Split_DetachesTheFaceKeepsItSelectedAndIsOneUndoStep()
+        {
+            var before = _mesh.Geometry.VertexArray.ToArray();
+            SelectPhysical(0, 1, 2);
+            Assert.That(_viewModel.CanSplit, Is.True);
+
+            Assert.That(_viewModel.Split(), Is.True);
+
+            var vertices = _mesh.Geometry.VertexArray;
+            Assert.That(vertices.Length, Is.EqualTo(6));
+            Assert.That(_mesh.Geometry.IndexArray, Is.EqualTo(new ushort[] { 4, 1, 5, 0, 2, 3 }));
+            Assert.That(vertices[4].Position, Is.EqualTo(before[0].Position), "the 3D shape is unchanged");
+            Assert.That(vertices[5].Position, Is.EqualTo(before[2].Position));
+            Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(6), "the detached points stay separate");
+            Assert.That(_viewModel.Selection!.Count, Is.EqualTo(3), "the detached face stays selected");
+
+            Assert.That(_commands.TryUndo(), Is.True);
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(before));
+            Assert.That(_commands.CanUndo(), Is.False);
+        }
+
+        [Test]
+        public void Split_ThenMove_LeavesTheOtherFaceInPlace()
+        {
+            var before = _mesh.Geometry.VertexArray.ToArray();
+            SelectPhysical(0, 1, 2);
+            _viewModel.Split();
+
+            Assert.That(_viewModel.BeginMove(), Is.True);
+            _viewModel.UpdateMove(new Vector2(2, 0));
+            Assert.That(_viewModel.CommitMove(), Is.True);
+
+            var vertices = _mesh.Geometry.VertexArray;
+            Assert.That(vertices[4].TextureCoordinate, Is.EqualTo(before[0].TextureCoordinate + new Vector2(2, 0)));
+            Assert.That(vertices[1].TextureCoordinate, Is.EqualTo(before[1].TextureCoordinate + new Vector2(2, 0)));
+            Assert.That(vertices[5].TextureCoordinate, Is.EqualTo(before[2].TextureCoordinate + new Vector2(2, 0)));
+            Assert.That(vertices[0].TextureCoordinate, Is.EqualTo(before[0].TextureCoordinate));
+            Assert.That(vertices[2].TextureCoordinate, Is.EqualTo(before[2].TextureCoordinate));
+            Assert.That(vertices[3].TextureCoordinate, Is.EqualTo(before[3].TextureCoordinate));
+            for (var i = 0; i < before.Length; i++)
+                Assert.That(vertices[i].TextureCoordinate1, Is.EqualTo(before[i].TextureCoordinate1), "the other UV channel is untouched");
+
+            Assert.That(_commands.TryUndo(), Is.True);
+            Assert.That(_commands.TryUndo(), Is.True);
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(before));
+            Assert.That(_commands.CanUndo(), Is.False);
+
+            Assert.That(_commands.TryRedo(), Is.True);
+            Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(6), "the split points stay separate after redo");
+        }
+
+        [Test]
+        public void Split_WhenNoFaceIsFullySelected_ChangesNothing()
+        {
+            var before = _mesh.Geometry.VertexArray.ToArray();
+            SelectPhysical(0, 1);
+
+            Assert.That(_viewModel.Split(), Is.False);
+
+            Assert.That(_viewModel.ErrorText, Is.Not.Empty);
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(before));
+            Assert.That(_commands.CanUndo(), Is.False);
+        }
+
+        [Test]
+        public void Merge_MovesThePointsToTheirAverageAsOneUndoStep()
+        {
+            var before = _mesh.Geometry.VertexArray.ToArray();
+            SelectPhysical(0, 2);
+            Assert.That(_viewModel.CanMerge, Is.True);
+
+            Assert.That(_viewModel.Merge(), Is.True);
+
+            var vertices = _mesh.Geometry.VertexArray;
+            Assert.That(vertices[0].TextureCoordinate, Is.EqualTo(new Vector2(0.5f, 0.5f)));
+            Assert.That(vertices[2].TextureCoordinate, Is.EqualTo(new Vector2(0.5f, 0.5f)));
+            Assert.That(vertices[1].TextureCoordinate, Is.EqualTo(before[1].TextureCoordinate));
+            Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(4), "points of different 3D vertices stay separate points");
+
+            Assert.That(_commands.TryUndo(), Is.True);
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(before));
+            Assert.That(_commands.CanUndo(), Is.False);
+        }
+
+        [Test]
+        public void Merge_OfASplitPair_JoinsThemAgainWithoutAnUndoStep()
+        {
+            var before = _mesh.Geometry.VertexArray.ToArray();
+            SelectPhysical(0, 1, 2);
+            _viewModel.Split();
+            SelectPhysical(0, 4);
+            Assert.That(_viewModel.CanMerge, Is.True);
+
+            Assert.That(_viewModel.Merge(), Is.True);
+
+            Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(5));
+            Assert.That(_commands.TryUndo(), Is.True, "only the split is in the history");
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(before));
+            Assert.That(_commands.CanUndo(), Is.False);
+        }
+
+        [Test]
+        public void Merge_OfASinglePoint_IsRefused()
+        {
+            SelectPhysical(1);
+
+            Assert.That(_viewModel.CanMerge, Is.False);
+            Assert.That(_viewModel.Merge(), Is.False);
+            Assert.That(_viewModel.ErrorText, Is.Not.Empty);
+            Assert.That(_commands.CanUndo(), Is.False);
+        }
+
+        private void SelectPhysical(params int[] physical)
+        {
+            var uv0 = _viewModel.Topology!.Channel(_viewModel.SelectedChannel);
+            _viewModel.ApplyCanvasSelection(physical.Select(uv0.PointOfPhysical).Distinct(), UvSelectMode.Replace);
+        }
+
+        private T Get<T>() where T : notnull => _runner.GetRequiredServiceInCurrentEditorScope<T>();
+
+        private static VertexPositionNormalTextureCustom Vertex(float x, float y, float u, float v) => new()
+        {
+            Position = new Vector4(x, y, 0, 1), Normal = Vector3.UnitZ, Tangent = Vector3.UnitX, BiNormal = Vector3.UnitY,
+            TextureCoordinate = new Vector2(u, v), TextureCoordinate1 = new Vector2(u + 10, v + 10),
+        };
+    }
+}

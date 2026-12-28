@@ -31,6 +31,18 @@ namespace E2EVerification
                     using var stream = resources.Open(language);
                     return stream == null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(stream);
                 });
+
+                // A plugin can also register strings for projects it pulls in, such as the Kitbash UV editor
+                var services = new ServiceCollection();
+                plugin.ConfigureServices(services);
+                foreach (var extra in services.Where(x => x.ServiceType == typeof(LanguageResources)).Select(x => x.ImplementationInstance).OfType<LanguageResources>())
+                {
+                    yield return (extra.Owner, language =>
+                    {
+                        using var stream = extra.Open(language);
+                        return stream == null ? null : JsonSerializer.Deserialize<Dictionary<string, string>>(stream);
+                    });
+                }
             }
         }
 

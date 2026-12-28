@@ -1,0 +1,101 @@
+<windowhandling:AssetEditorWindow
+    xmlns:windowhandling="clr-namespace:WindowHandling;assembly=Shared.Ui"
+    x:Class="Editors.KitbasherEditor.UvEditor.Presentation.UvEditorWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:loc="clr-namespace:Shared.Ui.Common;assembly=Shared.Ui"
+    xmlns:presentation="clr-namespace:Editors.KitbasherEditor.UvEditor.Presentation"
+    Style="{StaticResource CustomWindowStyle}"
+    Title="{loc:Loc KitbashTool.UvEditor.Title}" Height="700" Width="1000">
+    <Grid Margin="8">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <WrapPanel Grid.Row="0" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,0,0,6">
+            <Label Content="{loc:Loc KitbashTool.UvEditor.Channel}" VerticalAlignment="Center"/>
+            <ComboBox Width="80" VerticalAlignment="Center"
+                      ItemsSource="{Binding Channels}"
+                      SelectedItem="{Binding SelectedChannel}"/>
+            <Button Margin="8,0,0,0" Padding="8,2" VerticalAlignment="Center"
+                    Content="{loc:Loc KitbashTool.UvEditor.Fit}" Click="FitButton_Click"/>
+            <Button Margin="8,0,0,0" Padding="8,2" VerticalAlignment="Center" IsEnabled="{Binding CanUndo}"
+                    Content="{loc:Loc KitbashTool.UvEditor.Undo}" Click="UndoButton_Click"/>
+            <Button Margin="4,0,0,0" Padding="8,2" VerticalAlignment="Center" IsEnabled="{Binding CanRedo}"
+                    Content="{loc:Loc KitbashTool.UvEditor.Redo}" Click="RedoButton_Click"/>
+            <Button Margin="12,0,0,0" Padding="8,2" VerticalAlignment="Center" IsEnabled="{Binding CanSplit}"
+                    Content="{loc:Loc KitbashTool.UvEditor.Split}" ToolTip="{loc:Loc KitbashTool.UvEditor.SplitTip}" Click="SplitButton_Click"/>
+            <Button Margin="4,0,0,0" Padding="8,2" VerticalAlignment="Center" IsEnabled="{Binding CanMerge}"
+                    Content="{loc:Loc KitbashTool.UvEditor.Merge}" ToolTip="{loc:Loc KitbashTool.UvEditor.MergeTip}" Click="MergeButton_Click"/>
+            <Label Margin="16,0,0,0" Content="{loc:Loc KitbashTool.UvEditor.SelectedPoints}" VerticalAlignment="Center"/>
+            <Label Content="{Binding SelectedPointCount}" VerticalAlignment="Center"/>
+            <Label Margin="16,0,0,0" Content="{loc:Loc KitbashTool.UvEditor.Texture}" VerticalAlignment="Center"/>
+            <ComboBox Width="260" VerticalAlignment="Center"
+                      ItemsSource="{Binding Textures}"
+                      SelectedItem="{Binding SelectedTexture}"
+                      DisplayMemberPath="DisplayName"/>
+            <CheckBox Margin="8,0,0,0" VerticalAlignment="Center" Content="R" IsChecked="{Binding ShowRed}"/>
+            <CheckBox Margin="6,0,0,0" VerticalAlignment="Center" Content="G" IsChecked="{Binding ShowGreen}"/>
+            <CheckBox Margin="6,0,0,0" VerticalAlignment="Center" Content="B" IsChecked="{Binding ShowBlue}"/>
+            <CheckBox Margin="6,0,0,0" VerticalAlignment="Center" Content="A" IsChecked="{Binding ShowAlpha}"/>
+            <CheckBox Margin="12,0,0,0" VerticalAlignment="Center" Content="{loc:Loc KitbashTool.UvEditor.Grid}" IsChecked="{Binding ShowGrid}"/>
+            <CheckBox Margin="12,0,0,0" VerticalAlignment="Center" Content="{loc:Loc KitbashTool.UvEditor.Repeat}" ToolTip="{loc:Loc KitbashTool.UvEditor.RepeatTip}" IsChecked="{Binding ShowRepeat}"/>
+        </WrapPanel>
+
+        <Border Grid.Row="1" BorderThickness="1" BorderBrush="Gray">
+            <presentation:UvCanvas x:Name="UvView"/>
+        </Border>
+
+        <Grid Grid.Row="1" Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Top">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <Label Grid.Row="0" Content="{loc:Loc KitbashTool.UvEditor.Mesh}"/>
+            <Label Grid.Row="0" Grid.Column="1" Content="{Binding MeshName}"/>
+            <Label Grid.Row="1" Content="{loc:Loc KitbashTool.UvEditor.VertexCount}"/>
+            <Label Grid.Row="1" Grid.Column="1" Content="{Binding VertexCount}"/>
+            <Label Grid.Row="2" Content="{loc:Loc KitbashTool.UvEditor.IndexCount}"/>
+            <Label Grid.Row="2" Grid.Column="1" Content="{Binding IndexCount}"/>
+            <Label Grid.Row="3" Content="{loc:Loc KitbashTool.UvEditor.LogicalVertexCount}"/>
+            <Label Grid.Row="3" Grid.Column="1" Content="{Binding LogicalVertexCount}"/>
+            <Label Grid.Row="4" Content="{loc:Loc KitbashTool.UvEditor.Uv0PointCount}"/>
+            <Label Grid.Row="4" Grid.Column="1" Content="{Binding Uv0PointCount}"/>
+            <Label Grid.Row="5" Content="{loc:Loc KitbashTool.UvEditor.Uv1PointCount}"/>
+            <Label Grid.Row="5" Grid.Column="1" Content="{Binding Uv1PointCount}"/>
+            <Label Grid.Row="6" Content="{loc:Loc KitbashTool.UvEditor.Uv0SeamCount}"/>
+            <Label Grid.Row="6" Grid.Column="1" Content="{Binding Uv0SeamCount}"/>
+            <Label Grid.Row="7" Content="{loc:Loc KitbashTool.UvEditor.Uv1SeamCount}"/>
+            <Label Grid.Row="7" Grid.Column="1" Content="{Binding Uv1SeamCount}"/>
+            <Label Grid.Row="8" Content="{loc:Loc KitbashTool.UvEditor.CenterU}"/>
+            <TextBox Grid.Row="8" Grid.Column="1" Margin="2" MinWidth="90" VerticalContentAlignment="Center"
+                     IsEnabled="{Binding HasSelection}" KeyDown="CenterBox_KeyDown"
+                     Text="{Binding CenterU, StringFormat={}{0:0.#####}, UpdateSourceTrigger=LostFocus}"/>
+            <Label Grid.Row="9" Content="{loc:Loc KitbashTool.UvEditor.CenterV}"/>
+            <TextBox Grid.Row="9" Grid.Column="1" Margin="2" MinWidth="90" VerticalContentAlignment="Center"
+                     IsEnabled="{Binding HasSelection}" KeyDown="CenterBox_KeyDown"
+                     Text="{Binding CenterV, StringFormat={}{0:0.#####}, UpdateSourceTrigger=LostFocus}"/>
+            <TextBlock Grid.Row="10" Grid.ColumnSpan="2" Margin="4" MaxWidth="260" TextWrapping="Wrap" Text="{Binding ErrorText}"/>
+            <TextBlock Grid.Row="11" Grid.ColumnSpan="2" Margin="4" MaxWidth="260" TextWrapping="Wrap" Text="{Binding TextureError}"/>
+        </Grid>
+    </Grid>
+</windowhandling:AssetEditorWindow>
