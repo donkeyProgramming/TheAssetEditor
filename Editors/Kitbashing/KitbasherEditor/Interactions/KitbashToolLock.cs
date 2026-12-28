@@ -79,7 +79,10 @@ namespace Editors.KitbasherEditor.Interactions
             // An interaction from a provider plugin must not outlive the point where the gizmo and selection are taken away
             _services.GetService<KitbashInteractionHost>()?.NativeToolSelected();
 
-            var lease = new Lease(this, mesh, history);
+            // What the user had selected, to give back when the lease ends. A copy, because the state is replaced below
+            var previous = _selection.GetState()?.Clone();
+
+            var lease = new Lease(this, mesh, history, previous);
             _active = lease;
             _gizmo.SetToolLocked(true);
             _selection.SetState(new VertexSelectionState(mesh, _selection.VertexSelectionFalloff));
@@ -97,6 +100,13 @@ namespace Editors.KitbasherEditor.Interactions
 
         private bool IsAttached(ISceneNode node) => node.IsAttachedTo(_scene.RootNode);
 
+        /// <summary>The state selected something, and everything it selected is still in the scene.</summary>
+        private bool CanRestore(ISelectionState state)
+        {
+            var selected = state.SelectedObjects();
+            return selected.Count != 0 && selected.All(item => item is ISceneNode node && IsAttached(node));
+        }
+
         private void End(Lease lease, KitbashToolLeaseEnd reason)
         {
             if (!ReferenceEquals(_active, lease))
@@ -110,11 +120,20 @@ namespace Editors.KitbasherEditor.Interactions
 
             if (reason != KitbashToolLeaseEnd.EditorClosed)
             {
-                // Land in object mode on the mesh, so the user is back where they started. The vertex selection is not worth keeping
-                var objects = new ObjectSelectionState();
-                if (IsAttached(lease.Mesh))
-                    objects.ModifySelectionSingleObject(lease.Mesh, onlyRemove: false);
-                _selection.SetState(objects);
+                // Back to what the user had selected, in the mode they had it, as long as all of it is still in the scene. Otherwise land in object mode
+                // on the mesh. The vertex selection made in the tool is not worth keeping
+                if (lease.PreviousState is { } previous && CanRestore(previous))
+                {
+                    _selection.SetState(previous);
+                }
+                else
+                {
+                    var objects = new ObjectSelectionState();
+                    if (IsAttached(lease.Mesh))
+                        objects.ModifySelectionSingleObject(lease.Mesh, onlyRemove: false);
+                    _selection.SetState(objects);
+                }
+
                 Changed?.Invoke();
             }
 
@@ -128,9 +147,10 @@ namespace Editors.KitbasherEditor.Interactions
                 End(lease, KitbashToolLeaseEnd.EditorClosed);
         }
 
-        private sealed class Lease(KitbashToolLock owner, Rmv2MeshNode mesh, IDisposable history) : IKitbashToolLease
+        private sealed class Lease(KitbashToolLock owner, Rmv2MeshNode mesh, IDisposable history, ISelectionState? previousState) : IKitbashToolLease
         {
             public Rmv2MeshNode Mesh { get; } = mesh;
+            public ISelectionState? PreviousState { get; } = previousState;
             public bool IsActive { get; private set; } = true;
             public event Action<KitbashToolLeaseEnd>? Ended;
 

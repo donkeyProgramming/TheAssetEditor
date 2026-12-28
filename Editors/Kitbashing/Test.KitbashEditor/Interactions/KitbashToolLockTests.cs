@@ -298,6 +298,113 @@ namespace Test.KitbashEditor.Interactions
             lease.Dispose();
         }
 
+        [Test]
+        public void ViewportSelectionDuringTheLease_IsNotAMutationOfTheDocument()
+        {
+            RedoableEditThatWasUndone();
+
+            using (_lock.TryAcquire(_mesh))
+                SelectVertices(0, 1);
+
+            Assert.That(_commands.LatestMutation, Is.Null, "the selection is the only thing that was recorded, and it does not change the document");
+        }
+
+        [Test]
+        public void CancelledPreview_LeavesTheHistoryAsItWas()
+        {
+            RedoableEditThatWasUndone();
+            var vertices = _mesh.Geometry.VertexArray.ToArray();
+            var indices = _mesh.Geometry.IndexArray.ToArray();
+
+            using (var lease = _lock.TryAcquire(_mesh)!)
+            {
+                var session = lease.TryBeginEdit("edit")!;
+                var moved = vertices.ToArray();
+                moved[0].TextureCoordinate += new Vector2(1, 0);
+                Assert.That(session.TryReplacePreview(new KitbashMeshEdit(moved, indices)), Is.True);
+                session.Cancel();
+                session.Dispose();
+
+                Assert.That(_commands.CanUndo(), Is.False, "nothing was recorded");
+            }
+
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(vertices));
+            Assert.That(_commands.CanUndo(), Is.False);
+            Assert.That(_commands.CanRedo, Is.True, "the redo of the earlier edit is back");
+        }
+
+        [Test]
+        public void RefusedCommandsDuringTheLease_LeaveTheHistoryAsItWas()
+        {
+            var earlier = RedoableEditThatWasUndone();
+            var refused = new Mock<IAeUndoCommandCommand>();
+            refused.Setup(x => x.HintText).Returns("refused");
+
+            using (_lock.TryAcquire(_mesh))
+            {
+                _commands.ExecuteCommand(refused.Object);
+                _commands.TryRegisterApplied(new EarlierEdit(), hasChanges: false);
+            }
+
+            refused.Verify(x => x.Execute(), Times.Never);
+            Assert.That(_commands.CanUndo(), Is.False);
+            Assert.That(_commands.CanRedo, Is.True);
+            Assert.That(_commands.TryRedo(), Is.True);
+            Assert.That(earlier.Applied, Is.True);
+        }
+
+        [Test]
+        public void Release_RestoresTheObjectSelectionTheUserHad()
+        {
+            var objects = new ObjectSelectionState();
+            objects.ModifySelectionSingleObject(_other, onlyRemove: false);
+            _selection.SetState(objects);
+
+            _lock.TryAcquire(_mesh)!.Dispose();
+
+            Assert.That(_selection.GetState(), Is.TypeOf<ObjectSelectionState>());
+            Assert.That(_selection.GetState().GetSingleSelectedObject(), Is.SameAs(_other));
+        }
+
+        [Test]
+        public void Release_RestoresTheSelectionModeTheUserHad()
+        {
+            _selection.SetState(new VertexSelectionState(_other, 0));
+
+            _lock.TryAcquire(_mesh)!.Dispose();
+
+            Assert.That(_selection.GetState(), Is.TypeOf<VertexSelectionState>());
+            Assert.That(_selection.GetState().GetSingleSelectedObject(), Is.SameAs(_other));
+        }
+
+        [Test]
+        public void Release_SelectsTheMesh_WhenTheEarlierSelectionIsGone()
+        {
+            var objects = new ObjectSelectionState();
+            objects.ModifySelectionSingleObject(_other, onlyRemove: false);
+            _selection.SetState(objects);
+            var lease = _lock.TryAcquire(_mesh)!;
+            _other.Parent!.RemoveObject(_other);
+
+            lease.Dispose();
+
+            Assert.That(_selection.GetState(), Is.TypeOf<ObjectSelectionState>());
+            Assert.That(_selection.GetState().GetSingleSelectedObject(), Is.SameAs(_mesh));
+        }
+
+        [Test]
+        public void Release_DoesNotGiveBackAnEarlierSelectionOfTheMeshThatWasRemoved()
+        {
+            _selection.SetState(new VertexSelectionState(_mesh, 0));
+            var lease = _lock.TryAcquire(_mesh)!;
+
+            _mesh.Parent!.RemoveObject(_mesh);
+
+            Assert.That(lease.IsActive, Is.False);
+            Assert.That(_selection.GetState(), Is.TypeOf<ObjectSelectionState>());
+            Assert.That(_selection.GetState().SelectionCount(), Is.Zero, "no reference to a node that is no longer in the scene");
+        }
+
         private EarlierEdit RedoableEditThatWasUndone()
         {
             var earlier = new EarlierEdit();

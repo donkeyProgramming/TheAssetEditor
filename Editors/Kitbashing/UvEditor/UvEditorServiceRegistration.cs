@@ -2,6 +2,7 @@
 using Shared.Core.Misc;
 using Shared.Core.Services;
 using Editors.KitbasherEditor.UvEditor.Presentation;
+using Editors.KitbasherEditor.UvEditor.Topology;
 
 namespace Editors.KitbasherEditor.UvEditor
 {
@@ -15,6 +16,8 @@ namespace Editors.KitbasherEditor.UvEditor
 
             services.AddScoped<OpenUvEditorCommand>();
 
+            // Lives as long as the Kitbash editor, so the UV topology of a mesh survives closing and reopening the UV editor
+            services.AddScoped<UvTopologyMemory>();
             services.AddTransient<UvEditorViewModel>();
             services.AddTransient<UvEditorWindow>();
             services.AddScoped<Func<UvEditorWindow>>(x => () => x.GetRequiredService<UvEditorWindow>());

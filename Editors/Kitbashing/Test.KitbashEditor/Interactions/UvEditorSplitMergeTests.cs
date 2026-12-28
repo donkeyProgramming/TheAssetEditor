@@ -59,7 +59,8 @@ namespace Test.KitbashEditor.Interactions
                 IndexArray = [0, 1, 2, 0, 2, 3],
             }, new WeightedMaterial(), null!, null!));
 
-            _viewModel = new UvEditorViewModel(_lock, _selection, Get<IEventHub>(), Get<IPackFileService>(), Get<LocalizationManager>(), _commands);
+            // The memory of the Kitbash editor, which the view model gets from the container
+            _viewModel = new UvEditorViewModel(_lock, _selection, Get<IEventHub>(), Get<IPackFileService>(), Get<LocalizationManager>(), _commands, Get<UvTopologyMemory>());
             Assert.That(_viewModel.TryOpen(_mesh), Is.True);
         }
 
@@ -281,6 +282,56 @@ namespace Test.KitbashEditor.Interactions
             Assert.That(_commands.TryRedo(), Is.True);
             Assert.That(mesh.Geometry.VertexArray.Length, Is.EqualTo(6));
             AssertCopyIsVertexZero();
+        }
+
+        [Test]
+        public void SplitThatWasNeverMoved_StaysIndependentAfterClosingAndReopeningTheUvEditor()
+        {
+            SelectPhysical(0, 1, 2);
+            Assert.That(_viewModel.Split(), Is.True);
+            var vertices = _mesh.Geometry.VertexArray.ToArray();
+            Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(6));
+
+            _viewModel.Dispose();
+            Assert.That(_lock.IsLocked, Is.False);
+            using var reopened = Get<UvEditorViewModel>();
+            Assert.That(reopened.TryOpen(_mesh), Is.True);
+
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(vertices), "nothing was moved, the mesh is the one the split left");
+            var uv0 = reopened.Topology!.Channel(UvChannel.Uv0);
+            Assert.That(uv0.PointCount, Is.EqualTo(6), "the detached points are still points of their own");
+            Assert.That(uv0.PointOfPhysical(4), Is.Not.EqualTo(uv0.PointOfPhysical(0)));
+            Assert.That(reopened.Topology.LogicalOfPhysical(4), Is.EqualTo(reopened.Topology.LogicalOfPhysical(0)), "and still the same 3D vertex");
+        }
+
+        [Test]
+        public void WeldThatDidNotMoveAnything_StaysWeldedAfterClosingAndReopeningTheUvEditor()
+        {
+            SelectPhysical(0, 1, 2);
+            _viewModel.Split();
+            SelectPhysical(0, 4);
+            Assert.That(_viewModel.Weld(), Is.True);
+            Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(5));
+
+            _viewModel.Dispose();
+            using var reopened = Get<UvEditorViewModel>();
+            Assert.That(reopened.TryOpen(_mesh), Is.True);
+
+            Assert.That(reopened.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(5));
+        }
+
+        [Test]
+        public void EditorWithoutTheMemory_ReadsAnUnmovedSplitAsPlainMeshData()
+        {
+            // What a loaded model is like: the mesh format has no room for the topology, so only the data is known
+            SelectPhysical(0, 1, 2);
+            _viewModel.Split();
+            _viewModel.Dispose();
+            using var reopened = new UvEditorViewModel(_lock, _selection, Get<IEventHub>(), Get<IPackFileService>(), Get<LocalizationManager>(), _commands, new UvTopologyMemory());
+
+            Assert.That(reopened.TryOpen(_mesh), Is.True);
+
+            Assert.That(reopened.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(4), "same position, same UV and a common edge: one point, as in any loaded model");
         }
 
         private void AssertCopyIsVertexZero()

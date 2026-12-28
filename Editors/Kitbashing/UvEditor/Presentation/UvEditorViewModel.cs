@@ -18,7 +18,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
         private readonly IEventHub _eventHub;
         private readonly LocalizationManager _localization;
         private readonly CommandManager _commands;
-        private readonly UvTopologyMemory _memory = new();
+        private readonly UvTopologyMemory _memory;
         private IKitbashToolLease? _lease;
         private IKitbashMeshEditSession? _moveSession;
         private IReadOnlyList<int> _movePoints = [];
@@ -68,8 +68,10 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
         public event Action? PreviewChanged;
 
         public UvEditorViewModel(IKitbashToolLock toolLock, SelectionManager selectionManager, IEventHub eventHub, IPackFileService packFileService,
-            LocalizationManager localization, CommandManager commands)
+            LocalizationManager localization, CommandManager commands, UvTopologyMemory? memory = null)
         {
+            // One memory per Kitbash editor keeps the topology of the mesh when the UV editor is closed and opened again
+            _memory = memory ?? new UvTopologyMemory();
             _toolLock = toolLock;
             _selectionManager = selectionManager;
             _eventHub = eventHub;
@@ -149,7 +151,6 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             Target = mesh;
             MeshName = mesh.Name;
             ErrorText = "";
-            _memory.Clear();
 
             LoadTopology([]);
             ReadSceneSelection();
