@@ -24,7 +24,8 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
 
         private void SplitButton_Click(object sender, RoutedEventArgs e) => ViewModel.Split();
 
-        private void MergeButton_Click(object sender, RoutedEventArgs e) => ViewModel.Merge();
+        private void WeldButton_Click(object sender, RoutedEventArgs e) => ViewModel.Weld();
+        private void StackButton_Click(object sender, RoutedEventArgs e) => ViewModel.Stack();
 
         /// <summary>Enter applies the typed value, Escape puts the current one back.</summary>
         private void CenterBox_KeyDown(object sender, KeyEventArgs e)

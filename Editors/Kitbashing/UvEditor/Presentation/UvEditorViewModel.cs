@@ -18,12 +18,11 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
         private readonly IEventHub _eventHub;
         private readonly LocalizationManager _localization;
         private readonly CommandManager _commands;
-        private readonly UvPointTagMemory _tags = new();
+        private readonly UvTopologyMemory _memory = new();
         private IKitbashToolLease? _lease;
         private IKitbashMeshEditSession? _moveSession;
         private IReadOnlyList<int> _movePoints = [];
         private UvAffine _moveTransform = UvAffine.Identity;
-        private IReadOnlyDictionary<int, int> _activeTags = new Dictionary<int, int>();
         private bool _operationRunning;
         private bool _writingSceneSelection;
         private double _centerU;
@@ -150,7 +149,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             Target = mesh;
             MeshName = mesh.Name;
             ErrorText = "";
-            _tags.Clear();
+            _memory.Clear();
 
             LoadTopology([]);
             ReadSceneSelection();
@@ -165,9 +164,8 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             try
             {
                 var geometry = Target!.Geometry;
-                _activeTags = _tags.TagsOf(geometry.VertexArray, geometry.IndexArray);
                 var snapshot = UvMeshSnapshot.Create(geometry.VertexArray, geometry.IndexArray);
-                Topology = UvTopology.Build(snapshot, _activeTags);
+                Topology = UvTopology.Build(snapshot, _memory.HintsOf(geometry.VertexArray, geometry.IndexArray));
                 Selection = new UvSelectionModel(Topology, _selectedChannel);
                 Selection.SetFromPhysicalExact(keepPhysical);
             }
@@ -240,11 +238,12 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
 
         public bool IsMoving => _moveSession != null;
 
-        /// <summary>A drag is open, or a split or merge is being applied. The mesh and the topology must not be read again in the meantime.</summary>
+        /// <summary>A drag is open, or a split, stack or weld is being applied. The mesh and the topology must not be read again in the meantime.</summary>
         private bool IsBusy => _moveSession != null || _operationRunning;
 
         public bool CanSplit => _moveSession == null && HasSelection;
-        public bool CanMerge => _moveSession == null && SelectedPointCount >= 2;
+        public bool CanWeld => _moveSession == null && SelectedPointCount >= 2;
+        public bool CanStack => _moveSession == null && SelectedPointCount >= 2;
 
         /// <summary>What happens to the moving points compared to where they started, in UV coordinates. The identity when nothing is moving.</summary>
         public UvAffine MoveTransform => _moveTransform;
@@ -333,7 +332,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             if (changed && !committed)
                 ErrorText = _localization.Get("KitbashTool.UvEditor.MoveFailed");
             else if (committed)
-                RememberTags(_activeTags);
+                RememberHints(Topology!.Hints);
 
             RefreshFromMesh(force: true);
             NotifyHistoryState();
@@ -373,7 +372,8 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
         {
             NotifyPropertyChanged(nameof(IsMoving));
             NotifyPropertyChanged(nameof(CanSplit));
-            NotifyPropertyChanged(nameof(CanMerge));
+            NotifyPropertyChanged(nameof(CanWeld));
+            NotifyPropertyChanged(nameof(CanStack));
             NotifyPropertyChanged(nameof(CanUndo));
             NotifyPropertyChanged(nameof(CanRedo));
             PreviewChanged?.Invoke();
@@ -444,7 +444,8 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
 
             NotifyPropertyChanged(nameof(HasSelection));
             NotifyPropertyChanged(nameof(CanSplit));
-            NotifyPropertyChanged(nameof(CanMerge));
+            NotifyPropertyChanged(nameof(CanWeld));
+            NotifyPropertyChanged(nameof(CanStack));
         }
 
         /// <summary>
@@ -463,13 +464,25 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             return RunOperation(result, "Split UV points", split: true, corners);
         }
 
-        /// <summary>Puts the selected points at their average position as one undo step. Points of the same vertex become one point.</summary>
-        public bool Merge()
+        /// <summary>
+        /// Weld: puts the selected points at their average position and makes them one UV point, even when they belong to different 3D vertices, as one undo step.
+        /// Selecting the point selects all of those vertices. The 3D geometry does not change. A split detaches corners from it again.
+        /// </summary>
+        public bool Weld()
         {
             if (!CanOperate())
                 return false;
 
-            return RunOperation(UvOperations.Merge(Topology!, _selectedChannel, Selection!.Points()), "Merge UV points", split: false);
+            return RunOperation(UvOperations.Weld(Topology!, _selectedChannel, Selection!.Points()), "Weld UV points", split: false);
+        }
+
+        /// <summary>Stack: puts the selected points at their average position as one undo step. They stay separate points, so selecting one does not select the others.</summary>
+        public bool Stack()
+        {
+            if (!CanOperate())
+                return false;
+
+            return RunOperation(UvOperations.Stack(Topology!, _selectedChannel, Selection!.Points()), "Stack UV points", split: false);
         }
 
         private bool CanOperate()
@@ -496,7 +509,6 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             }
 
             var changed = !Topology!.Mesh.Matches(result.Vertices!, result.Indices!);
-            var tags = TagsAfter(result.AffectedVertices, split);
 
             var committed = true;
             _operationRunning = true;
@@ -513,7 +525,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             if (!committed)
                 return false;
 
-            RememberTags(tags);
+            RememberHints(result.Hints!);
             RefreshFromMesh(force: true);
             if (split && Selection != null)
             {
@@ -538,36 +550,11 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             return false;
         }
 
-        /// <summary>
-        /// A split gives the vertices of the detached side a tag of their own, so they stay a point of their own while the UV is still the same.
-        /// A merge gives the merged vertices of one logical vertex a shared tag, so they become one point.
-        /// </summary>
-        private Dictionary<int, int> TagsAfter(IReadOnlyList<int> affected, bool split)
-        {
-            var tags = new Dictionary<int, int>(_activeTags);
-            if (split)
-            {
-                var tag = _tags.NewTag();
-                foreach (var vertex in affected)
-                    tags[vertex] = tag;
-                return tags;
-            }
-
-            foreach (var group in affected.GroupBy(vertex => Topology!.LogicalOfPhysical(vertex)))
-            {
-                var tag = _tags.NewTag();
-                foreach (var vertex in group)
-                    tags[vertex] = tag;
-            }
-
-            return tags;
-        }
-
-        /// <summary>Ties the tags to the mesh as it is now, so an undo or redo that brings the same data back also brings the same tags back.</summary>
-        private void RememberTags(IReadOnlyDictionary<int, int> tags)
+        /// <summary>Ties the hints to the mesh as it is now, so an undo or redo that brings the same data back also brings the same points and logical vertices back.</summary>
+        private void RememberHints(UvTopologyHints hints)
         {
             var geometry = Target!.Geometry;
-            _tags.Remember(geometry.VertexArray, geometry.IndexArray, tags);
+            _memory.Remember(geometry.VertexArray, geometry.IndexArray, hints);
         }
 
         private string OperationMessage(UvOperationError error) => error switch
@@ -577,6 +564,7 @@ namespace Editors.KitbasherEditor.UvEditor.Presentation
             UvOperationError.NothingToSplit => _localization.Get("KitbashTool.UvEditor.NothingToSplit"),
             UvOperationError.VertexLimitExceeded => _localization.Get("KitbashTool.UvEditor.VertexLimit"),
             UvOperationError.NotEnoughPoints => _localization.Get("KitbashTool.UvEditor.NotEnoughPoints"),
+            UvOperationError.InvalidPoint => _localization.Get("KitbashTool.UvEditor.InvalidPoint"),
             _ => _localization.Get("KitbashTool.UvEditor.MoveFailed"),
         };
 

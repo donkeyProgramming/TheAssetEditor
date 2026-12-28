@@ -91,7 +91,7 @@ namespace Editors.KitbasherEditor.UvEditor.Topology
             if (channel == Channel)
                 return false;
 
-            var logical = _points.Select(point => _topology.Channel(Channel).LogicalOfPoint(point)).Distinct().ToList();
+            var logical = _points.SelectMany(point => _topology.Channel(Channel).LogicalsOfPoint(point)).Distinct().ToList();
             Channel = channel;
             var next = logical.SelectMany(vertex => _topology.Channel(channel).PointsOfLogical(vertex)).ToHashSet();
             _points.Clear();

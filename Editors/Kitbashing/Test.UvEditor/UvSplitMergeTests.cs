@@ -9,8 +9,8 @@ namespace Test.UvEditor
     [TestFixture]
     public class UvSplitMergeTests
     {
-        private static UvTopology Build((VertexPositionNormalTextureCustom[] Vertices, ushort[] Indices) mesh, IReadOnlyDictionary<int, int>? tags = null) =>
-            UvTopology.Build(UvMeshSnapshot.Create(mesh.Vertices, mesh.Indices), tags);
+        private static UvTopology Build((VertexPositionNormalTextureCustom[] Vertices, ushort[] Indices) mesh, UvTopologyHints? hints = null) =>
+            UvTopology.Build(UvMeshSnapshot.Create(mesh.Vertices, mesh.Indices), hints);
 
         /// <summary>The quad has two triangles (0,1,2) and (0,2,3) that share the vertices 0 and 2 and have continuous UV.</summary>
         private static (VertexPositionNormalTextureCustom[] Vertices, ushort[] Indices) Quad()
@@ -56,17 +56,17 @@ namespace Test.UvEditor
         }
 
         [Test]
-        public void Split_StaysSplitOnlyWhenTheTagsAreKept()
+        public void Split_StaysSplitOnlyWhenTheHintsAreKept()
         {
             var topology = Build(Quad());
             var result = UvOperations.Split(topology, UvChannel.Uv0, [0, 1, 2]);
 
-            var withoutTags = Build((result.Vertices!, result.Indices!));
-            var withTags = Build((result.Vertices!, result.Indices!), new Dictionary<int, int> { [4] = 1, [5] = 1 });
+            var withoutHints = Build((result.Vertices!, result.Indices!));
+            var withHints = Build((result.Vertices!, result.Indices!), result.Hints);
 
-            Assert.That(withoutTags.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(4), "same position and UV, so the points merge again without tags");
-            Assert.That(withTags.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(6));
-            Assert.That(withTags.Channel(UvChannel.Uv0).PointOfPhysical(4), Is.Not.EqualTo(withTags.Channel(UvChannel.Uv0).PointOfPhysical(0)));
+            Assert.That(withoutHints.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(4), "same position and UV, so the points merge again without hints");
+            Assert.That(withHints.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(6));
+            Assert.That(withHints.Channel(UvChannel.Uv0).PointOfPhysical(4), Is.Not.EqualTo(withHints.Channel(UvChannel.Uv0).PointOfPhysical(0)));
         }
 
         [Test]
@@ -127,13 +127,13 @@ namespace Test.UvEditor
         }
 
         [Test]
-        public void Merge_MovesThePointsToTheirAverage_InTheChosenChannelOnly()
+        public void Stack_MovesThePointsToTheirAverage_InTheChosenChannelOnly()
         {
             var mesh = Quad();
             var topology = Build(mesh);
             var channel = topology.Channel(UvChannel.Uv0);
 
-            var result = UvOperations.Merge(topology, UvChannel.Uv0, [channel.PointOfPhysical(0), channel.PointOfPhysical(2)]);
+            var result = UvOperations.Stack(topology, UvChannel.Uv0, [channel.PointOfPhysical(0), channel.PointOfPhysical(2)]);
 
             Assert.That(result.Succeeded, Is.True);
             Assert.That(result.Vertices![0].TextureCoordinate, Is.EqualTo(new Vector2(0.5f, 0.5f)));
@@ -150,7 +150,7 @@ namespace Test.UvEditor
         }
 
         [Test]
-        public void Merge_JoinsTheSeamPointsOfOneVertexAfterTheTopologyIsRebuilt()
+        public void Stack_KeepsTheSeamPointsOfOneVertexApartAfterTheTopologyIsRebuilt()
         {
             var topology = Build(TestMeshes.Cube(separateIslands: true));
             var channel = topology.Channel(UvChannel.Uv0);
@@ -158,20 +158,40 @@ namespace Test.UvEditor
             var points = channel.PointsOfLogical(logical);
             Assert.That(points.Count, Is.EqualTo(3));
 
-            var result = UvOperations.Merge(topology, UvChannel.Uv0, [points[0], points[1]]);
+            var result = UvOperations.Stack(topology, UvChannel.Uv0, [points[0], points[1]]);
 
-            var rebuilt = UvTopology.Build(UvMeshSnapshot.Create(result.Vertices!, result.Indices!));
-            Assert.That(rebuilt.Channel(UvChannel.Uv0).PointsOfLogical(rebuilt.LogicalOfPhysical(0)).Count, Is.EqualTo(2));
+            var stacked = Build((result.Vertices!, result.Indices!), result.Hints).Channel(UvChannel.Uv0);
+            Assert.That(stacked.PointsOfLogical(logical).Count, Is.EqualTo(3));
+            Assert.That(stacked.PositionOfPoint(stacked.PointsOfLogical(logical)[0]), Is.EqualTo(stacked.PositionOfPoint(stacked.PointsOfLogical(logical)[1])));
         }
 
         [Test]
-        public void Merge_WithFewerThanTwoPoints_IsRefused()
+        public void Weld_JoinsTheSeamPointsOfOneVertexAfterTheTopologyIsRebuilt()
+        {
+            var topology = Build(TestMeshes.Cube(separateIslands: true));
+            var channel = topology.Channel(UvChannel.Uv0);
+            var logical = topology.LogicalOfPhysical(0);
+            var points = channel.PointsOfLogical(logical);
+            Assert.That(points.Count, Is.EqualTo(3));
+
+            var result = UvOperations.Weld(topology, UvChannel.Uv0, [points[0], points[1]]);
+
+            var rebuilt = Build((result.Vertices!, result.Indices!), result.Hints);
+            Assert.That(rebuilt.Channel(UvChannel.Uv0).PointsOfLogical(rebuilt.LogicalOfPhysical(0)).Count, Is.EqualTo(2));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void StackAndWeld_WithoutTwoDistinctPoints_AreRefused(bool weld)
         {
             var topology = Build(Quad());
+            Func<IEnumerable<int>, UvOperationResult> run = points => weld
+                ? UvOperations.Weld(topology, UvChannel.Uv0, points)
+                : UvOperations.Stack(topology, UvChannel.Uv0, points);
 
-            Assert.That(UvOperations.Merge(topology, UvChannel.Uv0, []).Error, Is.EqualTo(UvOperationError.NothingSelected));
-            Assert.That(UvOperations.Merge(topology, UvChannel.Uv0, [1, 1, 1]).Error, Is.EqualTo(UvOperationError.NotEnoughPoints));
-            Assert.That(UvOperations.Merge(topology, UvChannel.Uv0, [1, 99]).Error, Is.EqualTo(UvOperationError.NotEnoughPoints));
+            Assert.That(run([]).Error, Is.EqualTo(UvOperationError.NothingSelected));
+            Assert.That(run([1]).Error, Is.EqualTo(UvOperationError.NotEnoughPoints));
+            Assert.That(run([1, 1]).Error, Is.EqualTo(UvOperationError.NotEnoughPoints));
         }
     }
 }

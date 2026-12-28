@@ -162,35 +162,80 @@ namespace Test.KitbashEditor.Interactions
         }
 
         [Test]
-        public void Merge_MovesThePointsToTheirAverageAsOneUndoStep()
+        public void Stack_MovesThePointsToTheirAverageAsOneUndoStep()
         {
             var before = _mesh.Geometry.VertexArray.ToArray();
             SelectPhysical(0, 2);
-            Assert.That(_viewModel.CanMerge, Is.True);
+            Assert.That(_viewModel.CanStack, Is.True);
 
-            Assert.That(_viewModel.Merge(), Is.True);
+            Assert.That(_viewModel.Stack(), Is.True);
 
             var vertices = _mesh.Geometry.VertexArray;
             Assert.That(vertices[0].TextureCoordinate, Is.EqualTo(new Vector2(0.5f, 0.5f)));
             Assert.That(vertices[2].TextureCoordinate, Is.EqualTo(new Vector2(0.5f, 0.5f)));
             Assert.That(vertices[1].TextureCoordinate, Is.EqualTo(before[1].TextureCoordinate));
-            Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(4), "points of different 3D vertices stay separate points");
+            Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(4), "stacked points stay separate points");
 
             Assert.That(_commands.TryUndo(), Is.True);
             Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(before));
             Assert.That(_commands.CanUndo(), Is.False);
+
+            Assert.That(_commands.TryRedo(), Is.True);
+            Assert.That(_mesh.Geometry.VertexArray[0].TextureCoordinate, Is.EqualTo(new Vector2(0.5f, 0.5f)));
+            Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(4), "still separate after redo");
         }
 
         [Test]
-        public void Merge_OfASplitPair_JoinsThemAgainWithoutAnUndoStep()
+        public void Weld_JoinsThePointsOfTwoVerticesAsOneUndoStep_AndSurvivesUndoAndRedo()
+        {
+            var before = _mesh.Geometry.VertexArray.ToArray();
+            SelectPhysical(0, 2);
+            Assert.That(_viewModel.CanWeld, Is.True);
+
+            Assert.That(_viewModel.Weld(), Is.True);
+
+            var vertices = _mesh.Geometry.VertexArray;
+            Assert.That(vertices[0].TextureCoordinate, Is.EqualTo(new Vector2(0.5f, 0.5f)));
+            Assert.That(vertices[2].TextureCoordinate, Is.EqualTo(new Vector2(0.5f, 0.5f)));
+            Assert.That(vertices.Length, Is.EqualTo(4), "no vertex is added or removed");
+            Assert.That(_mesh.Geometry.IndexArray, Is.EqualTo(new ushort[] { 0, 1, 2, 0, 2, 3 }));
+            Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(3));
+            Assert.That(_viewModel.LogicalVertexCount, Is.EqualTo(4), "the logical vertices are the same");
+
+            Assert.That(_commands.TryUndo(), Is.True);
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(before));
+            Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(4));
+            Assert.That(_commands.CanUndo(), Is.False);
+
+            Assert.That(_commands.TryRedo(), Is.True);
+            Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(3), "welded again after redo");
+        }
+
+        [Test]
+        public void SelectingAWeldedPoint_SelectsAllItsVerticesAndEitherVertexSelectsThePoint()
+        {
+            SelectPhysical(0, 2);
+            _viewModel.Weld();
+            var uv0 = _viewModel.Topology!.Channel(UvChannel.Uv0);
+
+            _viewModel.ApplyCanvasSelection([uv0.PointOfPhysical(0)], UvSelectMode.Replace);
+            Assert.That(_viewModel.Selection!.ToPhysical(), Is.EqualTo(new[] { 0, 2 }));
+
+            _viewModel.Selection.Clear();
+            Assert.That(_viewModel.Selection.SetFromPhysical([2]), Is.True);
+            Assert.That(_viewModel.Selection.Points(), Is.EqualTo(new[] { uv0.PointOfPhysical(0) }));
+        }
+
+        [Test]
+        public void Weld_OfASplitPair_JoinsThemAgainWithoutAnUndoStep()
         {
             var before = _mesh.Geometry.VertexArray.ToArray();
             SelectPhysical(0, 1, 2);
             _viewModel.Split();
             SelectPhysical(0, 4);
-            Assert.That(_viewModel.CanMerge, Is.True);
+            Assert.That(_viewModel.CanWeld, Is.True);
 
-            Assert.That(_viewModel.Merge(), Is.True);
+            Assert.That(_viewModel.Weld(), Is.True);
 
             Assert.That(_viewModel.Topology!.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(5));
             Assert.That(_commands.TryUndo(), Is.True, "only the split is in the history");
@@ -199,14 +244,53 @@ namespace Test.KitbashEditor.Interactions
         }
 
         [Test]
-        public void Merge_OfASinglePoint_IsRefused()
+        public void StackAndWeld_OfASinglePoint_AreRefusedAndChangeNothing()
         {
             SelectPhysical(1);
 
-            Assert.That(_viewModel.CanMerge, Is.False);
-            Assert.That(_viewModel.Merge(), Is.False);
+            Assert.That(_viewModel.CanWeld, Is.False);
+            Assert.That(_viewModel.CanStack, Is.False);
+            Assert.That(_viewModel.Weld(), Is.False);
             Assert.That(_viewModel.ErrorText, Is.Not.Empty);
+            Assert.That(_viewModel.Stack(), Is.False);
             Assert.That(_commands.CanUndo(), Is.False);
+        }
+
+        [Test]
+        public void Split_OfABowTie_KeepsTheLogicalVertexThroughUndoAndRedo()
+        {
+            // Two triangles that share the physical vertex 0 and nothing else. The data alone does not say that a copy of 0 is vertex 0.
+            _viewModel.Dispose();
+            var mesh = _scene.RootNode.AddObject(new Rmv2MeshNode(new MeshObject(new Mock<IGraphicsCardGeometry>().Object, "")
+            {
+                VertexArray = [Vertex(0, 0, 0.5f, 0.5f), Vertex(1, 0, 0.9f, 0.5f), Vertex(0, 1, 0.5f, 0.9f), Vertex(-1, 0, 0.1f, 0.5f), Vertex(0, -1, 0.5f, 0.1f)],
+                IndexArray = [0, 1, 2, 0, 3, 4],
+            }, new WeightedMaterial(), null!, null!));
+            _viewModel = new UvEditorViewModel(_lock, _selection, Get<IEventHub>(), Get<IPackFileService>(), Get<LocalizationManager>(), _commands);
+            Assert.That(_viewModel.TryOpen(mesh), Is.True);
+            SelectPhysical(0, 1, 2);
+
+            Assert.That(_viewModel.Split(), Is.True, _viewModel.ErrorText);
+            Assert.That(mesh.Geometry.VertexArray.Length, Is.EqualTo(6));
+            AssertCopyIsVertexZero();
+
+            Assert.That(_commands.TryUndo(), Is.True);
+            Assert.That(mesh.Geometry.VertexArray.Length, Is.EqualTo(5));
+            Assert.That(_viewModel.Topology!.LogicalCount, Is.EqualTo(5));
+
+            Assert.That(_commands.TryRedo(), Is.True);
+            Assert.That(mesh.Geometry.VertexArray.Length, Is.EqualTo(6));
+            AssertCopyIsVertexZero();
+        }
+
+        private void AssertCopyIsVertexZero()
+        {
+            var topology = _viewModel.Topology!;
+            Assert.That(topology.LogicalOfPhysical(5), Is.EqualTo(topology.LogicalOfPhysical(0)));
+            Assert.That(topology.LogicalCount, Is.EqualTo(5));
+            _viewModel.Selection!.Clear();
+            Assert.That(_viewModel.Selection.SetFromPhysical([0]), Is.True);
+            Assert.That(_viewModel.Selection.Count, Is.EqualTo(2), "vertex 0 in 3D is both its UV points");
         }
 
         private void SelectPhysical(params int[] physical)

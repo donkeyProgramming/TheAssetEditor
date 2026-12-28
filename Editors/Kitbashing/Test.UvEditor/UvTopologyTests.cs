@@ -71,8 +71,9 @@ namespace Test.UvEditor
         }
 
         [Test]
-        public void CoincidentVerticesOfDisconnectedTriangles_AreOneLogicalVertex()
+        public void ShellsThatOverlapExactly_CanNotBeToldFromASeamAndAreOneLogicalVertex()
         {
+            // Documented limit: same positions, same normals and the same edges. Nothing in the data says these are two shells.
             var vertices = new[]
             {
                 TestMeshes.Vertex(0, 0, 0), TestMeshes.Vertex(1, 0, 0), TestMeshes.Vertex(0, 1, 0),
@@ -113,27 +114,32 @@ namespace Test.UvEditor
             var b = TestMeshes.Vertex(1, 2, 3);
             b.Position.W = 0;
 
-            var topology = Build(([a, b], []));
+            // Two triangles along the same edge (vertices 2 and 3)
+            var topology = Build(([a, b, TestMeshes.Vertex(0, 0, 0), TestMeshes.Vertex(5, 5, 5)], [0, 2, 3, 1, 2, 3]));
 
-            Assert.That(topology.LogicalCount, Is.EqualTo(1));
+            Assert.That(topology.LogicalCount, Is.EqualTo(3));
+            Assert.That(topology.LogicalOfPhysical(0), Is.EqualTo(topology.LogicalOfPhysical(1)));
         }
 
         [Test]
         public void Uv0AndUv1_CanHaveDifferentTopology()
         {
-            // Same position and UV0, different UV1: one UV0 point, two UV1 points.
+            // Same position and UV0, different UV1: one UV0 point, two UV1 points. Two triangles along the same edge (vertices 2 and 3) make them one logical vertex.
             var vertices = new[]
             {
                 TestMeshes.Vertex(0, 0, 0, u0: 0.5f, v0: 0.5f, u1: 0.1f, v1: 0.1f),
                 TestMeshes.Vertex(0, 0, 0, u0: 0.5f, v0: 0.5f, u1: 0.9f, v1: 0.9f),
+                TestMeshes.Vertex(1, 0, 0),
+                TestMeshes.Vertex(0, 1, 0),
             };
 
-            var topology = Build((vertices, []));
+            var topology = Build((vertices, [0, 2, 3, 1, 2, 3]));
+            var logical = topology.LogicalOfPhysical(0);
 
-            Assert.That(topology.LogicalCount, Is.EqualTo(1));
-            Assert.That(topology.Channel(UvChannel.Uv0).PointCount, Is.EqualTo(1));
+            Assert.That(topology.LogicalOfPhysical(1), Is.EqualTo(logical));
+            Assert.That(topology.Channel(UvChannel.Uv0).PointsOfLogical(logical), Has.Count.EqualTo(1));
             Assert.That(topology.Channel(UvChannel.Uv0).SeamCount, Is.EqualTo(0));
-            Assert.That(topology.Channel(UvChannel.Uv1).PointCount, Is.EqualTo(2));
+            Assert.That(topology.Channel(UvChannel.Uv1).PointsOfLogical(logical), Has.Count.EqualTo(2));
             Assert.That(topology.Channel(UvChannel.Uv1).SeamCount, Is.EqualTo(1));
         }
 

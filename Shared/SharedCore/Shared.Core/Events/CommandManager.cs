@@ -191,8 +191,10 @@ namespace Shared.Core.Events
         /// and Undo and Redo only reach commands that were recorded after the lock was taken. Applied changes
         /// recorded with <see cref="TryRegisterApplied"/> are not filtered. Null when the history is already locked or replaying.
         /// </summary>
-        /// <remarks>Redo entries from before the lock are set aside, and come back on release if the history is
-        /// back where it was. Otherwise they no longer apply and are dropped.</remarks>
+        /// <remarks>Redo entries from before the lock are set aside, and come back on release if the document is back where it
+        /// was: no command that changes the document (<see cref="IAeUndoCommandCommand.IsMutation"/>) is left on the undo stack from
+        /// the lock. Commands that only change the selection stay on the undo stack and do not cost the old redo entries.
+        /// Otherwise the entries no longer apply and are dropped.</remarks>
         public IDisposable? TryLock(Func<IAeUndoCommandCommand, bool> allow)
         {
             ArgumentNullException.ThrowIfNull(allow);
@@ -210,7 +212,8 @@ namespace Shared.Core.Events
                 return;
             _lock = null;
 
-            if (_commands.Count != historyLock.Floor)
+            // The stack is top first, so the commands recorded since the lock are the first ones
+            if (_commands.Take(Math.Max(0, _commands.Count - historyLock.Floor)).Any(command => command.IsMutation))
                 return;
 
             var recorded = _redo.ToArray();

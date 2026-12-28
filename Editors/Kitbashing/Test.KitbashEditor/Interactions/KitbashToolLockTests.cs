@@ -3,6 +3,7 @@ using Editors.KitbasherEditor.Commands;
 using Editors.KitbasherEditor.Interactions;
 using Editors.KitbasherEditor.UiCommands;
 using Editors.KitbasherEditor.UvEditor;
+using GameWorld.Core.Commands.Vertex;
 using GameWorld.Core.Components;
 using GameWorld.Core.Components.Input;
 using GameWorld.Core.Components.Selection;
@@ -195,6 +196,131 @@ namespace Test.KitbashEditor.Interactions
             Assert.That(_lock.TryAcquire(loose), Is.Null);
             Assert.That(_lock.IsLocked, Is.False);
             Assert.That(_commands.TryLock(_ => true), Is.Not.Null);
+        }
+
+        [Test]
+        public void ViewportSelectionDuringTheLease_KeepsTheRedoOfAnEarlierEdit()
+        {
+            var earlier = RedoableEditThatWasUndone();
+
+            using (_lock.TryAcquire(_mesh))
+            {
+                Assert.That(_commands.CanRedo, Is.False, "redo of the document is not offered while the tool owns it");
+                SelectVertices(0, 1);
+                SelectVertices(2);
+                SelectVertices([1], add: false, remove: true);
+            }
+
+            Assert.That(_commands.CanRedo, Is.True);
+            Assert.That(_commands.TryRedo(), Is.True);
+            Assert.That(earlier.Applied, Is.True, "the earlier edit is back");
+        }
+
+        [Test]
+        public void CancelledUvTransaction_AndSelection_KeepTheRedoOfAnEarlierEdit()
+        {
+            var earlier = RedoableEditThatWasUndone();
+            var vertices = _mesh.Geometry.VertexArray.ToArray();
+            var indices = _mesh.Geometry.IndexArray.ToArray();
+
+            using (var lease = _lock.TryAcquire(_mesh)!)
+            {
+                SelectVertices(0);
+                var session = lease.TryBeginEdit("edit")!;
+                var moved = vertices.ToArray();
+                moved[0].TextureCoordinate += new Vector2(1, 0);
+                Assert.That(session.TryReplacePreview(new KitbashMeshEdit(moved, indices)), Is.True);
+                session.Cancel();
+                session.Dispose();
+            }
+
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(vertices));
+            Assert.That(_commands.UndoDescription, Is.EqualTo("Select Vertex"), "only the selection was recorded");
+            Assert.That(_commands.CanRedo, Is.True);
+            Assert.That(_commands.TryRedo(), Is.True);
+            Assert.That(earlier.Applied, Is.True);
+        }
+
+        [Test]
+        public void UvEditThatIsKept_StaysInTheHistoryAndEndsTheOldRedo()
+        {
+            var earlier = RedoableEditThatWasUndone();
+            var vertices = _mesh.Geometry.VertexArray.ToArray();
+            var indices = _mesh.Geometry.IndexArray.ToArray();
+
+            using (var lease = _lock.TryAcquire(_mesh)!)
+            {
+                SelectVertices(0);
+                var moved = vertices.ToArray();
+                moved[0].TextureCoordinate += new Vector2(1, 0);
+                Assert.That(lease.TryApplyEdit("edit", new KitbashMeshEdit(moved, indices)), Is.True);
+            }
+
+            Assert.That(_commands.CanRedo, Is.False, "a real change to the mesh ends the redo of the earlier edit");
+            Assert.That(_commands.CanUndo(), Is.True);
+            Assert.That(_commands.TryUndo(), Is.True);
+            Assert.That(_commands.TryUndo(), Is.True, "the selection");
+            Assert.That(_mesh.Geometry.VertexArray, Is.EqualTo(vertices), "the UV edit is undone");
+            Assert.That(earlier.Applied, Is.False);
+        }
+
+        [Test]
+        public void LeaseEndedBecauseTheMeshWasRemoved_DoesNotDropTheRedoOfAnEarlierEdit()
+        {
+            var earlier = RedoableEditThatWasUndone();
+            var lease = _lock.TryAcquire(_mesh)!;
+            SelectVertices(0);
+
+            _mesh.Parent!.RemoveObject(_mesh);
+
+            Assert.That(lease.IsActive, Is.False);
+            Assert.That(_lock.IsLocked, Is.False);
+            var probe = _commands.TryLock(_ => true);
+            Assert.That(probe, Is.Not.Null, "no stale lock is left");
+            probe!.Dispose();
+            Assert.That(_commands.CanRedo, Is.True);
+            Assert.That(_commands.TryRedo(), Is.True);
+            Assert.That(earlier.Applied, Is.True);
+        }
+
+        [Test]
+        public void ClosingTheEditorWithAViewportSelection_ReleasesTheHistory()
+        {
+            var earlier = RedoableEditThatWasUndone();
+            var lease = _lock.TryAcquire(_mesh)!;
+            SelectVertices(0);
+
+            _lock.Dispose();
+
+            Assert.That(_lock.IsLocked, Is.False);
+            Assert.That(_commands.CanRedo, Is.True);
+            Assert.That(earlier.Applied, Is.False);
+            lease.Dispose();
+        }
+
+        private EarlierEdit RedoableEditThatWasUndone()
+        {
+            var earlier = new EarlierEdit();
+            Assert.That(_commands.TryRegisterApplied(earlier, hasChanges: true), Is.True);
+            Assert.That(_commands.TryUndo(), Is.True);
+            Assert.That(_commands.CanRedo, Is.True);
+            Assert.That(earlier.Applied, Is.False);
+            return earlier;
+        }
+
+        private void SelectVertices(params int[] vertices) => SelectVertices(vertices, add: false, remove: false);
+
+        private void SelectVertices(IEnumerable<int> vertices, bool add, bool remove) =>
+            Get<IUiCommandFactory>().CreateWithBuilder<VertexSelectionCommand>().Configure(x => x.Configure(vertices.ToList(), add, remove)).BuildAndExecute();
+
+        private sealed class EarlierEdit : IRedoableCommand
+        {
+            public bool Applied { get; private set; } = true;
+            public string HintText => "Earlier edit";
+            public bool IsMutation => true;
+            public void Execute() => Applied = true;
+            public void Undo() => Applied = false;
+            public void Redo() => Applied = true;
         }
 
         private T Get<T>() where T : notnull => _runner.GetRequiredServiceInCurrentEditorScope<T>();

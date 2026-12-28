@@ -47,10 +47,13 @@ namespace Test.KitbashEditor.Interactions
             _scene = Get<SceneManager>();
             _lock = Get<KitbashToolLock>();
 
-            // Triangle 0,1,2 and triangle 3,4,5. Vertex 3 sits at the position of vertex 1 but has another UV, so the corner is a seam.
+            // Triangle 0,1,2 and triangle 3,4,5. Vertex 3 sits at the position of vertex 1 but has another UV, and the triangles share the edge from there to
+            // (0,1), so the corner is a seam. Vertex 5 is at the position of vertex 2 with another normal, so it is a hard edge and stays a vertex of its own.
+            var vertices = new[] { Vertex(0, 0, 0, 0), Vertex(1, 0, 1, 0), Vertex(0, 1, 0, 1), Vertex(1, 0, 5, 0), Vertex(2, 0, 6, 0), Vertex(0, 1, 5, 1) };
+            vertices[5].Normal = -Vector3.UnitZ;
             _mesh = _scene.RootNode.AddObject(new Rmv2MeshNode(new MeshObject(Mock.Of<IGraphicsCardGeometry>(), "")
             {
-                VertexArray = [Vertex(0, 0, 0, 0), Vertex(1, 0, 1, 0), Vertex(0, 1, 0, 1), Vertex(1, 0, 5, 0), Vertex(2, 0, 6, 0), Vertex(1, 1, 5, 1)],
+                VertexArray = vertices,
                 IndexArray = [0, 1, 2, 3, 4, 5],
             }, new WeightedMaterial(), null!, null!));
 

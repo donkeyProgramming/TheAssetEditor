@@ -1,11 +1,19 @@
+using GameWorld.Core.Rendering;
 using Microsoft.Xna.Framework;
 
 namespace Editors.KitbasherEditor.UvEditor.Topology
 {
     /// <summary>
-    /// Session topology of one mesh snapshot. A logical vertex groups all physical vertices with bit-identical position.
-    /// A UV point (per channel) groups the physical vertices of one logical vertex with bit-identical UV.
-    /// Ids are dense and assigned in order of the first physical vertex that creates them, so the same snapshot always gives the same ids.
+    /// Session topology of one mesh snapshot.
+    /// <para>A logical vertex is a set of physical vertices that stand for the same vertex of the 3D shape. It is not read from the position alone: without
+    /// <see cref="UvTopologyHints.LogicalOfPhysical"/> two physical vertices are one logical vertex when they have bit-identical position, normal and skinning (bone indices and
+    /// weights) and the triangles of both run along the same edge (the same pair of positions). That is what a UV seam looks like. Tangent and binormal are not compared.
+    /// Cases that can not be told apart from the data: shells that overlap exactly (same positions, normals and edges) look like a seam and are one logical vertex;
+    /// shells that only touch in a corner, shells with different normals at the same position and vertices that no triangle uses stay independent. Nothing of this is stored
+    /// in the mesh, so after closing and reopening the identity is inferred again.</para>
+    /// <para>A UV point (per channel) groups physical vertices with bit-identical UV that belong to the same logical vertex and have the same tag. A weld group (tag below 0)
+    /// ignores the logical vertex, so one point can stand for several logical vertices (many to many). A logical vertex has several points when it is on a UV seam.</para>
+    /// Ids are dense and assigned in order of the first physical vertex that creates them, so the same snapshot and hints always give the same ids.
     /// </summary>
     public sealed class UvTopology
     {
@@ -18,9 +26,13 @@ namespace Editors.KitbasherEditor.UvEditor.Topology
         public int PhysicalCount => Mesh.VertexCount;
         public int LogicalCount => _physicalOfLogical.Length;
 
-        private UvTopology(UvMeshSnapshot mesh, int[] logicalOfPhysical, int[][] physicalOfLogical, int[][] cornersOfPhysical, UvChannelTopology[] channels)
+        /// <summary>The hints that describe exactly this topology: the tags that were used and the logical vertex of every physical vertex, whether given or inferred.</summary>
+        public UvTopologyHints Hints { get; }
+
+        private UvTopology(UvMeshSnapshot mesh, UvTopologyHints hints, int[] logicalOfPhysical, int[][] physicalOfLogical, int[][] cornersOfPhysical, UvChannelTopology[] channels)
         {
             Mesh = mesh;
+            Hints = hints;
             _logicalOfPhysical = logicalOfPhysical;
             _physicalOfLogical = physicalOfLogical;
             _cornersOfPhysical = cornersOfPhysical;
@@ -28,22 +40,26 @@ namespace Editors.KitbasherEditor.UvEditor.Topology
         }
 
         /// <summary>
-        /// <paramref name="pointTags"/> keeps UV points apart that the data alone can not tell apart. Physical vertices of one logical vertex with the same UV
-        /// only form one point when they also have the same tag (missing means 0). This is how a split stays a split until the points are moved.
+        /// <paramref name="hints"/> carries what the data alone can not tell: which UV points are kept apart or welded (tags), and which physical vertices are the same
+        /// logical vertex (so a split copy stays the logical vertex it was copied from). Without hints everything is inferred from the mesh.
+        /// Throws <see cref="ArgumentException"/> when the logical vertices in the hints do not fit the mesh.
         /// </summary>
-        public static UvTopology Build(UvMeshSnapshot mesh, IReadOnlyDictionary<int, int>? pointTags = null)
+        public static UvTopology Build(UvMeshSnapshot mesh, UvTopologyHints? hints = null)
         {
             ArgumentNullException.ThrowIfNull(mesh);
+            hints ??= UvTopologyHints.None;
 
-            var logicalOfPhysical = BuildLogicalVertices(mesh, out var physicalOfLogical);
+            var logicalOfPhysical = hints.LogicalOfPhysical != null
+                ? DenseLogicalVertices(mesh, hints.LogicalOfPhysical, out var physicalOfLogical)
+                : InferLogicalVertices(mesh, out physicalOfLogical);
             var cornersOfPhysical = BuildCornerMap(mesh);
             var channels = new[]
             {
-                UvChannelTopology.Build(mesh, UvChannel.Uv0, logicalOfPhysical, physicalOfLogical.Length, cornersOfPhysical, pointTags),
-                UvChannelTopology.Build(mesh, UvChannel.Uv1, logicalOfPhysical, physicalOfLogical.Length, cornersOfPhysical, pointTags),
+                UvChannelTopology.Build(mesh, UvChannel.Uv0, logicalOfPhysical, physicalOfLogical.Length, cornersOfPhysical, hints.TagsOf(UvChannel.Uv0)),
+                UvChannelTopology.Build(mesh, UvChannel.Uv1, logicalOfPhysical, physicalOfLogical.Length, cornersOfPhysical, hints.TagsOf(UvChannel.Uv1)),
             };
 
-            return new UvTopology(mesh, logicalOfPhysical, physicalOfLogical, cornersOfPhysical, channels);
+            return new UvTopology(mesh, hints.WithLogicalOfPhysical(logicalOfPhysical), logicalOfPhysical, physicalOfLogical, cornersOfPhysical, channels);
         }
 
         public UvChannelTopology Channel(UvChannel channel) => _channels[(int)channel];
@@ -55,32 +71,34 @@ namespace Editors.KitbasherEditor.UvEditor.Topology
         /// <summary>Index buffer slots (triangle * 3 + k) that reference the physical vertex.</summary>
         public IReadOnlyList<int> CornersOfPhysical(int physicalVertex) => _cornersOfPhysical[physicalVertex];
 
-        /// <summary>3D to UV: physical vertices, then their logical vertices, then every UV point of those logical vertices. Out of range ids are ignored. Result is sorted and distinct.</summary>
+        /// <summary>3D to UV: physical vertices, then their logical vertices, then every UV point of those logical vertices, welded points included. Out of range ids are ignored. Result is sorted and distinct.</summary>
         public IReadOnlyList<int> PhysicalToUvPoints(IEnumerable<int> physicalVertices, UvChannel channel)
         {
             var logical = MarkLogicalVerticesOfPhysical(physicalVertices);
             var channelTopology = Channel(channel);
 
-            var result = new List<int>();
+            var result = new SortedSet<int>();
             for (var logicalVertex = 0; logicalVertex < logical.Length; logicalVertex++)
             {
                 if (logical[logicalVertex])
-                    result.AddRange(channelTopology.PointsOfLogical(logicalVertex));
+                    result.UnionWith(channelTopology.PointsOfLogical(logicalVertex));
             }
 
-            result.Sort();
-            return result;
+            return result.ToList();
         }
 
-        /// <summary>UV to 3D: UV points, then their logical vertices, then every physical vertex of those logical vertices (so a seam is never torn). Out of range ids are ignored. Result is sorted and distinct.</summary>
+        /// <summary>UV to 3D: UV points, then every logical vertex they stand for (several for a welded point), then every physical vertex of those logical vertices (so a seam is never torn). Out of range ids are ignored. Result is sorted and distinct.</summary>
         public IReadOnlyList<int> UvPointsToPhysical(IEnumerable<int> uvPoints, UvChannel channel)
         {
             var channelTopology = Channel(channel);
             var logical = new bool[LogicalCount];
             foreach (var point in uvPoints)
             {
-                if (point >= 0 && point < channelTopology.PointCount)
-                    logical[channelTopology.LogicalOfPoint(point)] = true;
+                if (point < 0 || point >= channelTopology.PointCount)
+                    continue;
+
+                foreach (var logicalVertex in channelTopology.LogicalsOfPoint(point))
+                    logical[logicalVertex] = true;
             }
 
             var result = new List<int>();
@@ -106,21 +124,21 @@ namespace Editors.KitbasherEditor.UvEditor.Topology
             return logical;
         }
 
-        private static int[] BuildLogicalVertices(UvMeshSnapshot mesh, out int[][] physicalOfLogical)
+        /// <summary>Takes the logical vertices as given and only makes the numbers dense, in order of the first physical vertex.</summary>
+        private static int[] DenseLogicalVertices(UvMeshSnapshot mesh, IReadOnlyList<int> given, out int[][] physicalOfLogical)
         {
-            var vertices = mesh.Vertices;
-            var logicalOfPhysical = new int[vertices.Length];
-            var lookup = new Dictionary<(int X, int Y, int Z), int>(vertices.Length);
-            var members = new List<List<int>>();
+            if (given.Count != mesh.VertexCount)
+                throw new ArgumentException($"The logical vertices are for {given.Count} vertices, the mesh has {mesh.VertexCount}.");
 
-            for (var i = 0; i < vertices.Length; i++)
+            var dense = new Dictionary<int, int>();
+            var logicalOfPhysical = new int[given.Count];
+            var members = new List<List<int>>();
+            for (var i = 0; i < given.Count; i++)
             {
-                var position = vertices[i].Position;
-                var key = (BitConverter.SingleToInt32Bits(position.X), BitConverter.SingleToInt32Bits(position.Y), BitConverter.SingleToInt32Bits(position.Z));
-                if (!lookup.TryGetValue(key, out var logical))
+                if (!dense.TryGetValue(given[i], out var logical))
                 {
                     logical = members.Count;
-                    lookup.Add(key, logical);
+                    dense.Add(given[i], logical);
                     members.Add([]);
                 }
 
@@ -130,6 +148,110 @@ namespace Editors.KitbasherEditor.UvEditor.Topology
 
             physicalOfLogical = members.Select(x => x.ToArray()).ToArray();
             return logicalOfPhysical;
+        }
+
+        /// <summary>See the class remarks for the rule. Union-find over the physical vertices, so the result does not depend on the order of the triangles.</summary>
+        private static int[] InferLogicalVertices(UvMeshSnapshot mesh, out int[][] physicalOfLogical)
+        {
+            var vertices = mesh.Vertices;
+            var count = vertices.Length;
+
+            // Vertices that have the same position, normal and skinning are candidates for one logical vertex
+            var positions = new Dictionary<(int, int, int), int>(count);
+            var positionOf = new int[count];
+            var attributeGroups = new Dictionary<VertexIdentity, int>(count);
+            var groupOf = new int[count];
+            for (var i = 0; i < count; i++)
+            {
+                var position = vertices[i].Position;
+                var positionKey = (Bits(position.X), Bits(position.Y), Bits(position.Z));
+                if (!positions.TryGetValue(positionKey, out var positionId))
+                    positions.Add(positionKey, positionId = positions.Count);
+
+                positionOf[i] = positionId;
+                var identity = new VertexIdentity(positionId, vertices[i]);
+                if (!attributeGroups.TryGetValue(identity, out var group))
+                    attributeGroups.Add(identity, group = attributeGroups.Count);
+
+                groupOf[i] = group;
+            }
+
+            // A candidate pair is joined when a triangle edge of each runs to the same position
+            var parent = new int[count];
+            for (var i = 0; i < count; i++)
+                parent[i] = i;
+
+            var firstOfEdge = new Dictionary<(int Group, int Neighbour), int>(mesh.Indices.Length);
+            var indices = mesh.Indices;
+            for (var corner = 0; corner + 2 < indices.Length; corner += 3)
+            {
+                for (var k = 0; k < 3; k++)
+                {
+                    var vertex = indices[corner + k];
+                    JoinOnEdge(vertex, indices[corner + (k + 1) % 3]);
+                    JoinOnEdge(vertex, indices[corner + (k + 2) % 3]);
+                }
+            }
+
+            var dense = new Dictionary<int, int>();
+            var logicalOfPhysical = new int[count];
+            var members = new List<List<int>>();
+            for (var i = 0; i < count; i++)
+            {
+                var root = Find(i);
+                if (!dense.TryGetValue(root, out var logical))
+                {
+                    logical = members.Count;
+                    dense.Add(root, logical);
+                    members.Add([]);
+                }
+
+                members[logical].Add(i);
+                logicalOfPhysical[i] = logical;
+            }
+
+            physicalOfLogical = members.Select(x => x.ToArray()).ToArray();
+            return logicalOfPhysical;
+
+            void JoinOnEdge(int vertex, int neighbour)
+            {
+                var key = (groupOf[vertex], positionOf[neighbour]);
+                if (!firstOfEdge.TryGetValue(key, out var first))
+                {
+                    firstOfEdge.Add(key, vertex);
+                    return;
+                }
+
+                var a = Find(first);
+                var b = Find(vertex);
+                if (a != b)
+                    parent[Math.Max(a, b)] = Math.Min(a, b);
+            }
+
+            int Find(int vertex)
+            {
+                while (parent[vertex] != vertex)
+                {
+                    parent[vertex] = parent[parent[vertex]];
+                    vertex = parent[vertex];
+                }
+
+                return vertex;
+            }
+        }
+
+        private static int Bits(float value) => BitConverter.SingleToInt32Bits(value);
+
+        /// <summary>Position (as an id of the exact bit pattern), normal and skinning of a vertex, compared bit by bit.</summary>
+        private readonly record struct VertexIdentity(int Position, int Nx, int Ny, int Nz, int I0, int I1, int I2, int I3, int W0, int W1, int W2, int W3)
+        {
+            public VertexIdentity(int position, VertexPositionNormalTextureCustom vertex) : this(
+                position,
+                Bits(vertex.Normal.X), Bits(vertex.Normal.Y), Bits(vertex.Normal.Z),
+                Bits(vertex.BlendIndices.X), Bits(vertex.BlendIndices.Y), Bits(vertex.BlendIndices.Z), Bits(vertex.BlendIndices.W),
+                Bits(vertex.BlendWeights.X), Bits(vertex.BlendWeights.Y), Bits(vertex.BlendWeights.Z), Bits(vertex.BlendWeights.W))
+            {
+            }
         }
 
         private static int[][] BuildCornerMap(UvMeshSnapshot mesh)
@@ -153,12 +275,15 @@ namespace Editors.KitbasherEditor.UvEditor.Topology
         }
     }
 
-    /// <summary>UV points of one channel.</summary>
+    /// <summary>
+    /// UV points of one channel. A point stands for one or more logical vertices (more than one only for a weld group, see <see cref="UvTopologyHints"/>),
+    /// and a logical vertex has more than one point when it is on a UV seam.
+    /// </summary>
     public sealed class UvChannelTopology
     {
         private readonly int[] _pointOfPhysical;
         private readonly int[][] _physicalOfPoint;
-        private readonly int[] _logicalOfPoint;
+        private readonly int[][] _logicalsOfPoint;
         private readonly int[][] _pointsOfLogical;
         private readonly Vector2[] _positionOfPoint;
         private readonly int[][] _cornersOfPoint;
@@ -169,12 +294,12 @@ namespace Editors.KitbasherEditor.UvEditor.Topology
         /// <summary>Logical vertices that have more than one UV point in this channel.</summary>
         public int SeamCount { get; }
 
-        private UvChannelTopology(UvChannel channel, int[] pointOfPhysical, int[][] physicalOfPoint, int[] logicalOfPoint, int[][] pointsOfLogical, Vector2[] positionOfPoint, int[][] cornersOfPoint)
+        private UvChannelTopology(UvChannel channel, int[] pointOfPhysical, int[][] physicalOfPoint, int[][] logicalsOfPoint, int[][] pointsOfLogical, Vector2[] positionOfPoint, int[][] cornersOfPoint)
         {
             Channel = channel;
             _pointOfPhysical = pointOfPhysical;
             _physicalOfPoint = physicalOfPoint;
-            _logicalOfPoint = logicalOfPoint;
+            _logicalsOfPoint = logicalsOfPoint;
             _pointsOfLogical = pointsOfLogical;
             _positionOfPoint = positionOfPoint;
             _cornersOfPoint = cornersOfPoint;
@@ -183,37 +308,38 @@ namespace Editors.KitbasherEditor.UvEditor.Topology
 
         public int PointOfPhysical(int physicalVertex) => _pointOfPhysical[physicalVertex];
         public IReadOnlyList<int> PhysicalOfPoint(int point) => _physicalOfPoint[point];
-        public int LogicalOfPoint(int point) => _logicalOfPoint[point];
+
+        /// <summary>The logical vertices the point stands for, sorted. One for an ordinary point, several for a welded one.</summary>
+        public IReadOnlyList<int> LogicalsOfPoint(int point) => _logicalsOfPoint[point];
+
+        /// <summary>The points that stand for the logical vertex (welded points included), sorted.</summary>
         public IReadOnlyList<int> PointsOfLogical(int logicalVertex) => _pointsOfLogical[logicalVertex];
         public Vector2 PositionOfPoint(int point) => _positionOfPoint[point];
 
         /// <summary>Index buffer slots that reference any physical vertex of the point.</summary>
         public IReadOnlyList<int> CornersOfPoint(int point) => _cornersOfPoint[point];
 
-        internal static UvChannelTopology Build(UvMeshSnapshot mesh, UvChannel channel, int[] logicalOfPhysical, int logicalCount, int[][] cornersOfPhysical, IReadOnlyDictionary<int, int>? pointTags)
+        internal static UvChannelTopology Build(UvMeshSnapshot mesh, UvChannel channel, int[] logicalOfPhysical, int logicalCount, int[][] cornersOfPhysical, IReadOnlyDictionary<int, int> pointTags)
         {
             var pointOfPhysical = new int[mesh.VertexCount];
             var lookup = new Dictionary<(int Logical, int U, int V, int Tag), int>(mesh.VertexCount);
             var members = new List<List<int>>();
-            var logicalOfPoint = new List<int>();
             var positionOfPoint = new List<Vector2>();
-            var pointsOfLogical = new List<int>[logicalCount];
 
             for (var i = 0; i < mesh.VertexCount; i++)
             {
                 var uv = mesh.GetUv(i, channel);
-                var logical = logicalOfPhysical[i];
-                var tag = 0;
-                pointTags?.TryGetValue(i, out tag);
+                pointTags.TryGetValue(i, out var tag);
+
+                // A weld group is one point whatever the logical vertex is
+                var logical = tag < 0 ? -1 : logicalOfPhysical[i];
                 var key = (logical, BitConverter.SingleToInt32Bits(uv.X), BitConverter.SingleToInt32Bits(uv.Y), tag);
                 if (!lookup.TryGetValue(key, out var point))
                 {
                     point = members.Count;
                     lookup.Add(key, point);
                     members.Add([]);
-                    logicalOfPoint.Add(logical);
                     positionOfPoint.Add(uv);
-                    (pointsOfLogical[logical] ??= []).Add(point);
                 }
 
                 members[point].Add(i);
@@ -221,6 +347,17 @@ namespace Editors.KitbasherEditor.UvEditor.Topology
             }
 
             var physicalOfPoint = members.Select(x => x.ToArray()).ToArray();
+            var logicalsOfPoint = physicalOfPoint
+                .Select(physical => physical.Select(vertex => logicalOfPhysical[vertex]).Distinct().Order().ToArray())
+                .ToArray();
+
+            var pointsOfLogical = new List<int>[logicalCount];
+            for (var point = 0; point < logicalsOfPoint.Length; point++)
+            {
+                foreach (var logical in logicalsOfPoint[point])
+                    (pointsOfLogical[logical] ??= []).Add(point);
+            }
+
             var cornersOfPoint = physicalOfPoint
                 .Select(physical => physical.SelectMany(vertex => cornersOfPhysical[vertex]).Order().ToArray())
                 .ToArray();
@@ -229,7 +366,7 @@ namespace Editors.KitbasherEditor.UvEditor.Topology
                 channel,
                 pointOfPhysical,
                 physicalOfPoint,
-                logicalOfPoint.ToArray(),
+                logicalsOfPoint,
                 pointsOfLogical.Select(x => x?.ToArray() ?? []).ToArray(),
                 positionOfPoint.ToArray(),
                 cornersOfPoint);

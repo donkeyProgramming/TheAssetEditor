@@ -115,6 +115,64 @@ namespace Shared.CoreTest.Events
         }
 
         [Test]
+        public void RedoFromBeforeTheLockSurvivesCommandsThatDoNotChangeTheDocument()
+        {
+            var manager = Create();
+            var old = new AllowedCommand { Value = 1 };
+            manager.TryRegisterApplied(old, hasChanges: true);
+            manager.Undo();
+            var selection = new SelectionOnlyCommand();
+
+            using (manager.TryLock(_ => true))
+            {
+                manager.ExecuteCommand(selection);
+                manager.ExecuteCommand(new SelectionOnlyCommand());
+                Assert.That(manager.CanRedo, Is.False, "hidden while locked");
+            }
+
+            Assert.That(manager.CanRedo, Is.True);
+            Assert.That(manager.CanUndo(), Is.True, "the selection stays in the history");
+            Assert.That(manager.TryRedo(), Is.True);
+            Assert.That(old.Value, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void RedoFromBeforeTheLockIsDroppedWhenAMutationFollowedASelection()
+        {
+            var manager = Create();
+            manager.TryRegisterApplied(new AllowedCommand(), hasChanges: true);
+            manager.Undo();
+
+            using (manager.TryLock(_ => true))
+            {
+                manager.ExecuteCommand(new SelectionOnlyCommand());
+                manager.ExecuteCommand(new AllowedCommand());
+            }
+
+            Assert.That(manager.CanRedo, Is.False);
+        }
+
+        [Test]
+        public void RedoFromBeforeTheLockSurvivesASelectionThatWasUndoneDuringTheLock()
+        {
+            var manager = Create();
+            var old = new AllowedCommand();
+            manager.TryRegisterApplied(old, hasChanges: true);
+            manager.Undo();
+            var selection = new SelectionOnlyCommand();
+
+            using (manager.TryLock(_ => true))
+            {
+                manager.ExecuteCommand(selection);
+                manager.Undo();
+            }
+
+            Assert.That(selection.Undos, Is.EqualTo(1));
+            Assert.That(manager.TryRedo(), Is.True);
+            Assert.That(old.Value, Is.EqualTo(1));
+        }
+
+        [Test]
         public void DisposingTwiceIsHarmless()
         {
             var manager = Create();
@@ -124,6 +182,15 @@ namespace Shared.CoreTest.Events
             handle.Dispose();
             Assert.That(manager.TryLock(_ => true), Is.Null);
             second!.Dispose();
+        }
+
+        private sealed class SelectionOnlyCommand : IAeUndoCommandCommand
+        {
+            public string HintText => "Select";
+            public bool IsMutation => false;
+            public int Undos { get; private set; }
+            public void Execute() { }
+            public void Undo() => Undos++;
         }
 
         private class RefusedCommand : IAeUndoCommandCommand

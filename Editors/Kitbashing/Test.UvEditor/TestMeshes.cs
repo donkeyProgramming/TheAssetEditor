@@ -6,9 +6,10 @@ namespace Test.UvEditor
     /// <summary>Small mesh builders for the topology tests.</summary>
     internal static class TestMeshes
     {
-        public static VertexPositionNormalTextureCustom Vertex(float x, float y, float z, float u0 = 0, float v0 = 0, float u1 = 0, float v1 = 0) => new()
+        public static VertexPositionNormalTextureCustom Vertex(float x, float y, float z, float u0 = 0, float v0 = 0, float u1 = 0, float v1 = 0, Vector3? normal = null) => new()
         {
             Position = new Vector4(x, y, z, 1),
+            Normal = normal ?? Vector3.Zero,
             TextureCoordinate = new Vector2(u0, v0),
             TextureCoordinate1 = new Vector2(u1, v1),
         };
@@ -18,8 +19,8 @@ namespace Test.UvEditor
             [Vertex(0, 0, 0, 0, 0), Vertex(1, 0, 0, 1, 0), Vertex(1, 1, 0, 1, 1), Vertex(0, 1, 0, 0, 1)],
             [0, 1, 2, 0, 2, 3]);
 
-        /// <summary>24 physical vertices (4 per face), 8 logical vertices, 12 triangles. Every face has its own UV0 island when <paramref name="separateIslands"/> is set, otherwise all faces use the same 0..1 UV square.</summary>
-        public static (VertexPositionNormalTextureCustom[] Vertices, ushort[] Indices) Cube(bool separateIslands)
+        /// <summary>24 physical vertices (4 per face), 8 logical vertices, 12 triangles. Every face has its own UV0 island when <paramref name="separateIslands"/> is set, otherwise all faces use the same 0..1 UV square. With <paramref name="hardNormals"/> every face has its own normal, so the corners are 24 logical vertices.</summary>
+        public static (VertexPositionNormalTextureCustom[] Vertices, ushort[] Indices) Cube(bool separateIslands, bool hardNormals = false)
         {
             Vector3[] corners =
             [
@@ -30,6 +31,7 @@ namespace Test.UvEditor
             [
                 [0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [3, 2, 6, 7], [4, 5, 1, 0],
             ];
+            Vector3[] faceNormals = [-Vector3.UnitZ, Vector3.UnitZ, -Vector3.UnitX, Vector3.UnitX, Vector3.UnitY, -Vector3.UnitY];
             Vector2[] square = [new(0, 0), new(1, 0), new(1, 1), new(0, 1)];
 
             var vertices = new List<VertexPositionNormalTextureCustom>();
@@ -42,7 +44,7 @@ namespace Test.UvEditor
                     var corner = corners[faces[face][k]];
                     var uvOffset = separateIslands ? new Vector2(face * 2, 0) : Vector2.Zero;
                     var uv = square[k] + uvOffset;
-                    vertices.Add(Vertex(corner.X, corner.Y, corner.Z, uv.X, uv.Y, square[k].X, square[k].Y));
+                    vertices.Add(Vertex(corner.X, corner.Y, corner.Z, uv.X, uv.Y, square[k].X, square[k].Y, hardNormals ? faceNormals[face] : null));
                 }
 
                 indices.AddRange([first, (ushort)(first + 1), (ushort)(first + 2), first, (ushort)(first + 2), (ushort)(first + 3)]);

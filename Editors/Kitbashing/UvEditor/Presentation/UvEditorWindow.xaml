@@ -30,8 +30,10 @@
                     Content="{loc:Loc KitbashTool.UvEditor.Redo}" Click="RedoButton_Click"/>
             <Button Margin="12,0,0,0" Padding="8,2" VerticalAlignment="Center" IsEnabled="{Binding CanSplit}"
                     Content="{loc:Loc KitbashTool.UvEditor.Split}" ToolTip="{loc:Loc KitbashTool.UvEditor.SplitTip}" Click="SplitButton_Click"/>
-            <Button Margin="4,0,0,0" Padding="8,2" VerticalAlignment="Center" IsEnabled="{Binding CanMerge}"
-                    Content="{loc:Loc KitbashTool.UvEditor.Merge}" ToolTip="{loc:Loc KitbashTool.UvEditor.MergeTip}" Click="MergeButton_Click"/>
+            <Button Margin="4,0,0,0" Padding="8,2" VerticalAlignment="Center" IsEnabled="{Binding CanStack}"
+                    Content="{loc:Loc KitbashTool.UvEditor.Stack}" ToolTip="{loc:Loc KitbashTool.UvEditor.StackTip}" Click="StackButton_Click"/>
+            <Button Margin="4,0,0,0" Padding="8,2" VerticalAlignment="Center" IsEnabled="{Binding CanWeld}"
+                    Content="{loc:Loc KitbashTool.UvEditor.Weld}" ToolTip="{loc:Loc KitbashTool.UvEditor.WeldTip}" Click="WeldButton_Click"/>
             <Label Margin="16,0,0,0" Content="{loc:Loc KitbashTool.UvEditor.SelectedPoints}" VerticalAlignment="Center"/>
             <Label Content="{Binding SelectedPointCount}" VerticalAlignment="Center"/>
             <Label Margin="16,0,0,0" Content="{loc:Loc KitbashTool.UvEditor.Texture}" VerticalAlignment="Center"/>
