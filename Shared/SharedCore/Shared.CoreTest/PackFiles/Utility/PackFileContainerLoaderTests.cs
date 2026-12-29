@@ -102,6 +102,42 @@ namespace Shared.CoreTest.PackFiles.Utility
             Assert.That(result, Is.Null);
         }
 
+        [TestCase(PackFileContainerType.Database)]
+        [TestCase(PackFileContainerType.Normal)]
+        public void LoadAllCaFiles_NoManifest_OnlyModPacks_ReturnsNull(PackFileContainerType type)
+        {
+            File.Delete(Path.Combine(_tempGameDir, "manifest.txt"));
+            var packPath = Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack");
+            var packBytes = File.ReadAllBytes(packPath);
+            packBytes[PackTypeOffset] = (byte)PackFileType.MOD;
+            File.WriteAllBytes(packPath, packBytes);
+
+            var result = CreateLoader().CreateFromGame(type);
+
+            Assert.That(result, Is.Null);
+            _dialogs.Verify(d => d.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+            _dialogs.Verify(d => d.ShowWaitCursor(), Times.Never);
+        }
+
+        [TestCase(PackFileContainerType.Database, false)]
+        [TestCase(PackFileContainerType.Database, true)]
+        [TestCase(PackFileContainerType.Normal, false)]
+        [TestCase(PackFileContainerType.Normal, true)]
+        public void LoadAllCaFiles_NoPackFiles_ReturnsNull(PackFileContainerType type, bool hasManifest)
+        {
+            File.Delete(Path.Combine(_tempGameDir, "Karl_and_celestialgeneral.pack"));
+            if (hasManifest)
+                File.WriteAllText(Path.Combine(_tempGameDir, "manifest.txt"), "");
+            else
+                File.Delete(Path.Combine(_tempGameDir, "manifest.txt"));
+
+            var result = CreateLoader().CreateFromGame(type);
+
+            Assert.That(result, Is.Null);
+            _dialogs.Verify(d => d.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+            _dialogs.Verify(d => d.ShowWaitCursor(), Times.Never);
+        }
+
         [Test]
         public void LoadAllCaFiles_NoManifest_SkipsModPacks()
         {
