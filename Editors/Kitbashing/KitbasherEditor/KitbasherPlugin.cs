@@ -34,6 +34,7 @@ using Editors.KitbasherEditor.Services.SceneSaving.Lod.Strategies;
 using Editors.KitbasherEditor.Services.SceneSaving.Material;
 using Editors.KitbasherEditor.Services.SceneSaving.Material.Strategies;
 using Editors.KitbasherEditor.UiCommands;
+using Editors.KitbasherEditor.UvEditor;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.DevConfig;
 using Shared.Core.Editors;
@@ -51,6 +52,11 @@ namespace Editors.KitbasherEditor
 
         public override void ConfigureServices(IServiceCollection serviceCollection)
         {
+            serviceCollection.AddUvEditor();
+            serviceCollection.AddScoped<KitbashMeshEditService>();
+            serviceCollection.AddScoped<KitbashToolLock>();
+            serviceCollection.AddScoped<IKitbashToolLock>(x => x.GetRequiredService<KitbashToolLock>());
+
             // Node views
             serviceCollection.AddTransient<MainEditableNodeViewModel>();
             serviceCollection.AddTransient<MeshEditorViewModel>();

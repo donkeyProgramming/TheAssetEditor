@@ -21,6 +21,9 @@ namespace Editors.KitbasherEditor.Core.MenuBarViews
 
         public override void TriggerInternal()
         {
+            // Not checked in TriggerAction: the selection mode actions are triggered to keep their buttons in sync
+            if (IsBlocked)
+                return;
             _instance.Execute();
         }
     }

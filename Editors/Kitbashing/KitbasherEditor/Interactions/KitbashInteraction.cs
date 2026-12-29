@@ -61,18 +61,12 @@ namespace Editors.KitbasherEditor.Interactions
         IReadOnlyList<Rmv2MeshNode>? Meshes = null, IReadOnlyList<int>? Indices = null,
         IReadOnlyList<MeshEdge>? Edges = null, MeshEdge? ActiveEdge = null);
 
-    public interface IKitbashTransformSession : IDisposable
+    public interface IKitbashTransformSession : IKitbashPreviewSession<KitbashTransformDelta>
     {
-        bool TryReplacePreview(in KitbashTransformDelta delta);
-        bool TryCommit();
-        void Cancel();
     }
 
-    public interface IKitbashSelectionSession : IDisposable
+    public interface IKitbashSelectionSession : IKitbashPreviewSession<KitbashSelectionDraft>
     {
-        bool TryReplacePreview(in KitbashSelectionDraft draft);
-        bool TryCommit();
-        void Cancel();
     }
 
     public static class KitbashInteractionRegistration

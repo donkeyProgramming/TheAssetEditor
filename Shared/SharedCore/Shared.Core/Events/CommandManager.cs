@@ -28,6 +28,7 @@ namespace Shared.Core.Events
         private readonly IEventHub _eventHub;
         private readonly IStandardDialogs _standardDialogs;
         private bool _replaying;
+        private HistoryLock? _lock;
 
         public CommandManager(IEventHub eventHub, IScopedLogger scopedLogger, IStandardDialogs standardDialogs)
         {
@@ -44,6 +45,11 @@ namespace Shared.Core.Events
                 throw new ArgumentNullException("Command is null");
             if (_replaying)
                 throw new InvalidOperationException("Cannot execute a new command while replaying history.");
+            if (_lock != null && !_lock.Allows(command))
+            {
+                _logger.Here().Information($"Rejected {command.GetType().Name} while the history is locked");
+                return;
+            }
 
             _logger.Here().Information($"Executing {command.GetType().Name}");
             try
@@ -78,12 +84,12 @@ namespace Shared.Core.Events
             return true;
         }
 
-        public bool CanUndo() => _commands.Count != 0;
+        public bool CanUndo() => _commands.Count > (_lock?.Floor ?? 0);
 
         public bool CanRedo => _redo.Count != 0;
 
         /// <summary>What the next Undo undoes, or null when there is nothing to undo.</summary>
-        public string? UndoDescription => _commands.TryPeek(out var command) ? command.HintText : null;
+        public string? UndoDescription => CanUndo() && _commands.TryPeek(out var command) ? command.HintText : null;
 
         /// <summary>As <see cref="UndoDescription"/>, for Redo.</summary>
         public string? RedoDescription => _redo.TryPeek(out var command) ? command.HintText : null;
@@ -105,7 +111,7 @@ namespace Shared.Core.Events
 
         public bool TryUndo()
         {
-            if (_replaying || !_commands.TryPeek(out var command))
+            if (_replaying || !_commands.TryPeek(out var command) || (_lock != null && _commands.Count <= _lock.Floor))
                 return false;
 
             var succeeded = true;
@@ -179,5 +185,52 @@ namespace Shared.Core.Events
         }
 
         public string GetUndoHint() => UndoDescription ?? "No items to undo";
+
+        /// <summary>
+        /// Lets a tool own the document for a while. <see cref="ExecuteCommand"/> silently drops what <paramref name="allow"/> refuses,
+        /// and Undo and Redo only reach commands that were recorded after the lock was taken. Applied changes
+        /// recorded with <see cref="TryRegisterApplied"/> are not filtered. Null when the history is already locked or replaying.
+        /// </summary>
+        /// <remarks>Redo entries from before the lock are set aside, and come back on release if the document is back where it
+        /// was: no command that changes the document (<see cref="IAeUndoCommandCommand.IsMutation"/>) is left on the undo stack from
+        /// the lock. Commands that only change the selection stay on the undo stack and do not cost the old redo entries.
+        /// Otherwise the entries no longer apply and are dropped.</remarks>
+        public IDisposable? TryLock(Func<IAeUndoCommandCommand, bool> allow)
+        {
+            ArgumentNullException.ThrowIfNull(allow);
+            if (_lock != null || _replaying)
+                return null;
+
+            _lock = new HistoryLock(this, allow, _commands.Count, _redo.ToArray());
+            _redo.Clear();
+            return _lock;
+        }
+
+        private void Unlock(HistoryLock historyLock)
+        {
+            if (!ReferenceEquals(_lock, historyLock))
+                return;
+            _lock = null;
+
+            // The stack is top first, so the commands recorded since the lock are the first ones
+            if (_commands.Take(Math.Max(0, _commands.Count - historyLock.Floor)).Any(command => command.IsMutation))
+                return;
+
+            var recorded = _redo.ToArray();
+            _redo.Clear();
+            // Both arrays are top first, so the bottom of the stack is pushed first
+            for (var i = historyLock.SetAside.Length - 1; i >= 0; i--)
+                _redo.Push(historyLock.SetAside[i]);
+            for (var i = recorded.Length - 1; i >= 0; i--)
+                _redo.Push(recorded[i]);
+        }
+
+        private sealed class HistoryLock(CommandManager owner, Func<IAeUndoCommandCommand, bool> allow, int floor, IRedoableCommand[] setAside) : IDisposable
+        {
+            public int Floor { get; } = floor;
+            public IRedoableCommand[] SetAside { get; } = setAside;
+            public bool Allows(IAeUndoCommandCommand command) => allow(command);
+            public void Dispose() => owner.Unlock(this);
+        }
     }
 }

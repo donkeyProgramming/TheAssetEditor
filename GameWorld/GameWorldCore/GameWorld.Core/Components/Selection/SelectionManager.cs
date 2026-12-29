@@ -34,6 +34,7 @@ namespace GameWorld.Core.Components.Selection
 
         private (int v0, int v1)[] _cachedEdgeIndices;
         private Rmv2MeshNode _cachedEdgeMesh;
+        private ushort[] _cachedEdgeIndexArray;
         private bool _edgeDataDirty = true;
 
         private Vector3 _samplePos0, _samplePos1;
@@ -115,9 +116,16 @@ namespace GameWorld.Core.Components.Selection
         public ISelectionState GetStateCopy() => _currentState.Clone();
         public State GetStateCopy<State>() where State : class, ISelectionState => GetState<State>().Clone() as State;
 
+        private Func<ISelectionState, bool>? _stateGate;
+
+        /// <summary>While set, <see cref="SetState"/> ignores states the gate refuses. Used to keep one tool's selection in place.</summary>
+        public void SetStateGate(Func<ISelectionState, bool>? gate) => _stateGate = gate;
+
         public void SetState(ISelectionState state)
         {
             if (state == null)
+                return;
+            if (_stateGate != null && !_stateGate(state))
                 return;
 
             var restored = state is EdgeSelectionState edge ? RestoreEdgeSelection(edge) : state;
@@ -164,6 +172,7 @@ namespace GameWorld.Core.Components.Selection
             {
                 var vertexObject = selectionVertexState.RenderObject as Rmv2MeshNode;
                 var geo = vertexObject.Geometry;
+                EnsureEdgeCache(vertexObject);
                 var vertexCount = geo.VertexCount();
                 (_sampleIdx0, _sampleIdx1) = ClampSampleIndices(_sampleIdx0, _sampleIdx1, vertexCount);
 
@@ -334,11 +343,7 @@ namespace GameWorld.Core.Components.Selection
             }
 
             var geo = vertexObject.Geometry;
-            if (_cachedEdgeMesh != vertexObject)
-            {
-                _cachedEdgeMesh = vertexObject;
-                _cachedEdgeIndices = BuildEdgeIndexCache(geo);
-            }
+            EnsureEdgeCache(vertexObject);
 
             var vertexCount = geo.VertexCount();
             SetSampleIndicesFromSelection(selectionVertexState.SelectedVertices, vertexCount);
@@ -357,9 +362,23 @@ namespace GameWorld.Core.Components.Selection
             }
         }
 
+        // The edge list follows the index array: a tool that replaces it (a UV split, for instance) must not be drawn with the old edges.
+        private void EnsureEdgeCache(Rmv2MeshNode mesh)
+        {
+            var indices = mesh.Geometry.IndexArray;
+            if (_cachedEdgeMesh == mesh && ReferenceEquals(_cachedEdgeIndexArray, indices) && _cachedEdgeIndices != null)
+                return;
+
+            _cachedEdgeMesh = mesh;
+            _cachedEdgeIndexArray = indices;
+            _cachedEdgeIndices = BuildEdgeIndexCache(mesh.Geometry);
+            _edgeDataDirty = true;
+        }
+
         private void ClearVertexSelectionCache()
         {
             _cachedEdgeMesh = null;
+            _cachedEdgeIndexArray = null;
             _cachedEdgeIndices = null;
             _edgeDataDirty = true;
             _sampleIdx0 = 0;

@@ -125,6 +125,22 @@ namespace GameWorld.Core.Components.Gizmo
         }
 
         internal bool IsModelSuppressed { get; private set; }
+        private bool _toolLocked;
+
+        /// <summary>Hides the gizmo and ignores it completely, until unlocked. Independent of the interaction routing suppression.</summary>
+        public void SetToolLocked(bool locked)
+        {
+            if (_toolLocked == locked)
+                return;
+            _toolLocked = locked;
+            if (locked && _gizmo != null)
+            {
+                _gizmo.FinishDragIfNeeded(force: true);
+                _gizmo.ActiveAxis = GizmoAxis.None;
+            }
+        }
+
+        private bool IsHidden => IsModelSuppressed || _toolLocked;
 
         internal void SetModelSuppressed(bool suppressed)
         {
@@ -140,7 +156,7 @@ namespace GameWorld.Core.Components.Gizmo
 
         public override void Update(GameTime gameTime)
         {
-            if (IsModelSuppressed)
+            if (IsHidden)
                 return;
 
             _gizmo.FinishDragIfNeeded();
@@ -170,7 +186,7 @@ namespace GameWorld.Core.Components.Gizmo
         }
 
         internal (GizmoAxis Axis, GizmoMode Mode, Vector3 Pivot) HitTestHandle(Vector2 position) =>
-            !IsModelSuppressed && _isEnabled && _gizmo != null ? _gizmo.HitTestHandle(position) : (GizmoAxis.None, default, default);
+            !IsHidden && _isEnabled && _gizmo != null ? _gizmo.HitTestHandle(position) : (GizmoAxis.None, default, default);
 
         public void SetGizmoMode(GizmoMode mode)
         {
@@ -190,7 +206,7 @@ namespace GameWorld.Core.Components.Gizmo
 
         public override void Draw(GameTime gameTime)
         {
-            if (IsModelSuppressed)
+            if (IsHidden)
                 return;
 
             var selectionMode = _selectionManager.GetState().Mode;

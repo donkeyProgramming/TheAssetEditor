@@ -17,7 +17,7 @@ namespace Editors.KitbasherEditor.Core.MenuSystem
             var isHandled = false;
             foreach (var item in _actions)
             {
-                if (item.Hotkey == null)
+                if (item.Hotkey == null || item.IsBlocked)
                     continue;
 
                 if (item.Hotkey.Key == key && item.Hotkey.ModifierKeys == modifierKeys)
