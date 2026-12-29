@@ -264,6 +264,14 @@ namespace Shared.Core.PackFiles.Utility
                 fullPackFilePaths = fullPackFilePaths.Where(path => !IsSkippedModPack(path, game)).ToList();
             }
 
+            // An existing folder can still contain no game packs (or only skipped mod packs). Don't try to cache an
+            // empty collection: returning null lets startup report the problem and continue so Settings can fix it.
+            if (fullPackFilePaths.Count == 0)
+            {
+                _logger.Here().Error($"Unable to load pack files for {gameName} because no game pack files were found in '{gameDataFolder}'. Check the game data directory in Settings.");
+                return null;
+            }
+
             var container = CreateFromCollection(type, gameDataFolder, fullPackFilePaths, $"All Game Packs - {gameName}", true, packfileResolver, game);
             container.IsCaPackFile = true;
             container.SaveSettings();
