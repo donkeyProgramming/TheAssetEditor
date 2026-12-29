@@ -326,20 +326,19 @@ namespace GameWorld.Core.Services
             // This is done for performance reasons. Opening all the animations files from disk is very slow
             // creating stream which is reused goes a lot faster!
             // https://www.jacksondunstan.com/articles/3568
+            // A pack is split into parts read at the same time, as nearly all the animations can be in one pack.
             var groupedAnims = allAnimsInSavedPackedFiles
                 .GroupBy(x => x.DataSource.Parent.FilePath)
+                .SelectMany(pack => pack.OrderBy(x => x.DataSource.Offset).Chunk(1000), (pack, files) => (PackPath: pack.Key, Files: files))
                 .ToList();
 
             Parallel.ForEach(groupedAnims, group =>
             {
-                using var stream = new FileStream(group.Key, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var stream = new FileStream(group.PackPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
                 
-                foreach (var file in group)
+                foreach (var file in group.Files)
                 {
-                    var bytes = file.DataSource.ReadData(stream);
-                    if (bytes.Length > 100)
-                        Array.Resize(ref bytes, 100);
-
+                    var bytes = file.DataSource.PeekData(100, stream);
                     FileDiscovered(bytes, packFileContainer, file.FullPath, skeletonFileNameList, animationList, emptyFiles);
                 }
             });
