@@ -41,7 +41,6 @@ namespace Shared.Core.PackFiles.Models
         public uint ReferenceFileCount { get; set; }
         public uint FileCount { get; set; }
 
-        public int LoadOrder { get; set; }
         public byte[] Buffer;
 
         public long DataStart { get; set; }

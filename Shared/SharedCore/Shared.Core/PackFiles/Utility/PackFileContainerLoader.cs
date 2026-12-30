@@ -392,17 +392,18 @@ namespace Shared.Core.PackFiles.Utility
                 return packList.First();
 
             var mergedPackFile = PackFileContainer.CreatePackFile(createdPackFileName, game);
-            var packFilesOrderedByGroup = packList.GroupBy(x => x.Header.LoadOrder).OrderBy(x => x.Key);
 
-            foreach (var group in packFilesOrderedByGroup)
+            // A later pack's copy of a file replaces an earlier one's. The games prefer the higher pack type.
+            var packFilesInLoadOrder = packList
+                .OrderBy(x => x.Header.PackFileType)
+                .ThenBy(x => x.Name)
+                .ThenBy(x => x.SystemFilePath);
+
+            foreach (var packfile in packFilesInLoadOrder)
             {
-                var packFilesOrderedByName = group.OrderBy(x => x.Name);
-                foreach (var packfile in packFilesOrderedByName)
-                {
-                    if (string.IsNullOrWhiteSpace(packfile.SystemFilePath) == false)
-                        mergedPackFile.SourcePackFilePaths.Add(packfile.SystemFilePath);
-                    mergedPackFile.MergePackFileContainer(packfile);
-                }
+                if (string.IsNullOrWhiteSpace(packfile.SystemFilePath) == false)
+                    mergedPackFile.SourcePackFilePaths.Add(packfile.SystemFilePath);
+                mergedPackFile.MergePackFileContainer(packfile);
             }
 
             return mergedPackFile;

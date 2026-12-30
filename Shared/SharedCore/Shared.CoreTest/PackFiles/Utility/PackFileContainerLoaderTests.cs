@@ -366,6 +366,42 @@ namespace Shared.CoreTest.PackFiles.Utility
             return path;
         }
 
+        private void WriteGamePack(string fileName, PackFileType packType, params string[] filePaths)
+        {
+            var content = Path.GetFileNameWithoutExtension(fileName);
+            var path = Path.Combine(_tempGameDir, fileName);
+            var container = PackFileServiceTestHelper.CreatePackFile(content, path);
+            foreach (var filePath in filePaths)
+                container.AddOrUpdateFile(filePath, PackFile.CreateFromASCII(Path.GetFileName(filePath), content));
+            PackFileServiceTestHelper.SavePack(container, path);
+
+            var bytes = File.ReadAllBytes(path);
+            bytes[PackTypeOffset] = (byte)packType;
+            File.WriteAllBytes(path, bytes);
+            File.AppendAllText(Path.Combine(_tempGameDir, "manifest.txt"), $"\n{fileName}\t1\t1");
+        }
+
+        // Each file written by WriteGamePack holds the name of its pack
+        private static string GetPackThatWon(IPackFileContainer container, string filePath) =>
+            System.Text.Encoding.ASCII.GetString(container.FindFile(filePath)!.DataSource.ReadData());
+
+        [TestCase(PackFileContainerType.Database)]
+        [TestCase(PackFileContainerType.Normal)]
+        public void CreateFromGame_FileInSeveralPacks_HigherTypeWinsThenLaterName(PackFileContainerType type)
+        {
+            WriteGamePack("e_boot.pack", PackFileType.BOOT, @"text\a.txt");
+            WriteGamePack("d_release.pack", PackFileType.RELEASE, @"text\a.txt", @"text\b.txt", @"text\d.txt");
+            WriteGamePack("c_release.pack", PackFileType.RELEASE, @"text\d.txt");
+            WriteGamePack("b_patch.pack", PackFileType.PATCH, @"text\a.txt", @"text\b.txt");
+            WriteGamePack("a_movie.pack", PackFileType.MOVIE, @"text\a.txt");
+
+            var container = CreateLoader().CreateFromGame(type)!;
+
+            Assert.That(GetPackThatWon(container, @"text\a.txt"), Is.EqualTo("a_movie"));
+            Assert.That(GetPackThatWon(container, @"text\b.txt"), Is.EqualTo("b_patch"));
+            Assert.That(GetPackThatWon(container, @"text\d.txt"), Is.EqualTo("d_release"));
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void CreateFromPackFile_Editable_OrdinaryPack_StaysEditable(bool hasExtendedHeader)
