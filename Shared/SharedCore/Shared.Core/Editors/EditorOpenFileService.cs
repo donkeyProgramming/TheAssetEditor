@@ -12,8 +12,10 @@ namespace Shared.Core.Editors
         IPackFileService packFileService,
         IPackFileDialogs packFileDialogs,
         IMessageDialogs messageDialogs,
-        LocalizationManager localizationManager)
+        LocalizationManager localizationManager,
+        IEnumerable<IFileOpenInterceptor>? interceptors = null)
     {
+        private readonly IReadOnlyList<IFileOpenInterceptor> _interceptors = [.. (interceptors ?? [])];
         /// <summary>Asks which file to open, from all the open packs, then opens it.</summary>
         public void OpenFile()
         {
@@ -29,6 +31,11 @@ namespace Shared.Core.Editors
         public void OpenFile(PackFile file)
         {
             var path = packFileService.GetFullPath(file);
+            foreach (var interceptor in _interceptors)
+            {
+                if (interceptor.CanOpen(file, path) && interceptor.TryOpen(file, path))
+                    return;
+            }
             if (editorDatabase.HasEditorFor(path))
                 editorManager.CreateFromFile(file);
             else

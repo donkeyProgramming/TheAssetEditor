@@ -24,4 +24,10 @@ namespace Shared.Core.PackFiles.Models
 
         List<(string Path, PackFile File)> SearchFiles(string? textFilter, IReadOnlyList<string>? extensions);
     }
+
+    /// <summary>Optional presentation metadata for containers that need a custom File Explorer root or hidden transient lifetime.</summary>
+    public interface IPackFileContainerPresentation
+    {
+        bool ShowInFileExplorer { get; }
+    }
 }

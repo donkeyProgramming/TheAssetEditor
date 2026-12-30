@@ -4,6 +4,8 @@
     {
         Database,
         Normal,
-        SystemFolder
+        SystemFolder,
+        ExternalReference,
+        Transient
     }
 }

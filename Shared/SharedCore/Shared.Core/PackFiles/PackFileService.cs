@@ -85,6 +85,24 @@ namespace Shared.Core.PackFiles
             return false;
         }
 
+        public IPackFileContainer MountVirtualContainer(VirtualPackFileContainerOptions options)
+        {
+            ArgumentNullException.ThrowIfNull(options);
+            var game = _settingsService.CurrentSettings.ActiveGame;
+            if (game == Game.Unknown)
+                game = Game.Warhammer3;
+            var container = new VirtualPackFileContainer(options, game);
+            AddContainerInternal(container);
+            return container;
+        }
+
+        public void UnmountVirtualContainer(IPackFileContainer container)
+        {
+            if (container is not VirtualPackFileContainer || _packFileContainers.Contains(CastContainer(container)) == false)
+                throw new InvalidOperationException("Only a mounted virtual container can be unmounted through this API.");
+            UnloadPackContainer(container);
+        }
+
         public IPackFileContainer? AddContainer(IPackFileContainer container, bool setActive = false)
         {
             var pf = CastContainer(container);

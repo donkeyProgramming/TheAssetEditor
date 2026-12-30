@@ -63,6 +63,10 @@ ww2ogg (https://github.com/hcs64/ww2ogg)
 NuGet packages
 ================================================================================
 
+AssetsTools.NET (https://github.com/nesrak1/AssetsTools.NET)
+  License: MIT
+  Copyright (c) 2020 nesrak1
+
 .NET, Entity Framework Core and Microsoft.Extensions
   License: MIT
   Copyright (c) .NET Foundation and Contributors

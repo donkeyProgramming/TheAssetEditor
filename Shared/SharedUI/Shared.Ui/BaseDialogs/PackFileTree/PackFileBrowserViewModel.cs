@@ -115,7 +115,9 @@ namespace Shared.Ui.BaseDialogs.PackFileTree
             NodeSelected?.Invoke(_selectedItem);
         }
 
-        private bool IsShown(IPackFileContainer container) => _showCaFiles || container.IsCaPackFile == false;
+        private bool IsShown(IPackFileContainer container) =>
+            (_showCaFiles || container.IsCaPackFile == false)
+            && (container is not IPackFileContainerPresentation presentation || presentation.ShowInFileExplorer);
 
         private void OnPackFileContainerAddedEvent(PackFileContainerAddedEvent e)
         {

@@ -1,0 +1,11 @@
+<UserControl x:Class="Editors.DawnOfWar4Reference.D4ReferenceSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Margin="12">
+        <TextBlock Text="Dawn of War IV installation directory" Margin="0,0,0,6" />
+        <TextBox Text="{Binding GameInstallPath, UpdateSourceTrigger=PropertyChanged}" MinWidth="350" />
+        <CheckBox Content="Mount reference data on startup" IsChecked="{Binding AutoMountOnStartup}" Margin="0,12,0,0" />
+        <TextBlock Text="The game installation is read-only. Changes to the directory take effect on refresh or restart."
+                   TextWrapping="Wrap" Margin="0,12,0,0" />
+    </StackPanel>
+</UserControl>

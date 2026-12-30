@@ -33,6 +33,7 @@ namespace Shared.Core
             typeof(LanguageResources),
             typeof(FileIconRegistration),
             typeof(NewFileTemplate),
+            typeof(IFileOpenInterceptor),
         ];
 
         public override void ConfigureServices(IServiceCollection services)

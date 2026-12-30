@@ -19,6 +19,7 @@ namespace Shared.Core.Editors
         IEditor? GetCurrentEditor();
 
         void SetEditorAsCurrent(IEditor editor);
+        void AttachCloseLease(IEditor editor, IDisposable lease);
 
         public void CloseEditor(IEditor editor);
 

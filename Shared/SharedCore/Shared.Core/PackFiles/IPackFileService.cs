@@ -8,6 +8,8 @@ namespace Shared.Core.PackFiles
         bool EnableFileLookUpEvents { get; set; }
 
         IPackFileContainer? AddContainer(IPackFileContainer container, bool setActive = false);
+        IPackFileContainer MountVirtualContainer(VirtualPackFileContainerOptions options);
+        void UnmountVirtualContainer(IPackFileContainer container);
         /// <summary>In a project, a path that leads outside its folder or that Windows can't use throws <see cref="ErrorHandling.InvalidProjectPathException"/>,
         /// as it does for <see cref="CreateFolder"/>, <see cref="MoveFile"/>, <see cref="RenameDirectory"/> and <see cref="RenameFile"/>.</summary>
         void AddFilesToPack(IPackFileContainer container, List<NewPackFileEntry> newFiles);

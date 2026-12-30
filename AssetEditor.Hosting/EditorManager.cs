@@ -26,6 +26,7 @@ namespace AssetEditor.Hosting
         // The pack each open file came from. A file that was deleted or replaced no longer resolves to one, but its editor
         // still has to close with that pack.
         private readonly Dictionary<PackFile, IPackFileContainer> _openFileContainers = [];
+        private readonly Dictionary<IEditor, List<IDisposable>> _editorCloseLeases = [];
 
         // Editors opened in a window instead of a tab
         private readonly Dictionary<IEditor, Window> _editorWindows = [];
@@ -393,7 +394,24 @@ namespace AssetEditor.Hosting
             {
                 _logger.Here().Error(e, $"Error destroying editor {editor.DisplayName}");
             }
+            if (_editorCloseLeases.Remove(editor, out var leases))
+            {
+                foreach (var lease in leases)
+                {
+                    try { lease.Dispose(); }
+                    catch (Exception e) { _logger.Here().Error(e, $"Error disposing close lease for editor {editor.DisplayName}"); }
+                }
+            }
             ForgetClosedFiles();
+        }
+
+        public void AttachCloseLease(IEditor editor, IDisposable lease)
+        {
+            if (AllOpenEditors.Contains(editor) == false)
+                throw new InvalidOperationException("Close leases can only be attached to an open editor.");
+            if (!_editorCloseLeases.TryGetValue(editor, out var leases))
+                _editorCloseLeases[editor] = leases = [];
+            leases.Add(lease);
         }
 
         private void ForgetClosedFiles()

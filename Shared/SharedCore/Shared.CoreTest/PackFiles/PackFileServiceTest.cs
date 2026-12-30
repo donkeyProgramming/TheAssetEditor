@@ -1,5 +1,6 @@
 using Moq;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.ErrorHandling;
 using Shared.Core.PackFiles.Events;
@@ -758,6 +759,58 @@ namespace Shared.CoreTest.PackFiles
             Assert.Throws<PackPathTakenException>(() => pfs.RenameDirectory(container, "a", "b"));
 
             Assert.That(paths.Select(container.FindFile), Is.EqualTo(before));
+        }
+
+        [Test]
+        public void MountVirtualContainer_ReadOnlyAndHiddenTransientHaveCorrectLookupAndLifecycle()
+        {
+            var events = new Mock<IGlobalEventHub>();
+            var pfs = CreateService(events);
+            var file = PackFile.CreateFromBytes("model.rigid_model_v2", [1, 2, 3]);
+            var reference = pfs.MountVirtualContainer(new VirtualPackFileContainerOptions(
+                "Dawn of War IV — REFERENCE", PackFileContainerType.ExternalReference, true, true,
+                [new NewPackFileEntry("Meshes", file)]));
+            var transient = pfs.MountVirtualContainer(new VirtualPackFileContainerOptions(
+                "DOW4 transient", PackFileContainerType.Transient, true, false,
+                [new NewPackFileEntry("d4-transient", PackFile.CreateFromBytes("generated.rigid_model_v2", [4, 5, 6]))]));
+
+            Assert.That(reference.ContainerType, Is.EqualTo(PackFileContainerType.ExternalReference));
+            Assert.That(reference.IsReadOnly, Is.True);
+            Assert.That(reference.IsCaPackFile, Is.False);
+            Assert.That(((IPackFileContainerPresentation)reference).ShowInFileExplorer, Is.True);
+            Assert.That(((IPackFileContainerPresentation)transient).ShowInFileExplorer, Is.False);
+            Assert.That(pfs.GetFullPath(file, reference), Is.EqualTo(@"meshes\model.rigid_model_v2"));
+            Assert.That(pfs.GetPackFileContainer(file), Is.EqualTo(reference));
+            Assert.That(pfs.GetActiveContainer(), Is.Null);
+
+            pfs.UnmountVirtualContainer(reference);
+            pfs.UnmountVirtualContainer(transient);
+
+            Assert.That(pfs.GetAllPackfileContainers(), Is.Empty);
+            events.Verify(x => x.PublishGlobalEvent(It.IsAny<PackFileContainerRemovedEvent>()), Times.Exactly(2));
+        }
+
+        [Test]
+        public void VirtualContainer_RejectsWritesAndInvalidOrDuplicatePathsBeforeMount()
+        {
+            var pfs = CreateService();
+            var file = PackFile.CreateFromBytes("source.txt", [1]);
+            var container = pfs.MountVirtualContainer(new VirtualPackFileContainerOptions(
+                "Read only", PackFileContainerType.ExternalReference, true, true,
+                [new NewPackFileEntry("folder", file)]));
+
+            Assert.Throws<Exception>(() => pfs.AddFilesToPack(container, [new NewPackFileEntry("folder", PackFile.CreateFromBytes("other.txt", [2]))]));
+            Assert.Throws<Exception>(() => pfs.SaveFile(file, [3]));
+            Assert.That(file.DataSource.ReadData(), Is.EqualTo(new byte[] { 1 }));
+            pfs.UnmountVirtualContainer(container);
+
+            Assert.Throws<InvalidDataException>(() => pfs.MountVirtualContainer(new VirtualPackFileContainerOptions(
+                "Traversal", PackFileContainerType.ExternalReference, true, true,
+                [new NewPackFileEntry("..\\outside", PackFile.CreateFromBytes("escape.txt", [4]))])));
+            Assert.Throws<InvalidDataException>(() => pfs.MountVirtualContainer(new VirtualPackFileContainerOptions(
+                "Duplicate", PackFileContainerType.ExternalReference, true, true,
+                [new NewPackFileEntry("same", PackFile.CreateFromBytes("file.txt", [1])),
+                 new NewPackFileEntry("same", PackFile.CreateFromBytes("file.txt", [2]))])));
         }
     }
 }

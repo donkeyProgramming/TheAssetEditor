@@ -20,6 +20,7 @@
 using System.IO;
 using Microsoft.Extensions.DependencyInjection;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Events;
 using Shared.Core.PackFiles.Models;
@@ -27,6 +28,7 @@ using Shared.TestUtility;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu;
 using Shared.UiTest.BaseDialogs.PackFileTree.Utility;
+using PackFileBrowserTestHelper = Shared.UiTest.BaseDialogs.PackFileTree.Utility.PackFileBrowserViewModelTestHelper;
 using Test.TestingUtility.Shared;
 using Test.TestingUtility.TestUtility;
 
@@ -352,15 +354,15 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             var root = _viewModel.Files[0];
             root.IsNodeExpanded = true;
 
-            var folderA = PackFileBrowserViewModelTestHelper.GetFromPath(root, "foldera");
+            var folderA = PackFileBrowserTestHelper.GetFromPath(root, "foldera");
             Assert.That(folderA, Is.Not.Null);
 
             var container = _packageFileService.GetAllPackfileContainers().Single(x => x.Name == "test.pack");
             _packageFileService.RenameDirectory(container, "foldera", "folderb");
 
             // Old path gone, new path available
-            var oldNode = PackFileBrowserViewModelTestHelper.GetFromPath(root, "foldera");
-            var newNode = PackFileBrowserViewModelTestHelper.GetFromPath(root, "folderb");
+            var oldNode = PackFileBrowserTestHelper.GetFromPath(root, "foldera");
+            var newNode = PackFileBrowserTestHelper.GetFromPath(root, "folderb");
 
             Assert.That(oldNode, Is.Null, "Old folder path should not exist after rename");
             Assert.That(newNode, Is.Not.Null, "Renamed folder should be accessible via the new name");
@@ -375,14 +377,14 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             var root = _viewModel.Files[0];
             root.IsNodeExpanded = true;
 
-            var parent = PackFileBrowserViewModelTestHelper.GetFromPath(root, "parent");
+            var parent = PackFileBrowserTestHelper.GetFromPath(root, "parent");
             Assert.That(parent, Is.Not.Null);
             parent.IsNodeExpanded = true;
 
             var container = _packageFileService.GetAllPackfileContainers().Single(x => x.Name == "test.pack");
             _packageFileService.RenameDirectory(container, "parent\\child", "renamed");
 
-            var newNode = PackFileBrowserViewModelTestHelper.GetFromPath(root, "parent\\renamed");
+            var newNode = PackFileBrowserTestHelper.GetFromPath(root, "parent\\renamed");
             Assert.That(newNode, Is.Not.Null, "Nested renamed folder should be accessible");
             Assert.That(newNode.UnsavedChanged, Is.True);
             Assert.That(parent.UnsavedChanged, Is.True, "Renaming a nested folder should mark its parent unsaved");
@@ -396,16 +398,16 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             var root = _viewModel.Files[0];
             root.IsNodeExpanded = true;
 
-            var folderA = PackFileBrowserViewModelTestHelper.GetFromPath(root, "foldera");
+            var folderA = PackFileBrowserTestHelper.GetFromPath(root, "foldera");
             Assert.That(folderA, Is.Not.Null);
 
             var container = _packageFileService.GetAllPackfileContainers().Single(x => x.Name == "test.pack");
             _packageFileService.DeleteFolder(container, "foldera");
 
-            var deletedNode = PackFileBrowserViewModelTestHelper.GetFromPath(root, "foldera");
+            var deletedNode = PackFileBrowserTestHelper.GetFromPath(root, "foldera");
             Assert.That(deletedNode, Is.Null, "Deleted folder should not exist in tree");
 
-            var survivingNode = PackFileBrowserViewModelTestHelper.GetFromPath(root, "folderb");
+            var survivingNode = PackFileBrowserTestHelper.GetFromPath(root, "folderb");
             Assert.That(survivingNode, Is.Not.Null, "Non-deleted folder should still exist");
         }
 
@@ -864,6 +866,24 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
                 Assert.That(tree.CanChooseSelectedItem, Is.EqualTo(node.NodeType == expected), node.NodeType.ToString());
             }
             Assert.That(changes, Is.EqualTo(nodes.Length));
+        }
+
+        [Test]
+        public void VirtualContainerVisibility_ShowsReferenceAndSkipsTransientOnInitialLoadAndAddedEvent()
+        {
+            var reference = _packageFileService.MountVirtualContainer(new VirtualPackFileContainerOptions(
+                "Reference", PackFileContainerType.ExternalReference, true, true,
+                [new NewPackFileEntry("Meshes", PackFile.CreateFromBytes("mesh.d4mesh", []))]));
+            var transient = _packageFileService.MountVirtualContainer(new VirtualPackFileContainerOptions(
+                "Transient", PackFileContainerType.Transient, true, false,
+                [new NewPackFileEntry("Generated", PackFile.CreateFromBytes("mesh.rigid_model_v2", []))]));
+
+            Assert.That(_viewModel.Files.Select(x => x.Owner), Does.Contain(reference));
+            Assert.That(_viewModel.Files.Select(x => x.Owner), Does.Not.Contain(transient));
+            using var later = _runner.ServiceProvider.GetRequiredService<PackFileTreeViewFactory>()
+                .Create(ContextMenuType.MainApplication, showCaFiles: true, showFoldersOnly: false);
+            Assert.That(later.Files.Select(x => x.Owner), Does.Contain(reference));
+            Assert.That(later.Files.Select(x => x.Owner), Does.Not.Contain(transient));
         }
     }
 }
