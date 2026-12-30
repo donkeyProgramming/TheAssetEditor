@@ -56,6 +56,7 @@ namespace GameWorld.Core.Vfx
         public bool LoopArea { get; set; }
         public Vector2 SpawnAngle { get; set; }
         public Vector2 SpawnArc { get; set; }
+        internal (float Min, float Max)? SpreadArc { get; private set; }
         public (float Min, float Max) Spread { get; set; } = (90, 90);
         /// <summary>Metres the emitter moves per extra particle, on top of the rate; 0 is none.</summary>
         public float SpawnSpacing { get; set; }
@@ -244,6 +245,17 @@ namespace GameWorld.Core.Vfx
             s.SpawnAngle = P("SpawnAngle") == null ? VfxConventions.EveryAzimuth : Xy("SpawnAngle");
             s.SpawnArc = Xy("SpawnArc");
             s.Spread = Range("SpawnSpread", (90, 90));
+            // SpreadMethod defaults to angular emission. Its radial mode ignores SpreadArc.
+            // An explicit 0..0 points along +X, so keep it distinct from an absent range.
+            if (P("SpreadArc") is { } arc && P("SpreadMethod")?.IsTrue != false)
+            {
+                var min = arc.Number("min", float.NaN);
+                var max = arc.Number("max", float.NaN);
+                if (float.IsFinite(max - min))
+                    s.SpreadArc = (min, max);
+                else
+                    s.Skipped.Add("invalid SpreadArc");
+            }
             s.SkipPositionUpdate = Flag("SkipParticlePositionUpdate");
             s.SpawnSpacing = Math.Max(0, Number("SpawnSpacing", 0));
             // CA ships no source for it; read as its name says, on 31 vanilla emitters whose particles start still.
@@ -324,8 +336,6 @@ namespace GameWorld.Core.Vfx
             Vector4 Cull(string name, Vector4 fallback) => P(name) is { } p ? new Vector4(p.Number("x"), p.Number("y"), p.Number("z"), p.Number("w")) : fallback;
             s.EmitterCull = Cull("CullDistances", s.EmitterCull);
             s.ParticleCull = Cull("ParticleCullDistances", s.ParticleCull);
-            if (Range("SpreadArc", (0, 0)) != (0, 0))
-                s.Skipped.Add("SpreadArc is not read");
 
             ReadChain(s, resolved.Chain, resolved.MaterialTexture);
             // A decal paints the ground's colour, not light, so its texture is laid over by its alpha whatever the chain says:
