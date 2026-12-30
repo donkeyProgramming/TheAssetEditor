@@ -1,5 +1,6 @@
 ﻿using GameWorld.Core.Vfx;
 using Microsoft.Xna.Framework;
+using Shared.GameFormats.Vfx;
 using static GameWorld.Core.Test.Vfx.VfxTestFiles;
 
 namespace GameWorld.Core.Test.Vfx
@@ -170,6 +171,34 @@ namespace GameWorld.Core.Test.Vfx
                 Assert.That((missing.Draws, missing.Field), Is.EqualTo((true, (VfxVectorField?)null)));
                 Assert.That(missing.Skipped, Has.One.Matches<string>(x => x.Contains("vfx/vectorfields/swirl.dds")));
             });
+        }
+
+        // In a two-metre field the outer cell centres lie at +/-0.5 m. At full tightness the velocity is the sampled vector.
+        [TestCase(null, 1.5f, -1f)]
+        [TestCase("true", 1.5f, -1f)]
+        [TestCase("true", 1f, 0f)]
+        [TestCase("false", 1.5f, 1f)]
+        [TestCase("false", -1.5f, -1f)]
+        [TestCase("false", 1f, 1f)]
+        [TestCase("false", 0.875f, 1f)]
+        [TestCase("false", 0.25f, 0.5f)]
+        public void VectorField_ClampsToEdgeCellsOnlyWhenTilingIsDisabled(string tiled, float position, float expected)
+        {
+            var properties = """<property name="VectorFieldStrId" quality="0" value="vfx/vectorfields/test.dds"/>""";
+            if (tiled != null)
+                properties += $"""<property name="TiledVectorField" quality="0" value="{tiled}"/>""";
+            var field = Field(2, 2, 2, (x, y, z) => new Vector3(2 * x - 1, 2 * y - 1, 2 * z - 1));
+            var pack = Pack(("fx.xml", Xml(emitters: Emitter("smoke", properties), chains: SmokeChain)), ("vectorfields/test.dds", field));
+            var settings = EmitterSettings.From(new VfxResolver(pack).Resolve("fx", new Random(1)).Emitters.Single());
+            settings.FieldSize = VfxCurve.Constant(2);
+            settings.FieldStrength = VfxCurve.Constant(1);
+            settings.FieldTightness = VfxCurve.Constant(1);
+
+            var simulator = new ParticleSimulator([settings], 1, _ => Matrix.Identity);
+            var particles = simulator.Emitters.Single().Particles;
+            particles.Add(new Particle { Position = new Vector3(position, -position, position), Life = 1 });
+            simulator.AdvanceTo(ParticleSimulator.Step);
+            Assert.That(particles.Single().Velocity, Is.EqualTo(new Vector3(expected, -expected, expected)));
         }
 
         // DEFERRED_DYNAMIC_LIGHT: the particle is a light (249 of the 357 chains carry no ps_texture), drawn as the pool it
