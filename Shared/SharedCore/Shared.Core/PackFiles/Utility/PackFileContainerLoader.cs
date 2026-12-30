@@ -272,7 +272,11 @@ namespace Shared.Core.PackFiles.Utility
                 return null;
             }
 
-            var container = CreateFromCollection(type, gameDataFolder, fullPackFilePaths, $"All Game Packs - {gameName}", true, packfileResolver, game);
+            var gameLanguageHelper = new GameLanguageHelper(_settingsService.CurrentSettings.GameLanguage, gameDataFolder, fullPackFilePaths);
+            fullPackFilePaths = fullPackFilePaths.Where(gameLanguageHelper.ShouldLoad).ToList();
+            _logger.Here().Information($"Loading {fullPackFilePaths.Count} pack files for {gameName}. The Game Language setting is {_settingsService.CurrentSettings.GameLanguage}, the text language is {gameLanguageHelper.TextLanguage} and the audio language is {gameLanguageHelper.AudioLanguage}.");
+
+            var container = CreateFromCollection(type, gameDataFolder, fullPackFilePaths, $"All Game Packs - {gameName}", true, packfileResolver, game, gameLanguageHelper);
             container.IsCaPackFile = true;
             container.SaveSettings();
             return container;
@@ -294,7 +298,7 @@ namespace Shared.Core.PackFiles.Utility
             return PackFileSerializerLoader.ReadHeader(reader, game).PackFileType == PackFileType.MOD;
         }
 
-        private IPackFileContainer CreateFromCollection(PackFileContainerType type, string packFileSystemPath, List<string> fullPackFilePaths, string createdPackFileName, bool loadAsReadOnly, IDuplicateFileResolver duplicateFileResolver, Game game)
+        private IPackFileContainer CreateFromCollection(PackFileContainerType type, string packFileSystemPath, List<string> fullPackFilePaths, string createdPackFileName, bool loadAsReadOnly, IDuplicateFileResolver duplicateFileResolver, Game game, GameLanguageHelper? gameLanguageHelper = null)
         {
             GameInformationDatabase.GetGameById(game);
             if (type == PackFileContainerType.Database && loadAsReadOnly == false)
@@ -319,8 +323,8 @@ namespace Shared.Core.PackFiles.Utility
                 //var reasonMessage = string.Format(_localizationManager.Get("PackFileCache.InvalidReason." + cacheInvalidReason), gameName);
                 //var buildingMessage = string.Format(_localizationManager.Get("PackFileCache.BuildingCache"), gameName);
                 //var cacheDescription = _localizationManager.Get("PackFileCache.Description");
-                // Not an error: there is no cache yet, or the game was updated since it was built.
-                _messageDialogs.ShowDialogBox($"Building the file cache for {createdPackFileName}.\n\nThis happens the first time and after each game update, and can take a minute.", "Building file cache");
+                // Not an error: there is no cache yet, or the game was updated or its language changed since it was built.
+                _messageDialogs.ShowDialogBox(string.Format(_localizationManager.Get("PackFileCache.BuildingCache"), createdPackFileName), _localizationManager.Get("PackFileCache.BuildingCache.Title"));
             }
 
             using (_messageDialogs.ShowWaitCursor())
@@ -328,7 +332,7 @@ namespace Shared.Core.PackFiles.Utility
                 PackFileContainer container;
                 try
                 {
-                    container = LoadPackFilesFromDisk(createdPackFileName, fullPackFilePaths, duplicateFileResolver, game);
+                    container = LoadPackFilesFromDisk(createdPackFileName, fullPackFilePaths, duplicateFileResolver, game, gameLanguageHelper);
                 }
                 catch (AggregateException exception) when (exception.InnerExceptions.Count == 1)
                 {
@@ -349,7 +353,7 @@ namespace Shared.Core.PackFiles.Utility
             }
         }
 
-        private static PackFileContainer LoadPackFilesFromDisk(string createdPackFileName, List<string> fullPackFilePaths, IDuplicateFileResolver packfileResolver, Game game)
+        private static PackFileContainer LoadPackFilesFromDisk(string createdPackFileName, List<string> fullPackFilePaths, IDuplicateFileResolver packfileResolver, Game game, GameLanguageHelper? gameLanguageHelper)
         {
             var packList = new ConcurrentBag<PackFileContainer>();
             var packsCompressionStats = new ConcurrentDictionary<CompressionFormat, CompressionInformation>();
@@ -393,9 +397,11 @@ namespace Shared.Core.PackFiles.Utility
 
             var mergedPackFile = PackFileContainer.CreatePackFile(createdPackFileName, game);
 
-            // A later pack's copy of a file replaces an earlier one's. The games prefer the higher pack type.
+            // A later pack's copy of a file replaces an earlier one's. The games prefer the higher pack type. The audio of
+            // every language is loaded, and Troy's has the same paths in each, so the chosen language's comes last.
             var packFilesInLoadOrder = packList
-                .OrderBy(x => x.Header.PackFileType)
+                .OrderByDescending(x => gameLanguageHelper != null && gameLanguageHelper.IsForAnotherLanguage(x.SystemFilePath!))
+                .ThenBy(x => x.Header.PackFileType)
                 .ThenBy(x => x.Name)
                 .ThenBy(x => x.SystemFilePath);
 

@@ -72,6 +72,7 @@ namespace Shared.Core.Games
         public EncryptionKeystream EncryptionKeystream { get; init; } = EncryptionKeystream.None;
         public BankGeneratorVersion BankGeneratorVersion { get; init; } = BankGeneratorVersion.Unsupported;
         public WwiseProjectId WwiseProjectId { get; init; } = WwiseProjectId.Unsupported;
+        public List<GameLanguage> Languages { get; init; } = [];
         // Work in progress: only offered in the UI while a debugger is attached, see GetSelectableGames
         public bool IsDebugOnly { get; init; }
         // The game's folder under steamapps\common, for the example path in Settings. A game without one gets a hint
@@ -107,6 +108,18 @@ namespace Shared.Core.Games
                 Game = Game.Rome2,
                 DisplayName = "Rome II",
                 SteamInstallFolder = "Total War Rome II",
+                Languages =
+                [
+                    GameLanguage.English,
+                    GameLanguage.French,
+                    GameLanguage.German,
+                    GameLanguage.Italian,
+                    GameLanguage.Spanish,
+                    GameLanguage.Polish,
+                    GameLanguage.Russian,
+                    GameLanguage.Czech,
+                    GameLanguage.Turkish
+                ],
                 PackFileVersion = PackFileVersion.PFH4,
                 EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement
             };
@@ -116,6 +129,18 @@ namespace Shared.Core.Games
                 Game = Game.Attila,
                 DisplayName = "Attila",
                 SteamInstallFolder = "Total War Attila",
+                Languages =
+                [
+                    GameLanguage.English,
+                    GameLanguage.French,
+                    GameLanguage.German,
+                    GameLanguage.Italian,
+                    GameLanguage.Spanish,
+                    GameLanguage.Polish,
+                    GameLanguage.Russian,
+                    GameLanguage.Czech,
+                    GameLanguage.Turkish
+                ],
                 PackFileVersion = PackFileVersion.PFH4,
                 EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement,
                 BankGeneratorVersion = BankGeneratorVersion.Attila
@@ -126,6 +151,22 @@ namespace Shared.Core.Games
                 Game = Game.Warhammer,
                 DisplayName = "Warhammer",
                 SteamInstallFolder = "Total War WARHAMMER",
+                Languages =
+                [
+                    GameLanguage.English,
+                    GameLanguage.French,
+                    GameLanguage.German,
+                    GameLanguage.Italian,
+                    GameLanguage.Spanish,
+                    GameLanguage.Polish,
+                    GameLanguage.Russian,
+                    GameLanguage.Czech,
+                    GameLanguage.Turkish,
+                    GameLanguage.Korean,
+                    GameLanguage.BrazilianPortuguese,
+                    GameLanguage.SimplifiedChinese,
+                    GameLanguage.TraditionalChinese
+                ],
                 PackFileVersion = PackFileVersion.PFH4,
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement
             };
@@ -135,6 +176,22 @@ namespace Shared.Core.Games
                 Game = Game.Warhammer2,
                 DisplayName = "Warhammer II",
                 SteamInstallFolder = "Total War WARHAMMER II",
+                Languages =
+                [
+                    GameLanguage.English,
+                    GameLanguage.French,
+                    GameLanguage.German,
+                    GameLanguage.Italian,
+                    GameLanguage.Spanish,
+                    GameLanguage.Polish,
+                    GameLanguage.Russian,
+                    GameLanguage.Czech,
+                    GameLanguage.Turkish,
+                    GameLanguage.Korean,
+                    GameLanguage.BrazilianPortuguese,
+                    GameLanguage.SimplifiedChinese,
+                    GameLanguage.TraditionalChinese
+                ],
                 PackFileVersion = PackFileVersion.PFH5,
                 FileTypeCompressionFormats = new() { [CompressionFormat.Lzma1] = [".bin"] },
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement
@@ -145,6 +202,22 @@ namespace Shared.Core.Games
                 Game = Game.ThronesOfBritannia,
                 DisplayName = "Thrones of Britannia",
                 SteamInstallFolder = "Total War Saga Thrones of Britannia",
+                Languages =
+                [
+                    GameLanguage.English,
+                    GameLanguage.French,
+                    GameLanguage.German,
+                    GameLanguage.Italian,
+                    GameLanguage.Spanish,
+                    GameLanguage.Polish,
+                    GameLanguage.Russian,
+                    GameLanguage.Czech,
+                    GameLanguage.Turkish,
+                    GameLanguage.Korean,
+                    GameLanguage.BrazilianPortuguese,
+                    GameLanguage.SimplifiedChinese,
+                    GameLanguage.TraditionalChinese
+                ],
                 PackFileVersion = PackFileVersion.PFH4,
                 EncryptionKeystream = EncryptionKeystream.ThirtyTwoBitComplement
             };
@@ -154,6 +227,22 @@ namespace Shared.Core.Games
                 Game = Game.ThreeKingdoms,
                 DisplayName = "Three Kingdoms",
                 SteamInstallFolder = "Total War THREE KINGDOMS",
+                Languages =
+                [
+                    GameLanguage.English,
+                    GameLanguage.French,
+                    GameLanguage.German,
+                    GameLanguage.Italian,
+                    GameLanguage.Spanish,
+                    GameLanguage.Polish,
+                    GameLanguage.Russian,
+                    GameLanguage.Czech,
+                    GameLanguage.Turkish,
+                    GameLanguage.Korean,
+                    GameLanguage.BrazilianPortuguese,
+                    GameLanguage.SimplifiedChinese,
+                    GameLanguage.TraditionalChinese
+                ],
                 PackFileVersion = PackFileVersion.PFH5
             };
 
@@ -162,6 +251,22 @@ namespace Shared.Core.Games
                 Game = Game.Troy,
                 DisplayName = "Troy",
                 SteamInstallFolder = "Total War Saga TROY",
+                Languages =
+                [
+                    GameLanguage.English,
+                    GameLanguage.French,
+                    GameLanguage.German,
+                    GameLanguage.Italian,
+                    GameLanguage.Spanish,
+                    GameLanguage.Polish,
+                    GameLanguage.Russian,
+                    GameLanguage.Czech,
+                    GameLanguage.Turkish,
+                    GameLanguage.Korean,
+                    GameLanguage.BrazilianPortuguese,
+                    GameLanguage.SimplifiedChinese,
+                    GameLanguage.TraditionalChinese
+                ],
                 PackFileVersion = PackFileVersion.PFH5,
                 // Mod packs are PFH6 in Troy per RPFM
                 ModPackFileVersion = PackFileVersion.PFH6,
@@ -173,6 +278,22 @@ namespace Shared.Core.Games
                 Game = Game.Warhammer3,
                 DisplayName = "Warhammer III",
                 SteamInstallFolder = "Total War WARHAMMER III",
+                Languages =
+                [
+                    GameLanguage.English,
+                    GameLanguage.French,
+                    GameLanguage.German,
+                    GameLanguage.Italian,
+                    GameLanguage.Spanish,
+                    GameLanguage.Polish,
+                    GameLanguage.Russian,
+                    GameLanguage.Czech,
+                    GameLanguage.Turkish,
+                    GameLanguage.Korean,
+                    GameLanguage.BrazilianPortuguese,
+                    GameLanguage.SimplifiedChinese,
+                    GameLanguage.TraditionalChinese
+                ],
                 PackFileVersion = PackFileVersion.PFH5,
                 DefaultCompressionFormat = CompressionFormat.Zstd,
                 FileTypeCompressionFormats = new()
@@ -227,6 +348,21 @@ namespace Shared.Core.Games
                 Game = Game.Pharaoh,
                 DisplayName = "Pharaoh",
                 SteamInstallFolder = "Total War PHARAOH",
+                Languages =
+                [
+                    GameLanguage.English,
+                    GameLanguage.French,
+                    GameLanguage.German,
+                    GameLanguage.Italian,
+                    GameLanguage.Spanish,
+                    GameLanguage.Polish,
+                    GameLanguage.Czech,
+                    GameLanguage.Turkish,
+                    GameLanguage.Korean,
+                    GameLanguage.BrazilianPortuguese,
+                    GameLanguage.SimplifiedChinese,
+                    GameLanguage.TraditionalChinese
+                ],
                 PackFileVersion = PackFileVersion.PFH5,
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement
             };
@@ -236,6 +372,21 @@ namespace Shared.Core.Games
                 Game = Game.PharaohDynasties,
                 DisplayName = "Pharaoh Dynasties",
                 SteamInstallFolder = "Total War PHARAOH DYNASTIES",
+                Languages =
+                [
+                    GameLanguage.English,
+                    GameLanguage.French,
+                    GameLanguage.German,
+                    GameLanguage.Italian,
+                    GameLanguage.Spanish,
+                    GameLanguage.Polish,
+                    GameLanguage.Czech,
+                    GameLanguage.Turkish,
+                    GameLanguage.Korean,
+                    GameLanguage.BrazilianPortuguese,
+                    GameLanguage.SimplifiedChinese,
+                    GameLanguage.TraditionalChinese
+                ],
                 PackFileVersion = PackFileVersion.PFH5,
                 EncryptionKeystream = EncryptionKeystream.SixtyFourBitComplement,
                 WwiseProjectId = WwiseProjectId.PharaohDynasties
@@ -246,6 +397,23 @@ namespace Shared.Core.Games
                 Game = Game.FruitOfTheDragon,
                 DisplayName = "Fruit of the Dragon",
                 IsDebugOnly = true,
+                Languages =
+                [
+                    GameLanguage.English,
+                    GameLanguage.French,
+                    GameLanguage.German,
+                    GameLanguage.Italian,
+                    GameLanguage.Spanish,
+                    GameLanguage.Polish,
+                    GameLanguage.Russian,
+                    GameLanguage.Czech,
+                    GameLanguage.Korean,
+                    GameLanguage.BrazilianPortuguese,
+                    GameLanguage.SimplifiedChinese,
+                    GameLanguage.TraditionalChinese,
+                    GameLanguage.LatinAmericanSpanish,
+                    GameLanguage.Japanese
+                ],
                 PackFileVersion = PackFileVersion.PFH8,
                 DefaultCompressionFormat = CompressionFormat.Lz4,
                 FileTypeCompressionFormats = new()

@@ -207,6 +207,7 @@ namespace Shared.CoreTest.Settings
             current.KeepLogsForDays = 0;
             current.GameDirectories.Add(new ApplicationSettings.GamePathPair(Game.Warhammer3, @"C:\Games\WH3\data"));
             current.SelectedLangauge = "cn";
+            current.GameLanguage = GameLanguage.French;
             current.DisabledPlugins.Add("some.plugin");
             current.IsFirstTimeStartingApplication = false;
             settings.AddRecentlyOpenedPackFile("a.pack", PackFileContainerType.Normal, false);
@@ -223,6 +224,7 @@ namespace Shared.CoreTest.Settings
                 Assert.That(current.GameDirectories, Is.Empty);
                 Assert.That(current.SelectedLangauge, Is.EqualTo("cn"));
                 Assert.That(current.DisabledPlugins, Is.EqualTo(new[] { "some.plugin" }));
+                Assert.That(current.GameLanguage, Is.EqualTo(GameLanguage.SameAsGame));
                 Assert.That(current.IsFirstTimeStartingApplication, Is.False);
                 Assert.That(current.RecentPackFiles.Select(x => x.Path), Is.EqualTo(new[] { "a.pack" }));
             });

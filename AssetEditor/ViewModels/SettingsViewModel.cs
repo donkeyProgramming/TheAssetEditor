@@ -38,6 +38,8 @@ namespace AssetEditor.ViewModels
         [ObservableProperty] private bool _startMaximised;
         [ObservableProperty] private bool _checkForUpdatesAtStartup;
         [ObservableProperty] private Game _activeGame;
+        [ObservableProperty] private ObservableCollection<GameLanguageOption> _gameLanguages = [];
+        [ObservableProperty] private GameLanguage _gameLanguage;
         [ObservableProperty] private bool _loadCaPacksByDefault;
         [ObservableProperty] private bool _showCAWemFiles;
         [ObservableProperty] private bool _onlyLoadLod0ForReferenceMeshes;
@@ -89,6 +91,7 @@ namespace AssetEditor.ViewModels
             CheckForUpdatesAtStartup = _settingsService.CurrentSettings.CheckForUpdatesAtStartup;
             var selectableGames = GameInformationDatabase.GetSelectableGames(Debugger.IsAttached).OrderBy(game => game.DisplayName).ToList();
             Games = new ObservableCollection<Game>(selectableGames.Select(game => game.Game));
+            GameLanguage = _settingsService.CurrentSettings.GameLanguage;
             ActiveGame = _settingsService.CurrentSettings.ActiveGame;
             LoadCaPacksByDefault = _settingsService.CurrentSettings.LoadCaPacksByDefault;
             ShowCAWemFiles = _settingsService.CurrentSettings.ShowCAWemFiles;
@@ -136,6 +139,7 @@ namespace AssetEditor.ViewModels
             _settingsService.CurrentSettings.VertexSelectionColour = VertexSelectionColour.SelectedColour;
             _settingsService.CurrentSettings.StartMaximised = StartMaximised;
             _settingsService.CurrentSettings.CheckForUpdatesAtStartup = CheckForUpdatesAtStartup;
+            _settingsService.CurrentSettings.GameLanguage = GameLanguage;
             _settingsService.CurrentSettings.ActiveGame = ActiveGame;
             _settingsService.CurrentSettings.LoadCaPacksByDefault = LoadCaPacksByDefault;
             _settingsService.CurrentSettings.ShowCAWemFiles = ShowCAWemFiles;
@@ -180,6 +184,17 @@ namespace AssetEditor.ViewModels
             "fr" => "Français (fr)",
             _ => NativeName(code),
         };
+
+        partial void OnActiveGameChanged(Game value)
+        {
+            List<GameLanguage> languages = [GameLanguage.SameAsGame, .. GameInformationDatabase.GetGameById(value).Languages];
+            var gameLanguage = GameLanguage;
+            if (languages.Contains(gameLanguage) == false)
+                gameLanguage = GameLanguage.SameAsGame;
+
+            GameLanguages = new ObservableCollection<GameLanguageOption>(languages.Select(x => new GameLanguageOption(x, _localizationManager.Get($"SettingsWindow.GameLanguage.{x}"))));
+            GameLanguage = gameLanguage;
+        }
 
         // Windows makes up a culture for any well-formed tag, so only the ones it knows are named
         private static string NativeName(string code)
@@ -238,6 +253,7 @@ namespace AssetEditor.ViewModels
     }
 
     public record LanguageOption(string Code, string Name);
+    public record GameLanguageOption(GameLanguage Language, string Name);
 
     public class GamePathItem : NotifyPropertyChangedImpl
     {
