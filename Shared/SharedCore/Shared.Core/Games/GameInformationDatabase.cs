@@ -2,62 +2,6 @@ using Shared.Core.PackFiles.Models;
 
 namespace Shared.Core.Games
 {
-    public enum Game
-    {
-        Unknown,
-        Empire,
-        Napoleon,
-        Shogun2,
-        Rome2,
-        Attila,
-        Warhammer,
-        Warhammer2,
-        ThronesOfBritannia,
-        ThreeKingdoms,
-        Troy,
-        RomeRemastered,
-        Warhammer3,
-        Pharaoh,
-        PharaohDynasties,
-        FruitOfTheDragon
-    }
-
-    public enum BankGeneratorVersion : uint
-    {
-        Unsupported = 0,
-        Attila = 112,
-        Warhammer3 = 2147483784,
-        FruitOfTheDragon = 2147483798
-    }
-
-    public enum WwiseProjectId : uint
-    {
-        Unsupported = 0,
-        Warhammer3 = 2361,
-        PharaohDynasties = 13601,
-        FruitOfTheDragon = 11883
-    }
-
-    public enum PackFileVersion
-    {
-        PFH0,
-        PFH2,
-        PFH3,
-        PFH4,
-        PFH5,
-        PFH6,
-        PFH7,
-        PFH8
-    }
-
-    public enum EncryptionKeystream
-    {
-        Unknown = 0,
-        None,
-        ThirtyTwoBitComplement,
-        SixtyFourBitComplement
-    }
-
     public class GameInformation
     {
         public required Game Game { get; init; }
