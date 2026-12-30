@@ -1,5 +1,12 @@
 {
   "DawnOfWar4Reference.Add": "Add Dawn of War IV Reference Data...",
   "DawnOfWar4Reference.Refresh": "Refresh Dawn of War IV Reference Data",
-  "DawnOfWar4Reference.Remove": "Remove Dawn of War IV Reference Data"
+  "DawnOfWar4Reference.Remove": "Remove Dawn of War IV Reference Data",
+  "DawnOfWar4Reference.SelectInstallation": "Select Dawn of War IV installation folder",
+  "DawnOfWar4Reference.ErrorTitle": "Dawn of War IV Reference",
+  "DawnOfWar4Reference.Settings.InstallDirectory": "Dawn of War IV installation directory",
+  "DawnOfWar4Reference.Settings.AutoMount": "Mount reference data on startup",
+  "DawnOfWar4Reference.Settings.ReadOnly": "The game installation is read-only. Changes to the directory take effect on refresh or restart.",
+  "DawnOfWar4Reference.GeometryOnlyTitle": "Open skinned mesh as geometry only?",
+  "DawnOfWar4Reference.GeometryOnlyPrompt": "This mesh contains skinning data that cannot be converted. Open static geometry only and discard bind poses, bone names and skin weights?\n\n{0}"
 }

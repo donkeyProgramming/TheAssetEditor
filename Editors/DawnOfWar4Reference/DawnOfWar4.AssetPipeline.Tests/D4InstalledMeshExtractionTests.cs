@@ -6,13 +6,10 @@ namespace DawnOfWar4.AssetPipeline.Tests;
 
 public class D4InstalledMeshExtractionTests
 {
-    [Fact]
+    [D4DemoFactAttribute(@"Addressables\Base\8552cf51b39d9bbb90213a71dd8353d2.bundle")]
     public void ScanAndConvert_ExtractsAdmechSkull_WhenDemoInstallExists()
     {
-        var root = Environment.GetEnvironmentVariable("DOW4_DEMO_ROOT")
-            ?? @"C:\Program Files (x86)\Steam\steamapps\common\Warhammer 40,000 Dawn of War IV Demo";
-        if (!Directory.Exists(root))
-            return;
+        var root = D4DemoFactAttribute.Root;
 
         var id = new D4AssetId("base", "Addressables/Base/8552cf51b39d9bbb90213a71dd8353d2.bundle",
             "CAB-7e6947f3556b95c6305b7eea286cfda9", 5693848521131735481, 43);

@@ -8,9 +8,9 @@ public static class UnityMeshDecoder
     private sealed record Channel(int Index, int Dimension, int Format, int Stream, int Offset);
     private sealed record Stream(int Offset, int Stride);
 
-    public static D4UnityMeshData Decode(AssetTypeValueField mesh, string name, byte[]? streamedVertexData = null)
+    public static D4UnityMeshData Decode(AssetTypeValueField mesh, string name, byte[]? streamedVertexData = null, bool allowGeometryOnly = false)
     {
-        RejectUnsupportedDeformation(mesh, name);
+        RejectUnsupportedDeformation(mesh, name, allowGeometryOnly);
 
         var vertexData = mesh["m_VertexData"];
         if (vertexData.IsDummy)
@@ -28,7 +28,11 @@ public static class UnityMeshDecoder
         foreach (var channel in channels)
         {
             if (channel.Dimension > 0 && channel.Index >= 6)
+            {
+                if (allowGeometryOnly && channel.Index >= 12)
+                    continue;
                 throw new NotSupportedException($"Mesh '{name}' contains unsupported vertex channel {channel.Index}; skinning and additional UV channels cannot be silently discarded.");
+            }
         }
         var streamFields = vertexData["m_Streams"];
         var streamItems = streamFields.IsDummy ? [] : GetArrayItems(streamFields);
@@ -95,22 +99,21 @@ public static class UnityMeshDecoder
         return new D4UnityMeshData(name, positions, normals, tangents, uv0, uv1, colors, subMeshes);
     }
 
-    private static void RejectUnsupportedDeformation(AssetTypeValueField mesh, string name)
+    private static void RejectUnsupportedDeformation(AssetTypeValueField mesh, string name, bool allowGeometryOnly)
     {
         foreach (var fieldName in new[] { "m_BindPose", "m_BoneNameHashes", "m_Skin", "m_BonesAABB", "m_VariableBoneCountWeights" })
         {
-            if (HasArrayData(mesh[fieldName]))
-                throw new NotSupportedException($"Mesh '{name}' contains unsupported skinning data in {fieldName}.");
+            if (!allowGeometryOnly && HasArrayData(mesh[fieldName]))
+                throw new NotSupportedException($"Mesh '{name}' contains unsupported skinning data in {fieldName}. Use geometry-only extraction to discard skinning explicitly.");
         }
 
         var compressed = mesh["m_CompressedMesh"];
         foreach (var fieldName in new[] { "m_BindPoses", "m_Weights", "m_BoneIndices" })
         {
             var packed = compressed.IsDummy ? compressed : compressed[fieldName];
-            if (!packed.IsDummy && ReadInt(packed["m_NumItems"]) != 0)
-                throw new NotSupportedException($"Mesh '{name}' contains unsupported skinning data in m_CompressedMesh.{fieldName}.");
+            if (!allowGeometryOnly && !packed.IsDummy && ReadInt(packed["m_NumItems"]) != 0)
+                throw new NotSupportedException($"Mesh '{name}' contains unsupported skinning data in m_CompressedMesh.{fieldName}. Use geometry-only extraction to discard skinning explicitly.");
         }
-
         if (HasArrayData(mesh["m_Shapes"]))
             throw new NotSupportedException($"Mesh '{name}' contains unsupported blend shape data in m_Shapes.");
     }

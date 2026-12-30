@@ -35,9 +35,10 @@ public class D4Rmv2ConverterTests
 
         Assert.Equal(1u, roundTrip.Header.LodCount);
         Assert.Equal(2u, roundTrip.LodHeaders[0].MeshCount);
-        Assert.Equal(4, roundTrip.ModelList[0][0].Mesh.VertexList.Length);
+        Assert.Equal(3, roundTrip.ModelList[0][0].Mesh.VertexList.Length);
+        Assert.Equal(3, roundTrip.ModelList[0][1].Mesh.VertexList.Length);
         Assert.Equal(new ushort[] { 0, 1, 2 }, roundTrip.ModelList[0][0].Mesh.IndexList);
-        Assert.Equal(new ushort[] { 1, 3, 2 }, roundTrip.ModelList[0][1].Mesh.IndexList);
+        Assert.Equal(new ushort[] { 0, 1, 2 }, roundTrip.ModelList[0][1].Mesh.IndexList);
     }
 
     [Fact]

@@ -159,6 +159,18 @@ public class D4UnityMeshDecoderTests
         Assert.Equal(new uint[] { 0, 1, 2, 1, 3, 2 }, decoded.SubMeshes[0].Indices);
     }
 
+    [Fact]
+    public void Decode_AllowsExplicitGeometryOnlySkinning()
+    {
+        var mesh = CreateMeshField(new byte[48]);
+        AddField(mesh, UIntArray("m_BindPose", 1));
+
+        var decoded = UnityMeshDecoder.Decode(mesh, "fixture", allowGeometryOnly: true);
+
+        Assert.Single(decoded.SubMeshes);
+        Assert.Equal(4, decoded.Positions.Count);
+    }
+
     private static void AddField(AssetTypeValueField parent, AssetTypeValueField child)
     {
         parent.Children.Add(child);

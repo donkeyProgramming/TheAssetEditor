@@ -5,14 +5,11 @@ namespace DawnOfWar4.AssetPipeline.Tests;
 
 public class UnityBundleInspectionTests
 {
-    [Fact]
+    [D4DemoFactAttribute(@"Addressables\Base\013fdccb6cdc9aa3ab088aefcf593414.bundle")]
     public void Inspect_UsesAssetsToolsNetAgainstARealD4Bundle_WhenInstalled()
     {
-        var root = Environment.GetEnvironmentVariable("DOW4_DEMO_ROOT")
-            ?? @"C:\Program Files (x86)\Steam\steamapps\common\Warhammer 40,000 Dawn of War IV Demo";
+        var root = D4DemoFactAttribute.Root;
         var bundle = Path.Combine(root, "Addressables", "Base", "013fdccb6cdc9aa3ab088aefcf593414.bundle");
-        if (!File.Exists(bundle))
-            return;
 
         var result = UnityBundleInspector.Inspect(bundle);
 

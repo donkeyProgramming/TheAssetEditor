@@ -43,6 +43,8 @@ namespace Shared.Ui.BaseDialogs.PackFileTree.ValueConverters
                     return IconLibrary.NormalModPackIcon;
                 case PackFileContainerType.Database:
                     return IconLibrary.DatabaseModPackIcon;
+                case PackFileContainerType.SystemFolder:
+                    return IconLibrary.SystemFolderModPackIcon;
                 case PackFileContainerType.ExternalReference:
                     return IconLibrary.OpenReferenceMeshIcon;
                 case PackFileContainerType.Transient:

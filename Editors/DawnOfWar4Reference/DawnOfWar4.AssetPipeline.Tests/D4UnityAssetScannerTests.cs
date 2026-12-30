@@ -62,11 +62,10 @@ public class D4UnityAssetScannerTests
         }
     }
 
-    [Fact]
+    [D4DemoFactAttribute(@"Addressables\Base\8552cf51b39d9bbb90213a71dd8353d2.bundle")]
     public void SharedIndexFindsSameMeshWithOrWithoutTextureFilter_WhenDemoIsInstalled()
     {
-        var root = Environment.GetEnvironmentVariable("DOW4_DEMO_ROOT")
-            ?? @"C:\Program Files (x86)\Steam\steamapps\common\Warhammer 40,000 Dawn of War IV Demo";
+        var root = D4DemoFactAttribute.Root;
         var bundle = Path.Combine(root, "Addressables", "Base", "8552cf51b39d9bbb90213a71dd8353d2.bundle");
         if (!File.Exists(bundle))
             return;

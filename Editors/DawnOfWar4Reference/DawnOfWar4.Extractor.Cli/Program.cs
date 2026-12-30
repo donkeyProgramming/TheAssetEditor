@@ -104,7 +104,7 @@ internal static class Cli
                 {
                     key.Type,
                     key.Value,
-                    Locations = key.LocationOffsets.Select(offset => FormatLocation(catalog.Locations[offset], catalog)).ToArray()
+                    Locations = key.LocationOffsets.Select(offset => FormatLocation(RequireLocation(catalog, offset), catalog)).ToArray()
                 }).ToArray()
                 : null
         };
@@ -139,7 +139,7 @@ internal static class Cli
                     : null;
                 return new { locationInfo.Offset, locationInfo.PrimaryKey, locationInfo.InternalId, locationInfo.ProviderId,
                     locationInfo.ResourceType, locationInfo.DependencyOffsets,
-                    Dependencies = locationInfo.DependencyOffsets.Select(dependencyOffset => catalog.Locations[dependencyOffset].InternalId).ToArray(),
+                    Dependencies = locationInfo.DependencyOffsets.Select(dependencyOffset => RequireLocation(catalog, dependencyOffset).InternalId).ToArray(),
                     ResolvedBundlePath = bundleInternalId };
             }).ToArray())
         });
@@ -154,6 +154,13 @@ internal static class Cli
         return 0;
     }
 
+    private static D4CatalogLocation RequireLocation(D4BinaryCatalogV2 catalog, uint offset)
+    {
+        if (!catalog.Locations.TryGetValue(offset, out var location))
+            throw new InvalidDataException($"Catalog location offset {offset} was not found.");
+        return location;
+    }
+
     private static object FormatLocation(D4CatalogLocation location, D4BinaryCatalogV2 catalog) => new
     {
         location.Offset,
@@ -162,21 +169,45 @@ internal static class Cli
         location.ProviderId,
         location.ResourceType,
         location.DependencyOffsets,
-        Dependencies = location.DependencyOffsets.Select(offset => catalog.Locations[offset].InternalId).ToArray()
+        Dependencies = location.DependencyOffsets.Select(offset => RequireLocation(catalog, offset).InternalId).ToArray()
     };
 
     private static int ExtractMesh(D4InstallationInfo installation, IReadOnlyDictionary<string, string> options)
     {
-        if (!options.TryGetValue("mesh-id", out var meshIdText))
-            throw new ArgumentException("Required option --mesh-id was not provided.");
         if (!options.TryGetValue("output", out var outputPath))
             throw new ArgumentException("Required option --output was not provided.");
-        if (!D4AssetId.TryParse(meshIdText, out var meshId) || meshId == null)
-            throw new ArgumentException("The --mesh-id value is malformed. Use a stable ID from list-meshes.");
 
-        using var scanner = new D4UnityAssetScanner();
-        var candidate = scanner.FindMesh(installation.GameRoot, meshId);
-        var mesh = scanner.ReadMesh(installation.GameRoot, candidate.Id);
+        using var scanner = new D4UnityAssetScanner(message => Console.Error.WriteLine($"warning: {message}"));
+        D4MeshAsset candidate;
+        if (options.TryGetValue("mesh-id", out var meshIdText))
+        {
+            if (!D4AssetId.TryParse(meshIdText, out var meshId) || meshId == null)
+                throw new ArgumentException("The --mesh-id value is malformed. Use a stable ID from list-meshes.");
+            candidate = scanner.FindMesh(installation.GameRoot, meshId);
+        }
+        else if (options.TryGetValue("name", out var name))
+        {
+            var matches = scanner.FindMeshes(installation.GameRoot, name).ToArray();
+            if (matches.Length == 0)
+                throw new KeyNotFoundException($"No mesh matched --name '{name}'.");
+            if (matches.Length > 1)
+            {
+                Console.Error.WriteLine($"Ambiguous mesh name '{name}' matched {matches.Length} meshes:");
+                foreach (var match in matches)
+                    Console.Error.WriteLine($"{match.Id.StableId}\t{match.Name}\t{Path.GetRelativePath(installation.GameRoot, match.BundlePath)}");
+                throw new ArgumentException("Mesh name is ambiguous. Re-run with --mesh-id.");
+            }
+            candidate = matches[0];
+        }
+        else
+        {
+            throw new ArgumentException("Required option --mesh-id or --name was not provided.");
+        }
+
+        var geometryOnly = options.TryGetValue("geometry-only", out var geometryOnlyText)
+            && bool.TryParse(geometryOnlyText, out var geometryOnlyEnabled)
+            && geometryOnlyEnabled;
+        var mesh = scanner.ReadMesh(installation.GameRoot, candidate.Id, allowGeometryOnly: geometryOnly);
         var bytes = D4Rmv2Converter.ConvertStaticMesh(mesh);
         var fullOutputPath = Path.GetFullPath(outputPath);
         Directory.CreateDirectory(Path.GetDirectoryName(fullOutputPath)!);
@@ -208,6 +239,6 @@ internal static class Cli
         Console.WriteLine("  list-catalog  --game-root <path> [--key <string>] Summarize catalog keys, locations, and physical bundle coverage.");
         Console.WriteLine("  resolve-catalog --game-root <path> --key <string> Print matching locations and transitive dependency closure.");
         Console.WriteLine("  list-meshes   --game-root <path> [--name <query>] Scan catalog-selected bundles; --all-bundles true scans every physical bundle.");
-        Console.WriteLine("  extract-mesh  --game-root <path> --mesh-id <stable-id> --output <file> Convert one static triangle Mesh to RMV2.");
+        Console.WriteLine("  extract-mesh  --game-root <path> (--mesh-id <stable-id> | --name <text>) --output <file> [--geometry-only true] Convert one static triangle Mesh to RMV2; geometry-only explicitly discards skinned bind/rest-pose data.");
     }
 }

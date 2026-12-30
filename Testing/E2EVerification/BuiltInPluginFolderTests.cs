@@ -99,7 +99,7 @@ namespace E2EVerification
             }
 
             Assert.That(idByAssembly.Values.Where(x => candidates.Any(c => c.Manifest!.DependsOn.Contains(x))),
-                Is.EquivalentTo(new[] { "audio", "meta-editor", "texture-import-export" }), "the plugins other plugins use");
+                Is.EquivalentTo(new[] { "audio", "kitbash", "meta-editor", "texture-import-export" }), "the plugins other plugins use");
         }
 
         // The Export window is core and exporters are plugins, so Kitbash's Quick Export offers whichever are turned on.

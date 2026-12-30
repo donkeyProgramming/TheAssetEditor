@@ -1,5 +1,50 @@
 # Dawn of War IV Reference Plugin - Code Review
 
+## Remediation status — 2026-12-30
+
+| Status | Finding | Work completed |
+| --- | --- | --- |
+| Fixed | H1 SystemFolder icon | Restored `SystemFolder` icon handling while retaining virtual-container icons. |
+| Fixed | M2 Submesh vertex duplication | Converter now remaps and compacts vertices per submesh; round-trip test updated and passing. |
+| Fixed | M3 Descriptor rebuild cost | Added a best-effort descriptor cache keyed by install/catalog/filter/cache schema. |
+| Fixed | M6 Virtual-container reverse lookup | Added reverse `PackFile` → path lookup and disposal cleanup. |
+| Fixed | M8 Silent demo skips | Added a reusable `D4DemoFactAttribute`; remaining conditional tests use explicit skips or the attribute. |
+| Fixed | L5 Catalog offset indexing | CLI now validates location/dependency offsets through `RequireLocation`. |
+| Fixed | CLI name ambiguity | `extract-mesh --name` now prints all matches and fails when ambiguous. |
+| Fixed | Kitbash manifest dependency | Added `PluginDependsOn=kitbash` to the DOW4 plugin project. |
+| Fixed | Solution project visibility | Added plugin and plugin-test projects to `AssetEditor.sln`. |
+| Addressed in implementation | M5 UI-thread opening | Extraction remains synchronous because `IFileOpenInterceptor.TryOpen` is synchronous; migration requires a host API change. |
+| Still open/manual | M1 Coordinate handedness | No independent visual transform exists in automated tests; Kitbash visual acceptance remains required. |
+| Still open | M4 structured scan result | Warning/fallback behavior remains callback-based. |
+| Still open | M7 full localization | Menu keys and some plugin strings are localized; settings XAML and direct dialogs retain English text. |
+| Deferred by design | Skinned/texture/usage support | Explicit unsupported or default-material behavior remains unchanged. |
+
+### Validation after remediation
+
+#### Test-Explorer fallout resolution — 2026-12-30
+
+The earlier "lots of failures" run was cascading plugin-registration fallout from three integration gaps:
+
+1. `Test.E2EVerification` did not reference the DOW4 plugin project, so `Assembly.Load` could not find `Editors.DawnOfWar4Reference`.
+2. The plugin used relative file-icon paths, but plugin assembly context was unavailable during registration.
+3. `D4ReferenceMountService` took `IGlobalEventHub`, contrary to the repository's plugin-construction ban.
+
+The fixes were:
+
+- Add the DOW4 project as an E2E test project reference.
+- Register DOW4 file icons with absolute `pack://application:...` URIs.
+- Remove `IGlobalEventHub` from the mount service constructor and subscription.
+- Update built-in plugin dependency expectations and the File-menu test to include valid DOW4 entries.
+
+Final affected-suite validation:
+
+- Pipeline: **49 passed, 0 failed**.
+- Plugin: **5 passed, 0 failed**.
+- Core virtual-container: **2 passed, 0 failed**.
+- UI filtered suites: **42 passed, 0 failed**.
+- `AssetEditor/AssetEditor.csproj`: build succeeded.
+- `git diff --check`: passed.
+
 Companion to [`DawnOfWarIV_AssetEditor_Plugin_Architecture_and_Plan_v4.md`](DawnOfWarIV_AssetEditor_Plugin_Architecture_and_Plan_v4.md).
 Review date: 2026-12-30. Scope: everything uncommitted for the DOW4 feature (pipeline, CLI, plugin, tests, generic host changes). Kitbash was not modified.
 
@@ -193,3 +238,14 @@ The plugin references `Editors.KitbasherEditor` and calls `KitbasherPlugin.Kitba
 8. Finish localization and replace direct `MessageBox` calls (M7).
 9. Make demo-dependent tests skip visibly (M8) and add the missing host and plugin tests from section 5.
 10. Clean up the low-severity items (L1-L13).
+
+#### Skinned-mesh geometry-only support — 2026-12-30
+
+Skinned meshes are no longer an immediate hard failure. The strict decoder remains the default and reports the specific skinning field or channel. Callers can explicitly enable `allowGeometryOnly`:
+
+- CLI: `extract-mesh ... --geometry-only true`
+- Plugin: a Yes/No prompt retries the selected mesh as static geometry only.
+- Compressed skinning fields and Unity vertex channels 12+ are ignored only in explicit geometry-only mode.
+- Blend shapes and other unsupported channels remain rejected.
+
+Validated against the live demo mesh `adm_skitarii_corpse_R_leg_LOD0`: strict extraction rejected `m_BindPose`, while geometry-only extraction wrote a 507-vertex, 1-submesh RMV2 file successfully.

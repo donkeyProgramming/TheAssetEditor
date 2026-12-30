@@ -19,8 +19,8 @@ public sealed class DawnOfWar4ReferencePlugin : AssetEditorPlugin
         services.AddTransient<AddD4ReferenceCommand>();
         services.AddTransient<RefreshD4ReferenceCommand>();
         services.AddTransient<RemoveD4ReferenceCommand>();
-        services.AddSingleton<OpenD4MeshCommand>();
-        services.AddSingleton<IFileOpenInterceptor>(provider => provider.GetRequiredService<OpenD4MeshCommand>());
+        services.AddTransient<OpenD4MeshCommand>();
+        services.AddTransient<IFileOpenInterceptor>(provider => provider.GetRequiredService<OpenD4MeshCommand>());
         services.AddTransient<IPackFileTooltipProvider, D4ReferenceTooltipProvider>();
     }
 
@@ -31,7 +31,7 @@ public sealed class DawnOfWar4ReferencePlugin : AssetEditorPlugin
         registrar.AddMenuItem<AddD4ReferenceCommand>(global::Shared.Core.Editors.MainMenu.File, "DawnOfWar4Reference.Add");
         registrar.AddMenuItem<RefreshD4ReferenceCommand>(global::Shared.Core.Editors.MainMenu.File, "DawnOfWar4Reference.Refresh");
         registrar.AddMenuItem<RemoveD4ReferenceCommand>(global::Shared.Core.Editors.MainMenu.File, "DawnOfWar4Reference.Remove");
-        registrar.AddFileIcon(".d4mesh", "Icons/mesh.png");
-        registrar.AddFileIcon(".d4texture", "Icons/texture.png");
+        registrar.AddFileIcon(".d4mesh", "pack://application:,,,/Editors.DawnOfWar4Reference;component/Icons/mesh.png");
+        registrar.AddFileIcon(".d4texture", "pack://application:,,,/Editors.DawnOfWar4Reference;component/Icons/texture.png");
     }
 }

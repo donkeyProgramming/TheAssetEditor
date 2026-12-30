@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using DawnOfWar4.AssetPipeline;
 using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
@@ -9,6 +10,11 @@ namespace Editors.DawnOfWar4Reference;
 
 internal static class D4ReferenceTreeBuilder
 {
+    private const int CacheSchemaVersion = 1;
+
+    public sealed record D4CacheEnvelope(int Version, string Key, IReadOnlyList<D4CachedEntry> Entries);
+    public sealed record D4CachedEntry(string DirectoryPath, string FileName, byte[] Data);
+
     public static IReadOnlyList<NewPackFileEntry> Build(string gameRoot, D4TreeViewFilter filter, CancellationToken cancellationToken, IProgress<TaskProgress>? progress = null, Action<string>? warning = null)
     {
         var types = D4AssetTypes.None;
@@ -45,5 +51,40 @@ internal static class D4ReferenceTreeBuilder
         var invalid = Path.GetInvalidFileNameChars().ToHashSet();
         var safe = new string(value.Select(c => invalid.Contains(c) || c is '/' or '\\' ? '_' : c).ToArray()).Trim();
         return safe.Length == 0 ? "unnamed" : safe.Length <= 90 ? safe : safe[..90];
+    }
+
+    public static IReadOnlyList<NewPackFileEntry>? TryLoadCache(string cachePath, string key)
+    {
+        if (!File.Exists(cachePath))
+            return null;
+        try
+        {
+            var envelope = JsonSerializer.Deserialize<D4CacheEnvelope>(File.ReadAllBytes(cachePath));
+            if (envelope?.Version != CacheSchemaVersion || !string.Equals(envelope.Key, key, StringComparison.Ordinal))
+                return null;
+            return envelope.Entries.Select(entry => new NewPackFileEntry(entry.DirectoryPath,
+                PackFile.CreateFromBytes(entry.FileName, entry.Data))).ToArray();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
+        {
+            return null;
+        }
+    }
+
+    public static void SaveCache(string cachePath, string key, IReadOnlyList<NewPackFileEntry> entries)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(cachePath)!);
+            var cached = entries.Select(entry => new D4CachedEntry(entry.DirectoyPath, entry.PackFile.Name, entry.PackFile.DataSource.ReadData())).ToArray();
+            var envelope = new D4CacheEnvelope(CacheSchemaVersion, key, cached);
+            var temporary = cachePath + ".tmp";
+            File.WriteAllBytes(temporary, JsonSerializer.SerializeToUtf8Bytes(envelope));
+            File.Move(temporary, cachePath, overwrite: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            // Cache writes are best-effort; a failed cache must not prevent mounting.
+        }
     }
 }

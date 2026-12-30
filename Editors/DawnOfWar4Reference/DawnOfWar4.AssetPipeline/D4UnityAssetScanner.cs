@@ -180,7 +180,7 @@ public sealed class D4UnityAssetScanner : IDisposable
         return match == null ? null : ToMeshAsset(root, match);
     }
 
-    public D4UnityMeshData ReadMesh(string gameRoot, D4AssetId id, CancellationToken cancellationToken = default)
+    public D4UnityMeshData ReadMesh(string gameRoot, D4AssetId id, CancellationToken cancellationToken = default, bool allowGeometryOnly = false)
     {
         ThrowIfDisposed();
         var root = Path.GetFullPath(gameRoot);
@@ -219,7 +219,7 @@ public sealed class D4UnityAssetScanner : IDisposable
                 var streamedVertexData = streamData.IsDummy || streamData["size"].IsDummy || streamData["size"].AsUInt == 0
                     ? null
                     : ReadStreamedData(bundle, streamData["path"].AsString, streamData["offset"].AsULong, streamData["size"].AsUInt, actualName);
-                return UnityMeshDecoder.Decode(field, actualName, streamedVertexData);
+                return UnityMeshDecoder.Decode(field, actualName, streamedVertexData, allowGeometryOnly);
             }
             throw new KeyNotFoundException($"SerializedFile '{id.SerializedFileName}' was not found in the selected bundle.");
         }

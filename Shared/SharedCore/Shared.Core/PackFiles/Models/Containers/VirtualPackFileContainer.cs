@@ -6,6 +6,7 @@ namespace Shared.Core.PackFiles.Models.Containers;
 internal sealed class VirtualPackFileContainer : IPackFileContainerInternal, IPackFileContainerPresentation, IDisposable
 {
     private readonly Dictionary<string, PackFile> _files = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<PackFile, string> _paths = new(ReferenceEqualityComparer.Instance);
     private bool _disposed;
 
     public string Name { get; }
@@ -37,6 +38,7 @@ internal sealed class VirtualPackFileContainer : IPackFileContainerInternal, IPa
                 throw new InvalidDataException($"Invalid virtual-container path: '{path}'.");
             if (!_files.TryAdd(path, entry.PackFile))
                 throw new InvalidDataException($"Duplicate virtual-container path: '{path}'.");
+            _paths.Add(entry.PackFile, path);
         }
     }
 
@@ -44,7 +46,7 @@ internal sealed class VirtualPackFileContainer : IPackFileContainerInternal, IPa
     public int GetFileCount() => _files.Count;
     public PackFile? FindFile(string path) => _files.TryGetValue(PathNormalization.NormalizeFileName(path), out var file) ? file : null;
     public bool ContainsFile(string path) => _files.ContainsKey(PathNormalization.NormalizeFileName(path));
-    public string? GetFullPath(PackFile file) => _files.FirstOrDefault(x => ReferenceEquals(x.Value, file)).Key;
+    public string? GetFullPath(PackFile file) => _paths.TryGetValue(file, out var path) ? path : null;
     public Dictionary<string, PackFile> GetAllFiles() => new(_files, StringComparer.OrdinalIgnoreCase);
     public SortedDictionary<string, List<string>> GetAllFilesByFolder()
     {
@@ -58,6 +60,7 @@ internal sealed class VirtualPackFileContainer : IPackFileContainerInternal, IPa
         if (_disposed)
             return;
         _files.Clear();
+        _paths.Clear();
         _disposed = true;
     }
 }

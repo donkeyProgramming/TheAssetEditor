@@ -20,8 +20,6 @@ public static class D4Rmv2Converter
             throw new InvalidDataException($"Mesh '{mesh.Name}' has no vertices.");
         if (mesh.SubMeshes.Count == 0)
             throw new InvalidDataException($"Mesh '{mesh.Name}' has no triangle submeshes.");
-        if (mesh.Positions.Count > MaxVerticesPerSection)
-            throw new NotSupportedException($"Mesh '{mesh.Name}' has {mesh.Positions.Count} vertices. RMV2 sections currently support at most {MaxVerticesPerSection}; safe section splitting is not available in this writer path.");
         if (mesh.Normals.Count == 0)
             throw new NotSupportedException($"Mesh '{mesh.Name}' has no normal channel. RMV2 Kitbash geometry requires source normals; automatic normal generation is not implemented.");
         ValidateChannelCount(mesh.Normals, mesh.Positions.Count, nameof(mesh.Normals), mesh.Name);
@@ -36,7 +34,6 @@ public static class D4Rmv2Converter
             throw new InvalidDataException($"Mesh '{mesh.Name}' contains NaN or infinite vertex attributes.");
 
         var models = new List<RmvModel>();
-        var maximumIndicesPerSection = Math.Max(3, ushort.MaxValue / 3 * 3);
         foreach (var subMesh in mesh.SubMeshes)
         {
             if (subMesh.Indices.Count == 0)
@@ -45,21 +42,37 @@ public static class D4Rmv2Converter
                 throw new InvalidDataException($"Mesh '{mesh.Name}' submesh has {subMesh.Indices.Count} indices; triangle index counts must be divisible by three.");
             if (subMesh.Indices.Count > MaxIndicesPerSection)
                 throw new NotSupportedException($"Mesh '{mesh.Name}' submesh has {subMesh.Indices.Count} indices. RMV2 sections currently support at most {MaxIndicesPerSection}; safe section splitting is not available in this writer path.");
-            if (mesh.Positions.Count > MaxVerticesPerSection)
-                throw new NotSupportedException($"Mesh '{mesh.Name}' has {mesh.Positions.Count} vertices. RMV2 sections currently support at most {MaxVerticesPerSection}; safe section splitting is not available in this writer path.");
-            if (subMesh.Indices.Count > MaxIndicesPerSection)
-                throw new NotSupportedException($"Mesh '{mesh.Name}' submesh has {subMesh.Indices.Count} indices. RMV2 sections currently support at most {MaxIndicesPerSection}; safe section splitting is not available in this writer path.");
 
-            var vertices = new CommonVertex[mesh.Positions.Count];
-            for (var index = 0; index < vertices.Length; index++)
+            var sourceToSection = new Dictionary<uint, ushort>();
+            var sectionSources = new List<uint>();
+            var indices = new ushort[subMesh.Indices.Count];
+            for (var index = 0; index < subMesh.Indices.Count; index++)
             {
-                var position = mesh.Positions[index];
-                var normal = mesh.Normals[index];
-                var tangent = mesh.Tangents.Count > 0 ? mesh.Tangents[index] : Vector4.Zero;
-                var uv0 = mesh.Uv0.Count > 0 ? mesh.Uv0[index] : Vector2.Zero;
-                var uv1 = mesh.Uv1.Count > 0 ? mesh.Uv1[index] : Vector2.Zero;
-                var color = mesh.Colors.Count > 0 ? mesh.Colors[index] : Vector4.One;
-                vertices[index] = new CommonVertex
+                var source = subMesh.Indices[index];
+                if (source >= (uint)mesh.Positions.Count)
+                    throw new InvalidDataException($"Mesh '{mesh.Name}' submesh references vertex {source} but has {mesh.Positions.Count} vertices.");
+                if (!sourceToSection.TryGetValue(source, out var sectionIndex))
+                {
+                    if (sectionSources.Count >= MaxVerticesPerSection)
+                        throw new NotSupportedException($"Mesh '{mesh.Name}' submesh uses more than {MaxVerticesPerSection} unique vertices. Safe section splitting is not available in this writer path.");
+                    sectionIndex = checked((ushort)sectionSources.Count);
+                    sourceToSection.Add(source, sectionIndex);
+                    sectionSources.Add(source);
+                }
+                indices[index] = sectionIndex;
+            }
+
+            var vertices = new CommonVertex[sectionSources.Count];
+            for (var sectionIndex = 0; sectionIndex < sectionSources.Count; sectionIndex++)
+            {
+                var source = sectionSources[sectionIndex];
+                var position = mesh.Positions[(int)source];
+                var normal = mesh.Normals[(int)source];
+                var tangent = mesh.Tangents.Count > 0 ? mesh.Tangents[(int)source] : Vector4.Zero;
+                var uv0 = mesh.Uv0.Count > 0 ? mesh.Uv0[(int)source] : Vector2.Zero;
+                var uv1 = mesh.Uv1.Count > 0 ? mesh.Uv1[(int)source] : Vector2.Zero;
+                var color = mesh.Colors.Count > 0 ? mesh.Colors[(int)source] : Vector4.One;
+                vertices[sectionIndex] = new CommonVertex
                 {
                     Position = new Vector4(position.X, position.Y, position.Z, 1),
                     Normal = new Vector3(normal.X, normal.Y, normal.Z),
@@ -71,15 +84,6 @@ public static class D4Rmv2Converter
                     BoneIndex = [],
                     BoneWeight = []
                 };
-            }
-
-            var indices = new ushort[subMesh.Indices.Count];
-            for (var index = 0; index < indices.Length; index++)
-            {
-                var source = subMesh.Indices[index];
-                if (source >= vertices.Length)
-                    throw new InvalidDataException($"Mesh '{mesh.Name}' submesh references vertex {source} but has {vertices.Length} vertices.");
-                indices[index] = checked((ushort)source);
             }
 
             var material = new WeightedMaterial

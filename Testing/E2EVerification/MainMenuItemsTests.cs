@@ -30,7 +30,11 @@ namespace E2EVerification
             }));
 
             var file = menuBar.GetPluginMenuItems(MainMenu.File).Select(x => x.Header);
-            Assert.That(file, Is.EqualTo(new[] { localization.Get("MenuBar.File.NewAnimPackWh3"), localization.Get("MenuBar.File.NewAnimPack3K") }));
+            Assert.That(file, Does.Contain(localization.Get("MenuBar.File.NewAnimPackWh3")));
+            Assert.That(file, Does.Contain(localization.Get("MenuBar.File.NewAnimPack3K")));
+            Assert.That(file, Does.Contain(localization.Get("DawnOfWar4Reference.Add")));
+            Assert.That(file, Does.Contain(localization.Get("DawnOfWar4Reference.Refresh")));
+            Assert.That(file, Does.Contain(localization.Get("DawnOfWar4Reference.Remove")));
             Assert.That(menuBar.GetPluginOnlyMenus(), Is.Empty);
         }
 

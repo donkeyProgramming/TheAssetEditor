@@ -17,11 +17,13 @@ namespace Editors.DawnOfWar4Reference;
 internal sealed class AddD4ReferenceCommand(
     ApplicationSettingsService settingsService,
     D4ReferenceMountService mountService,
-    ILongRunningTaskRunner tasks) : IAeCommand
+    ILongRunningTaskRunner tasks,
+    IStandardDialogs dialogs,
+    LocalizationManager localization) : IAeCommand
 {
     public async void Execute()
     {
-        var dialog = new OpenFolderDialog { Title = "Select Dawn of War IV installation folder", InitialDirectory = settingsService.GetPluginSettings<D4ReferenceSettings>("dawn-of-war-4-reference").GameInstallPath };
+        var dialog = new OpenFolderDialog { Title = localization.Get("DawnOfWar4Reference.SelectInstallation"), InitialDirectory = settingsService.GetPluginSettings<D4ReferenceSettings>("dawn-of-war-4-reference").GameInstallPath };
         if (dialog.ShowDialog() != true)
             return;
 
@@ -33,17 +35,21 @@ internal sealed class AddD4ReferenceCommand(
             settingsService.Save();
         }
         catch (OperationCanceledException) { }
-        catch (Exception e) { MessageBox.Show(e.Message, "Dawn of War IV Reference", MessageBoxButton.OK, MessageBoxImage.Error); }
+        catch (Exception e) { dialogs.ShowDialogBox(e.Message, localization.Get("DawnOfWar4Reference.ErrorTitle")); }
     }
 }
 
-internal sealed class RefreshD4ReferenceCommand(D4ReferenceMountService mountService, ILongRunningTaskRunner tasks) : IAeCommand
+internal sealed class RefreshD4ReferenceCommand(
+    D4ReferenceMountService mountService,
+    ILongRunningTaskRunner tasks,
+    IStandardDialogs dialogs,
+    LocalizationManager localization) : IAeCommand
 {
     public async void Execute()
     {
         try { await mountService.RefreshAsync(tasks); }
         catch (OperationCanceledException) { }
-        catch (Exception e) { MessageBox.Show(e.Message, "Dawn of War IV Reference", MessageBoxButton.OK, MessageBoxImage.Error); }
+        catch (Exception e) { dialogs.ShowDialogBox(e.Message, localization.Get("DawnOfWar4Reference.ErrorTitle")); }
     }
 }
 
@@ -56,25 +62,15 @@ internal sealed class D4ReferenceMountService : IDisposable
 {
     private readonly IPackFileService _packFiles;
     private readonly ApplicationSettingsService _settings;
-    private readonly IGlobalEventHub _events;
     private readonly Serilog.ILogger _logger = global::Shared.CoreLog.Logging.Create<D4ReferenceMountService>();
     private IPackFileContainer? _mounted;
     private CancellationTokenSource? _refresh;
     public string? MountedGameRoot { get; private set; }
 
-    public D4ReferenceMountService(IPackFileService packFiles, ApplicationSettingsService settings, IGlobalEventHub events)
+    public D4ReferenceMountService(IPackFileService packFiles, ApplicationSettingsService settings)
     {
         _packFiles = packFiles;
         _settings = settings;
-        _events = events;
-        _events.Register<global::Shared.Core.PackFiles.Events.PackFileContainerRemovedEvent>(this, e =>
-        {
-            if (ReferenceEquals(_mounted, e.Container))
-            {
-                _mounted = null;
-                MountedGameRoot = null;
-            }
-        });
     }
 
     public async Task MountAsync(string gameRoot, ILongRunningTaskRunner tasks)
@@ -87,29 +83,38 @@ internal sealed class D4ReferenceMountService : IDisposable
         var filterPath = D4ReferencePaths.TreeFilterPath;
         D4TreeViewFilter.CreateDefaultFile(filterPath);
         var filter = D4TreeViewFilter.Load(filterPath, message => _logger.Warning("{Message}", message));
-        IReadOnlyList<NewPackFileEntry> descriptors;
+        var fullGameRoot = Path.GetFullPath(gameRoot);
+        var catalogPath = Path.Combine(fullGameRoot, "Addressables", "Base", "catalog_base.bin");
+        var cachePath = D4ReferencePaths.DescriptorCachePath;
+        var cacheKey = $"{fullGameRoot}|{File.GetLastWriteTimeUtc(catalogPath).Ticks}|{filterPath}|{File.GetLastWriteTimeUtc(filterPath).Ticks}|cache-v1";
+        IReadOnlyList<NewPackFileEntry>? descriptors;
         try
         {
-            var result = await tasks.RunAsync("Indexing Dawn of War IV reference assets", async (progress, token) =>
+            descriptors = D4ReferenceTreeBuilder.TryLoadCache(cachePath, cacheKey);
+            if (descriptors == null)
             {
-                using var combined = CancellationTokenSource.CreateLinkedTokenSource(token, refresh.Token);
-                return await Task.Run(() =>
+                var result = await tasks.RunAsync("Indexing Dawn of War IV reference assets", async (progress, token) =>
                 {
-                    combined.Token.ThrowIfCancellationRequested();
-                    var root = Path.GetFullPath(gameRoot);
-                    if (!File.Exists(Path.Combine(root, "Addressables", "Base", "catalog_base.bin")))
-                        throw new FileNotFoundException("Could not find Addressables\\Base\\catalog_base.bin in the selected installation.");
-                    return D4ReferenceTreeBuilder.Build(root, filter, combined.Token, progress, message => _logger.Warning("{Message}", message));
-                }, combined.Token);
-            });
-            if (result.Status == TaskRunStatus.Cancelled)
-                throw new OperationCanceledException();
-            if (!result.IsCompleted)
-                throw new InvalidOperationException("Dawn of War IV indexing failed.", result.Exception);
-            descriptors = result.Value ?? throw new InvalidOperationException("Dawn of War IV indexing returned no result.");
-            refresh.Token.ThrowIfCancellationRequested();
-            if (!ReferenceEquals(_refresh, refresh))
-                throw new OperationCanceledException();
+                    using var combined = CancellationTokenSource.CreateLinkedTokenSource(token, refresh.Token);
+                    return await Task.Run(() =>
+                    {
+                        combined.Token.ThrowIfCancellationRequested();
+                        var root = Path.GetFullPath(gameRoot);
+                        if (!File.Exists(Path.Combine(root, "Addressables", "Base", "catalog_base.bin")))
+                            throw new FileNotFoundException("Could not find Addressables\\Base\\catalog_base.bin in the selected installation.");
+                        return D4ReferenceTreeBuilder.Build(root, filter, combined.Token, progress, message => _logger.Warning("{Message}", message));
+                    }, combined.Token);
+                });
+                if (result.Status == TaskRunStatus.Cancelled)
+                    throw new OperationCanceledException();
+                if (!result.IsCompleted)
+                    throw new InvalidOperationException("Dawn of War IV indexing failed.", result.Exception);
+                descriptors = result.Value ?? throw new InvalidOperationException("Dawn of War IV indexing returned no result.");
+                refresh.Token.ThrowIfCancellationRequested();
+                if (!ReferenceEquals(_refresh, refresh))
+                    throw new OperationCanceledException();
+                D4ReferenceTreeBuilder.SaveCache(cachePath, cacheKey, descriptors);
+            }
         }
         finally
         {
@@ -117,7 +122,6 @@ internal sealed class D4ReferenceMountService : IDisposable
                 _refresh = null;
             refresh.Dispose();
         }
-        var fullGameRoot = Path.GetFullPath(gameRoot);
         var id = $"{fullGameRoot}|{File.GetLastWriteTimeUtc(Path.Combine(fullGameRoot, "Addressables", "Base", "catalog_base.bin")).Ticks}";
         var replacement = _packFiles.MountVirtualContainer(new VirtualPackFileContainerOptions(
             "Dawn of War IV — REFERENCE",
@@ -159,7 +163,6 @@ internal sealed class D4ReferenceMountService : IDisposable
     public void Dispose()
     {
         Unmount();
-        _events.UnRegister(this);
     }
 }
 
@@ -182,7 +185,9 @@ internal sealed class OpenD4MeshCommand(
     OpenEditorCommand openEditor,
     IEditorManager editorManager,
     D4ReferenceMountService mountService,
-    ApplicationSettingsService settings) : IFileOpenInterceptor
+    ApplicationSettingsService settings,
+    IStandardDialogs dialogs,
+    LocalizationManager localization) : IFileOpenInterceptor
 {
     public bool CanOpen(PackFile file, string fullPath) => string.Equals(file.Extension, ".d4mesh", StringComparison.OrdinalIgnoreCase);
 
@@ -198,7 +203,29 @@ internal sealed class OpenD4MeshCommand(
             if (string.IsNullOrWhiteSpace(gameRoot))
                 throw new InvalidOperationException("The source installation is no longer mounted. Set its path in Plugin Settings and refresh.");
             using var scanner = new D4UnityAssetScanner();
-            var mesh = scanner.ReadMesh(gameRoot, descriptor.Id);
+            D4UnityMeshData mesh;
+            try
+            {
+                mesh = scanner.ReadMesh(gameRoot, descriptor.Id);
+            }
+            catch (NotSupportedException exception) when (exception.Message.Contains("skinning", StringComparison.OrdinalIgnoreCase))
+            {
+                var prompt = localization.Get("DawnOfWar4Reference.GeometryOnlyPrompt").Replace("{0}", exception.Message);
+                if (dialogs.ShowYesNoBox(prompt, localization.Get("DawnOfWar4Reference.GeometryOnlyTitle")) != ShowMessageBoxResult.OK)
+                    return true;
+                mesh = scanner.ReadMesh(gameRoot, descriptor.Id, allowGeometryOnly: true);
+            }
+            catch (NotSupportedException exception)
+            {
+                dialogs.ShowDialogBox(exception.Message, localization.Get("DawnOfWar4Reference.ErrorTitle"));
+                return true;
+            }
+            catch (InvalidDataException exception)
+            {
+                lease?.Dispose();
+                dialogs.ShowDialogBox(exception.Message, localization.Get("DawnOfWar4Reference.ErrorTitle"));
+                return true;
+            }
             var bytes = D4Rmv2Converter.ConvertStaticMesh(mesh);
             var safeName = string.Concat(mesh.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
             var generated = PackFile.CreateFromBytes($"{safeName}.rigid_model_v2", bytes);
@@ -230,6 +257,7 @@ internal static class D4ReferencePaths
 {
     public static string PluginDataDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AssetEditor", "Plugins", "dawn-of-war-4-reference");
     public static string TreeFilterPath => Path.Combine(PluginDataDirectory, "TreeViewFilter.txt");
+    public static string DescriptorCachePath => Path.Combine(PluginDataDirectory, "Descriptors.cache.json");
 }
 
 internal sealed class VirtualContainerLease(IPackFileService packFiles, IPackFileContainer container) : IDisposable

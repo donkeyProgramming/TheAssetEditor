@@ -65,6 +65,7 @@
     <ProjectReference Include="..\..\Editors\MusicProjectEditor\Editors.MusicProjectEditor.csproj" />
     <!-- Built first for FolderPluginTests, which loads it from a plugin folder; not referenced or copied here -->
     <ProjectReference Include="..\FolderTestPlugin\FolderTestPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\..\Editors\DawnOfWar4Reference\Editors.DawnOfWar4Reference\Editors.DawnOfWar4Reference.csproj" />
   </ItemGroup>
 
   <ItemGroup>

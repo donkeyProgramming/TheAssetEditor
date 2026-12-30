@@ -8,6 +8,7 @@
     <PluginId>dawn-of-war-4-reference</PluginId>
     <PluginName>Dawn of War IV Reference</PluginName>
     <PluginDescription>Browses local Dawn of War IV Unity Mesh and Texture2D assets as a read-only reference source and opens converted static meshes in Kitbash.</PluginDescription>
+    <PluginDependsOn>kitbash</PluginDependsOn>
   </PropertyGroup>
   <Import Project="..\..\Plugin.props" />
   <ItemGroup>
