@@ -40,69 +40,70 @@ public static class D4Rmv2Converter
                 continue;
             if (subMesh.Indices.Count % 3 != 0)
                 throw new InvalidDataException($"Mesh '{mesh.Name}' submesh has {subMesh.Indices.Count} indices; triangle index counts must be divisible by three.");
-            if (subMesh.Indices.Count > MaxIndicesPerSection)
-                throw new NotSupportedException($"Mesh '{mesh.Name}' submesh has {subMesh.Indices.Count} indices. RMV2 sections currently support at most {MaxIndicesPerSection}; safe section splitting is not available in this writer path.");
 
-            var sourceToSection = new Dictionary<uint, ushort>();
-            var sectionSources = new List<uint>();
-            var indices = new ushort[subMesh.Indices.Count];
-            for (var index = 0; index < subMesh.Indices.Count; index++)
+            foreach (var range in SplitTriangleRanges(subMesh.Indices, mesh))
             {
-                var source = subMesh.Indices[index];
-                if (source >= (uint)mesh.Positions.Count)
-                    throw new InvalidDataException($"Mesh '{mesh.Name}' submesh references vertex {source} but has {mesh.Positions.Count} vertices.");
-                if (!sourceToSection.TryGetValue(source, out var sectionIndex))
+                var sourceToSection = new Dictionary<uint, ushort>();
+                var sectionSources = new List<uint>();
+                var indices = new ushort[range.Count];
+                for (var index = 0; index < range.Count; index++)
                 {
-                    if (sectionSources.Count >= MaxVerticesPerSection)
-                        throw new NotSupportedException($"Mesh '{mesh.Name}' submesh uses more than {MaxVerticesPerSection} unique vertices. Safe section splitting is not available in this writer path.");
-                    sectionIndex = checked((ushort)sectionSources.Count);
-                    sourceToSection.Add(source, sectionIndex);
-                    sectionSources.Add(source);
+                    var source = subMesh.Indices[range.Start + index];
+                    if (source >= (uint)mesh.Positions.Count)
+                        throw new InvalidDataException($"Mesh '{mesh.Name}' submesh references vertex {source} but has {mesh.Positions.Count} vertices.");
+                    if (!sourceToSection.TryGetValue(source, out var sectionIndex))
+                    {
+                        if (sectionSources.Count >= MaxVerticesPerSection)
+                            throw new NotSupportedException($"Mesh '{mesh.Name}' submesh uses more than {MaxVerticesPerSection} unique vertices. Safe section splitting is not available in this writer path.");
+                        sectionIndex = checked((ushort)sectionSources.Count);
+                        sourceToSection.Add(source, sectionIndex);
+                        sectionSources.Add(source);
+                    }
+                    indices[index] = sectionIndex;
                 }
-                indices[index] = sectionIndex;
-            }
 
-            var vertices = new CommonVertex[sectionSources.Count];
-            for (var sectionIndex = 0; sectionIndex < sectionSources.Count; sectionIndex++)
-            {
-                var source = sectionSources[sectionIndex];
-                var position = mesh.Positions[(int)source];
-                var normal = mesh.Normals[(int)source];
-                var tangent = mesh.Tangents.Count > 0 ? mesh.Tangents[(int)source] : Vector4.Zero;
-                var uv0 = mesh.Uv0.Count > 0 ? mesh.Uv0[(int)source] : Vector2.Zero;
-                var uv1 = mesh.Uv1.Count > 0 ? mesh.Uv1[(int)source] : Vector2.Zero;
-                var color = mesh.Colors.Count > 0 ? mesh.Colors[(int)source] : Vector4.One;
-                vertices[sectionIndex] = new CommonVertex
+                var vertices = new CommonVertex[sectionSources.Count];
+                for (var sectionIndex = 0; sectionIndex < sectionSources.Count; sectionIndex++)
                 {
-                    Position = new Vector4(position.X, position.Y, position.Z, 1),
-                    Normal = new Vector3(normal.X, normal.Y, normal.Z),
-                    Tangent = new Vector3(tangent.X, tangent.Y, tangent.Z),
-                    BiNormal = Vector3.Cross(normal, new Vector3(tangent.X, tangent.Y, tangent.Z)) * (tangent.W < 0 ? -1 : 1),
-                    Uv = uv0,
-                    Uv1 = uv1,
-                    Colour = new Vector4(color.X, color.Y, color.Z, color.W),
-                    BoneIndex = [],
-                    BoneWeight = []
-                };
-            }
+                    var source = sectionSources[sectionIndex];
+                    var position = mesh.Positions[(int)source];
+                    var normal = mesh.Normals[(int)source];
+                    var tangent = mesh.Tangents.Count > 0 ? mesh.Tangents[(int)source] : Vector4.Zero;
+                    var uv0 = mesh.Uv0.Count > 0 ? mesh.Uv0[(int)source] : Vector2.Zero;
+                    var uv1 = mesh.Uv1.Count > 0 ? mesh.Uv1[(int)source] : Vector2.Zero;
+                    var color = mesh.Colors.Count > 0 ? mesh.Colors[(int)source] : Vector4.One;
+                    vertices[sectionIndex] = new CommonVertex
+                    {
+                        Position = new Vector4(position.X, position.Y, position.Z, 1),
+                        Normal = new Vector3(normal.X, normal.Y, normal.Z),
+                        Tangent = new Vector3(tangent.X, tangent.Y, tangent.Z),
+                        BiNormal = Vector3.Cross(normal, new Vector3(tangent.X, tangent.Y, tangent.Z)) * (tangent.W < 0 ? -1 : 1),
+                        Uv = uv0,
+                        Uv1 = uv1,
+                        Colour = new Vector4(color.X, color.Y, color.Z, color.W),
+                        BoneIndex = [],
+                        BoneWeight = []
+                    };
+                }
 
-            var material = new WeightedMaterial
-            {
-                MaterialId = ModelMaterialEnum.default_type,
-                BinaryVertexFormat = VertexFormat.Static,
-                ModelName = SafeModelName(mesh.Name),
-                PivotPoint = Microsoft.Xna.Framework.Vector3.Zero,
-                TextureDirectory = string.Empty
-            };
-            var model = new RmvModel
-            {
-                CommonHeader = RmvCommonHeader.CreateDefault(),
-                Material = material,
-                Mesh = new RmvMesh { VertexList = vertices, IndexList = indices }
-            };
-            var bounds = Microsoft.Xna.Framework.BoundingBox.CreateFromPoints(vertices.Select(v => new Microsoft.Xna.Framework.Vector3(v.Position.X, v.Position.Y, v.Position.Z)));
-            model.UpdateBoundingBox(bounds);
-            models.Add(model);
+                var material = new WeightedMaterial
+                {
+                    MaterialId = ModelMaterialEnum.default_type,
+                    BinaryVertexFormat = VertexFormat.Static,
+                    ModelName = SafeModelName(mesh.Name),
+                    PivotPoint = Microsoft.Xna.Framework.Vector3.Zero,
+                    TextureDirectory = string.Empty
+                };
+                var model = new RmvModel
+                {
+                    CommonHeader = RmvCommonHeader.CreateDefault(),
+                    Material = material,
+                    Mesh = new RmvMesh { VertexList = vertices, IndexList = indices }
+                };
+                var bounds = Microsoft.Xna.Framework.BoundingBox.CreateFromPoints(vertices.Select(v => new Microsoft.Xna.Framework.Vector3(v.Position.X, v.Position.Y, v.Position.Z)));
+                model.UpdateBoundingBox(bounds);
+                models.Add(model);
+            }
         }
 
         if (models.Count == 0)
@@ -118,6 +119,42 @@ public static class D4Rmv2Converter
         };
         file.RecalculateOffsets();
         return ModelFactory.Create().Save(file);
+    }
+
+    private static IEnumerable<(int Start, int Count)> SplitTriangleRanges(IReadOnlyList<uint> indices, D4UnityMeshData mesh)
+    {
+        var start = 0;
+        while (start < indices.Count)
+        {
+            var sourceToChunk = new HashSet<uint>();
+            var count = 0;
+            while (start + count < indices.Count)
+            {
+                var triangleStart = start + count;
+                var triangle = indices.Skip(triangleStart).Take(3).ToArray();
+                if (triangle.Length != 3)
+                    break;
+                foreach (var source in triangle)
+                {
+                    if (source >= (uint)mesh.Positions.Count)
+                        throw new InvalidDataException($"Mesh '{mesh.Name}' submesh references vertex {source} but has {mesh.Positions.Count} vertices.");
+                }
+
+                var nextVertexCount = sourceToChunk.Count + triangle.Count(source => !sourceToChunk.Contains(source));
+                var nextIndexCount = count + 3;
+                if (count > 0 && (nextIndexCount > MaxIndicesPerSection || nextVertexCount > MaxVerticesPerSection))
+                    break;
+
+                foreach (var source in triangle)
+                    sourceToChunk.Add(source);
+                count += 3;
+            }
+
+            if (count == 0)
+                throw new InvalidDataException($"Mesh '{mesh.Name}' submesh contains a triangle that cannot fit in an RMV2 section.");
+            yield return (start, count);
+            start += count;
+        }
     }
 
     private static void ValidateChannelCount<T>(IReadOnlyList<T> channel, int vertexCount, string label, string meshName)

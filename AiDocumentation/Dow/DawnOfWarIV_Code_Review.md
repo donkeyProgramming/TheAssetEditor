@@ -249,3 +249,7 @@ Skinned meshes are no longer an immediate hard failure. The strict decoder remai
 - Blend shapes and other unsupported channels remain rejected.
 
 Validated against the live demo mesh `adm_skitarii_corpse_R_leg_LOD0`: strict extraction rejected `m_BindPose`, while geometry-only extraction wrote a 507-vertex, 1-submesh RMV2 file successfully.
+
+#### Oversized-submesh splitting — 2026-12-30
+
+RMV2 conversion now splits source submeshes into bounded RMV2 sections instead of rejecting index counts above 65535. Each chunk uses compacted local vertices, remapped triangle indices, and the source submesh material slot. Validated with `spm_bladeguard_LOD0_Mesh`: an 85,203-index source mesh converted successfully to a 2,153,204-byte RMV2 file.
