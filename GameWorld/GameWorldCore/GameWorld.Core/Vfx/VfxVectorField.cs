@@ -35,11 +35,22 @@ namespace GameWorld.Core.Vfx
 
         /// <summary>The field at a point in the volume's own units, 0 to 1 across it: trilinear between cell centres, the volume
         /// repeating outside itself.</summary>
-        public Vector3 Sample(Vector3 uvw)
+        public Vector3 Sample(Vector3 uvw) => Sample(uvw, tiled: true);
+
+        internal Vector3 Sample(Vector3 uvw, bool tiled)
         {
-            static (int Low, int High, float Weight) Axis(float u, int cells)
+            (int Low, int High, float Weight) Axis(float u, int cells)
             {
                 var x = u * cells - 0.5f;
+                // WH3's particle simulation shader clamps untiled coordinates before sampling the atlas.
+                // Stop at the outer cell centres so interpolation cannot pull in the opposite face.
+                if (!tiled)
+                {
+                    if (x <= 0)
+                        return (0, 0, 0);
+                    if (x >= cells - 1)
+                        return (cells - 1, cells - 1, 0);
+                }
                 var floor = MathF.Floor(x);
                 var low = (int)(((long)floor % cells + cells) % cells);
                 return (low, (low + 1) % cells, x - floor);

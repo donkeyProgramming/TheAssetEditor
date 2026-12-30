@@ -471,7 +471,8 @@ namespace GameWorld.Core.Vfx
                 var push = Vector3.Zero;
                 if (field is var (volume, toParticles, toField, size))
                 {
-                    push = Vector3.TransformNormal(volume.Sample(Vector3.Transform(p.Position, toField) / size + new Vector3(0.5f)), toParticles)
+                    var uvw = Vector3.Transform(p.Position, toField) / size + new Vector3(0.5f);
+                    push = Vector3.TransformNormal(volume.Sample(uvw, s.TiledField), toParticles)
                         * (s.FieldStrength?.Evaluate(0, v, p.RForce) ?? 0);
                     force += push;
                 }
@@ -496,7 +497,7 @@ namespace GameWorld.Core.Vfx
 
         // VectorField*: read as Unreal's vector fields, whose .fga files CA's came from (one still carries the extension). The
         // volume fills a cube of edge Size, centred at Position and turned by Orientation in the emitter's frame, all three
-        // along the emitter's life; it repeats outside itself. Where a particle is, the field times Strength pushes it (m/s2),
+        // along the emitter's life. Where a particle is, the field times Strength pushes it (m/s2),
         // and Tightness pulls its velocity to that same vector, both along the particle's life. Null when there is none, or
         // Size is 0 (100 vanilla emitters). toParticles: the field's frame in the particles' space; toField: its inverse.
         static (VfxVectorField Volume, Matrix ToParticles, Matrix ToField, float Size)? Field(EmitterRuntime e, Matrix world, float age)
