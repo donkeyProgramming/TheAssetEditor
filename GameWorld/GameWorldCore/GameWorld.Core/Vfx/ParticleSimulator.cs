@@ -387,8 +387,9 @@ namespace GameWorld.Core.Vfx
                 offset += new Vector3(MathF.Cos(angle), 0, MathF.Sin(angle)) * radius;
             }
 
-            // Which way, and how fast.
-            var direction = VfxConventions.Direction(MathHelper.Lerp(s.SpawnAngle.X, s.SpawnAngle.Y, Next()), Draw(s.Spread));
+            // SpreadArc turns from +X towards -Z, opposite to Direction. Keep one azimuth draw either way.
+            var azimuth = s.SpreadArc is { } arc ? -Draw(arc) : MathHelper.Lerp(s.SpawnAngle.X, s.SpawnAngle.Y, Next());
+            var direction = VfxConventions.Direction(azimuth, Draw(s.Spread));
             // On the ground, keeping the emitter's heading: turned into the emitter's space here, as the world turns it back below.
             if (s.DirectionOnTerrain)
                 direction = Vector3.TransformNormal(direction, VfxConventions.RigidFrame(world, true) * Matrix.Invert(VfxConventions.RigidFrame(world, false)));

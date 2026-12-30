@@ -31,7 +31,7 @@ namespace GameWorld.Core.Vfx
         public static Matrix Rotation(Vector3 degrees) =>
             Matrix.CreateRotationX(MathHelper.ToRadians(degrees.X)) * Matrix.CreateRotationY(MathHelper.ToRadians(degrees.Y)) * Matrix.CreateRotationZ(MathHelper.ToRadians(degrees.Z));
 
-        /// <summary>Spawn direction: SpawnAngle is the azimuth about Y from +X, SpawnSpread the elevation above the XZ plane (90 is straight up).</summary>
+        /// <summary>Azimuth runs from +X towards +Z. Elevation is above the XZ plane (90 is straight up).</summary>
         public static Vector3 Direction(float azimuthDegrees, float elevationDegrees)
         {
             var azimuth = MathHelper.ToRadians(azimuthDegrees);
@@ -39,8 +39,7 @@ namespace GameWorld.Core.Vfx
             return new Vector3(MathF.Cos(elevation) * MathF.Cos(azimuth), MathF.Sin(elevation), MathF.Cos(elevation) * MathF.Sin(azimuth));
         }
 
-        /// <summary>An absent SpawnAngle is every azimuth. 8,908 of vanilla's 11,722 continuous_mesh emitters omit it, and
-        /// where present it is an azimuth range (0..360 in 802, -180..180 in 366); measured 2026-10-11.</summary>
+        /// <summary>The preview's fallback when neither SpreadArc nor SpawnAngle supplies an angle.</summary>
         public static readonly Vector2 EveryAzimuth = new(0, 360);
 
         /// <summary>SpawnArc is the spawn ring's start and end angle in degrees, in the XZ plane; 0,0 is the whole ring.</summary>
