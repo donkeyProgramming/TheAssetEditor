@@ -7,6 +7,10 @@ namespace Shared.Core.PackFiles.Serialization.CacheDatabase
         public DbSet<CacheInfoEntity> CacheInfo { get; set; }
         public DbSet<CachedFileEntity> Files { get; set; }
 
+        // Files marked with other languages are left out of every query
+        public string? TextLanguage { get; set; }
+        public string? AudioLanguage { get; set; }
+
         public CacheDbContext(DbContextOptions<CacheDbContext> options) : base(options)
         {
         }
@@ -23,10 +27,11 @@ namespace Shared.Core.PackFiles.Serialization.CacheDatabase
             {
                 entity.ToTable("FileList");
                 entity.HasKey(e => e.Id);
-                entity.HasIndex(e => e.RelativePath).IsUnique();
+                entity.HasIndex(e => e.RelativePath);
                 entity.HasIndex(e => e.Extension);
                 entity.HasIndex(e => e.FolderPath);
                 entity.HasIndex(e => e.FileName);
+                entity.HasQueryFilter(e => (e.TextLanguage == null || e.TextLanguage == TextLanguage) && (e.AudioLanguage == null || e.AudioLanguage == AudioLanguage));
             });
         }
     }
@@ -56,5 +61,7 @@ namespace Shared.Core.PackFiles.Serialization.CacheDatabase
         public bool IsCompressed { get; set; }
         public int CompressionFormat { get; set; }
         public uint UncompressedSize { get; set; }
+        public string? TextLanguage { get; set; }
+        public string? AudioLanguage { get; set; }
     }
 }

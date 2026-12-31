@@ -65,7 +65,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
         private static void SaveCache(string fingerprint, PackFileContainer container, DbContextOptions<CacheDbContext> dbOptions)
         {
             using var cached = new CachedPackFileContainer(container.Name, dbOptions);
-            cached.Save(fingerprint, container);
+            cached.Save(fingerprint, container, []);
         }
 
         [Test]
@@ -75,7 +75,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
             source.PackFileSettings.Game = Game.Unknown;
             using var cache = new CachedPackFileContainer("test", _dbFilePath);
 
-            Assert.Throws<InvalidOperationException>(() => cache.Save("invalid", source));
+            Assert.Throws<InvalidOperationException>(() => cache.Save("invalid", source, []));
             Assert.That(File.Exists(_dbFilePath), Is.False);
         }
 
@@ -154,7 +154,7 @@ namespace Shared.CoreTest.PackFiles.Serialization
             var parent = new PackedFileSourceParent { FilePath = @"c:\game\data\pack1.pack", Game = PackFileServiceTestHelper.PackGame.Game };
             container.AddOrUpdateFile("folder\\file.txt", new PackFile("file.txt", new PackedFileSource(parent, 0, 10, false, false, CompressionFormat.None, 0)));
 
-            using (var loaded = new PackFileContainerCacheHelper().SaveAndLoadCache(currentFingerprint, container, currentPath))
+            using (var loaded = new PackFileContainerCacheHelper().SaveAndLoadCache(currentFingerprint, container, [], currentPath))
                 Assert.That(loaded.GetFileCount(), Is.EqualTo(1));
 
             Assert.That(File.Exists(currentPath), Is.True);

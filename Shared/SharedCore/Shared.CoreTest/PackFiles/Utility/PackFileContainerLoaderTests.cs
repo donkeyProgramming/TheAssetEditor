@@ -402,30 +402,90 @@ namespace Shared.CoreTest.PackFiles.Utility
             Assert.That(GetPackThatWon(container, @"text\d.txt"), Is.EqualTo("d_release"));
         }
 
-        [TestCase(GameLanguage.SameAsGame, "local_en", false)]
-        [TestCase(GameLanguage.French, "local_fr", true)]
-        public void CreateFromGame_GameLanguage_LoadsOnlyThatLanguagesText(GameLanguage gameLanguage, string expectedPack, bool hasFrenchOnlyFile)
+        [TestCase(PackFileContainerType.Database, GameLanguage.SameAsGame, "local_en", false)]
+        [TestCase(PackFileContainerType.Database, GameLanguage.French, "local_fr", true)]
+        [TestCase(PackFileContainerType.Normal, GameLanguage.SameAsGame, "local_en", false)]
+        [TestCase(PackFileContainerType.Normal, GameLanguage.French, "local_fr", true)]
+        public void CreateFromGame_GameLanguage_LoadsOnlyThatLanguagesText(PackFileContainerType type, GameLanguage gameLanguage, string expectedPack, bool hasFrenchOnlyFile)
         {
             WriteGamePack("local_en.pack", PackFileType.RELEASE, @"text\a.txt");
             WriteGamePack("local_fr.pack", PackFileType.RELEASE, @"text\a.txt", @"text\french.txt");
             _settingsService.CurrentSettings.GameLanguage = gameLanguage;
 
-            var container = CreateLoader().CreateFromGame(PackFileContainerType.Database)!;
+            var container = CreateLoader().CreateFromGame(type)!;
 
             Assert.That(GetPackThatWon(container, @"text\a.txt"), Is.EqualTo(expectedPack));
             Assert.That(container.FindFile(@"text\french.txt") != null, Is.EqualTo(hasFrenchOnlyFile));
         }
 
-        // The English pack has the higher type and the later name, neither of which may let it replace the chosen language
+        [TestCase(PackFileContainerType.Database)]
+        [TestCase(PackFileContainerType.Normal)]
+        public void CreateFromGame_TextAlsoInAPackForNoLanguage_HigherTypeWins(PackFileContainerType type)
+        {
+            WriteGamePack("data_a.pack", PackFileType.RELEASE, @"text\lower.txt", @"text\only_english.txt");
+            WriteGamePack("data_z.pack", PackFileType.PATCH, @"text\higher.txt");
+            WriteGamePack("local_en.pack", PackFileType.RELEASE, @"text\lower.txt", @"text\higher.txt", @"text\only_english.txt");
+            WriteGamePack("local_fr.pack", PackFileType.RELEASE, @"text\lower.txt", @"text\higher.txt");
+            _settingsService.CurrentSettings.GameLanguage = GameLanguage.French;
+
+            var container = CreateLoader().CreateFromGame(type)!;
+
+            Assert.That(GetPackThatWon(container, @"text\lower.txt"), Is.EqualTo("local_fr"));
+            Assert.That(GetPackThatWon(container, @"text\higher.txt"), Is.EqualTo("data_z"));
+            Assert.That(GetPackThatWon(container, @"text\only_english.txt"), Is.EqualTo("data_a"));
+        }
+
+        // Two windows can be open in different languages, so they have to share the cache
         [Test]
-        public void CreateFromGame_OtherLanguagesAudio_OnlyAddsFilesTheChosenLanguageDoesNotHave()
+        public void CreateFromGame_AnotherLanguage_UsesTheSameCache()
+        {
+            WriteGamePack("local_en.pack", PackFileType.RELEASE, @"text\a.txt", @"text\english.txt");
+            WriteGamePack("local_fr.pack", PackFileType.RELEASE, @"text\a.txt");
+            var english = CreateLoader().CreateFromGame(PackFileContainerType.Database)!;
+            _dialogs.Invocations.Clear();
+
+            _settingsService.CurrentSettings.GameLanguage = GameLanguage.French;
+            var french = CreateLoader().CreateFromGame(PackFileContainerType.Database)!;
+
+            _dialogs.Verify(d => d.ShowDialogBox(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+            Assert.That(GetPackThatWon(english, @"text\a.txt"), Is.EqualTo("local_en"));
+            Assert.That(GetPackThatWon(french, @"text\a.txt"), Is.EqualTo("local_fr"));
+            Assert.That(english.GetFileCount(), Is.EqualTo(french.GetFileCount() + 1));
+            Assert.That(french.GetAllFiles().Keys, Has.None.EqualTo(@"text\english.txt"));
+            Assert.That(french.SearchFiles("a.txt", null).Count(x => x.Path == @"text\a.txt"), Is.EqualTo(1));
+        }
+
+        // Another language's pack can be opened beside the game, so it mustn't count as open already
+        [TestCase(PackFileContainerType.Database)]
+        [TestCase(PackFileContainerType.Normal)]
+        public void CreateFromGame_PackOfAnotherLanguage_IsNotASourcePack(PackFileContainerType type)
+        {
+            WriteGamePack("local_en.pack", PackFileType.RELEASE, @"text\a.txt");
+            WriteGamePack("local_fr.pack", PackFileType.RELEASE, @"text\a.txt");
+
+            var container = CreateLoader().CreateFromGame(type)!;
+
+            Assert.That(GetSourcePackNames(container), Does.Contain("local_en.pack"));
+            Assert.That(GetSourcePackNames(container), Does.Not.Contain("local_fr.pack"));
+        }
+
+        private static List<string> GetSourcePackNames(IPackFileContainer container)
+        {
+            var sourcePackFilePaths = container is CachedPackFileContainer cached ? cached.SourcePackFilePaths : ((PackFileContainer)container).SourcePackFilePaths;
+            return sourcePackFilePaths.Select(path => Path.GetFileName(path)).ToList();
+        }
+
+        // The English pack has the higher type and the later name, neither of which may let it replace the chosen language
+        [TestCase(PackFileContainerType.Database)]
+        [TestCase(PackFileContainerType.Normal)]
+        public void CreateFromGame_OtherLanguagesAudio_OnlyAddsFilesTheChosenLanguageDoesNotHave(PackFileContainerType type)
         {
             WriteGamePack("audio_en.pack", PackFileType.PATCH, @"audio\a.wem", @"audio\english.wem");
             WriteGamePack("audio_cn.pack", PackFileType.RELEASE, @"audio\a.wem");
             WriteGamePack("audio_fr.pack", PackFileType.RELEASE, @"audio\a.wem", @"audio\french.wem");
             _settingsService.CurrentSettings.GameLanguage = GameLanguage.SimplifiedChinese;
 
-            var container = CreateLoader().CreateFromGame(PackFileContainerType.Database)!;
+            var container = CreateLoader().CreateFromGame(type)!;
 
             Assert.That(GetPackThatWon(container, @"audio\a.wem"), Is.EqualTo("audio_cn"));
             Assert.That(GetPackThatWon(container, @"audio\english.wem"), Is.EqualTo("audio_en"));
@@ -433,7 +493,7 @@ namespace Shared.CoreTest.PackFiles.Utility
         }
 
         [Test]
-        public void CreateFromGame_GamesOwnLanguageChanges_RebuildsTheCache()
+        public void CreateFromGame_GamesOwnLanguageChanges_UsesItsText()
         {
             WriteGamePack("local_en.pack", PackFileType.RELEASE, @"text\a.txt");
             WriteGamePack("local_ge.pack", PackFileType.RELEASE, @"text\a.txt");

@@ -10,7 +10,7 @@ namespace Shared.Core.PackFiles.Serialization.CacheDatabase
         string ComputeFingerprint(List<string> packFileNames);
         string GetCacheFilePath(string gameName, string cacheId);
         CachedPackFileContainer? TryLoadFromCache(string cacheFilePath, string fingerprint);
-        CachedPackFileContainer SaveAndLoadCache(string fingerprint, PackFileContainer container, string cacheFilePath);
+        CachedPackFileContainer SaveAndLoadCache(string fingerprint, PackFileContainer container, List<LanguageFile> languageFiles, string cacheFilePath);
     }
 
     class PackFileContainerCacheHelper : IPackFileContainerCacheHelper
@@ -58,11 +58,11 @@ namespace Shared.Core.PackFiles.Serialization.CacheDatabase
             return Convert.ToHexString(hash);
         }
 
-        public CachedPackFileContainer SaveAndLoadCache(string fingerprint, PackFileContainer container, string cacheFilePath)
+        public CachedPackFileContainer SaveAndLoadCache(string fingerprint, PackFileContainer container, List<LanguageFile> languageFiles, string cacheFilePath)
         {
             using (var temp = new CachedPackFileContainer(container.Name, cacheFilePath))
             {
-                temp.Save(fingerprint, container);
+                temp.Save(fingerprint, container, languageFiles);
             }
 
             var loaded = CachedPackFileContainer.CreateFromFingerPrint(cacheFilePath, fingerprint);

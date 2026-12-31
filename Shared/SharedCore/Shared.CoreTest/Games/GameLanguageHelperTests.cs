@@ -95,15 +95,6 @@ namespace Shared.CoreTest.Games
             Assert.That(CreateHelper(GameLanguage.French).TextLanguage, Is.EqualTo(GameLanguage.English));
         }
 
-        [Test]
-        public void EnglishAudio_IsAnotherLanguages_OnlyWhenTheAudioIsNotEnglish()
-        {
-            AddPacks("data", "local_en", "local_ge", "audio_en", "audio_ge");
-
-            Assert.That(CreateHelper(GameLanguage.English).IsForAnotherLanguage(_packFilePaths[3]), Is.False);
-            Assert.That(CreateHelper(GameLanguage.German).IsForAnotherLanguage(_packFilePaths[3]), Is.True);
-        }
-
         // Fruit of the Dragon's packs, whose names don't always say which language they are for
         [Test]
         public void AFolderForEachLanguage_LoadsTheLanguagesTextAndAllAudio()

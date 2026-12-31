@@ -19,7 +19,7 @@ namespace Shared.Core.PackFiles.Models.Containers
     internal class CachedPackFileContainer : IPackFileContainerInternal, IDisposable
     {
         private static readonly ILogger _logger = Logging.CreateStatic(typeof(CachedPackFileContainer));
-        private const int CurrentSchemaVersion = 9;
+        private const int CurrentSchemaVersion = 10;
 
         private CacheDbContext _db;
         private readonly DbContextOptions<CacheDbContext> _dbOptions;
@@ -78,16 +78,17 @@ namespace Shared.Core.PackFiles.Models.Containers
         /// <summary>
         /// Saves the contents of a PackFileContainer into this cached container's database.
         /// </summary>
-        public void Save(string fingerprint, PackFileContainer source)
+        public void Save(string fingerprint, PackFileContainer source, List<LanguageFile> languageFiles)
         {
             var game = source.PackFileSettings.Game;
             GameInformationDatabase.GetGameById(game);
-            foreach (var file in source.GetAllFiles().Values)
+            var files = source.GetAllFiles().Select(x => new LanguageFile(x.Key, x.Value, null, null)).Concat(languageFiles).ToList();
+            foreach (var file in files)
             {
-                if (file.DataSource is PackedFileSource packed)
+                if (file.File.DataSource is PackedFileSource packed)
                     packed.Parent.EnsureGame(game);
             }
-            _logger.Here().Information($"Saving cache for '{source.Name}' with {source.GetFileCount()} files");
+            _logger.Here().Information($"Saving cache for '{source.Name}' with {files.Count} files");
 
             // Use EF to create the schema
             using (var db = new CacheDbContext(_dbOptions))
@@ -121,8 +122,8 @@ namespace Shared.Core.PackFiles.Models.Containers
                 using (var cmd = connection.CreateCommand())
                 {
                     cmd.Transaction = transaction;
-                    cmd.CommandText = @"INSERT INTO FileList (RelativePath, FileName, Extension, FolderPath, SourcePackFilePath, Offset, Size, IsEncrypted, IsCompressed, CompressionFormat, UncompressedSize)
-                                    VALUES ($relativePath, $fileName, $extension, $folderPath, $sourcePackFilePath, $offset, $size, $isEncrypted, $isCompressed, $compressionFormat, $uncompressedSize)";
+                    cmd.CommandText = @"INSERT INTO FileList (RelativePath, FileName, Extension, FolderPath, SourcePackFilePath, Offset, Size, IsEncrypted, IsCompressed, CompressionFormat, UncompressedSize, TextLanguage, AudioLanguage)
+                                    VALUES ($relativePath, $fileName, $extension, $folderPath, $sourcePackFilePath, $offset, $size, $isEncrypted, $isCompressed, $compressionFormat, $uncompressedSize, $textLanguage, $audioLanguage)";
 
                     var pRelativePath = cmd.Parameters.Add("$relativePath", SqliteType.Text);
                     var pFileName = cmd.Parameters.Add("$fileName", SqliteType.Text);
@@ -135,10 +136,12 @@ namespace Shared.Core.PackFiles.Models.Containers
                     var pIsCompressed = cmd.Parameters.Add("$isCompressed", SqliteType.Integer);
                     var pCompressionFormat = cmd.Parameters.Add("$compressionFormat", SqliteType.Integer);
                     var pUncompressedSize = cmd.Parameters.Add("$uncompressedSize", SqliteType.Integer);
+                    var pTextLanguage = cmd.Parameters.Add("$textLanguage", SqliteType.Text);
+                    var pAudioLanguage = cmd.Parameters.Add("$audioLanguage", SqliteType.Text);
 
                     cmd.Prepare();
 
-                    foreach (var (relativePath, packFile) in source.GetAllFiles())
+                    foreach (var (relativePath, packFile, textLanguage, audioLanguage) in files)
                     {
                         if (packFile.DataSource is not PackedFileSource fileSource)
                             continue;
@@ -157,6 +160,8 @@ namespace Shared.Core.PackFiles.Models.Containers
                         pIsCompressed.Value = fileSource.IsCompressed ? 1 : 0;
                         pCompressionFormat.Value = (int)fileSource.CompressionFormat;
                         pUncompressedSize.Value = (long)fileSource.UncompressedSize;
+                        pTextLanguage.Value = (object?)textLanguage?.ToString() ?? DBNull.Value;
+                        pAudioLanguage.Value = (object?)audioLanguage?.ToString() ?? DBNull.Value;
 
                         cmd.ExecuteNonQuery();
                     }
@@ -350,7 +355,7 @@ namespace Shared.Core.PackFiles.Models.Containers
             var fingerprint = "factory_fp";
             using (var temp = new CachedPackFileContainer(containerName, dbOptions))
             {
-                temp.Save(fingerprint, source);
+                temp.Save(fingerprint, source, []);
             }
 
             var result = CreateFromFingerPrint(dbOptions, fingerprint)!;
@@ -363,6 +368,14 @@ namespace Shared.Core.PackFiles.Models.Containers
             _db.Dispose();
             _keepAliveConnection?.Dispose();
             _keepAliveConnection = null;
+        }
+
+        // The cache has every language's files. Until this is called, only those that every language uses can be found.
+        public void UseLanguage(GameLanguageHelper gameLanguageHelper)
+        {
+            _db.TextLanguage = gameLanguageHelper.TextLanguage.ToString();
+            _db.AudioLanguage = gameLanguageHelper.AudioLanguage.ToString();
+            SourcePackFilePaths.RemoveWhere(path => gameLanguageHelper.ShouldLoad(path) == false);
         }
 
         public int GetFileCount()

@@ -31,12 +31,12 @@ namespace Shared.CoreTest.PackFiles.Utility
             return $"inmemory://{gameName}_{cacheId}";
         }
 
-        public CachedPackFileContainer SaveAndLoadCache(string fingerprint, PackFileContainer container, string cacheFilePath)
+        public CachedPackFileContainer SaveAndLoadCache(string fingerprint, PackFileContainer container, List<LanguageFile> languageFiles, string cacheFilePath)
         {
             var dbOptions = GetOrCreateDbOptions(cacheFilePath);
             using (var temp = new CachedPackFileContainer(container.Name, dbOptions))
             {
-                temp.Save(fingerprint, container);
+                temp.Save(fingerprint, container, languageFiles);
             }
 
             _existingCaches.Add(cacheFilePath);

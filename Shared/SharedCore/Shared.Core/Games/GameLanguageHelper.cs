@@ -1,6 +1,6 @@
 namespace Shared.Core.Games
 {
-    // Decides which of a game's packs are loaded, by the language they are for. The text and the audio are worked out
+    // Decides which of a game's packs are used, by the language they are for. The text and the audio are worked out
     // separately, as a game can have text in a language without audio in it, or the other way round.
     class GameLanguageHelper
     {
@@ -52,16 +52,6 @@ namespace Shared.Core.Games
             return textLanguage == null || textLanguage == TextLanguage;
         }
 
-        public bool IsForAnotherLanguage(string packFilePath)
-        {
-            var textLanguage = GetTextLanguage(packFilePath);
-            if (textLanguage != null)
-                return textLanguage != TextLanguage;
-
-            var audioLanguage = GetAudioLanguage(packFilePath);
-            return audioLanguage != null && audioLanguage != AudioLanguage;
-        }
-
         private static GameLanguage ReadGamesOwnLanguage(string gameDataFolder)
         {
             var languageFilePath = Path.Combine(gameDataFolder, "language.txt");
@@ -83,9 +73,9 @@ namespace Shared.Core.Games
             return GameLanguage.English;
         }
 
-        private static GameLanguage? GetTextLanguage(string packFilePath) => GetPackLanguage(packFilePath, "local_", "text");
+        internal static GameLanguage? GetTextLanguage(string packFilePath) => GetPackLanguage(packFilePath, "local_", "text");
 
-        private static GameLanguage? GetAudioLanguage(string packFilePath) => GetPackLanguage(packFilePath, "audio_", "voice");
+        internal static GameLanguage? GetAudioLanguage(string packFilePath) => GetPackLanguage(packFilePath, "audio_", "voice");
 
         // Null for a pack that isn't for a language
         private static GameLanguage? GetPackLanguage(string packFilePath, string packPrefix, string packFolderName)
