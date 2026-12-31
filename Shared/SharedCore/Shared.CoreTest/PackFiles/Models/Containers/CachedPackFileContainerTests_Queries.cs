@@ -119,7 +119,7 @@ namespace Shared.CoreTest.PackFiles.Models.Containers
             var pack = new PackedFileSourceParent { FilePath = @"c:\game\data\pack2.pack", Game = Game.Warhammer3 };
             var source = PackFileContainer.CreateReadOnlyPackFile("Game", Game.Warhammer3, @"c:\game\data");
             source.AddOrUpdateFile(@"new_folder\new.txt", new PackFile("new.txt", new PackedFileSource(pack, 0, 10, false, false, CompressionFormat.None, 0)));
-            _container.Save("second_fp", source);
+            _container.Save("second_fp", source, []);
 
             Assert.That(_container.GetAllFilesByFolder().Keys, Is.EqualTo(new[] { "new_folder" }));
             Assert.That(_container.SearchFiles(null, null).Select(x => x.Path), Is.EqualTo(new[] { @"new_folder\new.txt" }));

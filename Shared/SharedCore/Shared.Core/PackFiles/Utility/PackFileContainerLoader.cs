@@ -272,7 +272,10 @@ namespace Shared.Core.PackFiles.Utility
                 return null;
             }
 
-            var container = CreateFromCollection(type, gameDataFolder, fullPackFilePaths, $"All Game Packs - {gameName}", true, packfileResolver, game);
+            var gameLanguageHelper = new GameLanguageHelper(_settingsService.CurrentSettings.GameLanguage, gameDataFolder, fullPackFilePaths);
+            _logger.Here().Information($"Loading {fullPackFilePaths.Count} pack files for {gameName}. The Game Language setting is {_settingsService.CurrentSettings.GameLanguage}, the text language is {gameLanguageHelper.TextLanguage} and the audio language is {gameLanguageHelper.AudioLanguage}.");
+
+            var container = CreateFromCollection(type, gameDataFolder, fullPackFilePaths, $"All Game Packs - {gameName}", true, packfileResolver, game, gameLanguageHelper);
             container.IsCaPackFile = true;
             container.SaveSettings();
             return container;
@@ -294,7 +297,7 @@ namespace Shared.Core.PackFiles.Utility
             return PackFileSerializerLoader.ReadHeader(reader, game).PackFileType == PackFileType.MOD;
         }
 
-        private IPackFileContainer CreateFromCollection(PackFileContainerType type, string packFileSystemPath, List<string> fullPackFilePaths, string createdPackFileName, bool loadAsReadOnly, IDuplicateFileResolver duplicateFileResolver, Game game)
+        private IPackFileContainer CreateFromCollection(PackFileContainerType type, string packFileSystemPath, List<string> fullPackFilePaths, string createdPackFileName, bool loadAsReadOnly, IDuplicateFileResolver duplicateFileResolver, Game game, GameLanguageHelper? gameLanguageHelper = null)
         {
             GameInformationDatabase.GetGameById(game);
             if (type == PackFileContainerType.Database && loadAsReadOnly == false)
@@ -310,8 +313,11 @@ namespace Shared.Core.PackFiles.Utility
 
                 var cached = _packFileContainerCacheHelper.TryLoadFromCache(cacheFilePath, fingerprint);
                 if (cached != null && cached.PackFileSettings.Game == game)
+                {
+                    if (gameLanguageHelper != null)
+                        cached.UseLanguage(gameLanguageHelper);
                     return cached;
-                cached?.Dispose();
+                }
                 cached?.Dispose();
 
                 //var cacheInvalidReason = GetCacheInvalidReason(cacheFilePath, fingerprint);
@@ -320,15 +326,19 @@ namespace Shared.Core.PackFiles.Utility
                 //var buildingMessage = string.Format(_localizationManager.Get("PackFileCache.BuildingCache"), gameName);
                 //var cacheDescription = _localizationManager.Get("PackFileCache.Description");
                 // Not an error: there is no cache yet, or the game was updated since it was built.
-                _messageDialogs.ShowDialogBox($"Building the file cache for {createdPackFileName}.\n\nThis happens the first time and after each game update, and can take a minute.", "Building file cache");
+                _messageDialogs.ShowDialogBox(string.Format(_localizationManager.Get("PackFileCache.BuildingCache"), createdPackFileName), _localizationManager.Get("PackFileCache.BuildingCache.Title"));
             }
 
             using (_messageDialogs.ShowWaitCursor())
             {
                 PackFileContainer container;
+                var languageFiles = new List<LanguageFile>();
                 try
                 {
-                    container = LoadPackFilesFromDisk(createdPackFileName, fullPackFilePaths, duplicateFileResolver, game);
+                    var packsInLoadOrder = LoadPackFilesFromDisk(createdPackFileName, fullPackFilePaths, duplicateFileResolver, game);
+                    if (gameLanguageHelper != null)
+                        languageFiles = LanguageFileFinder.Find(packsInLoadOrder);
+                    container = MergePacks(createdPackFileName, packsInLoadOrder, languageFiles, game);
                 }
                 catch (AggregateException exception) when (exception.InnerExceptions.Count == 1)
                 {
@@ -342,14 +352,24 @@ namespace Shared.Core.PackFiles.Utility
 
                 if (type == PackFileContainerType.Database)
                 {
-                    return _packFileContainerCacheHelper.SaveAndLoadCache(fingerprint, container, cacheFilePath);
+                    var cached = _packFileContainerCacheHelper.SaveAndLoadCache(fingerprint, container, languageFiles, cacheFilePath);
+                    if (gameLanguageHelper != null)
+                        cached.UseLanguage(gameLanguageHelper);
+                    return cached;
+                }
+
+                if (gameLanguageHelper != null)
+                {
+                    foreach (var languageFile in languageFiles.Where(languageFile => languageFile.IsUsedIn(gameLanguageHelper)))
+                        container.FileList[languageFile.Path] = languageFile.File;
+                    container.SourcePackFilePaths.RemoveWhere(path => gameLanguageHelper.ShouldLoad(path) == false);
                 }
 
                 return container;
             }
         }
 
-        private static PackFileContainer LoadPackFilesFromDisk(string createdPackFileName, List<string> fullPackFilePaths, IDuplicateFileResolver packfileResolver, Game game)
+        private static List<PackFileContainer> LoadPackFilesFromDisk(string createdPackFileName, List<string> fullPackFilePaths, IDuplicateFileResolver packfileResolver, Game game)
         {
             var packList = new ConcurrentBag<PackFileContainer>();
             var packsCompressionStats = new ConcurrentDictionary<CompressionFormat, CompressionInformation>();
@@ -385,25 +405,34 @@ namespace Shared.Core.PackFiles.Utility
 
             PackFileLog.LogPacksCompression(packsCompressionStats);
 
+            // A later pack's copy of a file replaces an earlier one's. The games prefer the higher pack type.
+            return packList
+                .OrderBy(x => x.Header.PackFileType)
+                .ThenBy(x => x.Name)
+                .ThenBy(x => x.SystemFilePath)
+                .ToList();
+        }
+
+        // Leaves out the files that differ between languages
+        private static PackFileContainer MergePacks(string createdPackFileName, List<PackFileContainer> packsInLoadOrder, List<LanguageFile> languageFiles, Game game)
+        {
             // If there is only one packfile - we dont need to sort. Just return it.
             // Be aware, that when we create a new PackFileContainer in the case of multiple packfiles, we will lose the original header information of the first packfile.
             // This is because we need to create a new header for the new container. This should not be an issue, but its something to be aware of.
-            if (packList.Count == 1)
-                return packList.First();
+            if (packsInLoadOrder.Count == 1 && languageFiles.Count == 0)
+                return packsInLoadOrder[0];
 
             var mergedPackFile = PackFileContainer.CreatePackFile(createdPackFileName, game);
-            var packFilesOrderedByGroup = packList.GroupBy(x => x.Header.LoadOrder).OrderBy(x => x.Key);
 
-            foreach (var group in packFilesOrderedByGroup)
+            foreach (var packfile in packsInLoadOrder)
             {
-                var packFilesOrderedByName = group.OrderBy(x => x.Name);
-                foreach (var packfile in packFilesOrderedByName)
-                {
-                    if (string.IsNullOrWhiteSpace(packfile.SystemFilePath) == false)
-                        mergedPackFile.SourcePackFilePaths.Add(packfile.SystemFilePath);
-                    mergedPackFile.MergePackFileContainer(packfile);
-                }
+                if (string.IsNullOrWhiteSpace(packfile.SystemFilePath) == false)
+                    mergedPackFile.SourcePackFilePaths.Add(packfile.SystemFilePath);
+                mergedPackFile.MergePackFileContainer(packfile);
             }
+
+            foreach (var languageFile in languageFiles)
+                mergedPackFile.FileList.Remove(languageFile.Path);
 
             return mergedPackFile;
         }

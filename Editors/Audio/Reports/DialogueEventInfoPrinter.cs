@@ -1,5 +1,4 @@
 ﻿using System.IO;
-using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Shared.Core.Events;
 using Shared.Core.Misc;
@@ -21,7 +20,7 @@ namespace Editors.Audio.Reports
         public DialogueEventInfoPrinter(IAudioRepository audioRepository)
         {
             _audioRepository = audioRepository;
-            _audioRepository.Load(Wh3LanguageInformation.GetAllLanguages());
+            _audioRepository.LoadGameLanguage();
         }
 
         public void Create()

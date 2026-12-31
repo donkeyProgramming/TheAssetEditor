@@ -39,6 +39,9 @@ namespace Shared.Core.Settings
         public List<GamePathPair> GameDirectories { get; set; } = [];
         // The game specified determines pack file read and write and how editors handle some files.
         public Game ActiveGame { get; set; } = Game.Warhammer3;
+
+        // Which languages' packs are loaded with a game's files.
+        public GameLanguage GameLanguage { get; set; } = GameLanguage.SameAsGame;
         public bool LoadCaPacksByDefault { get; set; } = true;
         public bool ShowCAWemFiles { get; set; } = false;
         public bool IsFirstTimeStartingApplication { get; set; } = true;
@@ -379,6 +382,9 @@ namespace Shared.Core.Settings
 
             if (GameInformationDatabase.Games.ContainsKey(settings.ActiveGame) == false)
                 settingsErrors.Add($"Unsupported ActiveGame setting - {settings.ActiveGame}");
+
+            if (Enum.IsDefined(settings.GameLanguage) == false)
+                settingsErrors.Add($"Unknown GameLanguage setting - {settings.GameLanguage}");
 
             if (Enum.IsDefined(settings.Theme) == false)
                 settingsErrors.Add($"Unknown theme setting - {settings.Theme}");

@@ -1,11 +1,8 @@
-﻿using System;
-using System.IO;
-using Editors.Audio.Shared.GameInformation.Warhammer3;
+﻿using System.IO;
 using Editors.Audio.Shared.Storage;
 using Editors.Audio.Shared.Utilities;
 using Shared.Core.Misc;
 using Shared.Core.PackFiles;
-using Shared.Core.PackFiles.Models;
 using Shared.Core.Services;
 using Shared.Ui.BaseDialogs.PackFileTree;
 using Shared.Ui.BaseDialogs.PackFileTree.ContextMenu.Commands;
@@ -53,7 +50,7 @@ namespace Editors.Audio.ContextMenu
 
             DirectoryHelper.EnsureCreated(dialogResult.FolderPath);
 
-            _audioRepository.Load(Wh3LanguageInformation.GetAllLanguages());
+            _audioRepository.LoadGameLanguage();
 
             var caVp8PackFilePath = _packFileService.GetFullPath(packFile);
             var wemPackFile = _movieAudioResolver.ResolveMovieWem(caVp8PackFilePath);
