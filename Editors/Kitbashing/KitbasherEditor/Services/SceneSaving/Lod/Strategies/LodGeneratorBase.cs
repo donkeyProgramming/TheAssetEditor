@@ -1,4 +1,6 @@
-﻿using GameWorld.Core.Rendering.Materials.Capabilities;
+﻿using System.Text;
+using System.Text.RegularExpressions;
+using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Utility;
 using Shared.Core.ErrorHandling;
@@ -8,6 +10,9 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Lod.Strategies
 {
     public abstract class LodGeneratorBase
     {
+        // The bytes a rigid model has for a mesh name. Saving cuts off the rest.
+        private const int MaxMeshNameBytes = 32;
+
         private readonly ILogger _logger;
 
         protected LodGeneratorBase(IScopedLogger scopedLogger)
@@ -76,6 +81,9 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Lod.Strategies
             // Delete all the lods
             DeleteAllLods(lodsToRemove);
 
+            foreach (var mesh in generationSource.GetAllModels(false))
+                mesh.Name = GetLodMeshName(mesh.Name, 0);
+
             for (var i = 1; i < lodGenerationSettings.Count; i++)
             {
                 var newLodNode = (Rmv2LodNode)generationSource.CreateCopyInstance();
@@ -135,7 +143,7 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Lod.Strategies
 
             // Reduce the polygon count
             foreach (var mesh in originalMeshClone)
-                mesh.Name = mesh.Name.Replace(" - Clone", "");
+                mesh.Name = GetLodMeshName(mesh.Name.Replace(" - Clone", ""), lodIndex);
 
             if (settings.LodRectionFactor != 1)
             {
@@ -154,6 +162,18 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Lod.Strategies
             _logger.Here().Information($"Completed Creating LOD {lodIndex} with settings: Deduction Ratio {settings.LodRectionFactor}, Optimize Alpha {settings.OptimizeAlpha}, Optimize Vertex {settings.OptimizeVertex}");
 
             return originalMeshClone;
+        }
+
+        private static string GetLodMeshName(string name, int lodIndex)
+        {
+            var baseName = Regex.Replace(name, @"_lod[0-9]+$", "", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            var suffix = $"_lod{lodIndex + 1}";
+
+            // Shorten the name, not the suffix, when both don't fit
+            while (Encoding.UTF8.GetByteCount(baseName) + suffix.Length > MaxMeshNameBytes)
+                baseName = baseName[..^1];
+
+            return baseName + suffix;
         }
     }
 }
