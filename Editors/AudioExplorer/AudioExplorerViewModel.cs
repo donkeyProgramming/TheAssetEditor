@@ -72,7 +72,7 @@ namespace Editors.Audio.AudioExplorer
                 language.PropertyChanged += OnAudioLanguageChanged;
 
             SetSelectedLanguages();
-            LoadAudioRepositoryForSelectedLanguages();
+            LoadSelectedLanguages();
 
             ExplorerFilter = new ExplorerListSelectionFilter(_audioRepository, SearchByActionEvent, SearchByDialogueEvent, SearchByHircId, SearchByVOActor);
             ExplorerFilter.ExplorerList.SelectedItemChanged += OnEventSelected;
@@ -364,9 +364,15 @@ namespace Editors.Audio.AudioExplorer
 
         [RelayCommand] public void LoadAudioRepositoryForSelectedLanguages()
         {
+            LoadSelectedLanguages();
+            Reset();
+            RefreshList();
+        }
+
+        private void LoadSelectedLanguages()
+        {
             var languages = SelectedLanguages.Select(Wh3LanguageInformation.GetLanguageAsString).ToList();
             _audioRepository.Load(languages);
-            Reset();
         }
 
         private void OnEventSelected(ExplorerListItem newValue)
@@ -374,7 +380,8 @@ namespace Editors.Audio.AudioExplorer
             if (newValue == null)
                 return;
 
-            if (newValue?.Id == SelectedNode?.Hirc?.Id)
+            // Compares the objects as an event has the same ID in every language
+            if (newValue.HircItem != null && newValue.HircItem == SelectedNode?.Hirc)
                 return;
 
             if (SearchByVOActor)
@@ -547,14 +554,11 @@ namespace Editors.Audio.AudioExplorer
 
         private void Reset()
         {
-            if (ExplorerFilter != null)
-            {
-                ExplorerFilter.ExplorerList.SelectedItemChanged -= OnEventSelected;
-                ExplorerFilter.ExplorerList.SelectedItem = null;
-                ExplorerFilter.ExplorerList.Filter = string.Empty;
-                ExplorerFilter.ExplorerList.SelectedItemChanged += OnEventSelected;
-                ExplorerFilter.ExplorerList.UpdatePossibleValues([]);
-            }
+            ExplorerFilter.ExplorerList.SelectedItemChanged -= OnEventSelected;
+            ExplorerFilter.ExplorerList.SelectedItem = null;
+            ExplorerFilter.ExplorerList.Filter = string.Empty;
+            ExplorerFilter.ExplorerList.SelectedItemChanged += OnEventSelected;
+            ExplorerFilter.ExplorerList.UpdatePossibleValues([]);
 
             SelectedNode = null;
             SelectedNodeText = string.Empty;

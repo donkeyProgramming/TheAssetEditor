@@ -23,7 +23,11 @@ namespace Editors.Audio.Shared.GameInformation.Warhammer3
 
     public static class Wh3LanguageInformation
     {
-        public static string GetLanguageAsString(Wh3Language language)
+        private static readonly Dictionary<Wh3Language, string> s_nameByLanguage = Enum.GetValues<Wh3Language>().ToDictionary(language => language, GetDisplayName);
+
+        public static string GetLanguageAsString(Wh3Language language) => s_nameByLanguage[language];
+
+        private static string GetDisplayName(Wh3Language language)
         {
             var field = typeof(Wh3Language).GetField(language.ToString());
             var display = field?.GetCustomAttribute<DisplayAttribute>();
@@ -38,6 +42,18 @@ namespace Editors.Audio.Shared.GameInformation.Warhammer3
             foreach (Wh3Language language in Enum.GetValues(typeof(Wh3Language)))
                 languages.Add(GetLanguageAsString(language));
             return languages;
+        }
+
+        public static Wh3Language GetLanguageFromBnkFilePath(string bnkFilePath)
+        {
+            var normalisedPath = bnkFilePath.Replace('/', '\\');
+            foreach (var language in Enum.GetValues<Wh3Language>())
+            {
+                if (normalisedPath.Contains($"\\{GetLanguageAsString(language)}\\", StringComparison.OrdinalIgnoreCase))
+                    return language;
+            }
+
+            return Wh3Language.Sfx;
         }
     }
 }

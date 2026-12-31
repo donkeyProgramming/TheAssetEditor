@@ -1,9 +1,13 @@
 ﻿using Editors.Audio.AudioExplorer;
-
 using Editors.Audio.Shared.Storage;
+using Editors.Audio.Shared.Wwise;
 using Editors.Audio.Shared.Wwise.HircExploration;
+using Editors.Audio.WaveformVisualiser.Presentation;
 using Moq;
+using Shared.Core.Events;
+using Shared.Core.Services;
 using Shared.GameFormats.Wwise.Enums;
+using Shared.GameFormats.Wwise.Hirc;
 using Shared.GameFormats.Wwise.Hirc.V136;
 using Shared.GameFormats.Wwise.Hirc.V136.Shared;
 
@@ -52,6 +56,59 @@ namespace Test.Audio
                 Assert.That(otherCulture.IsExpanded, Is.False);
                 Assert.That(otherTargetActor.IsExpanded, Is.False);
             });
+        }
+
+        // An event has the same ID in every language, so it is only the bank that tells them apart
+        [Test]
+        public void SelectingAnEventAlreadyShown_ShowsItFromTheOtherLanguagesBank()
+        {
+            var english = CreateEvent("english(uk)");
+            var french = CreateEvent("french(france)");
+            var viewModel = CreateViewModel(CreateRepository(english, french));
+            viewModel.SearchByActionEvent = true;
+            var explorerList = viewModel.ExplorerFilter.ExplorerList;
+
+            explorerList.SelectedItem = explorerList.Values.Single(x => x.HircItem == english);
+            viewModel.SelectedNode = viewModel.TreeList.Single();
+            explorerList.SelectedItem = explorerList.Values.Single(x => x.HircItem == french);
+
+            Assert.That(viewModel.TreeList.Single().Hirc, Is.SameAs(french));
+        }
+
+        [Test]
+        public void LoadingLanguages_ListsTheirEvents()
+        {
+            var viewModel = CreateViewModel(CreateRepository(CreateEvent("english(uk)")));
+            viewModel.SearchByActionEvent = true;
+
+            viewModel.LoadAudioRepositoryForSelectedLanguagesCommand.Execute(null);
+
+            Assert.That(viewModel.ExplorerFilter.ExplorerList.Values, Has.Count.EqualTo(1));
+        }
+
+        private static AudioExplorerViewModel CreateViewModel(Mock<IAudioRepository> repository)
+        {
+            var waveformVisualiser = new WaveformVisualiserViewModel(
+                new Mock<IEventHub>().Object,
+                new LocalizationManager(),
+                new Mock<ISoundEngine>().Object,
+                new Mock<IWaveformRendererService>().Object,
+                new Mock<IWaveformVisualisationCacheService>().Object);
+            return new AudioExplorerViewModel(repository.Object, waveformVisualiser);
+        }
+
+        private static Mock<IAudioRepository> CreateRepository(params HircItem[] events)
+        {
+            var repository = new Mock<IAudioRepository>();
+            repository.Setup(x => x.GetHircs(AkBkHircType.Dialogue_Event)).Returns([]);
+            repository.Setup(x => x.GetHircs(AkBkHircType.Event)).Returns([.. events]);
+            repository.Setup(x => x.GetNameFromId(It.IsAny<uint>())).Returns("Play_Sound");
+            return repository;
+        }
+
+        private static CAkEvent_V136 CreateEvent(string language)
+        {
+            return new CAkEvent_V136 { Id = 1, HircType = AkBkHircType.Event, BnkFilePath = $@"audio\wwise\{language}\battle.bnk" };
         }
 
         [Test]

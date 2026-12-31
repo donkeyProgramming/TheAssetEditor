@@ -1,4 +1,5 @@
 ﻿using System.Text;
+using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Editors.Audio.Shared.Storage.CacheDatabase;
 using Microsoft.Data.Sqlite;
@@ -589,6 +590,77 @@ namespace Test.Audio
             });
         }
 
+        // The Chinese folder comes first, but only a bank in the referring bank's language or one for every language is right
+        [TestCase(@"audio\wwise\french(france)\events.bnk", 1u, @"audio\wwise\french(france)\sounds.bnk")]
+        [TestCase(@"audio\wwise\english(uk)\events.bnk", 1u, @"audio\wwise\english(uk)\sounds.bnk")]
+        [TestCase(@"audio\wwise\french(france)\events.bnk", 2u, @"audio\wwise\global.bnk")]
+        [TestCase(@"audio\wwise\french(france)\events.bnk", 3u, @"audio\wwise\chinese\only_chinese.bnk")]
+        public void ResolveHircReferences_PrefersTheReferringBanksLanguage(string referringBnkPath, uint hircId, string expectedBnkPath)
+        {
+            using var repository = CreateLoadedRepository(
+            [
+                (@"audio\wwise\chinese\sounds.bnk", 1),
+                (@"audio\wwise\english(uk)\sounds.bnk", 1),
+                (@"audio\wwise\french(france)\sounds.bnk", 1),
+                (@"audio\wwise\chinese\shared.bnk", 2),
+                (@"audio\wwise\global.bnk", 2),
+                (@"audio\wwise\chinese\only_chinese.bnk", 3)
+            ],
+            Wh3LanguageInformation.GetAllLanguages());
+            var request = new HircReferenceRequest(hircId, referringBnkPath);
+
+            Assert.That(repository.ResolveHircReferences([request])[request].BnkFilePath, Is.EqualTo(expectedBnkPath));
+
+            // Once every object has been read, they are chosen from without asking the cache
+            repository.Clear();
+            repository.Load(Wh3LanguageInformation.GetAllLanguages());
+            Assert.That(repository.HircsById, Has.Count.EqualTo(3));
+            Assert.That(repository.ResolveHircReferences([request])[request].BnkFilePath, Is.EqualTo(expectedBnkPath));
+        }
+
+        [Test]
+        public void Load_ReplacesTheLanguagesLoadedBeforeAndAlwaysIncludesSfx()
+        {
+            const uint EnglishId = 1;
+            const uint FrenchId = 2;
+            const uint SfxId = 3;
+            using var repository = CreateLoadedRepository(
+            [
+                (@"audio\wwise\english(uk)\voice.bnk", EnglishId),
+                (@"audio\wwise\french(france)\voice.bnk", FrenchId),
+                (@"audio\wwise\global.bnk", SfxId)
+            ],
+            ["english(uk)"]);
+            Assert.That(repository.HircsById.Keys, Is.EquivalentTo(new[] { EnglishId, SfxId }));
+
+            repository.Load(["french(france)"]);
+            Assert.That(repository.HircsById.Keys, Is.EquivalentTo(new[] { FrenchId, SfxId }));
+
+            repository.Load(["english(uk)", "french(france)"]);
+            Assert.That(repository.HircsById.Keys, Is.EquivalentTo(new[] { EnglishId, FrenchId, SfxId }));
+
+            repository.Load([]);
+            Assert.That(repository.HircsById.Keys, Is.EquivalentTo(new[] { SfxId }));
+        }
+
+        private AudioRepository CreateLoadedRepository(List<(string BnkPath, uint HircId)> bnks, List<string> languages)
+        {
+            var files = bnks.Select(x => (x.BnkPath, PackFile.CreateFromBytes(Path.GetFileName(x.BnkPath), CreateBnk(x.HircId, 1, 0)))).ToList();
+            var container = CreateContainer(true, files);
+            container.SetupGet(x => x.Name).Returns("game");
+            var packFileService = new Mock<IPackFileService>();
+            packFileService.Setup(x => x.GetActiveGamePackFileContainers()).Returns([container.Object]);
+            foreach (var (bnkPath, file) in files)
+                packFileService.Setup(x => x.FindFile(bnkPath, It.IsAny<IPackFileContainer>())).Returns(file);
+
+            var settings = new ApplicationSettingsService(Game.Warhammer3);
+            var bnkLoader = new BnkLoader(packFileService.Object);
+            var cacheHelper = new TemporaryCacheHelper(settings, new DatLoader(packFileService.Object, settings), bnkLoader, _dbFilePath);
+            var repository = new AudioRepository(settings, packFileService.Object, cacheHelper, bnkLoader, new Mock<IEventHub>().Object);
+            repository.Load(languages);
+            return repository;
+        }
+
         private static Mock<IPackFileContainer> CreateContainer(bool isCa, List<(string Path, PackFile File)> files)
         {
             var container = new Mock<IPackFileContainer>();
@@ -660,6 +732,13 @@ namespace Test.Audio
             using var writer = new BinaryWriter(output, Encoding.UTF8, true);
             writer.Write((uint)payload.Length);
             output.Write(payload);
+        }
+
+        // Keeps the cache out of the user's own cache folder
+        private sealed class TemporaryCacheHelper(ApplicationSettingsService settings, DatLoader datLoader, BnkLoader bnkLoader, string cacheFilePath)
+            : AudioCacheHelper(settings, datLoader, bnkLoader), IAudioCacheHelper
+        {
+            string IAudioCacheHelper.GetCacheFilePath(string label, string fingerprint) => cacheFilePath;
         }
 
         // Counts how often the file is read
