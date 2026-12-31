@@ -488,13 +488,39 @@ namespace GameWorld.Core.Test.Vfx
             Assert.That(Vector3.Distance(p.Position, new Vector3(2 * p.Age, -4.905f * p.Age * p.Age, 0)), Is.LessThan(1e-3f));
         }
 
+        [Test]
+        public void SpawnAngle_RadialOffsetAddsToTheBox_AndReplaysAfterScrubbing()
+        {
+            var s = Steady(e =>
+            {
+                e.SpawnBox = C(2, 3, 4);
+                e.SpawnRing = C(0, 0);
+                e.SpawnAngle = new Vector2(-60, 60);
+                e.SpawnArc = new Vector2(-90, -90);
+            });
+            var box = States(Run(s, 1));
+            s.SpawnRing = C(2, 2);
+            var combined = States(Run(s, 1));
+            Assert.That(combined.Count, Is.EqualTo(box.Count).And.Positive);
+            foreach (var (p, origin) in combined.Zip(box))
+            {
+                var offset = p.Position - origin.Position;
+                Assert.That(offset.Length(), Is.EqualTo(2).Within(1e-5));
+                Assert.That(offset.X, Is.EqualTo(0).Within(1e-5));
+                Assert.That(offset.Z, Is.GreaterThanOrEqualTo(0.99999f));
+            }
+            var scrubbed = Run(s, 2);
+            scrubbed.AdvanceTo(1);
+            Assert.That(States(scrubbed), Is.EqualTo(combined));
+        }
+
         [TestCase(SimulationSpace.World, 0f, 0f, 1f, Description = "stays where it spawned")]
         [TestCase(SimulationSpace.LocalPositionRotation, 6f, 0f, 0f, Description = "moves and turns with the bone")]
         [TestCase(SimulationSpace.LocalPositionOnly, 5f, 0f, 1f, Description = "moves with the bone, does not turn")]
         public void SimulationSpace_DecidesWhatTheBoneCarries(SimulationSpace space, float x, float y, float z)
         {
-            // One still particle spawned 1 m along the emitter's Z: a ring of radius 1, at 90 degrees.
-            var s = Steady(e => { e.Space = space; e.MaxParticles = 1; e.Rate = C(600); e.SpawnRing = C(1, 1); e.SpawnArc = new Vector2(90, 90); });
+            // One still particle spawned 1 m along the emitter's +Z: a radius of 1 at -90 degrees.
+            var s = Steady(e => { e.Space = space; e.MaxParticles = 1; e.Rate = C(600); e.SpawnRing = C(1, 1); e.SpawnArc = new Vector2(-90, -90); });
             var state = States(Run(s, 1, MovingBone)).Single();
             Assert.That(Vector3.Distance(state.Position, new Vector3(x, y, z)), Is.LessThan(0.15f));
         }

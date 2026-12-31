@@ -54,8 +54,11 @@ namespace GameWorld.Core.Vfx
         public VfxCurve? SpawnBox { get; set; }
         public VfxCurve? SpawnRing { get; set; }
         public bool LoopArea { get; set; }
-        public Vector2 SpawnAngle { get; set; }
-        public Vector2 SpawnArc { get; set; }
+        // A missing SpawnAngle leaves the radius horizontal. Keep the old full-turn fallback for velocity.
+        private Vector2? _spawnAngle = Vector2.Zero;
+        public Vector2 SpawnAngle { get => _spawnAngle ?? VfxConventions.EveryAzimuth; set => _spawnAngle = value; }
+        internal Vector2 SpawnElevation => _spawnAngle ?? Vector2.Zero;
+        public Vector2 SpawnArc { get; set; } = VfxConventions.EveryAzimuth;
         internal (float Min, float Max)? SpreadArc { get; private set; }
         public (float Min, float Max) Spread { get; set; } = (90, 90);
         /// <summary>Metres the emitter moves per extra particle, on top of the rate; 0 is none.</summary>
@@ -210,6 +213,18 @@ namespace GameWorld.Core.Vfx
             Vector2 Xy(string name) => P(name) is { } p ? new Vector2(p.Number("x"), p.Number("y")) : Vector2.Zero;
             float Z(string name) => P(name)?.Number("z") ?? 0;
 
+            Vector2? SpawnAngles(string name)
+            {
+                if (P(name) is not { } p)
+                    return null;
+                var from = p.Number("x", float.NaN);
+                var to = p.Number("y", float.NaN);
+                if (float.IsFinite(to - from))
+                    return new Vector2(from, to);
+                s.Skipped.Add($"invalid {name}");
+                return null;
+            }
+
             s.ReferenceTransform = resolved.ReferenceTransform;
             s.Trail = resolved.TrailMode;
             s.StartOffset = resolved.StartOffset;
@@ -242,8 +257,8 @@ namespace GameWorld.Core.Vfx
             s.SpawnBox = ParseCurve(s, P("SpawnAreaBox"));
             s.SpawnRing = ParseCurve(s, P("SpawnAreaCurve"));
             s.LoopArea = Flag("SpawnAreaLoopAnim");
-            s.SpawnAngle = P("SpawnAngle") == null ? VfxConventions.EveryAzimuth : Xy("SpawnAngle");
-            s.SpawnArc = Xy("SpawnArc");
+            s._spawnAngle = SpawnAngles("SpawnAngle");
+            s.SpawnArc = SpawnAngles("SpawnArc") ?? VfxConventions.EveryAzimuth;
             s.Spread = Range("SpawnSpread", (90, 90));
             // SpreadMethod defaults to angular emission. Its radial mode ignores SpreadArc.
             if (P("SpreadMethod")?.IsTrue != false)

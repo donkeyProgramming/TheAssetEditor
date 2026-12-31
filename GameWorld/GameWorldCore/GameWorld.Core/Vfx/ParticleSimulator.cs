@@ -46,6 +46,7 @@ namespace GameWorld.Core.Vfx
         public Matrix World { get; internal set; } = Matrix.Identity;
 
         internal Random Random { get; }
+        internal Random? ElevationRandom { get; set; }
         internal float Start, Life, RateScale, BurstInterval, BurstLength, RRate, RTransform, Accumulator;
         internal bool CapLogged;
         // SpawnSpacing: where the emitter was at the last step, and the metres moved since the last particle.
@@ -153,7 +154,8 @@ namespace GameWorld.Core.Vfx
             for (var i = 0; i < _settings.Count; i++)
             {
                 var s = _settings[i];
-                var random = new Random(_seed + i * 7919);
+                var seed = _seed + i * 7919;
+                var random = new Random(seed);
                 float Draw((float Min, float Max) range) => MathHelper.Lerp(range.Min, range.Max, (float)random.NextDouble());
                 var e = new EmitterRuntime(s, random)
                 {
@@ -163,6 +165,9 @@ namespace GameWorld.Core.Vfx
                     RRate = (float)random.NextDouble(),
                     RTransform = (float)random.NextDouble(),
                 };
+                // Sampling a varying SpawnAngle must not shift the draws for velocity, lifetime or particle events.
+                if (s.SpawnRing != null && s.SpawnElevation.X != s.SpawnElevation.Y)
+                    e.ElevationRandom = new Random(seed + 1);
                 if (s.BurstInterval is { } burst)
                 {
                     e.BurstInterval = Draw(burst);
@@ -373,7 +378,7 @@ namespace GameWorld.Core.Vfx
             if (!(life > 0))   // NaN too (a malformed lifetime bias): it would never die
                 return;
 
-            // Where, in the emitter's space: the box, then the ring.
+            // In the emitter's space, add the radial offset to the point in the box.
             var uArea = VfxConventions.EmitterTime(age, e.Life, s.LoopArea);
             var offset = Vector3.Zero;
             if (s.SpawnBox != null)
@@ -383,8 +388,10 @@ namespace GameWorld.Core.Vfx
                 var ring = Next();
                 var radius = MathHelper.Lerp(s.SpawnRing.Evaluate(0, uArea, ring), s.SpawnRing.Evaluate(1, uArea, ring), Next());
                 var (from, to) = VfxConventions.RingArc(s.SpawnArc);
-                var angle = MathHelper.ToRadians(MathHelper.Lerp(from, to, Next()));
-                offset += new Vector3(MathF.Cos(angle), 0, MathF.Sin(angle)) * radius;
+                var elevation = s.SpawnElevation.X;
+                if (e.ElevationRandom != null)
+                    elevation = MathHelper.Lerp(elevation, s.SpawnElevation.Y, (float)e.ElevationRandom.NextDouble());
+                offset += VfxConventions.Direction(MathHelper.Lerp(from, to, Next()), elevation) * radius;
             }
 
             // SpreadArc turns from +X towards -Z, opposite to Direction. Keep one azimuth draw either way.
