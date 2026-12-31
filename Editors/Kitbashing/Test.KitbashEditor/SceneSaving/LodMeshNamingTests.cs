@@ -13,11 +13,15 @@ namespace Test.KitbashEditor.SceneSaving
 {
     internal class LodMeshNamingTests
     {
-        [TestCase(LodStrategy.AssetEditor, "gondor_shield")]
-        [TestCase(LodStrategy.AssetEditor, "gondor_shield_lod1")]
-        [TestCase(LodStrategy.Lod0ForAll, "gondor_shield")]
-        [TestCase(LodStrategy.Lod0ForAll, "gondor_shield_LOD12")]
-        public void AutomaticLods_UseOneBasedSuffix_InSceneAndSavedModel(LodStrategy strategy, string sourceName)
+        [TestCase(LodStrategy.AssetEditor, "gondor_shield", "gondor_shield")]
+        [TestCase(LodStrategy.AssetEditor, "gondor_shield_lod1", "gondor_shield")]
+        [TestCase(LodStrategy.Lod0ForAll, "gondor_shield", "gondor_shield")]
+        [TestCase(LodStrategy.Lod0ForAll, "gondor_shield_LOD12", "gondor_shield")]
+        [TestCase(LodStrategy.Lod0ForAll, "a_mesh_name_of_27_character", "a_mesh_name_of_27_character")]
+        [TestCase(LodStrategy.Lod0ForAll, "a_mesh_name_of_28_characters", "a_mesh_name_of_28_character")]
+        [TestCase(LodStrategy.AssetEditor, "a_mesh_name_of_32_characters_abc", "a_mesh_name_of_32_character")]
+        [TestCase(LodStrategy.Lod0ForAll, "a_mesh_name_of_30_bytes_\u00e9\u00e9\u00e9", "a_mesh_name_of_30_bytes_\u00e9")]
+        public void AutomaticLods_UseOneBasedSuffix_InSceneAndSavedModel(LodStrategy strategy, string sourceName, string expectedBaseName)
         {
             using var runner = new AssetEditorTestRunner([new KitbasherPlugin()]);
             runner.CreateCaContainer();
@@ -43,14 +47,20 @@ namespace Test.KitbashEditor.SceneSaving
                 generator.Generate(mainNode, settings.LodSettingsPerLod);
                 var saved = runner.GetRequiredServiceInCurrentEditorScope<NodeToRmvSaveHelper>()
                     .Generate(mainNode, RmvVersionEnum.RMV2_V7, null, settings);
+                var savedBytes = ModelFactory.Create().Save(saved);
+                var reloaded = ModelFactory.Create().Load(savedBytes);
 
                 Assert.That(saved.ModelList, Has.Length.EqualTo(4));
                 for (var lodIndex = 0; lodIndex < saved.ModelList.Length; lodIndex++)
                 {
-                    var expectedName = $"gondor_shield_lod{lodIndex + 1}";
+                    var expectedName = $"{expectedBaseName}_lod{lodIndex + 1}";
                     Assert.That(mainNode.GetMeshesInLod(lodIndex, false), Is.Not.Empty);
                     Assert.That(mainNode.GetMeshesInLod(lodIndex, false).Select(x => x.Name), Is.All.EqualTo(expectedName));
                     Assert.That(saved.ModelList[lodIndex].Select(x => x.Material.ModelName), Is.All.EqualTo(expectedName));
+
+                    // Names are read back as ASCII
+                    if (expectedName.All(char.IsAscii))
+                        Assert.That(reloaded.ModelList[lodIndex].Select(x => x.Material.ModelName), Is.All.EqualTo(expectedName));
                 }
             }
         }

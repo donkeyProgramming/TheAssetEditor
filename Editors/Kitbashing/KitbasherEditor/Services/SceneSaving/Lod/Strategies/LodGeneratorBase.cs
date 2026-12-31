@@ -1,4 +1,5 @@
-﻿using System.Text.RegularExpressions;
+﻿using System.Text;
+using System.Text.RegularExpressions;
 using GameWorld.Core.Rendering.Materials.Capabilities;
 using GameWorld.Core.SceneNodes;
 using GameWorld.Core.Utility;
@@ -9,6 +10,9 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Lod.Strategies
 {
     public abstract class LodGeneratorBase
     {
+        // The bytes a rigid model has for a mesh name. Saving cuts off the rest.
+        private const int MaxMeshNameBytes = 32;
+
         private readonly ILogger _logger;
 
         protected LodGeneratorBase(IScopedLogger scopedLogger)
@@ -163,7 +167,13 @@ namespace Editors.KitbasherEditor.Services.SceneSaving.Lod.Strategies
         private static string GetLodMeshName(string name, int lodIndex)
         {
             var baseName = Regex.Replace(name, @"_lod[0-9]+$", "", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-            return $"{baseName}_lod{lodIndex + 1}";
+            var suffix = $"_lod{lodIndex + 1}";
+
+            // Shorten the name, not the suffix, when both don't fit
+            while (Encoding.UTF8.GetByteCount(baseName) + suffix.Length > MaxMeshNameBytes)
+                baseName = baseName[..^1];
+
+            return baseName + suffix;
         }
     }
 }
