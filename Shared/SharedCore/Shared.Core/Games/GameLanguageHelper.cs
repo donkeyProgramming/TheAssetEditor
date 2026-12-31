@@ -2,7 +2,7 @@ namespace Shared.Core.Games
 {
     // Decides which of a game's packs are used, by the language they are for. The text and the audio are worked out
     // separately, as a game can have text in a language without audio in it, or the other way round.
-    class GameLanguageHelper
+    public class GameLanguageHelper
     {
         // The codes in language.txt and in the names and folders of packs, which aren't always the same for a language
         private static readonly Dictionary<string, GameLanguage> s_languagesByCode = new(StringComparer.OrdinalIgnoreCase)

@@ -1,11 +1,14 @@
 ﻿using Editors.Audio.AudioExplorer;
+using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Editors.Audio.Shared.Wwise;
 using Editors.Audio.Shared.Wwise.HircExploration;
 using Editors.Audio.WaveformVisualiser.Presentation;
 using Moq;
 using Shared.Core.Events;
+using Shared.Core.Games;
 using Shared.Core.Services;
+using Shared.Core.Settings;
 using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
 using Shared.GameFormats.Wwise.Hirc.V136;
@@ -86,7 +89,72 @@ namespace Test.Audio
             Assert.That(viewModel.ExplorerFilter.ExplorerList.Values, Has.Count.EqualTo(1));
         }
 
-        private static AudioExplorerViewModel CreateViewModel(Mock<IAudioRepository> repository)
+        [Test]
+        public void Languages_StartWithOnlyTheGamesTicked()
+        {
+            var gameDataFolder = Directory.CreateTempSubdirectory("AudioExplorerTests_").FullName;
+            File.WriteAllText(Path.Combine(gameDataFolder, "audio_fr.pack"), "");
+            var settings = new ApplicationSettingsService(Game.Warhammer3);
+            settings.CurrentSettings.GameLanguage = GameLanguage.French;
+            settings.CurrentSettings.GameDirectories.RemoveAll(x => x.Game == Game.Warhammer3);
+            settings.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(Game.Warhammer3, gameDataFolder));
+            var repository = CreateRepository();
+
+            var viewModel = CreateViewModel(repository, settings);
+            Directory.Delete(gameDataFolder, true);
+
+            Assert.That(viewModel.SelectedLanguages, Is.EqualTo(new[] { Wh3Language.FrenchFrance }));
+            repository.Verify(x => x.Load(new List<string> { "french(france)" }), Times.Once);
+        }
+
+        [Test]
+        public void EventNames_IncludeTheBanksLanguageUnlessItIsForEveryLanguage()
+        {
+            var global = new CAkEvent_V136 { Id = 1, HircType = AkBkHircType.Event, BnkFilePath = @"audio\wwise\global.bnk" };
+            var viewModel = CreateViewModel(CreateRepository(CreateEvent("french(france)"), CreateEvent("english(uk)"), global));
+
+            viewModel.SearchByActionEvent = true;
+
+            Assert.That(viewModel.ExplorerFilter.ExplorerList.Values.Select(x => x.DisplayName), Is.EquivalentTo(new[]
+            {
+                @"Play_Sound (english(uk)\battle.bnk)",
+                @"Play_Sound (french(france)\battle.bnk)",
+                "Play_Sound (global.bnk)"
+            }));
+        }
+
+        [Test]
+        public void SearchingByVOActorOrId_ShowsTheLanguage()
+        {
+            var french = CreateDialogueEvent("french(france)");
+            var english = CreateDialogueEvent("english(uk)");
+            var repository = CreateRepository();
+            repository.Setup(x => x.GetHircs(AkBkHircType.Dialogue_Event)).Returns([english, french]);
+            repository.Setup(x => x.HircsById).Returns(new Dictionary<uint, List<HircItem>> { [1] = [english, french] });
+            repository.Setup(x => x.StatesByStateGroup).Returns(new Dictionary<string, List<string>> { ["VO_Actor"] = ["Play_Sound"] });
+            var viewModel = CreateViewModel(repository);
+            var explorerList = viewModel.ExplorerFilter.ExplorerList;
+
+            viewModel.SearchByVOActor = true;
+            explorerList.SelectedItem = explorerList.Values.Single();
+            Assert.That(viewModel.TreeList.Select(x => x.DisplayName), Is.EqualTo(new[]
+            {
+                @"Dialogue Event - Play_Sound (english(uk)\battle.bnk)",
+                @"Dialogue Event - Play_Sound (french(france)\battle.bnk)"
+            }));
+
+            viewModel.SearchByHircId = true;
+            Assert.That(explorerList.Values.Select(x => x.DisplayName), Is.EquivalentTo(new[] { @"1 (english(uk)\battle.bnk)", @"1 (french(france)\battle.bnk)" }));
+        }
+
+        private static CAkDialogueEvent_V136 CreateDialogueEvent(string language)
+        {
+            return new CAkDialogueEvent_V136 { Id = 1, HircType = AkBkHircType.Dialogue_Event, BnkFilePath = $@"audio\wwise\{language}\battle.bnk" };
+        }
+
+        private static AudioExplorerViewModel CreateViewModel(Mock<IAudioRepository> repository) => CreateViewModel(repository, new ApplicationSettingsService(Game.Warhammer3));
+
+        private static AudioExplorerViewModel CreateViewModel(Mock<IAudioRepository> repository, ApplicationSettingsService settings)
         {
             var waveformVisualiser = new WaveformVisualiserViewModel(
                 new Mock<IEventHub>().Object,
@@ -94,7 +162,7 @@ namespace Test.Audio
                 new Mock<ISoundEngine>().Object,
                 new Mock<IWaveformRendererService>().Object,
                 new Mock<IWaveformVisualisationCacheService>().Object);
-            return new AudioExplorerViewModel(repository.Object, waveformVisualiser);
+            return new AudioExplorerViewModel(settings, repository.Object, waveformVisualiser);
         }
 
         private static Mock<IAudioRepository> CreateRepository(params HircItem[] events)

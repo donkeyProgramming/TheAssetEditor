@@ -590,6 +590,36 @@ namespace Test.Audio
             });
         }
 
+        [TestCase(GameLanguage.French, Wh3Language.FrenchFrance)]
+        [TestCase(GameLanguage.SameAsGame, Wh3Language.Chinese)]
+        [TestCase(GameLanguage.English, Wh3Language.EnglishUK)]
+        [TestCase(GameLanguage.Spanish, Wh3Language.SpanishSpain)]
+        // Its audio isn't installed, so the game's own language is used
+        [TestCase(GameLanguage.German, Wh3Language.Chinese)]
+        public void GetGameLanguage_IsTheOneTheGameWasLoadedIn(GameLanguage setting, Wh3Language expected)
+        {
+            foreach (var packName in new[] { "audio_en.pack", "audio_fr.pack", "audio_cn.pack", "audio_sp.pack" })
+                File.WriteAllText(Path.Combine(_tempDir, packName), "");
+            File.WriteAllText(Path.Combine(_tempDir, "language.txt"), "CN");
+
+            Assert.That(GetGameLanguage(setting, _tempDir), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void GetGameLanguage_IsEnglishWithoutAGameFolder()
+        {
+            Assert.That(GetGameLanguage(GameLanguage.French, Path.Combine(_tempDir, "missing")), Is.EqualTo(Wh3Language.EnglishUK));
+        }
+
+        private static Wh3Language GetGameLanguage(GameLanguage setting, string gameDataFolder)
+        {
+            var settings = new ApplicationSettingsService(Game.Warhammer3);
+            settings.CurrentSettings.GameLanguage = setting;
+            settings.CurrentSettings.GameDirectories.RemoveAll(x => x.Game == Game.Warhammer3);
+            settings.CurrentSettings.GameDirectories.Add(new ApplicationSettings.GamePathPair(Game.Warhammer3, gameDataFolder));
+            return Wh3LanguageInformation.GetGameLanguage(settings);
+        }
+
         // The Chinese folder comes first, but only a bank in the referring bank's language or one for every language is right
         [TestCase(@"audio\wwise\french(france)\events.bnk", 1u, @"audio\wwise\french(france)\sounds.bnk")]
         [TestCase(@"audio\wwise\english(uk)\events.bnk", 1u, @"audio\wwise\english(uk)\sounds.bnk")]

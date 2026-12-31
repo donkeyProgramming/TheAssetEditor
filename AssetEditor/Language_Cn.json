@@ -65,7 +65,7 @@
   "SettingsWindow.ThemeTooltip": "AssetEditor 窗口使用深色或浅色。重启后生效。",
   "SettingsWindow.StartMaximisedTooltip": "启动 AssetEditor 时最大化主窗口。",
   "SettingsWindow.ActiveGameTooltip": "你正在制作模组的游戏。启动时加载它的 Pack，新 Pack 以它的格式保存，部分工具也会按它调整。重启后生效。",
-  "SettingsWindow.GameLanguageTooltip": "显示游戏文本和图像所用的语言。“与游戏相同”使用游戏当前设置的语言；如果游戏没有安装所选语言，也会使用该语言。所有语言的音频始终会加载。重启后生效。",
+  "SettingsWindow.GameLanguageTooltip": "显示游戏文本和图像所用的语言，也是音频浏览器默认选中的语言。“与游戏相同”使用游戏当前设置的语言；如果游戏没有安装所选语言，也会使用该语言。所有语言的音频始终会加载。重启后生效。",
   "SettingsWindow.GameFolderTooltip": "各游戏的 data 目录，其中包含 .pack 文件。只需设置当前游戏的目录。",
   "SettingsWindow.GameFolderBrowseTooltip": "选择此游戏的 data 目录。",
   "SettingsWindow.LoadGameFileOnStartupTooltip": "启动 AssetEditor 时加载当前游戏的 Pack，以便浏览和使用其中的文件。关闭可加快启动。",

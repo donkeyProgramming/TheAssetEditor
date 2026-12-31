@@ -28,6 +28,7 @@ namespace Editors.Audio.Shared.Storage
 
         void EnsureGameFilesCache();
         void Load(List<string> languages);
+        void LoadGameLanguage();
         void Clear();
         List<HircItem> GetHircs(AkBkHircType type);
         List<HircItem> GetHircs(uint id);
@@ -124,6 +125,8 @@ namespace Editors.Audio.Shared.Storage
 
             LoadCacheSources(cacheSources, languages);
         }
+
+        public void LoadGameLanguage() => Load([Wh3LanguageInformation.GetLanguageAsString(Wh3LanguageInformation.GetGameLanguage(_applicationSettingsService))]);
 
         internal void LoadCacheSources(List<AudioCacheSource> cacheSources, List<string> requestedLanguages)
         {

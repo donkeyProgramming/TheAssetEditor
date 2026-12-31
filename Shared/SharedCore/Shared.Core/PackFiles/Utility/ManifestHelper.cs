@@ -1,6 +1,6 @@
 ﻿namespace Shared.Core.PackFiles.Utility
 {
-    static class ManifestHelper
+    public static class ManifestHelper
     {
         public static List<string> GetPackFilesFromManifest(string gameDataFolder, out bool manifestFileFound)
         {

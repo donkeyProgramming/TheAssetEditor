@@ -1,4 +1,5 @@
 ﻿using System.IO;
+using Editors.Audio.Shared.GameInformation.Warhammer3;
 using Editors.Audio.Shared.Storage;
 using Shared.GameFormats.Wwise.Enums;
 using Shared.GameFormats.Wwise.Hirc;
@@ -36,6 +37,17 @@ namespace Editors.Audio.AudioExplorer
                 || item.Id.ToString().Contains(filter, StringComparison.Ordinal);
         }
 
+        // Every language has the same events in banks with the same names, so the bank's language is part of its name
+        internal static string GetBnkName(string bnkFilePath)
+        {
+            var bnkName = Path.GetFileName(bnkFilePath);
+            var language = Wh3LanguageInformation.GetLanguageFromBnkFilePath(bnkFilePath);
+            if (language == Wh3Language.Sfx)
+                return bnkName;
+
+            return $@"{Wh3LanguageInformation.GetLanguageAsString(language)}\{bnkName}";
+        }
+
         public void Refresh(bool searchByActionEvent, bool searchByDialogueEvent, bool searchByHircId, bool searchByVOActor)
         {
             var selectedList = new List<ExplorerListItem>();
@@ -48,7 +60,7 @@ namespace Editors.Audio.AudioExplorer
                     .Select(hirc => new ExplorerListItem
                     {
                         HircItem = hirc,
-                        DisplayName = hirc.Id.ToString(),
+                        DisplayName = $"{hirc.Id} ({GetBnkName(hirc.BnkFilePath)})",
                         Id = hirc.Id,
                         PackFile = hirc.BnkFilePath,
                         IndexInFile = hirc.ByteIndexInFile
@@ -68,7 +80,7 @@ namespace Editors.Audio.AudioExplorer
                     .Select(hirc => new ExplorerListItem
                     {
                         HircItem = hirc,
-                        DisplayName = $"{_audioRepository.GetNameFromId(hirc.Id)} ({Path.GetFileName(hirc.BnkFilePath)})",
+                        DisplayName = $"{_audioRepository.GetNameFromId(hirc.Id)} ({GetBnkName(hirc.BnkFilePath)})",
                         Id = hirc.Id,
                         PackFile = hirc.BnkFilePath,
                         IndexInFile = hirc.ByteIndexInFile
