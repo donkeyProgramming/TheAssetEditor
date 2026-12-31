@@ -413,7 +413,6 @@ namespace GameWorld.Core.Test.Vfx
             Assert.That(smoke.Skipped, Has.One.Matches<string>(x => x.Contains("ps_made_up")));
         }
 
-        // Preserve the preview's fallback for emitters with no SpreadArc.
         [Test]
         public void AbsentSpawnAngle_IsEveryAzimuth_AndAPresentOneIsRead()
         {
@@ -432,6 +431,17 @@ namespace GameWorld.Core.Test.Vfx
             var particles = simulator.Emitters.Single().Particles;
             Assert.That(particles.Count, Is.GreaterThan(40));
             return particles.Select(p => p.Velocity).ToArray();
+        }
+
+        // cine_impact_sand's start_burrowing_dust has a 5..20 degree SpawnAngle and no SpreadArc.
+        [TestCase("", 5, 20)]
+        [TestCase("""<property name="SpreadMethod" quality="0" value="true"/>""", 0, 0)]
+        public void AbsentSpreadArc_SamplesTheWholeCircleRegardlessOfSpawnAngle(string method, int from, int to)
+        {
+            var properties = method + """<ranged_property name="SpawnSpread" quality="0" min="-1" max="30"/>""";
+            var velocities = Spray(properties + $"""<property name="SpawnAngle" quality="0" x="{from}" y="{to}"/>""");
+            Assert.That(velocities, Is.EqualTo(Spray(properties)));
+            Assert.That(velocities.Select(v => (v.X > 0, v.Z > 0)).Distinct().Count(), Is.EqualTo(4));
         }
 
         [TestCase(0, 1, 0)]
@@ -473,11 +483,13 @@ namespace GameWorld.Core.Test.Vfx
         {
             const string properties = """
                 <property name="SpreadMethod" quality="0" value="false"/>
+                <property name="SpawnAngle" quality="0" x="0" y="0"/>
                 <ranged_property name="SpawnSpread" quality="0" min="0" max="0"/>
                 """;
             var without = Spray(properties);
             var withArc = Spray(properties + """<ranged_property name="SpreadArc" quality="0" min="90" max="90"/>""");
             Assert.That(withArc, Is.EqualTo(without));
+            Assert.That(without, Is.All.EqualTo(Vector3.UnitX));
         }
 
         [TestCase("NaN", "90")]
@@ -487,6 +499,7 @@ namespace GameWorld.Core.Test.Vfx
             const string spread = """<ranged_property name="SpawnSpread" quality="0" min="0" max="0"/>""";
             var properties = spread + $"""<ranged_property name="SpreadArc" quality="0" min="{min}" max="{max}"/>""";
             Assert.That(Spray(properties), Is.EqualTo(Spray(spread)));
+            Assert.That(Spray(properties + """<property name="SpawnAngle" quality="0" x="0" y="0"/>"""), Is.All.EqualTo(Vector3.UnitX));
             Assert.That(Read(Emitter("smoke", properties), SmokeChain).Single().Skipped, Does.Contain("invalid SpreadArc"));
         }
 

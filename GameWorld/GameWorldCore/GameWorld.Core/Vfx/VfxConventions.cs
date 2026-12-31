@@ -39,7 +39,7 @@ namespace GameWorld.Core.Vfx
             return new Vector3(MathF.Cos(elevation) * MathF.Cos(azimuth), MathF.Sin(elevation), MathF.Cos(elevation) * MathF.Sin(azimuth));
         }
 
-        /// <summary>The preview's fallback when neither SpreadArc nor SpawnAngle supplies an angle.</summary>
+        /// <summary>The full turn used when an angular emitter omits SpreadArc.</summary>
         public static readonly Vector2 EveryAzimuth = new(0, 360);
 
         /// <summary>SpawnArc is the spawn ring's start and end angle in degrees, in the XZ plane; 0,0 is the whole ring.</summary>

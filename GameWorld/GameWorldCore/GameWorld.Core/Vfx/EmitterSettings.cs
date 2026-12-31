@@ -246,11 +246,13 @@ namespace GameWorld.Core.Vfx
             s.SpawnArc = Xy("SpawnArc");
             s.Spread = Range("SpawnSpread", (90, 90));
             // SpreadMethod defaults to angular emission. Its radial mode ignores SpreadArc.
-            // An explicit 0..0 points along +X, so keep it distinct from an absent range.
-            if (P("SpreadArc") is { } arc && P("SpreadMethod")?.IsTrue != false)
+            if (P("SpreadMethod")?.IsTrue != false)
             {
-                var min = arc.Number("min", float.NaN);
-                var max = arc.Number("max", float.NaN);
+                // SpawnAngle controls position. A missing SpreadArc covers a full turn. An explicit 0..0 points along +X.
+                // Match the preview's seeded 0..360 after ParticleSimulator negates SpreadArc.
+                var arc = P("SpreadArc");
+                var min = arc?.Number("min", float.NaN) ?? -VfxConventions.EveryAzimuth.X;
+                var max = arc?.Number("max", float.NaN) ?? -VfxConventions.EveryAzimuth.Y;
                 if (float.IsFinite(max - min))
                     s.SpreadArc = (min, max);
                 else
