@@ -33,5 +33,6 @@ public sealed class DawnOfWar4ReferencePlugin : AssetEditorPlugin
         registrar.AddMenuItem<RemoveD4ReferenceCommand>(global::Shared.Core.Editors.MainMenu.File, "DawnOfWar4Reference.Remove");
         registrar.AddFileIcon(".d4mesh", "pack://application:,,,/Editors.DawnOfWar4Reference;component/Icons/mesh.png");
         registrar.AddFileIcon(".d4texture", "pack://application:,,,/Editors.DawnOfWar4Reference;component/Icons/texture.png");
+        registrar.AddFileIcon(".d4hierarchy", "pack://application:,,,/Editors.DawnOfWar4Reference;component/Icons/mesh.png");
     }
 }

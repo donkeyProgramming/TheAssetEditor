@@ -42,6 +42,16 @@ internal static class D4ReferenceTreeBuilder
                 asset.Width, asset.Height, asset.TextureFormat, asset.MipCount);
             var file = PackFile.CreateFromBytes(fileName, descriptor.Serialize());
             results.Add(new NewPackFileEntry(asset.TypeName == "Mesh" ? "Meshes" : "Textures", file));
+            if (asset.TypeName == "Mesh")
+            {
+                var hierarchyDescriptor = new D4ReferenceAssetDescriptor(1, asset.Id, "Hierarchy", asset.Name)
+                {
+                    HierarchyUsageCount = 0,
+                    HasHierarchyUsages = false
+                };
+                var hierarchyFile = PackFile.CreateFromBytes(fileName[..^".d4mesh".Length] + ".d4hierarchy", hierarchyDescriptor.Serialize());
+                results.Add(new NewPackFileEntry("Hierarchies", hierarchyFile));
+            }
         }
         return results;
     }

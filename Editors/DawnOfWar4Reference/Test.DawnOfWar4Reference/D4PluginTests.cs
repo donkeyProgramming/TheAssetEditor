@@ -48,11 +48,13 @@ public class D4PluginTests
 
         var entries = D4ReferenceTreeBuilder.BuildEntries([mesh, texture]);
 
-        Assert.That(entries.Select(x => x.DirectoyPath), Is.EqualTo(new[] { "Meshes", "Textures" }));
+        Assert.That(entries.Select(x => x.DirectoyPath), Is.EqualTo(new[] { "Meshes", "Hierarchies", "Textures" }));
         var descriptors = entries.Select(x => D4ReferenceAssetDescriptor.Deserialize(x.PackFile.DataSource.ReadData())).ToArray();
-        Assert.That(descriptors.Select(x => x.Id), Is.EqualTo(new[] { mesh.Id, texture.Id }));
-        Assert.That(descriptors[1].MipCount, Is.EqualTo(7));
-        Assert.That(descriptors[1].Width, Is.EqualTo(64));
+        Assert.That(descriptors[0].Id, Is.EqualTo(mesh.Id));
+        Assert.That(descriptors[1].TypeName, Is.EqualTo("Hierarchy"));
+        Assert.That(descriptors[1].Id, Is.EqualTo(mesh.Id));
+        Assert.That(descriptors[2].MipCount, Is.EqualTo(7));
+        Assert.That(descriptors[2].Width, Is.EqualTo(64));
     }
 
     [Test]

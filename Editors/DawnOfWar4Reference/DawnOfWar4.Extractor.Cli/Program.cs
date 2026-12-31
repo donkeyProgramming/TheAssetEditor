@@ -37,6 +37,7 @@ internal static class Cli
                 "resolve-catalog" => ResolveCatalog(installation, options),
                 "list-meshes" => ListMeshes(installation, options),
                 "extract-mesh" => ExtractMesh(installation, options),
+                "hierarchy" => Hierarchy(installation, options),
                 _ => throw new ArgumentException($"Unknown command: {command}")
             });
         }
@@ -216,6 +217,36 @@ internal static class Cli
         return 0;
     }
 
+    private static int Hierarchy(D4InstallationInfo installation, IReadOnlyDictionary<string, string> options)
+    {
+        D4AssetId meshId;
+        using var scanner = new D4UnityAssetScanner(message => Console.Error.WriteLine($"warning: {message}"));
+        if (options.TryGetValue("mesh-id", out var meshIdText))
+        {
+            if (!D4AssetId.TryParse(meshIdText, out var parsed) || parsed == null)
+                throw new ArgumentException("The --mesh-id value is malformed. Use a stable ID from list-meshes.");
+            meshId = parsed;
+        }
+        else if (options.TryGetValue("name", out var name))
+        {
+            var matches = scanner.FindMeshes(installation.GameRoot, name).ToArray();
+            if (matches.Length != 1)
+                throw new ArgumentException(matches.Length == 0
+                    ? $"No mesh matched '{name}'."
+                    : $"Mesh name '{name}' is ambiguous ({matches.Length} matches). Re-run with --mesh-id.");
+            meshId = matches[0].Id;
+        }
+        else
+        {
+            throw new ArgumentException("Required option --mesh-id or --name was not provided.");
+        }
+
+        using var hierarchyScanner = new D4VisualHierarchyScanner();
+        var hierarchy = hierarchyScanner.FindHierarchyAcrossBundles(installation.GameRoot, meshId);
+        Console.WriteLine(JsonSerializer.Serialize(hierarchy, JsonOptions));
+        return 0;
+    }
+
     private static Dictionary<string, string> ParseOptions(string[] args)
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -240,5 +271,6 @@ internal static class Cli
         Console.WriteLine("  resolve-catalog --game-root <path> --key <string> Print matching locations and transitive dependency closure.");
         Console.WriteLine("  list-meshes   --game-root <path> [--name <query>] Scan catalog-selected bundles; --all-bundles true scans every physical bundle.");
         Console.WriteLine("  extract-mesh  --game-root <path> (--mesh-id <stable-id> | --name <text>) --output <file> [--geometry-only true] Convert one static triangle Mesh to RMV2; geometry-only explicitly discards skinned bind/rest-pose data.");
+        Console.WriteLine("  hierarchy     --game-root <path> (--mesh-id <stable-id> | --name <text>) Report renderer, GameObject and ancestor usage relationships.");
     }
 }

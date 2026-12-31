@@ -189,7 +189,7 @@ internal sealed class OpenD4MeshCommand(
     IStandardDialogs dialogs,
     LocalizationManager localization) : IFileOpenInterceptor
 {
-    public bool CanOpen(PackFile file, string fullPath) => string.Equals(file.Extension, ".d4mesh", StringComparison.OrdinalIgnoreCase);
+    public bool CanOpen(PackFile file, string fullPath) => file.Extension is ".d4mesh" or ".d4hierarchy";
 
     public bool TryOpen(PackFile file, string fullPath)
     {
@@ -197,8 +197,26 @@ internal sealed class OpenD4MeshCommand(
         try
         {
             var descriptor = D4ReferenceAssetDescriptor.Deserialize(file.DataSource.ReadData());
-            if (descriptor.Version != 1 || descriptor.TypeName != "Mesh" || descriptor.Id.ClassId != 43)
-                throw new InvalidDataException("The selected Dawn of War IV mesh descriptor is invalid or unsupported.");
+            if (descriptor.Version != 1 || descriptor.Id.ClassId != 43)
+                throw new InvalidDataException("The selected Dawn of War IV mesh/hierarchy descriptor is invalid or unsupported.");
+
+            if (descriptor.TypeName == "Hierarchy")
+            {
+                var hierarchyGameRoot = mountService.MountedGameRoot ?? settings.GetPluginSettings<D4ReferenceSettings>("dawn-of-war-4-reference").GameInstallPath;
+                if (string.IsNullOrWhiteSpace(hierarchyGameRoot))
+                    throw new InvalidOperationException("The source installation is no longer mounted. Set its path in Plugin Settings and refresh.");
+                using var hierarchyScanner = new D4VisualHierarchyScanner();
+                var hierarchy = hierarchyScanner.FindHierarchyAcrossBundles(hierarchyGameRoot, descriptor.Id);
+                var message = hierarchy.Usages.Count == 0
+                    ? string.Join("\n", hierarchy.Diagnostics)
+                    : $"Resolved {hierarchy.Usages.Count} renderer usage(s).\n" + string.Join("\n", hierarchy.Usages.Select(x => $"{x.GameObjectName} <- {x.RendererId.StableId}"));
+                dialogs.ShowDialogBox(message, "Dawn of War IV Hierarchy");
+                return true;
+            }
+
+            if (descriptor.TypeName != "Mesh")
+                throw new InvalidDataException("The selected Dawn of War IV hierarchy or mesh descriptor is unsupported.");
+
             var gameRoot = mountService.MountedGameRoot ?? settings.GetPluginSettings<D4ReferenceSettings>("dawn-of-war-4-reference").GameInstallPath;
             if (string.IsNullOrWhiteSpace(gameRoot))
                 throw new InvalidOperationException("The source installation is no longer mounted. Set its path in Plugin Settings and refresh.");
