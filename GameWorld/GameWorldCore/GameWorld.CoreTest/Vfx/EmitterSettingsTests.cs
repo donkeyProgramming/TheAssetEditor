@@ -421,17 +421,62 @@ namespace GameWorld.Core.Test.Vfx
             Assert.That(narrow.SpawnAngle, Is.EqualTo(new Vector2(-90, 90)));
         }
 
-        static Vector3[] Spray(string properties)
+        static List<Particle> Spawn(string properties, VfxCurve radius = null)
         {
             var s = Read(Emitter("smoke", properties), SmokeChain).Single();
             s.Rate = VfxCurve.Constant(120);
+            s.SpawnRing = radius;
             s.InitialSpeed = VfxCurve.Constant(1);
+            s.SkipPositionUpdate = radius != null;
             var simulator = new ParticleSimulator([s], 1, _ => Matrix.Identity);
             simulator.AdvanceTo(0.5f);
             var particles = simulator.Emitters.Single().Particles;
             Assert.That(particles.Count, Is.GreaterThan(40));
-            return particles.Select(p => p.Velocity).ToArray();
+            return particles;
         }
+
+        [TestCase(0, 0, 2, 0, 0)]
+        [TestCase(90, 0, 0, 0, -2)]
+        [TestCase(-90, 30, 0, 1, 1.7320508f)]
+        [TestCase(0, -90, 0, -2, 0)]
+        [TestCase(0, 120, -1, 1.7320508f, 0)]
+        public void SpawnAngle_ElevatesTheRadiusAlongSpawnArc(int arc, int angle, float x, float y, float z)
+        {
+            var particles = Spawn($"""
+                <property name="SpawnArc" quality="0" x="{arc}" y="{arc}"/>
+                <property name="SpawnAngle" quality="0" x="{angle}" y="{angle}"/>
+                """, VfxCurve.Constant(2, 2));
+            Assert.That(particles.All(p => Vector3.Distance(p.Position, new Vector3(x, y, z)) < 1e-5f), Is.True);
+        }
+
+        [Test]
+        public void SpawnAngle_VariesIndependentlyOfAzimuthAndVelocity()
+        {
+            const string spread = """<ranged_property name="SpawnSpread" quality="0" min="-15" max="45"/>""";
+            const string angles = spread + """<property name="SpawnAngle" quality="0" x="-30" y="30"/>""";
+            var radius = VfxCurve.Constant(2, 2);
+            var flat = Spawn(spread, radius);
+            var elevated = Spawn(angles, radius);
+            Assert.That(flat.All(p => p.Position.Y == 0), Is.True);
+            Assert.That(flat.Select(p => (p.Position.X > 0, p.Position.Z > 0)).Distinct().Count(), Is.EqualTo(4));
+            Assert.That(elevated.Min(p => p.Position.Y), Is.InRange(-1.0001f, -0.5f));
+            Assert.That(elevated.Max(p => p.Position.Y), Is.InRange(0.5f, 1.0001f));
+            Assert.That(elevated.All(p => MathF.Abs(p.Position.Length() - 2) < 1e-5f), Is.True);
+            Assert.That(elevated.Select(p => p.Velocity), Is.EqualTo(flat.Select(p => p.Velocity)));
+            Assert.That(elevated.Select(p => p.Position), Is.EqualTo(Spawn(angles, radius).Select(p => p.Position)));
+        }
+
+        [TestCase("SpawnAngle", "NaN", "90")]
+        [TestCase("SpawnArc", "0", "invalid")]
+        public void InvalidSpawnAngles_KeepTheDefaultRing(string name, string x, string y)
+        {
+            var properties = $"""<property name="{name}" quality="0" x="{x}" y="{y}"/>""";
+            var radius = VfxCurve.Constant(1, 1);
+            Assert.That(Spawn(properties, radius).Select(p => p.Position), Is.EqualTo(Spawn("", radius).Select(p => p.Position)));
+            Assert.That(Read(Emitter("smoke", properties), SmokeChain).Single().Skipped, Does.Contain($"invalid {name}"));
+        }
+
+        static Vector3[] Spray(string properties) => Spawn(properties).Select(p => p.Velocity).ToArray();
 
         // cine_impact_sand's start_burrowing_dust has a 5..20 degree SpawnAngle and no SpreadArc.
         [TestCase("", 5, 20)]

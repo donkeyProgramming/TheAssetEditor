@@ -39,11 +39,12 @@ namespace GameWorld.Core.Vfx
             return new Vector3(MathF.Cos(elevation) * MathF.Cos(azimuth), MathF.Sin(elevation), MathF.Cos(elevation) * MathF.Sin(azimuth));
         }
 
-        /// <summary>The full turn used when an angular emitter omits SpreadArc.</summary>
+        /// <summary>The full turn used when an emitter omits SpawnArc or SpreadArc.</summary>
         public static readonly Vector2 EveryAzimuth = new(0, 360);
 
-        /// <summary>SpawnArc is the spawn ring's start and end angle in degrees, in the XZ plane; 0,0 is the whole ring.</summary>
-        public static (float From, float To) RingArc(Vector2 spawnArc) => spawnArc == Vector2.Zero ? (0, 360) : (spawnArc.X, spawnArc.Y);
+        /// <summary>SpawnArc turns from +X towards -Z, opposite to Direction. Keep the default ring's seeded positions.</summary>
+        public static (float From, float To) RingArc(Vector2 spawnArc) =>
+            spawnArc == EveryAzimuth ? (0, 360) : (-spawnArc.X, -spawnArc.Y);
 
         /// <summary>SpawnInheritedSpeed is a plain share of the emitter's velocity (332 of its 1,385 vanilla emitters carry 0.5,
         /// nearly all lie in 0..1), given to world-space particles only: a local-space particle already rides with its emitter.
