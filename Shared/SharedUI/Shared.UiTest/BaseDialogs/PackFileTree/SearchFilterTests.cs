@@ -1,5 +1,11 @@
-﻿using Shared.Core.PackFiles;
+﻿using System.Windows.Controls;
+using System.Windows.Data;
+using Moq;
+using Shared.Core.Games;
+using Shared.Core.PackFiles;
 using Shared.Core.PackFiles.Models;
+using Shared.Core.PackFiles.Models.Containers;
+using Shared.Core.Services;
 using Shared.TestUtility;
 using Shared.Ui.BaseDialogs.PackFileTree;
 
@@ -44,6 +50,76 @@ namespace Shared.UiTest.BaseDialogs.PackFileTree
             Assert.That(heroMesh?.IsVisible, Is.True);
             Assert.That(villainTexture?.IsVisible, Is.False);
             Assert.That(music?.IsVisible, Is.False);
+        }
+
+        [Test]
+        public void Filter_SearchesTheTree_WithoutAskingTheContainer()
+        {
+            // Arrange - a strict mock throws on any call
+            var root = new RootTreeNode("game", new Mock<IPackFileContainer>(MockBehavior.Strict).Object);
+            var folder = new TreeNode("textures", NodeType.Directory, root);
+            root.AddChild(folder);
+            folder.AddChild(new TreeNode("Hero.dds", NodeType.File, folder));
+            folder.AddChild(new TreeNode("hero.mesh", NodeType.File, folder));
+            var emptied = new TreeNode("hero_sounds", NodeType.Directory, root);
+            root.AddChild(emptied);
+            emptied.AddChild(new TreeNode("music.wem", NodeType.File, emptied));
+            var filter = new SearchFilter([root]);
+
+            // Act
+            filter.SetExtensions([".DDS"]);
+            filter.FilterText = "hero";
+
+            // Assert
+            Assert.That(root.IsVisible, Is.True);
+            Assert.That(folder.IsVisible, Is.True);
+            Assert.That(FindFileNode(root, "Hero.dds")?.IsVisible, Is.True);
+            Assert.That(FindFileNode(root, "hero.mesh")?.IsVisible, Is.False);
+            Assert.That(emptied.IsVisible, Is.False);
+        }
+
+        [Test]
+        public void Filter_OnTheGameCache_UnderscoreIsNotAWildcard()
+        {
+            // Arrange
+            _packFileService.AddContainer(CachedPackFileContainer.CreateFromFileList("All Game Packs",
+                [
+                    ("variantmeshes\\bst_minotaur.dds", "bst_minotaur.dds", 0, 10, false, false, CompressionFormat.None, 0),
+                    ("variantmeshes\\bst-minotaur.dds", "bst-minotaur.dds", 10, 10, false, false, CompressionFormat.None, 0),
+                ], useInMemoryDb: true, Game.Warhammer3));
+            var vm = CreateBrowser();
+
+            // Act
+            vm.Filter.FilterText = "bst_minotaur";
+
+            // Assert
+            var root = vm.Files.First();
+            Assert.That(FindFileNode(root, "bst_minotaur.dds")?.IsVisible, Is.True);
+            Assert.That(FindFileNode(root, "bst-minotaur.dds")?.IsVisible, Is.False);
+        }
+
+        [Test, Apartment(ApartmentState.STA)]
+        public void Filter_TypingInTheSearchBox_SearchesOnce()
+        {
+            // Arrange - each search shows the wait cursor once
+            var dialogs = new Mock<IMessageDialogs>();
+            var filter = new SearchFilter([], dialogs.Object);
+            var searchBox = new TextBox();
+            searchBox.SetBinding(TextBox.TextProperty, new Binding(nameof(SearchFilter.FilterText))
+            {
+                Source = filter,
+                Mode = BindingMode.TwoWay,
+                UpdateSourceTrigger = UpdateSourceTrigger.PropertyChanged,
+                ValidatesOnDataErrors = true,
+            });
+            dialogs.Invocations.Clear();
+
+            // Act
+            searchBox.Text = "hero";
+
+            // Assert
+            Assert.That(filter.FilterText, Is.EqualTo("hero"));
+            dialogs.Verify(x => x.ShowWaitCursor(), Times.Once);
         }
 
         [Test]
