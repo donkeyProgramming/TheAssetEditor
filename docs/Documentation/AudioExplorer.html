@@ -22,8 +22,9 @@
         <li>Load the game's packs, and any mod packs whose audio you want to see.</li>
         <li>Open it from <b>Editors &rarr; Audio Explorer</b>.</li>
     </ul>
-    <p>Sound effects are always loaded. Voice lines are per language: under <b>Languages</b>, tick the ones you want and
-    select <b>Load Languages</b>.</p>
+    <p>Sound effects are always loaded. Voice lines are separate for each language, and the Audio Explorer starts with the
+    <b>Game Language</b> from <a href="Settings.html">Settings</a>. To hear others, tick them under <b>Languages</b> and
+    select <b>Load Languages</b>. Languages you untick are no longer listed.</p>
 
     <h2>Finding an event</h2>
     <p>Pick what to search by:</p>
@@ -36,8 +37,10 @@
     </ul>
     <p>Then type in the box to filter the list, and pick an entry. Events are listed with the bank they are in, for
     example <code>Play_... (battle_individual_magic.bnk)</code>, so an event that more than one bank holds shows up once
-    per bank. The Music Script Viewer can also send an event name here: right-click a string in its <b>Strings</b>
-    tab.</p>
+    per bank. Voice lines also show their language, for example
+    <code>battle_vo_conversation_clash (french(france)\battle_vo_conversational__core.bnk)</code>, so the same event is
+    listed once for each language you've loaded. The Music Script Viewer can also send an event name here: right-click a
+    string in its <b>Strings</b> tab.</p>
 
     <h2>The Wwise object tree</h2>
     <p><b>Wwise Object Hierarchy Graph</b> shows the picked event and everything under it: actions, containers, and the
